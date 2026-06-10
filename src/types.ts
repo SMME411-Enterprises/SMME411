@@ -1,0 +1,124 @@
+export type BusinessStage =
+  | 'idea' // Idea Validator
+  | 'informal' // Informal Trader
+  | 'registered' // Registered Entity
+  | 'banked' // Banked Entity
+  | 'compliant' // Compliant Operator
+  | 'fundable' // Fundable Business
+  | 'employing' // Employing Enterprise
+  | 'scaling'; // Scaling Champion
+
+export type UserRole = 'trader' | 'investor' | 'municipal' | 'admin';
+
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  businessName?: string;
+}
+
+export interface BusinessInfo {
+  id?: string;
+  certification_level?: string;
+  name: string;
+  owner: string;
+  location: string;
+  registered: boolean;
+  cipcNumber: string;
+  beeLevel: string;
+  vatRegistered: boolean;
+  established: string;
+  employees: number;
+  trustScore: number;
+  stage: BusinessStage;
+  bankAccountOpened: boolean;
+  bankAccountNumber?: string;
+  bankName?: string;
+  monthlyRevenue: number;
+  hasSLA: boolean;
+  permitStatus: 'none' | 'pending' | 'approved';
+  industry?: string;
+  businessType?: string;
+  sarsNumber?: string;
+  uifNumber?: string;
+  coidaNumber?: string;
+}
+
+export interface SaleItem {
+  id: string;
+  item: string;
+  quantity: number;
+  price: number;
+  cost: number;
+  time: string;
+  type: string;
+  date: string;
+}
+
+export interface InventoryItem {
+  id: string;
+  item: string;
+  stock: number;
+  minStock: number;
+  unit: string;
+  cost: number;
+  price: number;
+  category: string;
+}
+
+export interface Supplier {
+  id: string;
+  name: string;
+  distance: string;
+  minOrder: number;
+  deliveryTime: string;
+  rating: number;
+}
+
+export interface WholesaleItem {
+  id: string;
+  item: string;
+  supplier: string;
+  price: number; // Wholesaler price
+  costPerUnit: number;
+  category: string;
+  packSize: string;
+}
+
+export interface Mission {
+  id: string;
+  title: string;
+  description: string;
+  stage: BusinessStage;
+  rewardValue: number;
+  isCompleted: boolean;
+  actionLabel: string;
+  type: 'compliance' | 'growth' | 'finance';
+}
+
+export interface SLAContract {
+  id: string;
+  partnerName: string;
+  type: 'Delivery' | 'Bulk Supply' | 'Store Rental';
+  slaParameters: string;
+  status: 'active' | 'pending_review' | 'escalated';
+  lastAuditTime: string;
+}
+
+export interface SavedCourse {
+  id: string;
+  title: string;
+  category: 'Compliance' | 'Finance' | 'Wholesale logistics' | 'Marketing';
+  completed: boolean;
+  duration: string;
+}
+
+export interface BookkeepingEntry {
+  id: string;
+  date: string;
+  type: 'income' | 'expense';
+  category: string;
+  amount: number;
+  description: string;
+}

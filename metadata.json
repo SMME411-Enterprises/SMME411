@@ -1,0 +1,8 @@
+{
+  "name": "Township Trader OS",
+  "description": "The operating system for Township Traders (SMME411) with dashboards, compliance, WhatsApp simulators, and investor hubs.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

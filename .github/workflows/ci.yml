@@ -1,0 +1,86 @@
+name: Township Trader OS CI-CD
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        node-version: [18.x, 20.x]
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v4
+
+    - name: Setup Node.js ${{ matrix.node-version }}
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ matrix.node-version }}
+        cache: 'npm'
+
+    - name: Install System Dependencies
+      run: npm ci
+
+    - name: Run Code Linter
+      run: npm run lint
+
+    - name: Run Jest Unit Tests
+      run: npm test -- --coverage
+
+    - name: Compile and Build App
+      run: npm run build
+
+    - name: Upload Build Artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: production-assets-${{ matrix.node-version }}
+        path: dist/
+
+  e2e-cypress:
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: 20.x
+        cache: 'npm'
+
+    - name: Install Dependencies
+      run: npm ci
+
+    - name: Trigger Cypress Integration Test Runs
+      uses: cypress-io/github-action@v6
+      with:
+        start: npm run dev
+        wait-on: 'http://localhost:3000'
+        wait-on-timeout: 60
+        browser: chrome
+
+  staging-deploy:
+    needs: e2e-cypress
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v4
+
+    - name: Authenticate Google Cloud Sandbox
+      uses: google-github-actions/auth@v2
+      with:
+        credentials_json: ${{ secrets.GCP_STAGING_KEY }}
+
+    - name: Build and Deploy Container to Cloud Run (Staging Environment)
+      run: |
+        echo "Initiating zero-downtime Blue/Green release deployment into Soweto Sandbox Sandbox staging cluster..."
+        # gcloud builds submit --tag gcr.io/township-trader-os/staging:latest
+        # gcloud run deploy townshipton-trader-staging --image gcr.io/township-trader-os/staging:latest --platform managed --region europe-west2

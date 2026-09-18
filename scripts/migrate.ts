@@ -12,7 +12,8 @@ const migrations = [
   '002_auth.sql',
   '003_business_dna.sql',
   '004_tenant_isolation.sql',
-  '005_impact_warehouse.sql'
+  '005_impact_warehouse.sql',
+  '006_certifications.sql'
 ];
 
 async function runMigrations() {

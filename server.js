@@ -836,33 +836,12 @@ Always offer extremely actionable, practical, and highly empathetic cash flow, i
   }
 
   // --- MOBILE APP API ENDPOINTS ---
-  
-  // POST /api/auth/login
-  if (req.method === 'POST' && pathname === '/api/auth/login') {
-    let body = '';
-    req.on('data', chunk => { body += chunk; });
-    req.on('end', () => {
-      try {
-        const payload = JSON.parse(body);
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({
-          status: 'success',
-          token: "mob_token_" + Math.random().toString(36).substr(2, 9),
-          user: {
-            id: "u-user-mob",
-            name: "Thokozani Nkwanyana",
-            phone: payload.phone || "+27618883020",
-            role: "business_owner",
-            tenant_id: "default-tenant-uuid"
-          }
-        }));
-      } catch (e) {
-        res.writeHead(400, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ error: 'Invalid payload' }));
-      }
-    });
-    return;
-  }
+
+  // POST /api/auth/login was removed: it accepted any payload and returned a
+  // valid-looking token for a hardcoded identity with no credential check at
+  // all, and nothing in the frontend ever called it. Real authentication now
+  // goes through Supabase Auth directly from the client
+  // (src/lib/auth/supabaseClient.ts) rather than this server.
 
   // GET /api/business/profile
   if (req.method === 'GET' && pathname === '/api/business/profile') {

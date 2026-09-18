@@ -90,6 +90,7 @@ import { BusinessSupportPage } from './components/support/BusinessSupportPage';
 import BookkeepingModule from './components/dashboard/BookkeepingModule';
 import { BankAccountStatus } from './components/banking/BankAccountStatus';
 import { supabase } from './lib/db/supabase';
+import { supabaseAuth, isSupabaseAuthConfigured, fetchProfile } from './lib/auth/supabaseClient';
 
 // Premium Core Integrations
 import BusinessPassportView from './components/compliance/BusinessPassportView';
@@ -245,6 +246,33 @@ export default function App() {
   const [userSession, setUserSession] = useState<{ isLoggedIn: boolean; owner: string; businessName: string; email: string; role?: UserRole } | null>(null);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
+
+  // Restore a real Supabase session on load (e.g. after a page refresh), and
+  // sign the local UI out if the underlying auth session ever disappears.
+  useEffect(() => {
+    if (!isSupabaseAuthConfigured || !supabaseAuth) return;
+
+    supabaseAuth.auth.getSession().then(async ({ data }) => {
+      const authUser = data.session?.user;
+      if (!authUser) return;
+      const profile = await fetchProfile(authUser.id);
+      setUserSession({
+        isLoggedIn: true,
+        owner: profile?.full_name || authUser.email || 'Trader',
+        businessName: profile?.business_name || 'My Business',
+        email: authUser.email || '',
+        role: (profile?.role as UserRole) || 'trader',
+      });
+    });
+
+    const { data: subscription } = supabaseAuth.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT') {
+        setUserSession(null);
+      }
+    });
+
+    return () => subscription.subscription.unsubscribe();
+  }, []);
 
   const isAdmin = userSession?.isLoggedIn && userSession?.role === 'admin';
 
@@ -710,8 +738,11 @@ export default function App() {
                       <Check className="w-3 h-3 text-emerald-400 inline" /> {userSession.businessName}
                     </div>
                   </div>
-                  <button 
+                  <button
                     onClick={() => {
+                      if (isSupabaseAuthConfigured && supabaseAuth) {
+                        supabaseAuth.auth.signOut();
+                      }
                       setUserSession(null);
                       setBusinessInfo(prev => ({
                         ...prev,
@@ -720,7 +751,7 @@ export default function App() {
                         registered: false,
                         stage: 'idea'
                       }));
-                      triggerNotification("Simulated Session Cleared", "Logged out. Switched to guest sandbox model.", "info");
+                      triggerNotification("Signed Out", "You've been logged out.", "info");
                     }}
                     className="bg-slate-950 hover:bg-slate-900 border border-slate-850 text-slate-400 hover:text-white p-2 rounded-xl transition-all"
                     title="Sign Out / Simulation Mode"

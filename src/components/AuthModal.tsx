@@ -1,29 +1,28 @@
 import React, { useState } from 'react';
-import { 
-  X, 
-  Lock, 
-  User, 
-  Building2, 
-  Mail, 
-  ShieldCheck, 
-  Briefcase, 
-  Scale, 
-  Eye, 
-  Check, 
+import {
+  X,
+  Lock,
+  User,
+  Building2,
+  Mail,
+  Briefcase,
+  Scale,
   Sparkles,
-  Info
+  Info,
+  KeyRound
 } from 'lucide-react';
 import { UserRole } from '../types';
+import { supabaseAuth, isSupabaseAuthConfigured, fetchProfile } from '../lib/auth/supabaseClient';
 
 interface AuthModalProps {
   isOpen: boolean;
   onClose: () => void;
   authMode: 'login' | 'signup';
   setAuthMode: (mode: 'login' | 'signup') => void;
-  onAuthenticate: (session: { 
-    owner: string; 
-    businessName: string; 
-    email: string; 
+  onAuthenticate: (session: {
+    owner: string;
+    businessName: string;
+    email: string;
     role: UserRole;
     industry?: string;
     businessType?: string;
@@ -71,46 +70,86 @@ export default function AuthModal({
 }: AuthModalProps) {
   // Inputs
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('••••••••');
+  const [password, setPassword] = useState('');
   const [ownerName, setOwnerName] = useState('');
   const [spazaName, setSpazaName] = useState('');
-  const [role, setRole] = useState<UserRole>('trader');
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDemoAutoload, setIsDemoAutoload] = useState(false);
   const [industry, setIndustry] = useState('Retail & FMCG');
   const [businessType, setBusinessType] = useState('Spaza Shop');
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    // Set values based on inputs or presets
-    const finalOwner = ownerName || (authMode === 'login' ? "Thokozani Nkwanyana" : "Kasi Trader Guest");
-    const finalBusiness = spazaName || (authMode === 'login' ? "Gugulethu Spaza Traders" : "New Kasi Enterprise");
-    const finalEmail = email || "trader@kasi411.co.za";
+    if (!isSupabaseAuthConfigured || !supabaseAuth) {
+      triggerNotification(
+        "Authentication Not Configured",
+        "This workspace has no Supabase project connected yet (SUPABASE_URL / SUPABASE_ANON_KEY). Use a demo preset below, or connect a real project to sign in.",
+        "alert"
+      );
+      return;
+    }
 
-    onAuthenticate({
-      owner: finalOwner,
-      businessName: finalBusiness,
-      email: finalEmail,
-      role: role,
-      industry: authMode === 'signup' ? industry : "Retail & FMCG",
-      businessType: authMode === 'signup' ? businessType : "Spaza Shop"
-    });
-
-    const roleLabels: Record<UserRole, string> = {
-      trader: "Spaza Trader Dashboard Clearance",
-      investor: "Premium Capital Investor Pipeline Access",
-      municipal: "Municipal Bylaw Inspector Audit Clearance",
-      admin: "Global Terminal Administrative Operations"
-    };
-
-    triggerNotification(
-      "Session Authenticated ✓", 
-      `Successfully signed in as ${finalOwner}. Role unlocked: [${roleLabels[role]}].`, 
-      "success"
-    );
-    onClose();
+    setIsSubmitting(true);
+    try {
+      if (authMode === 'login') {
+        const { data, error } = await supabaseAuth.auth.signInWithPassword({ email, password });
+        if (error || !data.user) {
+          triggerNotification("Login Failed", error?.message || "Invalid email or password.", "alert");
+          return;
+        }
+        const profile = await fetchProfile(data.user.id);
+        onAuthenticate({
+          owner: profile?.full_name || data.user.email || "Trader",
+          businessName: profile?.business_name || "My Business",
+          email: data.user.email || email,
+          role: (profile?.role as UserRole) || 'trader',
+        });
+        triggerNotification("Signed In", `Welcome back, ${profile?.full_name || data.user.email}.`, "success");
+        onClose();
+      } else {
+        const { data, error } = await supabaseAuth.auth.signUp({
+          email,
+          password,
+          options: {
+            data: {
+              full_name: ownerName,
+              business_name: spazaName,
+            },
+          },
+        });
+        if (error) {
+          triggerNotification("Registration Failed", error.message, "alert");
+          return;
+        }
+        if (!data.session) {
+          // Email confirmation is required before a session is issued.
+          triggerNotification(
+            "Check Your Email",
+            "Confirm your email address to finish creating your account, then log in.",
+            "info"
+          );
+          setAuthMode('login');
+          return;
+        }
+        // New accounts always start as 'trader' — role is assigned server-side
+        // by the profiles table trigger, never chosen by the client.
+        onAuthenticate({
+          owner: ownerName,
+          businessName: spazaName,
+          email,
+          role: 'trader',
+          industry,
+          businessType,
+        });
+        triggerNotification("Account Created", `Welcome, ${ownerName}. Your account starts on the Trader tier.`, "success");
+        onClose();
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleAutoloadDemo = (demoType: 'trader' | 'investor' | 'municipal') => {
@@ -148,12 +187,12 @@ export default function AuthModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fade-in" id="auth-modal-screen">
-      <div 
+      <div
         className="relative w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl relative flex flex-col gap-5 font-sans overflow-hidden"
         id="auth-modal-card"
       >
         <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/10 rounded-full blur-2xl -z-10"></div>
-        
+
         {/* Header bar of modal */}
         <div className="flex items-center justify-between border-b border-slate-805 pb-3">
           <div>
@@ -163,7 +202,7 @@ export default function AuthModal({
             </h3>
             <p className="text-[10px] text-slate-400 font-medium">SMME411 Encrypted Ledger Network Node</p>
           </div>
-          <button 
+          <button
             onClick={onClose}
             className="p-1.5 text-slate-455 hover:text-white hover:bg-slate-800 rounded-xl transition-all"
             id="close-auth-modal"
@@ -172,57 +211,80 @@ export default function AuthModal({
           </button>
         </div>
 
-        {/* Demo Fast Sandbox Login selections */}
-        <div className="bg-slate-950 p-4 rounded-2xl border border-slate-850 space-y-2">
-          <span className="text-[9px] font-black text-indigo-400 uppercase tracking-widest block font-mono flex items-center gap-1">
-            <Sparkles className="w-3.5 h-3.5 text-yellow-500" /> Fast-Track Demo Presets (User Roles & Simulation)
-          </span>
-          <p className="text-[9.5px] text-slate-400 leading-normal font-sans">
-            Auto-configure user credentials, verify permissions dynamically, and see customized operational dashboards immediately.
-          </p>
-          <div className="grid grid-cols-3 gap-2 pt-1 font-mono text-[9px] font-extrabold uppercase">
-            <button 
-              onClick={() => handleAutoloadDemo('trader')}
-              disabled={isDemoAutoload}
-              className="bg-slate-900 border border-slate-800 hover:border-blue-400/55 p-2 rounded-xl text-blue-400 hover:text-blue-300 transition-all flex flex-col items-center gap-1.5"
-            >
-              <User className="w-3.5 h-3.5" />
-              Trader
-            </button>
-            <button 
-              onClick={() => handleAutoloadDemo('investor')}
-              disabled={isDemoAutoload}
-              className="bg-slate-900 border border-slate-800 hover:border-emerald-400/55 p-2 rounded-xl text-emerald-400 hover:text-emerald-300 transition-all flex flex-col items-center gap-1.5"
-            >
-              <Briefcase className="w-3.5 h-3.5" />
-              Investor
-            </button>
-            <button 
-              onClick={() => handleAutoloadDemo('municipal')}
-              disabled={isDemoAutoload}
-              className="bg-slate-900 border border-slate-800 hover:border-amber-400/55 p-2 rounded-xl text-amber-400 hover:text-amber-300 transition-all flex flex-col items-center gap-1.5"
-            >
-              <Scale className="w-3.5 h-3.5" />
-              Regulator
-            </button>
+        {/* Demo Fast Sandbox Login selections — only offered while no real
+            backend is connected. Once a Supabase project is configured this
+            block disappears and only real authentication remains. */}
+        {!isSupabaseAuthConfigured && (
+          <div className="bg-slate-950 p-4 rounded-2xl border border-slate-850 space-y-2">
+            <span className="text-[9px] font-black text-indigo-400 uppercase tracking-widest block font-mono flex items-center gap-1">
+              <Sparkles className="w-3.5 h-3.5 text-yellow-500" /> Sandbox Demo Presets (no backend connected)
+            </span>
+            <p className="text-[9.5px] text-slate-400 leading-normal font-sans">
+              No Supabase project is connected in this environment, so real accounts can't be created yet. Preview a role's dashboard instead.
+            </p>
+            <div className="grid grid-cols-3 gap-2 pt-1 font-mono text-[9px] font-extrabold uppercase">
+              <button
+                onClick={() => handleAutoloadDemo('trader')}
+                disabled={isDemoAutoload}
+                className="bg-slate-900 border border-slate-800 hover:border-blue-400/55 p-2 rounded-xl text-blue-400 hover:text-blue-300 transition-all flex flex-col items-center gap-1.5"
+              >
+                <User className="w-3.5 h-3.5" />
+                Trader
+              </button>
+              <button
+                onClick={() => handleAutoloadDemo('investor')}
+                disabled={isDemoAutoload}
+                className="bg-slate-900 border border-slate-800 hover:border-emerald-400/55 p-2 rounded-xl text-emerald-400 hover:text-emerald-300 transition-all flex flex-col items-center gap-1.5"
+              >
+                <Briefcase className="w-3.5 h-3.5" />
+                Investor
+              </button>
+              <button
+                onClick={() => handleAutoloadDemo('municipal')}
+                disabled={isDemoAutoload}
+                className="bg-slate-900 border border-slate-800 hover:border-amber-400/55 p-2 rounded-xl text-amber-400 hover:text-amber-300 transition-all flex flex-col items-center gap-1.5"
+              >
+                <Scale className="w-3.5 h-3.5" />
+                Regulator
+              </button>
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Auth form input fields */}
         <form onSubmit={handleSubmit} className="space-y-4 text-xs font-sans">
-          
+
           {/* Email input */}
           <div className="space-y-1">
-            <label className="font-extrabold text-slate-300 block">Encrypted Login Email</label>
+            <label className="font-extrabold text-slate-300 block">Login Email</label>
             <div className="relative">
               <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
-              <input 
+              <input
                 type="email"
+                required
                 placeholder="eg. trader@spaza411.co.za"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="w-full bg-slate-950 border border-slate-850 px-9 py-2.5 rounded-xl text-white outline-none focus:border-slate-700"
                 id="auth-input-email"
+              />
+            </div>
+          </div>
+
+          {/* Password input */}
+          <div className="space-y-1">
+            <label className="font-extrabold text-slate-300 block">Password</label>
+            <div className="relative">
+              <KeyRound className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+              <input
+                type="password"
+                required
+                minLength={6}
+                placeholder="At least 6 characters"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full bg-slate-950 border border-slate-850 px-9 py-2.5 rounded-xl text-white outline-none focus:border-slate-700"
+                id="auth-input-password"
               />
             </div>
           </div>
@@ -234,7 +296,7 @@ export default function AuthModal({
                 <label className="font-extrabold text-slate-300 block">Proprietor Name</label>
                 <div className="relative">
                   <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
-                  <input 
+                  <input
                     type="text"
                     required
                     placeholder="eg. Thokozani Nkwanyana"
@@ -251,7 +313,7 @@ export default function AuthModal({
                 <label className="font-extrabold text-slate-300 block">Kasi Business Name</label>
                 <div className="relative">
                   <Building2 className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
-                  <input 
+                  <input
                     type="text"
                     required
                     placeholder="eg. Gugulethu Spaza Traders"
@@ -300,75 +362,24 @@ export default function AuthModal({
                   ))}
                 </select>
               </div>
+
+              <div className="flex gap-2 p-3 bg-slate-950 border border-slate-850 rounded-xl text-[9px] text-slate-400 leading-relaxed font-sans">
+                <Info className="w-5 h-5 text-blue-400 shrink-0 mt-0.5" />
+                <p>
+                  New accounts always start on the Trader tier. Investor, Regulator, and Admin access are granted separately once your identity is verified — they can't be self-selected at sign-up.
+                </p>
+              </div>
             </>
           )}
 
-          {/* User Role selection */}
-          <div className="space-y-1">
-            <label className="font-extrabold text-slate-300 block">Ecosystem Role Access Clearance</label>
-            <div className="grid grid-cols-2 gap-2 text-xxs font-extrabold uppercase">
-              <label className={`p-2.5 border rounded-xl flex items-center justify-between cursor-pointer transition-all ${role === 'trader' ? 'bg-blue-650/15 border-blue-500 text-blue-300' : 'bg-slate-950/80 border-slate-850 text-slate-400'}`}>
-                <span>Spaza Owner</span>
-                <input 
-                  type="radio" 
-                  name="user-role-select" 
-                  checked={role === 'trader'} 
-                  onChange={() => setRole('trader')} 
-                  className="accent-blue-500"
-                />
-              </label>
-
-              <label className={`p-2.5 border rounded-xl flex items-center justify-between cursor-pointer transition-all ${role === 'investor' ? 'bg-emerald-650/15 border-emerald-555 text-emerald-300' : 'bg-slate-950/80 border-slate-850 text-slate-400'}`}>
-                <span>Donor / Angel</span>
-                <input 
-                  type="radio" 
-                  name="user-role-select" 
-                  checked={role === 'investor'} 
-                  onChange={() => setRole('investor')} 
-                  className="accent-emerald-500"
-                />
-              </label>
-
-              <label className={`p-2.5 border rounded-xl flex items-center justify-between cursor-pointer transition-all ${role === 'municipal' ? 'bg-amber-650/15 border-amber-555 text-amber-300' : 'bg-slate-950/80 border-slate-850 text-slate-400'}`}>
-                <span>By-Law Auditor</span>
-                <input 
-                  type="radio" 
-                  name="user-role-select" 
-                  checked={role === 'municipal'} 
-                  onChange={() => setRole('municipal')} 
-                  className="accent-amber-500"
-                />
-              </label>
-
-              <label className={`p-2.5 border rounded-xl flex items-center justify-between cursor-pointer transition-all ${role === 'admin' ? 'bg-purple-650/15 border-purple-555 text-purple-300' : 'bg-slate-950/80 border-slate-850 text-slate-400'}`}>
-                <span>Platform Admin</span>
-                <input 
-                  type="radio" 
-                  name="user-role-select" 
-                  value="admin"
-                  checked={role === 'admin'} 
-                  onChange={() => setRole('admin')} 
-                  className="accent-purple-500"
-                />
-              </label>
-            </div>
-          </div>
-
-          {/* Locked indicators */}
-          <div className="flex gap-2 p-3 bg-slate-950 border border-slate-850 rounded-xl text-[9px] text-slate-400 leading-relaxed font-sans">
-            <Info className="w-5 h-5 text-blue-400 shrink-0 mt-0.5" />
-            <p>
-              Your security password is set to sandbox auto-completion. This is an active preview workspace. Session cookies store local settings securely.
-            </p>
-          </div>
-
           {/* Submit button */}
-          <button 
+          <button
             type="submit"
-            className="w-full py-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-550 text-white font-black text-xs rounded-xl shadow-lg shadow-blue-500/20 transition-all uppercase tracking-widest"
+            disabled={isSubmitting}
+            className="w-full py-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-550 disabled:opacity-60 text-white font-black text-xs rounded-xl shadow-lg shadow-blue-500/20 transition-all uppercase tracking-widest"
             id="auth-submit-trigger"
           >
-            {authMode === 'login' ? 'Validate Login Session' : 'Activate Certified Account'}
+            {isSubmitting ? 'Please wait…' : authMode === 'login' ? 'Log In' : 'Create Account'}
           </button>
         </form>
 

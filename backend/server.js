@@ -12,14 +12,14 @@ dotenv.config();
 
 // Fail-fast startup check for required webhook and security secrets
 export function getMissingSecrets() {
-  const requiredWebhookSecrets = ['WHATSAPP_WEBHOOK_SECRET', 'MAKE_WEBHOOK_SECRET', 'ADMIN_API_KEY'];
+  const requiredWebhookSecrets = ['WHATSAPP_WEBHOOK_SECRET', 'MAKE_WEBHOOK_SECRET', 'ADMIN_API_KEY', 'INTERNAL_SIGNING_KEY'];
   return requiredWebhookSecrets.filter(secret => !process.env[secret]);
 }
 
 export function checkFailFastWebhookSecrets() {
   const strictMode = process.env.STRICT_WEBHOOK_SECRETS === 'true' || process.env.FAIL_FAST === 'true';
   const missingSecrets = getMissingSecrets();
-  
+
   if (missingSecrets.length > 0) {
     if (strictMode) {
       const errorMessage = `🚨 [FAIL-FAST STARTUP CHECK] Missing required webhook & admin security secrets in strict mode: ${missingSecrets.join(', ')}. Server deployment halted. Refusing to boot with unconfigured secrets.`;
@@ -29,10 +29,11 @@ export function checkFailFastWebhookSecrets() {
       }
       throw new Error(errorMessage);
     } else {
-      console.warn(`⚠️ [STARTUP NOTICE] Missing optional webhook/admin secrets: ${missingSecrets.join(', ')}. Webhook endpoints will reject unauthenticated calls until configured.`);
+      console.warn(`⚠️ [STARTUP NOTICE] Missing optional webhook/admin secrets: ${missingSecrets.join(', ')}. Webhook endpoints will reject unauthenticated calls until configured, and CSRF tokens will be signed with an insecure fallback key.`);
       if (!process.env.WHATSAPP_WEBHOOK_SECRET) process.env.WHATSAPP_WEBHOOK_SECRET = 'dev_whatsapp_secret_fallback_smme411';
       if (!process.env.MAKE_WEBHOOK_SECRET) process.env.MAKE_WEBHOOK_SECRET = 'dev_make_secret_fallback_smme411';
       if (!process.env.ADMIN_API_KEY) process.env.ADMIN_API_KEY = 'dev_admin_api_key_fallback_smme411';
+      if (!process.env.INTERNAL_SIGNING_KEY) process.env.INTERNAL_SIGNING_KEY = 'dev_csrf_secret_fallback_smme411_do_not_use_in_production';
     }
   } else {
     console.log('✅ [STARTUP CHECK] All required webhook and admin secrets verified.');

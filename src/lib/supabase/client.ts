@@ -15,8 +15,13 @@ const getEnvVar = (key: string, fallback: string = ''): string => {
   return fallback;
 };
 
-const rawUrl = getEnvVar('VITE_SUPABASE_URL', '');
-const rawAnonKey = getEnvVar('VITE_SUPABASE_ANON_KEY', '');
+// Vite only inlines VITE_-prefixed vars into the browser bundle, so those
+// are authoritative for the client. We also accept the bare SUPABASE_URL /
+// SUPABASE_ANON_KEY names as a fallback (matching .env.example and the
+// server-side code in backend/ and src/lib/agents/*) in case a build tool
+// or SSR context exposes process.env directly.
+const rawUrl = getEnvVar('VITE_SUPABASE_URL', '') || getEnvVar('SUPABASE_URL', '');
+const rawAnonKey = getEnvVar('VITE_SUPABASE_ANON_KEY', '') || getEnvVar('SUPABASE_ANON_KEY', '');
 
 export const isSupabaseConfigured = Boolean(
   rawUrl && 

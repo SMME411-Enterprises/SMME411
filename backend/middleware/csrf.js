@@ -1,45 +1,78 @@
-import csrf from 'csurf';
+import crypto from 'crypto';
+import { doubleCsrf } from 'csrf-csrf';
 
-export const csrfProtection = csrf({ 
-  cookie: {
-    key: '_csrf',
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production'
-  },
-  value: (req) => {
-    return (
-      (req.body && req.body._csrf) ||
-      (req.query && req.query._csrf) ||
-      req.headers['csrf-token'] ||
-      req.headers['xsrf-token'] ||
-      req.headers['x-csrf-token'] ||
-      req.headers['x-xsrf-token']
-    );
+// csurf is archived/unmaintained upstream, so CSRF protection here is built
+// on csrf-csrf's Double Submit Cookie Pattern instead. This app has no
+// server-side session store (auth is a Supabase JWT sent as a Bearer
+// token, which is itself immune to CSRF and already exempted below), so
+// the double-submit token is bound to a random, httpOnly, per-browser
+// identifier cookie rather than a session id.
+const CSRF_SESSION_COOKIE = 'smme_csid';
+const isProd = process.env.NODE_ENV === 'production';
+
+function ensureCsrfSessionId(req, res) {
+  let csid = req.cookies && req.cookies[CSRF_SESSION_COOKIE];
+  if (!csid) {
+    csid = crypto.randomUUID();
+    res.cookie(CSRF_SESSION_COOKIE, csid, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: isProd,
+      path: '/',
+      maxAge: 365 * 24 * 60 * 60 * 1000,
+    });
+    req.cookies = req.cookies || {};
+    req.cookies[CSRF_SESSION_COOKIE] = csid;
   }
+  return csid;
+}
+
+// Read lazily (not captured at module load) because this module is
+// imported before backend/server.js calls dotenv.config() — a top-level
+// `const` here would permanently see an empty value even when
+// INTERNAL_SIGNING_KEY is set via .env.local. By request time,
+// checkFailFastWebhookSecrets() in server.js has already run and either
+// validated the real key or injected a fallback (see backend/server.js).
+const { generateCsrfToken, doubleCsrfProtection } = doubleCsrf({
+  getSecret: () => process.env.INTERNAL_SIGNING_KEY || 'dev_csrf_secret_fallback_smme411_do_not_use_in_production',
+  getSessionIdentifier: (req) => ensureCsrfSessionId(req, req.res || req),
+  cookieName: isProd ? '__Host-smme.csrf-token' : 'smme.csrf-token',
+  cookieOptions: {
+    sameSite: 'lax',
+    path: '/',
+    secure: isProd,
+    httpOnly: true,
+  },
+  // Deliberately a single, explicit source — csrf-csrf's own docs warn
+  // against falling back across header/body/query with ||/?? chains, since
+  // that reintroduces the class of bug that hurt csurf. The frontend
+  // (src/lib/api/APIClient.ts) always sends the token via this header.
+  getCsrfTokenFromRequest: (req) => req.headers['x-csrf-token'],
 });
 
 /**
  * Strict CSRF Middleware
- * 
+ *
  * Protects state-changing operations against CSRF.
- * Webhook integrations with HMAC signature validation or requests using custom 
- * Authorization Bearer headers (immune to ambient browser credential forgery) 
+ * Webhook integrations with HMAC signature validation or requests using custom
+ * Authorization Bearer headers (immune to ambient browser credential forgery)
  * are securely excluded.
  */
 export function csrfMiddleware(req, res, next) {
+  // Express doesn't expose req.res, so hand doubleCsrf's getSessionIdentifier
+  // a way to reach the response for cookie-setting via a temporary back-ref.
+  req.res = res;
+
   // 1. Safe HTTP methods - generate token and set client-readable XSRF-TOKEN cookie
   if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
-    return csrfProtection(req, res, (err) => {
+    return doubleCsrfProtection(req, res, (err) => {
       if (err) return next(err);
-      if (typeof req.csrfToken === 'function') {
-        const token = req.csrfToken();
-        res.cookie('XSRF-TOKEN', token, {
-          httpOnly: false,
-          sameSite: 'lax',
-          secure: process.env.NODE_ENV === 'production'
-        });
-      }
+      const token = generateCsrfToken(req, res);
+      res.cookie('XSRF-TOKEN', token, {
+        httpOnly: false,
+        sameSite: 'lax',
+        secure: isProd,
+      });
       return next();
     });
   }
@@ -59,7 +92,7 @@ export function csrfMiddleware(req, res, next) {
   // 4. Server-to-server Webhooks & callbacks that have dedicated incoming receiver routes
   // ONLY explicitly designated incoming webhook receiver endpoints with internal signature verification are exempt.
   // Action/dispatch routes (e.g. /api/whatsapp/send-compliance, /whatchimp/send, /whatchimp/broadcast) MUST enforce CSRF or valid Bearer/HMAC auth.
-  const isExplicitSignedWebhookReceiver = 
+  const isExplicitSignedWebhookReceiver =
     req.path === '/api/whatsapp/webhook' ||
     req.path === '/api/webhooks/whatsapp/webhook' ||
     req.path === '/api/whatsapp/webhook/whatchimp/incoming' ||
@@ -74,14 +107,13 @@ export function csrfMiddleware(req, res, next) {
   }
 
   // 5. Enforce CSRF protection on all other state-changing routes
-  return csrfProtection(req, res, next);
+  return doubleCsrfProtection(req, res, next);
 }
 
 /**
  * Dedicated endpoint for frontend clients to obtain active CSRF token
  */
 export function csrfTokenEndpoint(req, res) {
-  const token = typeof req.csrfToken === 'function' ? req.csrfToken() : '';
+  const token = generateCsrfToken(req, res);
   res.json({ success: true, csrfToken: token });
 }
-

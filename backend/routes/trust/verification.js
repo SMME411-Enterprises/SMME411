@@ -361,7 +361,7 @@ router.post('/verify/manual', async (req, res) => {
         auditLogs.push(`[Trust Stack] New Trust Score updated. Recalculation complete. [DONE]`);
       } catch (err) {
         logWarn('Error awarding trust points for CIPC:', err.message);
-        auditLogs.push(`[Trust Stack] Offline fallback: local points allocated successfully... [DONE]`);
+        auditLogs.push(`[Trust Stack] Could not update Trust Score automatically: ${err.message}. Verification was still recorded; points will sync on next recalculation.`);
       }
     } else if (type === 'SARS') {
       auditLogs.push(`[Trust Stack] SARS Document Verified! +35 points awarded. [DONE]`);
@@ -375,7 +375,7 @@ router.post('/verify/manual', async (req, res) => {
         auditLogs.push(`[Trust Stack] New Trust Score updated. Recalculation complete. [DONE]`);
       } catch (err) {
         logWarn('Error awarding trust points for SARS:', err.message);
-        auditLogs.push(`[Trust Stack] Offline fallback: local points allocated successfully... [DONE]`);
+        auditLogs.push(`[Trust Stack] Could not update Trust Score automatically: ${err.message}. Verification was still recorded; points will sync on next recalculation.`);
       }
     } else if (type === 'ID') {
       const idAnalysis = validateSouthAfricanID(value);
@@ -462,7 +462,7 @@ router.post('/verify/manual', async (req, res) => {
         auditLogs.push(`[Trust Stack] Identity auto-verified! +${pointsResult.pointsAwarded || 50} points awarded. New Score: ${pointsResult.newScore || 'N/A'} [DONE]`);
       } catch (err) {
         logWarn('Error awarding trust points for ID:', err.message);
-        auditLogs.push(`[Trust Stack] Offline fallback: local points allocated successfully... [DONE]`);
+        auditLogs.push(`[Trust Stack] Could not update Trust Score automatically: ${err.message}. Verification was still recorded; points will sync on next recalculation.`);
       }
     }
 

@@ -70,12 +70,18 @@ export async function createKazangTransaction(
       }
       return await response.json();
     } catch (error) {
+      // A configured API key means this business expects a real payment.
+      // Silently falling back to a simulated transaction here would return
+      // a payload indistinguishable from a real one while no money or VAS
+      // service actually moves — surface the failure instead of hiding it.
       logError(error, { context: 'real_kazang_api_failure', businessId, request });
-      // Fallback to simulation below
+      throw error instanceof Error
+        ? error
+        : new Error('Kazang payment gateway request failed');
     }
   }
 
-  // Fallback / Simulation Mode
+  // Fallback / Simulation Mode (only reached when no KAZANG_API_KEY is configured at all)
   const simulatedId = `kt-${Math.random().toString(36).substring(2, 9)}`;
   const paymentUrl = `${window.location.origin}/api/kazang/pay?id=${simulatedId}&amount=${request.amount}&desc=${encodeURIComponent(request.service_description)}&success=${encodeURIComponent(request.success_url)}&cancel=${encodeURIComponent(request.cancel_url)}`;
 

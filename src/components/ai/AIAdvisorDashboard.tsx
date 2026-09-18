@@ -126,12 +126,12 @@ export function AIAdvisorDashboard({ triggerNotification, onNavigateToTab, defau
               messages: defaultMsg,
               updated_at: new Date()
             })
-            .then(({ error: upsertErr }) => {
+            .then(({ error: upsertErr }: { error: { message: string } | null }) => {
               if (upsertErr) {
                 console.warn('Could not save default conversation to Supabase:', upsertErr.message);
               }
             })
-            .catch(saveErr => console.warn('Could not save default conversation to Supabase:', saveErr));
+            .catch((saveErr: unknown) => console.warn('Could not save default conversation to Supabase:', saveErr));
         }
       }
     };

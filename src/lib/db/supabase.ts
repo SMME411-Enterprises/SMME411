@@ -1,10 +1,18 @@
 // src/lib/db/supabase.ts
 import { safeStorage as localStorage } from '../safeStorage';
+import { supabase as realSupabaseClient, isSupabaseConfigured } from '../supabase/client';
 
 /**
  * A robust, type-safe local-storage backed database simulator.
  * It simulates Supabase's JS Client API structure so that your DB queries
  * execute perfectly in the browser and persist data seamlessly across reloads!
+ *
+ * This is the OFFLINE FALLBACK ONLY. When a real Supabase project is
+ * configured (VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY set to real
+ * values), every caller of `supabase` below transparently talks to the
+ * real, RLS-protected Postgres database instead — see `supabase` at the
+ * bottom of this file. Nothing else in the app needs to change when real
+ * credentials are added.
  */
 class SupabaseQueryBuilder<T = any> {
   private tableName: string;
@@ -555,10 +563,10 @@ class SupabaseQueryBuilder<T = any> {
   }
 }
 
-export const supabase = {
+const offlineMockClient = {
   from: (tableName: string) => new SupabaseQueryBuilder(tableName),
   rpc: async (methodName: string, args?: any): Promise<{ data: any; error: any }> => {
-    console.log(`[Supabase RPC] ${methodName} invoked:`, args);
+    console.log(`[Supabase RPC - offline mock] ${methodName} invoked:`, args);
     return { data: true, error: null };
   },
   auth: {
@@ -577,8 +585,29 @@ export const supabase = {
   },
   functions: {
     invoke: async (functionName: string, options?: any): Promise<{ data: any; error: any }> => {
-      console.log(`[Supabase Edge Function] ${functionName} invoked:`, options);
+      console.log(`[Supabase Edge Function - offline mock] ${functionName} invoked:`, options);
       return { data: { success: true }, error: null };
     }
   }
 };
+
+/**
+ * The single data-access entry point the rest of the app imports.
+ *
+ * - Real Supabase project configured -> every `supabase.from(...)` call
+ *   here hits the actual, RLS-protected Postgres database via
+ *   @supabase/supabase-js (src/lib/supabase/client.ts).
+ * - Not configured (no credentials, or running in a test/offline context)
+ *   -> falls back to the localStorage-backed mock above, so the app still
+ *   runs and demos correctly without a live backend.
+ *
+ * Soft-deleted rows: the offline mock auto-hides rows with a non-null
+ * `deleted_at` unless a query explicitly filters on that column. A real
+ * Postgres table does not do this automatically — enforce it either with
+ * an RLS policy or by adding `.is('deleted_at', null)` to the query.
+ *
+ * `count`: the offline mock always computes a row count. The real
+ * PostgREST client only returns `count` when the query opts in with
+ * `.select('*', { count: 'exact' })`.
+ */
+export const supabase: any = isSupabaseConfigured ? realSupabaseClient : offlineMockClient;

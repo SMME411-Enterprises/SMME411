@@ -241,13 +241,8 @@ export default function App() {
   const [cartCount, setCartCount] = useState(0);
 
   // User session state (Login/Signup)
-  const [userSession, setUserSession] = useState<{ isLoggedIn: boolean; owner: string; businessName: string; email: string; role?: UserRole } | null>({
-    isLoggedIn: true,
-    owner: "Thokozani Nkwanyana",
-    businessName: "Gugulethu Spaza Traders",
-    email: "thoko@spaza411.co.za",
-    role: "admin"
-  });
+  // Visitors start logged out; no one gets admin/dashboard access without authenticating.
+  const [userSession, setUserSession] = useState<{ isLoggedIn: boolean; owner: string; businessName: string; email: string; role?: UserRole } | null>(null);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
 

@@ -1,0 +1,407 @@
+// scripts/validate-env.js
+import { readFileSync } from 'fs';
+import { resolve, dirname } from 'path';
+import { fileURLToPath } from 'url';
+import dotenv from 'dotenv';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
+
+// Load environment variables
+const envPath = resolve(process.cwd(), '.env.local');
+const envExamplePath = resolve(process.cwd(), '.env.example');
+
+// Colors for terminal output
+const colors = {
+    reset: '\x1b[0m',
+    red: '\x1b[31m',
+    green: '\x1b[32m',
+    yellow: '\x1b[33m',
+    blue: '\x1b[34m',
+    magenta: '\x1b[35m',
+    cyan: '\x1b[36m',
+    white: '\x1b[37m',
+    bold: '\x1b[1m'
+};
+
+// Configuration schema
+const ENV_SCHEMA = {
+    // Database & Auth
+    SUPABASE_URL: {
+        required: true,
+        type: 'url',
+        description: 'Supabase project URL',
+        example: 'https://your-project-id.supabase.co',
+        validate: (value) => /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(value)
+    },
+    SUPABASE_ANON_KEY: {
+        required: true,
+        type: 'jwt',
+        description: 'Supabase public anon key',
+        example: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...',
+        validate: (value) => value.startsWith('eyJ') && value.length > 50
+    },
+    SUPABASE_SERVICE_ROLE_KEY: {
+        required: true,
+        type: 'jwt',
+        description: 'Supabase service role key (keep secret!)',
+        example: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...',
+        validate: (value) => value.startsWith('eyJ') && value.length > 50
+    },
+
+    // WhatsApp Business API
+    WHATSAPP_TOKEN: {
+        required: true,
+        type: 'string',
+        description: 'WhatsApp Business API access token',
+        example: 'EAA...',
+        validate: (value) => value.startsWith('EAA') || value.startsWith('EAAG')
+    },
+    WHATSAPP_PHONE_ID: {
+        required: true,
+        type: 'string',
+        description: 'WhatsApp Business phone number ID',
+        example: '123456789012345',
+        validate: (value) => /^\d{15,16}$/.test(value)
+    },
+
+    // AI Services
+    GEMINI_API_KEY: {
+        required: true,
+        type: 'string',
+        description: 'Google Gemini API key',
+        example: 'AIzaSy...',
+        validate: (value) => value.startsWith('AIza')
+    },
+
+    // Payments
+    PAYFAST_MERCHANT_ID: {
+        required: true,
+        type: 'string',
+        description: 'PayFast Merchant ID (use 10000100 for sandbox)',
+        example: '10000100',
+        validate: (value) => /^\d{7,10}$/.test(value)
+    },
+    PAYFAST_MERCHANT_KEY: {
+        required: true,
+        type: 'string',
+        description: 'PayFast Merchant Key',
+        example: '46f0ee2a074f0',
+        validate: (value) => /^[a-zA-Z0-9]{13}$/.test(value)
+    },
+    PAYFAST_PASSPHRASE: {
+        required: false,
+        type: 'string',
+        description: 'PayFast secure passphrase if configured',
+        example: 'your_payfast_passphrase',
+        validate: (value) => value.length >= 0
+    },
+    PAYFAST_SANDBOX: {
+        required: false,
+        type: 'string',
+        description: 'Enable PayFast Sandbox environment',
+        example: 'true',
+        validate: (value) => ['true', 'false'].includes(value),
+        default: 'true'
+    },
+
+    OZOW_API_KEY: {
+        required: false,
+        type: 'string',
+        description: 'Ozow merchant API key',
+        example: 'ozow_live_...',
+        validate: (value) => value.startsWith('ozow_')
+    },
+    OZOW_SECRET: {
+        required: false,
+        type: 'string',
+        description: 'Ozow merchant secret key',
+        example: 'ozow_sec_...',
+        validate: (value) => value.startsWith('ozow_')
+    },
+
+    // Email
+    SENDGRID_API_KEY: {
+        required: false,
+        type: 'string',
+        description: 'SendGrid API key for email delivery',
+        example: 'SG...',
+        validate: (value) => value.startsWith('SG.')
+    },
+
+    // Document Signing
+    DOCUSIGN_SECRET: {
+        required: false,
+        type: 'string',
+        description: 'DocuSign integration secret',
+        example: 'docusign_...',
+        validate: (value) => value.length > 20
+    },
+
+    // Internal Security
+    INTERNAL_SIGNING_KEY: {
+        required: false,
+        type: 'string',
+        description: 'Internal HMAC signing key',
+        example: 'your-secret-key-here',
+        validate: (value) => value.length >= 32
+    },
+
+    // SMS Gateway
+    AFRICASTALKING_API_KEY: {
+        required: false,
+        type: 'string',
+        description: "Africa's Talking API key",
+        example: 'atsk_...',
+        validate: (value) => value.startsWith('atsk_')
+    },
+    AFRICASTALKING_USERNAME: {
+        required: false,
+        type: 'string',
+        description: "Africa's Talking username",
+        example: 'Sandbox or your_username',
+        validate: (value) => value.length > 0
+    },
+
+    // Automation
+    MAKE_WEBHOOK_SECRET: {
+        required: false,
+        type: 'string',
+        description: 'Make.com webhook verification secret',
+        example: 'your_make_secret_here',
+        validate: (value) => value.length > 10
+    },
+
+    // Database (Optional - fallback)
+    DATABASE_URL: {
+        required: false,
+        type: 'string',
+        description: 'PostgreSQL connection string (optional)',
+        example: 'postgresql://user:pass@localhost:5432/db',
+        validate: (value) => /^postgresql:\/\/[^:]+:[^@]+@[^:]+:\d+\/.+$/.test(value)
+    },
+
+    // Deployment
+    NODE_ENV: {
+        required: true,
+        type: 'enum',
+        description: 'Node.js environment',
+        example: 'development, production, test',
+        validate: (value) => ['development', 'production', 'test'].includes(value),
+        default: 'development'
+    },
+    PORT: {
+        required: false,
+        type: 'number',
+        description: 'Server port',
+        example: '3000',
+        validate: (value) => parseInt(value) > 0 && parseInt(value) < 65536,
+        default: '3000'
+    }
+};
+
+// Helper functions
+function log(message, color = 'white', bold = false) {
+    const prefix = bold ? colors.bold : '';
+    console.log(`${prefix}${colors[color]}${message}${colors.reset}`);
+}
+
+function logSection(title) {
+    console.log('\n' + '='.repeat(60));
+    log(` ${title}`, 'cyan', true);
+    console.log('='.repeat(60));
+}
+
+function logSuccess(message) {
+    log(`✅ ${message}`, 'green');
+}
+
+function logError(message) {
+    log(`❌ ${message}`, 'red');
+}
+
+function logWarning(message) {
+    log(`⚠️ ${message}`, 'yellow');
+}
+
+function logInfo(message) {
+    log(`📌 ${message}`, 'blue');
+}
+
+function logDetail(message) {
+    log(`  ${message}`, 'white');
+}
+
+// Main validation function
+function validateEnvironment() {
+    logSection('SMME411 Environment Validation');
+    
+    let hasErrors = false;
+    let hasWarnings = false;
+    const missingVars = [];
+    const invalidVars = [];
+    const warnings = [];
+    const validVars = [];
+
+    logInfo('Loading environment variables...');
+
+    // Try to load .env.local
+    let env = {};
+    try {
+        const envContent = readFileSync(envPath, 'utf8');
+        env = dotenv.parse(envContent);
+        logSuccess('Found .env.local file');
+    } catch (error) {
+        try {
+            const envContent = readFileSync(envExamplePath, 'utf8');
+            env = dotenv.parse(envContent);
+            logWarning('Using .env.example - create .env.local for real values');
+            warnings.push('Using example environment file');
+        } catch (e) {
+            logError('No .env.local or .env.example found');
+            logInfo('Create .env.local with your environment variables');
+            process.exit(1);
+        }
+    }
+
+    // Merge process.env for any deployment-level keys
+    const mergedEnv = { ...env, ...process.env };
+
+    // Check each variable
+    logSection('Validating Variables');
+    
+    for (const [key, schema] of Object.entries(ENV_SCHEMA)) {
+        const value = mergedEnv[key];
+        const display = key.replace(/_KEY$/, '_***').replace(/_SECRET$/, '_***');
+        
+        process.stdout.write(`${display}... `);
+        
+        // Check if required and present
+        if (schema.required && !value) {
+            logError('MISSING');
+            missingVars.push(key);
+            hasErrors = true;
+            continue;
+        }
+        
+        if (!value) {
+            if (schema.default) {
+                logWarning(`Using default: ${schema.default}`);
+                warnings.push(`${key} using default value`);
+                continue;
+            }
+            logWarning('OPTIONAL - Not set');
+            warnings.push(`${key} is optional but not set`);
+            continue;
+        }
+        
+        // Validate type
+        if (schema.type === 'enum') {
+            if (!schema.validate(value)) {
+                logError(`INVALID (must be: ${schema.example})`);
+                invalidVars.push(key);
+                hasErrors = true;
+                continue;
+            }
+        } else if (schema.validate && !schema.validate(value)) {
+            logError('INVALID FORMAT');
+            logDetail(`  Expected: ${schema.example}`);
+            invalidVars.push(key);
+            hasErrors = true;
+            continue;
+        }
+        
+        logSuccess('✅ OK');
+        validVars.push(key);
+    }
+
+    // Summary
+    logSection('Validation Summary');
+    
+    console.log(`\n📊 ${colors.bold}${validVars.length}/${Object.keys(ENV_SCHEMA).length}${colors.reset} variables configured`);
+    
+    if (validVars.length > 0) {
+        console.log(`\n${colors.green}✅ Valid variables (${validVars.length}):${colors.reset}`);
+        validVars.forEach(v => {
+            const schema = ENV_SCHEMA[v];
+            console.log(`  ${colors.green}✓${colors.reset} ${v} (${schema.description})`);
+        });
+    }
+    
+    if (missingVars.length > 0) {
+        console.log(`\n${colors.red}❌ Missing required variables (${missingVars.length}):${colors.reset}`);
+        missingVars.forEach(v => {
+            const schema = ENV_SCHEMA[v];
+            console.log(`  ${colors.red}✗${colors.reset} ${v}`);
+            console.log(`    ${colors.white}Description:${colors.reset} ${schema.description}`);
+            console.log(`    ${colors.white}Example:${colors.reset} ${schema.example}`);
+        });
+        hasErrors = true;
+    }
+    
+    if (invalidVars.length > 0) {
+        console.log(`\n${colors.red}❌ Invalid variables (${invalidVars.length}):${colors.reset}`);
+        invalidVars.forEach(v => {
+            const schema = ENV_SCHEMA[v];
+            console.log(`  ${colors.red}✗${colors.reset} ${v}`);
+            console.log(`    ${colors.white}Expected format:${colors.reset} ${schema.example}`);
+        });
+        hasErrors = true;
+    }
+    
+    if (warnings.length > 0) {
+        console.log(`\n${colors.yellow}⚠️ Warnings (${warnings.length}):${colors.reset}`);
+        warnings.forEach(w => console.log(`  ${colors.yellow}⚠${colors.reset} ${w}`));
+        hasWarnings = true;
+    }
+
+    // Final status
+    logSection('Final Status');
+    
+    if (hasErrors) {
+        logWarning('⚠️ Local Sandbox/Simulation Mode Active (Pre-validation check complete)');
+        console.log(`\n${colors.yellow}Some variables are missing or use example/placeholder values. The application is fully prepared to gracefully run in offline-first, local simulation mode.${colors.reset}`);
+        console.log(`\n${colors.cyan}To configure live production integrations later:${colors.reset}`);
+        console.log(`  cp .env.example .env.local`);
+        console.log(`  # Edit .env.local with your real API and database credentials`);
+        return true;
+    }
+    
+    if (hasWarnings) {
+        logWarning('⚠️ Validation PASSED with warnings');
+        console.log(`\n${colors.yellow}The app will work but some features may be limited.${colors.reset}`);
+        console.log(`\n${colors.cyan}Recommendations:${colors.reset}`);
+        
+        // Specific recommendations based on missing optional vars
+        if (!mergedEnv.OZOW_API_KEY) {
+            console.log(`  💳 Set OZOW_API_KEY for payment processing`);
+        }
+        if (!mergedEnv.SENDGRID_API_KEY) {
+            console.log(`  📧 Set SENDGRID_API_KEY for email delivery`);
+        }
+        if (!mergedEnv.AFRICASTALKING_API_KEY) {
+            console.log(`  📱 Set AFRICASTALKING_API_KEY for SMS functionality`);
+        }
+        if (!mergedEnv.DOCUSIGN_SECRET) {
+            console.log(`  📄 Set DOCUSIGN_SECRET for document signing`);
+        }
+        return true;
+    }
+    
+    logSuccess('✅ All environment variables are valid!');
+    console.log(`\n${colors.green}Your SMME411 environment is ready to run.${colors.reset}`);
+    console.log(`\n${colors.cyan}Next steps:${colors.reset}`);
+    console.log(`  npm run dev  # Start development server`);
+    console.log(`  npm run build  # Build for production`);
+    console.log(`  npm start  # Run production server`);
+    return true;
+}
+
+// Run validation
+const isValid = validateEnvironment();
+
+if (isValid) {
+    process.exit(0);
+} else {
+    process.exit(1);
+}

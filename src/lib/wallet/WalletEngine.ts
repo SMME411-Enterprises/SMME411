@@ -169,7 +169,23 @@ export class WalletEngine {
     if (method === 'ozow') {
       paymentUrl = `https://pay.ozow.com/pay/instant-eft-simulation?amount=${amount}&ref=${transaction.reference}`;
     } else if (method === 'payfast') {
-      paymentUrl = `https://sandbox.payfast.co.za/eng/process?merchant_id=10000100&amount=${amount}&item_name=SMME411_Deposit`;
+      try {
+        const { PaymentGatewayService } = await import('../revenue/PaymentGateways');
+        const gateway = new PaymentGatewayService();
+        const response = await gateway.initializePayment({
+          id: transaction.reference,
+          amount,
+          itemName: 'SMME411_Deposit',
+          itemDescription: `Refuel Deposit via PAYFAST`,
+          customerName: 'SMME Trader',
+          customerEmail: 'trader@smme411.biz',
+          paymentMethod: 'payfast'
+        });
+        paymentUrl = response.paymentUrl;
+      } catch (err) {
+        // Fallback to standard sandbox if any error
+        paymentUrl = `https://sandbox.payfast.co.za/eng/process?merchant_id=10000100&amount=${amount}&item_name=SMME411_Deposit`;
+      }
     }
 
     return { transaction, paymentUrl };

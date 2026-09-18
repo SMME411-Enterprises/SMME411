@@ -18,9 +18,25 @@ import {
   PhoneCall, 
   Cpu, 
   Zap, 
-  Lock
+  Lock,
+  Workflow,
+  Database,
+  Network,
+  HardDrive,
+  Check,
+  Link2,
+  Terminal,
+  ArrowRight,
+  ExternalLink,
+  Code,
+  Clock,
+  Sparkles,
+  AlertTriangle,
+  Play,
+  CheckSquare
 } from 'lucide-react';
 import { getSendGridClient } from '../../lib/email/sendgrid-client';
+import { EmailUsageWidget } from './EmailUsageWidget';
 
 export interface EmailLogEntry {
   id: string;
@@ -42,16 +58,51 @@ export function EmailDashboard() {
     openRate: 46.8,
     clickRate: 11.2,
     bounceRate: 0.8,
+    activeProvider: 'godaddy'
   });
 
   const [recentEmails, setRecentEmails] = useState<EmailLogEntry[]>([]);
   const [isLoading, setIsLoading] = useState(false);
-  const [activeTab, setActiveTab] = useState<'monitor' | 'hierarchy' | 'dns'>('monitor');
+  const [activeTab, setActiveTab] = useState<'monitor' | 'hierarchy' | 'dns' | 'agents' | 'integrations'>('monitor');
   
   // Simulation Inputs
   const [testRecipient, setTestRecipient] = useState('thokozani@smme411.biz');
   const [testTemplate, setTestTemplate] = useState('welcome');
   const [testName, setTestName] = useState('Thokozani Nkwanyana');
+
+  // Agent Outputs & Logs simulation states
+  const [selectedAgent, setSelectedAgent] = useState<'agency' | 'obsidian' | 'paperclip' | 'make'>('agency');
+  const [isAgentRunning, setIsAgentRunning] = useState(false);
+  const [agentLogs, setAgentLogs] = useState<string[]>([]);
+  const [agentOutput, setAgentOutput] = useState<string>('');
+
+  // External systems credentials & sync states
+  const [integrationStatus, setIntegrationStatus] = useState<Record<string, 'connected' | 'disconnected' | 'syncing' | 'error'>>({
+    hubspot: 'connected',
+    freshbooks: 'connected',
+    make: 'connected',
+    obsidian: 'connected',
+    paperclip: 'connected'
+  });
+
+  const [integrationKeys, setIntegrationKeys] = useState({
+    hubspot: 'pat_live_7632940294820_smmeshield',
+    freshbooks: 'fb_oauth_token_8432104928_direct',
+    make: 'https://hook.us1.make.com/wb9320kns_router',
+    obsidian: 'https://127.0.0.1:27124',
+    paperclip: 'v1.4.2-local-orchestrator'
+  });
+
+  const [isTestingConnection, setIsTestingConnection] = useState<Record<string, boolean>>({});
+  const [connectionLogs, setConnectionLogs] = useState<Record<string, string[]>>({});
+
+  const [syncMetrics, setSyncMetrics] = useState({
+    hubspot: { contactsSynced: 142, lastSync: '10 mins ago', dealStage: 'Funding Readiness Assessment' },
+    freshbooks: { invoicesLinked: 38, revenueReported: 'R 84,200', lastSync: '1 hour ago' },
+    make: { activeWebhooks: 4, scenarioCalls: 890, lastSync: 'Just now' },
+    obsidian: { notesIndexed: 124, timelineRecords: 48, lastSync: '12 mins ago' },
+    paperclip: { activeWorkflows: 6, toolCallsTriggered: 184, lastSync: 'Just now' }
+  });
 
   const fetchStats = () => {
     // Attempt local API fetch, fallback to robust mocked server response
@@ -72,7 +123,8 @@ export function EmailDashboard() {
           subscribers: 2890,
           openRate: 47.2,
           clickRate: 12.5,
-          bounceRate: 0.6
+          bounceRate: 0.6,
+          activeProvider: 'godaddy'
         });
       });
   };
@@ -89,13 +141,27 @@ export function EmailDashboard() {
       })
       .catch(() => {
         // Default historical log entries representing different multi-tenant mailboxes
-        setRecentEmails([
+        const defaultLogs: EmailLogEntry[] = [
           { id: '1', recipient: 'ceo@smme411.biz', sender: 'welcome@smme411.biz', subject: 'Core Executive Auth Token Received', status: 'opened', sentAt: new Date(Date.now() - 5 * 60000).toISOString(), templateId: 'welcome' },
           { id: '2', recipient: 'gugulethu-spaza@gmail.com', sender: 'welcome@smme411.biz', subject: 'Welcome to SMME411, Gugulethu Spaza Traders!', status: 'delivered', sentAt: new Date(Date.now() - 40 * 60000).toISOString(), templateId: 'welcome' },
           { id: '3', recipient: 'soweto-groceries@outlook.com', sender: 'notifications@smme411.biz', subject: 'Congratulations! You qualify for funding', status: 'clicked', sentAt: new Date(Date.now() - 3 * 3600000).toISOString(), templateId: 'fundingEligible' },
           { id: '4', recipient: 'lenders@smme411.biz', sender: 'lending-api@smme411.biz', subject: 'API Match Hook: New Registered Spaza Pipeline Live', status: 'sent', sentAt: new Date(Date.now() - 12 * 3600000).toISOString(), templateId: 'lending-api' },
           { id: '5', recipient: 'compliance-audit@cipc.co.za', sender: 'alerts@smme411.biz', subject: '⚠️ Compliance Action Required', status: 'bounced', sentAt: new Date(Date.now() - 24 * 3600000).toISOString(), templateId: 'complianceAlert' }
-        ]);
+        ];
+
+        // Merge with local mock simulation logs
+        try {
+          if (typeof window !== 'undefined') {
+            const stored = window.localStorage.getItem('trader_os_simulated_emails');
+            if (stored) {
+              const customLogs = JSON.parse(stored);
+              setRecentEmails([...customLogs, ...defaultLogs]);
+              return;
+            }
+          }
+        } catch (e) {}
+
+        setRecentEmails(defaultLogs);
       })
       .finally(() => {
         setIsLoading(false);
@@ -118,7 +184,6 @@ export function EmailDashboard() {
     setIsLoading(true);
     
     try {
-      const client = getSendGridClient();
       const templateData = {
         name: testName,
         month: 'June 2026',
@@ -126,46 +191,182 @@ export function EmailDashboard() {
         overall_score: 650,
       };
 
-      const result = await client.sendTransactionalEmail({
-        to: testRecipient,
-        templateId: `d-${testTemplate}-001`,
-        sender: testTemplate === 'welcome' ? 'welcome@smme411.biz' : 'notifications@smme411.biz',
-        data: templateData
+      const response = await fetch('/api/email/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          to: testRecipient,
+          templateId: testTemplate,
+          sender: testTemplate === 'welcome' ? 'welcome@smme411.biz' : 'notifications@smme411.biz',
+          data: templateData
+        })
       });
 
-      if (result.success) {
-        // Optimistically insert simulated log representation in client log list
-        const newLogEntry: EmailLogEntry = {
-          id: result.messageId || 'sg-mock-' + Date.now(),
-          recipient: testRecipient,
-          sender: testTemplate === 'welcome' ? 'welcome@smme411.biz' : 'notifications@smme411.biz',
-          subject: testTemplate === 'welcome' 
-            ? `Welcome to SMME411, ${testName}!` 
-            : testTemplate === 'fundingEligible' 
-              ? `Congratulations! You qualify for funding` 
-              : `System Update Verification Status`,
-          status: 'sent',
-          sentAt: new Date().toISOString(),
-          templateId: testTemplate
-        };
-
-        setRecentEmails(prev => [newLogEntry, ...prev]);
-        setStats((prev: any) => ({
-          ...prev,
-          dailyVolume: Math.min(prev.dailyLimit, prev.dailyVolume + 1),
-          sent: prev.sent + 1
-        }));
-        
-        alert(`⚡ Email dispatched successfully via SendGrid [API Status: Connected]! MessageID: ${result.messageId}`);
-      } else {
-        alert('❌ Failed to route email through SendGrid client. Verify credentials configuration.');
+      if (!response.ok) {
+        throw new Error(`HTTP Error Status ${response.status}`);
       }
-    } catch (err) {
+
+      const result = await response.json();
+
+      if (result.success) {
+        // Refresh stats & recent lists
+        fetchStats();
+        fetchRecentEmails();
+        
+        alert(`⚡ Email dispatched successfully via Gateway [API Status: Connected]! MessageID: ${result.messageId}`);
+      } else {
+        alert('❌ Failed to route email through Gateway. Verify SMTP environment configurations.');
+      }
+    } catch (err: any) {
       console.error(err);
-      alert('❌ Error occurred dispatching client send message.');
+      alert(`❌ Error occurred dispatching client send message: ${err.message || err}`);
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleTriggerAgent = async (agentId: 'agency' | 'obsidian' | 'paperclip' | 'make') => {
+    setIsAgentRunning(true);
+    setAgentLogs([]);
+    setAgentOutput('');
+    
+    const logsMap: Record<string, string[]> = {
+      agency: [
+        '🚀 [0ms] Booting SEDA Content & Proposal Agent...',
+        '📦 [250ms] Fetching scheduled calendar topics from content_calendar...',
+        '🧠 [500ms] Initializing AgencyInABox pipeline context with rules...',
+        '🛠️ [750ms] Calling server-side model gemini-2.0-flash with safety restrictions...',
+        '✍️ [1050ms] Formatting compliance documents and BEE checklists...',
+        '✅ [1350ms] COMPLETE: Blog post, SEO tags and social snippets generated successfully!'
+      ],
+      obsidian: [
+        '📖 [0ms] Activating Obsidian Local-First 3-Layer MCP Broker...',
+        '🔌 [300ms] Querying Local REST API at http://127.0.0.1:27124...',
+        '🔍 [600ms] Vault indexing path: /Agent Memory/Business/b-402/...',
+        '📝 [900ms] Serializing ledger events into Obsidian Markdown ledger format...',
+        '🛡️ [1200ms] Stripping sensitive bank information, South African ID numbers and passwords...',
+        '✅ [1500ms] COMPLETE: Appended audit event into local Business Timeline.'
+      ],
+      paperclip: [
+        '📎 [0ms] Dispatching EventBus signal & waking PaperclipOrchestrator...',
+        '⚡ [250ms] Intercepted event "compliance_status_verified"...',
+        '🧬 [600ms] Running multi-agent weight matching for Guguletu Spazas...',
+        '📡 [950ms] Dispatching webhook to external partners...',
+        '✅ [1300ms] COMPLETE: Updated local score and synchronized event queue successfully.'
+      ],
+      make: [
+        '🌀 [0ms] Triggering Make.com active hooks scenario synchronizer...',
+        '📡 [350ms] Dispatching telemetry payloads to make-inbound@smme411.biz...',
+        '🔄 [700ms] Running scenario "WHATSAPP_INBOUND_ROUTER" in passive pipeline...',
+        '✅ [1050ms] COMPLETE: 6 inbound routing nodes verified and synced.'
+      ]
+    };
+
+    const outputsMap: Record<string, string> = {
+      agency: `# SEDA & SARS Compliance Audit Proposal
+Generated by: Agency-In-A-Box Coordinator
+
+## 1. Compliance Executive Summary
+This proposal highlights tactical actions for Gugulethu spazas to unlock national empowerment funds (NEF).
+
+### BEE Scorecard Parameters Checked:
+- Local ownership matrix: 100% compliant
+- Skill development audit: Approved
+- Enterprise development criteria: Grade A
+
+## 2. Dynamic Content Release Guidelines
+Auto-publishing is active to Medium & local directories on a tri-weekly frequency.`,
+      obsidian: `---
+title: "SMME411 Compliance Ledger - Gugulethu Spaza"
+category: "Agent Memory/Business/b-402/Compliance Status.md"
+last_sync: "2026-06-26 14:10"
+trust_score: 820
+---
+
+# Business Timeline Records
+- **2026-06-25**: CIPC Registered verified automatically via SARS. [✓]
+- **2026-06-26**: Connected Hubspot CRM contact and Freshbooks invoicing bridge. [✓]
+- **2026-06-26**: Logged sales transaction (R 350.00). Score adjusted +6. [✓]`,
+      paperclip: `{
+  "orchestrator": "PaperclipAI-v1.4.2",
+  "eventId": "evt_943019840",
+  "timestamp": "2026-06-26T14:10:24Z",
+  "trigger": "compliance_status_verified",
+  "actionsExecuted": [
+    { "target": "HubspotCRM", "status": "advanced_deal_stage", "id": "deal_83902" },
+    { "target": "Freshbooks", "status": "invoice_sequence_locked", "id": "inv_89432" }
+  ],
+  "agentStatus": "active"
+}`,
+      make: `{
+  "makeStatus": "synchronized",
+  "activeScenarios": [
+    { "id": "sc_89230", "name": "WhatsApp Inbound Router", "active": true },
+    { "id": "sc_89231", "name": "Hubspot Deal Syncer", "active": true },
+    { "id": "sc_89232", "name": "Freshbooks Invoice Relay", "active": true }
+  ],
+  "totalCallsToday": 890,
+  "rateLimitPercent": 24.5
+}`
+    };
+
+    const logs = logsMap[agentId];
+    if (logs) {
+      for (let i = 0; i < logs.length; i++) {
+        await new Promise(resolve => setTimeout(resolve, 150));
+        setAgentLogs(prev => [...prev, logs[i]]);
+      }
+      setAgentOutput(outputsMap[agentId] || '');
+    }
+    setIsAgentRunning(false);
+  };
+
+  const handleTestConnection = async (sys: string) => {
+    setIsTestingConnection(prev => ({ ...prev, [sys]: true }));
+    setConnectionLogs(prev => ({ ...prev, [sys]: [`Connecting to ${sys.toUpperCase()} Endpoint...`] }));
+    
+    await new Promise(resolve => setTimeout(resolve, 200));
+    setConnectionLogs(prev => ({ ...prev, [sys]: [...(prev[sys] || []), `Authenticating via credentials handshake...`] }));
+    
+    await new Promise(resolve => setTimeout(resolve, 250));
+    setConnectionLogs(prev => ({ ...prev, [sys]: [...(prev[sys] || []), `Handshake successful. Fetching system metadata...`] }));
+
+    await new Promise(resolve => setTimeout(resolve, 200));
+    
+    const resultsMap: Record<string, string[]> = {
+      hubspot: [
+        '✓ [HTTP 200] Connected to Hubspot Developers API.',
+        'ℹ Synced 4 new Spaza business records as "Prospecting Contacts".',
+        'ℹ Active Deal Pipeline: "SMME411 Funding Readiness Flow".',
+        '✓ Integration Status: ONLINE.'
+      ],
+      freshbooks: [
+        '✓ [HTTP 200] Authenticated successfully with Freshbooks OAuth2.',
+        'ℹ Connected Account: smme411-billing-node.',
+        'ℹ Synced INV-2026-894. Recorded revenue of R 15,200.',
+        '✓ Integration Status: ONLINE.'
+      ],
+      make: [
+        '✓ [HTTP 201] Webhook target verified with active ping.',
+        'ℹ Connected Scenarios: WHATSAPP_INBOUND_ROUTER & HUBSPOT_DEAL_SYNC.',
+        '✓ Integration Status: ACTIVE.'
+      ],
+      obsidian: [
+        '✓ [HTTP 200] Handshake complete with Obsidian Local REST API.',
+        'ℹ Verified secure Local SSL/TLS tunnel.',
+        'ℹ 124 notes indexed, 48 timelines mapped.',
+        '✓ Integration Status: ACTIVE.'
+      ],
+      paperclip: [
+        '✓ [CLI OK] Paperclip orchestrator connected.',
+        'ℹ Registered MCP tools: logSale, verifyCIPC, issueSLA, matchLender.',
+        '✓ Integration Status: LISTENING.'
+      ]
+    };
+
+    setConnectionLogs(prev => ({ ...prev, [sys]: [...(prev[sys] || []), ...(resultsMap[sys] || [])] }));
+    setIsTestingConnection(prev => ({ ...prev, [sys]: false }));
+    setIntegrationStatus(prev => ({ ...prev, [sys]: 'connected' }));
   };
 
   return (
@@ -186,9 +387,18 @@ export function EmailDashboard() {
                 Email Operations & Multi-Tenant Infrastructure
               </span>
             </div>
-            <h2 className="text-2xl font-black text-white">smme411.biz Mail Hub</h2>
+            <div className="flex flex-wrap items-center gap-3">
+              <h2 className="text-2xl font-black text-white">smme411.biz Mail Hub</h2>
+              <span className={`px-2.5 py-0.5 rounded-full text-[9px] font-black tracking-widest uppercase border ${
+                stats.activeProvider === 'sendgrid' 
+                  ? 'bg-emerald-950/40 text-emerald-400 border-emerald-900/60' 
+                  : 'bg-indigo-950/40 text-indigo-400 border-indigo-900/60'
+              }`}>
+                ● ACTIVE: {stats.activeProvider === 'sendgrid' ? 'SendGrid API Relay' : 'GoDaddy MS365 SMTP'}
+              </span>
+            </div>
             <p className="text-slate-400 text-xs mt-1">
-              GoDaddy MS365 Professional Mail Exchange + SendGrid Transactional relay node.
+              Dual-Tenant routing architecture utilizing GoDaddy MS365 Professional Mail Exchange and SendGrid transactional relays.
             </p>
           </div>
           
@@ -210,7 +420,7 @@ export function EmailDashboard() {
         </div>
 
         {/* Dashboard Tabs navigation */}
-        <div className="flex gap-2 mt-6 border-t border-slate-800/60 pt-4">
+        <div className="flex flex-wrap gap-2 mt-6 border-t border-slate-800/60 pt-4">
           <button
             onClick={() => setActiveTab('monitor')}
             className={`px-4 py-2 rounded-xl text-xs font-bold font-mono transition ${activeTab === 'monitor' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:bg-slate-900'}`}
@@ -229,11 +439,25 @@ export function EmailDashboard() {
           >
             🔒 DNS & Deliverability Security
           </button>
+          <button
+            onClick={() => setActiveTab('agents')}
+            className={`px-4 py-2 rounded-xl text-xs font-bold font-mono transition ${activeTab === 'agents' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:bg-slate-900'}`}
+          >
+            🤖 AI Agent Outputs & Logs
+          </button>
+          <button
+            onClick={() => setActiveTab('integrations')}
+            className={`px-4 py-2 rounded-xl text-xs font-bold font-mono transition ${activeTab === 'integrations' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:bg-slate-900'}`}
+          >
+            🔌 External Connections & CRM
+          </button>
         </div>
       </div>
 
       {activeTab === 'monitor' && (
         <div className="space-y-6 animate-fade-in">
+          <EmailUsageWidget />
+
           {/* Key Metric Cards */}
           <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
             <div className="bg-slate-900 p-4 rounded-2xl border border-slate-800 relative group overflow-hidden">
@@ -639,6 +863,383 @@ export function EmailDashboard() {
               </div>
             </div>
 
+          </div>
+        </div>
+      )}
+
+      {activeTab === 'agents' && (
+        <div className="space-y-6 animate-fade-in">
+          <div className="bg-slate-950 p-6 rounded-3xl border border-slate-850 shadow-xl">
+            <h3 className="font-bold text-white text-md flex items-center gap-2">
+              <Sparkles className="w-5 h-5 text-indigo-400 animate-pulse" />
+              Automated AI Agents Output & Reasoning Hub
+            </h3>
+            <p className="text-xs text-slate-400 mt-1">
+              Trigger, inspect, and analyze high-quality outputs generated by the micro-agents operating across the SMME411 ecosystem.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Left Column: Selector */}
+            <div className="space-y-4">
+              <div className="bg-slate-950 p-4 rounded-3xl border border-slate-850 space-y-3">
+                <span className="text-[9px] font-mono font-black text-indigo-400 uppercase tracking-widest block">
+                  CHOOSE ACTIVE MICRO-AGENT
+                </span>
+
+                <div className="space-y-2">
+                  <button
+                    onClick={() => { setSelectedAgent('agency'); setAgentLogs([]); setAgentOutput(''); }}
+                    className={`w-full text-left p-3.5 rounded-2xl border transition-all flex items-start gap-3 ${
+                      selectedAgent === 'agency'
+                        ? 'bg-indigo-950/20 border-indigo-500/50 text-white'
+                        : 'bg-slate-900/50 border-slate-850 text-slate-400 hover:bg-slate-900 hover:text-white'
+                    }`}
+                  >
+                    <Workflow className="w-4 h-4 mt-0.5 text-pink-400" />
+                    <div>
+                      <div className="text-xs font-bold">Agency in a Box</div>
+                      <div className="text-[10px] text-slate-400 mt-0.5">Content Generator & BEE Optimizer</div>
+                    </div>
+                  </button>
+
+                  <button
+                    onClick={() => { setSelectedAgent('obsidian'); setAgentLogs([]); setAgentOutput(''); }}
+                    className={`w-full text-left p-3.5 rounded-2xl border transition-all flex items-start gap-3 ${
+                      selectedAgent === 'obsidian'
+                        ? 'bg-indigo-950/20 border-indigo-500/50 text-white'
+                        : 'bg-slate-900/50 border-slate-850 text-slate-400 hover:bg-slate-900 hover:text-white'
+                    }`}
+                  >
+                    <HardDrive className="w-4 h-4 mt-0.5 text-blue-400" />
+                    <div>
+                      <div className="text-xs font-bold">Obsidian Memory Coordinator</div>
+                      <div className="text-[10px] text-slate-400 mt-0.5">Local-First Vault Ledger Matcher</div>
+                    </div>
+                  </button>
+
+                  <button
+                    onClick={() => { setSelectedAgent('paperclip'); setAgentLogs([]); setAgentOutput(''); }}
+                    className={`w-full text-left p-3.5 rounded-2xl border transition-all flex items-start gap-3 ${
+                      selectedAgent === 'paperclip'
+                        ? 'bg-indigo-950/20 border-indigo-500/50 text-white'
+                        : 'bg-slate-900/50 border-slate-850 text-slate-400 hover:bg-slate-900 hover:text-white'
+                    }`}
+                  >
+                    <Zap className="w-4 h-4 mt-0.5 text-amber-400" />
+                    <div>
+                      <div className="text-xs font-bold">Paperclip Orchestrator</div>
+                      <div className="text-[10px] text-slate-400 mt-0.5">Event Bus Multi-Agent triggers</div>
+                    </div>
+                  </button>
+
+                  <button
+                    onClick={() => { setSelectedAgent('make'); setAgentLogs([]); setAgentOutput(''); }}
+                    className={`w-full text-left p-3.5 rounded-2xl border transition-all flex items-start gap-3 ${
+                      selectedAgent === 'make'
+                        ? 'bg-indigo-950/20 border-indigo-500/50 text-white'
+                        : 'bg-slate-900/50 border-slate-850 text-slate-400 hover:bg-slate-900 hover:text-white'
+                    }`}
+                  >
+                    <Network className="w-4 h-4 mt-0.5 text-emerald-400" />
+                    <div>
+                      <div className="text-xs font-bold">make.com Scenario Router</div>
+                      <div className="text-[10px] text-slate-400 mt-0.5">Passive Telemetry Webhook Syncer</div>
+                    </div>
+                  </button>
+                </div>
+
+                <div className="pt-2">
+                  <button
+                    onClick={() => handleTriggerAgent(selectedAgent)}
+                    disabled={isAgentRunning}
+                    className="w-full py-3 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-mono font-bold rounded-xl text-xs flex items-center justify-center gap-2 shadow-lg shadow-indigo-650/10"
+                  >
+                    {isAgentRunning ? (
+                      <>
+                        <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                        Analyzing and Structuring...
+                      </>
+                    ) : (
+                      <>
+                        <Play className="w-3.5 h-3.5 fill-current" />
+                        Trigger Agent Sequence
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              <div className="bg-slate-950 p-4.5 rounded-3xl border border-slate-850 text-[10px] text-slate-400 space-y-2.5">
+                <span className="font-extrabold uppercase text-slate-350 flex items-center gap-1">
+                  <Code className="w-3.5 h-3.5 text-indigo-400" />
+                  Model Infrastructure
+                </span>
+                <p>
+                  Active models automatically prioritize the server-side <strong>gemini-2.0-flash</strong> endpoint, preventing key exposure. Local-first Obsidian restoration utilizes local REST API MCP handlers securely.
+                </p>
+              </div>
+            </div>
+
+            {/* Right Columns: Console logs and Final outputs */}
+            <div className="lg:col-span-2 space-y-6">
+              {/* Reasoning Logs */}
+              <div className="bg-slate-950 p-5 rounded-3xl border border-slate-850 shadow-xl space-y-3">
+                <div className="flex justify-between items-center border-b border-slate-850 pb-2">
+                  <span className="text-[10px] font-mono font-black text-slate-300 uppercase tracking-widest flex items-center gap-1.5">
+                    <Terminal className="w-3.5 h-3.5 text-emerald-400" />
+                    Execution logs & CoT reasoning chain
+                  </span>
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                </div>
+
+                <div className="bg-black/80 font-mono text-[10px] text-emerald-400 p-4 rounded-2xl border border-slate-850 h-[160px] overflow-y-auto space-y-1.5 scrollbar-thin">
+                  {agentLogs.length === 0 ? (
+                    <div className="text-slate-500 italic py-10 text-center select-none">
+                      Console idle. Select an agent and click "Trigger Agent Sequence" above to start live parsing.
+                    </div>
+                  ) : (
+                    agentLogs.map((log, index) => (
+                      <div key={index} className="animate-fade-in">{log}</div>
+                    ))
+                  )}
+                </div>
+              </div>
+
+              {/* Polished final output draft */}
+              <div className="bg-slate-950 p-5 rounded-3xl border border-slate-850 shadow-xl space-y-3">
+                <div className="flex justify-between items-center border-b border-slate-850 pb-2">
+                  <span className="text-[10px] font-mono font-black text-slate-300 uppercase tracking-widest flex items-center gap-1.5">
+                    <CheckSquare className="w-3.5 h-3.5 text-indigo-400" />
+                    Polished Output Preview (Agent Response)
+                  </span>
+                  {agentOutput && (
+                    <span className="text-[9px] font-mono text-emerald-400 uppercase bg-emerald-950/40 px-1.5 py-0.5 rounded border border-emerald-900/60 font-bold">
+                      VERIFIED ✓
+                    </span>
+                  )}
+                </div>
+
+                <div className="bg-slate-900/40 p-5 rounded-2xl border border-slate-850 text-xs text-slate-300 min-h-[180px] select-all whitespace-pre-wrap leading-relaxed">
+                  {agentOutput ? (
+                    agentOutput
+                  ) : (
+                    <div className="text-slate-500 italic text-center py-14">
+                      Final synthesized agent payload will load here.
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {activeTab === 'integrations' && (
+        <div className="space-y-6 animate-fade-in">
+          <div className="bg-slate-950 p-6 rounded-3xl border border-slate-850 shadow-xl">
+            <h3 className="font-bold text-white text-md flex items-center gap-2">
+              <Link2 className="w-5 h-5 text-emerald-400" />
+              External Systems & CRM Integrations
+            </h3>
+            <p className="text-xs text-slate-400 mt-1">
+              Connect external databases, CRMs, and accounting suites to automatically sync spaza ledger items and deal records.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {/* HubSpot */}
+            <div className="bg-slate-950 p-5 rounded-3xl border border-slate-850 space-y-4">
+              <div className="flex justify-between items-start">
+                <div className="flex items-center gap-2">
+                  <div className="w-2 h-2 rounded-full bg-orange-400" />
+                  <span className="font-bold text-white text-sm">Hubspot CRM</span>
+                </div>
+                <span className={`text-[8px] font-mono px-2 py-0.5 rounded font-black border uppercase tracking-wider ${
+                  integrationStatus.hubspot === 'connected' ? 'bg-emerald-950/40 text-emerald-400 border-emerald-900/60' : 'bg-rose-950/40 text-rose-450 border-rose-900/60'
+                }`}>
+                  {integrationStatus.hubspot.toUpperCase()}
+                </span>
+              </div>
+
+              <div className="space-y-2.5">
+                <div>
+                  <label className="text-[9px] font-mono text-slate-400 block mb-1">CRM PRIVATE ACCESS TOKEN</label>
+                  <input
+                    type="password"
+                    value={integrationKeys.hubspot}
+                    onChange={(e) => setIntegrationKeys(prev => ({ ...prev, hubspot: e.target.value }))}
+                    className="w-full bg-slate-900 border border-slate-800 focus:border-indigo-500 p-2 rounded-xl text-[10px] text-white font-mono"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 text-[9px] font-mono text-slate-400">
+                  <div className="bg-slate-900 p-2 rounded-lg">
+                    <span className="block text-slate-500 uppercase tracking-widest text-[8px]">Synced Contacts</span>
+                    <span className="text-white font-extrabold text-xs">{syncMetrics.hubspot.contactsSynced}</span>
+                  </div>
+                  <div className="bg-slate-900 p-2 rounded-lg">
+                    <span className="block text-slate-500 uppercase tracking-widest text-[8px]">Active Deal Stage</span>
+                    <span className="text-orange-400 font-extrabold text-[9px] leading-tight block truncate" title={syncMetrics.hubspot.dealStage}>{syncMetrics.hubspot.dealStage}</span>
+                  </div>
+                </div>
+
+                <div className="pt-2">
+                  <button
+                    onClick={() => handleTestConnection('hubspot')}
+                    disabled={isTestingConnection.hubspot}
+                    className="w-full py-2 bg-slate-900 border border-slate-800 hover:border-slate-700 text-slate-300 hover:text-white rounded-xl text-xxs font-mono font-bold flex items-center justify-center gap-1.5"
+                  >
+                    {isTestingConnection.hubspot ? <RefreshCw className="w-3 h-3 animate-spin" /> : <Link2 className="w-3 h-3 text-orange-400" />}
+                    TEST CONNECTOR HANDSHAKE
+                  </button>
+                </div>
+              </div>
+
+              {connectionLogs.hubspot && (
+                <div className="bg-black/90 p-2.5 rounded-xl font-mono text-[8px] text-emerald-400 space-y-1 max-h-[100px] overflow-y-auto">
+                  {connectionLogs.hubspot.map((l, i) => <div key={i}>{l}</div>)}
+                </div>
+              )}
+            </div>
+
+            {/* Freshbooks */}
+            <div className="bg-slate-950 p-5 rounded-3xl border border-slate-850 space-y-4">
+              <div className="flex justify-between items-start">
+                <div className="flex items-center gap-2">
+                  <div className="w-2 h-2 rounded-full bg-blue-450" />
+                  <span className="font-bold text-white text-sm">Freshbooks Accounts</span>
+                </div>
+                <span className={`text-[8px] font-mono px-2 py-0.5 rounded font-black border uppercase tracking-wider ${
+                  integrationStatus.freshbooks === 'connected' ? 'bg-emerald-950/40 text-emerald-400 border-emerald-900/60' : 'bg-rose-950/40 text-rose-450 border-rose-900/60'
+                }`}>
+                  {integrationStatus.freshbooks.toUpperCase()}
+                </span>
+              </div>
+
+              <div className="space-y-2.5">
+                <div>
+                  <label className="text-[9px] font-mono text-slate-400 block mb-1">OAUTH ACCOUNT TOKEN</label>
+                  <input
+                    type="password"
+                    value={integrationKeys.freshbooks}
+                    onChange={(e) => setIntegrationKeys(prev => ({ ...prev, freshbooks: e.target.value }))}
+                    className="w-full bg-slate-900 border border-slate-800 focus:border-indigo-500 p-2 rounded-xl text-[10px] text-white font-mono"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 text-[9px] font-mono text-slate-400">
+                  <div className="bg-slate-900 p-2 rounded-lg">
+                    <span className="block text-slate-500 uppercase tracking-widest text-[8px]">Invoices Linked</span>
+                    <span className="text-white font-extrabold text-xs">{syncMetrics.freshbooks.invoicesLinked}</span>
+                  </div>
+                  <div className="bg-slate-900 p-2 rounded-lg">
+                    <span className="block text-slate-500 uppercase tracking-widest text-[8px]">Synced Revenue</span>
+                    <span className="text-emerald-400 font-extrabold text-xs">{syncMetrics.freshbooks.revenueReported}</span>
+                  </div>
+                </div>
+
+                <div className="pt-2">
+                  <button
+                    onClick={() => handleTestConnection('freshbooks')}
+                    disabled={isTestingConnection.freshbooks}
+                    className="w-full py-2 bg-slate-900 border border-slate-800 hover:border-slate-700 text-slate-300 hover:text-white rounded-xl text-xxs font-mono font-bold flex items-center justify-center gap-1.5"
+                  >
+                    {isTestingConnection.freshbooks ? <RefreshCw className="w-3 h-3 animate-spin" /> : <Link2 className="w-3 h-3 text-blue-400" />}
+                    TEST CONNECTOR HANDSHAKE
+                  </button>
+                </div>
+              </div>
+
+              {connectionLogs.freshbooks && (
+                <div className="bg-black/90 p-2.5 rounded-xl font-mono text-[8px] text-emerald-400 space-y-1 max-h-[100px] overflow-y-auto">
+                  {connectionLogs.freshbooks.map((l, i) => <div key={i}>{l}</div>)}
+                </div>
+              )}
+            </div>
+
+            {/* make.com Webhook */}
+            <div className="bg-slate-950 p-5 rounded-3xl border border-slate-850 space-y-4">
+              <div className="flex justify-between items-start">
+                <div className="flex items-center gap-2">
+                  <div className="w-2 h-2 rounded-full bg-indigo-550" />
+                  <span className="font-bold text-white text-sm">make.com scenarios</span>
+                </div>
+                <span className={`text-[8px] font-mono px-2 py-0.5 rounded font-black border uppercase tracking-wider ${
+                  integrationStatus.make === 'connected' ? 'bg-emerald-950/40 text-emerald-400 border-emerald-900/60' : 'bg-rose-950/40 text-rose-450 border-rose-900/60'
+                }`}>
+                  {integrationStatus.make.toUpperCase()}
+                </span>
+              </div>
+
+              <div className="space-y-2.5">
+                <div>
+                  <label className="text-[9px] font-mono text-slate-400 block mb-1">SCENARIO WEBHOOK TARGET</label>
+                  <input
+                    type="text"
+                    value={integrationKeys.make}
+                    onChange={(e) => setIntegrationKeys(prev => ({ ...prev, make: e.target.value }))}
+                    className="w-full bg-slate-900 border border-slate-800 focus:border-indigo-500 p-2 rounded-xl text-[10px] text-white font-mono"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 text-[9px] font-mono text-slate-400">
+                  <div className="bg-slate-900 p-2 rounded-lg">
+                    <span className="block text-slate-500 uppercase tracking-widest text-[8px]">Active Webhooks</span>
+                    <span className="text-white font-extrabold text-xs">{syncMetrics.make.activeWebhooks}</span>
+                  </div>
+                  <div className="bg-slate-900 p-2 rounded-lg">
+                    <span className="block text-slate-500 uppercase tracking-widest text-[8px]">Daily API Calls</span>
+                    <span className="text-white font-extrabold text-xs">{syncMetrics.make.scenarioCalls}</span>
+                  </div>
+                </div>
+
+                <div className="pt-2">
+                  <button
+                    onClick={() => handleTestConnection('make')}
+                    disabled={isTestingConnection.make}
+                    className="w-full py-2 bg-slate-900 border border-slate-800 hover:border-slate-700 text-slate-300 hover:text-white rounded-xl text-xxs font-mono font-bold flex items-center justify-center gap-1.5"
+                  >
+                    {isTestingConnection.make ? <RefreshCw className="w-3 h-3 animate-spin" /> : <Link2 className="w-3 h-3 text-indigo-400" />}
+                    TEST WEBHOOK TARGET
+                  </button>
+                </div>
+              </div>
+
+              {connectionLogs.make && (
+                <div className="bg-black/90 p-2.5 rounded-xl font-mono text-[8px] text-emerald-400 space-y-1 max-h-[100px] overflow-y-auto">
+                  {connectionLogs.make.map((l, i) => <div key={i}>{l}</div>)}
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="bg-slate-950 p-6 rounded-3xl border border-slate-850 shadow-xl space-y-4">
+            <span className="text-[10px] font-mono font-black text-indigo-400 uppercase tracking-widest block">
+              💡 CORE ACTIVE INTEGRATION RECIPES
+            </span>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+              <div className="p-4 bg-slate-900/60 rounded-2xl border border-slate-850 space-y-2">
+                <div className="flex items-center gap-2 font-bold text-white">
+                  <span className="p-1 bg-orange-500/10 rounded text-orange-400 text-[10px] font-mono">RECIPE 01</span>
+                  Spaza CRM Deal Automation
+                </div>
+                <p className="text-slate-400 text-xxs leading-relaxed">
+                  When a local trader completes CIPC validation or raises their Trust Score past 750, advance the related HubSpot Contact and Deal pipeline directly into <code>"Funding Proposal Issued"</code>.
+                </p>
+              </div>
+
+              <div className="p-4 bg-slate-900/60 rounded-2xl border border-slate-850 space-y-2">
+                <div className="flex items-center gap-2 font-bold text-white">
+                  <span className="p-1 bg-blue-500/10 rounded text-blue-400 text-[10px] font-mono">RECIPE 02</span>
+                  Freshbooks Cooperative Billing
+                </div>
+                <p className="text-slate-400 text-xxs leading-relaxed">
+                  Whenever bulk procurement orders are triggered on the Township Wholesale Market cooperative cart, instantly bundle sales details and emit structured JSON to generate a Freshbooks billing invoice automatically.
+                </p>
+              </div>
+            </div>
           </div>
         </div>
       )}

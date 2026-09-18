@@ -1,0 +1,531 @@
+import React, { useState } from 'react';
+import { 
+  TrendingUp, 
+  Sparkles, 
+  Award, 
+  ShieldCheck, 
+  Compass, 
+  CheckCircle2, 
+  ArrowRight, 
+  BarChart3, 
+  Building2, 
+  Calculator, 
+  Coins, 
+  FileText, 
+  Zap, 
+  RefreshCw, 
+  Trophy,
+  Activity,
+  Check,
+  Search
+} from 'lucide-react';
+import { BusinessInfo, Mission } from '../../types';
+import TransformationDashboard from '../dashboard/TransformationDashboard';
+import { BusinessJourney } from '../journey/BusinessJourney';
+import { BusinessJourneyProgress } from '../journey/BusinessJourneyProgress';
+
+interface OperationalGrowthJourneyProps {
+  businessInfo?: BusinessInfo;
+  activeMissions?: Mission[];
+  onTriggerMissionAction?: (missionId: string) => void;
+  onAdvanceStage?: () => void;
+  triggerNotification?: (title: string, desc: string, type: 'success' | 'alert' | 'info') => void;
+  onUpdateBusinessFields?: (fields: Partial<BusinessInfo>) => void;
+  onNavigateToTab?: (tab: string) => void;
+}
+
+const DEFAULT_BIZ: BusinessInfo = {
+  id: 'biz-default',
+  name: 'Gugulethu Spaza Traders',
+  owner: 'Siyabonga Nkosi',
+  location: 'Gugulethu, Western Cape',
+  registered: true,
+  cipcNumber: '2026/102943/07',
+  beeLevel: 'Level 1 (135% Recognition)',
+  vatRegistered: true,
+  established: '2022',
+  employees: 5,
+  trustScore: 785,
+  stage: 'growth' as any,
+  bankAccountOpened: true,
+  monthlyRevenue: 45000,
+  hasSLA: true,
+  permitStatus: 'approved',
+  industry: 'Retail & FMCG',
+  businessType: 'Spaza Superstore'
+};
+
+export function OperationalGrowthJourney({
+  businessInfo = DEFAULT_BIZ,
+  activeMissions = [],
+  onTriggerMissionAction = () => {},
+  onAdvanceStage = () => {},
+  triggerNotification = () => {},
+  onUpdateBusinessFields,
+  onNavigateToTab
+}: OperationalGrowthJourneyProps) {
+  const [activeSubTab, setActiveSubTab] = useState<'roadmap' | 'journey' | 'bbee_calc' | 'funding_readiness' | 'milestones'>('roadmap');
+  
+  // Interactive B-BBEE Procurement Recognition Calculator State
+  const [annualTurnover, setAnnualTurnover] = useState<number>(businessInfo.monthlyRevenue ? businessInfo.monthlyRevenue * 12 : 540000);
+  const [blackOwnership, setBlackOwnership] = useState<number>(100);
+  const [youthEmployees, setYouthEmployees] = useState<number>(Math.max(1, Math.round(businessInfo.employees * 0.6)));
+  const [esdSpend, setEsdSpend] = useState<number>(15000);
+
+  // Compute B-BBEE recognition level based on South African EME (Exempted Micro Enterprise) regulations
+  const computeBBEE = () => {
+    if (annualTurnover <= 10000000) { // Under R10m turnover = EME
+      if (blackOwnership === 100) {
+        return { level: 'Level 1 Contributor', recognition: '135%', Points: 100, status: 'EME Auto Level 1' };
+      } else if (blackOwnership >= 51) {
+        return { level: 'Level 2 Contributor', recognition: '125%', Points: 95, status: 'EME Auto Level 2' };
+      } else {
+        return { level: 'Level 4 Contributor', recognition: '100%', Points: 80, status: 'EME Level 4' };
+      }
+    } else {
+      return { level: 'Level 3 Contributor (QSE)', recognition: '110%', Points: 88, status: 'QSE Category' };
+    }
+  };
+
+  const bbeeStats = computeBBEE();
+
+  return (
+    <div className="space-y-6" id="operational-growth-journey-root">
+      
+      {/* SECTION HEADER & TELEMETRY BANNER */}
+      <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 border border-indigo-500/20 rounded-3xl p-6 shadow-2xl relative overflow-hidden">
+        <div className="absolute top-0 right-0 w-80 h-80 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none"></div>
+        
+        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6 relative z-10">
+          <div className="space-y-2 max-w-2xl">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="px-3 py-1 bg-indigo-500/20 border border-indigo-500/30 text-indigo-300 rounded-full text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                Operational Growth Engine
+              </span>
+              <span className="px-3 py-1 bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 rounded-full text-[10px] font-extrabold font-mono">
+                {bbeeStats.level} ({bbeeStats.recognition})
+              </span>
+              {businessInfo.cipcNumber && (
+                <span className="px-3 py-1 bg-blue-500/15 border border-blue-500/30 text-blue-300 rounded-full text-[10px] font-extrabold font-mono">
+                  CIPC: {businessInfo.cipcNumber}
+                </span>
+              )}
+            </div>
+
+            <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight font-display">
+              Operational Growth Journey
+            </h1>
+            <p className="text-xs text-slate-300 leading-relaxed font-medium">
+              A comprehensive lifecycle framework guiding your township enterprise from informal cashbook validation to a fully compliant, bankable, and high-growth B-BBEE Level 1 supplier.
+            </p>
+          </div>
+
+          {/* Quick Metrics Cards */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 w-full lg:w-auto shrink-0">
+            
+            <div className="bg-slate-950/80 border border-slate-800 p-3.5 rounded-2xl space-y-1 text-center sm:text-left">
+              <span className="text-[9px] text-slate-400 font-extrabold uppercase tracking-wider block">Trust Score</span>
+              <div className="flex items-center gap-1.5 justify-center sm:justify-start">
+                <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+                <span className="text-lg font-black text-white font-mono">{businessInfo.trustScore}</span>
+                <span className="text-[10px] text-emerald-400 font-bold">+15%</span>
+              </div>
+            </div>
+
+            <div className="bg-slate-950/80 border border-slate-800 p-3.5 rounded-2xl space-y-1 text-center sm:text-left">
+              <span className="text-[9px] text-slate-400 font-extrabold uppercase tracking-wider block">Est. YoY Growth</span>
+              <div className="flex items-center gap-1.5 justify-center sm:justify-start">
+                <TrendingUp className="w-4 h-4 text-indigo-400 shrink-0" />
+                <span className="text-lg font-black text-white font-mono">+38.5%</span>
+              </div>
+            </div>
+
+            <div className="col-span-2 sm:col-span-1 bg-slate-950/80 border border-slate-800 p-3.5 rounded-2xl space-y-1 text-center sm:text-left">
+              <span className="text-[9px] text-slate-400 font-extrabold uppercase tracking-wider block">Funding Status</span>
+              <div className="flex items-center gap-1.5 justify-center sm:justify-start">
+                <Coins className="w-4 h-4 text-amber-400 shrink-0" />
+                <span className="text-xs font-black text-emerald-400 uppercase font-mono">SEFA Eligible</span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        {/* SECTION SUB-NAVIGATION TABS */}
+        <div className="mt-6 pt-4 border-t border-slate-800/80 flex flex-wrap gap-2">
+          <button
+            onClick={() => setActiveSubTab('roadmap')}
+            className={`h-11 px-4 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
+              activeSubTab === 'roadmap'
+                ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20'
+                : 'bg-slate-900/80 hover:bg-slate-850 text-slate-300 border border-slate-800'
+            }`}
+          >
+            <Compass className="w-4 h-4 shrink-0 text-indigo-300" />
+            <span>Full Roadmap & Diagnostics</span>
+          </button>
+
+          <button
+            onClick={() => setActiveSubTab('journey')}
+            className={`h-11 px-4 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
+              activeSubTab === 'journey'
+                ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20'
+                : 'bg-slate-900/80 hover:bg-slate-850 text-slate-300 border border-slate-800'
+            }`}
+          >
+            <Award className="w-4 h-4 shrink-0 text-amber-400" />
+            <span>Your Business Journey</span>
+          </button>
+
+          <button
+            onClick={() => setActiveSubTab('bbee_calc')}
+            className={`h-11 px-4 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
+              activeSubTab === 'bbee_calc'
+                ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20'
+                : 'bg-slate-900/80 hover:bg-slate-850 text-slate-300 border border-slate-800'
+            }`}
+          >
+            <Calculator className="w-4 h-4 shrink-0 text-emerald-400" />
+            <span>B-BBEE & ESD Calculator</span>
+          </button>
+
+          <button
+            onClick={() => setActiveSubTab('funding_readiness')}
+            className={`h-11 px-4 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
+              activeSubTab === 'funding_readiness'
+                ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20'
+                : 'bg-slate-900/80 hover:bg-slate-850 text-slate-300 border border-slate-800'
+            }`}
+          >
+            <Coins className="w-4 h-4 shrink-0 text-amber-400" />
+            <span>SEFA & NEF Loan Readiness</span>
+          </button>
+
+          <button
+            onClick={() => setActiveSubTab('milestones')}
+            className={`h-11 px-4 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
+              activeSubTab === 'milestones'
+                ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20'
+                : 'bg-slate-900/80 hover:bg-slate-850 text-slate-300 border border-slate-800'
+            }`}
+          >
+            <Trophy className="w-4 h-4 shrink-0 text-sky-400" />
+            <span>Stage Milestones & Perks</span>
+          </button>
+        </div>
+      </div>
+
+      {/* SUB-TAB 1: FULL ROADMAP & DIAGNOSTICS */}
+      {activeSubTab === 'roadmap' && (
+        <div className="animate-fade-in space-y-6">
+          <TransformationDashboard 
+            businessInfo={businessInfo}
+            activeMissions={activeMissions}
+            onTriggerMissionAction={onTriggerMissionAction}
+            onAdvanceStage={onAdvanceStage}
+            triggerNotification={triggerNotification}
+            onUpdateBusinessFields={onUpdateBusinessFields}
+          />
+        </div>
+      )}
+
+      {/* SUB-TAB: YOUR BUSINESS JOURNEY */}
+      {activeSubTab === 'journey' && (
+        <div className="animate-fade-in space-y-6">
+          <BusinessJourney currentLevel={3} currentTrustScore={businessInfo.trustScore} />
+          <BusinessJourneyProgress currentLevel={3} onNavigateToTab={onNavigateToTab} />
+        </div>
+      )}
+
+      {/* SUB-TAB 2: B-BBEE & ENTERPRISE DEVELOPMENT CALCULATOR */}
+      {activeSubTab === 'bbee_calc' && (
+        <div className="animate-fade-in bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-6">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+            <div>
+              <h3 className="text-lg font-black text-white flex items-center gap-2 font-display">
+                <Calculator className="w-5 h-5 text-emerald-400 shrink-0" />
+                South African B-BBEE Recognition & ESD Calculator
+              </h3>
+              <p className="text-xs text-slate-400 font-medium">
+                Calculate your procurement recognition level and Supplier Development bonus multiplier for corporate tenders.
+              </p>
+            </div>
+
+            <div className="px-3.5 py-1.5 bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-emerald-400 text-xs font-mono font-bold shrink-0">
+              Auto-Classification: {bbeeStats.status}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            {/* Input Form */}
+            <div className="lg:col-span-2 space-y-4">
+              
+              <div className="space-y-1">
+                <div className="flex justify-between items-center text-xs">
+                  <label className="font-extrabold text-slate-300">Annual Business Turnover (ZAR)</label>
+                  <span className="text-emerald-400 font-extrabold font-mono">R {annualTurnover.toLocaleString()}</span>
+                </div>
+                <input 
+                  type="range" 
+                  min="100000" 
+                  max="15000000" 
+                  step="100000"
+                  value={annualTurnover} 
+                  onChange={(e) => setAnnualTurnover(Number(e.target.value))} 
+                  className="w-full h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-emerald-500" 
+                />
+                <div className="flex justify-between text-[10px] text-slate-500 font-mono">
+                  <span>R100k (EME)</span>
+                  <span>R10m Threshold</span>
+                  <span>R15m (QSE)</span>
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <div className="flex justify-between items-center text-xs">
+                  <label className="font-extrabold text-slate-300">Black Ownership Percentage (%)</label>
+                  <span className="text-indigo-400 font-extrabold font-mono">{blackOwnership}% Black Owned</span>
+                </div>
+                <input 
+                  type="range" 
+                  min="0" 
+                  max="100" 
+                  step="5"
+                  value={blackOwnership} 
+                  onChange={(e) => setBlackOwnership(Number(e.target.value))} 
+                  className="w-full h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500" 
+                />
+                <div className="flex justify-between text-[10px] text-slate-500 font-mono">
+                  <span>0%</span>
+                  <span>51% Threshold (Level 2)</span>
+                  <span>100% (Level 1)</span>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                
+                <div className="space-y-1 bg-slate-950 p-3.5 border border-slate-850 rounded-2xl">
+                  <label className="text-xs font-extrabold text-slate-300 block">Youth Employees (18 - 35)</label>
+                  <input 
+                    type="number"
+                    min="0"
+                    max="50"
+                    value={youthEmployees}
+                    onChange={(e) => setYouthEmployees(Number(e.target.value))}
+                    className="w-full h-10 px-3 bg-slate-900 border border-slate-800 rounded-xl text-white font-mono text-sm outline-none focus:border-indigo-500"
+                  />
+                  <span className="text-[10px] text-slate-450 block">Qualifies for ETI Youth Employment Tax Incentive</span>
+                </div>
+
+                <div className="space-y-1 bg-slate-950 p-3.5 border border-slate-850 rounded-2xl">
+                  <label className="text-xs font-extrabold text-slate-300 block">ESD Supplier Support (ZAR/yr)</label>
+                  <input 
+                    type="number"
+                    min="0"
+                    step="5000"
+                    value={esdSpend}
+                    onChange={(e) => setEsdSpend(Number(e.target.value))}
+                    className="w-full h-10 px-3 bg-slate-900 border border-slate-800 rounded-xl text-white font-mono text-sm outline-none focus:border-indigo-500"
+                  />
+                  <span className="text-[10px] text-slate-450 block">Corporate Enterprise & Supplier Dev Contribution</span>
+                </div>
+
+              </div>
+            </div>
+
+            {/* Readout Summary */}
+            <div className="bg-slate-950 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between gap-5 relative">
+              <div className="space-y-4">
+                <div className="flex items-center justify-between border-b border-slate-900 pb-3">
+                  <span className="text-xs font-extrabold text-white uppercase tracking-wider font-mono">B-BBEE Scorecard</span>
+                  <Award className="w-5 h-5 text-amber-400 shrink-0" />
+                </div>
+
+                <div className="space-y-2">
+                  <span className="text-[10px] text-slate-400 uppercase font-mono tracking-wider block">Recognition Level</span>
+                  <div className="text-2xl font-black text-emerald-400 font-mono leading-none">
+                    {bbeeStats.level}
+                  </div>
+                  <span className="text-xs text-slate-300 font-bold block">
+                    {bbeeStats.recognition} Procurement Recognition Claimable
+                  </span>
+                </div>
+
+                <div className="space-y-2 pt-2 border-t border-slate-900 text-xs">
+                  <div className="flex justify-between items-center text-slate-300">
+                    <span>ETI Tax Bonus (Youth):</span>
+                    <span className="font-mono text-emerald-400 font-extrabold">R {(youthEmployees * 1500 * 12).toLocaleString()}/yr</span>
+                  </div>
+                  <div className="flex justify-between items-center text-slate-300">
+                    <span>ESD Recognition Score:</span>
+                    <span className="font-mono text-indigo-400 font-extrabold">100% Verified</span>
+                  </div>
+                  <div className="flex justify-between items-center text-slate-300">
+                    <span>CIPC Sworn Affidavit:</span>
+                    <span className="font-mono text-emerald-400 font-extrabold">Compliant</span>
+                  </div>
+                </div>
+              </div>
+
+              <button
+                onClick={() => {
+                  triggerNotification(
+                    "B-BBEE Certificate Generated",
+                    `Level 1 Affidavit verified for ${businessInfo.name} (${bbeeStats.recognition} recognition).`,
+                    "success"
+                  );
+                }}
+                className="w-full h-11 bg-emerald-600 hover:bg-emerald-500 active:scale-98 text-white font-bold text-xs rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <FileText className="w-4 h-4 shrink-0" />
+                <span>Export B-BBEE Level 1 Affidavit</span>
+              </button>
+            </div>
+
+          </div>
+        </div>
+      )}
+
+      {/* SUB-TAB 3: SEFA & NEF LOAN READINESS PROSPECTUS */}
+      {activeSubTab === 'funding_readiness' && (
+        <div className="animate-fade-in bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-6">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+            <div>
+              <h3 className="text-lg font-black text-white flex items-center gap-2 font-display">
+                <Coins className="w-5 h-5 text-amber-400 shrink-0" />
+                SEFA & NEF Creditworthiness Prospectus
+              </h3>
+              <p className="text-xs text-slate-400 font-medium">
+                Automated loan underwriting pipeline pre-qualification based on verified POS cashbook density.
+              </p>
+            </div>
+
+            <button
+              onClick={() => onNavigateToTab?.('funding')}
+              className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 shrink-0 cursor-pointer"
+            >
+              <span>View Funding Matches</span>
+              <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            
+            <div className="bg-slate-950 p-4 border border-slate-850 rounded-2xl space-y-3">
+              <div className="flex justify-between items-start">
+                <div>
+                  <h4 className="font-extrabold text-white text-sm">SEFA Micro-Credit</h4>
+                  <span className="text-[10px] text-slate-400 font-mono">Tier 1 SMME Facility</span>
+                </div>
+                <span className="px-2 py-0.5 bg-emerald-500/15 text-emerald-400 text-[10px] font-mono font-bold rounded">Pre-Approved</span>
+              </div>
+              <div className="text-2xl font-black text-white font-mono">R 50,000 - R 250,000</div>
+              <p className="text-xxs text-slate-450 leading-relaxed">
+                Requires 60 days of verified cashbook ledger inputs and active municipal permit.
+              </p>
+              <button 
+                onClick={() => triggerNotification("Application Initiated", "SEFA Micro-Credit portal opened for fast verification", "success")}
+                className="w-full h-9 bg-slate-900 hover:bg-slate-850 border border-slate-800 text-white text-xs font-bold rounded-xl transition-all cursor-pointer"
+              >
+                Apply SEFA Micro-Credit
+              </button>
+            </div>
+
+            <div className="bg-slate-950 p-4 border border-slate-850 rounded-2xl space-y-3">
+              <div className="flex justify-between items-start">
+                <div>
+                  <h4 className="font-extrabold text-white text-sm">NEF Township Fund</h4>
+                  <span className="text-[10px] text-slate-400 font-mono">Expansion Capital</span>
+                </div>
+                <span className="px-2 py-0.5 bg-indigo-500/15 text-indigo-400 text-[10px] font-mono font-bold rounded">Eligible</span>
+              </div>
+              <div className="text-2xl font-black text-white font-mono">R 250,000 - R 1,500,000</div>
+              <p className="text-xxs text-slate-450 leading-relaxed">
+                For registered Pty Ltd enterprises with B-BBEE Level 1 status and 3+ employees.
+              </p>
+              <button 
+                onClick={() => triggerNotification("NEF Prospectus Generated", "Township expansion portfolio compiled", "success")}
+                className="w-full h-9 bg-slate-900 hover:bg-slate-850 border border-slate-800 text-white text-xs font-bold rounded-xl transition-all cursor-pointer"
+              >
+                Apply NEF Expansion
+              </button>
+            </div>
+
+            <div className="bg-slate-950 p-4 border border-slate-850 rounded-2xl space-y-3">
+              <div className="flex justify-between items-start">
+                <div>
+                  <h4 className="font-extrabold text-white text-sm">Wholesaler Credit Line</h4>
+                  <span className="text-[10px] text-slate-400 font-mono">Inventory Revolving</span>
+                </div>
+                <span className="px-2 py-0.5 bg-amber-500/15 text-amber-400 text-[10px] font-mono font-bold rounded">Active (30-day)</span>
+              </div>
+              <div className="text-2xl font-black text-white font-mono">R 35,000 Limit</div>
+              <p className="text-xxs text-slate-450 leading-relaxed">
+                Direct stock financing via Metro & Township Wholesalers buyer pool syndicate.
+              </p>
+              <button 
+                onClick={() => onNavigateToTab?.('procure')}
+                className="w-full h-9 bg-slate-900 hover:bg-slate-850 border border-slate-800 text-white text-xs font-bold rounded-xl transition-all cursor-pointer"
+              >
+                Open Bulk Inventory Pool
+              </button>
+            </div>
+
+          </div>
+        </div>
+      )}
+
+      {/* SUB-TAB 4: STAGE MILESTONES & PERKS */}
+      {activeSubTab === 'milestones' && (
+        <div className="animate-fade-in bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-6">
+          <div className="border-b border-slate-800 pb-4">
+            <h3 className="text-lg font-black text-white flex items-center gap-2 font-display">
+              <Trophy className="w-5 h-5 text-sky-400 shrink-0" />
+              Enterprise Lifecycle Perks & Perks Directory
+            </h3>
+            <p className="text-xs text-slate-400 font-medium">
+              Every milestone unlocked grants higher procurement priority, direct bank fee subsidies, and dedicated coaching access.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            
+            <div className="p-4 bg-slate-950 border border-emerald-500/30 rounded-2xl space-y-2">
+              <span className="text-[10px] text-emerald-400 font-mono font-bold uppercase">Stage 1 - Survivalist</span>
+              <h4 className="text-sm font-extrabold text-white">Cashbook Ledger Active</h4>
+              <p className="text-xxs text-slate-400">Unlocked: Basic WhatsApp OS Bot, Daily sales log.</p>
+              <span className="text-[10px] text-emerald-400 font-bold block">✓ Completed</span>
+            </div>
+
+            <div className="p-4 bg-slate-950 border border-emerald-500/30 rounded-2xl space-y-2">
+              <span className="text-[10px] text-emerald-400 font-mono font-bold uppercase">Stage 2 - Registered</span>
+              <h4 className="text-sm font-extrabold text-white">CIPC & Tax Formalization</h4>
+              <p className="text-xxs text-slate-400">Unlocked: Free CIPC name registration, Sworn BEE Level 1 Affidavit.</p>
+              <span className="text-[10px] text-emerald-400 font-bold block">✓ Completed</span>
+            </div>
+
+            <div className="p-4 bg-slate-950 border border-indigo-500/40 rounded-2xl space-y-2 shadow-lg shadow-indigo-500/10">
+              <span className="text-[10px] text-indigo-400 font-mono font-bold uppercase">Stage 3 - Compliant (Current)</span>
+              <h4 className="text-sm font-extrabold text-white">Permits & SLAs</h4>
+              <p className="text-xxs text-slate-400">Unlocked: Municipal trading permit, Wholesaler SLA protection, SEFA fast-track.</p>
+              <span className="text-[10px] text-indigo-400 font-bold block">In Progress (785 Trust DNA)</span>
+            </div>
+
+            <div className="p-4 bg-slate-950 border border-slate-800 rounded-2xl space-y-2 opacity-60">
+              <span className="text-[10px] text-slate-500 font-mono font-bold uppercase">Stage 4 - Champion</span>
+              <h4 className="text-sm font-extrabold text-slate-300">Township Enterprise Hub</h4>
+              <p className="text-xxs text-slate-500">Unlocks: R1.5m NEF Expansion fund, Dedicated Business Coach, Zone Captain stipend.</p>
+              <span className="text-[10px] text-slate-500 block">🔒 Requires 850 Trust DNA</span>
+            </div>
+
+          </div>
+        </div>
+      )}
+
+    </div>
+  );
+}
+
+export default OperationalGrowthJourney;

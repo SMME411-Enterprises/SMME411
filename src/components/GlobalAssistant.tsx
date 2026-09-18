@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import BackButton from './ui/BackButton';
+import AIActionButtons from './ai/AIActionButtons';
 import { 
   Sparkles, 
   GraduationCap, 
@@ -12,9 +14,12 @@ import {
   AlertCircle, 
   Award, 
   Check, 
-  ArrowRight
+  ArrowRight,
+  Mic,
+  MicOff
 } from 'lucide-react';
 import { SavedCourse } from '../types';
+import { VoiceBusinessAssistant } from '../lib/ai/voice-assistant';
 
 interface GlobalAssistantProps {
   score: number;
@@ -130,12 +135,33 @@ export default function GlobalAssistant({
   triggerNotification
 }: GlobalAssistantProps) {
   const [activeAssistant, setActiveAssistant] = useState<'kasi' | 'compliance' | 'funding' | 'academy'>('kasi');
+  const [aiMode, setAiMode] = useState<'fast' | 'complex' | 'general'>('fast');
+  const [activeModelInfo, setActiveModelInfo] = useState<{ model: string; latencyMs?: number }>({ model: 'gemini-3.1-flash-lite' });
   const [academyCourses, setAcademyCourses] = useState<SavedCourse[]>(INITIAL_COURSES);
+  const [assistantReply, setAssistantReply] = useState<string>('');
+  const [interestInput, setInterestInput] = useState<string>('');
+  const [isLoading, setIsLoading] = useState<boolean>(false);
 
   // Assistant Query states
-  const [interestInput, setInterestInput] = useState('');
-  const [assistantReply, setAssistantReply] = useState('Select an assistant above and enter a query to receive certified SMME411 township operational guidance!');
-  const [isLoading, setIsLoading] = useState(false);
+  const voiceAssistantRef = React.useRef(new VoiceBusinessAssistant());
+  const [isVoiceProcessing, setIsVoiceProcessing] = useState(false);
+
+  const handleProcessVoiceAssistant = async () => {
+    setIsVoiceProcessing(true);
+    try {
+      // Simulate/Process voice audio blob command using VoiceBusinessAssistant
+      const mockBlob = new Blob(['sample-voice'], { type: 'audio/wav' });
+      const response = await voiceAssistantRef.current.processVoiceCommand(mockBlob);
+      setAssistantReply(`🎙️ [Voice Assistant Input Classified: ${response.intent.toUpperCase()}]\n\n${response.message}`);
+      if (triggerNotification) {
+        triggerNotification('Voice Command Processed', response.message, 'success');
+      }
+    } catch (err: any) {
+      setAssistantReply('Failed to process voice command. Please try again.');
+    } finally {
+      setIsVoiceProcessing(false);
+    }
+  };
 
   // Quiz Modal/SLA overlay states
   const [activeQuizCourse, setActiveQuizCourse] = useState<SavedCourse | null>(null);
@@ -163,13 +189,18 @@ export default function GlobalAssistant({
         body: JSON.stringify({
           message: interestInput + promptSuffix,
           score,
-          name: businessName
+          name: businessName,
+          mode: aiMode
         })
       });
 
       if (res.ok) {
         const data = await res.json();
         setAssistantReply(data.reply);
+        setActiveModelInfo({
+          model: data.model || (aiMode === 'fast' ? 'gemini-3.1-flash-lite' : aiMode === 'complex' ? 'gemini-3.1-pro-preview' : 'gemini-3.5-flash'),
+          latencyMs: data.latencyMs
+        });
       } else {
         throw new Error('API failure');
       }
@@ -180,7 +211,7 @@ export default function GlobalAssistant({
         if (activeAssistant === 'compliance') {
           text = `🇿🇦 **SMME411 Compliance Guide**:\n\n• For your query on "${interestInput}": The central bylaw requires informal traders in Western Cape to map coordinates via land use guidelines.\n• Check the **Compliance Hub** to instantly query CIPC Registries!`;
         } else if (activeAssistant === 'funding') {
-          text = `💳 **SME Financing Guide**:\n\n• SEFA microfinance schemes require: 1. Business registration, 2. A linked transactional zero-fee card.\n• Keep logs above 15 records to pre-vet automatically!`;
+          text = `💳 **SMME Financing Guide**:\n\n• SEFA microfinance schemes require: 1. Business registration, 2. A linked transactional zero-fee card.\n• Keep logs above 15 records to pre-vet automatically!`;
         }
         setAssistantReply(text);
       }, 800);
@@ -238,6 +269,9 @@ export default function GlobalAssistant({
 
   return (
     <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-5" id="global-assistants-panel">
+      <div className="flex justify-between items-center border-b border-slate-800 pb-3">
+        <BackButton showHome id="assistant-back-btn" />
+      </div>
       
       {/* SELECTION TABS */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2 border-b border-slate-800 pb-3" id="assistants-grid-layout">
@@ -300,15 +334,69 @@ export default function GlobalAssistant({
         {/* ASSISTANT AI MODULE */}
         {activeAssistant !== 'academy' ? (
           <div className="space-y-4">
+            {/* Model Mode Selection Bar */}
+            <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-950 p-2 border border-slate-850 rounded-xl font-mono text-xxs">
+              <div className="flex items-center gap-1.5">
+                <span className="text-slate-400 font-bold uppercase tracking-wider text-[9px] mr-1">AI Speed/Reasoning:</span>
+                <button
+                  type="button"
+                  onClick={() => setAiMode('fast')}
+                  className={`px-2.5 py-1 rounded-lg font-bold flex items-center gap-1 transition-all ${
+                    aiMode === 'fast'
+                      ? 'bg-amber-500/20 border border-amber-500/40 text-amber-300 shadow-sm'
+                      : 'text-slate-400 hover:text-white hover:bg-slate-900'
+                  }`}
+                >
+                  ⚡ Fast (gemini-3.1-flash-lite)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAiMode('complex')}
+                  className={`px-2.5 py-1 rounded-lg font-bold flex items-center gap-1 transition-all ${
+                    aiMode === 'complex'
+                      ? 'bg-purple-500/20 border border-purple-500/40 text-purple-300 shadow-sm'
+                      : 'text-slate-400 hover:text-white hover:bg-slate-900'
+                  }`}
+                >
+                  🧠 Complex (gemini-3.1-pro-preview)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAiMode('general')}
+                  className={`px-2.5 py-1 rounded-lg font-bold flex items-center gap-1 transition-all ${
+                    aiMode === 'general'
+                      ? 'bg-blue-500/20 border border-blue-500/40 text-blue-300 shadow-sm'
+                      : 'text-slate-400 hover:text-white hover:bg-slate-900'
+                  }`}
+                >
+                  ✨ General (gemini-3.5-flash)
+                </button>
+              </div>
+
+              {activeModelInfo.latencyMs !== undefined && (
+                <span className="text-emerald-400 font-mono text-[9px] font-bold bg-emerald-950/40 border border-emerald-800/40 px-2 py-0.5 rounded-md">
+                  ⚡ Latency: {activeModelInfo.latencyMs}ms ({activeModelInfo.model})
+                </span>
+              )}
+            </div>
+
             <div className="bg-slate-950 border border-slate-850 rounded-xl p-4 min-h-[120px] flex items-start gap-2.5 text-xs text-slate-300 leading-relaxed font-sans relative">
-              <span className="absolute bottom-1 right-2.5 text-[9px] font-mono text-slate-600 uppercase select-none">SMME411 Certified Guidance</span>
+              <span className="absolute bottom-1 right-2.5 text-[9px] font-mono text-slate-600 uppercase select-none">
+                Model: {activeModelInfo.model || 'gemini-3.1-flash-lite'} ● SMME411 AI
+              </span>
               
               {isLoading ? (
                 <div className="flex items-center gap-2 text-slate-400">
-                  <RefreshCw className="w-4 h-4 animate-spin" /> Coach Assistant is reasoning with local regulations...
+                  <RefreshCw className="w-4 h-4 animate-spin text-indigo-400" />
+                  <span>
+                    {aiMode === 'fast' ? '⚡ Gemini Flash Lite generating sub-second response...' : aiMode === 'complex' ? '🧠 Gemini Pro Preview analyzing deep strategic business reasoning...' : '✨ Gemini 3.5 Flash processing request...'}
+                  </span>
                 </div>
               ) : (
-                <div className="whitespace-pre-wrap">{assistantReply}</div>
+                <div className="w-full space-y-3">
+                  <div className="whitespace-pre-wrap">{assistantReply || "Molo! Ask me anything about growing your township business, CIPC compliance, SARS PINs, or SEFA funding lines."}</div>
+                  {assistantReply && <AIActionButtons />}
+                </div>
               )}
             </div>
 
@@ -335,6 +423,7 @@ export default function GlobalAssistant({
               </button>
             </form>
           </div>
+
         ) : (
           /* ACADEMY/TRAINING HUB (Refined with Quiz and Trust DNA awards) */
           <div className="space-y-4">

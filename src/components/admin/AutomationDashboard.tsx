@@ -1,5 +1,7 @@
 // src/components/admin/AutomationDashboard.tsx
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import BackButton from '../ui/BackButton';
 import { AutomationRate } from '../scalability/AutomationRate';
 import { 
   Sparkles, 
@@ -25,7 +27,9 @@ import {
   Play,
   Copy,
   ExternalLink,
-  ShieldCheck
+  ShieldCheck,
+  ArrowLeft,
+  X
 } from 'lucide-react';
 
 interface ScenarioItem {
@@ -51,6 +55,7 @@ interface ActivityEvent {
 }
 
 export function AutomationDashboard() {
+  const navigate = useNavigate();
   const [subTab, setSubTab] = useState<'marketing' | 'operations'>('marketing');
   // App variables and stats
   const [stats, setStats] = useState({
@@ -73,7 +78,7 @@ export function AutomationDashboard() {
   const [editingEnv, setEditingEnv] = useState({ ...envVars });
 
   // Webhook custom test parameters
-  const [testPayloadText, setTestPayloadText] = useState('{"client": "SMME411", "test": true, "location": "Western Cape"}');
+  const [testPayloadText, setTestPayloadText] = useState('{\n  "client": "SMME411",\n  "test": true,\n  "location": "Western Cape",\n  "event": "manual_simulation"\n}');
   const [testResult, setTestResult] = useState<any | null>(null);
   const [isTestingWebhook, setIsTestingWebhook] = useState(false);
 
@@ -84,6 +89,61 @@ export function AutomationDashboard() {
     type: string;
     content: string;
   } | null>(null);
+
+  // Global scheduler switch
+  const [isSystemSchedulerActive, setIsSystemSchedulerActive] = useState(true);
+
+  // Dynamic search inputs
+  const [logSearchQuery, setLogSearchQuery] = useState('');
+  const [logFilterType, setLogFilterType] = useState<string>('all');
+  const [scenarioSearchQuery, setScenarioSearchQuery] = useState('');
+
+  // Interactive templates
+  const payloadTemplates = [
+    {
+      name: 'Spaza Sale',
+      body: JSON.stringify({
+        event: 'sale_logged',
+        merchant: 'Gugulethu Spaza Traders',
+        amount: 1450,
+        itemsCount: 6,
+        scoreBoost: true
+      }, null, 2)
+    },
+    {
+      name: 'CIPC Complete',
+      body: JSON.stringify({
+        event: 'cipc_completed',
+        businessRegNo: '2026/089452/07',
+        directors: ['Thokozani Nkwanyana'],
+        legalAffidavitSigned: true
+      }, null, 2)
+    },
+    {
+      name: 'Co-op Bulk Buy',
+      body: JSON.stringify({
+        event: 'bulk_buy_completed',
+        poolId: 'pool-441-soweto',
+        participantsCount: 18,
+        totalConsolidatedSaving: 'R3,450.00'
+      }, null, 2)
+    },
+    {
+      name: 'Tax Compliance Update',
+      body: JSON.stringify({
+        event: 'tax_waiver_status',
+        taxClearanceCompleted: true,
+        annualTurnoverSubLimit: 'R10,000,000'
+      }, null, 2)
+    }
+  ];
+
+  // Creator state
+  const [isCreatingScenario, setIsCreatingScenario] = useState(false);
+  const [newScenarioName, setNewScenarioName] = useState('');
+  const [newScenarioPurpose, setNewScenarioPurpose] = useState('');
+  const [newScenarioTrigger, setNewScenarioTrigger] = useState('Daily, 9 AM SAST');
+  const [newScenarioWebhook, setNewScenarioWebhook] = useState('/api/webhooks/make?scenario=custom');
 
   // Scenarios state
   const [scenarios, setScenarios] = useState<ScenarioItem[]>([
@@ -251,9 +311,93 @@ export function AutomationDashboard() {
     }));
   };
 
+  // Handle addition of custom workflow automation scenarios
+  const handleCreateCustomScenario = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newScenarioName.trim() || !newScenarioPurpose.trim()) return;
+
+    const newScen: ScenarioItem = {
+      id: `sc-${Date.now()}`,
+      name: newScenarioName.toUpperCase().replace(/\s+/g, '_'),
+      purpose: newScenarioPurpose,
+      trigger: newScenarioTrigger,
+      webhook: newScenarioWebhook,
+      status: 'active'
+    };
+
+    setScenarios(prev => [...prev, newScen]);
+    setIsCreatingScenario(false);
+    setNewScenarioName('');
+    setNewScenarioPurpose('');
+
+    // Log the creation
+    const logVal: ActivityEvent = {
+      id: `ev-${Date.now()}`,
+      time: new Date().toLocaleTimeString(),
+      type: 'system',
+      message: `New automation scenario [${newScen.name}] added to orchestrator stack.`
+    };
+    setEvents(prev => [logVal, ...prev]);
+  };
+
+  // Clear log history
+  const handleClearLogs = () => {
+    setEvents([
+      { id: `ev-${Date.now()}`, time: new Date().toLocaleTimeString(), type: 'system', message: 'Activity stream audit archives cleared and re-initialized.' }
+    ]);
+  };
+
+  // Simulate scheduler ticking to prove real-time cron behaviors
+  const handleSimulateCronTick = () => {
+    if (!isSystemSchedulerActive) {
+      const failLog: ActivityEvent = {
+        id: `ev-${Date.now()}`,
+        time: new Date().toLocaleTimeString(),
+        type: 'system',
+        message: '⚠️ Scheduler tick blocked. Global cron is currently paused!'
+      };
+      setEvents(prev => [failLog, ...prev]);
+      return;
+    }
+
+    const tips = [
+      "Bulk oil purchase alert broadcasted to 28 Tembisa retail operators.",
+      "SEO audit checked: Sitemap successfully indexed by Search Console.",
+      "Lead Magnet PDF dispatched dynamically to 5 newly verified CIPC applicants.",
+      "Competitor price check finished: sunflower oil unit advantage locked.",
+      "System sanity check verified index synchronization state with South African SMME Hub database."
+    ];
+    const types: ('blog' | 'social' | 'whatsapp' | 'newsletter' | 'system')[] = ['whatsapp', 'system', 'newsletter', 'blog', 'social'];
+
+    const randomIndex = Math.floor(Math.random() * tips.length);
+    const radType = types[randomIndex];
+
+    const simEvent: ActivityEvent = {
+      id: `ev-${Date.now()}`,
+      time: new Date().toLocaleTimeString(),
+      type: radType,
+      message: `[Cron Clock Trigger] ${tips[randomIndex]}`,
+      meta: { recipients: Math.floor(Math.random() * 500) + 50 }
+    };
+
+    setEvents(prev => [simEvent, ...prev]);
+    
+    // Mutate stats slightly
+    setStats(prev => ({
+      ...prev,
+      contentGenerated: prev.contentGenerated + (radType === 'blog' ? 1 : 0),
+      socialPosts: prev.socialPosts + (radType === 'social' ? 2 : 0),
+      whatsappMessages: prev.whatsappMessages + (radType === 'whatsapp' ? 14 : 0)
+    }));
+  };
+
   return (
-    <div className="space-y-6 font-sans">
-      
+    <div className="space-y-6 font-sans max-w-7xl mx-auto px-4 py-2">
+      {/* Back and Close buttons */}
+      <div className="flex justify-between items-center w-full mb-4 border-b border-slate-900 pb-4">
+        <BackButton showClose showHome id="auto-back-btn" />
+      </div>
+
       {/* HEADER SECTION */}
       <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl relative overflow-hidden" id="automation-header-card">
         <div className="absolute top-0 right-0 w-48 h-48 bg-gradient-to-bl from-blue-500/10 to-indigo-500/5 rounded-bl-full pointer-events-none"></div>
@@ -264,7 +408,14 @@ export function AutomationDashboard() {
                 Agency-in-a-BOX Hub
               </span>
               <span className="bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 px-2 py-0.5 rounded text-[10px] font-bold uppercase">
-                Active Orchestrator (9 Scenarios)
+                Active Orchestrator ({scenarios.length} Scenarios)
+              </span>
+              <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase transition-all ${
+                isSystemSchedulerActive 
+                  ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' 
+                  : 'bg-amber-500/15 text-amber-500 border border-amber-500/20'
+              }`}>
+                SYSTEM CRON: {isSystemSchedulerActive ? 'RUNNING' : 'PAUSED'}
               </span>
             </div>
             <h1 className="text-2xl font-black text-white tracking-tight">
@@ -275,14 +426,47 @@ export function AutomationDashboard() {
             </p>
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
-            <span className="relative flex h-3.5 w-3.5">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-emerald-500"></span>
-            </span>
-            <div className="text-left font-mono">
-              <div className="text-[9px] text-slate-500 uppercase font-black">Orchestrator Heartbeat</div>
-              <div className="text-xs font-black text-emerald-400 tracking-wider">ONLINE & CONNECTED</div>
+          <div className="flex items-center gap-4 bg-slate-950/60 p-3 rounded-2xl border border-slate-800 shrink-0">
+            <div className="flex items-center gap-2">
+              <button 
+                onClick={() => setIsSystemSchedulerActive(!isSystemSchedulerActive)}
+                className={`px-3 py-1.5 rounded-xl font-mono text-[10px] font-black uppercase tracking-wider transition-all cursor-pointer ${
+                  isSystemSchedulerActive 
+                    ? 'bg-amber-600 hover:bg-amber-700 text-white' 
+                    : 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                }`}
+              >
+                {isSystemSchedulerActive ? 'Pause Cron Engine' : 'Resume Cron Engine'}
+              </button>
+              
+              <button 
+                onClick={handleSimulateCronTick}
+                className="p-1.5 bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-350 hover:text-white rounded-xl transition-all"
+                title="Force a real-time cron check tick"
+              >
+                <RefreshCw className="w-3.5 h-3.5 animate-spin-slow" />
+              </button>
+            </div>
+
+            <div className="flex items-center gap-2.5">
+              <span className="relative flex h-3.5 w-3.5">
+                <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${
+                  isSystemSchedulerActive ? 'bg-emerald-400' : 'bg-amber-400'
+                }`}></span>
+                <span className={`relative inline-flex rounded-full h-3.5 w-3.5 ${
+                  isSystemSchedulerActive ? 'bg-emerald-500' : 'bg-amber-500'
+                }`}></span>
+              </span>
+              <div className="text-left font-mono">
+                <div className="text-[9px] text-slate-500 uppercase font-black">Orchestrator Heartbeat</div>
+                <div className="text-xs font-black tracking-wider transition-all duration-300">
+                  {isSystemSchedulerActive ? (
+                    <span className="text-emerald-400">ONLINE</span>
+                  ) : (
+                    <span className="text-amber-400">STANDBY</span>
+                  )}
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -600,89 +784,184 @@ export function AutomationDashboard() {
 
           {/* MAKE.COM ACTIVE SCENARIOS LISTING PANEL */}
           <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-850 pb-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-850 pb-3">
               <div className="flex items-center gap-2">
                 <Radio className="w-5 h-5 text-indigo-400 animate-pulse" />
                 <h3 className="font-extrabold text-sm text-white">Make.com Scenario Registries ({scenarios.length})</h3>
               </div>
-              <span className="text-[9px] bg-slate-950 px-2 py-0.5 rounded text-slate-400 font-mono">
-                {scenarios.filter(s => s.status === 'active').length} of {scenarios.length} Enabled
-              </span>
+              
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setIsCreatingScenario(!isCreatingScenario)}
+                  className="bg-indigo-600 hover:bg-indigo-700 text-white text-[9px] font-black uppercase px-2.5 py-1 rounded-xl transition-all cursor-pointer flex items-center gap-1"
+                >
+                  <Plus className="w-3 h-3" />
+                  {isCreatingScenario ? 'Cancel Form' : 'Register Custom Job'}
+                </button>
+                <span className="text-[9px] bg-slate-950 px-2 py-1 rounded text-slate-400 font-mono">
+                  {scenarios.filter(s => s.status === 'active').length} of {scenarios.length} Active
+                </span>
+              </div>
+            </div>
+
+            {/* Custom Scenario Creation Form Inline */}
+            {isCreatingScenario && (
+              <form onSubmit={handleCreateCustomScenario} className="bg-slate-950 border border-indigo-600/30 rounded-2xl p-4 space-y-3.5 animate-fade-in text-xxs">
+                <p className="font-bold text-white uppercase tracking-wider font-mono text-[9px] text-indigo-400">Configure Local Routine Parameter</p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <label className="text-slate-500 font-mono text-[8px] uppercase tracking-wider">Scenario Name ID</label>
+                    <input 
+                      type="text"
+                      required
+                      placeholder="e.g. TARIFFS_SCAPER"
+                      value={newScenarioName}
+                      onChange={(e) => setNewScenarioName(e.target.value)}
+                      className="w-full bg-slate-900 border border-slate-800 rounded-lg p-2 text-white outline-none focus:border-indigo-600 font-mono"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-slate-500 font-mono text-[8px] uppercase tracking-wider">Trigger Frequency Interval</label>
+                    <input 
+                      type="text"
+                      required
+                      placeholder="e.g. Every Friday, 3 PM"
+                      value={newScenarioTrigger}
+                      onChange={(e) => setNewScenarioTrigger(e.target.value)}
+                      className="w-full bg-slate-900 border border-slate-800 rounded-lg p-2 text-white outline-none focus:border-indigo-600 font-mono"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-slate-500 font-mono text-[8px] uppercase tracking-wider">Business Purpose / Pipeline Output Goal</label>
+                  <input 
+                    type="text"
+                    required
+                    placeholder="Extracts wholesale fuel markup percentages to update delivery pools..."
+                    value={newScenarioPurpose}
+                    onChange={(e) => setNewScenarioPurpose(e.target.value)}
+                    className="w-full bg-slate-900 border border-slate-800 rounded-lg p-2 text-white outline-none focus:border-indigo-600"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-slate-500 font-mono text-[8px] uppercase tracking-wider">Server Webhook Target Mapping</label>
+                  <input 
+                    type="text"
+                    required
+                    value={newScenarioWebhook}
+                    onChange={(e) => setNewScenarioWebhook(e.target.value)}
+                    className="w-full bg-slate-900 border border-slate-800 rounded-lg p-2 text-white outline-none focus:border-indigo-600 font-mono"
+                  />
+                </div>
+
+                <button 
+                  type="submit"
+                  className="w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold uppercase rounded-xl tracking-wider transition-all cursor-pointer"
+                >
+                  Confirm & Mount Scenario
+                </button>
+              </form>
+            )}
+
+            {/* Scenario Search and Filter input */}
+            <div className="relative">
+              <input 
+                type="text"
+                placeholder="Search scenario registries..."
+                value={scenarioSearchQuery}
+                onChange={(e) => setScenarioSearchQuery(e.target.value)}
+                className="w-full bg-slate-950 border border-slate-850 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-600 font-sans"
+              />
             </div>
 
             <div className="space-y-2.5">
-              {scenarios.map((sc, idx) => (
-                <div 
-                  key={sc.id}
-                  onClick={() => setSelectedScenarioIndex(idx)}
-                  className={`p-3.5 rounded-2xl border transition-all cursor-pointer flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 ${
-                    selectedScenarioIndex === idx 
-                      ? 'bg-slate-950 border-indigo-650/40 text-white' 
-                      : 'bg-slate-950/40 border-slate-850 hover:bg-slate-950/80 text-slate-350'
-                  }`}
-                >
-                  <div className="flex items-start gap-3">
-                    <div className="mt-1 shrink-0">
-                      <span className="text-[10px] font-mono text-slate-500 font-bold block">
-                        {(idx + 1).toString().padStart(2, '0')}
-                      </span>
-                    </div>
-
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-[11px] font-black uppercase text-white font-mono break-all sm:break-normal">
-                          {sc.name}
-                        </span>
-                        <span className={`text-[8px] font-mono px-1.5 py-0.5 rounded font-black uppercase ${
-                          sc.status === 'active' 
-                            ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' 
-                            : 'bg-slate-800 text-slate-500 border border-slate-750'
-                        }`}>
-                          {sc.status}
+              {scenarios.filter(sc => {
+                return sc.name.toLowerCase().includes(scenarioSearchQuery.toLowerCase()) || 
+                       sc.purpose.toLowerCase().includes(scenarioSearchQuery.toLowerCase());
+              }).length === 0 ? (
+                <div className="text-center py-6 text-slate-500 text-xs">No scenario templates match "{scenarioSearchQuery}".</div>
+              ) : (
+                scenarios.filter(sc => {
+                  return sc.name.toLowerCase().includes(scenarioSearchQuery.toLowerCase()) || 
+                         sc.purpose.toLowerCase().includes(scenarioSearchQuery.toLowerCase());
+                }).map((sc, idx) => (
+                  <div 
+                    key={sc.id}
+                    onClick={() => setSelectedScenarioIndex(scenarios.findIndex(s => s.id === sc.id))}
+                    className={`p-3.5 rounded-2xl border transition-all cursor-pointer flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 ${
+                      selectedScenarioIndex === scenarios.findIndex(s => s.id === sc.id)
+                        ? 'bg-slate-950 border-indigo-650/40 text-white' 
+                        : 'bg-slate-950/40 border-slate-850 hover:bg-slate-950/80 text-slate-350'
+                    }`}
+                  >
+                    <div className="flex items-start gap-3">
+                      <div className="mt-1 shrink-0">
+                        <span className="text-[10px] font-mono text-slate-500 font-bold block">
+                          {(idx + 1).toString().padStart(2, '0')}
                         </span>
                       </div>
-                      <p className="text-[10px] text-slate-400 font-sans leading-relaxed">
-                        {sc.purpose}
-                      </p>
+
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-[11px] font-black uppercase text-white font-mono break-all sm:break-normal">
+                            {sc.name}
+                          </span>
+                          <span className={`text-[8px] font-mono px-1.5 py-0.5 rounded font-black uppercase ${
+                            sc.status === 'active' 
+                              ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' 
+                              : 'bg-slate-800 text-slate-500 border border-slate-750'
+                          }`}>
+                            {sc.status}
+                          </span>
+                        </div>
+                        <p className="text-[10px] text-slate-400 font-sans leading-relaxed">
+                          {sc.purpose}
+                        </p>
+                        
+                        <div className="flex items-center justify-between text-[8.5px] font-mono text-slate-500 mt-1">
+                          <span className="flex items-center gap-1">
+                            <Calendar className="w-3 h-3" />
+                            {sc.trigger}
+                          </span>
+                          <span className="text-indigo-400 text-[8px] truncate max-w-[200px]" title={sc.webhook}>
+                            {sc.webhook}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
+                      <button 
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleToggleScenarioStatus(sc.id);
+                        }}
+                        className={`text-[9px] font-black uppercase px-2 py-1 rounded-lg border transition-all cursor-pointer ${
+                          sc.status === 'active'
+                            ? 'border-amber-500/20 text-amber-500 hover:bg-amber-500/10'
+                            : 'border-emerald-500/20 text-emerald-400 hover:bg-emerald-400/10'
+                        }`}
+                      >
+                        {sc.status === 'active' ? 'Disable' : 'Enable'}
+                      </button>
                       
-                      <div className="flex items-center gap-2.5 text-[8.5px] font-mono text-slate-500 mt-1">
-                        <span className="flex items-center gap-1">
-                          <Calendar className="w-3 h-3" />
-                          {sc.trigger}
-                        </span>
-                      </div>
+                      <button 
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          const key = sc.webhook.split('scenario=')[1] || 'blog-post';
+                          handleTriggerScenarioRaw(key);
+                        }}
+                        disabled={sc.status !== 'active' || !!activeTrigger}
+                        className="p-1.5 bg-indigo-600 text-white rounded-lg hover:bg-indigo-505 transition-colors disabled:opacity-40 cursor-pointer"
+                      >
+                        <Play className="w-3.5 h-3.5 fill-current" />
+                      </button>
                     </div>
                   </div>
-
-                  <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
-                    <button 
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleToggleScenarioStatus(sc.id);
-                      }}
-                      className={`text-[9px] font-black uppercase px-2 py-1 rounded-lg border transition-all ${
-                        sc.status === 'active'
-                          ? 'border-amber-500/20 text-amber-500 hover:bg-amber-500/10'
-                          : 'border-emerald-500/20 text-emerald-400 hover:bg-emerald-400/10'
-                      }`}
-                    >
-                      {sc.status === 'active' ? 'Disable' : 'Enable'}
-                    </button>
-                    
-                    <button 
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        const key = sc.webhook.split('scenario=')[1] || 'blog-post';
-                        handleTriggerScenarioRaw(key);
-                      }}
-                      disabled={sc.status !== 'active' || !!activeTrigger}
-                      className="p-1.5 bg-indigo-600 text-white rounded-lg hover:bg-indigo-505 transition-colors disabled:opacity-40"
-                    >
-                      <Play className="w-3.5 h-3.5 fill-current" />
-                    </button>
-                  </div>
-                </div>
-              ))}
+                ))
+              )}
             </div>
           </div>
 
@@ -766,23 +1045,39 @@ export function AutomationDashboard() {
             </div>
 
             <p className="text-xxs text-slate-400 font-sans leading-relaxed">
-              Simulate outer Make.com payloads targeting our `/api/webhooks/make` router. Watch variables render content live.
+              Simulate outer Make.com payloads targeting our `/api/webhooks/make` router. Choose a preset below to pre-load simulation events instantly.
             </p>
+
+            {/* PRESETS BUTTON ARRAY */}
+            <div className="space-y-1">
+              <span className="text-[8px] text-slate-500 font-extrabold block uppercase tracking-wider font-mono">Payload Templates</span>
+              <div className="flex flex-wrap gap-1.5 pt-0.5">
+                {payloadTemplates.map((tpl) => (
+                  <button
+                    key={tpl.name}
+                    onClick={() => setTestPayloadText(tpl.body)}
+                    className="px-2 py-1 bg-slate-950 text-slate-400 hover:text-white border border-slate-850 hover:border-pink-500/40 rounded-lg text-[9px] font-mono transition-colors cursor-pointer"
+                  >
+                    + {tpl.name}
+                  </button>
+                ))}
+              </div>
+            </div>
 
             <div className="space-y-2">
               <label className="text-[8px] text-slate-400 font-extrabold block uppercase tracking-wider font-mono">Payload JSON Body</label>
               <textarea 
                 value={testPayloadText}
                 onChange={(e) => setTestPayloadText(e.target.value)}
-                rows={3}
-                className="w-full bg-slate-950 border border-slate-850 p-2 text-xs font-mono text-pink-300 shrink-0 select-text outline-none rounded-xl focus:border-pink-500/40"
+                rows={5}
+                className="w-full bg-slate-950 border border-slate-850 p-3 text-xs font-mono text-pink-300 shrink-0 select-text outline-none rounded-xl focus:border-pink-500/40"
               />
             </div>
 
             <button 
               onClick={handleTestRawWebhookUrl}
               disabled={isTestingWebhook || !testPayloadText.trim()}
-              className="w-full py-2 bg-gradient-to-r from-pink-600 to-indigo-600 hover:from-pink-500 hover:to-indigo-500 text-white font-extrabold text-xs rounded-xl flex items-center justify-center gap-2 transition-all disabled:opacity-50"
+              className="w-full py-2 bg-gradient-to-r from-pink-600 to-indigo-600 hover:from-pink-500 hover:to-indigo-500 text-white font-extrabold text-xs rounded-xl flex items-center justify-center gap-2 transition-all disabled:opacity-50 cursor-pointer"
             >
               {isTestingWebhook ? (
                 <>
@@ -811,28 +1106,88 @@ export function AutomationDashboard() {
 
           {/* ACTIVE RECENT LOG EVENTS FEED */}
           <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 space-y-4">
-            <div className="flex items-center gap-2 border-b border-slate-850 pb-3">
-              <Activity className="w-4.5 h-4.5 text-emerald-400" />
-              <h3 className="font-extrabold text-sm text-white">Webhook Activity Stream</h3>
+            <div className="flex flex-col gap-2 border-b border-slate-850 pb-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Activity className="w-4.5 h-4.5 text-emerald-400 animate-pulse" />
+                  <h3 className="font-extrabold text-sm text-white">Webhook Activity Stream</h3>
+                </div>
+                <button
+                  onClick={handleClearLogs}
+                  className="text-[8px] text-slate-500 hover:text-rose-400 font-mono font-bold uppercase transition-colors"
+                >
+                  Clear Logs
+                </button>
+              </div>
+
+              {/* Log Search Filter */}
+              <input 
+                type="text"
+                placeholder="Search activity logs..."
+                value={logSearchQuery}
+                onChange={(e) => setLogSearchQuery(e.target.value)}
+                className="w-full bg-slate-950 border border-slate-850 rounded-xl px-2.5 py-1.5 text-[10px] text-white focus:outline-none focus:border-indigo-600 font-mono"
+              />
+
+              {/* Log Level Quick Filter Toggles */}
+              <div className="flex flex-wrap gap-1 text-[8px] font-mono">
+                {['all', 'system', 'newsletter', 'whatsapp', 'content'].map((lvl) => (
+                  <button
+                    key={lvl}
+                    onClick={() => setLogFilterType(lvl)}
+                    className={`px-1.5 py-0.5 rounded transition-colors uppercase font-bold cursor-pointer ${
+                      logFilterType === lvl 
+                        ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30' 
+                        : 'bg-slate-950 text-slate-500 border border-slate-900 hover:text-slate-350'
+                    }`}
+                  >
+                    {lvl}
+                  </button>
+                ))}
+              </div>
             </div>
 
-            <div className="space-y-3 font-mono">
-              {events.map((ev) => (
-                <div key={ev.id} className="text-xxs flex items-start gap-2 border-b border-slate-950 pb-2.5 last:border-0 last:pb-0">
-                  <span className="text-slate-500 shrink-0">{ev.time}</span>
-                  <div className="space-y-0.5">
-                    <p className="text-slate-300 leading-relaxed font-sans">{ev.message}</p>
-                    
-                    {ev.meta && (
-                      <div className="flex flex-wrap gap-1.5 text-[8px] text-slate-500 mt-1">
-                        {ev.meta.wordCount && <span>📂 {ev.meta.wordCount} words generated</span>}
-                        {ev.meta.platform && <span>🔗 platform: {ev.meta.platform}</span>}
-                        {ev.meta.recipients && <span>📲 recipients: {ev.meta.recipients} users</span>}
-                      </div>
-                    )}
-                  </div>
+            <div className="space-y-3 font-mono max-h-[280px] overflow-y-auto pr-1">
+              {events.filter(ev => {
+                const matchesText = ev.message.toLowerCase().includes(logSearchQuery.toLowerCase()) || 
+                                    ev.type.toLowerCase().includes(logSearchQuery.toLowerCase());
+                if (logFilterType === 'all') return matchesText;
+                if (logFilterType === 'system') return matchesText && ev.type === 'system';
+                if (logFilterType === 'newsletter') return matchesText && ev.type === 'newsletter';
+                if (logFilterType === 'whatsapp') return matchesText && ev.type === 'whatsapp';
+                if (logFilterType === 'content') return matchesText && (ev.type === 'blog' || ev.type === 'social');
+                return matchesText;
+              }).length === 0 ? (
+                <div className="text-center py-6 text-slate-600 text-[10px] font-sans">
+                  No activity logs match active filter rules.
                 </div>
-              ))}
+              ) : (
+                events.filter(ev => {
+                  const matchesText = ev.message.toLowerCase().includes(logSearchQuery.toLowerCase()) || 
+                                      ev.type.toLowerCase().includes(logSearchQuery.toLowerCase());
+                  if (logFilterType === 'all') return matchesText;
+                  if (logFilterType === 'system') return matchesText && ev.type === 'system';
+                  if (logFilterType === 'newsletter') return matchesText && ev.type === 'newsletter';
+                  if (logFilterType === 'whatsapp') return matchesText && ev.type === 'whatsapp';
+                  if (logFilterType === 'content') return matchesText && (ev.type === 'blog' || ev.type === 'social');
+                  return matchesText;
+                }).map((ev) => (
+                  <div key={ev.id} className="text-xxs flex items-start gap-2 border-b border-slate-950 pb-2.5 last:border-0 last:pb-0">
+                    <span className="text-slate-500 shrink-0">{ev.time}</span>
+                    <div className="space-y-0.5">
+                      <p className="text-slate-300 leading-relaxed font-sans">{ev.message}</p>
+                      
+                      {ev.meta && (
+                        <div className="flex flex-wrap gap-1.5 text-[8px] text-slate-500 mt-1">
+                          {ev.meta.wordCount && <span>📂 {ev.meta.wordCount} words generated</span>}
+                          {ev.meta.platform && <span>🔗 platform: {ev.meta.platform}</span>}
+                          {ev.meta.recipients && <span>📲 recipients: {ev.meta.recipients} users</span>}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))
+              )}
             </div>
           </div>
 

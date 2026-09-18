@@ -1,8 +1,9 @@
 // @ts-nocheck
+import { logInfo } from '../lib/logger';
 // src/scripts/distribute-social.ts
 
 async function distributeSocial() {
-  console.log('📱 Distributing to social media...');
+  logInfo('📱 Distributing to social media...');
   
   // 1. Get queued content
   const { data: posts } = await supabase
@@ -36,5 +37,5 @@ async function distributeSocial() {
     await sleep(3000);
   }
   
-  console.log(`✅ Posted to ${posts.length} social items`);
+  logInfo(`✅ Posted to ${posts.length} social items`);
 }

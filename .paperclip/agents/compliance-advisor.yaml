@@ -1,0 +1,35 @@
+name: compliance_advisor
+description: "AI agent that tracks and guides business compliance"
+
+model: gemini-3.5-flash
+
+prompt: .paperclip/prompts/compliance-advisor.md
+
+tools:
+  - check_cipc_status
+  - check_tax_status
+  - check_popia_status
+  - generate_compliance_report
+  - send_compliance_alert
+  - schedule_renewal
+
+events:
+  - type: BUSINESS_REGISTERED
+    action: initialize_compliance
+  
+  - type: COMPLIANCE_EXPIRED
+    action: handle_expiry
+  
+  - type: COMPLIANCE_COMPLETED
+    action: update_status
+
+memory:
+  - compliance_history
+  - deadline_tracking
+  - document_cache
+
+settings:
+  max_tokens: 1500
+  temperature: 0.5
+  timeout: 20000
+  retry_count: 2

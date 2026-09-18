@@ -14,17 +14,26 @@ import {
   Users,
   Building,
   Target,
-  Gauge
+  Gauge,
+  Send,
+  Trash2
 } from 'lucide-react';
 
 import { aiAdvisorHub, AdvisorType, AdvisorResponse } from '../../lib/ai/AIAdvisorHub';
+import { supabase } from '../../lib/db/supabase';
+import { ExecutiveBusinessBriefing } from '../agents/ExecutiveBusinessBriefing';
+import { KnowledgeHub } from '../knowledge/KnowledgeHub';
+import { AgentOrchestratorPanel } from '../agents/AgentOrchestratorPanel';
+import AIActionButtons from './AIActionButtons';
 
 interface AIAdvisorDashboardProps {
   triggerNotification?: (title: string, msg: string, type: 'success' | 'alert' | 'info') => void;
   onNavigateToTab?: (tab: 'home' | 'ledger' | 'roadmap' | 'compliance' | 'procure' | 'funding' | 'help' | 'passport' | 'investor' | 'funder' | 'captain' | 'automations' | 'whatsapp' | 'tiers' | 'academy' | 'about' | 'revenue' | 'command') => void;
+  defaultView?: 'coaches' | 'briefing' | 'knowledge' | 'orchestrator';
 }
 
-export function AIAdvisorDashboard({ triggerNotification, onNavigateToTab }: AIAdvisorDashboardProps) {
+export function AIAdvisorDashboard({ triggerNotification, onNavigateToTab, defaultView = 'coaches' }: AIAdvisorDashboardProps) {
+  const [activeSubView, setActiveSubView] = useState<'coaches' | 'briefing' | 'knowledge' | 'orchestrator'>(defaultView);
   const [selectedType, setSelectedType] = useState<AdvisorType>('funding');
   const [advice, setAdvice] = useState<AdvisorResponse | null>(null);
   const [loading, setLoading] = useState(false);
@@ -35,6 +44,196 @@ export function AIAdvisorDashboard({ triggerNotification, onNavigateToTab }: AIA
 
   // Read score updates directly to stay fresh
   const trustScore = localStorage.getItem('smme411_trust_score') || '425';
+
+  const [chatMessages, setChatMessages] = useState<Array<{ role: 'user' | 'assistant'; content: string; sources?: Array<{ title: string; uri: string }>; model?: string; latencyMs?: number }>>([]);
+  const [userInput, setUserInput] = useState('');
+  const [chatLoading, setChatLoading] = useState(false);
+  const [chatMode, setChatMode] = useState<'fast' | 'complex' | 'general'>('fast');
+  const [businessId, setBusinessId] = useState<string>('b-gugulethu-trader');
+
+  // Load the first registered business ID on mount
+  useEffect(() => {
+    const fetchBusinessId = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('businesses')
+          .select('id')
+          .limit(1);
+        if (data && data.length > 0) {
+          setBusinessId(data[0].id);
+        }
+      } catch (err) {
+        console.error('Failed to fetch business ID from Supabase:', err);
+      }
+    };
+    fetchBusinessId();
+  }, []);
+
+  // Load chat memory from Supabase (business_conversations table)
+  useEffect(() => {
+    const loadConversation = async () => {
+      if (!businessId) return;
+      const memoryKey = `smme411_chat_memory_${selectedType}`;
+      try {
+        const { data, error } = await supabase
+          .from('business_conversations')
+          .select('messages')
+          .eq('business_id', businessId)
+          .eq('advisor_type', selectedType)
+          .single();
+
+        if (error) {
+          throw new Error(error.message || 'Supabase returned an error');
+        }
+
+        if (data && data.messages) {
+          setChatMessages(data.messages);
+          localStorage.setItem(memoryKey, JSON.stringify(data.messages));
+        } else {
+          throw new Error('No messages found');
+        }
+      } catch (err) {
+        console.warn('Failed to load conversation from Supabase, falling back to local storage:', err);
+        const saved = localStorage.getItem(memoryKey);
+        if (saved) {
+          try {
+            setChatMessages(JSON.parse(saved));
+          } catch (jsonErr) {
+            console.error('Failed to parse saved local conversation:', jsonErr);
+          }
+        } else {
+          const greetings: Record<AdvisorType, string> = {
+            funding: `Hello! I am Coach Thokozani, your Capital & Grant Matcher. Ask me anything about qualifying for SEFA microloans, SEDA grants, or optimizing your Trust Score!`,
+            compliance: `Hello! I am Coach Lindiwe, your Incorporation Shield. Let me help you clear CIPC business registration, secure your SARS Tax PIN, or file for local municipal operating permits!`,
+            procurement: `Greetings! I am Coach Zolani, your Cooperative Broker. Ask me how to join spaza buying pools, negotiate bulk wholesale pricing, or secure credit terms!`,
+            growth: `Hi there! I am Coach Sibongile, your WhatsApp Broadcaster. Let me help you set up digital WhatsApp catalog menus, launch micro-SMS alerts, or boost customer retention!`,
+            health: `Hello! I am Coach Jabu, your Cashflow Auditor. Ask me how to reconcile physical cash registers, prevent stock leakage, or set up secure card payment systems!`,
+            grant: `Hi! I am Coach Lerato, your Grant Stipend Advocate. Ask me how to tap NYDA youth funds or structure your books to secure development grants!`,
+            research: `Molo! I am Coach Sipho, your Lead Economic Researcher & Fact-Checking Agent. I am connected directly to real-time Google Search. Ask me any questions to verify current events, cite recent South African and global business news, or fact-check complex compliance & tax rules!`
+          };
+          const initialGreeting = greetings[selectedType] || `Hello! I am your AI Coach. How can I assist you today?`;
+          const defaultMsg = [{ role: 'assistant' as const, content: initialGreeting }];
+          setChatMessages(defaultMsg);
+          localStorage.setItem(memoryKey, JSON.stringify(defaultMsg));
+
+          // Try to save initial in Supabase in background
+          supabase
+            .from('business_conversations')
+            .upsert({
+              id: `${businessId}_${selectedType}`,
+              business_id: businessId,
+              advisor_type: selectedType,
+              messages: defaultMsg,
+              updated_at: new Date()
+            })
+            .then(({ error: upsertErr }) => {
+              if (upsertErr) {
+                console.warn('Could not save default conversation to Supabase:', upsertErr.message);
+              }
+            })
+            .catch(saveErr => console.warn('Could not save default conversation to Supabase:', saveErr));
+        }
+      }
+    };
+
+    loadConversation();
+  }, [selectedType, businessId]);
+
+  const saveChatMessage = async (messages: Array<{ role: 'user' | 'assistant'; content: string; sources?: Array<{ title: string; uri: string }>; model?: string; latencyMs?: number }>) => {
+    setChatMessages(messages);
+    localStorage.setItem(`smme411_chat_memory_${selectedType}`, JSON.stringify(messages));
+    
+    if (businessId) {
+      try {
+        await supabase
+          .from('business_conversations')
+          .upsert({
+            id: `${businessId}_${selectedType}`,
+            business_id: businessId,
+            advisor_type: selectedType,
+            messages: messages,
+            updated_at: new Date()
+          });
+      } catch (err) {
+        console.error('Failed to sync conversation to Supabase:', err);
+      }
+    }
+  };
+
+  const handleSendMessage = async (textToSend?: string) => {
+    const msgText = textToSend || userInput;
+    if (!msgText.trim() || chatLoading) return;
+
+    if (!textToSend) {
+      setUserInput('');
+    }
+
+    const updated = [...chatMessages, { role: 'user' as const, content: msgText }];
+    await saveChatMessage(updated);
+    setChatLoading(true);
+
+    try {
+      const response = await fetch('/api/advisor/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          messages: updated,
+          advisorType: selectedType,
+          mode: chatMode
+        })
+      });
+      const data = await response.json();
+      if (data.success && data.text) {
+        await saveChatMessage([...updated, { 
+          role: 'assistant' as const, 
+          content: data.text, 
+          sources: data.sources,
+          model: data.model,
+          latencyMs: data.latencyMs
+        }]);
+      } else {
+        await saveChatMessage([...updated, { role: 'assistant' as const, content: "My server-side connection is offline right now, but feel free to ask again in a second!" }]);
+      }
+    } catch (err) {
+      console.error("Advisor chat error:", err);
+      await saveChatMessage([...updated, { role: 'assistant' as const, content: "Apologies, I hit a slight connection glitch. Let's try that again." }]);
+    } finally {
+      setChatLoading(false);
+    }
+  };
+
+  const handleClearHistory = async () => {
+    const memoryKey = `smme411_chat_memory_${selectedType}`;
+    localStorage.removeItem(memoryKey);
+    const greetings: Record<AdvisorType, string> = {
+      funding: `Hello! I am Coach Thokozani, your Capital & Grant Matcher. Ask me anything about qualifying for SEFA microloans, SEDA grants, or optimizing your Trust Score!`,
+      compliance: `Hello! I am Coach Lindiwe, your Incorporation Shield. Let me help you clear CIPC business registration, secure your SARS Tax PIN, or file for local municipal operating permits!`,
+      procurement: `Greetings! I am Coach Zolani, your Cooperative Broker. Ask me how to join spaza buying pools, negotiate bulk wholesale pricing, or secure credit terms!`,
+      growth: `Hi there! I am Coach Sibongile, your WhatsApp Broadcaster. Let me help you set up digital WhatsApp catalog menus, launch micro-SMS alerts, or boost customer retention!`,
+      health: `Hello! I am Coach Jabu, your Cashflow Auditor. Ask me how to reconcile physical cash registers, prevent stock leakage, or set up secure card payment systems!`,
+      grant: `Hi! I am Coach Lerato, your Grant Stipend Advocate. Ask me how to tap NYDA youth funds or structure your books to secure development grants!`,
+      research: `Molo! I am Coach Sipho, your Lead Economic Researcher & Fact-Checking Agent. I am connected directly to real-time Google Search. Ask me any questions to verify current events, cite recent South African and global business news, or fact-check complex compliance & tax rules!`
+    };
+    const initialGreeting = greetings[selectedType] || `Hello! I am your AI Coach. How can I assist you today?`;
+    const defaultMsg = [{ role: 'assistant' as const, content: initialGreeting }];
+    setChatMessages(defaultMsg);
+
+    if (businessId) {
+      try {
+        await supabase
+          .from('business_conversations')
+          .upsert({
+            id: `${businessId}_${selectedType}`,
+            business_id: businessId,
+            advisor_type: selectedType,
+            messages: defaultMsg,
+            updated_at: new Date()
+          });
+      } catch (err) {
+        console.error('Failed to clear conversation in Supabase:', err);
+      }
+    }
+  };
 
   const loadAdvice = async () => {
     setLoading(true);
@@ -62,6 +261,8 @@ export function AIAdvisorDashboard({ triggerNotification, onNavigateToTab }: AIA
         return { title: 'Cashflow Auditor', role: 'Slippage Prevention Coach', avatar: '❤️', bg: 'from-rose-600/10 to-rose-900/10', text: 'text-rose-400', border: 'border-rose-600/25', slogan: 'Register reconciliations & safety' };
       case 'grant': 
         return { title: 'Stipend Advocate', role: 'NYDA & Government Grants Specialist', avatar: '🎁', bg: 'from-violet-600/10 to-violet-900/10', text: 'text-violet-400', border: 'border-violet-600/25', slogan: 'Youth development & free stipends' };
+      case 'research':
+        return { title: 'Economic Research & Fact-Checker', role: 'Real-Time News & Policy Analyst', avatar: '🔍', bg: 'from-indigo-600/10 to-indigo-900/10', text: 'text-indigo-400', border: 'border-indigo-600/25', slogan: 'Grounded search fact-checking engine' };
     }
   };
 
@@ -112,6 +313,48 @@ export function AIAdvisorDashboard({ triggerNotification, onNavigateToTab }: AIA
         </div>
       </div>
 
+      {/* AGENT SUBSYSTEM SUB-NAVIGATION */}
+      <div className="flex items-center gap-2 bg-slate-950 p-2 rounded-2xl border border-slate-800 overflow-x-auto">
+        {[
+          { id: 'coaches', label: '💬 AI Coaches Chat', desc: 'Interactive Township Advisors' },
+          { id: 'briefing', label: '🌅 Executive Daily Briefing', desc: 'Daily Health & Metrics' },
+          { id: 'knowledge', label: '📚 Sovereign Knowledge Hub', desc: 'Milestones & SA Rules' },
+          { id: 'orchestrator', label: '🤖 Agent Orchestrator & Cluster', desc: 'Subsystem Controls' },
+        ].map(tab => (
+          <button
+            key={tab.id}
+            onClick={() => setActiveSubView(tab.id as any)}
+            className={`flex flex-col text-left px-4 py-2 rounded-xl transition-all cursor-pointer shrink-0 font-mono ${
+              activeSubView === tab.id
+                ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20'
+                : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-white hover:bg-slate-850'
+            }`}
+          >
+            <span className="text-xs font-black">{tab.label}</span>
+            <span className="text-[9px] opacity-75 font-sans">{tab.desc}</span>
+          </button>
+        ))}
+      </div>
+
+      {activeSubView === 'briefing' && (
+        <div className="animate-fade-in">
+          <ExecutiveBusinessBriefing businessId={businessId} onActionClick={(task) => triggerNotification && triggerNotification('Task Actioned', task, 'success')} />
+        </div>
+      )}
+
+      {activeSubView === 'knowledge' && (
+        <div className="animate-fade-in bg-slate-900 border border-slate-800 p-6 rounded-3xl">
+          <KnowledgeHub businessId={businessId} />
+        </div>
+      )}
+
+      {activeSubView === 'orchestrator' && (
+        <div className="animate-fade-in">
+          <AgentOrchestratorPanel businessId={businessId} userId="usr-soweto-001" triggerNotification={triggerNotification} />
+        </div>
+      )}
+
+      {activeSubView === 'coaches' && (
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
 
         {/* Advisor Selector Column (1 Col) */}
@@ -125,7 +368,8 @@ export function AIAdvisorDashboard({ triggerNotification, onNavigateToTab }: AIA
             { id: 'procurement', icon: '📦', name: 'Procurement Advisor' },
             { id: 'growth', icon: '📈', name: 'Growth Advisor' },
             { id: 'health', icon: '❤️', name: 'Business Health' },
-            { id: 'grant', icon: '🎁', name: 'Grants Advisor' }
+            { id: 'grant', icon: '🎁', name: 'Grants Advisor' },
+            { id: 'research', icon: '🔍', name: 'Research Agent' }
           ].map(btn => (
             <button 
               key={btn.id}
@@ -251,6 +495,164 @@ export function AIAdvisorDashboard({ triggerNotification, onNavigateToTab }: AIA
                 </div>
               )}
 
+              {/* LIVE CHAT CONSULTATION PANEL SPEC - PART 2 */}
+              <div className="bg-slate-950 border border-slate-850 rounded-2xl overflow-hidden flex flex-col mt-4">
+                {/* Chat Header */}
+                <div className="bg-slate-900 px-4 py-3 border-b border-slate-850 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span className="text-[10px] font-mono font-bold text-slate-200">
+                      LIVE MEMORY CONSULTATION: {coach.title.toUpperCase()}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 text-[9px] font-mono">
+                      <button
+                        onClick={() => setChatMode('fast')}
+                        className={`px-2 py-0.5 rounded-lg font-bold transition-all ${
+                          chatMode === 'fast'
+                            ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                            : 'text-slate-400 hover:text-white'
+                        }`}
+                        title="Low-latency fast mode using gemini-3.1-flash-lite"
+                      >
+                        ⚡ Fast
+                      </button>
+                      <button
+                        onClick={() => setChatMode('complex')}
+                        className={`px-2 py-0.5 rounded-lg font-bold transition-all ${
+                          chatMode === 'complex'
+                            ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30'
+                            : 'text-slate-400 hover:text-white'
+                        }`}
+                        title="Deep reasoning complex analysis using gemini-3.1-pro-preview"
+                      >
+                        🧠 Complex
+                      </button>
+                      <button
+                        onClick={() => setChatMode('general')}
+                        className={`px-2 py-0.5 rounded-lg font-bold transition-all ${
+                          chatMode === 'general'
+                            ? 'bg-blue-500/20 text-blue-300 border border-blue-500/30'
+                            : 'text-slate-400 hover:text-white'
+                        }`}
+                        title="General tasks using gemini-3.5-flash"
+                      >
+                        ✨ General
+                      </button>
+                    </div>
+
+                    <button
+                      onClick={handleClearHistory}
+                      className="p-1 text-slate-500 hover:text-rose-400 transition-colors cursor-pointer"
+                      title="Clear Conversation Memory"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Messages Display */}
+                <div className="p-4 max-h-64 overflow-y-auto space-y-3 flex flex-col">
+                  {chatMessages.map((msg, idx) => (
+                    <div 
+                      key={idx}
+                      className={`max-w-[85%] p-3 rounded-xl text-xxs leading-relaxed font-sans ${
+                        msg.role === 'user'
+                          ? 'bg-indigo-950/40 border border-indigo-500/20 text-indigo-100 self-end rounded-tr-none'
+                          : 'bg-slate-900 border border-slate-850 text-slate-300 self-start rounded-tl-none'
+                      }`}
+                    >
+                      <div className="font-mono text-[9px] text-slate-500 mb-1 font-bold">
+                        {msg.role === 'user' ? 'YOU (SMME)' : coach.title.toUpperCase()}
+                      </div>
+                      <p className="whitespace-pre-line">{msg.content}</p>
+                      {msg.sources && msg.sources.length > 0 && (
+                        <div className="mt-3 pt-2.5 border-t border-slate-800/80 space-y-1.5">
+                          <span className="text-[9px] font-mono font-bold uppercase tracking-wider text-indigo-400 flex items-center gap-1.5">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                            Verified Google Search Citations:
+                          </span>
+                          <div className="flex flex-wrap gap-1.5">
+                            {msg.sources.map((src, sIdx) => (
+                              <a
+                                key={sIdx}
+                                href={src.uri}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="px-2 py-1 bg-slate-950 hover:bg-slate-850 border border-slate-800 text-[8.5px] font-mono text-indigo-400 hover:text-indigo-300 rounded-lg flex items-center gap-1 transition-all"
+                              >
+                                🌐 {src.title || 'Source'}
+                              </a>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Concrete AI Next Actions */}
+                      {msg.role === 'assistant' && (
+                        <AIActionButtons 
+                          actions={(msg as any).recommendedActions} 
+                          onExecuteAction={(target) => {
+                            if (onNavigateToTab) {
+                              onNavigateToTab(target as any);
+                            }
+                          }}
+                        />
+                      )}
+                    </div>
+                  ))}
+
+                  {chatLoading && (
+                    <div className="bg-slate-900 border border-slate-850 text-slate-400 p-3 rounded-xl rounded-tl-none text-xxs self-start max-w-[85%] flex items-center gap-2">
+                      <RefreshCw className="w-3 h-3 animate-spin text-indigo-400" />
+                      <span>{coach.title} is thinking...</span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Smart Suggestion Chips */}
+                <div className="px-4 pb-2 flex flex-wrap gap-1.5 border-t border-slate-900 pt-2.5">
+                  {[
+                    "How do I start?",
+                    "What are the specific rules?",
+                    "Is there a faster option?"
+                  ].map((chip, idx) => (
+                    <button
+                      key={idx}
+                      onClick={() => handleSendMessage(chip)}
+                      disabled={chatLoading}
+                      className="px-2.5 py-1 bg-slate-900 hover:bg-slate-850 disabled:opacity-50 border border-slate-800 hover:border-indigo-500/30 text-[9px] font-mono text-slate-400 hover:text-indigo-400 rounded-lg cursor-pointer transition-all"
+                    >
+                      {chip}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Input Controls */}
+                <div className="p-2 bg-slate-900 border-t border-slate-850 flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={userInput}
+                    onChange={(e) => setUserInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') handleSendMessage();
+                    }}
+                    placeholder={`Ask Coach ${coach.title} anything...`}
+                    disabled={chatLoading}
+                    className="flex-1 bg-slate-950 border border-slate-800 focus:border-indigo-500 focus:outline-none rounded-xl px-3 py-2 text-xxs text-slate-200 disabled:opacity-50"
+                  />
+                  <button
+                    onClick={() => handleSendMessage()}
+                    disabled={!userInput.trim() || chatLoading}
+                    className="p-2 bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-950 disabled:text-slate-600 disabled:border-slate-850 border border-transparent rounded-xl text-white transition-all cursor-pointer shrink-0"
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+
             </div>
           )}
 
@@ -269,6 +671,7 @@ export function AIAdvisorDashboard({ triggerNotification, onNavigateToTab }: AIA
         </div>
 
       </div>
+      )}
 
     </div>
   );

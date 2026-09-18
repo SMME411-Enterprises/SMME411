@@ -84,6 +84,35 @@ export class UnifiedEventStream {
       type: 'info',
       time: 'Just now'
     });
+
+    // Dynamic emit to EventBus to trigger Paperclip Agents
+    try {
+      const aggregateTypeRaw = this.getAggregateType(aggregateId);
+      let aggType: 'business' | 'supplier' | 'funder' = 'business';
+      if (aggregateTypeRaw === 'supplier') aggType = 'supplier';
+      if (aggregateTypeRaw === 'funding') aggType = 'funder';
+
+      const domainEvent = {
+        id: event.id,
+        aggregateId: event.aggregate_id,
+        aggregateType: aggType,
+        eventType: event.event_type,
+        data: event.data || {},
+        metadata: {
+          userId: event.user_id,
+          userRole: 'merchant',
+          ipAddress: '127.0.0.1',
+          timestamp: event.timestamp,
+          version: 1
+        },
+        version: 1
+      };
+
+      const { eventBus } = await import('./EventBus');
+      await eventBus.emit(domainEvent);
+    } catch (busErr) {
+      console.warn('EventBus dispatch fallback:', busErr);
+    }
   }
   
   async getTimeline(aggregateId: string, limit?: number): Promise<any[]> {
@@ -123,7 +152,7 @@ export class UnifiedEventStream {
           event_type: AllEvents.SCORE_UPDATED,
           aggregate_id: aggregateId,
           aggregate_type: 'business',
-          data: { scoreAdded: 200, comment: 'SME banking account linkage bonus' },
+          data: { scoreAdded: 200, comment: 'SMME banking account linkage bonus' },
           timestamp: new Date(Date.now() - 20 * 24 * 60 * 60 * 1000).toISOString()
         },
         {

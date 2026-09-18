@@ -79,7 +79,7 @@ export class SuccessStoryEngine {
     if (fundingEvents.length > 0) {
       milestones.push(`Unlocked R${(fundingEvents[0]?.data?.approvedAmount || 50000).toLocaleString()} in cooperative enterprise funding`);
     } else {
-      milestones.push(`Unlocked R50,000 SME micro-loan`);
+      milestones.push(`Unlocked R50,000 SMME micro-loan`);
     }
 
     milestones.push(`Migrated daily ledger cash book completely into Township OS`);

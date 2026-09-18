@@ -21,6 +21,7 @@ import {
 import { zoneCaptainNetwork, ZoneCaptain } from '../../lib/captain/ZoneCaptainNetwork';
 import { impactEngine, ImpactMetrics } from '../../lib/impact/ImpactEngine';
 import { supabase } from '../../lib/db/supabase';
+import { CaptainOnboardingPortal } from '../captain/CaptainOnboardingPortal';
 
 interface ZoneCaptainImpactProps {
   businessId: string;
@@ -37,6 +38,59 @@ export default function ZoneCaptainImpact({
   const [captainsList, setCaptainsList] = useState<ZoneCaptain[]>([]);
   const [assignedCaptain, setAssignedCaptain] = useState<ZoneCaptain | null>(null);
   const [assignLoading, setAssignLoading] = useState(false);
+  const [showOnboarding, setShowOnboarding] = useState(false);
+
+  // Expanded Captain Ledger & Payout States
+  const [expandedCaptainId, setExpandedCaptainId] = useState<string | null>(null);
+  const [ledgerEntries, setLedgerEntries] = useState<any[]>([]);
+  const [payoutAmount, setPayoutAmount] = useState('');
+  const [selectedBank, setSelectedBank] = useState('Capitec');
+  const [accountNumber, setAccountNumber] = useState('');
+  const [payoutLoading, setPayoutLoading] = useState(false);
+
+  // Trigger reloading ledger when expandedCaptainId changes
+  useEffect(() => {
+    if (expandedCaptainId) {
+      zoneCaptainNetwork.getLedger(expandedCaptainId).then(setLedgerEntries);
+    }
+  }, [expandedCaptainId]);
+
+  const handleRequestPayout = async (captainId: string) => {
+    if (!payoutAmount || isNaN(Number(payoutAmount)) || Number(payoutAmount) <= 0) {
+      if (triggerNotification) {
+        triggerNotification("Invalid Amount", "Please input a valid positive cashout amount.", "alert");
+      }
+      return;
+    }
+    setPayoutLoading(true);
+    try {
+      const resp = await zoneCaptainNetwork.requestPayout(
+        captainId,
+        Number(payoutAmount),
+        selectedBank,
+        accountNumber || '124987102'
+      );
+      if (resp.success) {
+        if (triggerNotification) {
+          triggerNotification("Disbursed Successfully! 🇿🇦", resp.message, "success");
+        }
+        setPayoutAmount('');
+        // Reload captains & ledger
+        const updatedCaps = await zoneCaptainNetwork.getAllCaptains();
+        setCaptainsList(updatedCaps);
+        const updatedLedger = await zoneCaptainNetwork.getLedger(captainId);
+        setLedgerEntries(updatedLedger);
+      } else {
+        if (triggerNotification) {
+          triggerNotification("Cashout Rejected", resp.message, "alert");
+        }
+      }
+    } catch (err: any) {
+      console.error(err);
+    } finally {
+      setPayoutLoading(false);
+    }
+  };
 
   // Impact Engine States
   const [impact, setImpact] = useState<ImpactMetrics | null>(null);
@@ -133,7 +187,7 @@ export default function ZoneCaptainImpact({
           </div>
           <div>
             <h3 className="font-extrabold text-white text-base">Ward Captain Network</h3>
-            <p className="text-xxs text-slate-400 font-sans mt-0.5">Assigned compliance angels verifying SME balance sheets and ledger consistency</p>
+            <p className="text-xxs text-slate-400 font-sans mt-0.5">Assigned compliance angels verifying SMME balance sheets and ledger consistency</p>
           </div>
         </div>
 
@@ -202,20 +256,147 @@ export default function ZoneCaptainImpact({
 
         {/* DEMO: CAPTAINS REGISTRY LIST */}
         <div className="space-y-3 pt-1">
-          <span className="text-[10px] text-slate-500 uppercase tracking-widest block font-mono font-bold">Active Captains Registry Portal :</span>
-          
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xxs leading-relaxed font-sans">
-            {captainsList.map((cap) => (
-              <div key={cap.id} className="p-2.5 bg-slate-950 rounded-xl border border-slate-850/60 text-left space-y-1">
-                <span className="font-bold text-slate-200 block">{cap.name}</span>
-                <span className="text-slate-500 block leading-tight">{cap.location}</span>
-                <div className="flex justify-between items-center pt-1 border-t border-slate-900 font-mono text-[9px]">
-                  <span className="text-purple-400 font-bold uppercase">{cap.tier}</span>
-                  <span className="text-slate-401 text-slate-400">R {cap.earnings}</span>
-                </div>
-              </div>
-            ))}
+          <div className="flex justify-between items-center text-[10px] text-slate-500 font-mono font-bold uppercase tracking-widest">
+            <span>Active Captains Registry Portal :</span>
+            <button 
+              onClick={() => setShowOnboarding(!showOnboarding)}
+              className="text-blue-400 hover:text-blue-300 transition-all font-bold cursor-pointer"
+            >
+              {showOnboarding ? '✕ Close Application' : '📥 Apply as Captain'}
+            </button>
           </div>
+          
+          {showOnboarding ? (
+            <div className="bg-slate-950 p-1 border border-slate-800 rounded-2xl overflow-hidden text-slate-900 leading-normal font-sans">
+              <CaptainOnboardingPortal />
+            </div>
+          ) : (
+            <div className="flex flex-col gap-2.5 text-xxs leading-relaxed font-sans">
+              {captainsList.map((cap) => {
+                const isExpanded = expandedCaptainId === cap.id;
+                // Get multiplier
+                const multiplier = zoneCaptainNetwork.getTierMultiplier(cap.tier);
+                return (
+                  <div key={cap.id} className="bg-slate-950 rounded-xl border border-slate-850/60 overflow-hidden transition-all text-left">
+                    {/* Header Summary */}
+                    <div className="p-3 flex justify-between items-center gap-2">
+                      <div className="space-y-0.5">
+                        <span className="font-bold text-slate-200 block">{cap.name}</span>
+                        <span className="text-slate-500 block leading-tight text-[10px]">{cap.location || cap.territory}</span>
+                        <span className="text-[9px] text-indigo-400 font-mono font-bold uppercase tracking-wider block mt-0.5">
+                          {cap.tier.toUpperCase()} LEVEL Guide ({multiplier}x multiplier)
+                        </span>
+                      </div>
+                      <div className="flex flex-col items-end gap-1 font-mono text-right shrink-0">
+                        <span className="text-slate-400 text-[9px]">Unpaid Balance:</span>
+                        <strong className="text-emerald-400 font-bold text-xs">R {cap.unpaidBalance ?? 0}</strong>
+                        <button
+                          onClick={() => setExpandedCaptainId(isExpanded ? null : cap.id)}
+                          className="mt-1 text-[8px] bg-indigo-600/10 hover:bg-indigo-600/20 text-indigo-400 px-2 py-1 rounded border border-indigo-500/20 font-bold cursor-pointer transition-colors"
+                        >
+                          {isExpanded ? '✕ CLOSE' : '💰 VIEW LEDGER & CASHOUT'}
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Expanded details containing Ledger & Cashout Form */}
+                    {isExpanded && (
+                      <div className="p-3 border-t border-slate-900 bg-slate-900/40 space-y-4">
+                        
+                        {/* Granular Commission Ledger */}
+                        <div className="space-y-1.5">
+                          <span className="text-[9px] text-slate-500 font-mono font-bold uppercase tracking-widest block">
+                            GRANULAR COMMISSION LEDGER
+                          </span>
+                          <div className="bg-slate-950/70 border border-slate-850 rounded-lg overflow-hidden divide-y divide-slate-900">
+                            {ledgerEntries.map((entry) => (
+                              <div key={entry.id} className="p-2 flex justify-between items-center font-mono text-[9px] gap-2">
+                                <div className="space-y-0.5">
+                                  <span className="text-slate-300 block">{entry.description}</span>
+                                  <span className="text-slate-500 text-[8px] block">
+                                    {new Date(entry.timestamp).toLocaleDateString()} • {entry.type.toUpperCase()}
+                                  </span>
+                                </div>
+                                <span className={`font-bold ${entry.amount < 0 ? 'text-rose-400' : 'text-emerald-400'}`}>
+                                  {entry.amount < 0 ? '' : '+'} R {entry.amount}
+                                </span>
+                              </div>
+                            ))}
+                            {ledgerEntries.length === 0 && (
+                              <div className="p-3 text-center text-slate-500 italic">No ledger entries found.</div>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Request Payout Form */}
+                        <div className="space-y-2 border-t border-slate-850 pt-3">
+                          <span className="text-[9px] text-slate-500 font-mono font-bold uppercase tracking-widest block">
+                            REQUEST PAYOUT (DISBURSE COMMISSIONS)
+                          </span>
+                          
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                            {/* Bank Selection */}
+                            <div className="space-y-1">
+                              <label className="text-[8px] text-slate-400 font-mono uppercase block">Disbursement Route</label>
+                              <select
+                                value={selectedBank}
+                                onChange={(e) => setSelectedBank(e.target.value)}
+                                className="w-full bg-slate-950 border border-slate-800 text-[10px] text-slate-300 rounded px-2 py-1.5 outline-none focus:border-indigo-500"
+                              >
+                                <option value="Capitec">Capitec Bank</option>
+                                <option value="Standard Bank">Standard Bank</option>
+                                <option value="FNB">First National Bank (FNB)</option>
+                                <option value="ABSA">ABSA Bank</option>
+                                <option value="Nedbank">Nedbank</option>
+                                <option value="TymeBank">TymeBank</option>
+                                <option value="MTN MoMo">MTN Mobile Money (MoMo)</option>
+                                <option value="VodaPay">VodaPay Wallet</option>
+                              </select>
+                            </div>
+
+                            {/* Account Number */}
+                            <div className="space-y-1">
+                              <label className="text-[8px] text-slate-400 font-mono uppercase block">Account / Phone No</label>
+                              <input
+                                type="text"
+                                placeholder="e.g. 104928103"
+                                value={accountNumber}
+                                onChange={(e) => setAccountNumber(e.target.value)}
+                                className="w-full bg-slate-950 border border-slate-800 text-[10px] text-slate-300 rounded px-2 py-1 outline-none focus:border-indigo-500"
+                              />
+                            </div>
+
+                            {/* Amount to cashout */}
+                            <div className="space-y-1">
+                              <label className="text-[8px] text-slate-400 font-mono uppercase block">Cashout Amount (ZAR)</label>
+                              <div className="flex gap-1.5">
+                                <input
+                                  type="number"
+                                  placeholder={`Max ${cap.unpaidBalance}`}
+                                  value={payoutAmount}
+                                  onChange={(e) => setPayoutAmount(e.target.value)}
+                                  className="w-full bg-slate-950 border border-slate-800 text-[10px] text-slate-300 rounded px-2 py-1 outline-none focus:border-indigo-500"
+                                />
+                                <button
+                                  onClick={() => handleRequestPayout(cap.id)}
+                                  disabled={payoutLoading || !payoutAmount}
+                                  className="bg-emerald-650 hover:bg-emerald-600 disabled:opacity-50 text-white font-mono font-bold text-[9px] px-3 py-1 rounded cursor-pointer transition-colors shrink-0"
+                                >
+                                  {payoutLoading ? 'WAIT...' : 'CASHOUT'}
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                          
+                        </div>
+
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
 
       </div>

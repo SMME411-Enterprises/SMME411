@@ -1,11 +1,11 @@
 // @ts-nocheck
+import { logInfo } from '../lib/logger';
 // src/scripts/generate-blog-post.ts
 
 import { AgencyInABox } from '../lib/agency';
-import { supabase } from '../lib/supabase';
 
 async function generateBlogPost() {
-  console.log('📝 Generating blog post...');
+  logInfo('📝 Generating blog post...');
   
   // 1. Get topic from content calendar
   const { data: topic } = await supabase
@@ -18,7 +18,7 @@ async function generateBlogPost() {
     .single();
   
   if (!topic) {
-    console.log('No scheduled blog posts found');
+    logInfo('No scheduled blog posts found');
     return;
   }
   
@@ -67,7 +67,7 @@ async function generateBlogPost() {
     .update({ status: 'published', published_at: new Date(), url: published.url })
     .eq('id', topic.id);
   
-  console.log(`✅ Blog post published: ${published.url}`);
+  logInfo(`✅ Blog post published: ${published.url}`);
 }
 
 // Run on schedule (Mon/Wed/Fri at 8 AM)

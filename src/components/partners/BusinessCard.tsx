@@ -220,7 +220,7 @@ export function BusinessCard({
 
         <button
           onClick={() => {
-            const url = `https://wa.me/?text=${encodeURIComponent(`Check out our SEDA Verified SMME digital Business Card!\nBusiness Name: ${businessName}\nVerified trust score: ${trustScore}% on Township Trader OS`)}`;
+            const url = `https://wa.me/?text=${encodeURIComponent(`Check out our SEDA Verified SMME digital Business Card!\nBusiness Name: ${businessName}\nVerified trust score: ${trustScore}% on South African SMME Hub`)}`;
             window.open(url, '_blank');
           }}
           className="py-2.5 px-3 bg-[#075e54] hover:bg-[#096d61] hover:text-white border border-emerald-900/60 rounded-xl text-teal-100 transition-colors uppercase tracking-wider font-extrabold text-xxs flex items-center justify-center gap-1.5 cursor-pointer active:scale-95"

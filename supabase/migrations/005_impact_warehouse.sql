@@ -59,3 +59,21 @@ SELECT
   (SELECT COUNT(*) FROM fact_compliance_completed) as compliance_achieved,
   NOW() as snapshot_date
 FROM fact_business_registrations;
+
+CREATE TABLE IF NOT EXISTS public.impact_warehouse_logs (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    region_smme_boundary VARCHAR(100) NOT NULL,
+    sector_classification VARCHAR(50) NOT NULL,
+    aggregated_monetary_delta NUMERIC(15, 2) NOT NULL DEFAULT 0.00,
+    logged_timestamp TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp()
+);
+
+ALTER TABLE public.impact_warehouse_logs ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Institutions can view fully anonymized economic trends"
+ON public.impact_warehouse_logs
+FOR SELECT
+USING (
+    auth.role() = 'authenticated' AND 
+    ((auth.jwt() -> 'user_metadata' ->> 'platform_role') IN ('FUNDER', 'MUNICIPALITY_ADMIN'))
+);

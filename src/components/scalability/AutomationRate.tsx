@@ -12,7 +12,7 @@ import {
   AlertCircle
 } from 'lucide-react';
 import { AreaChart, Area, CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
-import { ZoneCaptainNetwork } from '../../lib/scalability/ZoneCaptainNetwork';
+import { ZoneCaptainNetwork } from '../../lib/captain/ZoneCaptainNetwork';
 
 export function AutomationRate() {
   const [metrics, setMetrics] = useState({

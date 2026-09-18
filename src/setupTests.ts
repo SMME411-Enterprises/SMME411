@@ -1,6 +1,34 @@
 // setupTests.ts
 import '@testing-library/jest-dom';
 
+// Ensure test environment variables are set
+process.env.GEMINI_API_KEY = process.env.GEMINI_API_KEY || 'mock-ci-gemini-api-key';
+process.env.WHATSAPP_WEBHOOK_SECRET = process.env.WHATSAPP_WEBHOOK_SECRET || 'test_whatsapp_secret';
+process.env.MAKE_WEBHOOK_SECRET = process.env.MAKE_WEBHOOK_SECRET || 'test_make_secret';
+
+// Mock @google/genai for Jest CI testing
+jest.mock('@google/genai', () => {
+  return {
+    GoogleGenAI: jest.fn().mockImplementation(() => ({
+      models: {
+        generateContent: jest.fn().mockResolvedValue({
+          text: 'Mock AI response from test runner',
+          candidates: [
+            {
+              content: { parts: [{ text: 'Mock AI response from test runner' }] },
+              groundingMetadata: { groundingChunks: [] }
+            }
+          ]
+        })
+      }
+    })),
+    Modality: {
+      TEXT: 'TEXT',
+      AUDIO: 'AUDIO'
+    }
+  };
+});
+
 // Mock localStorage for test context
 const localStorageMock = (() => {
   let store: Record<string, string> = {};
@@ -18,4 +46,6 @@ const localStorageMock = (() => {
   };
 })();
 
-Object.defineProperty(window, 'localStorage', { value: localStorageMock });
+if (typeof window !== 'undefined') {
+  Object.defineProperty(window, 'localStorage', { value: localStorageMock });
+}

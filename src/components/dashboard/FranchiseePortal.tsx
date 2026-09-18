@@ -96,7 +96,7 @@ const WORKFLOWS: WorkflowDefinition[] = [
     name: 'POPIA Compliance Pack',
     category: 'smme',
     price: 'R 999 one-off or R 199/month recurring',
-    details: 'Guards informal township traders against POPIA regulator penalties of up to R10M. Generates instantly usable contracts, employee logs, and opt-out routes in 30 minutes.',
+    details: 'Guards local SMMEs against POPIA regulator penalties of up to R10M. Generates instantly usable contracts, employee logs, and opt-out routes in 30 minutes.',
     inputDescription: 'Owner name, business location, active channels (WhatsApp description, CCTV presence).',
     outputList: [
       '🛡️ Custom Privacy Policy optimized for local township contexts',

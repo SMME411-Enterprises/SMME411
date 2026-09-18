@@ -3,12 +3,41 @@ import { BookkeepingEntry } from '../../types';
 import { DollarSign, Plus, Trash2, ArrowUpDown, TrendingUp, Wallet, ArrowDownRight, Tag } from 'lucide-react';
 
 interface BookkeepingModuleProps {
-  entries: BookkeepingEntry[];
-  onAddEntry: (entry: BookkeepingEntry) => void;
-  onDeleteEntry: (id: string) => void;
+  entries?: BookkeepingEntry[];
+  onAddEntry?: (entry: BookkeepingEntry) => void;
+  onDeleteEntry?: (id: string) => void;
+  businessInfo?: any;
+  salesList?: any[];
 }
 
-export default function BookkeepingModule({ entries, onAddEntry, onDeleteEntry }: BookkeepingModuleProps) {
+const DEFAULT_ENTRIES: BookkeepingEntry[] = [
+  {
+    id: 'book-1',
+    date: new Date().toLocaleDateString(),
+    type: 'income',
+    category: 'Sales Cash Turnover',
+    amount: 3200,
+    description: 'Spaza daily cash & card counter sales'
+  },
+  {
+    id: 'book-2',
+    date: new Date().toLocaleDateString(),
+    type: 'expense',
+    category: 'Stock Replenishment',
+    amount: 1450,
+    description: 'Wholesale maize and beverage inventory reorder'
+  }
+];
+
+export default function BookkeepingModule({
+  entries: entriesProp,
+  onAddEntry: onAddEntryProp,
+  onDeleteEntry: onDeleteEntryProp
+}: BookkeepingModuleProps) {
+  const [localEntries, setLocalEntries] = useState<BookkeepingEntry[]>(DEFAULT_ENTRIES);
+  const rawEntries = entriesProp ?? localEntries;
+  const entries = Array.isArray(rawEntries) ? rawEntries : DEFAULT_ENTRIES;
+
   const [showAddForm, setShowAddForm] = useState(false);
   const [newEntry, setNewEntry] = useState({
     type: 'income' as 'income' | 'expense',
@@ -21,14 +50,20 @@ export default function BookkeepingModule({ entries, onAddEntry, onDeleteEntry }
     e.preventDefault();
     if (newEntry.amount <= 0 || !newEntry.category || !newEntry.description) return;
 
-    onAddEntry({
+    const entry: BookkeepingEntry = {
       id: `book-${Date.now()}`,
       date: new Date().toLocaleDateString(),
       type: newEntry.type,
       category: newEntry.category,
       amount: Number(newEntry.amount),
       description: newEntry.description
-    });
+    };
+
+    if (onAddEntryProp) {
+      onAddEntryProp(entry);
+    } else {
+      setLocalEntries(prev => [entry, ...prev]);
+    }
 
     setNewEntry({
       type: 'expense',
@@ -39,13 +74,21 @@ export default function BookkeepingModule({ entries, onAddEntry, onDeleteEntry }
     setShowAddForm(false);
   };
 
+  const handleDelete = (id: string) => {
+    if (onDeleteEntryProp) {
+      onDeleteEntryProp(id);
+    } else {
+      setLocalEntries(prev => prev.filter(e => e.id !== id));
+    }
+  };
+
   const totalIncome = entries
-    .filter(e => e.type === 'income')
-    .reduce((sum, e) => sum + e.amount, 0);
+    .filter(e => e && e.type === 'income')
+    .reduce((sum, e) => sum + (e.amount || 0), 0);
 
   const totalExpense = entries
-    .filter(e => e.type === 'expense')
-    .reduce((sum, e) => sum + e.amount, 0);
+    .filter(e => e && e.type === 'expense')
+    .reduce((sum, e) => sum + (e.amount || 0), 0);
 
   const netCashflow = totalIncome - totalExpense;
 
@@ -192,7 +235,7 @@ export default function BookkeepingModule({ entries, onAddEntry, onDeleteEntry }
                     </strong>
                     
                     <button
-                      onClick={() => onDeleteEntry(entry.id)}
+                      onClick={() => handleDelete(entry.id)}
                       className="text-slate-500 hover:text-rose-400 p-1 rounded hover:bg-rose-500/10 transition-all"
                       title="Void entry"
                     >

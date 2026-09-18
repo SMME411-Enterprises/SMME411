@@ -235,6 +235,29 @@ export default function SupplierNetwork({
   const [referralCode, setReferralCode] = useState<string>('KASI-REPUTATION-85');
   const [copiedReferral, setCopiedReferral] = useState<boolean>(false);
 
+  // Cooperative Bulletin Board state
+  const [bulletinMessages, setBulletinMessages] = useState<any[]>([
+    { id: 1, author: "Thoko's Food Stalls", avatar: "👑", location: "Gugulethu NY 115", content: "Sourcing maize meal from Tiger Brands. If anyone wants to join my pallet share, I have extra storage space in NY 115! Let's split.", time: "2 mins ago" },
+    { id: 2, author: "Granny's Hot Cafe", avatar: "👤", location: "Heideveld Zone 3", content: "NY 108 spazas, let's group order cooking oil. We only need 4 more cases to lock the 28% discount floor! Who's in?", time: "15 mins ago" },
+    { id: 3, author: "Lindiwe Dube", avatar: "🛍️", location: "Dube Grocery Mart", content: "Anyone heading to the depot tomorrow? I need to carry 5 bags of sugar but don't have a bakkie. Happy to split fuel costs.", time: "1 hour ago" }
+  ]);
+  const [newBulletinText, setNewBulletinText] = useState("");
+
+  const handlePostBulletin = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newBulletinText.trim()) return;
+    const newMessage = {
+      id: Date.now(),
+      author: "Gugulethu Spaza (You)",
+      avatar: "⭐",
+      location: "Gugulethu Park",
+      content: newBulletinText,
+      time: "Just now"
+    };
+    setBulletinMessages(prev => [newMessage, ...prev]);
+    setNewBulletinText("");
+  };
+
   // Simulated Payment Portal parameters
   const [cardHolder, setCardHolder] = useState('');
   const [cardNumber, setCardNumber] = useState('');
@@ -858,7 +881,7 @@ export default function SupplierNetwork({
               </div>
 
               <div className="p-3 bg-slate-950 rounded-xl border border-slate-850/65 text-xxs leading-relaxed font-sans text-slate-300">
-                <strong>Why Stakeholders Can't Ignore:</strong> Our smart matches analyze past township trader buying velocities and suggest targeted pools before stocks fully deplete, reducing split carriage haulage fees up to 18%.
+                <strong>Why Stakeholders Can't Ignore:</strong> Our smart matches analyze past SMME buying velocities and suggest targeted pools before stocks fully deplete, reducing split carriage haulage fees up to 18%.
               </div>
 
               <div className="flex flex-wrap gap-4 text-xxs font-mono text-slate-400 pt-1">
@@ -1125,6 +1148,64 @@ export default function SupplierNetwork({
             </div>
           </div>
 
+          {/* COOPERATIVE BULLETIN & SHARED BOARD */}
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-4 font-sans animate-fade-in" id="cooperative-bulletin-board">
+            <div className="flex items-center justify-between border-b border-slate-850 pb-3">
+              <div className="flex items-center gap-2">
+                <Users className="w-5 h-5 text-indigo-400" />
+                <div>
+                  <h3 className="text-sm font-extrabold text-white uppercase tracking-wide">Cooperative Bulletin & Shared Board 📢</h3>
+                  <p className="text-[10px] text-slate-400 mt-0.5">Connect and coordinate delivery logistics directly with neighboring spaza owners</p>
+                </div>
+              </div>
+              <span className="text-[9.5px] bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-2.5 py-0.5 rounded-full font-bold">
+                {bulletinMessages.length} Active Posts
+              </span>
+            </div>
+
+            {/* Form to submit a new message */}
+            <form onSubmit={handlePostBulletin} className="space-y-2 bg-slate-950 p-3.5 rounded-2xl border border-slate-850">
+              <span className="text-[10px] font-mono font-bold text-slate-400 block uppercase">Post a Message / Logistics Request</span>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={newBulletinText}
+                  onChange={e => setNewBulletinText(e.target.value)}
+                  placeholder="e.g. Sourcing cooking oil case NY 115, anyone want to share transport fuel cost?"
+                  className="flex-1 bg-slate-900 border border-slate-800 px-3 py-2 rounded-xl text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+                />
+                <button
+                  type="submit"
+                  className="bg-indigo-600 hover:bg-indigo-550 text-white px-4 py-1.5 rounded-xl text-xxs uppercase tracking-wider font-extrabold transition-all active:scale-95 cursor-pointer shadow"
+                >
+                  Post Board
+                </button>
+              </div>
+            </form>
+
+            {/* List of bulletin posts */}
+            <div className="space-y-3 max-h-[300px] overflow-y-auto pr-1">
+              {bulletinMessages.map(msg => (
+                <div key={msg.id} className="p-3 bg-slate-955 border border-slate-850/60 rounded-2xl flex items-start gap-3 transition-all hover:bg-slate-950/80">
+                  <div className="w-8 h-8 rounded-full bg-slate-900 border border-slate-800 flex items-center justify-center text-sm shrink-0 shadow">
+                    {msg.avatar}
+                  </div>
+                  <div className="flex-1 space-y-1">
+                    <div className="flex items-center justify-between gap-2 text-[10px] font-mono">
+                      <div>
+                        <span className="font-bold text-slate-200">{msg.author}</span>
+                        <span className="text-slate-550 mx-1.5">•</span>
+                        <span className="text-indigo-400">{msg.location}</span>
+                      </div>
+                      <span className="text-slate-500">{msg.time}</span>
+                    </div>
+                    <p className="text-xs text-slate-300 leading-relaxed font-sans">{msg.content}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
         </div>
       )}
 
@@ -1143,7 +1224,7 @@ export default function SupplierNetwork({
               <div>
                 <h3 className="font-extrabold text-white text-base">Personal Impact & Viral Referral Program 💰</h3>
                 <p className="text-xxs text-slate-300 mt-1 leading-relaxed">
-                  Track your collective bargaining milestones and refer nearby township traders to gain stablecoin cash incentives.
+                  Track your collective bargaining milestones and refer nearby SMMEs to gain stablecoin cash incentives.
                 </p>
               </div>
             </div>
@@ -1184,17 +1265,17 @@ export default function SupplierNetwork({
                 </div>
 
                 <p className="text-xs text-slate-300 leading-relaxed font-sans">
-                  Refer a neighboring spaza, bakery, or cafe to Township Trader OS. Once they contribute to their first Bulk Purchase Pool, you will **instantly lock 3% of their initial saving margin**, paid out in USDC stablecoin or direct municipal cash transfers.
+                  Refer a neighboring spaza, bakery, or cafe to South African SMME Hub. Once they contribute to their first Bulk Purchase Pool, you will **instantly lock 3% of their initial saving margin**, paid out in USDC stablecoin or direct municipal cash transfers.
                 </p>
 
                 <div className="flex gap-2 text-xxs font-mono text-slate-400 bg-slate-900/60 p-3 rounded-xl border border-slate-900">
                   <div className="flex-1">
                     <span className="block text-slate-550 uppercase text-[9px]">Your Custom Invite Referral URL:</span>
-                    <span className="block text-indigo-305 mt-1 select-all">{`https://townshiptrader.os/join?ref=${referralCode}`}</span>
+                    <span className="block text-indigo-305 mt-1 select-all">{`https://sasmmehub.co.za/join?ref=${referralCode}`}</span>
                   </div>
                   <button
                     onClick={() => {
-                      navigator.clipboard.writeText(`https://townshiptrader.os/join?ref=${referralCode}`);
+                      navigator.clipboard.writeText(`https://sasmmehub.co.za/join?ref=${referralCode}`);
                       setCopiedReferral(true);
                       setTimeout(() => setCopiedReferral(false), 2000);
                     }}

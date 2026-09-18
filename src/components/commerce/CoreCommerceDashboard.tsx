@@ -17,13 +17,23 @@ import {
   TrendingUp, 
   Calendar,
   Sparkles,
-  Info
+  Info,
+  Trash2,
+  QrCode,
+  Printer,
+  Receipt,
+  Zap,
+  CheckCircle2,
+  MessageSquare,
+  Smartphone,
+  X
 } from 'lucide-react';
 
 import { inventoryEngine, InventoryItem, StockMovement, PurchaseOrder } from '../../lib/commerce/InventoryEngine';
 import { posEngine, Transaction, TransactionItem, DailySalesReport } from '../../lib/commerce/POSEngine';
 import { procurementEngine } from '../../lib/commerce/ProcurementEngine';
 import { walletEngine } from '../../lib/wallet/WalletEngine';
+import { safeStorage as localStorage } from '../../lib/safeStorage';
 
 interface CoreCommerceDashboardProps {
   triggerNotification?: (title: string, msg: string, type: 'success' | 'alert' | 'info') => void;
@@ -45,6 +55,33 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
   const [customerName, setCustomerName] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<'cash' | 'card' | 'mobile' | 'wallet' | 'credit'>('cash');
   const [posSearchSearch, setPosSearchSearch] = useState('');
+  const [cashTendered, setCashTendered] = useState<number | ''>('');
+  const [showReceiptModal, setShowReceiptModal] = useState(false);
+  const [lastReceiptData, setLastReceiptData] = useState<{
+    txId: string;
+    items: any[];
+    subtotal: number;
+    tax: number;
+    total: number;
+    customer: string;
+    method: string;
+    cashTendered?: number;
+    changeDue?: number;
+    timestamp: string;
+  } | null>(null);
+
+  const handleSimulateScan = () => {
+    if (inventory.length === 0) return;
+    const inStockItems = inventory.filter(i => i.currentStock > 0);
+    if (inStockItems.length === 0) return;
+    const randomProduct = inStockItems[Math.floor(Math.random() * inStockItems.length)];
+    if (randomProduct) {
+      handleAddToCart(randomProduct.id);
+      if (triggerNotification) {
+        triggerNotification("SKU Barcode Scanned 🔍", `Scanned: ${randomProduct.productName} (R${randomProduct.unitPrice.toFixed(2)})`, "success");
+      }
+    }
+  };
 
   // Inventory filter
   const [inventoryFilter, setInventoryFilter] = useState('all'); // all, low, category
@@ -180,11 +217,29 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
       }
 
       // Record standard POS
-      await posEngine.createTransaction(itemsToSubmit, paymentMethod, customerName);
+      const txRecord = await posEngine.createTransaction(itemsToSubmit, paymentMethod, customerName);
+
+      const tenderVal = typeof cashTendered === 'number' ? cashTendered : finalPrice;
+      const changeVal = tenderVal > finalPrice ? tenderVal - finalPrice : 0;
+
+      setLastReceiptData({
+        txId: txRecord.id || `TX-${Date.now().toString().slice(-6)}`,
+        items: itemsToSubmit,
+        subtotal: sub,
+        tax: tax,
+        total: finalPrice,
+        customer: customerName || 'Walk-in Customer',
+        method: paymentMethod,
+        cashTendered: paymentMethod === 'cash' ? tenderVal : undefined,
+        changeDue: paymentMethod === 'cash' ? changeVal : undefined,
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      });
+      setShowReceiptModal(true);
 
       // Reset Checkout form
       setPosCart({});
       setCustomerName('');
+      setCashTendered('');
       
       if (triggerNotification) {
         triggerNotification(
@@ -230,6 +285,34 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
 
       if (triggerNotification) {
         triggerNotification("Product Created 📦", "New Spaza SKU logged into inventory matrix.", "success");
+      }
+      await loadCommerceData();
+    } catch (err: any) {
+      console.error(err);
+    }
+  };
+
+  const handleRemoveInventoryItem = async (productId: string, productName: string) => {
+    try {
+      await inventoryEngine.removeInventoryItem(productId);
+      if (triggerNotification) {
+        triggerNotification("SKU Removed 🗑️", `Removed ${productName} from active inventory.`, "info");
+      }
+      await loadCommerceData();
+    } catch (err: any) {
+      console.error(err);
+    }
+  };
+
+  const handleAdjustInventoryStock = async (productId: string, delta: number, productName: string) => {
+    try {
+      await inventoryEngine.adjustStock(productId, delta);
+      if (triggerNotification) {
+        triggerNotification(
+          delta > 0 ? "Stock Added 📦" : "Stock Reduced 📉",
+          `Adjusted ${productName} stock count by ${delta > 0 ? '+' : ''}${delta} units.`,
+          "success"
+        );
       }
       await loadCommerceData();
     } catch (err: any) {
@@ -414,15 +497,27 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
           {/* Basket Product Catalog (Left side - 2 Cols) */}
           <div className="lg:col-span-2 space-y-4">
             <div className="bg-slate-900 border border-slate-800 p-4 rounded-3xl flex flex-col md:flex-row items-center justify-between gap-4">
-              <div className="relative w-full md:w-72">
-                <Search className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
-                <input 
-                  type="text" 
-                  placeholder="Scan SKU or type item name..."
-                  value={posSearchSearch}
-                  onChange={(e) => setPosSearchSearch(e.target.value)}
-                  className="bg-slate-950 border border-slate-850 rounded-xl py-2 pl-9 pr-4 text-xs font-mono w-full focus:outline-none focus:border-emerald-600 text-white"
-                />
+              <div className="flex items-center gap-2 w-full md:w-auto">
+                <div className="relative flex-1 md:w-72">
+                  <Search className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
+                  <input 
+                    type="text" 
+                    placeholder="Scan SKU or type item name..."
+                    value={posSearchSearch}
+                    onChange={(e) => setPosSearchSearch(e.target.value)}
+                    className="bg-slate-950 border border-slate-850 rounded-xl py-2 pl-9 pr-4 text-xs font-mono w-full focus:outline-none focus:border-emerald-600 text-white"
+                  />
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleSimulateScan}
+                  className="bg-slate-950 hover:bg-slate-850 border border-emerald-500/30 text-emerald-400 px-3 py-2 rounded-xl text-[10px] font-mono font-bold flex items-center gap-1.5 transition active:scale-95 cursor-pointer shrink-0"
+                  title="Simulate Barcode Scan"
+                >
+                  <QrCode className="w-3.5 h-3.5" />
+                  <span>Scan Barcode</span>
+                </button>
               </div>
 
               <div className="text-[10px] text-slate-400 space-x-2 font-mono flex items-center">
@@ -599,6 +694,49 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
                     <option value="credit">🤝 Informal Supplier Book Credit</option>
                   </select>
                 </div>
+
+                {paymentMethod === 'cash' && (
+                  <div className="space-y-1.5 pt-1 border-t border-slate-850 animate-fade-in">
+                    <div className="flex justify-between items-center text-[9px] text-slate-400">
+                      <span>Cash Tendered (ZAR):</span>
+                      {typeof cashTendered === 'number' && cashTendered >= cartTotal && (
+                        <span className="text-emerald-400 font-bold">
+                          Change Due: R {(cashTendered - cartTotal).toFixed(2)}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-1">
+                      <input 
+                        type="number" 
+                        placeholder={`Exact (R ${cartTotal.toFixed(2)})`}
+                        value={cashTendered}
+                        onChange={(e) => setCashTendered(e.target.value ? Number(e.target.value) : '')}
+                        className="bg-slate-950 border border-slate-850 rounded-lg py-1 px-2 text-[10px] font-mono w-full text-white focus:outline-none focus:border-emerald-500"
+                      />
+                    </div>
+
+                    <div className="flex items-center gap-1 font-mono text-[8.5px]">
+                      {[20, 50, 100, 200].map((amt) => (
+                        <button
+                          key={amt}
+                          type="button"
+                          onClick={() => setCashTendered(amt)}
+                          className="px-2 py-0.5 rounded bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-300 font-bold transition cursor-pointer"
+                        >
+                          R{amt}
+                        </button>
+                      ))}
+                      <button
+                        type="button"
+                        onClick={() => setCashTendered(Math.ceil(cartTotal))}
+                        className="px-2 py-0.5 rounded bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 font-bold transition cursor-pointer"
+                      >
+                        Exact
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -695,6 +833,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
                     <th className="p-4 uppercase tracking-wider font-bold text-center">Stock Count</th>
                     <th className="p-4 uppercase tracking-wider font-bold text-center">Auto-Reorder limits</th>
                     <th className="p-4 uppercase tracking-wider font-bold text-center">Last Restocked</th>
+                    <th className="p-4 uppercase tracking-wider font-bold text-center">Manage Stock</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-850">
@@ -728,6 +867,35 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
                           <span className="font-bold text-slate-300">Min of {item.minStockLevel}</span>
                         </td>
                         <td className="p-4 text-center text-slate-400 font-sans">{item.lastRestocked}</td>
+                        <td className="p-4 text-center">
+                          <div className="flex items-center justify-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleAdjustInventoryStock(item.id, -1, item.productName)}
+                              disabled={item.currentStock <= 0}
+                              className="px-2 py-1 bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/30 rounded text-[10px] font-bold disabled:opacity-40 cursor-pointer transition-all"
+                              title="Reduce stock by 1 unit"
+                            >
+                              -1
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleAdjustInventoryStock(item.id, 5, item.productName)}
+                              className="px-2 py-1 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded text-[10px] font-bold cursor-pointer transition-all"
+                              title="Add 5 units to stock"
+                            >
+                              +5
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveInventoryItem(item.id, item.productName)}
+                              className="p-1.5 text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 rounded transition-colors cursor-pointer"
+                              title="Remove item entirely from inventory"
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          </div>
+                        </td>
                       </tr>
                     );
                   })}
@@ -1039,6 +1207,109 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
 
           </div>
 
+        </div>
+      )}
+
+      {/* DIGITAL RECEIPT & INVOICE MODAL */}
+      {showReceiptModal && lastReceiptData && (
+        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4 animate-fade-in font-mono">
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 max-w-md w-full shadow-2xl space-y-4 relative text-xs">
+            <button
+              onClick={() => setShowReceiptModal(false)}
+              className="absolute top-4 right-4 text-slate-400 hover:text-white p-1 rounded-xl transition cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            {/* Receipt Header */}
+            <div className="text-center space-y-1 border-b border-slate-800 pb-4">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[10px] font-bold uppercase">
+                <CheckCircle2 className="w-3.5 h-3.5" /> Transaction Complete
+              </div>
+              <h3 className="text-base font-black text-white uppercase tracking-wider pt-1">
+                SMME411 Verified Tax Invoice
+              </h3>
+              <p className="text-[10px] text-slate-400">Ref: {lastReceiptData.txId} • {lastReceiptData.timestamp}</p>
+            </div>
+
+            {/* Customer & Method */}
+            <div className="bg-slate-950 p-3 rounded-2xl border border-slate-850 space-y-1.5 text-[10.5px]">
+              <div className="flex justify-between text-slate-400">
+                <span>Customer:</span>
+                <strong className="text-white">{lastReceiptData.customer}</strong>
+              </div>
+              <div className="flex justify-between text-slate-400">
+                <span>Payment Method:</span>
+                <strong className="text-emerald-400 uppercase">{lastReceiptData.method}</strong>
+              </div>
+              {lastReceiptData.cashTendered !== undefined && (
+                <>
+                  <div className="flex justify-between text-slate-400">
+                    <span>Cash Tendered:</span>
+                    <strong className="text-white">R {lastReceiptData.cashTendered.toFixed(2)}</strong>
+                  </div>
+                  <div className="flex justify-between text-slate-400">
+                    <span>Change Returned:</span>
+                    <strong className="text-emerald-400">R {(lastReceiptData.changeDue || 0).toFixed(2)}</strong>
+                  </div>
+                </>
+              )}
+            </div>
+
+            {/* Itemized Table */}
+            <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+              <span className="text-[9px] text-slate-500 uppercase font-bold block">Purchased Items:</span>
+              {lastReceiptData.items.map((item: any, i: number) => (
+                <div key={i} className="flex items-center justify-between text-[10.5px] border-b border-slate-850/60 pb-1.5">
+                  <div>
+                    <span className="text-white font-bold block">{item.productName}</span>
+                    <span className="text-[9px] text-slate-400">{item.quantity} x R{item.unitPrice.toFixed(2)}</span>
+                  </div>
+                  <span className="text-slate-200 font-bold">R {item.totalPrice.toFixed(2)}</span>
+                </div>
+              ))}
+            </div>
+
+            {/* Totals */}
+            <div className="border-t border-slate-800 pt-3 space-y-1 text-xs">
+              <div className="flex justify-between text-slate-400 text-[10px]">
+                <span>Subtotal:</span>
+                <span>R {lastReceiptData.subtotal.toFixed(2)}</span>
+              </div>
+              <div className="flex justify-between text-slate-400 text-[10px]">
+                <span>15% SA VAT:</span>
+                <span>R {lastReceiptData.tax.toFixed(2)}</span>
+              </div>
+              <div className="flex justify-between text-white font-black text-sm pt-1 border-t border-slate-850">
+                <span>Total Amount Paid:</span>
+                <span className="text-emerald-400">R {lastReceiptData.total.toFixed(2)}</span>
+              </div>
+            </div>
+
+            {/* Actions */}
+            <div className="grid grid-cols-2 gap-2 pt-2">
+              <button
+                onClick={() => {
+                  if (triggerNotification) triggerNotification("Printing Receipt", "Sending thermal print command to connected Bluetooth printer...", "info");
+                }}
+                className="bg-slate-950 hover:bg-slate-850 border border-slate-800 text-slate-200 py-2 rounded-xl text-[10px] font-bold uppercase flex items-center justify-center gap-1.5 transition cursor-pointer"
+              >
+                <Printer className="w-3.5 h-3.5 text-blue-400" />
+                Print Receipt
+              </button>
+
+              <button
+                onClick={() => {
+                  if (triggerNotification) triggerNotification("WhatsApp Receipt Sent 📲", `Digital receipt sent to customer record for ${lastReceiptData.customer}.`, "success");
+                  setShowReceiptModal(false);
+                }}
+                className="bg-emerald-600 hover:bg-emerald-500 text-white py-2 rounded-xl text-[10px] font-bold uppercase flex items-center justify-center gap-1.5 shadow-lg transition cursor-pointer"
+              >
+                <MessageSquare className="w-3.5 h-3.5" />
+                WhatsApp Receipt
+              </button>
+            </div>
+          </div>
         </div>
       )}
 

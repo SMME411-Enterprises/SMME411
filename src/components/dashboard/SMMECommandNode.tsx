@@ -19,9 +19,12 @@ import {
   Sparkles,
   ArrowRight,
   BookmarkCheck,
-  Briefcase
+  Briefcase,
+  Mail
 } from 'lucide-react';
 import { BusinessInfo } from '../../types';
+
+const EmailDashboard = React.lazy(() => import('../email/EmailDashboard').then(m => ({ default: m.EmailDashboard })));
 
 interface SMMECommandNodeProps {
   businessInfo: BusinessInfo;
@@ -790,6 +793,20 @@ export default function SMMECommandNode({
 
         </div>
 
+      </div>
+
+      {/* SYSTEM COMMUNICATIONS & SMTP GATEWAY INTEGRATED INTO COMMAND CENTRE */}
+      <div className="bg-slate-900 border border-slate-805 rounded-2xl p-6 shadow-xl space-y-5" id="smme-email-smtp-desk">
+        <div className="flex items-center gap-2.5 border-b border-slate-800 pb-3">
+          <Mail className="w-5.5 h-5.5 text-indigo-400" />
+          <div>
+            <h3 className="text-xs font-extrabold text-white uppercase tracking-wider">System Communications & SMTP Gateway</h3>
+            <p className="text-[10px] text-slate-400">Configure transactional triggers, monitor delivery health logs, and verify SMTP connectivity for regional notifications.</p>
+          </div>
+        </div>
+        <React.Suspense fallback={<div className="p-6 text-center text-xs text-slate-400">Loading SMTP Gateway...</div>}>
+          <EmailDashboard />
+        </React.Suspense>
       </div>
 
     </div>

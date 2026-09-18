@@ -28,12 +28,14 @@ import {
 } from 'lucide-react';
 import { SLAContract } from '../../types';
 import { supabase } from '../../lib/db/supabase';
+import HumanEscalation from './HumanEscalation';
+import BackButton from '../ui/BackButton';
 
 interface BusinessSupportPageProps {
-  score: number;
-  businessName: string;
-  contracts: SLAContract[];
-  onEscalateSLA: (id: string, reason: string) => void;
+  score?: number;
+  businessName?: string;
+  contracts?: SLAContract[];
+  onEscalateSLA?: (id: string, reason: string) => void;
   onAdvanceTrustScore?: (increase: number) => void;
   triggerNotification?: (title: string, desc: string, type: 'success' | 'alert' | 'info') => void;
 }
@@ -91,9 +93,9 @@ const EASY_DICTIONARY = [
 ];
 
 export function BusinessSupportPage({
-  score,
-  businessName,
-  contracts,
+  score = 785,
+  businessName = "Gugulethu Spaza Traders",
+  contracts = [],
   onEscalateSLA,
   onAdvanceTrustScore,
   triggerNotification
@@ -205,7 +207,9 @@ Keep writing down those sales and your score will go up fast!`;
     e.preventDefault();
     if (!escalateSlaId || !escalateReason.trim()) return;
 
-    onEscalateSLA(escalateSlaId, escalateReason);
+    if (onEscalateSLA) {
+      onEscalateSLA(escalateSlaId, escalateReason);
+    }
     setShowEscalateSuccess(true);
     setEscalateReason('');
     setEscalateSlaId('');
@@ -235,7 +239,12 @@ Keep writing down those sales and your score will go up fast!`;
   );
 
   return (
-    <div className="space-y-6" id="business-support-page-container">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6" id="business-support-page-container">
+      {/* Top Navigation */}
+      <div className="flex justify-between items-center w-full border-b border-slate-800 pb-4">
+        <BackButton showHome label="Back to Dashboard" id="support-back-btn" />
+        <span className="text-xs font-mono text-slate-500">SMME411 Help Desk & Advisory</span>
+      </div>
       
       {/* HEADER SECTION */}
       <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 flex flex-col md:flex-row justify-between items-center gap-4 relative overflow-hidden shadow-2xl">
@@ -878,7 +887,7 @@ Keep writing down those sales and your score will go up fast!`;
                         className="w-full bg-slate-905 border border-slate-800 rounded-xl p-2.5 text-slate-205 focus:outline-none focus:border-slate-700"
                       >
                         <option value="CIPC Register">Govt & CIPC Registration Help</option>
-                        <option value="SME Bank">Opening an SME Bank Account</option>
+                        <option value="SMME Bank">Opening an SMME Bank Account</option>
                         <option value="Wholesale Deals">Buying from Wholesale Cooperatives</option>
                         <option value="General Suggestion">General App Questions / Suggestions</option>
                       </select>

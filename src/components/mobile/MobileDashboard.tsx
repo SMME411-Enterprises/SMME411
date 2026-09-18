@@ -18,6 +18,8 @@ import {
 } from 'lucide-react';
 import { offlineFirstEngine, OfflineQueueItem } from '../../lib/offline-first';
 import { OfflineIndicator } from '../offline/OfflineIndicator';
+import { OfflineConflictResolver } from '../offline/OfflineConflictResolver';
+import { automatedJourneyEngine } from '../../lib/onboarding/AutomatedJourneyEngine';
 
 interface MobileDashboardProps {
   businessId?: string;
@@ -32,6 +34,12 @@ export function MobileDashboard({ businessId = 'b-gugulethu-trader', onTriggerNo
   const [sales, setSales] = useState<any[]>([]);
   const [pendingCount, setPendingCount] = useState(0);
 
+  // Automated Journey states
+  const [isJourneyRunning, setIsJourneyRunning] = useState(false);
+  const [journeySteps, setJourneySteps] = useState<any[]>([]);
+  const [currentActiveStep, setCurrentActiveStep] = useState<string | null>(null);
+  const [showJourneyOverlay, setShowJourneyOverlay] = useState(false);
+
   // Manual Offline simulator state (for user testing)
   const [forceOffline, setForceOffline] = useState(false);
   const [isOnline, setIsOnline] = useState(navigator.onLine);
@@ -41,6 +49,57 @@ export function MobileDashboard({ businessId = 'b-gugulethu-trader', onTriggerNo
   const [modalInput, setModalInput] = useState('');
   const [modalAmount, setModalAmount] = useState('250');
   const [modalQty, setModalQty] = useState('10');
+
+  const handleStartAutomatedJourney = async () => {
+    setIsJourneyRunning(true);
+    setShowJourneyOverlay(true);
+    setJourneySteps([]);
+    setCurrentActiveStep(null);
+
+    try {
+      const result = await automatedJourneyEngine.runJourney(
+        businessId,
+        (stepId, status, data) => {
+          setCurrentActiveStep(stepId);
+          setJourneySteps(prev => {
+            const copy = [...prev];
+            const existingIdx = copy.findIndex(s => s.id === stepId);
+            const stepDetail = {
+              id: stepId,
+              status,
+              data,
+              timestamp: new Date().toLocaleTimeString()
+            };
+            if (existingIdx >= 0) {
+              copy[existingIdx] = stepDetail;
+            } else {
+              copy.push(stepDetail);
+            }
+            return copy;
+          });
+          
+          if (status === 'completed' && stepId === '3_trust' && data?.score) {
+            setScore(data.score);
+            localStorage.setItem('smme411_trust_score', data.score.toString());
+          }
+        }
+      );
+
+      if (onTriggerNotification) {
+        if (result.overallStatus === 'success') {
+          onTriggerNotification("Automated Growth Journey completed successfully! Trust Score synced and Digital Certificate issued.", "success");
+        } else {
+          onTriggerNotification("Journey finished with some warnings.", "info");
+        }
+      }
+    } catch (err: any) {
+      if (onTriggerNotification) {
+        onTriggerNotification(`Workflow Error: ${err?.message || err}`, "alert");
+      }
+    } finally {
+      setIsJourneyRunning(false);
+    }
+  };
 
   useEffect(() => {
     const handleStatus = () => {
@@ -163,6 +222,9 @@ export function MobileDashboard({ businessId = 'b-gugulethu-trader', onTriggerNo
         {/* Connection status card banner */}
         <OfflineIndicator />
 
+        {/* Sync conflict resolution dashboard */}
+        <OfflineConflictResolver />
+
         {/* Credibility score card */}
         <div className="bg-gradient-to-br from-indigo-900/60 to-slate-900 border border-indigo-950 p-5 rounded-2xl space-y-3 relative overflow-hidden">
           <div className="absolute right-4 top-4 bg-indigo-500/10 p-2.5 rounded-full border border-indigo-500/20">
@@ -179,6 +241,109 @@ export function MobileDashboard({ businessId = 'b-gugulethu-trader', onTriggerNo
             <Sparkles className="w-4 h-4 text-emerald-300" />
             <span>↑ +{weeklyChange} points this week</span>
           </div>
+        </div>
+
+        {/* Automated Onboarding Journey Card */}
+        <div className="bg-slate-950 border border-slate-850 p-4 rounded-2xl space-y-3">
+          <div className="flex justify-between items-center">
+            <span className="text-[10px] uppercase tracking-widest font-mono text-indigo-400 font-bold">Workflow Automation</span>
+            <span className="text-[9px] bg-indigo-500/10 text-indigo-300 font-mono px-2 py-0.5 rounded-full border border-indigo-950">10 Core Steps</span>
+          </div>
+          <p className="text-xxs text-slate-400 leading-relaxed font-sans">
+            Instantly execute the 10-step end-to-end automated growth pipeline for your business. Generates trust, certificates, compliance snapshots, and funding evaluations.
+          </p>
+          <button
+            onClick={handleStartAutomatedJourney}
+            disabled={isJourneyRunning}
+            className={`w-full py-2.5 rounded-xl font-bold text-xs font-mono uppercase tracking-wider border transition-all flex items-center justify-center gap-2 ${
+              isJourneyRunning
+                ? 'bg-slate-900 text-slate-500 border-slate-850 cursor-not-allowed'
+                : 'bg-indigo-600 hover:bg-indigo-500 text-white border-indigo-700 shadow-md transform hover:-translate-y-0.5 active:translate-y-0'
+            }`}
+          >
+            {isJourneyRunning ? (
+              <>
+                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                Executing Pipeline...
+              </>
+            ) : (
+              <>
+                <Sparkles className="w-3.5 h-3.5 text-yellow-300" />
+                1-Click Launch Journey ⚡
+              </>
+            )}
+          </button>
+
+          {/* Terminal Logs Overlay */}
+          {showJourneyOverlay && (
+            <div className="mt-3 border-t border-slate-850 pt-3 space-y-2.5">
+              <div className="flex justify-between items-center text-[10px] font-mono">
+                <span className="text-slate-400 flex items-center gap-1.5">
+                  <span className={`w-1.5 h-1.5 rounded-full bg-emerald-400 ${isJourneyRunning ? 'animate-ping' : ''}`} />
+                  Automated Pipeline Stream
+                </span>
+                <button 
+                  onClick={() => setShowJourneyOverlay(false)}
+                  disabled={isJourneyRunning}
+                  className="text-slate-500 hover:text-slate-300 disabled:opacity-50 text-[9px] uppercase font-bold"
+                >
+                  [Dismiss]
+                </button>
+              </div>
+
+              <div className="bg-slate-900 border border-slate-800 rounded-xl p-3 font-mono text-[10px] text-slate-350 max-h-[220px] overflow-y-auto space-y-2">
+                {journeySteps.length === 0 && (
+                  <div className="text-center text-slate-500 italic py-2">
+                    Booting pipeline, establishing secure multi-tenant environment...
+                  </div>
+                )}
+                {journeySteps.map((step) => {
+                  const isCurrent = step.id === currentActiveStep;
+                  const isCompleted = step.status === 'completed';
+                  const isFailed = step.status === 'failed';
+                  
+                  // Label formatting
+                  let textIcon = '⏳';
+                  let textColor = 'text-slate-500';
+                  if (isCurrent && step.status === 'running') {
+                    textIcon = '⚡';
+                    textColor = 'text-indigo-400 font-bold';
+                  } else if (isCompleted) {
+                    textIcon = '✅';
+                    textColor = 'text-emerald-400';
+                  } else if (isFailed) {
+                    textIcon = '❌';
+                    textColor = 'text-rose-400';
+                  }
+
+                  return (
+                    <div key={step.id} className="space-y-1 border-b border-slate-850/30 pb-1.5 last:border-0 last:pb-0">
+                      <div className="flex justify-between items-center text-[11px]">
+                        <span className={`flex items-center gap-1.5 ${textColor}`}>
+                          <span>{textIcon}</span>
+                          <span className="capitalize">{step.id.split('_')[1]}</span>
+                        </span>
+                        <span className="text-[8px] text-slate-500">{step.timestamp}</span>
+                      </div>
+                      <div className="text-[9px] text-slate-400 leading-normal pl-4 font-sans">
+                        {isCompleted && step.data ? (
+                          <span>
+                            Success: {JSON.stringify(step.data)}
+                          </span>
+                        ) : isFailed ? (
+                          <span className="text-rose-350 font-mono">
+                            Failed: {step.error || 'Check local compliance locks'}
+                          </span>
+                        ) : (
+                          <span>Executing automated trade and compliance check...</span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* WhatsApp-First touch buttons */}

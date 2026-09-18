@@ -23,6 +23,7 @@ import {
   AlertCircle
 } from 'lucide-react';
 import { BusinessDNA, BusinessDNAEngine } from '../../lib/dna/BusinessDNA';
+import { DNACentralDisplay } from './DNACentralDisplay';
 
 interface BusinessDNADisplayProps {
   businessId: string;

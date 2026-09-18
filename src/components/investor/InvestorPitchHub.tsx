@@ -45,6 +45,7 @@ import { FourTrackComparisonTable } from '../investment/FourTrackComparison';
 import { InvestmentCalculator } from '../investment/InvestmentCalculator';
 import { CohortPerformanceDashboard } from './CohortPerformanceDashboard';
 import { BusinessDNADisplay } from '../dna/BusinessDNADisplay';
+import { InvestorDashboard } from './InvestorDashboard';
 
 interface InvestorPitchHubProps {
   onTriggerNotification?: (title: string, desc: string, type: 'success' | 'alert' | 'info') => void;
@@ -61,8 +62,8 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
     }
   });
 
-  // active subtab within Pitch Hub: 'tracks' | 'telemetry' | 'cohorts' | 'dna'
-  const [subTab, setSubTab] = useState<'tracks' | 'telemetry' | 'cohorts' | 'dna'>('tracks');
+  // active subtab within Pitch Hub: 'tracks' | 'telemetry' | 'cohorts' | 'dna' | 'traction_dashboard'
+  const [subTab, setSubTab] = useState<'tracks' | 'telemetry' | 'cohorts' | 'dna' | 'traction_dashboard'>('tracks');
   const [selectedTrackId, setSelectedTrackId] = useState<string>('full_ecosystem');
 
   // Region & Risk filter states from old Dataroom
@@ -294,6 +295,16 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
             Venture Tracks
           </button>
           <button
+            onClick={() => setSubTab('traction_dashboard')}
+            className={`px-3 py-1.5 rounded-lg font-black uppercase transition-all whitespace-nowrap ${
+              subTab === 'traction_dashboard' 
+                ? 'bg-indigo-600 text-white shadow' 
+                : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            📈 Live Traction
+          </button>
+          <button
             onClick={() => setSubTab('telemetry')}
             className={`px-3 py-1.5 rounded-lg font-black uppercase transition-all whitespace-nowrap ${
               subTab === 'telemetry' 
@@ -325,6 +336,12 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
           </button>
         </div>
       </div>
+
+      {subTab === 'traction_dashboard' && (
+        <div className="space-y-6 animate-fade-in text-left">
+          <InvestorDashboard onTriggerNotification={onTriggerNotification} />
+        </div>
+      )}
 
       {subTab === 'tracks' && (
         <div className="space-y-6 animate-fade-in">
@@ -531,13 +548,13 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
               <div className="flex justify-between items-center pb-3">
                 <h4 className="text-[10px] text-slate-400 uppercase tracking-widest font-extrabold font-mono flex items-center gap-1.5">
                   <LineChart className="w-4 h-4 text-emerald-400" />
-                  SME Cohort Ledger Retention (%)
+                  SMME Cohort Ledger Retention (%)
                 </h4>
                 <span className="text-[9.5px] text-slate-500 font-mono">6 Month tracking</span>
               </div>
 
               <div className="h-[200px] w-full font-mono text-[9px]">
-                <ResponsiveContainer width="100%" height="100%">
+                <ResponsiveContainer width="100%" height="100%" minWidth={0}>
                   <AreaChart data={metrics.cohorts} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                     <defs>
                       <linearGradient id="colorRetention" x1="0" y1="0" x2="0" y2="1">
@@ -572,7 +589,7 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
                 <div className="h-[180px] w-full relative">
-                  <ResponsiveContainer width="100%" height="100%">
+                  <ResponsiveContainer width="100%" height="100%" minWidth={0}>
                     <PieChart>
                       <Pie
                         data={metrics.riskProfiles}
@@ -621,7 +638,7 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
               </div>
 
               <div className="h-[200px] w-full font-mono text-[9px]">
-                <ResponsiveContainer width="100%" height="100%">
+                <ResponsiveContainer width="100%" height="100%" minWidth={0}>
                   <BarChart data={metrics.scoreDistribution} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#101826" />
                     <XAxis dataKey="range" stroke="#4b5563" />

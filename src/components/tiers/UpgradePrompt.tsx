@@ -37,7 +37,7 @@ export function UpgradePrompt({ currentScore, tier, onUpgrade, onViewComparison 
               You're almost there! <span className="text-[10px] bg-pink-500/10 border border-pink-500/20 text-pink-400 px-2 py-0.5 rounded-full font-bold">URGENT ELIGIBILITY</span>
             </h3>
             <p className="text-xxs text-slate-400 max-w-lg leading-relaxed">
-              Reach Trust Score 500 or upgrade today to instantly unlock premium South African SME formalization benefits:
+              Reach Trust Score 500 or upgrade today to instantly unlock premium South African SMME formalization benefits:
             </p>
           </div>
         </div>
@@ -107,7 +107,7 @@ export function UpgradePrompt({ currentScore, tier, onUpgrade, onViewComparison 
               Unlock Free Company Registration
             </h3>
             <p className="text-xxs text-slate-400 max-w-lg leading-relaxed">
-              Upgrade to Tier 2 Growth plan to instantly unlock commercial-grade SME tools, certifications and unlimited score progression.
+              Upgrade to Tier 2 Growth plan to instantly unlock commercial-grade SMME tools, certifications and unlimited score progression.
             </p>
           </div>
         </div>

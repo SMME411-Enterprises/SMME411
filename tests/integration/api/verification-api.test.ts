@@ -1,0 +1,168 @@
+/** @jest-environment node */
+// tests/integration/api/verification-api.test.ts
+import request from 'supertest';
+import { app } from '../../../backend/server.js';
+import { verificationRoutes } from '../../../backend/routes/verification.js';
+
+// Mock dependencies of the verification routes
+jest.mock('../../../backend/shared.js', () => ({
+  pool: {
+    query: jest.fn().mockResolvedValue({ rows: [] })
+  },
+  supabase: {
+    from: jest.fn().mockImplementation(() => ({
+      insert: jest.fn().mockResolvedValue({ error: null }),
+      select: jest.fn().mockImplementation(() => ({
+        eq: jest.fn().mockImplementation(() => ({
+          single: jest.fn().mockResolvedValue({ data: null, error: null })
+        }))
+      }))
+    }))
+  }
+}));
+
+jest.mock('../../../src/lib/trust/trust-stack-service.js', () => {
+  return {
+    TrustStackService: jest.fn().mockImplementation(() => ({
+      verifyElement: jest.fn().mockResolvedValue({ success: true, points_added: 20, new_score: 520 })
+    }))
+  };
+});
+
+describe('Verification Pipeline REST Endpoints Integration', () => {
+  test('Verification routes export should be defined', () => {
+    expect(verificationRoutes).toBeDefined();
+  });
+
+  test('POST /api/trust/verify/cipc should verify CIPC registration on main server', async () => {
+    const res = await request(app)
+      .post('/api/trust/verify/cipc')
+      .send({
+        businessId: 'b-gugulethu-trader',
+        registrationNumber: '2021/123456/07',
+        companyName: 'Gugulethu Trader (Pty) Ltd'
+      })
+      .expect(200);
+
+    expect(res.body.success).toBe(true);
+    expect(res.body.points_added).toBe(20);
+    expect(res.body.new_score).toBe(520);
+  });
+
+  test('POST /api/trust/verify/sars should verify SARS tax compliance on main server', async () => {
+    const res = await request(app)
+      .post('/api/trust/verify/sars')
+      .send({
+        businessId: 'b-gugulethu-trader',
+        taxNumber: '9123456789',
+        tradingName: 'Gugulethu Spaza'
+      })
+      .expect(200);
+
+    expect(res.body.success).toBe(true);
+    expect(res.body.points_added).toBe(20);
+    expect(res.body.new_score).toBe(520);
+  });
+
+  test('GET /api/trust/banking/requests should return banking requests list on main server', async () => {
+    const res = await request(app)
+      .get('/api/trust/banking/requests')
+      .expect(200);
+
+    expect(res.body.success).toBe(true);
+    expect(Array.isArray(res.body.requests)).toBe(true);
+  });
+
+  describe('POST /api/verify/smile-identity Biometric Fail-Closed Security Tests', () => {
+    const originalEnv = process.env;
+
+    beforeEach(() => {
+      jest.resetModules();
+      process.env = { ...originalEnv };
+    });
+
+    afterAll(() => {
+      process.env = originalEnv;
+    });
+
+    test('should fail closed with 503 when no valid SMILE_ID_API_KEY or IIDENTIFII_API_KEY is configured or placeholder key used', async () => {
+      process.env.SMILE_ID_API_KEY = 'placeholder_key_test';
+      process.env.IIDENTIFII_API_KEY = '';
+
+      const res = await request(app)
+        .post('/api/verify/smile-identity')
+        .send({
+          businessId: 'b-gugulethu-trader',
+          idNumber: '8804125089083',
+          selfie: 'data:image/png;base64,mockselfiedata'
+        })
+        .expect(503);
+
+      expect(res.body.success).toBe(false);
+      expect(res.body.error).toMatch(/unconfigured provider credentials|not configured for production/);
+    });
+
+    test('should return 422 and award no points when live provider rejects biometric match', async () => {
+      process.env.SMILE_ID_API_KEY = 'smile_live_prod_key_998877665544';
+      process.env.SMILE_ID_PARTNER_ID = 'partner_9988';
+
+      // Mock global fetch for failed Smile ID response
+      const originalFetch = global.fetch;
+      global.fetch = jest.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          ResultCode: 'Failed',
+          ResultText: 'Face mismatch below confidence threshold',
+          ConfidenceScore: 32.1
+        })
+      }) as any;
+
+      const res = await request(app)
+        .post('/api/verify/smile-identity')
+        .send({
+          businessId: 'b-gugulethu-trader',
+          idNumber: '8804125089083',
+          selfie: 'data:image/png;base64,mockselfiedata'
+        })
+        .expect(422);
+
+      expect(res.body.success).toBe(false);
+      expect(res.body.verified).toBe(false);
+      expect(res.body.error).toContain('rejected');
+
+      global.fetch = originalFetch;
+    });
+
+    test('should return 200 and award points when live provider approves biometric match', async () => {
+      process.env.SMILE_ID_API_KEY = 'smile_live_prod_key_998877665544';
+      process.env.SMILE_ID_PARTNER_ID = 'partner_9988';
+
+      const originalFetch = global.fetch;
+      global.fetch = jest.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          ResultCode: '1012',
+          ResultText: 'Verification Passed',
+          ConfidenceScore: 98.6,
+          FullNames: 'Sipho Zulu',
+          DhaStatus: 'ALIVE'
+        })
+      }) as any;
+
+      const res = await request(app)
+        .post('/api/verify/smile-identity')
+        .send({
+          businessId: 'b-gugulethu-trader',
+          idNumber: '8804125089083',
+          selfie: 'data:image/png;base64,mockselfiedata'
+        })
+        .expect(200);
+
+      expect(res.body.success).toBe(true);
+      expect(res.body.verified).toBe(true);
+      expect(res.body.dhaRecord.fullName).toBe('Sipho Zulu');
+
+      global.fetch = originalFetch;
+    });
+  });
+});

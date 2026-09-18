@@ -1,0 +1,260 @@
+import express from 'express';
+import cors from 'cors';
+import path from 'path';
+import helmet from 'helmet';
+import compression from 'compression';
+import dotenv from 'dotenv';
+import cookieParser from 'cookie-parser';
+import rateLimit from 'express-rate-limit';
+import { csrfMiddleware, csrfTokenEndpoint } from './middleware/csrf.js';
+
+dotenv.config();
+
+// Fail-fast startup check for required webhook and security secrets
+export function getMissingSecrets() {
+  const requiredWebhookSecrets = ['WHATSAPP_WEBHOOK_SECRET', 'MAKE_WEBHOOK_SECRET', 'ADMIN_API_KEY'];
+  return requiredWebhookSecrets.filter(secret => !process.env[secret]);
+}
+
+export function checkFailFastWebhookSecrets() {
+  const strictMode = process.env.STRICT_WEBHOOK_SECRETS === 'true' || process.env.FAIL_FAST === 'true';
+  const missingSecrets = getMissingSecrets();
+  
+  if (missingSecrets.length > 0) {
+    if (strictMode) {
+      const errorMessage = `🚨 [FAIL-FAST STARTUP CHECK] Missing required webhook & admin security secrets in strict mode: ${missingSecrets.join(', ')}. Server deployment halted. Refusing to boot with unconfigured secrets.`;
+      console.error(errorMessage);
+      if (process.env.NODE_ENV !== 'test' && !process.env.JEST_WORKER_ID) {
+        process.exit(1);
+      }
+      throw new Error(errorMessage);
+    } else {
+      console.warn(`⚠️ [STARTUP NOTICE] Missing optional webhook/admin secrets: ${missingSecrets.join(', ')}. Webhook endpoints will reject unauthenticated calls until configured.`);
+      if (!process.env.WHATSAPP_WEBHOOK_SECRET) process.env.WHATSAPP_WEBHOOK_SECRET = 'dev_whatsapp_secret_fallback_smme411';
+      if (!process.env.MAKE_WEBHOOK_SECRET) process.env.MAKE_WEBHOOK_SECRET = 'dev_make_secret_fallback_smme411';
+      if (!process.env.ADMIN_API_KEY) process.env.ADMIN_API_KEY = 'dev_admin_api_key_fallback_smme411';
+    }
+  } else {
+    console.log('✅ [STARTUP CHECK] All required webhook and admin secrets verified.');
+  }
+}
+
+checkFailFastWebhookSecrets();
+
+// Express Rate Limit middleware setup
+const apiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 300, // Limit each IP to 300 requests per 15-minute window
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    error: 'Too Many Requests',
+    message: 'Rate limit exceeded. Please wait before making further requests.'
+  },
+  validate: { trustProxy: false, xForwardedForHeader: false }
+});
+
+// Tighter rate limiter for high-sensitivity actions (Banking, Verification, Outbound WhatsApp dispatches)
+const sensitiveLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 60, // Limit sensitive operations to 60 requests per 15-minute window
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    error: 'Too Many Requests',
+    message: 'Rate limit exceeded for sensitive operations. Please wait before retrying.'
+  },
+  validate: { trustProxy: false, xForwardedForHeader: false }
+});
+
+// Import modular route controllers
+import { healthRoutes } from './routes/health.js';
+import { whatsappRoutes } from './routes/whatsapp.js';
+import { makeRoutes } from './routes/make.js';
+import { aiRoutes } from './routes/ai.js';
+import { agencyRoutes } from './routes/agency.js';
+import { onboardingRoutes } from './routes/onboarding.js';
+import { intelligenceRoutes } from './routes/intelligence.js';
+import { sponsorRoutes } from './routes/sponsors.js';
+import { emailRoutes } from './routes/email.js';
+import { kazangRoutes } from './routes/kazang.js';
+import { trustRoutes } from './routes/trust.js';
+import { verificationRoutes } from './routes/verification.js';
+import { businessRoutes } from './routes/business.js';
+import { bankingRoutes } from './routes/banking.js';
+import { investorRoutes } from './routes/investors.js';
+import { smsRoutes } from './routes/sms.js';
+import { smmeRoutes } from './routes/smmes.js';
+import { automationRoutes } from './routes/automation.js';
+import { commandCentreRoutes } from './routes/command-centre.js';
+import { crmRoutes } from './routes/crm.js';
+import coreLegacyRoutes from './routes/core-legacy.js';
+
+const app = express();
+app.set('trust proxy', 1);
+const PORT = process.env.PORT || 3000;
+
+// Security Headers with active Content Security Policy
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", "https://cdn.jsdelivr.net"],
+      styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+      fontSrc: ["'self'", "https://fonts.gstatic.com", "data:"],
+      imgSrc: ["'self'", "data:", "blob:", "https:", "http:"],
+      connectSrc: ["'self'", "https:", "wss:", "ws:"],
+      frameSrc: ["'self'", "https:"],
+      frameAncestors: ["'self'", "https:", "http:"],
+      objectSrc: ["'none'"],
+      upgradeInsecureRequests: process.env.NODE_ENV === 'production' ? [] : null
+    }
+  },
+  crossOriginEmbedderPolicy: false,
+  crossOriginOpenerPolicy: { policy: "same-origin-allow-popups" },
+  referrerPolicy: { policy: "strict-origin-when-cross-origin" }
+}));
+
+// Strict CORS Allowlist Validation
+const defaultAllowedOrigins = [
+  'http://localhost:3000',
+  'http://127.0.0.1:3000',
+  'http://localhost:5173',
+  'http://127.0.0.1:5173'
+];
+const envAllowedOrigins = process.env.ALLOWED_ORIGINS
+  ? process.env.ALLOWED_ORIGINS.split(',').map(o => o.trim()).filter(Boolean)
+  : [];
+const allowedOrigins = [...new Set([...defaultAllowedOrigins, ...envAllowedOrigins])];
+
+app.use(cors({
+  origin: (origin, callback) => {
+    if (!origin) return callback(null, true);
+
+    const isAllowed =
+      allowedOrigins.includes(origin) ||
+      origin.endsWith('.run.app') ||
+      origin.endsWith('.google.com') ||
+      /^https?:\/\/localhost(:\d+)?$/.test(origin) ||
+      /^https?:\/\/127\.0\.0\.1(:\d+)?$/.test(origin);
+
+    if (isAllowed) {
+      return callback(null, origin);
+    }
+    return callback(new Error(`CORS policy error: Origin ${origin} not allowed`), false);
+  },
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+  allowedHeaders: [
+    'Content-Type',
+    'Authorization',
+    'X-Requested-With',
+    'x-csrf-token',
+    'x-signature',
+    'x-make-signature',
+    'x-hub-signature-256'
+  ]
+}));
+
+app.use(compression());
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+app.use(cookieParser());
+app.use(csrfMiddleware);
+
+// Apply express-rate-limit to API Routes
+app.use('/api', apiLimiter);
+
+// Apply tighter rate limits to sensitive operations
+app.use('/api/banking', sensitiveLimiter);
+app.use('/api/verification', sensitiveLimiter);
+app.use('/api/whatsapp/send-compliance', sensitiveLimiter);
+app.use('/api/whatsapp/whatchimp/send', sensitiveLimiter);
+app.use('/api/whatsapp/whatchimp/broadcast', sensitiveLimiter);
+
+// --- MOUNT MODULAR API ROUTERS ---
+app.use('/api/banking', bankingRoutes);
+app.use('/api/investor', investorRoutes);
+app.use('/api/investors', investorRoutes);
+app.use('/api/pools', investorRoutes);
+app.use('/api/sms', smsRoutes);
+app.use('/api/smmes', smmeRoutes);
+app.use('/api/smme', smmeRoutes);
+app.use('/api/whatsapp', whatsappRoutes);
+app.use('/api/webhooks/whatsapp', whatsappRoutes);
+app.use('/api/make', makeRoutes);
+app.use('/api/webhooks/make', makeRoutes);
+app.use('/api/agency', agencyRoutes);
+app.use('/api/onboarding', onboardingRoutes);
+app.use('/api/intelligence', intelligenceRoutes);
+app.use('/api/sponsor', sponsorRoutes);
+app.use('/api/email', emailRoutes);
+app.use('/api/kazang', kazangRoutes);
+app.use('/api/trust', trustRoutes);
+app.use('/api/verification', verificationRoutes);
+app.use('/api/business', businessRoutes);
+app.use('/api/automation', automationRoutes);
+app.use('/api/command-centre', commandCentreRoutes);
+app.use('/api/crm', crmRoutes);
+
+// Dedicated CSRF Token endpoint
+app.get('/api/csrf-token', csrfTokenEndpoint);
+
+// Catch-all un-prefixed router mounts
+app.use('/api', healthRoutes);
+app.use('/api', aiRoutes);
+app.use('/api', trustRoutes);
+app.use('/api', verificationRoutes);
+app.use('/api', businessRoutes);
+app.use('/api', coreLegacyRoutes);
+
+// CSRF error handler middleware
+app.use((err, req, res, next) => {
+  if (err.code === 'EBADCSRFTOKEN') {
+    return res.status(403).json({
+      error: 'EBADCSRFTOKEN',
+      message: 'Invalid or missing CSRF token. Please refresh the page and include the CSRF token in your request.'
+    });
+  }
+  return next(err);
+});
+
+// Serve frontend index.html/static files
+const distPath = path.join(process.cwd(), 'dist');
+
+async function startServer() {
+  if (process.env.NODE_ENV !== 'production' && process.env.NODE_ENV !== 'test') {
+    try {
+      const { createServer: createViteServer } = await import('vite');
+      const vite = await createViteServer({
+        server: { middlewareMode: true },
+        appType: 'spa',
+      });
+      app.use(vite.middlewares);
+      console.log('[Dev] Programmatic Vite server initialized in Express');
+    } catch (err) {
+      console.log('[Dev] Vite middleware load skipped:', err.message);
+      app.use(express.static(distPath));
+      app.use((_req, res) => {
+        res.sendFile(path.join(distPath, 'index.html'));
+      });
+    }
+  } else if (process.env.NODE_ENV === 'production') {
+    app.use(express.static(distPath));
+    app.use((_req, res) => {
+      res.sendFile(path.join(distPath, 'index.html'));
+    });
+    console.log('[Prod] Serving static folder: dist');
+  }
+
+  if (process.env.NODE_ENV !== 'test' && !process.env.JEST_WORKER_ID) {
+    app.listen(PORT, '0.0.0.0', () => {
+      console.log(`SMME Hub consolidated full-stack server running on http://0.0.0.0:${PORT}`);
+    });
+  }
+}
+
+startServer();
+
+export { app };
+export default app;

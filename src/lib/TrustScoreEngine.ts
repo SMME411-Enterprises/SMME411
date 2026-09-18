@@ -37,7 +37,7 @@ export const getVerificationList = (business: BusinessInfo, sales: SaleItem[], c
     },
     {
       id: 'bank-link',
-      name: 'SME Bank Account Linked',
+      name: 'SMME Bank Account Linked',
       description: 'Active commercial account linked with micro-payment logs.',
       weight: 15,
       isVerified: business.bankAccountOpened,
@@ -46,7 +46,7 @@ export const getVerificationList = (business: BusinessInfo, sales: SaleItem[], c
     {
       id: 'digital-ledger',
       name: 'Ledger Audit Trail',
-      description: 'More than 4 daily sales logged via Township Trader OS Cash Book.',
+      description: 'More than 4 daily sales logged via South African SMME Hub Cash Book.',
       weight: 15,
       isVerified: sales.length >= 4,
       category: 'financial'

@@ -1,28 +1,242 @@
-import React from 'react';
-import { 
-  Building2, 
-  Users, 
-  Award, 
-  Globe, 
-  Mail, 
-  Phone, 
-  MapPin, 
-  Facebook, 
-  Twitter, 
-  Linkedin, 
-  Instagram, 
-  Youtube,
-  ShieldCheck
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import {
+  Mail, Phone, MapPin, ArrowRight, ShieldCheck,
+  Building2, Award, Sparkles, ChevronRight,
+  ExternalLink, Heart, Zap
 } from 'lucide-react';
 import { LogoSMME411 } from './LogoSMME411';
 
+// ─── Types ────────────────────────────────────────────────────────────────────
+
+interface FooterLink {
+  label: string;
+  tab?: string;
+  href?: string;
+  badge?: string;
+  external?: boolean;
+}
+
+interface FooterColumn {
+  heading: string;
+  links: FooterLink[];
+}
+
 interface FooterAboutUsProps {
-  onNavigate?: (tab: any) => void;
+  onNavigate?: (tab: string) => void;
   triggerNotification?: (title: string, msg: string, type: 'success' | 'alert' | 'info') => void;
 }
 
+// ─── Data ─────────────────────────────────────────────────────────────────────
+
+const FOOTER_COLUMNS: FooterColumn[] = [
+  {
+    heading: 'Platform',
+    links: [
+      { label: 'Dashboard', href: '/' },
+      { label: 'WhatsApp OS', href: '/whatsapp', badge: 'Live' },
+      { label: 'WhatChimp Enterprise Hub', href: '/whatchimp', badge: 'Meta API' },
+      { label: 'Training Academy', href: '/academy' },
+      { label: 'Core Commerce POS', href: '/commerce' },
+      { label: 'Township Wallet', href: '/wallet' },
+    ],
+  },
+  {
+    heading: 'Grow & Comply',
+    links: [
+      { label: 'Funding Hub', href: '/funder' },
+      { label: 'Growth Journey', href: '/growth' },
+      { label: 'Business Passport', href: '/passport' },
+      { label: 'Verify Business', href: '/verify' },
+      { label: 'Financial Benchmarking', href: '/benchmark' },
+      { label: 'Trust & Growth Analytics', href: '/trust-growth', badge: 'D3' },
+    ],
+  },
+  {
+    heading: 'Network & Portals',
+    links: [
+      { label: 'Directory Search', href: '/directory' },
+      { label: 'Partners & Agencies', href: '/partners' },
+      { label: 'Field Agent OS', href: '/agent' },
+      { label: 'Municipality OS', href: '/municipality' },
+      { label: 'Community Hub', href: '/community' },
+    ],
+  },
+  {
+    heading: 'Company & Support',
+    links: [
+      { label: 'About SMME411', href: '/about' },
+      { label: 'Ecosystem Blog', href: '/blog', badge: 'AEO / GEO' },
+      { label: 'Business Support', href: '/support' },
+      { label: 'Knowledge Base', href: '/knowledge' },
+    ],
+  },
+  {
+    heading: 'Legal & Trust',
+    links: [
+      { label: 'Privacy Policy', href: '/legal/privacy' },
+      { label: 'Terms of Service', href: '/legal/terms' },
+      { label: 'POPIA Compliance', href: '/legal/popia' },
+      { label: 'Verification Hub', href: '/verification' },
+    ],
+  },
+];
+
+const SOCIAL_LINKS = [
+  {
+    label: 'Facebook',
+    href: 'https://facebook.com/smme411',
+    hoverClass: 'hover:bg-gradient-to-br hover:from-blue-600 hover:to-blue-800 hover:border-blue-500/30',
+    icon: (
+      <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M22 12c0-5.52-4.48-10-10-10S2 6.48 2 12c0 4.84 3.44 8.87 8 9.8V15H8v-3h2V9.5C10 7.57 11.57 6 13.5 6H16v3h-2c-.55 0-1 .45-1 1v2h3v3h-3v6.95c4.56-.93 8-4.96 8-9.75z" />
+      </svg>
+    ),
+  },
+  {
+    label: 'X / Twitter',
+    href: 'https://twitter.com/smme411',
+    hoverClass: 'hover:bg-slate-950 hover:border-slate-600',
+    icon: (
+      <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+      </svg>
+    ),
+  },
+  {
+    label: 'LinkedIn',
+    href: 'https://linkedin.com/company/smme411',
+    hoverClass: 'hover:bg-gradient-to-br hover:from-[#0077B5] hover:to-[#005987] hover:border-[#0077B5]/30',
+    icon: (
+      <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.779-1.75-1.75s.784-1.75 1.75-1.75 1.75.779 1.75 1.75-.784 1.75-1.75 1.75zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z" />
+      </svg>
+    ),
+  },
+  {
+    label: 'Instagram',
+    href: 'https://instagram.com/smme411',
+    hoverClass: 'hover:bg-gradient-to-tr hover:from-[#f9ce34] hover:via-[#ee2a7b] hover:to-[#6228d7] hover:border-[#ee2a7b]/30',
+    icon: (
+      <svg className="w-4 h-4 fill-none stroke-current stroke-2" viewBox="0 0 24 24" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+        <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+        <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+      </svg>
+    ),
+  },
+  {
+    label: 'YouTube',
+    href: 'https://youtube.com/@smme411',
+    hoverClass: 'hover:bg-gradient-to-br hover:from-red-500 hover:to-red-700 hover:border-red-500/30',
+    icon: (
+      <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M23.498 6.163a3.003 3.003 0 0 0-2.11-2.108C19.522 3.5 12 3.5 12 3.5s-7.522 0-9.388.555A3.002 3.002 0 0 0 .502 6.163C0 8.07 0 12 0 12s0 3.93.502 5.837a3.003 3.003 0 0 0 2.11 2.108C4.478 20.5 12 20.5 12 20.5s7.522 0 9.388-.555a3.002 3.002 0 0 0 2.11-2.108C24 15.93 24 12 24 12s0-3.93-.502-5.837zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
+      </svg>
+    ),
+  },
+];
+
+const TRUST_BADGES = [
+  { icon: <ShieldCheck className="w-3.5 h-3.5" />, label: 'POPIA Compliant' },
+  { icon: <Award className="w-3.5 h-3.5" />, label: 'B-BBEE Verified' },
+  { icon: <Building2 className="w-3.5 h-3.5" />, label: 'CIPC Registered' },
+  { icon: <Sparkles className="w-3.5 h-3.5" />, label: 'Secure Bank-Verified' },
+];
+
+const IMPACT_STATS = [
+  { value: '2,500+', label: 'Businesses Supported', color: 'text-blue-400' },
+  { value: 'R 12.4M', label: 'Funding Unlocked', color: 'text-amber-400' },
+  { value: '1,800+', label: 'Jobs Created', color: 'text-emerald-400' },
+  { value: '23', label: 'Townships Active', color: 'text-indigo-400' },
+];
+
+// ─── Newsletter ───────────────────────────────────────────────────────────────
+
+function NewsletterForm({ onNavigate, triggerNotification }: { onNavigate?: (tab: string) => void; triggerNotification?: (title: string, msg: string, type: 'success' | 'alert' | 'info') => void }) {
+  const [email, setEmail] = useState('');
+  const [status, setStatus] = useState<'idle' | 'sent' | 'error'>('idle');
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!email || !email.includes('@')) { setStatus('error'); return; }
+    
+    setStatus('sent');
+    setEmail('');
+    if (triggerNotification) {
+      triggerNotification('Subscription Success', 'You have subscribed to our newsletter for funding & compliance alerts!', 'success');
+    }
+    setTimeout(() => setStatus('idle'), 4000);
+  }
+
+  return (
+    <div className="bg-gradient-to-br from-slate-900 to-slate-950 border border-slate-800 rounded-2xl p-6 space-y-4 text-left">
+      <div>
+        <h3 className="text-sm font-bold text-white font-display mb-1">
+          Stay ahead of your business
+        </h3>
+        <p className="text-xs text-slate-400 leading-relaxed">
+          Get funding alerts, compliance reminders, and township business intelligence — straight to your inbox.
+        </p>
+      </div>
+
+      {status === 'sent' ? (
+        <div className="flex items-center gap-2 text-emerald-400 text-xs font-semibold animate-fade-in">
+          <ShieldCheck className="w-4 h-4" />
+          Subscribed! Check your inbox for a confirmation.
+        </div>
+      ) : (
+        <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-2" noValidate>
+          <label htmlFor="footer-email" className="sr-only">Email address</label>
+          <input
+            id="footer-email"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="your@email.co.za"
+            autoComplete="email"
+            className={`flex-1 min-w-0 px-3 py-2.5 rounded-xl bg-slate-800 border text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/40 transition-all ${
+              status === 'error' ? 'border-red-500/50' : 'border-slate-700 focus:border-slate-600'
+            }`}
+          />
+          <button
+            type="submit"
+            className="flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-500 hover:to-indigo-600 text-white text-xs font-bold transition-all active:scale-95 shrink-0 cursor-pointer border-none"
+          >
+            Subscribe <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </form>
+      )}
+      {status === 'error' && (
+        <p className="text-[11px] text-red-400">Please enter a valid email address.</p>
+      )}
+
+      <p className="text-[10px] text-slate-600">
+        No spam. Unsubscribe anytime. By subscribing you agree to our{' '}
+        <a
+          href="/legal/privacy"
+          onClick={(e) => {
+            e.preventDefault();
+            window.location.href = '/legal/privacy';
+          }}
+          className="underline hover:text-slate-400 transition-colors cursor-pointer bg-transparent border-none p-0 text-[10px]"
+        >
+          Privacy Policy
+        </a>.
+      </p>
+    </div>
+  );
+}
+
+// ─── Main Footer ──────────────────────────────────────────────────────────────
+
+/**
+ * SMME411 — Site Footer (FooterAboutUs)
+ */
 export function FooterAboutUs({ onNavigate, triggerNotification }: FooterAboutUsProps) {
-  const handleNavClick = (tab: any, label: string) => {
+  const navigate = useNavigate();
+
+  function handleNavClick(tab: string, label: string) {
     if (onNavigate) {
       onNavigate(tab);
       try {
@@ -34,158 +248,322 @@ export function FooterAboutUs({ onNavigate, triggerNotification }: FooterAboutUs
     if (triggerNotification) {
       triggerNotification(`${label} Section`, `Showing the ${label} hub.`, 'info');
     }
-  };
+  }
+
+  function handleExternalClick(url: string) {
+    window.open(url, '_blank', 'noopener,noreferrer');
+  }
+
+  function link(item: FooterLink) {
+    const handleClick = () => {
+      if (item.external || (item.href && item.href.startsWith('http'))) {
+        if (item.href) window.open(item.href, '_blank', 'noopener,noreferrer');
+        return;
+      }
+      if (item.tab) {
+        handleNavClick(item.tab, item.label);
+      } else if (item.href) {
+        navigate(item.href);
+        try {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } catch (e) {
+          console.warn(e);
+        }
+        if (triggerNotification) {
+          triggerNotification(item.label, `Navigated to ${item.label}.`, 'info');
+        }
+      }
+    };
+
+    return (
+      <button
+        key={item.label}
+        type="button"
+        onClick={handleClick}
+        className="group inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-white transition-colors duration-150 text-left cursor-pointer bg-transparent border-none p-0"
+      >
+        <ChevronRight className="w-2.5 h-2.5 opacity-0 group-hover:opacity-60 -ml-1 transition-opacity text-blue-400" />
+        <span className="hover:underline">{item.label}</span>
+        {item.badge && (
+          <span className={`text-[9px] font-black px-1.5 py-0.5 rounded-full uppercase tracking-wider ${
+            item.badge === 'Backend'
+              ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30'
+              : item.badge === 'API' || item.badge === 'Admin' || item.badge === 'System'
+              ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
+              : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+          }`}>
+            {item.badge}
+          </span>
+        )}
+        {(item.external || (item.href && item.href.startsWith('http'))) && (
+          <ExternalLink className="w-2.5 h-2.5 opacity-0 group-hover:opacity-60 transition-opacity" />
+        )}
+      </button>
+    );
+  }
 
   return (
-    <div className="bg-slate-900 text-white border-t border-slate-850 p-8 md:p-12 mt-12 w-full font-sans">
-      <div className="max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-8">
-        
-        {/* Column 1: Brand & Story */}
-        <div className="space-y-4">
-          <LogoSMME411 size={36} withText={true} />
-          <p className="text-xs text-slate-400 leading-relaxed font-sans mt-2">
-            South Africa's first AI-powered business operating system for 
-            spaza shops and small businesses. We help you register, get funded, and grow.
-          </p>
-          <div className="flex items-center gap-3 pt-2 font-mono">
-            <a href="https://facebook.com/smme411" target="_blank" rel="noopener noreferrer" className="text-slate-400 hover:text-smme-amber transition-colors cursor-pointer" aria-label="Facebook">
-              <Facebook size={18} />
-            </a>
-            <a href="https://twitter.com/smme411" target="_blank" rel="noopener noreferrer" className="text-slate-400 hover:text-smme-amber transition-colors cursor-pointer" aria-label="Twitter">
-              <Twitter size={18} />
-            </a>
-            <a href="https://linkedin.com/company/smme411" target="_blank" rel="noopener noreferrer" className="text-slate-400 hover:text-smme-amber transition-colors cursor-pointer" aria-label="LinkedIn">
-              <Linkedin size={18} />
-            </a>
-            <a href="https://instagram.com/smme411" target="_blank" rel="noopener noreferrer" className="text-slate-400 hover:text-smme-amber transition-colors cursor-pointer" aria-label="Instagram">
-              <Instagram size={18} />
-            </a>
-            <a href="https://youtube.com/@smme411" target="_blank" rel="noopener noreferrer" className="text-slate-400 hover:text-smme-amber transition-colors cursor-pointer" aria-label="YouTube">
-              <Youtube size={18} />
-            </a>
+    <footer
+      role="contentinfo"
+      id="site-footer"
+      className="relative bg-slate-950 border-t border-slate-800/60 mt-16 w-full"
+      aria-label="Site footer"
+    >
+      {/* Structured data */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            '@context': 'https://schema.org',
+            '@type': 'LocalBusiness',
+            name: 'SMME411',
+            description:
+              "South Africa's first AI-powered business operating system for township and informal sector entrepreneurs. Register, get funded, stay compliant and scale — all from WhatsApp.",
+            url: 'https://smme411.biz',
+            logo: 'https://smme411.biz/logo.png',
+            telephone: '+27-76-324-3136',
+            email: 'info@smme411.biz',
+            address: {
+              '@type': 'PostalAddress',
+              streetAddress: 'Newcastle',
+              addressRegion: 'KwaZulu-Natal',
+              addressCountry: 'ZA',
+            },
+            geo: { '@type': 'GeoCoordinates', latitude: -27.7572, longitude: 29.9318 },
+            openingHours: 'Mo-Su 00:00-24:00',
+            priceRange: 'R99 - R1999/month',
+            areaServed: {
+              '@type': 'Country',
+              name: 'South Africa',
+            },
+          }),
+        }}
+      />
+
+      {/* ── Ambient glow ── */}
+      <div className="absolute top-0 left-1/4 w-96 h-32 bg-blue-500/5 blur-3xl pointer-events-none" />
+      <div className="absolute top-0 right-1/4 w-96 h-32 bg-indigo-500/5 blur-3xl pointer-events-none" />
+
+      {/* ── Impact band ── */}
+      <div className="border-b border-slate-800/60 bg-slate-900/30">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6">
+            {IMPACT_STATS.map((stat) => (
+              <div key={stat.label} className="text-center sm:text-left">
+                <span className={`block text-2xl font-black tracking-tight ${stat.color}`}>
+                  {stat.value}
+                </span>
+                <span className="block text-[10px] font-mono text-slate-500 uppercase tracking-wider mt-0.5">
+                  {stat.label}
+                </span>
+              </div>
+            ))}
           </div>
         </div>
+      </div>
 
-        {/* Column 2: Our Story */}
-        <div>
-          <h3 className="text-xs font-black mb-4 text-white uppercase tracking-wider font-mono">Our Story</h3>
-          <ul className="space-y-3 font-sans">
-            <li className="flex gap-2">
-              <span className="font-bold text-smme-amber text-xs min-w-[40px]">2024</span>
-              <p className="text-xs text-slate-400">Founded to solve township business formalization gap</p>
-            </li>
-            <li className="flex gap-2">
-              <span className="font-bold text-smme-amber text-xs min-w-[40px]">2025</span>
-              <p className="text-xs text-slate-400">First 1,000 businesses onboarded</p>
-            </li>
-            <li className="flex gap-2">
-              <span className="font-bold text-smme-amber text-xs min-w-[40px]">2026</span>
-              <p className="text-xs text-slate-400">R 5M+ in funding unlocked for SMMEs</p>
-            </li>
-          </ul>
-        </div>
+      {/* ── Main grid ── */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div className="grid grid-cols-1 lg:grid-cols-7 gap-10 lg:gap-8">
 
-        {/* Column 3: Our Impact */}
-        <div>
-          <h3 className="text-xs font-black mb-4 text-white uppercase tracking-wider font-mono">Our Impact</h3>
-          <div className="grid grid-cols-2 gap-3 font-sans">
-            <div className="text-center bg-slate-950/40 p-2 rounded-xl border border-slate-800">
-              <span className="block text-base font-bold text-smme-amber">2,500+</span>
-              <span className="text-[9px] text-slate-400">Businesses Supported</span>
-            </div>
-            <div className="text-center bg-slate-950/40 p-2 rounded-xl border border-slate-800">
-              <span className="block text-base font-bold text-smme-amber">R 12.4M</span>
-              <span className="text-[9px] text-slate-400">Funding Unlocked</span>
-            </div>
-            <div className="text-center bg-slate-950/40 p-2 rounded-xl border border-slate-800">
-              <span className="block text-base font-bold text-smme-amber">1,800+</span>
-              <span className="text-[9px] text-slate-400">Jobs Created</span>
-            </div>
-            <div className="text-center bg-slate-950/40 p-2 rounded-xl border border-slate-800">
-              <span className="block text-base font-bold text-smme-amber">23</span>
-              <span className="text-[9px] text-slate-400">Townships Active</span>
-            </div>
-          </div>
-        </div>
+          {/* Brand column — spans 2 */}
+          <div className="lg:col-span-2 space-y-6 text-left">
 
-        {/* Column 4: Quick Links */}
-        <div>
-          <h3 className="text-xs font-black mb-4 text-white uppercase tracking-wider font-mono">Quick Links</h3>
-          <ul className="space-y-2 text-slate-400 text-xs font-sans">
-            <li>
-              <button onClick={() => handleNavClick('about', 'About Us')} className="hover:text-smme-amber text-left transition-colors cursor-pointer block font-medium">
-                About Us
-              </button>
-            </li>
-            <li>
-              <button onClick={() => handleNavClick('help', 'Contact Us')} className="hover:text-smme-amber text-left transition-colors cursor-pointer block font-medium">
-                Contact Us
-              </button>
-            </li>
-            <li>
-              <button onClick={() => handleNavClick('academy', 'Academy Careers')} className="hover:text-smme-amber text-left transition-colors cursor-pointer block font-medium">
-                Careers & Training
-              </button>
-            </li>
-            <li>
-              <button onClick={() => handleNavClick('home', 'Press & Media')} className="hover:text-smme-amber text-left transition-colors cursor-pointer block font-medium">
-                Press & Media
-              </button>
-            </li>
-            <li>
-              <button onClick={() => handleNavClick('home', 'Help Hub')} className="hover:text-smme-amber text-left transition-colors cursor-pointer block font-medium">
-                Platform Blog Guide
-              </button>
-            </li>
-            <li>
-              <button onClick={() => handleNavClick('help', 'Support FAQ')} className="hover:text-smme-amber text-left transition-colors cursor-pointer block font-medium">
-                FAQ & Tickets
-              </button>
-            </li>
-          </ul>
-        </div>
+            <div>
+              <LogoSMME411 size={40} withText />
+              <p className="mt-3 text-[11px] font-mono font-semibold text-slate-500 leading-snug max-w-[200px]">
+                From WhatsApp to{' '}
+                <span className="text-slate-400">bank-verified business.</span>
+              </p>
+            </div>
 
-        {/* Column 5: Contact Info */}
-        <div className="space-y-4">
-          <h3 className="text-xs font-black text-white uppercase tracking-wider font-mono">Contact Info</h3>
-          <div className="space-y-2.5 text-xs text-slate-400 font-sans">
-            <div className="flex items-center gap-2">
-              <Mail size={14} className="text-slate-400 shrink-0" />
-              <a href="mailto:info@smme411.biz" className="hover:text-smme-amber transition-colors">info@smme411.biz</a>
+            <p className="text-xs text-slate-400 leading-relaxed max-w-xs">
+              South Africa's first AI-powered business operating system for spaza shops,
+              informal traders, and growing SMMEs. Register, get funded, comply with
+              regulations, and scale — all from WhatsApp.
+            </p>
+
+            {/* Social row */}
+            <div>
+              <p className="text-[9px] font-mono font-black uppercase tracking-[0.15em] text-slate-600 mb-3">
+                Follow Us
+              </p>
+              <div className="flex items-center gap-2 flex-wrap">
+                {SOCIAL_LINKS.map((s) => (
+                  <a
+                    key={s.label}
+                    href={s.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={s.label}
+                    className={`w-9 h-9 rounded-xl bg-slate-800/80 border border-slate-700/50 flex items-center justify-center text-slate-400 hover:text-white hover:scale-110 active:scale-95 transition-all duration-300 shadow-md ${s.hoverClass}`}
+                  >
+                    {s.icon}
+                  </a>
+                ))}
+              </div>
             </div>
-            <div className="flex items-center gap-2">
-              <Phone size={14} className="text-slate-400 shrink-0" />
-              <a href="tel:+27101234567" className="hover:text-smme-amber transition-colors">+27 (0) 10 123 4567</a>
-            </div>
-            <div className="flex items-center gap-2">
-              <MapPin size={14} className="text-slate-400 shrink-0" />
-              <span>Johannesburg, South Africa</span>
-            </div>
-          </div>
-          <div className="pt-2">
-            <a 
-              href="https://wa.me/27768883000" 
-              target="_blank" 
-              rel="noopener noreferrer" 
-              className="inline-flex items-center gap-1.5 bg-[#25D366] hover:opacity-95 font-bold px-4 py-2 rounded-full text-xs text-white transition-all shadow shadow-[#25D366]/20 duration-200"
+
+            {/* WhatsApp CTA */}
+            <a
+              href="https://wa.me/27763243136?text=Hi%20SMME411%2C%20I%20want%20to%20register%20my%20business"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 bg-[#25D366] hover:bg-[#20bd5a] active:scale-95 font-bold px-4 py-2.5 rounded-full text-xs text-white transition-all shadow-lg shadow-[#25D366]/20 duration-200"
+              aria-label="Start WhatsApp conversation with SMME411"
             >
-              <span>💬</span> Chat on WhatsApp
+              <svg viewBox="0 0 24 24" className="w-3.5 h-3.5 fill-current shrink-0" aria-hidden="true">
+                <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z" />
+              </svg>
+              Chat on WhatsApp
             </a>
+          </div>
+
+          {/* Nav columns — spans 3 */}
+          <nav
+            className="lg:col-span-3 grid grid-cols-2 sm:grid-cols-3 gap-8"
+            aria-label="Footer navigation"
+          >
+            {FOOTER_COLUMNS.slice(0, 3).map((col) => (
+              <div key={col.heading} className="text-left">
+                <h3 className="text-[9px] font-black uppercase tracking-[0.15em] text-slate-500 mb-4 font-mono">
+                  {col.heading}
+                </h3>
+                <ul className="space-y-2.5 p-0 m-0 list-none">
+                  {col.links.map((item) => (
+                    <li key={item.label} className="p-0 m-0 leading-none">{link(item)}</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </nav>
+
+          {/* Right column — spans 2 */}
+          <div className="lg:col-span-2 space-y-8">
+
+            {/* Company + Legal columns */}
+            <div className="grid grid-cols-2 gap-6">
+              {FOOTER_COLUMNS.slice(3).map((col) => (
+                <div key={col.heading} className="text-left">
+                  <h3 className="text-[9px] font-black uppercase tracking-[0.15em] text-slate-500 mb-4 font-mono">
+                    {col.heading}
+                  </h3>
+                  <ul className="space-y-2.5 p-0 m-0 list-none">
+                    {col.links.map((item) => (
+                      <li key={item.label} className="p-0 m-0 leading-none">{link(item)}</li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+
+            {/* Contact */}
+            <div className="text-left">
+              <h3 className="text-[9px] font-black uppercase tracking-[0.15em] text-slate-500 mb-4 font-mono">
+                Contact
+              </h3>
+              <address className="not-italic space-y-2.5 text-xs text-slate-400">
+                <a
+                  href="mailto:info@smme411.biz"
+                  className="flex items-center gap-2 hover:text-white transition-colors"
+                >
+                  <Mail className="w-3.5 h-3.5 text-slate-600 shrink-0" />
+                  info@smme411.biz
+                </a>
+                <a
+                  href="tel:+27763243136"
+                  className="flex items-center gap-2 hover:text-white transition-colors"
+                >
+                  <Phone className="w-3.5 h-3.5 text-slate-600 shrink-0" />
+                  +27 76 324 3136
+                </a>
+                <div className="flex items-start gap-2">
+                  <MapPin className="w-3.5 h-3.5 text-slate-600 shrink-0 mt-0.5" />
+                  <span>Newcastle, KwaZulu-Natal<br />South Africa</span>
+                </div>
+              </address>
+            </div>
+
+            {/* Newsletter */}
+            <NewsletterForm onNavigate={onNavigate} triggerNotification={triggerNotification} />
           </div>
         </div>
       </div>
 
-      {/* Copyright & Legal */}
-      <div className="max-w-7xl mx-auto mt-8 pt-6 border-t border-slate-800 flex flex-col sm:flex-row justify-between items-center gap-4 text-xs text-slate-500 font-mono">
-        <div>
-          © 2024 SMME411. All rights reserved.
-        </div>
-        <div className="flex items-center gap-4">
-          <button onClick={() => handleNavClick('passport', 'Privacy Policy')} className="hover:text-smme-amber transition-colors cursor-pointer">Privacy Policy</button>
-          <button onClick={() => handleNavClick('passport', 'Terms of Service')} className="hover:text-smme-amber transition-colors cursor-pointer">Terms of Service</button>
-          <button onClick={() => handleNavClick('passport', 'POPIA Compliance')} className="hover:text-smme-amber transition-colors cursor-pointer">POPIA Compliance</button>
+      {/* ── Trust badges ── */}
+      <div className="border-t border-slate-800/40 bg-slate-900/20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+          <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-6">
+            {TRUST_BADGES.map((b) => (
+              <div
+                key={b.label}
+                className="flex items-center gap-1.5 text-[10px] font-mono text-slate-500 font-semibold"
+              >
+                <span className="text-slate-600">{b.icon}</span>
+                {b.label}
+              </div>
+            ))}
+          </div>
         </div>
       </div>
-    </div>
+
+      {/* ── Copyright bar ── */}
+      <div className="border-t border-slate-800/40">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-slate-600 font-mono">
+
+            <div className="flex items-center gap-1.5">
+              © {new Date().getFullYear()} SMME411 Enterprises (Pty) Ltd · All rights reserved.
+            </div>
+
+            <div className="flex items-center gap-1 text-slate-700">
+              Built with
+              <Heart className="w-3 h-3 text-red-500/70 mx-0.5 fill-current" />
+              for South African entrepreneurs ·
+              <Zap className="w-3 h-3 text-amber-500/70 mx-0.5" />
+              Powered by AI
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="flex items-center gap-1 px-1.5 py-0.5 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[10px] font-mono font-bold rounded-md">
+                <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full inline-block animate-pulse"></span>
+                Trust Score: 785
+              </span>
+            </div>
+
+            <div className="flex items-center gap-4">
+              <button
+                onClick={() => { navigate('/legal/privacy'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+                className="hover:text-slate-400 transition-colors cursor-pointer bg-transparent border-none p-0 text-[11px]"
+              >
+                Privacy
+              </button>
+              <button
+                onClick={() => { navigate('/legal/terms'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+                className="hover:text-slate-400 transition-colors cursor-pointer bg-transparent border-none p-0 text-[11px]"
+              >
+                Terms
+              </button>
+              <button
+                onClick={() => { navigate('/legal/popia'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+                className="hover:text-slate-400 transition-colors cursor-pointer bg-transparent border-none p-0 text-[11px]"
+              >
+                POPIA
+              </button>
+              <a
+                href="https://wa.me/27763243136"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-[#25D366] transition-colors"
+              >
+                Support
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </footer>
   );
 }
+
+export default FooterAboutUs;

@@ -111,7 +111,8 @@ export class AgencyDistributionNetwork {
 
   async onboardPartner(partner: AgencyPartner): Promise<void> {
     // Generate API key for partner
-    const apiKey = `sk_partner_${crypto.randomUUID().replace(/-/g, '')}`;
+    const uuid = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `part-${Date.now()}-${Math.floor(Math.random() * 1000000)}`;
+    const apiKey = `sk_partner_${uuid.replace(/-/g, '')}`;
     
     const prepared = {
       ...partner,
@@ -163,8 +164,9 @@ export class AgencyDistributionNetwork {
       await supabase.from('businesses').insert(brandNewBusiness);
 
       // Track referral
+      const referralUuid = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.floor(Math.random() * 1000000)}`;
       await supabase.from('partner_referrals').insert({
-        id: `ref-${crypto.randomUUID()}`,
+        id: `ref-${referralUuid}`,
         partner_id: partnerId,
         business_id: businessId,
         businessName: brandNewBusiness.name,

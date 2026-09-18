@@ -67,6 +67,7 @@ export interface FunderApplication {
     businessAge: number;
     complianceScore: number;
     registrationStatus: string;
+    coursesFinished?: number;
   };
   funderDecision?: {
     approvedAmount?: number;

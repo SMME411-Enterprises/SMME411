@@ -34,6 +34,9 @@ interface FreeBenefitsHubProps {
   businessInfo: BusinessInfo;
   triggerNotification?: (title: string, desc: string, type: 'success' | 'alert' | 'info') => void;
   onNavigateToTab?: (tab: any) => void;
+  isOnboarded?: boolean;
+  onStartOnboarding?: () => void;
+  onSimulateOnboard?: () => void;
 }
 
 export type StakeholderType = 'smme' | 'supplier' | 'captain' | 'investor' | 'partner';
@@ -176,7 +179,7 @@ const BENEFIT_CATALOG: Record<StakeholderType, FreeBenefitItem[]> = {
       description: "Highlights payment terms variation from high-tier suppliers allowing renegotiation leverage.",
       what: "B2B payment terms indices for active regional traders",
       how: "Aggregated surveys across larger networks and registered distributors",
-      delivery: "📊 Supplier Terms: Tiger Brands allows 30-day billing cycles for compliant registered SMEs, compared to cash-on-delivery.",
+      delivery: "📊 Supplier Terms: Tiger Brands allows 30-day billing cycles for compliant registered SMMES, compared to cash-on-delivery.",
       timing: "day1",
       valueEst: 5000,
       agentName: "terms_auditor",
@@ -479,7 +482,7 @@ const BENEFIT_CATALOG: Record<StakeholderType, FreeBenefitItem[]> = {
       upgradePath: {
         title: "Co-Branded Portal Interface Deployment",
         cost: "R 25,000/mo",
-        description: "Deploy a custom-branded instance of Township Trader OS representing your company inside localized regions."
+        description: "Deploy a custom-branded instance of South African SMME Hub representing your company inside localized regions."
       }
     },
     {
@@ -501,10 +504,113 @@ const BENEFIT_CATALOG: Record<StakeholderType, FreeBenefitItem[]> = {
   ]
 };
 
-export function FreeBenefitsHub({ businessInfo, triggerNotification, onNavigateToTab }: FreeBenefitsHubProps) {
+export function FreeBenefitsHub({ 
+  businessInfo, 
+  triggerNotification, 
+  onNavigateToTab,
+  isOnboarded = false,
+  onStartOnboarding,
+  onSimulateOnboard
+}: FreeBenefitsHubProps) {
   const [selectedType, setSelectedType] = useState<StakeholderType>('smme');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTiming, setSelectedTiming] = useState<'all' | BenefitTiming>('all');
+
+  // If not onboarded, display a beautiful, locked dashboard gate with action triggers
+  if (!isOnboarded) {
+    return (
+      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-8 shadow-2xl max-w-4xl mx-auto space-y-8 animate-fade-in" id="free-benefits-hub-locked">
+        {/* HEADER */}
+        <div className="text-center space-y-3">
+          <div className="inline-flex items-center gap-1.5 bg-rose-500/10 text-rose-400 font-mono text-[10px] font-bold tracking-widest uppercase px-3 py-1 rounded-full border border-rose-500/20">
+            <Lock className="w-3.5 h-3.5" /> SECURE GATEWAY COHORT
+          </div>
+          <h2 className="text-2xl font-black text-white tracking-tight">
+            Ecosystem Benefits Hub
+          </h2>
+          <p className="text-slate-400 text-sm max-w-lg mx-auto leading-relaxed">
+            Gain immediate access to 40+ personalized strategic micro-advisory outputs compiled by Agency-in-a-BOX.
+          </p>
+        </div>
+
+        {/* REPUTATION & STAKEHOLDER MATRIX */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="bg-slate-950 p-5 rounded-2xl border border-slate-850 space-y-2">
+            <div className="bg-emerald-500/10 p-2.5 rounded-xl text-emerald-400 border border-emerald-500/20 w-fit">
+              <Sparkles className="w-5 h-5 animate-pulse" />
+            </div>
+            <h4 className="font-bold text-slate-200 text-xs">40+ Free Automations</h4>
+            <p className="text-xxs text-slate-400 leading-normal">
+              Instant Maize/Sugar Savings Estimates, Competitor Price Radars, Voice of Customer logs, and due diligence assets.
+            </p>
+          </div>
+
+          <div className="bg-slate-950 p-5 rounded-2xl border border-slate-850 space-y-2">
+            <div className="bg-indigo-500/10 p-2.5 rounded-xl text-indigo-400 border border-indigo-500/20 w-fit">
+              <Gift className="w-5 h-5" />
+            </div>
+            <h4 className="font-bold text-slate-200 text-xs font-mono">R 10,000+ Est. Value</h4>
+            <p className="text-xxs text-slate-400 leading-normal">
+              Completely free, 100% automated micro-agents customized to your specific township trading location and category.
+            </p>
+          </div>
+
+          <div className="bg-slate-950 p-5 rounded-2xl border border-slate-850 space-y-2">
+            <div className="bg-purple-500/10 p-2.5 rounded-xl text-purple-400 border border-purple-500/20 w-fit">
+              <TrendingUp className="w-5 h-5" />
+            </div>
+            <h4 className="font-bold text-slate-200 text-xs">Partner Pipeline Links</h4>
+            <p className="text-xxs text-slate-400 leading-normal">
+              Integrated directly with SEDA compliance benchmarks, NYDA youth grants, and public-private finance referrals.
+            </p>
+          </div>
+        </div>
+
+        {/* STATUS CHECKLIST */}
+        <div className="bg-slate-950/60 p-5 rounded-2xl border border-slate-850 max-w-xl mx-auto space-y-3.5">
+          <h4 className="text-[10px] font-mono font-black uppercase text-slate-500 tracking-wider">
+            Required Activation Milestones
+          </h4>
+          <div className="space-y-2.5 text-xs font-mono text-left">
+            <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-900/60 border border-slate-850">
+              <div className="flex items-center gap-2">
+                <div className="w-4 h-4 rounded-full bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-400 text-[10px] font-bold">✕</div>
+                <span className="text-slate-300">Complete 15-Minute Voice Onboarding</span>
+              </div>
+              <span className="text-xxs text-slate-500">Required</span>
+            </div>
+
+            <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-900/60 border border-slate-850">
+              <div className="flex items-center gap-2">
+                <div className="w-4 h-4 rounded-full bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-400 text-[10px] font-bold">✕</div>
+                <span className="text-slate-300">Set Up Basic Trader Profile</span>
+              </div>
+              <span className="text-xxs text-slate-500">Required</span>
+            </div>
+          </div>
+        </div>
+
+        {/* ACTIONS */}
+        <div className="flex flex-col sm:flex-row justify-center items-center gap-3.5">
+          <button
+            onClick={onStartOnboarding}
+            className="w-full sm:w-auto px-6 py-3 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-extrabold uppercase tracking-wider text-xs font-mono rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <Sparkles className="w-4 h-4" />
+            Complete 15-Min Onboarding
+          </button>
+          
+          <button
+            onClick={onSimulateOnboard}
+            className="w-full sm:w-auto px-6 py-3 bg-slate-950 border border-slate-800 hover:bg-slate-850 text-emerald-400 font-extrabold uppercase tracking-wider text-xs font-mono rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <Gift className="w-4 h-4" />
+            Quick-Onboard (Demo)
+          </button>
+        </div>
+      </div>
+    );
+  }
   
   // Simulation terminal states
   const [workflowLogs, setWorkflowLogs] = useState<string[]>([]);

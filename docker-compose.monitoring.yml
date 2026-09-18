@@ -1,32 +1,38 @@
-# docker-compose.monitoring.yml
+# docker-compose.monitoring.yml - Complete monitoring stack
+
 version: '3.8'
 
 services:
-  # Error Tracking
-  sentry:
-    image: getsentry/sentry:latest
-    ports:
-      - "9000:9000"
-    environment:
-      SENTRY_SECRET_KEY: ${SENTRY_SECRET_KEY:-default_secret_key_31ab46f90}
-  
-  # Uptime Monitoring
-  uptime-kuma:
-    image: louislam/uptime-kuma:latest
-    ports:
-      - "3001:3001"
-    volumes:
-      - ./uptime-data:/app/data
-  
-  # Log Aggregation & Metrics Visualization
-  grafana:
-    image: grafana/grafana:latest
-    ports:
-      - "3002:3000"
-  
   prometheus:
     image: prom/prometheus:latest
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
     ports:
       - "9090:9090"
+
+  grafana:
+    image: grafana/grafana:latest
     volumes:
-      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./monitoring/grafana.yml:/etc/grafana/grafana.yml
+    ports:
+      - "3001:3000"
+    depends_on:
+      - prometheus
+
+  alertmanager:
+    image: prom/alertmanager:latest
+    volumes:
+      - ./monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml
+    ports:
+      - "9093:9093"
+
+  loki:
+    image: grafana/loki:latest
+    ports:
+      - "3100:3100"
+
+  promtail:
+    image: grafana/promtail:latest
+    volumes:
+      - /var/log:/var/log
+      - ./monitoring/promtail.yml:/etc/promtail/promtail.yml

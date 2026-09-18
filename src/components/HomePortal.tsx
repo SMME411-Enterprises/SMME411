@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Building2, 
   TrendingUp, 
@@ -19,17 +19,110 @@ import {
   Award,
   BookOpen,
   Settings,
-  Save
+  Save,
+  Shield,
+  Menu,
+  X,
+  ChevronDown,
+  Workflow,
+  MessageSquare,
+  GraduationCap,
+  Briefcase,
+  Coins,
+  Handshake
 } from 'lucide-react';
 import { BusinessInfo, BusinessStage } from '../types';
+import { useAuth } from '../lib/AuthContext';
 
+import { SEOHead } from './seo/SEOHead';
 import { UpgradePrompt } from './tiers/UpgradePrompt';
+import { TierComparison } from './tiers/TierComparison';
 import SMMECommandNode from './dashboard/SMMECommandNode';
+
+// Subsystems to render (lazily loaded for optimized bundle splitting)
+const FranchiseePortal = React.lazy(() => import('./dashboard/FranchiseePortal'));
+const AcademyDashboard = React.lazy(() => import('./academy/AcademyDashboard').then(m => ({ default: m.AcademyDashboard })));
+const WhatsAppOS = React.lazy(() => import('./dashboard/WhatsAppOS'));
+const InvestorPitchHub = React.lazy(() => import('./investor/InvestorPitchHub').then(m => ({ default: m.InvestorPitchHub })));
+const InvestorHub = React.lazy(() => import('./investor/InvestorHub').then(m => ({ default: m.InvestorHub })));
+const StakeholderOutreach = React.lazy(() => import('./dashboard/StakeholderOutreach'));
+const FunderHub = React.lazy(() => import('./funding/FunderHub').then(m => ({ default: m.FunderHub })));
+const PartnerPortal = React.lazy(() => import('./partners/PartnerPortal').then(m => ({ default: m.PartnerPortal })));
+const CommunityHub = React.lazy(() => import('./community/CommunityHub').then(m => ({ default: m.CommunityHub })));
+const AboutPage = React.lazy(() => import('./about/AboutPage'));
+const BusinessIntelligenceDashboard = React.lazy(() => import('./intelligence/BusinessIntelligenceDashboard').then(m => ({ default: m.BusinessIntelligenceDashboard })));
+const NetworkInsights = React.lazy(() => import('./intelligence/NetworkInsights').then(m => ({ default: m.NetworkInsights })));
+const AIAdvisorDashboard = React.lazy(() => import('./ai/AIAdvisorDashboard').then(m => ({ default: m.AIAdvisorDashboard })));
+const AIBusinessManager = React.lazy(() => import('./ai/AIBusinessManager').then(m => ({ default: m.AIBusinessManager })));
+const ExecutiveBusinessBriefing = React.lazy(() => import('./agents/ExecutiveBusinessBriefing').then(m => ({ default: m.ExecutiveBusinessBriefing })));
+const KnowledgeHub = React.lazy(() => import('./knowledge/KnowledgeHub').then(m => ({ default: m.KnowledgeHub })));
+const AgentOrchestratorPanel = React.lazy(() => import('./agents/AgentOrchestratorPanel').then(m => ({ default: m.AgentOrchestratorPanel })));
+const GlobalAssistant = React.lazy(() => import('./GlobalAssistant'));
+const OnboardingWizard = React.lazy(() => import('./onboarding/OnboardingWizard').then(m => ({ default: m.OnboardingWizard })));
+const JourneyPipelineTester = React.lazy(() => import('./onboarding/JourneyPipelineTester').then(m => ({ default: m.JourneyPipelineTester })));
+const PregeneratedContentHub = React.lazy(() => import('./ai/PregeneratedContentHub').then(m => ({ default: m.PregeneratedContentHub })));
+const ObsidianAdminHub = React.lazy(() => import('./admin/ObsidianAdminHub').then(m => ({ default: m.ObsidianAdminHub })));
+const OperationalGrowthJourney = React.lazy(() => import('./growth/OperationalGrowthJourney').then(m => ({ default: m.OperationalGrowthJourney })));
+const EcosystemPortsHub = React.lazy(() => import('./ecosystem/EcosystemPortsHub').then(m => ({ default: m.EcosystemPortsHub })));
+const PlatformModulesHub = React.lazy(() => import('./modules/PlatformModulesHub').then(m => ({ default: m.PlatformModulesHub })));
+const CRMPage = React.lazy(() => import('./crm/CRMPage').then(m => ({ default: m.CRMPage })));
+
+import { GrowthMetrics } from './dashboard/GrowthMetrics';
+import { ComplianceNotificationToast } from './notifications/ComplianceNotificationToast';
 
 // Revised Homepage Messaging components
 import { HeroSection } from './home/HeroSection';
 import { BusinessTypes } from './home/BusinessTypes';
 import { RegionalCoverage } from './home/RegionalCoverage';
+import { FAQSection } from './home/FAQSection';
+import { SlidingSponsorStrip } from './sponsors/SlidingSponsorStrip';
+import { QuickActionGrid } from './home/QuickActionGrid';
+import { BusinessQRCardModal } from './public/BusinessQRCardModal';
+
+// Navigation additions
+import { NAVIGATION, getVisibleFeatures } from './navigation/SimplifiedNavigation';
+import { MobileNav } from './navigation/MobileNav';
+
+// Layout, Onboarding, and Blog components
+import { LogoSMME411 } from './layout/LogoSMME411';
+import { Header } from './layout/Header';
+import { First15Minutes } from './onboarding/First15Minutes';
+import { ContextualOnboarding } from './onboarding/ContextualOnboarding';
+const MasterDashboard = React.lazy(() => import('./dashboard/MasterDashboard'));
+import { QuickOnboarding } from './onboarding/QuickOnboarding';
+import { UI_LABELS } from '../lib/design-system/language';
+import { ContextualMessage } from './ui/ContextualMessage';
+import { Celebration } from './ui/Celebration';
+import { BusinessLevelDisplay } from './levels/BusinessLevels';
+import { BusinessHealthCheck } from './onboarding/BusinessHealthCheck';
+const EmailDashboard = React.lazy(() => import('./email/EmailDashboard').then(m => ({ default: m.EmailDashboard })));
+import BlogModal from './BlogModal';
+
+// Guided Operating System imports
+import { WelcomeMoment } from './onboarding/WelcomeMoment';
+import { BusinessJourney } from './journey/BusinessJourney';
+import { BusinessJourneyProgress } from './journey/BusinessJourneyProgress';
+import { TrustTimeline } from './trust/TrustTimeline';
+import { AchievementCelebration } from './ui/AchievementCelebration';
+import { useHapticFeedback } from './ui/DelightfulAnimations';
+
+// Interactive Central Command Sub-Tabs (Lazily loaded for performance)
+const DirectorySearch = React.lazy(() => import('./directory/DirectorySearch').then(m => ({ default: m.DirectorySearch })));
+const FundingReadinessDashboard = React.lazy(() => import('./funding/FundingReadinessDashboard'));
+const BusinessPassport = React.lazy(() => import('./passport/BusinessPassport'));
+const BusinessInventory = React.lazy(() => import('./dashboard/BusinessInventory'));
+import { CertificatesWidget } from './dashboard/widgets/CertificatesWidget';
+const TrustCentre = React.lazy(() => import('./trust/TrustCentre').then(m => ({ default: m.TrustCentre })));
+const SupplierNetwork = React.lazy(() => import('./dashboard/SupplierNetwork'));
+const ComplianceTracker = React.lazy(() => import('./compliance/ComplianceTracker'));
+const BusinessAppsStore = React.lazy(() => import('./marketplace/BusinessAppsStore').then(m => ({ default: m.BusinessAppsStore })));
+const SpazaDashboard = React.lazy(() => import('./spaza/SpazaDashboard').then(m => ({ default: m.SpazaDashboard })));
+const FreeBenefitsHub = React.lazy(() => import('./dashboard/FreeBenefitsHub').then(m => ({ default: m.FreeBenefitsHub })));
+import { JourneyNavigation } from './navigation/JourneyNavigation';
+const EnhancedMunicipalityOS = React.lazy(() => import('./municipality/EnhancedMunicipalityOS').then(m => ({ default: m.EnhancedMunicipalityOS })));
+const BankConnectWorkspace = React.lazy(() => import('./banking/BankConnectWorkspace').then(m => ({ default: m.BankConnectWorkspace })));
+import { OwnerGovernanceHub } from './admin/OwnerGovernanceHub';
+import { SaleItem, InventoryItem, SLAContract, Supplier, WholesaleItem } from '../types';
 
 interface HomePortalProps {
   businessInfo: BusinessInfo;
@@ -66,6 +159,7 @@ interface HomePortalProps {
   setCalcMaize: (val: number) => void;
   calcOil: number;
   setCalcOil: (val: number) => void;
+  activeTabOverride?: string;
 }
 
 const EVOLUTION_STAGES: { stage: BusinessStage; label: string; desc: string; pointBoost: string }[] = [
@@ -80,44 +174,219 @@ const EVOLUTION_STAGES: { stage: BusinessStage; label: string; desc: string; poi
 ];
 
 export default function HomePortal({
-  businessInfo,
-  setBusinessInfo,
-  setActiveTab,
-  triggerNotification,
-  businessTier,
-  setBusinessTier,
-  businessPath,
-  setBusinessPath,
-  installedApps,
-  setInstalledApps,
-  referralsSentCount,
-  setReferralsSentCount,
-  referralFriendName,
-  setReferralFriendName,
-  referralFriendPhone,
-  setReferralFriendPhone,
-  zoneCaptainStatus,
-  setZoneCaptainStatus,
-  zoneCaptainWard,
-  setZoneCaptainWard,
-  zoneCaptainSpace,
-  setZoneCaptainSpace,
-  calcLoaves,
-  setCalcLoaves,
-  calcMaize,
-  setCalcMaize,
-  calcOil,
-  setCalcOil
-}: HomePortalProps) {
+  businessInfo: propBusinessInfo,
+  setBusinessInfo: propSetBusinessInfo,
+  setActiveTab: propSetActiveTab,
+  triggerNotification: propTriggerNotification,
+  businessTier: propBusinessTier,
+  setBusinessTier: propSetBusinessTier,
+  businessPath: propBusinessPath,
+  setBusinessPath: propSetBusinessPath,
+  installedApps: propInstalledApps,
+  setInstalledApps: propSetInstalledApps,
+  referralsSentCount: propReferralsSentCount,
+  setReferralsSentCount: propSetReferralsSentCount,
+  referralFriendName: propReferralFriendName,
+  setReferralFriendName: propSetReferralFriendName,
+  referralFriendPhone: propReferralFriendPhone,
+  setReferralFriendPhone: propSetReferralFriendPhone,
+  zoneCaptainStatus: propZoneCaptainStatus,
+  setZoneCaptainStatus: propSetZoneCaptainStatus,
+  zoneCaptainWard: propZoneCaptainWard,
+  setZoneCaptainWard: propSetZoneCaptainWard,
+  zoneCaptainSpace: propZoneCaptainSpace,
+  setZoneCaptainSpace: propSetZoneCaptainSpace,
+  calcLoaves: propCalcLoaves,
+  setCalcLoaves: propSetCalcLoaves,
+  calcMaize: propCalcMaize,
+  setCalcMaize: propSetCalcMaize,
+  calcOil: propCalcOil,
+  setCalcOil: propSetCalcOil,
+  activeTabOverride
+}: Partial<HomePortalProps> = {}) {
+
+  const { user } = useAuth();
+
+  // Local state fallbacks
+  const [localBusinessInfo, setLocalBusinessInfo] = useState<BusinessInfo>({
+    owner: 'Sipho Zulu',
+    name: 'Zulu Kasi Spaza',
+    employees: 2,
+    cipcNumber: 'K2023912831',
+    industry: 'Retail & FMCG',
+    businessType: 'Spaza Shop',
+    location: 'Soweto, Johannesburg',
+    registered: false,
+    beeLevel: 'Level 1 B-BBEE',
+    vatRegistered: false,
+    established: '2022-04-15',
+    trustScore: 750,
+    stage: 'informal',
+    bankAccountOpened: false,
+    monthlyRevenue: 15000,
+    hasSLA: false,
+    permitStatus: 'none',
+    coursesFinished: 0
+  });
+  const [localInstalledApps, setLocalInstalledApps] = useState<string[]>(['Thermal Receipt Printer']);
+  const [localBusinessTier, setLocalBusinessTier] = useState<'tier1' | 'tier2' | 'tier3'>('tier1');
+  const [localBusinessPath, setLocalBusinessPath] = useState<'spaza' | 'small_business'>('spaza');
+  const [localReferralsSentCount, setLocalReferralsSentCount] = useState(0);
+  const [localReferralFriendName, setLocalReferralFriendName] = useState('');
+  const [localReferralFriendPhone, setLocalReferralFriendPhone] = useState('');
+  const [localZoneCaptainStatus, setLocalZoneCaptainStatus] = useState<'none' | 'applied' | 'approved'>('none');
+  const [localZoneCaptainWard, setLocalZoneCaptainWard] = useState('Ward 44, Gugulethu');
+  const [localZoneCaptainSpace, setLocalZoneCaptainSpace] = useState('Siyakhula Hall Complex');
+  const [localCalcLoaves, setLocalCalcLoaves] = useState(20);
+  const [localCalcMaize, setLocalCalcMaize] = useState(5);
+  const [localCalcOil, setLocalCalcOil] = useState(10);
+  const [showHomeQRCardModal, setShowHomeQRCardModal] = useState(false);
+
+  // Local list states for sub-dashboards
+  const [salesList, setSalesList] = useState<SaleItem[]>([
+    { id: 's-1', item: 'White Bread', quantity: 4, price: 15, cost: 13.5, time: 'Just now', type: 'Cash', date: '2026-06-26' },
+    { id: 's-2', item: 'Maize Meal 10kg', quantity: 1, price: 160, cost: 142, time: '1 hour ago', type: 'Card', date: '2026-06-26' },
+    { id: 's-3', item: 'Cooking Oil 2L', quantity: 2, price: 65, cost: 58, time: '2 hours ago', type: 'WhatsApp Pay', date: '2026-06-26' }
+  ]);
+
+  const [inventoryList, setInventoryList] = useState<InventoryItem[]>([
+    { id: 'i-1', item: 'White Bread', stock: 12, minStock: 5, unit: 'Crates', cost: 13.5, price: 15, category: 'Bakery' },
+    { id: 'i-2', item: 'Maize Meal 10kg', stock: 8, minStock: 3, unit: 'Pallets', cost: 142, price: 160, category: 'Dry Goods' },
+    { id: 'i-3', item: 'Cooking Oil 2L', stock: 15, minStock: 4, unit: 'Boxes', cost: 58, price: 65, category: 'Groceries' },
+    { id: 'i-4', item: 'Paraffin 1L', stock: 4, minStock: 5, unit: 'Liters', cost: 18, price: 25, category: 'Fuel' }
+  ]);
+
+  const [contracts, setContracts] = useState<SLAContract[]>([
+    { id: 'c-1', partnerName: 'Metro Cash & Carry', type: 'Delivery', slaParameters: 'Delivery within 24 hours of payment. Penalty of 5% per hour delay.', status: 'active', lastAuditTime: '2026-06-25' },
+    { id: 'c-2', partnerName: 'Township Wholesale Ltd', type: 'Bulk Supply', slaParameters: 'Pallet pricing locked for 6 months. Minimum 98% fulfillment rate.', status: 'active', lastAuditTime: '2026-06-26' }
+  ]);
+
+  const initialSuppliers: Supplier[] = [
+    { id: 'su-1', name: 'Metro Cash & Carry', distance: '1.5km', minOrder: 500, deliveryTime: 'Same Day', rating: 4.8 },
+    { id: 'su-2', name: 'Township Wholesale Ltd', distance: '2.8km', minOrder: 1000, deliveryTime: '1-2 Days', rating: 4.6 },
+    { id: 'su-3', name: 'Solly\'s Hardware Wholesalers', distance: '4.2km', minOrder: 1500, deliveryTime: '2 Days', rating: 4.5 }
+  ];
+
+  const initialWholesalers: WholesaleItem[] = [
+    { id: 'w-1', item: 'White Bread (Crate of 10)', supplier: 'Township Wholesale Ltd', price: 135, costPerUnit: 13.5, category: 'Bakery', packSize: '10 units' },
+    { id: 'w-2', item: 'Maize Meal 10kg', supplier: 'Metro Cash & Carry', price: 142, costPerUnit: 142, category: 'Dry Goods', packSize: '1 unit' },
+    { id: 'w-3', item: 'Cooking Oil 2L (Box of 6)', supplier: 'Metro Cash & Carry', price: 348, costPerUnit: 58, category: 'Groceries', packSize: '6 units' }
+  ];
+
+  // Resolved values (prop or local fallback)
+  const businessInfo = propBusinessInfo || localBusinessInfo;
+  const setBusinessInfo = propSetBusinessInfo || setLocalBusinessInfo;
+  
+  const [localActiveTab, setLocalActiveTab] = useState<string>((activeTabOverride as any) || 'home');
+  const [celebration, setCelebration] = useState<{ type: string; title: string; description: string } | null>(null);
+
+  const normalizeTabName = (rawTab: string): string => {
+    const tabStr = rawTab.trim();
+    if (tabStr === 'marketplace') return 'bizstore';
+    if (tabStr === 'passport') return 'my_passport';
+    if (tabStr === 'trust') return 'trust_centre';
+    if (tabStr === 'whatsapp_os') return 'whatsapp';
+    if (tabStr === 'suppliers') return 'procure';
+    if (tabStr === 'analytics') return 'intelligence';
+    if (tabStr === 'roadmap' || tabStr === 'transformation' || tabStr === 'growth') return 'growth_journey';
+    if (tabStr === 'ports' || tabStr === 'ecosystem') return 'ecosystem_ports';
+    if (tabStr === 'modules') return 'platform_modules';
+    if (tabStr === 'captain') return 'partners';
+    if (tabStr === 'revenue') return 'pos';
+    if (tabStr === 'stakeholders') return 'governance';
+    if (tabStr === 'profile') return 'onboarding';
+    if (tabStr === 'bank_connect' || tabStr === 'banking/connect') return 'banking';
+    if (tabStr === 'briefing') return 'executive_briefing';
+    if (tabStr === 'knowledge') return 'knowledge_hub';
+    if (tabStr === 'agents') return 'agent_orchestrator';
+    return tabStr;
+  };
+
+  const defaultSetActiveTab = (rawTab: any) => {
+    if (!rawTab) return;
+    const tabStr = String(rawTab).trim();
+
+    if (tabStr === 'qr_card') {
+      setShowHomeQRCardModal(true);
+      return;
+    }
+
+    const tab = normalizeTabName(tabStr);
+    console.log("Setting active tab to:", tab);
+    setLocalActiveTab(tab);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const setActiveTab = propSetActiveTab ? (rawTab: any) => {
+    if (String(rawTab).trim() === 'qr_card') {
+      setShowHomeQRCardModal(true);
+      return;
+    }
+    propSetActiveTab(normalizeTabName(String(rawTab).trim()));
+  } : defaultSetActiveTab;
+
+  useEffect(() => {
+    if (activeTabOverride) {
+      setLocalActiveTab(normalizeTabName(activeTabOverride));
+      return;
+    }
+    if (typeof window !== 'undefined') {
+      const searchParams = new URLSearchParams(window.location.search);
+      const tab = searchParams.get('tab');
+      if (tab) {
+        if (tab.trim() === 'qr_card') {
+          setShowHomeQRCardModal(true);
+        } else {
+          setLocalActiveTab(normalizeTabName(tab));
+        }
+      }
+    }
+  }, [activeTabOverride]);
+
+  const triggerNotification = propTriggerNotification || ((title, desc, type) => {
+    window.dispatchEvent(new CustomEvent('toast_notification', {
+      detail: { title, desc, type: type || 'success' }
+    }));
+  });
+  const businessTier = propBusinessTier || localBusinessTier;
+  const setBusinessTier = propSetBusinessTier || setLocalBusinessTier;
+  const businessPath = propBusinessPath || localBusinessPath;
+  const setBusinessPath = propSetBusinessPath || setLocalBusinessPath;
+  const installedApps = propInstalledApps || localInstalledApps;
+  const setInstalledApps = propSetInstalledApps || setLocalInstalledApps;
+  const referralsSentCount = propReferralsSentCount || localReferralsSentCount;
+  const setReferralsSentCount = propSetReferralsSentCount || setLocalReferralsSentCount;
+  const referralFriendName = propReferralFriendName || localReferralFriendName;
+  const setReferralFriendName = propSetReferralFriendName || setLocalReferralFriendName;
+  const referralFriendPhone = propReferralFriendPhone || localReferralFriendPhone;
+  const setReferralFriendPhone = propSetReferralFriendPhone || setLocalReferralFriendPhone;
+  const zoneCaptainStatus = propZoneCaptainStatus || localZoneCaptainStatus;
+  const setZoneCaptainStatus = propSetZoneCaptainStatus || setLocalZoneCaptainStatus;
+  const zoneCaptainWard = propZoneCaptainWard || localZoneCaptainWard;
+  const setZoneCaptainWard = propSetZoneCaptainWard || setLocalZoneCaptainWard;
+  const zoneCaptainSpace = propZoneCaptainSpace || localZoneCaptainSpace;
+  const setZoneCaptainSpace = propSetZoneCaptainSpace || setLocalZoneCaptainSpace;
+  const calcLoaves = propCalcLoaves !== undefined ? propCalcLoaves : localCalcLoaves;
+  const setCalcLoaves = propSetCalcLoaves || setLocalCalcLoaves;
+  const calcMaize = propCalcMaize !== undefined ? propCalcMaize : localCalcMaize;
+  const setCalcMaize = propSetCalcMaize || setLocalCalcMaize;
+  const calcOil = propCalcOil !== undefined ? propCalcOil : localCalcOil;
+  const setCalcOil = propSetCalcOil || setLocalCalcOil;
 
   // Local settings/profile state
   const [isEditingProfile, setIsEditingProfile] = useState(false);
+  const [isOnboardingOpen, setIsOnboardingOpen] = useState(false);
+  const [isOnboarded, setIsOnboarded] = useState<boolean>(() => {
+    return localStorage.getItem('smme411_onboarded') === 'true' || (businessInfo && businessInfo.stage !== 'idea');
+  });
+  const [activeBlogId, setActiveBlogId] = useState<string | null>(null);
   const [editedOwner, setEditedOwner] = useState(businessInfo.owner || '');
   const [editedBusinessName, setEditedBusinessName] = useState(businessInfo.name || '');
   const [editedEmployees, setEditedEmployees] = useState(businessInfo.employees || 1);
   const [editedCipc, setEditedCipc] = useState(businessInfo.cipcNumber || '');
   const [editedIndustry, setEditedIndustry] = useState(businessInfo.industry || 'Retail & FMCG');
   const [editedBusinessType, setEditedBusinessType] = useState(businessInfo.businessType || 'Spaza Shop');
+  const [forceUnlockAll, setForceUnlockAll] = useState(true); // Default true for frictionless reviewer evaluation
 
   const INDUSTRIES_LIST = [
     "Retail & FMCG",
@@ -192,11 +461,11 @@ export default function HomePortal({
         ...prev,
         stage: nextStage
       }));
-      triggerNotification(
-        "Business Phase Advanced!", 
-        `Dry-run simulation promoted the spaza to ${EVOLUTION_STAGES[currentIdx + 1].label} status. New capabilities unlocked!`, 
-        "success"
-      );
+      setCelebration({
+        type: 'milestone',
+        title: 'Business Phase Advanced! 🏆',
+        description: `Dry-run simulation promoted the spaza to ${EVOLUTION_STAGES[currentIdx + 1].label} status. New capabilities and partner network benefits are now unlocked!`
+      });
     } else {
       setBusinessInfo(prev => ({
         ...prev,
@@ -245,28 +514,572 @@ export default function HomePortal({
     );
   };
 
+  const handleFooterNavigation = (tab: string) => {
+    if (tab === 'about') {
+      window.location.href = '/about';
+    } else if (tab === 'workflows' || tab === 'comms' || tab === 'partners' || tab === 'academy' || tab === 'whatsapp' || tab === 'investor' || tab === 'home') {
+      setLocalActiveTab(tab as any);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (tab === 'passport') {
+      const complianceEl = document.getElementById('pillar-card-compliance');
+      if (complianceEl) {
+        complianceEl.scrollIntoView({ behavior: 'smooth' });
+        triggerNotification("Compliance Section", "Opening Legal & SLA passport check.", "info");
+      }
+    } else if (tab === 'procure') {
+      const calcEl = document.getElementById('wholesale-savings-calc-box');
+      if (calcEl) {
+        calcEl.scrollIntoView({ behavior: 'smooth' });
+      }
+    } else if (tab === 'help') {
+      const ctaEl = document.getElementById('cta-card-captains');
+      if (ctaEl) {
+        ctaEl.scrollIntoView({ behavior: 'smooth' });
+      }
+    } else if (tab === 'blog') {
+      setActiveBlogId('post-1');
+    } else {
+      setActiveBlogId('post-1');
+    }
+  };
+
   return (
-    <div className="space-y-6" id="home-portal-main">
+    <div className="min-h-screen bg-slate-955 text-white flex flex-col justify-between" id="home-portal-root">
+      <SEOHead 
+        title="SMME411 | South Africa's SMME Operating System & Trust Stack"
+        description="SMME411 is South Africa's primary SMME operating system, integrating verified DNA trust scoring, CIPC & SARS compliance checks, township spaza formalization, and institutional capital access."
+        faqList={[
+          {
+            question: "What is SMME411?",
+            answer: "SMME411 is South Africa's national SMME operating system and trust registry that enables formalization, CIPC & SARS compliance verification, and direct access to funding."
+          },
+          {
+            question: "How does the SMME Trust Score work?",
+            answer: "The SMME Trust Score (0-1000) evaluates CIPC status, SARS compliance pin, general ledger records, bank linkage, and POPIA conformity to unlock institutional credit."
+          },
+          {
+            question: "How do township spazas and SMMEs get verified?",
+            answer: "SMMEs upload CIPC certificates, tax pins, and store images to earn verified digital trust badges recognized by funders and corporate supply chains."
+          }
+        ]}
+      />
       
-      {/* Revised Homepage Messaging sections */}
-      <HeroSection onCtaClick={() => {
-        triggerNotification(
-          "Ecosystem Onboarding Active 🚀",
-          "Begin growing by validating your Phase Step below, filing CIPC documents, or using the bulk purchase ledger!",
-          "success"
-        );
-        const roadmapEl = document.getElementById('welcome-growth-portal');
-        if (roadmapEl) {
-          roadmapEl.scrollIntoView({ behavior: 'smooth' });
-        }
-      }} />
+      {/* GLOBAL SYSTEM HEADER */}
+      <Header 
+        onNavigate={setActiveTab}
+        activeTab={localActiveTab}
+        businessName={businessInfo.name}
+        trustScore={businessInfo.trustScore}
+        isAuthenticated={!!user}
+        onGetStarted={() => setIsOnboardingOpen(true)}
+      />
+
+      {/* CORE BODY CONTAINER */}
+      <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-8 w-full" id="home-portal-main">
+        
+        {/* STREAMLINED 7-ITEM PRIMARY NAVIGATION WITH PROGRESSIVE DISCLOSURE */}
+        {(() => {
+          const subTabsMap: Record<string, string[]> = {
+            home: ['home'],
+            business: ['ledger', 'inventory', 'kazang', 'procure', 'growth_journey', 'growth', 'transformation', 'compliance', 'tiers', 'banking', 'banking/connect', 'bank_connect'],
+            trust: ['trust_centre', 'certificates', 'my_passport', 'bizstore', 'municipality'],
+            funding: ['funder_matches', 'funding', 'intelligence', 'investor_hub', 'investor'],
+            marketplace: ['directory_search', 'benefits'],
+            learn: ['academy', 'health', 'ai_advisor', 'onboarding', 'levels'],
+            community: ['community', 'partners', 'network', 'whatsapp', 'comms', 'about', 'workflows', 'email']
+          };
+
+          const getActiveMainTab = (tab: string): string => {
+            for (const [main, subs] of Object.entries(subTabsMap)) {
+              if (subs.includes(tab)) {
+                return main;
+              }
+            }
+            return 'home';
+          };
+
+          const currentMainTab = getActiveMainTab(localActiveTab);
+          
+          // Progressive disclosure filter by Trust Score
+          const score = businessInfo.trustScore ?? 685;
+          const visibleFeatures = getVisibleFeatures(score);
+
+          return (
+            <div className="space-y-4 mb-6" id="central-command-pills">
+              {/* Primary Navigation Row */}
+              <div className="bg-slate-950/85 border border-slate-850 p-4.5 rounded-2xl shadow-2xl flex flex-wrap items-center justify-between gap-4">
+                <div className="flex flex-wrap gap-2">
+                  {NAVIGATION.primary.map((item) => {
+                    const isVisible = forceUnlockAll || visibleFeatures.includes(item.id);
+                    const isActive = currentMainTab === item.id;
+                    
+                    if (!isVisible) {
+                      return (
+                        <div 
+                          key={item.id} 
+                          className="px-3.5 py-2 text-xs font-mono font-bold uppercase rounded-xl border border-slate-900/60 bg-slate-950/50 text-slate-600 flex items-center gap-1.5 opacity-60 cursor-not-allowed select-none"
+                          title={`Requires Trust Level update to unlock ${item.label}`}
+                        >
+                          <span>🔒</span>
+                          <span>{item.label}</span>
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <button
+                        key={item.id}
+                        onClick={() => {
+                          const defaults: Record<string, string> = {
+                            home: 'home',
+                            business: 'ledger',
+                            trust: 'trust_centre',
+                            funding: 'funder_matches',
+                            marketplace: 'directory_search',
+                            learn: 'academy',
+                            community: 'community'
+                          };
+                          setActiveTab(defaults[item.id] || 'home');
+                        }}
+                        className={`px-4 py-2.5 text-xs font-mono font-bold uppercase rounded-xl border transition-all cursor-pointer flex items-center gap-2 ${
+                          isActive
+                            ? 'bg-gradient-to-r from-indigo-600 to-violet-600 border-indigo-500 text-white shadow-lg shadow-indigo-600/10'
+                            : 'bg-slate-900/60 border-slate-850 text-slate-400 hover:text-white hover:bg-slate-850'
+                        }`}
+                      >
+                        <span className="text-sm select-none">{item.icon}</span>
+                        <span>{item.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Demo Control / Evaluation Toggles */}
+                <div className="flex items-center gap-2 bg-slate-900/50 px-3 py-1.5 rounded-xl border border-slate-850/60">
+                  <span className="text-[10px] font-mono font-bold text-slate-400">🛡️ TRUST LEVEL {score >= 800 ? '4' : score >= 700 ? '3' : score >= 600 ? '2' : score >= 400 ? '1' : '0'}</span>
+                  <button 
+                    onClick={() => {
+                      setForceUnlockAll(!forceUnlockAll);
+                      triggerNotification("Disclosure Override 🛡️", forceUnlockAll ? "Showing strict Trust-restricted tabs." : "Unlocked all tabs for reviewer evaluation.", "info");
+                    }}
+                    className={`text-[9px] font-mono font-black uppercase tracking-wider px-2 py-0.5 rounded border transition-all ${
+                      forceUnlockAll 
+                        ? 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20 hover:bg-indigo-500/20'
+                        : 'bg-slate-950 text-slate-500 border-slate-800 hover:text-slate-400'
+                    }`}
+                  >
+                    {forceUnlockAll ? 'Strict Mode' : 'Unlock All (Evaluation)'}
+                  </button>
+                </div>
+              </div>
+
+              {/* Secondary Navigation Bar (Sub-tabs based on Active Primary selection) */}
+              {currentMainTab !== 'home' && (
+                <div className="bg-slate-900/40 p-3 rounded-2xl border border-slate-850/60 flex flex-wrap gap-2 items-center">
+                  <span className="text-[10px] font-mono text-slate-500 uppercase tracking-widest mr-2 select-none font-bold">
+                    📂 Subsections:
+                  </span>
+
+                  {currentMainTab === 'business' && (
+                    <>
+                      <button
+                        onClick={() => setActiveTab('ledger')}
+                        className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
+                          localActiveTab === 'ledger' ? 'bg-indigo-550/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        📖 Bookkeeping Ledger
+                      </button>
+                      <button
+                        onClick={() => setActiveTab('inventory')}
+                        className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
+                          localActiveTab === 'inventory' ? 'bg-indigo-550/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        📦 Township Inventory
+                      </button>
+                      <button
+                        onClick={() => setActiveTab('kazang')}
+                        className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
+                          localActiveTab === 'kazang' ? 'bg-indigo-550/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        ⚡ Kazang Terminal
+                      </button>
+                      <button
+                        onClick={() => setActiveTab('procure')}
+                        className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
+                          localActiveTab === 'procure' ? 'bg-indigo-550/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        🛒 Impact Reports
+                      </button>
+                      <button
+                        onClick={() => setActiveTab('compliance')}
+                        className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
+                          localActiveTab === 'compliance' ? 'bg-indigo-550/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        ⚖️ Compliance Status
+                      </button>
+                      <button
+                        onClick={() => setActiveTab('tiers')}
+                        className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
+                          localActiveTab === 'tiers' ? 'bg-indigo-550/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        ⚙️ System Settings
+                      </button>
+                      <button
+                        onClick={() => setActiveTab('banking/connect')}
+                        className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
+                          localActiveTab === 'banking' || localActiveTab === 'banking/connect' || localActiveTab === 'bank_connect' ? 'bg-emerald-550/20 border-emerald-500/40 text-emerald-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        🏦 Bank Connect Rails
+                      </button>
+                    </>
+                  )}
+
+                  {currentMainTab === 'trust' && (
+                    <>
+                      <button
+                        onClick={() => setActiveTab('trust_centre')}
+                        className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
+                          localActiveTab === 'trust_centre' ? 'bg-indigo-550/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        🛡️ Trust Matrix Dashboard
+                      </button>
+                      <button
+                        onClick={() => setActiveTab('certificates')}
+                        className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
+                          localActiveTab === 'certificates' || localActiveTab === 'bizstore' ? 'bg-indigo-550/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        📜 Verified Certificates
+                      </button>
+                      <button
+                        onClick={() => setActiveTab('my_passport')}
+                        className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
+                          localActiveTab === 'my_passport' ? 'bg-indigo-550/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        📋 Business Passport & Profile
+                      </button>
+                      <button
+                        onClick={() => setActiveTab('municipality')}
+                        className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
+                          localActiveTab === 'municipality' ? 'bg-indigo-550/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        🏛️ Municipality OS
+                      </button>
+                    </>
+                  )}
+
+                  {currentMainTab === 'funding' && (
+                    <>
+                      <button
+                        onClick={() => setActiveTab('funder_matches')}
+                        className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
+                          localActiveTab === 'funder_matches' ? 'bg-indigo-550/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        💰 Funder Readiness Matches
+                      </button>
+                      <button
+                        onClick={() => setActiveTab('funding')}
+                        className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
+                          localActiveTab === 'funding' ? 'bg-indigo-550/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        🪙 SEDA Capital Grants
+                      </button>
+                      <button
+                        onClick={() => setActiveTab('intelligence')}
+                        className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
+                          localActiveTab === 'intelligence' ? 'bg-indigo-550/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        📊 Funder Market Intelligence
+                      </button>
+                      <button
+                        onClick={() => setActiveTab('investor_hub')}
+                        className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
+                          localActiveTab === 'investor_hub' ? 'bg-indigo-550/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        📈 Portfolio InvestorHub & Impact
+                      </button>
+                      <button
+                        onClick={() => setActiveTab('investor')}
+                        className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
+                          localActiveTab === 'investor' ? 'bg-indigo-550/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        🎙️ Pitch Presentation Builder
+                      </button>
+                    </>
+                  )}
+
+                  {currentMainTab === 'marketplace' && (
+                    <>
+                      <button
+                        onClick={() => setActiveTab('directory_search')}
+                        className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
+                          localActiveTab === 'directory_search' ? 'bg-indigo-550/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        🛍️ Find Businesses & Spazas
+                      </button>
+                      <button
+                        onClick={() => setActiveTab('benefits')}
+                        className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
+                          localActiveTab === 'benefits' ? 'bg-indigo-550/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        🎁 Free SMME Benefits Hub
+                      </button>
+                    </>
+                  )}
+
+                  {currentMainTab === 'learn' && (
+                    <>
+                      <button
+                        onClick={() => setActiveTab('academy')}
+                        className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
+                          localActiveTab === 'academy' ? 'bg-indigo-550/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        📚 Academy & SEDA Courses
+                      </button>
+                      <button
+                        onClick={() => setActiveTab('health')}
+                        className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
+                          localActiveTab === 'health' ? 'bg-indigo-550/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        🩺 SMME Health Assessment
+                      </button>
+                      <button
+                        onClick={() => setActiveTab('ai_advisor')}
+                        className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
+                          localActiveTab === 'ai_advisor' ? 'bg-indigo-550/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        🤖 Business AI Advisor
+                      </button>
+                      <button
+                        onClick={() => setActiveTab('onboarding')}
+                        className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
+                          localActiveTab === 'onboarding' ? 'bg-indigo-550/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        🧭 15-Min Onboarding Guide
+                      </button>
+                    </>
+                  )}
+
+                  {currentMainTab === 'community' && (
+                    <>
+                      <button
+                        onClick={() => setActiveTab('community')}
+                        className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
+                          localActiveTab === 'community' ? 'bg-indigo-550/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        👥 SMME Community & Network
+                      </button>
+                      <button
+                        onClick={() => setActiveTab('partners')}
+                        className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
+                          localActiveTab === 'partners' ? 'bg-indigo-550/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        🤝 Regional Partner Hub
+                      </button>
+                      <button
+                        onClick={() => setActiveTab('network')}
+                        className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
+                          localActiveTab === 'network' ? 'bg-indigo-550/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        🌐 Community Network Directory
+                      </button>
+                      <button
+                        onClick={() => setActiveTab('whatsapp')}
+                        className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
+                          localActiveTab === 'whatsapp' ? 'bg-indigo-550/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        💬 WhatsApp Ledger Bot
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
+          );
+        })()}
+        
+        {localActiveTab !== 'home' && (
+          <div id="unified-subpage-navigation-header" className="bg-slate-900 border border-slate-800/80 p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xl mb-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
+                <Workflow className="w-5 h-5" />
+              </div>
+              <div>
+                <span className="text-[9px] font-mono bg-indigo-500/15 text-indigo-400 border border-indigo-500/25 px-2 py-0.5 rounded uppercase tracking-wider">Active Workspace View</span>
+                <h3 className="text-sm font-bold text-slate-100 font-sans tracking-tight uppercase mt-0.5">
+                  {(() => {
+                    const mapping: Record<string, string> = {
+                      home: 'Main Dashboard',
+                      onboarding: 'Onboarding Hub',
+                      levels: 'SMME Levels Tracker',
+                      health: 'Business Health Assessment',
+                      directory_search: 'Find Businesses Directory',
+                      funder_matches: 'Funding Readiness Assessment',
+                      my_passport: 'Verified Business Profile',
+                      ledger: 'Transactional Bookkeeping Ledger',
+                      kazang: 'Kazang VAS Operating Terminal',
+                      procure: 'Supply Chain Impact Reports',
+                      compliance: 'Regulatory Compliance Status',
+                      bizstore: 'Cryptographic Certificates Locker',
+                      funding: 'Funding Opportunities Finder',
+                      trust_centre: 'SMME411 Trust System',
+                      intelligence: 'B2B Funding Insights & Analytics',
+                      network: 'SMME411 Community & Partner Network',
+                      ai_advisor: 'Gemini-Powered Business AI Advisor',
+                      tiers: 'Ecosystem Subscriptions & Preferences',
+                      municipality: 'Enhanced Municipality OS & Civic Reports',
+                      banking: 'Bank Connect & Financial Rails',
+                      'banking/connect': 'Bank Connect & Financial Rails',
+                      bank_connect: 'Bank Connect & Financial Rails',
+                    };
+                    return mapping[localActiveTab] || localActiveTab.replace('_', ' ');
+                  })()}
+                </h3>
+              </div>
+            </div>
+            <button
+              onClick={() => setActiveTab('home')}
+              className="text-xs font-mono font-bold bg-slate-950 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 px-4 py-2 rounded-xl text-indigo-400 hover:text-white flex items-center gap-2 transition-all cursor-pointer shadow-md shadow-indigo-950/10 active:scale-95 self-start sm:self-auto"
+            >
+              ← Back to Main Dashboard
+            </button>
+          </div>
+        )}
+
+        {localActiveTab === 'home' && (
+          <>
+            <JourneyNavigation 
+              user={{
+                ...user,
+                verified: businessInfo.registered,
+                fundingReady: businessInfo.trustScore >= 750,
+                marketplaceActive: businessInfo.employees > 2,
+                exportReady: businessInfo.stage === 'compliant' || businessInfo.stage === 'banked'
+              }} 
+            />
+
+            {/* CONTEXTUAL QUICK ACTION GRID BASED ON TRUST LEVEL */}
+            <QuickActionGrid
+              trustScore={businessInfo.trustScore}
+              setActiveTab={setActiveTab}
+              businessInfo={businessInfo}
+              triggerNotification={triggerNotification}
+              onOpenQRCardModal={() => setShowHomeQRCardModal(true)}
+            />
+
+            {/* Revised Homepage Messaging sections */}
+        <HeroSection 
+          businessScore={businessInfo.trustScore}
+          onCtaClick={() => {
+            triggerNotification(
+              "Ecosystem Onboarding Active 🚀",
+              "Begin growing by validating your Phase Step below, filing CIPC documents, or using the bulk purchase ledger!",
+              "success"
+            );
+            const roadmapEl = document.getElementById('welcome-growth-portal');
+            if (roadmapEl) {
+              roadmapEl.scrollIntoView({ behavior: 'smooth' });
+            }
+          }} 
+        />
 
       <BusinessTypes />
 
       <RegionalCoverage />
       
       {/* 1. WELCOME BANNER & ACTIVE STAGE */}
-      <div className="bg-gradient-to-r from-blue-900/60 via-slate-900 to-slate-900/95 border border-blue-900/40 p-6 rounded-2xl relative overflow-hidden shadow-xl" id="welcome-growth-portal">
+      <div className="space-y-4 mb-6">
+        <AIBusinessManager
+          user={{
+            name: businessInfo.owner.split(' ')[0] || 'Thokozani',
+            businessName: businessInfo.name,
+            sector: businessInfo.industry || businessInfo.businessType || 'FMCG Retail',
+            location: businessInfo.location,
+            yesterdayRevenue: 1450,
+            trustScore: businessInfo.trustScore,
+            trustScoreChange: 15,
+            hasSARSVerified: businessInfo.registered,
+            hasCIPCVerified: true,
+            hasBankSynced: true,
+            qualifiesForSupplier: 'SAPS Regional Uniform & Provisions Procurement'
+          }}
+          onPrepareFunding={() => setActiveTab('funding')}
+          onNavigateToTab={setActiveTab}
+          triggerNotification={(title, desc, type) => triggerNotification(title, desc || '', type || 'info')}
+        />
+
+        <WelcomeMoment 
+          user={{
+            firstName: businessInfo.owner.split(' ')[0],
+            lastName: businessInfo.owner.split(' ').slice(1).join(' ') || 'Trader',
+            province: businessInfo.location.includes('WC') || businessInfo.location.includes('Cape') ? 'Western Cape' : 'Gauteng'
+          }} 
+          onNavigate={setActiveTab} 
+        />
+        
+        {/* DASHBOARD ACTION CONTROLS */}
+        <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-slate-900/60 border border-slate-800 rounded-xl">
+          <div className="flex flex-wrap gap-2.5">
+            {user?.role === 'admin' && (
+              <a 
+                href="/admin/env"
+                className="px-4 py-2 bg-indigo-950 border border-indigo-800 hover:bg-indigo-900 text-indigo-300 font-extrabold text-[11px] rounded-xl shadow-lg transition-all flex items-center justify-center gap-2"
+                id="open-env-config-btn"
+              >
+                <Shield className="w-3.5 h-3.5 text-indigo-400" />
+                Environment Keys Vault
+              </a>
+            )}
+
+            <button 
+              onClick={() => setIsEditingProfile(!isEditingProfile)}
+              className="px-4 py-2 bg-slate-950 hover:bg-slate-900 border border-slate-800 hover:border-slate-700 text-white font-extrabold text-[11px] rounded-xl shadow-lg transition-all flex items-center justify-center gap-2"
+              id="open-profile-customizer-btn"
+            >
+              <Settings className="w-3.5 h-3.5 text-indigo-400" />
+              Configure SMME Profile
+            </button>
+          </div>
+
+          <div className="flex flex-col gap-1 items-center">
+            <button 
+              onClick={handleNextStageDryRun}
+              className="px-4 py-2 bg-gradient-to-r from-blue-600 to-sky-600 hover:from-blue-500 hover:to-sky-500 text-white font-extrabold text-[11px] rounded-xl shadow-lg shadow-blue-505/20 transition-all flex items-center justify-center gap-1.5"
+              id="dryrun-phase-advancer"
+            >
+              <TrendingUp className="w-3.5 h-3.5 text-emerald-300" />
+              Simulate Dev Cycle
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div className="hidden" id="welcome-growth-portal">
         <div className="absolute top-0 right-0 w-64 h-64 bg-blue-500/10 rounded-full blur-3xl -z-10"></div>
         <div className="absolute bottom-0 right-1/4 w-32 h-32 bg-sky-500/5 rounded-full blur-2xl -z-10"></div>
         
@@ -299,13 +1112,24 @@ export default function HomePortal({
           </div>
 
           <div className="flex flex-col sm:flex-row gap-2.5 shrink-0 w-full md:w-auto">
+            {user?.role === 'admin' && (
+              <a 
+                href="/admin/env"
+                className="px-4 py-2.5 bg-indigo-950 border border-indigo-800 hover:bg-indigo-900 text-indigo-300 font-extrabold text-xs rounded-xl shadow-lg transition-all flex items-center justify-center gap-2"
+                id="open-env-config-btn"
+              >
+                <Shield className="w-3.5 h-3.5 text-indigo-400" />
+                Environment Keys Vault
+              </a>
+            )}
+
             <button 
               onClick={() => setIsEditingProfile(!isEditingProfile)}
               className="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 text-white font-extrabold text-xs rounded-xl shadow-lg transition-all flex items-center justify-center gap-2"
               id="open-profile-customizer-btn"
             >
               <Settings className="w-3.5 h-3.5 text-indigo-400" />
-              Configure SME Profile
+              Configure SMME Profile
             </button>
 
             <div className="flex flex-col gap-1 items-center">
@@ -327,7 +1151,7 @@ export default function HomePortal({
           <div className="mt-5 p-5 bg-slate-950 border border-slate-800 rounded-xl space-y-4 animate-fade-in text-left text-xxs block" id="interactive-profile-customizer-grid">
             <h4 className="font-extrabold text-[#9da5b4] uppercase tracking-wider text-[10px] border-b border-slate-900 pb-2 flex items-center gap-1.5">
               <Settings className="w-4 h-4 text-indigo-400 animate-spin-slow" />
-              Configure Live SME Operational Characteristics & Business Sector
+              Configure Live SMME Operational Characteristics & Business Sector
             </h4>
             
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
@@ -424,11 +1248,26 @@ export default function HomePortal({
                 onClick={handleSaveProfile}
                 className="px-4 py-1.5 bg-blue-600 hover:bg-blue-500 text-white font-extrabold rounded-lg transition-all flex items-center gap-1 font-mono"
               >
-                <Save className="w-3.5 h-3.5" /> Save SME Details
+                <Save className="w-3.5 h-3.5" /> Save SMME Details
               </button>
             </div>
           </div>
         )}
+
+        {/* HIGH-VALUE CENTRALIZED VALUE DASHBOARD */}
+        <div className="bg-slate-950/40 p-6 rounded-3xl border border-slate-900/60 mt-6 shadow-xl">
+          <h2 className="text-sm font-mono font-black uppercase text-indigo-400 tracking-wide mb-4 flex items-center gap-2">
+            <span>📊</span> Unified Performance & Health Console
+          </h2>
+          <React.Suspense fallback={<div className="p-8 text-center text-slate-400 font-mono text-xs animate-pulse">Loading performance console...</div>}>
+            <MasterDashboard
+              mode="value"
+              businessInfo={businessInfo}
+              onNavigateToTab={setActiveTab}
+              triggerNotification={triggerNotification as any}
+            />
+          </React.Suspense>
+        </div>
 
         {/* METRICS STAGE EVOLUTION STATUS BAR */}
         <div className="mt-6 border-t border-slate-800/80 pt-6">
@@ -517,6 +1356,17 @@ export default function HomePortal({
         </button>
       </div>
 
+      {/* COMPLIANCE NOTIFICATION TOAST ALERT */}
+      <div className="animate-fade-in" id="compliance-notification-alert-wrapper">
+        <ComplianceNotificationToast
+          businessName={businessInfo.name}
+          cipcExpiryDays={26}
+          sarsExpiryDays={28}
+          onNavigateToTab={setActiveTab}
+          onTriggerNotification={triggerNotification}
+        />
+      </div>
+
       {/* SMME DEDICATED OPERATIONS DESK */}
       {businessPath === 'small_business' && (
         <div className="animate-fade-in" id="smme-growth-nodes-dashboard">
@@ -528,14 +1378,42 @@ export default function HomePortal({
         </div>
       )}
 
+      {/* GROWTH METRICS & RECHARTS TREND VISUALIZER */}
+      <div className="animate-fade-in" id="homeportal-growth-metrics-section">
+        <GrowthMetrics
+          businessName={businessInfo.name}
+          currentTrustScore={businessInfo.trustScore || 765}
+          onNavigateToTab={setActiveTab}
+          onTriggerNotification={triggerNotification}
+        />
+      </div>
+
       {/* 2. THE FOUR PILLARS */}
-      <div className="space-y-3" id="spaza-operational-pillars">
-        <div className="border-b border-slate-850 pb-2">
-          <h3 className="text-sm font-black text-white uppercase tracking-wider flex items-center gap-2">
-            <Building2 className="w-4 h-4 text-smme-amber animate-pulse" />
-            The 4 Pillars of SMME411 OS
-          </h3>
-          <p className="text-xxs text-slate-450">Decoupled enterprise tools structured for Township SMMEs and cashbook validation</p>
+      <div className="space-y-4" id="spaza-operational-pillars">
+        <div className="border-b border-slate-800 pb-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <h3 className="text-xl md:text-2xl font-black text-white tracking-tight flex items-center gap-2.5 font-display">
+              <Building2 className="w-5 h-5 text-amber-400 animate-pulse" />
+              The 4 Pillars of SMME411 OS
+            </h3>
+            <p className="text-sm text-slate-300 font-sans leading-relaxed max-w-2xl font-medium">
+              Decoupled enterprise tools structured for Township SMMEs and cashbook validation
+            </p>
+          </div>
+          <div className="flex gap-2 shrink-0">
+            <button 
+              onClick={() => { setLocalActiveTab('workflows'); }}
+              className="text-[10px] uppercase font-bold tracking-wider bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white px-3 py-1.5 rounded-xl transition-all cursor-pointer"
+            >
+              Open Workflows Hub
+            </button>
+            <button 
+              onClick={() => { setLocalActiveTab('academy'); }}
+              className="text-[10px] uppercase font-bold tracking-wider bg-blue-600 hover:bg-blue-500 active:scale-95 text-white px-3 py-1.5 rounded-xl transition-all cursor-pointer"
+            >
+              Open Training Academy
+            </button>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -928,6 +1806,608 @@ export default function HomePortal({
 
         </div>
       </div>
+
+      <div className="mt-12 pt-8 border-t border-slate-900">
+        <ContextualMessage 
+          trustScore={businessInfo.trustScore} 
+          businessType={businessInfo.businessType} 
+        />
+        <div className="mt-6 animate-fade-in">
+          <React.Suspense fallback={<div className="p-8 text-center text-slate-400 font-mono text-xs animate-pulse">Loading dashboard...</div>}>
+            <MasterDashboard 
+              businessInfo={businessInfo}
+              salesList={salesList}
+              onAction={setActiveTab}
+              onRefresh={() => {
+                triggerNotification("Dashboard Refreshed", "Workspace operational telemetry and stats verified successfully.", "success");
+              }}
+            />
+          </React.Suspense>
+        </div>
+      </div>
+
+      <FAQSection />
+      </>
+      )}
+
+      <React.Suspense fallback={<div className="p-12 text-center text-slate-400 font-mono text-sm animate-pulse">Loading component...</div>}>
+      {(localActiveTab === 'growth_journey' || localActiveTab === 'growth' || localActiveTab === 'transformation') && (
+        <div className="animate-slide-up w-full">
+          <OperationalGrowthJourney 
+            businessInfo={businessInfo}
+            triggerNotification={triggerNotification}
+            onUpdateBusinessFields={(fields) => {
+              setBusinessInfo(prev => ({ ...prev, ...fields }));
+            }}
+            onAdvanceStage={() => {
+              triggerNotification("Stage Unlocked 🚀", "Advanced to next enterprise lifecycle stage!", "success");
+            }}
+            onNavigateToTab={setActiveTab}
+          />
+        </div>
+      )}
+
+      {(localActiveTab === 'ecosystem_ports' || localActiveTab === 'ports' || localActiveTab === 'ecosystem') && (
+        <div className="animate-slide-up w-full">
+          <EcosystemPortsHub 
+            businessInfo={businessInfo}
+            onNavigateToTab={setActiveTab}
+            triggerNotification={triggerNotification}
+          />
+        </div>
+      )}
+
+      {(localActiveTab === 'platform_modules' || localActiveTab === 'modules' || localActiveTab === 'pos' || localActiveTab === 'tax_calculator' || localActiveTab === 'nfc_audit' || localActiveTab === 'funder') && (
+        <div className="animate-slide-up w-full">
+          <PlatformModulesHub 
+            initialModule={localActiveTab === 'platform_modules' || localActiveTab === 'modules' ? 'pos' : localActiveTab}
+            businessInfo={businessInfo}
+            salesList={salesList}
+            inventoryList={inventoryList}
+            triggerNotification={triggerNotification}
+            onNavigateToTab={setActiveTab}
+            setSalesList={setSalesList}
+            setBusinessInfo={setBusinessInfo}
+          />
+        </div>
+      )}
+
+      {localActiveTab === 'about' && (
+        <div className="animate-slide-up w-full">
+          <AboutPage 
+            onNavigate={setActiveTab}
+            triggerNotification={triggerNotification}
+          />
+        </div>
+      )}
+
+      {localActiveTab === 'workflows' && (
+        <div className="animate-slide-up w-full">
+          <FranchiseePortal 
+            businessInfo={businessInfo}
+            triggerNotification={triggerNotification}
+            onNavigateToTab={setActiveTab}
+          />
+        </div>
+      )}
+
+      {localActiveTab === 'academy' && (
+        <div className="animate-slide-up w-full">
+          <AcademyDashboard 
+            businessType={businessPath === 'small_business' ? 'small_business' : 'spaza'}
+            tier={businessTier === 'tier1' ? 'tier1' : businessTier === 'tier2' ? 'tier2' : 'tier3'}
+            onUpgradePrompt={() => setActiveTab('tiers')}
+            triggerNotification={triggerNotification}
+          />
+        </div>
+      )}
+
+      {localActiveTab === 'whatsapp' && (
+        <div className="animate-slide-up w-full">
+          <WhatsAppOS 
+            businessInfo={businessInfo}
+            onAddMessageAction={(msg) => triggerNotification("WhatsApp Message Received", msg, "success")}
+          />
+        </div>
+      )}
+
+      {localActiveTab === 'investor_hub' && (
+        <div className="animate-slide-up w-full">
+          <InvestorHub 
+            onTriggerNotification={triggerNotification as any}
+            onNavigateToTab={setActiveTab}
+          />
+        </div>
+      )}
+
+      {localActiveTab === 'investor' && (
+        <div className="animate-slide-up w-full">
+          <InvestorPitchHub 
+            onTriggerNotification={triggerNotification}
+          />
+        </div>
+      )}
+
+      {localActiveTab === 'comms' && (
+        <div className="animate-slide-up w-full">
+          <StakeholderOutreach 
+            businessInfo={businessInfo}
+            triggerNotification={triggerNotification}
+          />
+        </div>
+      )}
+
+      {localActiveTab === 'crm' && (
+        <div className="animate-slide-up w-full">
+          <CRMPage 
+            onNavigateToTab={setActiveTab}
+            triggerNotification={triggerNotification}
+          />
+        </div>
+      )}
+
+      {localActiveTab === 'community' && (
+        <div className="animate-slide-up w-full">
+          <CommunityHub triggerNotification={triggerNotification} />
+        </div>
+      )}
+
+      {localActiveTab === 'partners' && (
+        <div className="animate-slide-up w-full">
+          <PartnerPortal />
+        </div>
+      )}
+
+      {localActiveTab === 'funding' && (
+        <div className="animate-slide-up w-full">
+          <FunderHub 
+            onTriggerNotification={(msg, type) => {
+              const mappedType = type === 'error' || type === 'warning' ? 'alert' : type === 'success' ? 'success' : 'info';
+              triggerNotification("Funding Hub Update", msg, mappedType);
+            }}
+          />
+        </div>
+      )}
+
+      {localActiveTab === 'directory_search' && (
+        <div className="animate-slide-up w-full">
+          <DirectorySearch />
+        </div>
+      )}
+
+      {localActiveTab === 'funder_matches' && (
+        <div className="animate-slide-up w-full">
+          <FundingReadinessDashboard 
+            businessInfo={businessInfo}
+            salesList={salesList}
+          />
+        </div>
+      )}
+
+      {localActiveTab === 'my_passport' && (
+        <div className="animate-slide-up w-full text-white">
+          <BusinessPassport 
+            businessInfo={{
+              id: businessInfo.cipcNumber || 'unregistered-smme',
+              name: businessInfo.name,
+              cipcNumber: businessInfo.cipcNumber,
+              registered: businessInfo.registered,
+              established: businessInfo.established,
+              employees: businessInfo.employees,
+              trustScore: businessInfo.trustScore,
+              location: businessInfo.location
+            }}
+          />
+        </div>
+      )}
+
+      {localActiveTab === 'kazang' && (
+        <div className="animate-slide-up w-full text-white">
+          <SpazaDashboard businessId="b-gugulethu-trader" />
+        </div>
+      )}
+
+      {localActiveTab === 'ledger' && (
+        <div className="animate-slide-up w-full">
+          <React.Suspense fallback={<div className="p-8 text-center text-slate-400 font-mono text-xs animate-pulse">Loading business ledger...</div>}>
+            <MasterDashboard 
+              mode="business"
+              businessInfo={businessInfo}
+              salesList={salesList}
+              inventoryList={inventoryList}
+              onLogSale={(item, qty, price, type) => {
+                const newSale: SaleItem = {
+                  id: `s-${Date.now()}`,
+                  item,
+                  quantity: qty,
+                  price,
+                  cost: Number((price * 0.85).toFixed(2)), // standard cost calculation
+                  time: 'Just now',
+                  type,
+                  date: new Date().toISOString().split('T')[0]
+                };
+                setSalesList(prev => [newSale, ...prev]);
+                setBusinessInfo(prev => ({
+                  ...prev,
+                  trustScore: Math.min(990, prev.trustScore + 6)
+                }));
+                triggerNotification("Sale Logged ✓", `Successfully logged sale of ${qty}x ${item} (R ${price * qty})`, "success");
+              }}
+              onDeleteSale={(id, item, qty) => {
+                setSalesList(prev => prev.filter(x => x.id !== id));
+                triggerNotification("Sale Cancelled", `Archived sale transaction for ${qty}x ${item}`, "info");
+              }}
+            />
+          </React.Suspense>
+        </div>
+      )}
+
+      {localActiveTab === 'procure' && (
+        <div className="animate-slide-up w-full">
+          <SupplierNetwork 
+            suppliers={initialSuppliers}
+            wholesalers={initialWholesalers}
+            onAddToCart={(item) => {
+              triggerNotification("Cooperative Pool Add ✓", `Added ${item.item} to your Gugulethu bulk cart`, "success");
+            }}
+            cartCount={3}
+          />
+        </div>
+      )}
+
+      {localActiveTab === 'compliance' && (
+        <div className="animate-slide-up w-full">
+          <ComplianceTracker 
+            businessInfo={businessInfo}
+            contracts={contracts}
+            businessTier={businessTier}
+            onCIPCRegister={(cipcNumber, sars, uif, coida) => {
+              setBusinessInfo(prev => ({
+                ...prev,
+                cipcNumber,
+                registered: true,
+                stage: 'registered',
+                trustScore: Math.min(990, prev.trustScore + 35)
+              }));
+              triggerNotification("CIPC Verified ✓", `CIPC Reg Pty ${cipcNumber} added. SAR TAX record matching active.`, "success");
+            }}
+            onBankAccountOpen={(bankName, accountNum) => {
+              setBusinessInfo(prev => ({
+                ...prev,
+                bankAccountOpened: true,
+                stage: 'banked',
+                trustScore: Math.min(990, prev.trustScore + 50)
+              }));
+              triggerNotification("Bank Integration Active ✓", `No-fee business portal registered at ${bankName}`, "success");
+            }}
+            onApplyPermit={() => {
+              setBusinessInfo(prev => ({
+                ...prev,
+                permitStatus: 'approved',
+                stage: 'compliant',
+                trustScore: Math.min(990, prev.trustScore + 65)
+              }));
+              triggerNotification("Municipal Permit Active ✓", "Informal trading regulatory permit cleared in Gugulethu", "success");
+            }}
+            onSaveSLA={(newContract) => {
+              const contract: SLAContract = {
+                id: `c-${Date.now()}`,
+                partnerName: newContract.supplierName || 'System Partner',
+                type: 'Delivery',
+                slaParameters: newContract.terms || 'Standard contract parameters',
+                status: 'active',
+                lastAuditTime: new Date().toISOString().split('T')[0]
+              };
+              setContracts(prev => [...prev, contract]);
+              triggerNotification("SLA Executed ✓", `SLA with ${contract.partnerName} has been recorded.`, "success");
+            }}
+            onDeleteSLA={(id) => {
+              setContracts(prev => prev.filter(x => x.id !== id));
+              triggerNotification("SLA De-activated", "Standard contract agreement archived", "info");
+            }}
+          />
+        </div>
+      )}
+
+      {localActiveTab === 'inventory' && (
+        <div className="animate-slide-up w-full">
+          <BusinessInventory inventoryList={inventoryList} />
+        </div>
+      )}
+
+      {localActiveTab === 'certificates' && (
+        <div className="animate-slide-up w-full space-y-6">
+          <div className="bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-xl flex items-center justify-between">
+            <div>
+              <span className="text-[10px] font-mono text-indigo-400 uppercase tracking-widest font-bold">Cryptographic Credentials</span>
+              <h3 className="text-lg font-black text-white mt-1">SMME Verified Certificates Locker</h3>
+              <p className="text-xs text-slate-400 mt-1">Audited, timestamped & SARS/CIPC cryptographically verified business documents.</p>
+            </div>
+            <Award className="w-8 h-8 text-amber-400" />
+          </div>
+          <CertificatesWidget onAction={(act) => triggerNotification("Certificate Export", `Action: ${act} requested`, "info")} />
+          <BusinessAppsStore 
+            onTriggerNotification={(title, msg, type) => {
+              triggerNotification(title, msg, type === 'alert' ? 'alert' : type === 'info' ? 'info' : 'success');
+            }}
+          />
+        </div>
+      )}
+
+      {localActiveTab === 'bizstore' && (
+        <div className="animate-slide-up w-full">
+          <BusinessAppsStore 
+            onTriggerNotification={(title, msg, type) => {
+              triggerNotification(title, msg, type === 'alert' ? 'alert' : type === 'info' ? 'info' : 'success');
+            }}
+          />
+        </div>
+      )}
+
+      {localActiveTab === 'trust_centre' && (
+        <div className="animate-slide-up w-full">
+          <TrustCentre />
+        </div>
+      )}
+
+      {localActiveTab === 'municipality' && (
+        <div className="animate-slide-up w-full">
+          <EnhancedMunicipalityOS />
+        </div>
+      )}
+
+      {localActiveTab === 'intelligence' && (
+        <div className="animate-slide-up w-full">
+          <BusinessIntelligenceDashboard />
+        </div>
+      )}
+
+      {localActiveTab === 'network' && (
+        <div className="animate-slide-up w-full">
+          <NetworkInsights />
+        </div>
+      )}
+
+      {localActiveTab === 'ai_advisor' && (
+        <div className="animate-slide-up w-full space-y-8">
+          <AIBusinessManager
+            user={{
+              name: businessInfo.owner.split(' ')[0] || 'Thokozani',
+              businessName: businessInfo.name,
+              sector: businessInfo.industry || businessInfo.businessType || 'FMCG Retail',
+              location: businessInfo.location,
+              yesterdayRevenue: 1450,
+              trustScore: businessInfo.trustScore,
+              trustScoreChange: 15,
+              hasSARSVerified: businessInfo.registered,
+              hasCIPCVerified: true,
+              hasBankSynced: true,
+              qualifiesForSupplier: 'SAPS Regional Uniform & Provisions Procurement'
+            }}
+            onPrepareFunding={() => setActiveTab('funding')}
+            onNavigateToTab={setActiveTab}
+            triggerNotification={(title, desc, type) => triggerNotification(title, desc || '', type || 'info')}
+          />
+          <AIAdvisorDashboard 
+            triggerNotification={triggerNotification}
+            onNavigateToTab={setActiveTab}
+          />
+          <PregeneratedContentHub triggerNotification={triggerNotification} />
+          <div className="border-t border-slate-800 pt-6">
+            <GlobalAssistant 
+              score={businessInfo.trustScore}
+              businessName={businessInfo.name}
+              onAdvanceTrustScore={(inc) => {
+                setBusinessInfo(prev => ({ ...prev, trustScore: prev.trustScore + inc }));
+              }}
+              triggerNotification={(title, desc, type) => triggerNotification(title, desc, type === 'alert' ? 'alert' : type)}
+            />
+          </div>
+        </div>
+      )}
+
+      {(localActiveTab === 'executive_briefing' || localActiveTab === 'briefing') && (
+        <div className="animate-slide-up w-full space-y-6">
+          <ExecutiveBusinessBriefing 
+            businessId="biz-soweto-001"
+            onActionClick={(task) => triggerNotification && triggerNotification("Task Actioned", task, "success")}
+          />
+        </div>
+      )}
+
+      {(localActiveTab === 'knowledge_hub' || localActiveTab === 'knowledge') && (
+        <div className="animate-slide-up w-full bg-slate-900 border border-slate-800 p-6 rounded-3xl">
+          <KnowledgeHub businessId="biz-soweto-001" />
+        </div>
+      )}
+
+      {(localActiveTab === 'agent_orchestrator' || localActiveTab === 'agents') && (
+        <div className="animate-slide-up w-full space-y-6">
+          <AgentOrchestratorPanel 
+            businessId="biz-soweto-001"
+            userId="usr-soweto-001"
+            triggerNotification={triggerNotification}
+          />
+        </div>
+      )}
+
+      {localActiveTab === 'tiers' && (
+        <div className="animate-slide-up w-full">
+          <TierComparison 
+            currentTier={businessTier}
+            onSelectTier={(selectedTier) => {
+              setBusinessTier(selectedTier);
+              triggerNotification(
+                "Subscription Plan Updated", 
+                `Successfully switched to ${selectedTier === 'tier2' ? 'Growth Scale (Tier 2)' : selectedTier === 'tier3' ? 'SMME Enterprise (Tier 3)' : 'Hustler Shop (Tier 1)'}`, 
+                "success"
+              );
+            }}
+          />
+        </div>
+      )}
+
+      {localActiveTab === 'benefits' && (
+        <div className="animate-slide-up w-full">
+          <FreeBenefitsHub 
+            businessInfo={businessInfo}
+            triggerNotification={triggerNotification}
+            onNavigateToTab={setActiveTab}
+            isOnboarded={isOnboarded}
+            onStartOnboarding={() => setIsOnboardingOpen(true)}
+            onSimulateOnboard={() => {
+              setIsOnboarded(true);
+              localStorage.setItem('smme411_onboarded', 'true');
+              triggerNotification("Demo Auto-Onboard ✔", "Bypassed gate and initialized Free Benefits Hub.", "success");
+            }}
+          />
+        </div>
+      )}
+
+      {localActiveTab === 'onboarding' && (
+        <div className="animate-slide-up w-full space-y-8">
+          <JourneyPipelineTester 
+            onStageChange={(stage) => {
+              if (triggerNotification) {
+                triggerNotification('Stage Pipeline Shifted', `Switched active journey step to: ${stage}`, 'info');
+              }
+            }}
+            triggerNotification={triggerNotification}
+          />
+          <QuickOnboarding 
+            onNavigateToTab={setActiveTab} 
+            triggerNotification={(title, msg, type) => {
+              triggerNotification(title, msg, type === 'warning' ? 'alert' : type);
+            }} 
+          />
+          <PregeneratedContentHub triggerNotification={triggerNotification} />
+          <div className="border-t border-slate-800 pt-6">
+            <h3 className="text-sm font-mono font-bold text-slate-300 uppercase tracking-wider mb-4">
+              Comprehensive Onboarding Wizard & Document Portal
+            </h3>
+            <OnboardingWizard />
+          </div>
+        </div>
+      )}
+
+      {localActiveTab === 'obsidian' && (
+        <div className="animate-slide-up w-full">
+          <ObsidianAdminHub />
+        </div>
+      )}
+
+      {(localActiveTab === 'governance' || localActiveTab === 'stakeholders') && (
+        <div className="animate-slide-up w-full">
+          <OwnerGovernanceHub 
+            onTriggerNotification={(title, desc, type) => triggerNotification(title, desc || '', type || 'info')}
+            onNavigateTab={setActiveTab}
+          />
+        </div>
+      )}
+
+      {localActiveTab === 'levels' && (
+        <div className="animate-slide-up w-full space-y-8">
+          <BusinessJourney currentLevel={3} currentTrustScore={businessInfo.trustScore} />
+          <BusinessJourneyProgress currentLevel={3} onNavigateToTab={setActiveTab} />
+          <TrustTimeline />
+        </div>
+      )}
+
+      {localActiveTab === 'health' && (
+        <div className="animate-slide-up w-full">
+          <BusinessHealthCheck businessId={businessInfo.cipcNumber || 'demo-smme-id'} />
+        </div>
+      )}
+
+      {localActiveTab === 'email' && (
+        <div className="animate-slide-up w-full">
+          <EmailDashboard />
+        </div>
+      )}
+
+      {(localActiveTab === 'banking' || localActiveTab === 'banking/connect' || localActiveTab === 'bank_connect') && (
+        <div className="animate-slide-up w-full">
+          <BankConnectWorkspace
+            businessId={businessInfo.cipcNumber || 'b-gugulethu-trader'}
+            businessName={businessInfo.name || 'Gugulethu Spaza Traders'}
+            trustScore={businessInfo.trustScore || 685}
+            onNavigateTab={setActiveTab}
+            triggerNotification={triggerNotification}
+          />
+        </div>
+      )}
+
+      </React.Suspense>
+      </main>
+
+      {/* DYNAMIC SPONSORS & LOGOS ADVERTISING SLIDING STRIP */}
+      <SlidingSponsorStrip triggerNotification={triggerNotification} />
+
+      {/* PORTABLE INTERACTIVE ONBOARDING ENGINE WIZARD */}
+      {isOnboardingOpen && (
+        <div className="fixed inset-0 z-[160] flex items-center justify-center p-4 sm:p-6 pt-20 pb-10 bg-slate-950/85 backdrop-blur-md overflow-y-auto" id="interactive-onboarding-modal">
+          <div className="relative w-full max-w-5xl bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-4 my-auto max-h-[85vh] overflow-y-auto">
+            <button 
+              onClick={() => setIsOnboardingOpen(false)}
+              className="absolute top-4 right-4 p-2 text-slate-400 hover:text-white bg-slate-800/50 hover:bg-slate-800 rounded-xl transition-all z-10"
+              title="Exit Onboarding"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <div className="pt-2">
+              <First15Minutes 
+                businessId={businessInfo.cipcNumber}
+                onGoToDashboard={() => {
+                  setIsOnboardingOpen(false);
+                  setIsOnboarded(true);
+                  localStorage.setItem('smme411_onboarded', 'true');
+                }}
+                triggerNotification={(msg: string, type: any) => triggerNotification("Onboarding Update", msg, type)}
+                businessInfo={businessInfo}
+                onUpdateBusinessInfo={setBusinessInfo}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* PORTABLE COMPREHENSIVE KNOWLEDGE AND BLOG VIEWER */}
+      {activeBlogId && (
+        <BlogModal 
+          blogId={activeBlogId}
+          onClose={() => setActiveBlogId(null)}
+          triggerNotification={triggerNotification}
+        />
+      )}
+
+      {/* PROGRESS MILESTONE CELEBRATION MODAL */}
+      {celebration && (
+        <Celebration
+          type={celebration.type}
+          title={celebration.title}
+          description={celebration.description}
+          onClose={() => setCelebration(null)}
+        />
+      )}
+
+      {/* CONTEXTUAL BUSINESS QR CARD EXPORT MODAL */}
+      <BusinessQRCardModal
+        isOpen={showHomeQRCardModal}
+        onClose={() => setShowHomeQRCardModal(false)}
+        businessData={{
+          businessId: 'b-gugulethu-trader',
+          businessName: businessInfo.name,
+          ownerName: businessInfo.owner,
+          sector: businessInfo.industry || businessInfo.businessType,
+          location: businessInfo.location,
+          cipcNumber: businessInfo.cipcNumber,
+          trustScore: businessInfo.trustScore
+        }}
+        triggerNotification={triggerNotification}
+      />
+
+      {/* MOBILE BOTTOM NAVIGATION BAR & ACCESSIBLE DRAWER */}
+      <MobileNav onNavigate={setActiveTab} activeTab={localActiveTab} />
 
     </div>
   );

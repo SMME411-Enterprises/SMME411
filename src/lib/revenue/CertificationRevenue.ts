@@ -85,12 +85,23 @@ export class CertificationRevenue {
     }
   }
 
-  async processCertificatePurchase(businessId: string, level: CertificationLevel, agencyId?: string): Promise<PurchaseResult> {
+  async processCertificatePurchase(businessId: string, level: CertificationLevel, agencyId?: string, currentTier?: 'tier1' | 'tier2' | 'tier3'): Promise<PurchaseResult> {
     const levelDef = certificationLevels.find(l => l.level === level);
     if (!levelDef) {
        return { success: false, amount: 0, agencyCommission: 0, message: 'Invalid level selected' };
     }
-    const amount = levelDef.price;
+    
+    // Adjust amount based on subscription tier
+    let amount = levelDef.price;
+    if (currentTier === 'tier3') {
+      amount = 0; // SMME Enterprise (Tier 3) gets all certifications 100% FREE
+    } else if (currentTier === 'tier2') {
+      if (level === CertificationLevel.VERIFIED) {
+        amount = 0; // Growth Scale (Tier 2) gets Verified 100% FREE
+      } else if (level === CertificationLevel.TRUSTED) {
+        amount = Math.floor(amount * 0.5); // 50% discount on Trusted
+      }
+    }
     
     // Process payment
     await this.processPayment(businessId, amount);

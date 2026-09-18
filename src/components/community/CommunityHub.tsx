@@ -1,0 +1,185 @@
+import React, { useState, Suspense, lazy } from 'react';
+import {
+  Users,
+  Search,
+  ShoppingBag,
+  Handshake,
+  MessageSquare,
+  Gift,
+  Award,
+  Share2
+} from 'lucide-react';
+
+const DiscoveryTab = lazy(() => import('./DiscoveryTab').then(m => ({ default: m.DiscoveryTab })));
+const StokvelsTab = lazy(() => import('./StokvelsTab').then(m => ({ default: m.StokvelsTab })));
+const MentorshipTab = lazy(() => import('./MentorshipTab').then(m => ({ default: m.MentorshipTab })));
+const ForumTab = lazy(() => import('./ForumTab').then(m => ({ default: m.ForumTab })));
+const ReferralTab = lazy(() => import('./ReferralTab').then(m => ({ default: m.ReferralTab })));
+const AwardsTab = lazy(() => import('./AwardsTab').then(m => ({ default: m.AwardsTab })));
+
+interface CommunityHubProps {
+  triggerNotification?: (title: string, message: string, type: 'info' | 'success' | 'alert') => void;
+}
+
+export function CommunityHub({ triggerNotification }: CommunityHubProps) {
+  const [activeTab, setActiveTab] = useState<
+    'discovery' | 'stokvels' | 'mentorship' | 'forum' | 'referrals' | 'awards'
+  >('discovery');
+
+  return (
+    <div className="w-full max-w-7xl mx-auto space-y-6 text-slate-100 p-2 sm:p-4" id="community-hub-root">
+      {/* Top Banner / Community Hero Header */}
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 border border-indigo-500/30 p-6 sm:p-8 shadow-2xl">
+        <div className="absolute top-0 right-0 -mr-16 -mt-16 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none"></div>
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="space-y-2 max-w-2xl">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 text-xs font-mono font-bold uppercase tracking-wider">
+              <Users size={14} className="text-indigo-400" />
+              <span>Township B2B Peer Ecosystem</span>
+            </div>
+            <h1 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight">
+              SMME411 Community & Network Hub
+            </h1>
+            <p className="text-slate-300 text-sm leading-relaxed">
+              Connect directly with verified township suppliers, join cooperative bulk buying stokvels, access peer mentorship, and participate in the National SMME Business Awards.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap sm:flex-nowrap gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={() => setActiveTab('referrals')}
+              className="px-4 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-mono font-bold text-xs uppercase rounded-xl border border-emerald-400/40 shadow-lg cursor-pointer flex items-center gap-2 transition-all hover:scale-105 active:scale-95"
+            >
+              <Share2 size={15} />
+              <span>Refer & Earn R100</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('awards')}
+              className="px-4 py-2.5 bg-indigo-600/80 hover:bg-indigo-500 text-white font-mono font-bold text-xs uppercase rounded-xl border border-indigo-400/30 shadow-lg cursor-pointer flex items-center gap-2 transition-all hover:scale-105 active:scale-95"
+            >
+              <Award size={15} className="text-amber-400" />
+              <span>National SMME Awards</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Real-time Community Stats Bar */}
+        <div className="mt-6 pt-6 border-t border-slate-800/80 grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
+          <div className="bg-slate-950/60 p-3 rounded-2xl border border-slate-850">
+            <span className="text-xs font-mono text-slate-400 block font-semibold uppercase">Verified Peers</span>
+            <span className="text-lg font-extrabold text-indigo-400 font-mono">1,480+</span>
+          </div>
+          <div className="bg-slate-950/60 p-3 rounded-2xl border border-slate-850">
+            <span className="text-xs font-mono text-slate-400 block font-semibold uppercase">Active Stokvel Pools</span>
+            <span className="text-lg font-extrabold text-emerald-400 font-mono">28 Live</span>
+          </div>
+          <div className="bg-slate-950/60 p-3 rounded-2xl border border-slate-850">
+            <span className="text-xs font-mono text-slate-400 block font-semibold uppercase">Mentors Available</span>
+            <span className="text-lg font-extrabold text-amber-400 font-mono">45 Leaders</span>
+          </div>
+          <div className="bg-slate-950/60 p-3 rounded-2xl border border-slate-850">
+            <span className="text-xs font-mono text-slate-400 block font-semibold uppercase">Referral Rewards</span>
+            <span className="text-lg font-extrabold text-teal-400 font-mono">R245k Dispatched</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Navigation Tabs */}
+      <div className="flex flex-wrap items-center gap-2 bg-slate-900/90 p-2 rounded-2xl border border-slate-800 shadow-lg overflow-x-auto">
+        <button
+          type="button"
+          onClick={() => setActiveTab('discovery')}
+          className={`px-4 py-2.5 rounded-xl font-mono text-xs font-bold uppercase transition-all flex items-center gap-2 cursor-pointer ${
+            activeTab === 'discovery'
+              ? 'bg-indigo-600 text-white border border-indigo-400 shadow-md'
+              : 'bg-slate-950/50 text-slate-400 hover:text-white hover:bg-slate-850 border border-slate-850'
+          }`}
+        >
+          <Search size={14} />
+          <span>Business Discovery</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('stokvels')}
+          className={`px-4 py-2.5 rounded-xl font-mono text-xs font-bold uppercase transition-all flex items-center gap-2 cursor-pointer ${
+            activeTab === 'stokvels'
+              ? 'bg-indigo-600 text-white border border-indigo-400 shadow-md'
+              : 'bg-slate-950/50 text-slate-400 hover:text-white hover:bg-slate-850 border border-slate-850'
+          }`}
+        >
+          <ShoppingBag size={14} className="text-emerald-400" />
+          <span>Buying Pools (Stokvels)</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('mentorship')}
+          className={`px-4 py-2.5 rounded-xl font-mono text-xs font-bold uppercase transition-all flex items-center gap-2 cursor-pointer ${
+            activeTab === 'mentorship'
+              ? 'bg-indigo-600 text-white border border-indigo-400 shadow-md'
+              : 'bg-slate-950/50 text-slate-400 hover:text-white hover:bg-slate-850 border border-slate-850'
+          }`}
+        >
+          <Handshake size={14} className="text-amber-400" />
+          <span>Mentorship</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('forum')}
+          className={`px-4 py-2.5 rounded-xl font-mono text-xs font-bold uppercase transition-all flex items-center gap-2 cursor-pointer ${
+            activeTab === 'forum'
+              ? 'bg-indigo-600 text-white border border-indigo-400 shadow-md'
+              : 'bg-slate-950/50 text-slate-400 hover:text-white hover:bg-slate-850 border border-slate-850'
+          }`}
+        >
+          <MessageSquare size={14} className="text-sky-400" />
+          <span>Peer Forum</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('referrals')}
+          className={`px-4 py-2.5 rounded-xl font-mono text-xs font-bold uppercase transition-all flex items-center gap-2 cursor-pointer ${
+            activeTab === 'referrals'
+              ? 'bg-indigo-600 text-white border border-indigo-400 shadow-md'
+              : 'bg-slate-950/50 text-slate-400 hover:text-white hover:bg-slate-850 border border-slate-850'
+          }`}
+        >
+          <Gift size={14} className="text-pink-400" />
+          <span>Referral Engine</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('awards')}
+          className={`px-4 py-2.5 rounded-xl font-mono text-xs font-bold uppercase transition-all flex items-center gap-2 cursor-pointer ${
+            activeTab === 'awards'
+              ? 'bg-amber-600 text-white border border-amber-400 shadow-md'
+              : 'bg-slate-950/50 text-slate-400 hover:text-white hover:bg-slate-850 border border-slate-850'
+          }`}
+        >
+          <Award size={14} className="text-amber-400" />
+          <span>National SMME Awards</span>
+        </button>
+      </div>
+
+      {/* Tab Content Panels with Lazy Suspense Fallback */}
+      <Suspense fallback={
+        <div className="p-12 text-center text-xs font-mono text-slate-400 bg-slate-900/50 rounded-3xl border border-slate-800 animate-pulse">
+          Loading SMME411 Community Module...
+        </div>
+      }>
+        {activeTab === 'discovery' && <DiscoveryTab triggerNotification={triggerNotification} />}
+        {activeTab === 'stokvels' && <StokvelsTab triggerNotification={triggerNotification} />}
+        {activeTab === 'mentorship' && <MentorshipTab triggerNotification={triggerNotification} />}
+        {activeTab === 'forum' && <ForumTab triggerNotification={triggerNotification} />}
+        {activeTab === 'referrals' && <ReferralTab triggerNotification={triggerNotification} />}
+        {activeTab === 'awards' && <AwardsTab triggerNotification={triggerNotification} />}
+      </Suspense>
+    </div>
+  );
+}

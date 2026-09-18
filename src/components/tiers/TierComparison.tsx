@@ -43,7 +43,7 @@ export function TierComparison({ currentTier = 'tier1', onSelectTier }: TierComp
                 <span className="block text-[9px] text-emerald-500 font-mono">R 199/mo (Tier 2)</span>
               </th>
               <th className="p-4 font-bold text-sky-400 text-center w-1/4">
-                <span className="block text-sky-300 font-black">SME Enterprise</span>
+                <span className="block text-sky-300 font-black">SMME Enterprise</span>
                 <span className="text-[9px] text-sky-500 font-mono">Custom Quote (Tier 3)</span>
               </th>
             </tr>
@@ -151,6 +151,53 @@ export function TierComparison({ currentTier = 'tier1', onSelectTier }: TierComp
                 Priority WhatsApp
               </td>
               <td className="p-4 text-center text-sky-300">Dedicated SLA Manager</td>
+            </tr>
+
+            {/* Plan Action Row */}
+            <tr className="bg-slate-900/60 border-t border-slate-800">
+              <td className="p-4 font-extrabold text-slate-300">Plan Status & Actions</td>
+              <td className="p-4 text-center">
+                {currentTier === 'tier1' ? (
+                  <span className="inline-block text-[10px] text-slate-400 uppercase font-black bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-xl">
+                    ✓ Active Free
+                  </span>
+                ) : (
+                  <button
+                    onClick={() => onSelectTier?.('tier1')}
+                    className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-[10px] font-bold transition-all active:scale-95"
+                  >
+                    Downgrade Free
+                  </button>
+                )}
+              </td>
+              <td className="p-4 text-center bg-emerald-950/10 border-x border-emerald-950/20">
+                {currentTier === 'tier2' ? (
+                  <span className="inline-block text-[10px] text-emerald-400 uppercase font-black bg-emerald-950/40 border border-emerald-500/30 px-3 py-1.5 rounded-xl">
+                    ✓ Active Growth
+                  </span>
+                ) : (
+                  <button
+                    onClick={() => onSelectTier?.('tier2')}
+                    className="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all active:scale-95 shadow-md shadow-emerald-500/10"
+                  >
+                    Select Tier 2
+                  </button>
+                )}
+              </td>
+              <td className="p-4 text-center">
+                {currentTier === 'tier3' ? (
+                  <span className="inline-block text-[10px] text-sky-400 uppercase font-black bg-sky-950/40 border border-sky-500/30 px-3 py-1.5 rounded-xl">
+                    ✓ Active Enterprise
+                  </span>
+                ) : (
+                  <button
+                    onClick={() => onSelectTier?.('tier3')}
+                    className="px-3 py-1.5 bg-sky-500 hover:bg-sky-400 text-slate-950 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all active:scale-95 shadow-md shadow-sky-500/10"
+                  >
+                    Select Tier 3
+                  </button>
+                )}
+              </td>
             </tr>
           </tbody>
         </table>

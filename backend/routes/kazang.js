@@ -1,0 +1,678 @@
+// backend/routes/kazang.js
+import { Router } from 'express';
+import { supabase } from '../shared.js';
+
+const router = Router();
+
+// 1. GET /pay - Renders the mock Kazang mobile payment terminal interface
+router.get('/pay', (req, res) => {
+  const { id, amount, desc, success, cancel } = req.query;
+
+  // Render a high-fidelity mock Kazang Terminal
+  const html = `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kazang Secure Merchant Terminal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .font-mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-white min-h-screen flex items-center justify-center p-4">
+  <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl shadow-indigo-500/5 overflow-hidden flex flex-col">
+    <!-- Header -->
+    <div class="bg-gradient-to-r from-emerald-600 to-indigo-600 px-6 py-5 flex items-center justify-between border-b border-slate-800">
+      <div class="flex items-center gap-3">
+        <div class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></div>
+        <span class="text-xs font-mono font-bold uppercase tracking-widest text-emerald-100">Kazang Online Gateway</span>
+      </div>
+      <span class="text-[10px] font-mono bg-black/30 px-2 py-0.5 rounded text-indigo-200 border border-indigo-500/20">v3.8 Secure</span>
+    </div>
+
+    <!-- Body -->
+    <div class="p-6 flex-1 space-y-6">
+      <!-- Title & Merchant -->
+      <div class="text-center space-y-1">
+        <h1 class="text-xl font-extrabold tracking-tight">Terminal Authorization</h1>
+        <p class="text-xs text-slate-400">SMME411 Integrated Spaza Portal</p>
+      </div>
+
+      <!-- Transaction details -->
+      <div class="bg-slate-950/60 border border-slate-800/80 rounded-2xl p-4 space-y-3">
+        <div class="flex justify-between items-center pb-2.5 border-b border-slate-900">
+          <span class="text-xs text-slate-400">Transaction ID</span>
+          <span class="text-xs font-mono text-slate-300 font-bold">${id || 'PENDING'}</span>
+        </div>
+        <div class="flex justify-between items-center pb-2.5 border-b border-slate-900">
+          <span class="text-xs text-slate-400">Service Request</span>
+          <span class="text-xs text-slate-200 font-semibold text-right">${desc || 'Value Added Service'}</span>
+        </div>
+        <div class="flex justify-between items-center">
+          <span class="text-xs text-slate-400">Amount</span>
+          <span class="text-lg font-mono font-black text-emerald-400">R ${(Number(amount) || 0.00).toFixed(2)} ZAR</span>
+        </div>
+      </div>
+
+      <!-- Live Inputs for phone and network selection -->
+      <div class="space-y-4">
+        <div>
+          <label class="block text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider mb-1.5">Select Mobile Network</label>
+          <select id="network-select" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 font-medium">
+            <option value="MTN">MTN South Africa</option>
+            <option value="Vodacom">Vodacom</option>
+            <option value="Cell C">Cell C</option>
+            <option value="Telkom">Telkom Mobile</option>
+            <option value="Eskom">Eskom Electricity Prepaid</option>
+            <option value="DStv">DStv Multichoice</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider mb-1.5">Recipient Cell Phone / Meter ID</label>
+          <input type="text" id="cell-input" value="0825550192" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs font-mono text-slate-200 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20" placeholder="e.g. 0825550192 or Meter Number">
+        </div>
+      </div>
+
+      <!-- Security PIN entry simulation -->
+      <div class="space-y-3">
+        <div class="flex justify-between items-center">
+          <label class="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider">Authorize with Terminal PIN</label>
+          <span class="text-[9px] font-mono text-indigo-400">Required</span>
+        </div>
+        <div class="flex justify-center gap-3 py-1">
+          <div class="pin-dot w-3.5 h-3.5 rounded-full border border-slate-700 bg-transparent transition-all"></div>
+          <div class="pin-dot w-3.5 h-3.5 rounded-full border border-slate-700 bg-transparent transition-all"></div>
+          <div class="pin-dot w-3.5 h-3.5 rounded-full border border-slate-700 bg-transparent transition-all"></div>
+          <div class="pin-dot w-3.5 h-3.5 rounded-full border border-slate-700 bg-transparent transition-all"></div>
+        </div>
+
+        <!-- Virtual Keypad -->
+        <div class="grid grid-cols-3 gap-2 max-w-[240px] mx-auto pt-1">
+          ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(num => `
+            <button onclick="pressKey('${num}')" class="bg-slate-950 hover:bg-slate-800 border border-slate-850 active:scale-95 text-slate-200 py-1.5 rounded-lg text-xs font-mono font-bold transition-all">${num}</button>
+          `).join('')}
+          <button onclick="clearPin()" class="bg-slate-950 hover:bg-slate-800 border border-slate-850 text-red-400 py-1.5 rounded-lg text-xs font-mono font-bold transition-all">CLR</button>
+          <button onclick="pressKey('0')" class="bg-slate-950 hover:bg-slate-800 border border-slate-850 text-slate-200 py-1.5 rounded-lg text-xs font-mono font-bold transition-all">0</button>
+          <button onclick="pressKey('*')" class="bg-slate-950 hover:bg-slate-800 border border-slate-850 text-slate-400 py-1.5 rounded-lg text-xs font-mono font-bold transition-all">*</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Actions Footer -->
+    <div class="px-6 py-5 bg-slate-950 border-t border-slate-850/60 flex flex-col gap-2.5">
+      <button id="btn-authorize" onclick="authorizeTx()" class="w-full bg-emerald-500 hover:bg-emerald-400 active:scale-[0.99] text-slate-950 text-xs font-extrabold uppercase py-3 rounded-xl tracking-wider transition-all flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-500/10 cursor-pointer">
+        ⚡ Authorize Transaction
+      </button>
+      <button onclick="declineTx()" class="w-full bg-slate-900 hover:bg-slate-800 active:scale-[0.99] border border-slate-800 text-slate-450 hover:text-white text-xs font-bold uppercase py-2.5 rounded-xl tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer">
+        ✕ Decline / Cancel
+      </button>
+    </div>
+  </div>
+
+  <script>
+    let enteredPin = '';
+    const maxPinLength = 4;
+
+    function pressKey(val) {
+      if (enteredPin.length < maxPinLength) {
+        enteredPin += val;
+        updatePinDots();
+      }
+    }
+
+    function clearPin() {
+      enteredPin = '';
+      updatePinDots();
+    }
+
+    function updatePinDots() {
+      const dots = document.querySelectorAll('.pin-dot');
+      dots.forEach((dot, idx) => {
+        if (idx < enteredPin.length) {
+          dot.classList.remove('bg-transparent', 'border-slate-700');
+          dot.classList.add('bg-indigo-500', 'border-indigo-400', 'shadow-md', 'shadow-indigo-500/35');
+        } else {
+          dot.classList.remove('bg-indigo-500', 'border-indigo-400', 'shadow-md', 'shadow-indigo-500/35');
+          dot.classList.add('bg-transparent', 'border-slate-700');
+        }
+      });
+    }
+
+    // Auto load network selection from description
+    const descText = decodeURIComponent("${encodeURIComponent(desc || '')}").toLowerCase();
+    const netSelect = document.getElementById('network-select');
+    if (descText.includes('mtn')) netSelect.value = 'MTN';
+    else if (descText.includes('voda')) netSelect.value = 'Vodacom';
+    else if (descText.includes('cell')) netSelect.value = 'Cell C';
+    else if (descText.includes('telkom')) netSelect.value = 'Telkom';
+    else if (descText.includes('eskom') || descText.includes('elec')) netSelect.value = 'Eskom';
+    else if (descText.includes('dstv') || descText.includes('multi')) netSelect.value = 'DStv';
+
+    function authorizeTx() {
+      if (enteredPin.length < 4) {
+        alert('Please enter your 4-digit terminal authorization security PIN before submitting.');
+        return;
+      }
+      
+      const btn = document.getElementById('btn-authorize');
+      btn.disabled = true;
+      btn.innerText = 'Communicating with Host...';
+      
+      const cell = document.getElementById('cell-input').value;
+      const network = document.getElementById('network-select').value;
+      
+      // Simulate terminal communication delay
+      setTimeout(() => {
+        const successBase = "${success || '/api/kazang/success'}";
+        const successUrl = new URL(successBase, window.location.origin);
+        successUrl.searchParams.set('id', "${id}");
+        successUrl.searchParams.set('cell', cell);
+        successUrl.searchParams.set('network', network);
+        successUrl.searchParams.set('kazang_ref', 'KZG-' + Math.floor(100000 + Math.random() * 900000));
+        
+        window.location.href = successUrl.toString();
+      }, 1200);
+    }
+
+    function declineTx() {
+      const cancelBase = "${cancel || '/api/kazang/cancel'}";
+      const cancelUrl = new URL(cancelBase, window.location.origin);
+      cancelUrl.searchParams.set('id', "${id}");
+      window.location.href = cancelUrl.toString();
+    }
+  </script>
+</body>
+</html>
+  `;
+  res.send(html);
+});
+
+// 2. GET /success - Process completed transaction, award rewards, update wallets, summary and daily summaries
+router.get('/success', async (req, res) => {
+  const { id, cell, network, kazang_ref } = req.query;
+
+  if (!id) {
+    return res.status(400).send('Missing transaction ID');
+  }
+
+  try {
+    // 1. Retrieve the transaction from Supabase / mock Db fallback
+    const { data: tx, error: txError } = await supabase
+      .from('kazang_transactions')
+      .select('*')
+      .eq('id', id)
+      .maybeSingle();
+
+    if (txError) {
+      console.error('Failed to look up transaction during success checkout:', txError);
+    }
+
+    // Default transaction values if database fetch was unsuccessful (offline fallback)
+    const businessId = tx?.business_id || 'b-gugulethu-trader';
+    const amount = Number(tx?.amount || 50.0);
+    const commission = Number((amount * 0.05).toFixed(2));
+    const txType = tx?.transaction_type || 'airtime';
+
+    // 2. Update the transaction as completed
+    const updatedTx = {
+      status: 'completed',
+      customer_cell: cell || '0825550192',
+      customer_network: network || 'MTN',
+      kazang_ref: kazang_ref || `KZG-${Math.floor(100000 + Math.random() * 900000)}`,
+      commission: commission,
+      completed_at: new Date().toISOString(),
+      updated_at: new Date().toISOString()
+    };
+
+    const { error: updateError } = await supabase
+      .from('kazang_transactions')
+      .update(updatedTx)
+      .eq('id', id);
+
+    if (updateError) {
+      console.error('Failed to update transaction status:', updateError);
+    }
+
+    // 3. Update the merchant's wallet balance (earn 5% commission)
+    const { data: wallet } = await supabase
+      .from('kazang_wallets')
+      .select('*')
+      .eq('business_id', businessId)
+      .maybeSingle();
+
+    let newBalance = 1450.50;
+    if (wallet) {
+      newBalance = Number((Number(wallet.balance) + commission).toFixed(2));
+      await supabase
+        .from('kazang_wallets')
+        .update({
+          balance: newBalance,
+          last_sync_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        })
+        .eq('business_id', businessId);
+    } else {
+      // Create wallet if it doesn't exist
+      newBalance = Number((1450.50 + commission).toFixed(2));
+      await supabase
+        .from('kazang_wallets')
+        .insert({
+          business_id: businessId,
+          balance: newBalance,
+          pending_balance: 0.00,
+          last_sync_at: new Date().toISOString(),
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        });
+    }
+
+    // 4. Update the business overall trust score & audit ledger
+    let nextScore = 425;
+    try {
+      const { data: biz } = await supabase
+        .from('businesses')
+        .select('*')
+        .eq('id', businessId)
+        .maybeSingle();
+
+      const currentScore = biz ? (biz.trust_score || biz.trustScore || 420) : 420;
+      nextScore = Math.min(1000, currentScore + 5);
+
+      if (biz) {
+        await supabase
+          .from('businesses')
+          .update({
+            trust_score: nextScore,
+            updated_at: new Date().toISOString()
+          })
+          .eq('id', businessId);
+      }
+
+      // Append trust audit log entry
+      await supabase
+        .from('trust_score_audit')
+        .insert({
+          business_id: businessId,
+          component: 'platformActivity',
+          points_added: 5,
+          new_score: nextScore,
+          reason: `Kazang sale completed! ${txType.toUpperCase()} of R${amount} processed (Ref: ${kazang_ref || 'KZG-Simulated'})`,
+          created_at: new Date().toISOString()
+        });
+
+      // Also append to audit logs fallback just in case
+      if (global.fallbackLogs) {
+        global.fallbackLogs.unshift({
+          id: `log-kazang-${Date.now()}`,
+          request_id: `req-kazang-${id}`,
+          action: 'KAZANG_TRANSACTION_SUCCESS',
+          status_before: 'pending',
+          status_after: 'completed',
+          message: `Kazang terminal sale authorized! +5 Trust Score Points allocated. Recipient: ${cell || 'N/A'}.`,
+          metadata: { businessId, amount, commission },
+          created_at: new Date().toISOString()
+        });
+      }
+    } catch (trustErr) {
+      console.error('Failed to process trust points on success endpoint:', trustErr);
+    }
+
+    // 5. Aggregate Daily summary reports
+    try {
+      const dateStr = new Date().toISOString().split('T')[0];
+      const { data: txs } = await supabase
+        .from('kazang_transactions')
+        .select('*')
+        .eq('business_id', businessId)
+        .eq('status', 'completed');
+
+      if (txs) {
+        const todayTxs = txs.filter(t => t.created_at && t.created_at.startsWith(dateStr));
+        const totalAmount = todayTxs.reduce((sum, t) => sum + Number(t.amount || 0), 0);
+        const totalCommission = todayTxs.reduce((sum, t) => sum + Number(t.commission || 0), 0);
+        const byType = {};
+        for (const t of todayTxs) {
+          byType[t.transaction_type] = (byType[t.transaction_type] || 0) + 1;
+        }
+
+        await supabase
+          .from('kazang_daily_summary')
+          .upsert({
+            business_id: businessId,
+            date: dateStr,
+            total_transactions: todayTxs.length,
+            total_amount: Number(totalAmount.toFixed(2)),
+            total_commission: Number(totalCommission.toFixed(2)),
+            by_type: byType
+          });
+      }
+    } catch (summaryErr) {
+      console.error('Failed to compile daily summary:', summaryErr);
+    }
+
+    // Render receipt template with automatic countdown redirect back to SMME411
+    const receiptHtml = `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kazang Receipt</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;850&family=JetBrains+Mono:wght@400;750&display=swap" rel="stylesheet">
+</head>
+<body class="bg-slate-950 text-white min-h-screen flex items-center justify-center p-4">
+  <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-6 text-center">
+    
+    <!-- Big Animated Checkmark -->
+    <div class="mx-auto w-16 h-16 bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 rounded-full flex items-center justify-center font-bold text-3xl shadow-lg shadow-emerald-500/5">
+      ✓
+    </div>
+
+    <!-- Titles -->
+    <div class="space-y-1">
+      <h2 class="text-xl font-extrabold text-white">Transaction Successful</h2>
+      <p class="text-xs text-slate-450">Commission has been credited to your Spaza Wallet</p>
+    </div>
+
+    <!-- Receipt Details -->
+    <div class="bg-slate-950 border border-slate-850 p-4 rounded-2xl text-left space-y-3 font-mono text-xs">
+      <div class="flex justify-between">
+        <span class="text-slate-450">TERMINAL REF:</span>
+        <span class="text-slate-200 font-bold">${kazang_ref || 'KZG-99238'}</span>
+      </div>
+      <div class="flex justify-between">
+        <span class="text-slate-450">RECIPIENT:</span>
+        <span class="text-slate-200">${cell || '0825550192'} (${network || 'MTN'})</span>
+      </div>
+      <div class="flex justify-between border-t border-slate-900 pt-2 text-slate-300">
+        <span>TRANSACTION VALUE:</span>
+        <span class="font-bold">R ${amount.toFixed(2)}</span>
+      </div>
+      <div class="flex justify-between text-emerald-400 font-bold">
+        <span>COMMISSION EARNED (5%):</span>
+        <span>+R ${commission.toFixed(2)}</span>
+      </div>
+      <div class="flex justify-between border-t border-slate-900 pt-2 text-indigo-400 font-bold">
+        <span>NEW WALLET BALANCE:</span>
+        <span>R ${newBalance.toFixed(2)}</span>
+      </div>
+      <div class="flex justify-between text-yellow-500 font-bold">
+        <span>TRUST SCORE BOOSTER:</span>
+        <span>+5 Points (New: ${nextScore})</span>
+      </div>
+    </div>
+
+    <!-- Auto-redirect warning -->
+    <div class="space-y-4">
+      <p class="text-[10px] font-mono text-slate-500">
+        Auto-redirecting back to SMME411 OS Workspace in <span id="counter" class="text-indigo-400 font-black">5</span> seconds...
+      </p>
+      
+      <a href="/" class="block w-full bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] text-white text-xs font-bold uppercase py-3 rounded-xl tracking-wider transition-all shadow-lg shadow-indigo-600/10 cursor-pointer">
+        Return to SMME411 Workspace
+      </a>
+    </div>
+
+  </div>
+
+  <script>
+    let secondsLeft = 5;
+    const timer = setInterval(() => {
+      secondsLeft--;
+      document.getElementById('counter').innerText = secondsLeft;
+      if (secondsLeft <= 0) {
+        clearInterval(timer);
+        window.location.href = '/';
+      }
+    }, 1000);
+  </script>
+</body>
+</html>
+    `;
+    res.send(receiptHtml);
+  } catch (error) {
+    console.error('Success handler internal error:', error);
+    res.status(500).send(`Success handler error: ${error.message}`);
+  }
+});
+
+// 3. GET /cancel - Cancel transaction and display error
+router.get('/cancel', async (req, res) => {
+  const { id } = req.query;
+
+  if (id) {
+    try {
+      await supabase
+        .from('kazang_transactions')
+        .update({
+          status: 'cancelled',
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', id);
+    } catch (e) {
+      console.error('Failed to cancel transaction in DB:', e);
+    }
+  }
+
+  const cancelHtml = `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kazang Transaction Aborted</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;750&display=swap" rel="stylesheet">
+</head>
+<body class="bg-slate-950 text-white min-h-screen flex items-center justify-center p-4">
+  <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-6 text-center">
+    
+    <!-- Big Cancel Icon -->
+    <div class="mx-auto w-16 h-16 bg-red-500/10 text-red-400 border border-red-500/30 rounded-full flex items-center justify-center font-bold text-2xl shadow-lg shadow-red-500/5">
+      ✕
+    </div>
+
+    <!-- Titles -->
+    <div class="space-y-1">
+      <h2 class="text-xl font-extrabold text-white">Transaction Cancelled</h2>
+      <p class="text-xs text-slate-450">The request was aborted. No funds have been debited from your wallet.</p>
+    </div>
+
+    <!-- Auto-redirect warning -->
+    <div class="space-y-4">
+      <p class="text-[10px] font-mono text-slate-500">
+        Redirecting back to SMME411 OS Workspace in <span id="counter" class="text-indigo-400 font-black">5</span> seconds...
+      </p>
+      
+      <a href="/" class="block w-full bg-slate-800 hover:bg-slate-700 active:scale-[0.99] text-slate-200 text-xs font-bold uppercase py-3 rounded-xl tracking-wider transition-all cursor-pointer">
+        Return to SMME411 Workspace
+      </a>
+    </div>
+
+  </div>
+
+  <script>
+    let secondsLeft = 5;
+    const timer = setInterval(() => {
+      secondsLeft--;
+      document.getElementById('counter').innerText = secondsLeft;
+      if (secondsLeft <= 0) {
+        clearInterval(timer);
+        window.location.href = '/';
+      }
+    }, 1000);
+  </script>
+</body>
+</html>
+  `;
+  res.send(cancelHtml);
+});
+
+// 4. POST /webhook - Receives server-to-server notifications of transaction status changes
+router.post('/webhook', async (req, res) => {
+  const { transaction_id, status, customer_cell, customer_network, kazang_ref, amount, client_reference, signature } = req.body;
+
+  if (!transaction_id) {
+    return res.status(400).json({ success: false, error: 'Missing transaction_id' });
+  }
+
+  try {
+    console.log(`[Kazang Webhook] Received status callback for ${transaction_id}: status=${status}`);
+
+    if (status === 'success' || status === 'completed') {
+      const { data: tx, error: txError } = await supabase
+        .from('kazang_transactions')
+        .select('*')
+        .eq('id', transaction_id)
+        .maybeSingle();
+
+      if (txError) {
+        console.error('Failed to look up transaction in webhook:', txError);
+      }
+
+      const businessId = tx?.business_id || 'b-gugulethu-trader';
+      const txAmount = Number(tx?.amount || amount || 50.0);
+      const commission = Number((txAmount * 0.05).toFixed(2));
+      const txType = tx?.transaction_type || 'airtime';
+
+      const { error: updateError } = await supabase
+        .from('kazang_transactions')
+        .update({
+          status: 'completed',
+          customer_cell: customer_cell || '0825550192',
+          customer_network: customer_network || 'MTN',
+          kazang_ref: kazang_ref || `KZG-${Math.floor(100000 + Math.random() * 900000)}`,
+          commission: commission,
+          completed_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', transaction_id);
+
+      if (updateError) {
+        console.error('Webhook failed to update transaction:', updateError);
+      }
+
+      const { data: wallet } = await supabase
+        .from('kazang_wallets')
+        .select('*')
+        .eq('business_id', businessId)
+        .maybeSingle();
+
+      let newBalance = 1450.50;
+      if (wallet) {
+        newBalance = Number((Number(wallet.balance) + commission).toFixed(2));
+        await supabase
+          .from('kazang_wallets')
+          .update({
+            balance: newBalance,
+            last_sync_at: new Date().toISOString(),
+            updated_at: new Date().toISOString()
+          })
+          .eq('business_id', businessId);
+      } else {
+        newBalance = Number((1450.50 + commission).toFixed(2));
+        await supabase
+          .from('kazang_wallets')
+          .insert({
+            business_id: businessId,
+            balance: newBalance,
+            pending_balance: 0.00,
+            last_sync_at: new Date().toISOString(),
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString()
+          });
+      }
+
+      try {
+        const { data: biz } = await supabase
+          .from('businesses')
+          .select('*')
+          .eq('id', businessId)
+          .maybeSingle();
+
+        const currentScore = biz ? (biz.trust_score || biz.trustScore || 420) : 420;
+        const nextScore = Math.min(1000, currentScore + 5);
+
+        if (biz) {
+          await supabase
+            .from('businesses')
+            .update({
+              trust_score: nextScore,
+              updated_at: new Date().toISOString()
+            })
+            .eq('id', businessId);
+        }
+
+        await supabase
+          .from('trust_score_audit')
+          .insert({
+            business_id: businessId,
+            component: 'platformActivity',
+            points_added: 5,
+            new_score: nextScore,
+            reason: `Kazang webhook sale processed! ${txType.toUpperCase()} of R${txAmount} (Ref: ${kazang_ref || 'KZG-Webhook'})`,
+            created_at: new Date().toISOString()
+          });
+      } catch (trustErr) {
+        console.error('Webhook trust update failed:', trustErr);
+      }
+
+      try {
+        const dateStr = new Date().toISOString().split('T')[0];
+        const { data: txs } = await supabase
+          .from('kazang_transactions')
+          .select('*')
+          .eq('business_id', businessId)
+          .eq('status', 'completed');
+
+        if (txs) {
+          const todayTxs = txs.filter(t => t.created_at && t.created_at.startsWith(dateStr));
+          const totalAmount = todayTxs.reduce((sum, t) => sum + Number(t.amount || 0), 0);
+          const totalCommission = todayTxs.reduce((sum, t) => sum + Number(t.commission || 0), 0);
+          const byType = {};
+          for (const t of todayTxs) {
+            byType[t.transaction_type] = (byType[t.transaction_type] || 0) + 1;
+          }
+
+          await supabase
+            .from('kazang_daily_summary')
+            .upsert({
+              business_id: businessId,
+              date: dateStr,
+              total_transactions: todayTxs.length,
+              total_amount: Number(totalAmount.toFixed(2)),
+              total_commission: Number(totalCommission.toFixed(2)),
+              by_type: byType
+            });
+        }
+      } catch (summaryErr) {
+        console.error('Webhook summary aggregate failed:', summaryErr);
+      }
+    } else if (status === 'cancelled' || status === 'failed') {
+      await supabase
+        .from('kazang_transactions')
+        .update({
+          status: 'failed',
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', transaction_id);
+    }
+
+    return res.json({ success: true, message: 'Webhook processed successfully' });
+  } catch (error) {
+    console.error('[Kazang Webhook Error]:', error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+export { router as kazangRoutes };

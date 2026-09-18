@@ -42,7 +42,7 @@ export class BusinessTimeline {
   
   async addEvent(businessId: string, event: Omit<TimelineEvent, 'id' | 'date' | 'businessId'>): Promise<void> {
     const timelineEvent: TimelineEvent = {
-      id: crypto.randomUUID(),
+      id: typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `tb-${Date.now()}-${Math.floor(Math.random() * 1000000)}`,
       businessId,
       ...event,
       date: new Date()

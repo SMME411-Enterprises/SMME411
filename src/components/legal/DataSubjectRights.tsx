@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '../../lib/db/supabase';
 import { exportUserData, deleteUserData } from '../../lib/compliance/gdpr-popia';
+import { safeStorage as localStorage } from '../../lib/safeStorage';
 
 interface DataSubjectRightsProps {
   businessId: string;
@@ -189,7 +190,7 @@ export function DataSubjectRights({ businessId, triggerNotification }: DataSubje
           <div className="space-y-1 text-left">
             <span className="font-extrabold text-white text-xs block">Manage consent profile</span>
             <p className="text-slate-400 leading-normal">
-              Establish matching and marketing integrations. Revoking consent will restrict automatic SME debt matching channels.
+              Establish matching and marketing integrations. Revoking consent will restrict automatic SMME debt matching channels.
             </p>
           </div>
 

@@ -130,117 +130,126 @@ const INITIAL_LEADS: MockStakeholderLead[] = [
 
 const PLAYBOOKS = {
   smme: {
-    title: "v2.4 SMME Retail & Co-operative Buying Manual",
-    subtitle: "Step-by-Step Ledger Operations & Capital Dispatch SOP",
-    target: "SME Retailers, Spaza Shops, Street Vendors, Fresh Produce Co-ops",
+    title: "v2.6 SMME Retail & Co-operative Onboarding Manual",
+    subtitle: "Standard Operating Procedures for Ledger Governance & Capital Disbursement",
+    target: "SMME Retailers, Registered Spaza Shops, Fresh Produce Co-operatives, Municipal Traders",
     color: "emerald",
     checklist: [
-      "Access bulk-pooling co-op prices",
-      "Qualify for SEFA disbursement",
-      "Build live SME ledger credentials",
-      "Analyze regional competitor density"
+      "Upload bank statement PDF for automated secure verification",
+      "Upload SARS Tax Pin & B-BBEE Affidavit to complete the visual Compliance Gauge",
+      "Qualify for SEFA non-collateralized credit dispatch",
+      "Access bulk group-purchasing buy pools",
+      "Maintain active POPIA compliance consent logs"
     ],
-    markdown: `Welcome to the official **Township Trader OS Digital Onboarder**. By registering your spaza shop or local retail venture under our consolidated co-operative network, you actively bypass middleman markup layers and unlock institutional benefits.
+    markdown: `Welcome to the official **SMME411 Enterprises Merchant Network**. This document outlines standard operating procedures for formalizing local retail operations and optimizing supply-chain capital allocation under unified South African regulatory frameworks.
 
-## 📦 Consolidated Group Purchasing
-1. **Browse Co-op Batches**: Find active wholesale buying groups of other traders in your ward.
-2. **Commit Order**: Lock in your maize meal, white flour, and cooking oil crates.
-3. **Save 20-30% on Delivery**: Consolidated bulk pooling locks in heavy carrier discounts.
+## 🔒 1. Secure Bank Account Verification (Standard SOP)
+To ensure anti-money laundering (AML) compliance and unlock high-limit wholesale procurement credit lines, merchants must verify their business banking credentials:
+- **Procedure**: Navigate to the **Compliance Hub** and access the **Secure Bank Verification** tab. Upload an official, unaltered 3-month bank statement in PDF format.
+- **Vetting Engine**: The SMME411 secure system parses structural watermarks, verifies South African bank digital signature hashes, and aligns records with registered CIPC files.
+- **Trust Score Impact**: Successful document verification instantly yields a **+15 Trust Score boost** and activates direct merchant-wholesale billing lanes.
 
-## 📈 Improving Your Trust Score & Reorder Limit
-- Keep your ledger running daily. Complete checkout check-ins.
-- Ensure POPIA consent remains active.
-- Settle loan installations on or before the due date.
+## 📊 2. Compliance Document Ledger & Completeness Gauge
+To establish bulletproof institutional transparency, SMMEs are equipped with a live Compliance Document suite:
+- **Interactive Thumbnails**: The system renders live mini-deck thumbnails of uploaded **SARS Tax Pins** and **B-BBEE Sworn Affidavits**. Users and auditors can click these interactive thumbnails to pull up an encrypted high-resolution digital modal instantly.
+- **Completeness Gauge**: A dynamic progress bar tracks the upload status of required filings (SARS Tax Pin, B-BBEE Affidavit, CIPC Enterprise Disclosure, and Municipal Trading Permit). Each document contributes 25% toward the 100% completion milestone, dramatically fast-tracking business financing eligibility.
 
-## 🏪 Competitor Spatial Density Alerts
-- Use the map spatial tracker to find if too many similar shops are open within a 500m radius of your post.`
+## 📦 3. Consolidated Group Purchasing & Logistics
+- **Buy Pools**: Join regional ward-level procurement groups to consolidate FMCG purchases.
+- **Middleman Avoidance**: Direct dispatch lanes bypass intermediary distributor markups, securing a 15% to 22% cost reduction on high-volume products (e.g., maize meal, flour, cooking oil).
+
+## 📈 4. Trust Score Maintenance
+- Maintain daily digital point-of-sale (POS) ledger entries to record sales velocity.
+- Settle outstanding group-procurement invoices within agreed 7-day windows to prevent ledger penalties.`
   },
   supplier: {
-    title: "v2.0 Wholesale Integration & Logistics SLA Protocol",
+    title: "v2.2 Wholesale Integration & Logistics SLA Protocol",
     subtitle: "Real-Time Stock Pooling, Automated Clearing, & Depot Delivery Standards",
     target: "Tier-1 Manufacturers, Bulk Wholesalers, Depot Managers",
     color: "blue",
     checklist: [
-      "Synchronize warehouse inventory logs",
-      "Access real-time bulk order books",
-      "Enable automated billing clearings",
-      "Analyze geographic spaza maps"
+      "Acknowledge secure bank-verified merchant credentials",
+      "Monitor merchant Compliance Gauges to prioritize tier-1 wholesale logistics",
+      "Synchronize warehouse inventory databases",
+      "Access real-time aggregated buy-pool order books",
+      "Optimize local township logistics corridors"
     ],
-    markdown: `This manual streamlines wholesale logistics operations for manufacturers and distribution depots participating in the co-operative ecosystem.
+    markdown: `This technical service level agreement (SLA) governs supply-side interactions and automated clearing procedures for registered wholesalers within the SMME411 network.
 
-## 🤝 Depot Fulfillment Steps
-1. **Real-time Order Aggregation**: Check active buy-pool volumes in Soweto clusters. We consolidate and clear.
-2. **Execute Invoicing**: Auto-generate tax-compliant bulk invoices.
-3. **Uncollateralized Credit lines**: Access institutional financing backing pool purchases.
+## 🛡️ 1. Risk Mitigation & Merchant Vetting
+- **Pre-Audited Entities**: All participating merchants must establish transactional legitimacy through the **SMME411 Secure Bank Verification System**. Only merchants with verified PDF statement uploads and active CIPC statuses are permitted to participate in bulk credit pools.
+- **Visual Compliance Verification**: Wholesalers can query the real-time **Completeness Gauge** to verify compliance on the ledger. Instantly review thumbnails of verified SARS and B-BBEE filings directly on the ledger interface prior to shipping bulk stock, drastically reducing non-payment and legal risks.
+- **Automated Settlement**: Verified bank-linked wallets execute real-time automated clearing, eliminating outstanding collection overheads.
 
-## 🚛 Service Level Agreements (SLAs)
-- Delivery to Zone Captain depots must clear within 24 hours of transaction.
-- Standard disputes are resolved by SEFA ward arbitrators.`
+## 🚛 2. Depot Logistics & Fulfillment
+- **Fulfillment Window**: Depot managers must dispatch orders to Ward Captain distribution hubs within 24 hours of clearing.
+- **SLA Disputations**: Standard delivery and quality disputes are arbitrated via municipal SEDA/SEFA Ward representatives.`
   },
   captain: {
-    title: "v3.5 Zone Captain Field Operations Playbook",
-    subtitle: "Territorial SME Growth & Auditing Manual",
+    title: "v3.7 Zone Captain Field Operations Playbook",
+    subtitle: "Territorial SMME Growth, KYC Auditing, & Compliance Governance",
     target: "Ward Ambassadors, Field Agents, Municipal Officers",
     color: "purple",
     checklist: [
-      "Onboard 10+ new local spaza traders",
-      "Process B-BBEE affidavits",
-      "Run municipal spatial bylaw audits",
-      "Earn 3% recurring commission cuts"
+      "Onboard local merchants and assist with secure bank statement uploads",
+      "Track and drive compliance completeness toward 100% via the visual progress bar",
+      "Verify B-BBEE Level-1 credentials and tax clearance PINs using the live previewer",
+      "Conduct municipal spatial bylaw and trading permit audits",
+      "Monitor commission payouts on verified FMCG volumes"
     ],
-    markdown: `This operations guide equips Zone Captains with the auditing procedures required to govern trade corridors effectively.
+    markdown: `This operational guide equips Ward Ambassadors and Zone Captains with standardized field procedures to audit and formalize local trade corridors.
 
-## 🌟 Your Core Responsibilities
-1. **Onboarding & Verification**: Guide local sole traders to register their business.
-2. **Deploying POS Apps**: Link and verify local banking connections.
-3. **Municipal Bylaws Audit**: Verify active trading permits in the municipal database.
+## 🌟 1. Primary Responsibilities & KYC Support
+- **Bank Onboarding Support**: Assisting merchants with executing the **Secure Bank Verification** flow is a high-priority task. Captains must ensure that merchants upload authentic, high-quality PDF statements to secure their bank account verification status.
+- **Driving Compliance Completeness**: Zone Captains should inspect the merchant's **Compliance Completeness Gauge** and actively help them source outstanding documents. Guide them in uploading missing SARS Tax Pin and B-BBEE Affidavit documents.
+- **Live Miniature Previews**: Audit submitted certificates on-the-go by clicking the interactive SARS or B-BBEE document thumbnails in the digital ledger. This displays the full-sized secure document mockup for swift visual confirmation.
 
-## 💰 commission Structure Explained
-- You earn **3% flat commission** on all FMCG volume transacted in your ward.
-- Commissions are calculated automatically at midnight and wired straight to your linked smart-money wallet.`
+## 💰 2. Performance-Based Commission Structure
+- Zone Captains receive a flat **3% commission** on verified FMCG transactions processed by merchants under their direct ward supervision. Commissions are dispatched nightly to linked digital wallets.`
   },
   investor: {
-    title: "v2.8 Micro-Ledger Underwriting & Venture Capital SOP",
-    subtitle: "AI-Driven Trust Scoring, SLA Attestations, & Micro-Financing Audits",
-    target: "Lenders, DFI Analysts, Angel Syndicates, Credit Underwriters",
+    title: "v3.0 Micro-Ledger Underwriting & Credit Risk SOP",
+    subtitle: "AI-Driven Trust Scoring, Transactional Attestations, & Capital Allocation",
+    target: "Lenders, DFI Analysts, Credit Underwriters, Fintech Syndicates",
     color: "amber",
     checklist: [
-      "Review active trader POS ledgers",
-      "Track B-BBEE Level-1 credentials",
-      "Disburse instant reorder loans",
-      "Monitor default disputes records"
+      "Verify 'Secure Bank-Verified Account' audit trails",
+      "Check the interactive SARS/B-BBEE compliance preview thumbnails",
+      "Require minimum 75% score on the dynamic Certification Completeness Gauge",
+      "Evaluate trailing 30-day merchant POS ledger data",
+      "Disburse programmatic reorder financing",
+      "Monitor default limits and regional trade density"
     ],
-    markdown: `This policy outlines the credit underwrite standard for private lenders and developmental finance institutions utilizing the Trust DNA Ledger system.
+    markdown: `This document outlines the credit underwriting parameters and underwriting standards for institutional lenders utilizing the SMME411 Trust DNA Ledger.
 
-## 🔍 Pre-Underwriting Checks
-1. **Trust Score Validation**: Ensure the borrowing trader possesses a score >70%.
-2. **SLA Verification**: Verify the existence of verified contracts with Tier-1 Suppliers.
-3. **Transaction Density Check**: View total ledger volume over the trailing 30-day period.
+## 🔍 1. Key Underwriting Benchmarks
+- **Bank Statement Validation**: Underwriters must verify that the borrowing entity possesses the **Secure Bank-Verified Account** badge, confirming that 3 months of bank-statement transactional velocity has been verified via the PDF parsing pipeline.
+- **Compliance Gauge & Visual Auditing**: Lenders can leverage the **Certification Completeness Gauge** as an instantaneous compliance score. Ensure the enterprise has uploaded at least 75% of required documents (with SARS and B-BBEE thumbnails readily inspectable on the cryptographic deck) before deploying risk-capital. This mitigates operational and licensing-based default vectors.
 
-## 🔒 Credit Settlement Rules
-- Capital is backed by development finance subsidies.
-- Returns are settled automatically with a target default rate under 2.5% per annum.`
+## 🔒 2. Programmatic Risk Management
+- All credit disbursements are programmatically locked to registered Tier-1 wholesale orders, ensuring that funds are utilized strictly for verified stock procurement.`
   },
   partner: {
-    title: "v1.8 Public-Private OpenAPI & Integration Manual",
+    title: "v2.0 Public-Private OpenAPI & Integration Manual",
     subtitle: "Corporate API Integrations & Cross-Sells Guide",
     target: "Sponsor Banks, Telco Providers, Public Agencies, Tax Officers",
     color: "pink",
     checklist: [
-      "Embed mobile money/wallet widgets",
-      "Process unified tax submissions",
-      "Deploy localized mesh-wifi networks",
-      "Review spatial density audits"
+      "Integrate mobile money and digital wallet interfaces",
+      "Establish automated SARS tax submission gateways",
+      "Query real-time compliance percentages and document hashes from the ledger",
+      "Acknowledge secure POPIA-compliant data locks",
+      "Coordinate municipal grant disbursements"
     ],
-    markdown: `This API specification and partnership guide covers standard data exchanges and co-branding operations.
+    markdown: `This API specification and partnership framework governs secure data exchange protocols and co-branding operations.
 
-## 🔌 API Integration Quickstart
-1. **Webhook Subscriptions**: Subscribe to instant merchant-creation headers.
-2. **Fintech Cross-Sells**: Deploy zero-rating micro-ledger interfaces.
-3. **Co-branded Campaigns**: Enable municipal grant integrations.
+## 🔌 1. API Integration Quickstart
+- **Secure Document Processing**: Document parsing pipelines for bank statement audits are isolated in secure, sandboxed server environments under strict POPIA information governance guidelines.
+- **Compliance Registry API**: Integrators can query real-time validation hashes and dynamic completeness scores. The interactive previewer's underlying ledger records support digital signatures matching the cryptographic SHA-256 signatures displayed on the SARS and B-BBEE visual thumbnails.
+- **Webhook Subscriptions**: Subscribe to instant merchant-creation events and verified banking status updates.
 
-## 🏛️ Compliance Standards
-- Data exchanges are fully POPIA compliant, leveraging our built-in consent database locks.`
+## 🏛️ 2. Compliance and Data Governance
+- All partner integrations must respect the unified **SMME411 Enterprises Consent Matrix** to ensure complete compliance with the Protection of Personal Information Act (POPIA).`
   }
 };
 
@@ -976,7 +985,7 @@ export default function StakeholderOutreach({ businessInfo, triggerNotification 
             <div className="bg-slate-900 border border-slate-850 rounded-xl p-4 space-y-2 text-xxs text-slate-300">
               <span className="text-teal-400 font-mono font-black tracking-wider uppercase block">// INTEGRATED OUTREACH AUTOMATION PLATFORM</span>
               <p className="leading-relaxed">
-                This manual delivers immediately during registration or when a contact's CRM Pipeline stage transitions to <strong className="text-slate-100 uppercase">Onboarded Active</strong>. The auto-compiler maps local characteristics (e.g. Owner name: <code className="text-amber-300 font-mono font-bold">"{businessInfo?.owner || 'SME Officer'}"</code> and brand <code className="text-amber-300 font-mono font-bold">"{businessInfo?.name || 'SME Trader'}"</code>) directly inside the generated document variables logs.
+                This manual delivers immediately during registration or when a contact's CRM Pipeline stage transitions to <strong className="text-slate-100 uppercase">Onboarded Active</strong>. The auto-compiler maps local characteristics (e.g. Owner name: <code className="text-amber-300 font-mono font-bold">"{businessInfo?.owner || 'SMME Officer'}"</code> and brand <code className="text-amber-300 font-mono font-bold">"{businessInfo?.name || 'SMME Trader'}"</code>) directly inside the generated document variables logs.
               </p>
             </div>
 

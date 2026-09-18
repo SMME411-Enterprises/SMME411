@@ -38,6 +38,23 @@ export class DeploymentEngine {
     return this.activeAgents;
   }
 
+  public getCloudAgents(): CloudAgent[] {
+    return this.activeAgents;
+  }
+
+  public updateAgentStatus(id: string, status: 'running' | 'stopped' | 'deploying' | 'error'): void {
+    const agent = this.activeAgents.find(a => a.id === id);
+    if (agent) {
+      agent.status = status;
+    }
+  }
+
+  public deployAllAgents(): void {
+    this.activeAgents.forEach(a => {
+      a.status = 'running';
+    });
+  }
+
   public async runTests(): Promise<string> {
     return 'All 24 unit & integration test suites passed successfully.';
   }

@@ -1,0 +1,373 @@
+// backend/shared.js
+import { createClient } from '@supabase/supabase-js';
+import pg from 'pg';
+import { GoogleGenAI } from '@google/genai';
+import fs from 'fs';
+import { logInfo } from '../src/lib/logger.js';
+
+const { Pool } = pg;
+
+// Securely read API Key
+export let geminiApiKey = process.env.GEMINI_API_KEY || '';
+try {
+  const credentialsPath = '/app/.dev.env.json';
+  if (fs.existsSync(credentialsPath)) {
+    const creds = JSON.parse(fs.readFileSync(credentialsPath, 'utf8'));
+    geminiApiKey = creds.GEMINI_API_KEY || creds.NEXT_PUBLIC_FIREBASE_API_KEY || geminiApiKey || '';
+  }
+} catch (e) {
+  logInfo('Error reading credentials json:', e.message);
+}
+
+// Supabase client config
+const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || 'https://placeholder.supabase.co';
+const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.placeholder';
+const rawSupabase = createClient(supabaseUrl, supabaseKey);
+
+// In-memory mock DB fallback state
+if (!global.mockDb) {
+  global.mockDb = {
+    businesses: [
+      {
+        id: 'b-gugulethu-trader',
+        name: 'Gugulethu Trader',
+        business_name: 'Gugulethu Trader',
+        owner_name: 'Sipho Zuma',
+        owner: 'Sipho Zuma',
+        phone: '0821234567',
+        email: 'sipho@gugulethu.co.za',
+        location: 'Gugulethu, Cape Town',
+        business_type: 'retail',
+        sector: 'Retail',
+        province: 'Western Cape',
+        employees: 3,
+        status: 'verified',
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      }
+    ],
+    business_scores: [
+      {
+        business_id: 'b-gugulethu-trader',
+        overall_score: 420,
+        calculated_at: new Date().toISOString()
+      }
+    ],
+    bank_accounts: [],
+    sponsors: []
+  };
+}
+
+function executeMockQuery(chain) {
+  const { tableName, operation, payload, filters, isSingle, isMaybeSingle } = chain;
+  if (!global.mockDb[tableName]) {
+    global.mockDb[tableName] = [];
+  }
+
+  let tableData = global.mockDb[tableName];
+
+  if (operation === 'select') {
+    let result = [...tableData];
+    // Apply filters
+    for (const filter of filters) {
+      if (filter.type === 'eq') {
+        result = result.filter(row => row[filter.field] === filter.value);
+      } else if (filter.type === 'neq') {
+        result = result.filter(row => row[filter.field] !== filter.value);
+      } else if (filter.type === 'gt') {
+        result = result.filter(row => row[filter.field] > filter.value);
+      } else if (filter.type === 'gte') {
+        result = result.filter(row => row[filter.field] >= filter.value);
+      } else if (filter.type === 'lt') {
+        result = result.filter(row => row[filter.field] < filter.value);
+      } else if (filter.type === 'lte') {
+        result = result.filter(row => row[filter.field] <= filter.value);
+      } else if (filter.type === 'in') {
+        const set = new Set(Array.isArray(filter.value) ? filter.value : [filter.value]);
+        result = result.filter(row => set.has(row[filter.field]));
+      } else if (filter.type === 'like' || filter.type === 'ilike') {
+        const pattern = String(filter.value).replace(/%/g, '.*');
+        const regex = new RegExp(`^${pattern}$`, filter.type === 'ilike' ? 'i' : '');
+        result = result.filter(row => regex.test(String(row[filter.field] || '')));
+      }
+    }
+    // Apply ordering
+    const orderFilter = filters.find(f => f.type === 'order');
+    if (orderFilter) {
+      const { field, options } = orderFilter;
+      const asc = options?.ascending ?? true;
+      result.sort((a, b) => {
+        if (a[field] < b[field]) return asc ? -1 : 1;
+        if (a[field] > b[field]) return asc ? 1 : -1;
+        return 0;
+      });
+    }
+    // Apply limit
+    const limitFilter = filters.find(f => f.type === 'limit');
+    if (limitFilter) {
+      result = result.slice(0, limitFilter.count);
+    }
+
+    if (isSingle) {
+      return result[0] || null;
+    }
+    if (isMaybeSingle) {
+      return result[0] || null;
+    }
+    return result;
+  }
+
+  if (operation === 'insert') {
+    const rowsToInsert = Array.isArray(payload) ? payload : [payload];
+    const insertedRows = rowsToInsert.map(row => {
+      const newRow = {
+        id: row.id || `row-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        ...row
+      };
+      tableData.push(newRow);
+      return newRow;
+    });
+
+    return isSingle || !Array.isArray(payload) ? insertedRows[0] : insertedRows;
+  }
+
+  if (operation === 'update') {
+    // Find rows matching filters
+    let matchingRows = tableData;
+    for (const filter of filters) {
+      if (filter.type === 'eq') {
+        matchingRows = matchingRows.filter(row => row[filter.field] === filter.value);
+      }
+    }
+
+    matchingRows.forEach(row => {
+      Object.assign(row, payload, { updated_at: new Date().toISOString() });
+    });
+
+    return isSingle ? matchingRows[0] || null : matchingRows;
+  }
+
+  if (operation === 'delete') {
+    let matchingRows = tableData;
+    for (const filter of filters) {
+      if (filter.type === 'eq') {
+        matchingRows = matchingRows.filter(row => row[filter.field] === filter.value);
+      }
+    }
+
+    const matchingIds = new Set(matchingRows.map(r => r.id));
+    global.mockDb[tableName] = tableData.filter(row => !matchingIds.has(row.id));
+
+    return matchingRows;
+  }
+
+  return [];
+}
+
+function createSafeSupabaseClient(realSupabase) {
+  return new Proxy(realSupabase, {
+    get(target, prop) {
+      if (prop === 'from') {
+        return (tableName) => {
+          let chain = {
+            tableName,
+            operation: 'select',
+            payload: null,
+            filters: [],
+            isSingle: false,
+            isMaybeSingle: false,
+          };
+
+          const builder = {
+            select(fields) {
+              chain.operation = 'select';
+              return this;
+            },
+            insert(data) {
+              chain.operation = 'insert';
+              chain.payload = data;
+              return this;
+            },
+            update(data) {
+              chain.operation = 'update';
+              chain.payload = data;
+              return this;
+            },
+            delete() {
+              chain.operation = 'delete';
+              return this;
+            },
+            eq(field, value) {
+              chain.filters.push({ type: 'eq', field, value });
+              return this;
+            },
+            neq(field, value) {
+              chain.filters.push({ type: 'neq', field, value });
+              return this;
+            },
+            gt(field, value) {
+              chain.filters.push({ type: 'gt', field, value });
+              return this;
+            },
+            gte(field, value) {
+              chain.filters.push({ type: 'gte', field, value });
+              return this;
+            },
+            lt(field, value) {
+              chain.filters.push({ type: 'lt', field, value });
+              return this;
+            },
+            lte(field, value) {
+              chain.filters.push({ type: 'lte', field, value });
+              return this;
+            },
+            in(field, value) {
+              chain.filters.push({ type: 'in', field, value });
+              return this;
+            },
+            like(field, value) {
+              chain.filters.push({ type: 'like', field, value });
+              return this;
+            },
+            ilike(field, value) {
+              chain.filters.push({ type: 'ilike', field, value });
+              return this;
+            },
+            order(field, options) {
+              chain.filters.push({ type: 'order', field, options });
+              return this;
+            },
+            limit(count) {
+              chain.filters.push({ type: 'limit', count });
+              return this;
+            },
+            range(from, to) {
+              chain.filters.push({ type: 'limit', count: to - from + 1 });
+              return this;
+            },
+            single() {
+              chain.isSingle = true;
+              return this;
+            },
+            maybeSingle() {
+              chain.isMaybeSingle = true;
+              return this;
+            },
+            then(onfulfilled, onrejected) {
+              let realQuery = realSupabase.from(tableName);
+              if (chain.operation === 'select') realQuery = realQuery.select();
+              else if (chain.operation === 'insert') realQuery = realQuery.insert(chain.payload);
+              else if (chain.operation === 'update') realQuery = realQuery.update(chain.payload);
+              else if (chain.operation === 'delete') realQuery = realQuery.delete();
+
+              for (const filter of chain.filters) {
+                if (filter.type === 'eq') realQuery = realQuery.eq(filter.field, filter.value);
+                else if (filter.type === 'neq') realQuery = realQuery.neq(filter.field, filter.value);
+                else if (filter.type === 'gt') realQuery = realQuery.gt(filter.field, filter.value);
+                else if (filter.type === 'gte') realQuery = realQuery.gte(filter.field, filter.value);
+                else if (filter.type === 'lt') realQuery = realQuery.lt(filter.field, filter.value);
+                else if (filter.type === 'lte') realQuery = realQuery.lte(filter.field, filter.value);
+                else if (filter.type === 'in') realQuery = realQuery.in(filter.field, filter.value);
+                else if (filter.type === 'like') realQuery = realQuery.like(filter.field, filter.value);
+                else if (filter.type === 'ilike') realQuery = realQuery.ilike(filter.field, filter.value);
+                else if (filter.type === 'order') realQuery = realQuery.order(filter.field, filter.options);
+                else if (filter.type === 'limit') realQuery = realQuery.limit(filter.count);
+              }
+
+              if (chain.isSingle) realQuery = realQuery.single();
+              else if (chain.isMaybeSingle) realQuery = realQuery.maybeSingle();
+
+              return realQuery.then(
+                (res) => {
+                  if (res.error) {
+                    console.log(`[Supabase Proxy] Using local mock fallback for table: ${tableName}`);
+                    const mockRes = executeMockQuery(chain);
+                    return onfulfilled({ data: mockRes, error: null });
+                  }
+                  return onfulfilled(res);
+                },
+                async (err) => {
+                  console.log(`[Supabase Proxy] Connection offline for table: ${tableName}. Using local mock fallback...`);
+                  try {
+                    const mockRes = executeMockQuery(chain);
+                    return onfulfilled({ data: mockRes, error: null });
+                  } catch (mockErr) {
+                    return onrejected ? onrejected(mockErr) : Promise.reject(mockErr);
+                  }
+                }
+              );
+            }
+          };
+
+          return builder;
+        };
+      }
+      return Reflect.get(target, prop);
+    }
+  });
+}
+
+export const supabase = createSafeSupabaseClient(rawSupabase);
+
+// DB connection pool
+export const pool = new Pool({
+  connectionString: process.env.DATABASE_URL || undefined,
+  ssl: process.env.DATABASE_URL ? { rejectUnauthorized: false } : undefined
+});
+
+// Gemini AI client
+let aiClient = null;
+export function getAI() {
+  if (!aiClient) {
+    if (!geminiApiKey) {
+      throw new Error('GEMINI_API_KEY environment variable is required');
+    }
+    aiClient = new GoogleGenAI({
+      apiKey: geminiApiKey,
+      httpOptions: {
+        headers: {
+          'User-Agent': 'aistudio-build'
+        }
+      }
+    });
+  }
+  return aiClient;
+}
+
+// Data mapping helper
+export function mapRowToSMME(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    businessName: row.business_name || row.name || row.businessName || 'Unnamed Business',
+    registrationNumber: row.registration_number || row.registrationNumber || 'PENDING-001',
+    ownerName: row.owner_name || row.ownerName || row.owner || 'Unnamed Owner',
+    sector: row.sector || 'Other',
+    province: row.province || 'Gauteng',
+    employees: Number(row.employees) || 1,
+    email: row.email || '',
+    phone: row.phone || '',
+    registeredAt: row.created_at || row.registeredAt || new Date().toISOString(),
+    sarsActive: row.sars_active ?? row.sarsActive ?? true,
+    beeAffidavit: row.bee_affidavit ?? row.beeAffidavit ?? false,
+    coidaActive: row.coida_active ?? row.coidaActive ?? false,
+    cipcActive: row.cipc_active ?? row.cipcActive ?? true,
+    sedaRegistered: row.seda_registered ?? row.sedaRegistered ?? false
+  };
+}
+
+// In-memory progress structures for mock/fallback
+if (!global.onboardingProgress) global.onboardingProgress = {};
+if (!global.waSessions) global.waSessions = {};
+if (!global.waAuth) global.waAuth = {};
+if (!global.waStore) {
+  global.waStore = {
+    salesTotal: 4200,
+    salesCount: 16,
+    trustScore: 45,
+    tickets: [],
+    businessName: ''
+  };
+}

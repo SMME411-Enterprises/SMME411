@@ -19,9 +19,15 @@ import {
   Coins,
   ShieldCheck,
   TrendingUp,
-  Download
+  Download,
+  ExternalLink
 } from 'lucide-react';
 import { BusinessInfo } from '../../types';
+import { generateAndDownloadBusinessQRCardPDF } from '../../lib/certificates/BusinessQRCardGenerator';
+import { useQRCode } from '../../lib/qr/useQRCode';
+import { downloadQRCodePNG, getBusinessProfileUrl } from '../../lib/qr/qrUtility';
+import { AnimatedTrustScore } from '../trust/AnimatedTrustScore';
+import { WebShareButton } from '../common/WebShareButton';
 
 interface BusinessContactCardProps {
   businessInfo: BusinessInfo;
@@ -86,9 +92,11 @@ export default function BusinessContactCard({ businessInfo, triggerNotification 
   const [isCopied, setIsCopied] = useState(false);
   const selectedStyle = THEME_STYLES[theme];
 
+  const businessId = businessInfo.id || 'b-gugulethu-trader';
+  const { qrDataUrl, loading: qrLoading, profileUrl } = useQRCode(businessId);
+
   const handleCopyLink = () => {
-    const shareUrl = `https://kasidevelopment.gov.za/verify/spaza?id=b-gugulethu-trader&ver=v${Date.now().toString().slice(-4)}`;
-    navigator.clipboard.writeText(shareUrl).then(() => {
+    navigator.clipboard.writeText(profileUrl).then(() => {
       setIsCopied(true);
       if (triggerNotification) {
         triggerNotification(
@@ -103,8 +111,19 @@ export default function BusinessContactCard({ businessInfo, triggerNotification 
     });
   };
 
+  const handleDownloadQRPNG = async () => {
+    try {
+      await downloadQRCodePNG(profileUrl, `${businessInfo.name.replace(/\s+/g, '_')}_QR.png`);
+      if (triggerNotification) {
+        triggerNotification("QR Image Saved 🖼️", "High-res QR Code PNG downloaded.", "success");
+      }
+    } catch (err) {
+      console.error('Could not download QR code:', err);
+    }
+  };
+
   const handleGenerateVCard = () => {
-    const vCardData = `BEGIN:VCARD\nVERSION:3.0\nFN:${businessInfo.owner}\nORG:${businessInfo.name}\nTITLE:SME Principal Owner\nADR;TYPE=WORK,POSTAL:${businessInfo.location}\nNOTE:Trust DNA Certified Spaza (Score: ${businessInfo.trustScore}%) - Level 1 B-BBEE contributor\nEND:VCARD`;
+    const vCardData = `BEGIN:VCARD\nVERSION:3.0\nFN:${businessInfo.owner}\nORG:${businessInfo.name}\nTITLE:SMME Principal Owner\nADR;TYPE=WORK,POSTAL:${businessInfo.location}\nNOTE:Trust DNA Certified Spaza (Score: ${businessInfo.trustScore}%) - Level 1 B-BBEE contributor\nURL:${profileUrl}\nEND:VCARD`;
     const blob = new Blob([vCardData], { type: 'text/vcard' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -125,7 +144,7 @@ export default function BusinessContactCard({ businessInfo, triggerNotification 
         <div className="space-y-1">
           <span className="text-[10px] text-emerald-400 font-mono tracking-widest font-black uppercase block">SHAREABLE DIGITAL NFC CARD</span>
           <h3 className="font-extrabold text-white text-base">Your Unified Kasi Business Passport Card</h3>
-          <p className="text-xxs text-slate-400">Share verifiable credentials, QR codes, and performance metrics instantly with major wholesalers and lenders.</p>
+          <p className="text-xxs text-slate-400">Share verifiable credentials, dynamic live QR codes, and performance metrics instantly with major wholesalers and lenders.</p>
         </div>
 
         {/* THEME PICKER ACCENT CONTROLS */}
@@ -180,7 +199,8 @@ export default function BusinessContactCard({ businessInfo, triggerNotification 
 
                 <div className={`text-[8.5px] font-black uppercase px-2.5 py-1 rounded-full border tracking-wider flex items-center gap-1 ${selectedStyle.badgeClass}`}>
                   <Award className="w-3.5 h-3.5 text-yellow-500 fill-yellow-500 animate-pulse" />
-                  Trust Level: {businessInfo.trustScore}%
+                  <span className="text-[9px] font-mono">Trust:</span>
+                  <AnimatedTrustScore score={businessInfo.trustScore} size="sm" />
                 </div>
               </div>
 
@@ -194,9 +214,21 @@ export default function BusinessContactCard({ businessInfo, triggerNotification 
                   </div>
                 </div>
 
-                {/* Micro Scan QrCode */}
-                <div className="bg-white p-1.5 rounded-lg border border-slate-800 shadow-md flex items-center justify-center hover:scale-105 transition-transform" title="Tap to flip and check live audit metadata">
-                  <QrCode className="w-9 h-9 text-slate-950" />
+                {/* Scannable Dynamic QR Code */}
+                <div 
+                  className="bg-white p-1 rounded-lg border border-slate-800 shadow-md flex items-center justify-center hover:scale-105 transition-transform" 
+                  title="Scan with phone to open verified business profile"
+                >
+                  {qrDataUrl ? (
+                    <img 
+                      src={qrDataUrl} 
+                      alt="Business QR Code" 
+                      className="w-10 h-10 select-none"
+                      referrerPolicy="no-referrer"
+                    />
+                  ) : (
+                    <QrCode className="w-10 h-10 text-slate-950" />
+                  )}
                 </div>
               </div>
 
@@ -231,7 +263,7 @@ export default function BusinessContactCard({ businessInfo, triggerNotification 
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-500">SME Banking:</span>
+                    <span className="text-slate-500">SMME Banking:</span>
                     <span className={`font-bold ${businessInfo.bankAccountOpened ? 'text-emerald-400' : 'text-rose-500'}`}>
                       {businessInfo.bankAccountOpened ? 'Linked ✓' : 'Required'}
                     </span>
@@ -275,14 +307,32 @@ export default function BusinessContactCard({ businessInfo, triggerNotification 
           <div className="space-y-1.5 bg-slate-950 p-4 border border-slate-850 rounded-2xl">
             <span className="text-[9px] uppercase font-black text-slate-500 tracking-wider block font-mono">Unified Business Directory QR Metadata</span>
             <div className="flex gap-4 items-center pt-1.5">
-              <div className="w-16 h-16 bg-white p-2.5 rounded-2xl flex items-center justify-center shrink-0 border border-slate-800 hover:rotate-6 transition-transform shadow-md">
-                <QrCode className="w-full h-full text-slate-950" />
+              <div className="w-16 h-16 bg-white p-1.5 rounded-2xl flex items-center justify-center shrink-0 border border-slate-800 hover:rotate-6 transition-transform shadow-md">
+                {qrDataUrl ? (
+                  <img 
+                    src={qrDataUrl} 
+                    alt="Live Scannable Profile QR" 
+                    className="w-full h-full object-contain select-none"
+                    referrerPolicy="no-referrer"
+                  />
+                ) : (
+                  <QrCode className="w-full h-full text-slate-950" />
+                )}
               </div>
               <div className="space-y-1 leading-normal text-xxs">
-                <span className="text-slate-205 font-extrabold block">Live Decent Consent Verification Scan</span>
+                <span className="text-slate-205 font-extrabold block">Live URL Instant Verification Scan</span>
                 <p className="text-slate-404">
-                  Government entities, municipal officials, NYDA, and private suppliers can scan this secure cryptographic tag to verify active CIPC bylaws registers and bank stamps in 2 seconds.
+                  Government entities, municipal officials, NYDA, and private suppliers can scan this QR code directly with any camera to verify live CIPC bylaws, VAT, and director stamps.
                 </p>
+                <div className="pt-1 flex items-center gap-2">
+                  <button
+                    onClick={handleDownloadQRPNG}
+                    className="text-[9px] font-mono text-emerald-400 hover:text-emerald-300 flex items-center gap-1 font-bold transition-colors cursor-pointer"
+                  >
+                    <Download className="w-3 h-3" />
+                    <span>Download QR Image (PNG)</span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -319,15 +369,34 @@ export default function BusinessContactCard({ businessInfo, triggerNotification 
             </button>
 
             <button
-              onClick={() => {
-                const message = `Check out my verified Digital Business Passport for *${businessInfo.name}* owned by ${businessInfo.owner}. Total Trust score: ${businessInfo.trustScore}% with verified CIPC registry! Link: https://kasidevelopment.gov.za/verify/spaza?id=b-gugulethu-trader`;
-                window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(message)}`, '_blank');
+              onClick={async () => {
+                await generateAndDownloadBusinessQRCardPDF({
+                  businessId: businessId,
+                  businessName: businessInfo.name,
+                  ownerName: businessInfo.owner,
+                  sector: businessInfo.industry || businessInfo.businessType,
+                  location: businessInfo.location,
+                  cipcNumber: businessInfo.cipcNumber,
+                  trustScore: businessInfo.trustScore
+                });
+                if (triggerNotification) {
+                  triggerNotification("PDF Generated! 🎴", "Business QR Card downloaded successfully.", "success");
+                }
               }}
-              className="bg-slate-950 hover:bg-slate-850 border border-slate-805 text-[#00a884] flex items-center justify-center gap-2 py-2 px-3 rounded-xl font-bold uppercase tracking-wider transition-all cursor-pointer active:scale-95 sm:col-span-2"
+              className="bg-emerald-950/60 hover:bg-emerald-900/60 border border-emerald-500/40 text-emerald-300 hover:text-white flex items-center justify-center gap-2 py-2 px-3 rounded-xl font-bold uppercase tracking-wider transition-all cursor-pointer active:scale-95 shadow-lg shadow-emerald-950/20"
             >
-              <Share2 className="w-4 h-4 text-[#00a884]" />
-              <span>Share Passport via WhatsApp Business</span>
+              <QrCode className="w-4 h-4 text-emerald-400" />
+              <span>Download Business QR Card (PDF)</span>
             </button>
+
+            <WebShareButton
+              title={`${businessInfo.name} - Verified SMME Profile`}
+              text={`Check out the verified digital business profile for ${businessInfo.name} (Trust Score: ${businessInfo.trustScore}%):`}
+              url={profileUrl}
+              variant="whatsapp"
+              className="w-full"
+              triggerNotification={triggerNotification}
+            />
           </div>
         </div>
 

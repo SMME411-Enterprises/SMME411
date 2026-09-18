@@ -1,15 +1,18 @@
 // cypress/e2e/portals.cy.ts
 
-describe('Township Trader OS Municipal & Agency Portals E2E tests', () => {
+describe('SMME411 Portals E2E tests', () => {
   beforeEach(() => {
     // Visit local server route
     cy.visit('http://localhost:3000');
   });
 
-  it('navigates to Municipality OS and verifies main elements', () => {
-    // Check main logo or header loading
-    cy.contains('Township Trader OS', { timeout: 10000 }).should('be.visible');
+  it('displays correct brand name', () => {
+    // Check for SMME411 brand
+    cy.contains('South African SMME Hub', { timeout: 10000 }).should('be.visible');
+    cy.contains('Township Trader OS').should('not.exist');
+  });
 
+  it('navigates to Municipality OS and verifies main elements', () => {
     // Click the Municipality OS tab button
     cy.get('#tab-btn-municipality-os').should('be.visible').click();
 
@@ -49,14 +52,14 @@ describe('Township Trader OS Municipal & Agency Portals E2E tests', () => {
     cy.get('.agency-portal').should('be.visible');
     cy.contains('Powered by SMME411').should('be.visible');
 
-    // Look up SME spaza traders in agency CRM search field
-    cy.get('input[placeholder="Search SME..."]').type('Dube');
+    // Look up SMME spaza traders in agency CRM search field
+    cy.get('input[placeholder="Search SMME..."]').type('Dube');
     cy.get('.client-table').within(() => {
       cy.contains('Dube Grocery Mart').should('be.visible');
     });
 
     // Clear search and find Sive fruits stall
-    cy.get('input[placeholder="Search SME..."]').clear().type('Sive');
+    cy.get('input[placeholder="Search SMME..."]').clear().type('Sive');
     cy.get('.client-table').within(() => {
       cy.contains("Sive's Fruits Stall").should('be.visible');
     });

@@ -26,10 +26,10 @@ export default function FundingPassport({ businessInfo, salesList }: FundingPass
           </div>
           <div>
             <h3 className="font-extrabold text-white text-base flex items-center gap-2">
-              SME Business DNA Passport
+              SMME Business DNA Passport
               <span className="text-[9px] bg-blue-500/15 text-blue-400 border border-blue-500/30 px-1.5 py-0.5 rounded font-bold uppercase">Official</span>
             </h3>
-            <p className="text-xxs text-slate-400">South African Township Trader Verified Credentials Passport</p>
+            <p className="text-xxs text-slate-400">South African SMME Verified Credentials Passport</p>
           </div>
         </div>
 

@@ -11,7 +11,8 @@ export type AdvisorType =
   | 'procurement' 
   | 'growth' 
   | 'health' 
-  | 'grant';
+  | 'grant'
+  | 'research';
 
 export interface ActionItem {
   text: string;
@@ -52,6 +53,8 @@ export class AIAdvisorHub {
         return this.healthAdvisor(cashInHand);
       case 'grant':
         return this.grantAdvisor();
+      case 'research':
+        return this.researchAdvisor();
       default:
         throw new Error(`Unknown advisor type: ${advisorType}`);
     }
@@ -211,6 +214,26 @@ export class AIAdvisorHub {
       resources: [
         { title: 'NYDA Grant program eligibility prerequisites', url: '#' },
         { title: 'Department of Small Business Development Township funding calendar', url: '#' }
+      ]
+    };
+  }
+
+  private researchAdvisor(): AdvisorResponse {
+    return {
+      recommendation: 'Use Coach Sipho to query real-time market data, fact-check policies, and cite recent economic news.',
+      confidence: 99,
+      reasoning: [
+        'Google Search Grounding allows access to real-time events, SARS/CIPC updates, and local market trends.',
+        'Perfect for checking regional spaza wholesale shifts, fuel hikes, or youth grant announcements.',
+        'Fact-check any business concept, contract term, or government development funding news instantly.'
+      ],
+      actionItems: [
+        { text: 'Fact-Check Regulatory Requirements', link: 'compliance' },
+        { text: 'Research Current Wholesaler Pricing', link: 'procure' }
+      ],
+      resources: [
+        { title: 'Google Search Grounding Overview & Trust Guidelines', url: 'https://ai.google.dev' },
+        { title: 'SARS Official Tax Rates & Tables Calendar', url: 'https://www.sars.gov.za' }
       ]
     };
   }

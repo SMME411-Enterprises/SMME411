@@ -1,6 +1,9 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Send, User, Check, CheckCheck, Phone, Video, Search, MessageSquare, AlertCircle, RefreshCw, SendHorizontal, Zap, FileText, Package, Landmark, ArrowRight, Eye, Sparkles } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import BackButton from '../ui/BackButton';
+import { Send, User, Check, CheckCheck, Phone, Video, Search, MessageSquare, AlertCircle, RefreshCw, SendHorizontal, Zap, FileText, Package, Landmark, ArrowRight, Eye, Sparkles, ArrowLeft, X, Command } from 'lucide-react';
 import { BusinessInfo, SaleItem } from '../../types';
+import { WHATSAPP_COMMANDS, WHATSAPP_JOURNEYS } from '../../lib/whatsapp/full-interface';
 
 interface Message {
   sender: 'user' | 'gemini' | 'system';
@@ -21,7 +24,34 @@ const FAQS = [
   { text: "Explain B-BBEE Level 1 Affidavits", val: "Tell me how to declare a Level 1 B-BBEE rating and what benefits it brings." }
 ];
 
-export default function WhatsAppOS({ businessInfo, salesList }: WhatsAppOSProps) {
+export default function WhatsAppOS({ 
+  businessInfo: propBusinessInfo, 
+  salesList: propSalesList,
+  onAddMessageAction
+}: Partial<WhatsAppOSProps> = {}) {
+  const navigate = useNavigate();
+  const businessInfo: BusinessInfo = propBusinessInfo || {
+    owner: 'Sipho Zulu',
+    name: 'Zulu Kasi Spaza',
+    employees: 2,
+    cipcNumber: 'K2023912831',
+    industry: 'Retail & FMCG',
+    businessType: 'Spaza Shop',
+    location: 'Soweto, Johannesburg',
+    registered: false,
+    beeLevel: 'Level 1 B-BBEE',
+    vatRegistered: false,
+    established: '2022-04-15',
+    trustScore: 750,
+    stage: 'informal',
+    bankAccountOpened: false,
+    monthlyRevenue: 15000,
+    hasSLA: false,
+    permitStatus: 'none',
+    coursesFinished: 0
+  };
+  const salesList = propSalesList || [];
+
   const [messages, setMessages] = useState<Message[]>([
     {
       sender: 'system',
@@ -30,7 +60,7 @@ export default function WhatsAppOS({ businessInfo, salesList }: WhatsAppOSProps)
     },
     {
       sender: 'gemini',
-      text: `Molo! Welcome to your digital Township Trader OS advisor. I am Coach Thokozani. \n\nI can assist you with:\n• Free CIPC registration pipelines\n• Tax & municipal informal trading permits\n• SME banking setups\n• Wholesaler collaborative logistics.\n\nChoose an option below or type any operational growth question in simple township terms!`,
+      text: `Molo! Welcome to your digital South African SMME Hub advisor. I am Coach Thokozani. \n\nI can assist you with:\n• Free CIPC registration pipelines\n• Tax & municipal informal trading permits\n• SMME banking setups\n• Wholesaler collaborative logistics.\n\nChoose an option below or type any operational growth question in simple township terms!`,
       time: '09:01'
     }
   ]);
@@ -92,19 +122,21 @@ export default function WhatsAppOS({ businessInfo, salesList }: WhatsAppOSProps)
         const low = textToSend.toLowerCase();
 
         if (low.includes('cipc') || low.includes('register')) {
-          replyText = `🇿🇦 **CIPC Incorporation Strategy**:\n\n1. Use the **Compliance Tracker** tab in the OS.\n2. Complete the automated CIPC Wizard.\n3. The application is completely free and automatically issues a B-BBEE level affidavit declaring you 100% township-owned.\n\nThis will instantly boost your Trust Score by **+15%**!`;
+          replyText = `🇿🇦 **CIPC Incorporation Strategy**:\n\n1. Use the **Compliance Tracker** tab in the OS.\n2. Complete the automated CIPC Wizard.\n3. The application is completely free and automatically issues a B-BBEE level affidavit declaring you 100% locally-owned.\n\nThis will instantly boost your Trust Score by **+15%**!`;
         } else if (low.includes('loan') || low.includes('credit') || low.includes('qualify') || low.includes('funding')) {
           replyText = `💵 **Micro-Loan Assessment**:\n\n• **Current Trust Score**: ${businessInfo.trustScore}%\n• **Status**: ${businessInfo.trustScore >= 75 ? '🔥 High Readiness' : '⚠️ Formative Stage'}\n\n**Action Steps** to unlock loan pools:\n- Reach 15 sales records logged (operational velocity proof).\n- Complete banking credentials link. \n\nOur cooperative finance partner (SEFA) accepts this digital passport as a substitute for traditional collateral!`;
         } else if (low.includes('bread') || low.includes('markup') || low.includes('price')) {
           replyText = `🍞 **White Bread Economics**:\n\n• Average wholesale price per loaf: **R13.50**\n• Recommended retail markup: **25% - 33%**\n• Suggested retail listing: **R17.00 - R18.00**\n\n*Pro Tip*: Pair bread with essential butter/margarine listings on lower shelves to drive cart cross-selling!`;
         } else if (low.includes('affidavit') || low.includes('bee')) {
-          replyText = `🛡️ **B-BBEE Level 1 Affidavit**:\n\nAll township traders with sub-R10M annual revenue are eligible for a Level 1 Rating. \n\n• **How to obtain**: Download our pre-filled legal template from the compliance wing, digital sign, and attach to your Passport to guarantee premier wholesale trader credentials!`;
+          replyText = `🛡️ **B-BBEE Level 1 Affidavit**:\n\nAll South African SMMEs with sub-R10M annual revenue are eligible for a Level 1 Rating. \n\n• **How to obtain**: Download our pre-filled legal template from the compliance wing, digital sign, and attach to your Passport to guarantee premier wholesale trader credentials!`;
         } else if (low.includes('receipt') || low.includes('sales invoice') || low.includes('sales receipt')) {
           replyText = `📋 **Sales Invoice Audit Verified**:\n\nOutstanding entry! Generating the formatted customer invoice provides high-velocity data proof. \n- **Customer**: ${receiptCustomer}\n- **Value Checked**: R${receiptTotal}\n\nThis confirms ledger consistency on NYDA/SEDA records. Added +5 points to your trust projection!`;
         } else if (low.includes('cooperative') || low.includes('bulk procurement')) {
           replyText = `📦 **Cooperative Bulk Booking Processed**:\n\nI have evaluated your collaborative bulk logistics request for Metro Wholesalers (R${bulkCooperativeValue}). By pooling space allocation with regular neighbors in the Gugulethu corridor, you successfully save an estimated **R185 in fuel logistics overheads**!`;
         } else if (low.includes('sefa') || low.includes('turnover')) {
           replyText = `🏛️ **SEFA Attestation Evaluation**:\n\nVerified credentials verified! Your trust scorecard of **${businessInfo.trustScore}%** with **${salesList.length} registered sales** logs matches the threshold for the SEFA Informal Trader Grant evaluation. Proceeding application with our digital audit trails.`;
+        } else if (low.includes('kazang') || low.includes('airtime') || low.includes('electricity') || low.includes('dstv') || low.includes('vas')) {
+          replyText = `⚡ **Kazang Spaza OS Integration**:\n\nYour physical/virtual Kazang merchant terminal is fully integrated!\n\n• **Smart Wallet Balance**: R1,450.50 ZAR\n• **Active Terminal**: TML-9923 (VAS & Card active)\n\n**To sell airtime/electricity, sync balances, or view transaction ledger commissions, go to the "Kazang Terminal" tab** under the Operations menu in your SMME411 Workspace!\n\nEvery approved VAS sale earns you 5% direct commission and awards **+5 Trust Score Points** automatically!`;
         }
 
         setMessages(prev => [...prev, {
@@ -156,7 +188,26 @@ export default function WhatsAppOS({ businessInfo, salesList }: WhatsAppOSProps)
   };
 
   return (
-    <div className="flex flex-col xl:flex-row gap-6 w-full" id="whatsapp-module-container">
+    <div className="space-y-6 w-full max-w-7xl mx-auto" id="whatsapp-outer-wrapper">
+      {/* Back and Close buttons */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 w-full mb-4 border-b border-slate-900 pb-4">
+        <BackButton showClose showHome id="whatsapp-back-btn" />
+        <div className="flex items-center gap-3">
+          <div className="hidden sm:flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-mono">
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+            WhatChimp Co-existence Active (+27 76 888 3000)
+          </div>
+          <button
+            onClick={() => navigate('/whatchimp')}
+            className="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-xs font-mono text-emerald-300 border border-emerald-500/30 transition flex items-center gap-1.5"
+          >
+            <MessageSquare className="w-3.5 h-3.5 text-emerald-400" />
+            WhatChimp Enterprise Hub
+          </button>
+        </div>
+      </div>
+
+      <div className="flex flex-col xl:flex-row gap-6 w-full" id="whatsapp-module-container">
       
       {/* WHATSAPP PHONE CHAT SIMULATOR */}
       <div className="flex-1 bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden shadow-2xl flex flex-col h-[580px]" id="whatsapp-sim-core">
@@ -243,6 +294,27 @@ export default function WhatsAppOS({ businessInfo, salesList }: WhatsAppOSProps)
           </div>
         </div>
 
+        {/* QUICK COMMAND CHIPS BAR */}
+        <div className="px-3 py-2 bg-[#111b21] border-t border-slate-800 flex items-center gap-1.5 overflow-x-auto scrollbar-none text-[10px] font-mono shrink-0">
+          <span className="text-emerald-400 font-bold shrink-0 flex items-center gap-1">
+            <Command className="w-3 h-3" />
+            Commands:
+          </span>
+          {Object.entries(WHATSAPP_COMMANDS).slice(0, 8).map(([cmd, label]) => (
+            <button
+              key={cmd}
+              type="button"
+              onClick={() => {
+                setInputValue(`/${cmd}`);
+              }}
+              className="px-2 py-0.5 bg-slate-800 hover:bg-emerald-950 hover:text-emerald-300 text-slate-300 border border-slate-700 hover:border-emerald-700 rounded-full shrink-0 transition-colors cursor-pointer"
+              title={label}
+            >
+              /{cmd}
+            </button>
+          ))}
+        </div>
+
         {/* SEND MESSAGE FORM */}
         <form
           onSubmit={(e) => {
@@ -279,7 +351,7 @@ export default function WhatsAppOS({ businessInfo, salesList }: WhatsAppOSProps)
               Trade Invoice Builder
             </h3>
             <p className="text-[10px] text-slate-400 leading-normal font-sans mt-1">
-              Select and customize standard township receipts/documents before blasting to Whatsapp Coach or SEDA archives.
+              Select and customize standard SMME receipts/documents before blasting to Whatsapp Coach or SEDA archives.
             </p>
           </div>
 
@@ -425,5 +497,6 @@ export default function WhatsAppOS({ businessInfo, salesList }: WhatsAppOSProps)
       </div>
 
     </div>
-  );
+  </div>
+);
 }

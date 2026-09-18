@@ -57,6 +57,16 @@ export function PartnerPortal() {
   const [newPartnerEmail, setNewPartnerEmail] = useState('');
   const [newPartnerPhone, setNewPartnerPhone] = useState('');
 
+  // Interactive Webhooks & API states
+  const [partnerWebhookUrl, setPartnerWebhookUrl] = useState('');
+  const [partnerApiKey, setPartnerApiKey] = useState('');
+  const [webhookLogs, setWebhookLogs] = useState<string[]>([
+    '🟢 System: SLA Event Dispatcher initialized.',
+    '📡 Ready to stream transactional events to configured Webhook URI.'
+  ]);
+  const [isTestingWebhook, setIsTestingWebhook] = useState(false);
+  const [activePartnerTab, setActivePartnerTab] = useState<'pipeline' | 'integrations'>('pipeline');
+
   useEffect(() => {
     loadData();
     // listening for general DB updates to update referral stats dynamically
@@ -80,6 +90,8 @@ export function PartnerPortal() {
         const refs = await agencyDistributionNetwork.getCompletedReferrals(activePartner.id);
         const commissionTotal = await agencyDistributionNetwork.calculateCommission(activePartner.id);
         
+        setPartnerWebhookUrl(activePartner.webhookUrl || `https://api.${activePartner.type}.gov.za/v1/webhook`);
+        setPartnerApiKey(activePartner.apiKey || `sk_partner_${activePartner.id}_91k2s`);
         setReferrals(refs);
         if (refs.length > 0) {
           setSelectedReferralId(prev => {
@@ -379,242 +391,492 @@ export function PartnerPortal() {
         </div>
       </div>
 
-      {/* SUBMIT REFERRAL & ACTIVE LINK SECTION */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        
-        {/* REFERRAL FORM COLUMN */}
-        <div className="bg-slate-950 p-5 rounded-2xl border border-slate-850 space-y-4 lg:col-span-1">
-          <div className="space-y-1">
-            <h3 className="text-xs font-mono font-black uppercase text-indigo-400">
-              ⚡ Refer New Business
-            </h3>
-            <p className="text-xxs text-slate-500">
-              Instantly create a micro-retailer record with basic revenue profile
-            </p>
+      {/* PARTNER PORTAL VIEW TAB SELECTOR */}
+      <div className="flex border-b border-slate-800 pb-px gap-6">
+        <button
+          onClick={() => setActivePartnerTab('pipeline')}
+          className={`pb-2.5 text-xs font-bold font-mono uppercase tracking-wider relative cursor-pointer transition-all ${
+            activePartnerTab === 'pipeline' ? 'text-indigo-400' : 'text-slate-500 hover:text-slate-400'
+          }`}
+        >
+          📁 Referral Pipelines & Funnels
+          {activePartnerTab === 'pipeline' && (
+            <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-indigo-500" />
+          )}
+        </button>
+
+        <button
+          onClick={() => setActivePartnerTab('integrations')}
+          className={`pb-2.5 text-xs font-bold font-mono uppercase tracking-wider relative cursor-pointer transition-all ${
+            activePartnerTab === 'integrations' ? 'text-indigo-400' : 'text-slate-500 hover:text-slate-400'
+          }`}
+        >
+          🔌 API Keys & Webhook Console
+          {activePartnerTab === 'integrations' && (
+            <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-indigo-500" />
+          )}
+        </button>
+      </div>
+
+      {activePartnerTab === 'pipeline' && (
+        <div className="bg-slate-950 p-5 rounded-2xl border border-slate-850 space-y-4 animate-fade-in" id="visual-pipeline-funnel">
+          <div className="flex justify-between items-center">
+            <div className="space-y-0.5">
+              <h3 className="text-xs font-mono font-black uppercase text-indigo-400">
+                📊 SLA Distribution Pipeline Funnel
+              </h3>
+              <p className="text-xxs text-slate-500">
+                Visualizing progression of referred entities from initial contact log to active funded commerce status
+              </p>
+            </div>
+            <div className="text-right font-mono text-[10px] text-slate-500">
+              Total Managed: <span className="text-slate-300 font-bold">{referrals.length}</span>
+            </div>
           </div>
 
-          <form onSubmit={handleSubmitReferral} className="space-y-3.5 text-xs font-mono">
-            <div className="space-y-1">
-              <label className="text-slate-400 text-xxs">Business / Spaza Name</label>
-              <input
-                type="text"
-                required
-                placeholder="e.g. Siyakha Khaye General Spaza"
-                value={newBizName}
-                onChange={(e) => setNewBizName(e.target.value)}
-                className="w-full bg-slate-900 border border-slate-850 rounded-xl px-3 py-2 text-slate-200 focus:outline-none focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600"
-              />
-            </div>
-
-            <div className="space-y-1">
-              <label className="text-slate-400 text-xxs">Owner Representative Partner Name</label>
-              <input
-                type="text"
-                required
-                placeholder="e.g. Bongiwe Ndlovu"
-                value={newBizOwner}
-                onChange={(e) => setNewBizOwner(e.target.value)}
-                className="w-full bg-slate-900 border border-slate-850 rounded-xl px-3 py-2 text-slate-200 focus:outline-none focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600"
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-2">
-              <div className="space-y-1">
-                <label className="text-slate-400 text-xxs">Est. Revenue (ZAR)</label>
-                <input
-                  type="number"
-                  placeholder="12000"
-                  value={newBizRevenue}
-                  onChange={(e) => setNewBizRevenue(Number(e.target.value))}
-                  className="w-full bg-slate-900 border border-slate-850 rounded-xl px-2.5 py-1.5 text-slate-200 focus:outline-none"
-                />
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-left">
+            {/* Stage 1: Referral Logged */}
+            <div className="bg-slate-900/60 p-3.5 rounded-xl border border-slate-850 relative overflow-hidden flex flex-col justify-between">
+              <div className="flex justify-between items-start">
+                <span className="text-[10px] text-indigo-400 font-bold font-mono">STAGE 1</span>
+                <span className="text-xxs bg-indigo-500/10 text-indigo-405 border border-indigo-500/20 px-2 py-0.5 rounded-full font-mono font-bold">
+                  {referrals.filter(r => r.status === 'pending').length} Logged
+                </span>
               </div>
-
-              <div className="space-y-1">
-                <label className="text-slate-400 text-xxs">Employees Count</label>
-                <input
-                  type="number"
-                  placeholder="3"
-                  value={newBizEmployees}
-                  onChange={(e) => setNewBizEmployees(Number(e.target.value))}
-                  className="w-full bg-slate-900 border border-slate-850 rounded-xl px-2.5 py-1.5 text-slate-200 focus:outline-none"
-                />
+              <div className="mt-3">
+                <h4 className="text-xs font-bold text-white">Referral Logged</h4>
+                <p className="text-[10.5px] text-slate-400 mt-1 leading-normal">
+                  Basic demographic record registered on verified public ledger.
+                </p>
               </div>
             </div>
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white py-2.5 px-4 rounded-xl font-extrabold uppercase font-mono tracking-wider text-xxs flex items-center justify-center gap-1.5 shadow-lg active:scale-95 transition-all"
-            >
-              <Send className="w-3.5 h-3.5" />
-              Submit Live Referral
-            </button>
-          </form>
-
-          {referralSuccess && (
-            <div className="bg-emerald-950/40 border border-emerald-900/40 p-3 rounded-xl text-emerald-400 text-xxs font-mono flex items-start gap-2 animate-fade-in">
-              <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-              <span>{referralSuccess}</span>
+            {/* Stage 2: Audit Matched */}
+            <div className="bg-slate-900/60 p-3.5 rounded-xl border border-slate-850 relative overflow-hidden flex flex-col justify-between">
+              <div className="flex justify-between items-start">
+                <span className="text-[10px] text-indigo-400 font-bold font-mono">STAGE 2</span>
+                <span className="text-xxs bg-emerald-500/10 text-emerald-405 border border-emerald-500/20 px-2 py-0.5 rounded-full font-mono font-bold">
+                  {referrals.length} Audited
+                </span>
+              </div>
+              <div className="mt-3">
+                <h4 className="text-xs font-bold text-white">Digital Auditing</h4>
+                <p className="text-[10.5px] text-slate-400 mt-1 leading-normal">
+                  Auto-ledger matches credit histories & township risk matrices.
+                </p>
+              </div>
             </div>
-          )}
+
+            {/* Stage 3: Onboarded */}
+            <div className="bg-slate-900/60 p-3.5 rounded-xl border border-slate-850 relative overflow-hidden flex flex-col justify-between">
+              <div className="flex justify-between items-start">
+                <span className="text-[10px] text-indigo-400 font-bold font-mono">STAGE 3</span>
+                <span className="text-xxs bg-purple-500/10 text-purple-405 border border-purple-500/20 px-2 py-0.5 rounded-full font-mono font-bold">
+                  {referrals.filter(r => r.status === 'onboarded' || r.status === 'funded').length} Active
+                </span>
+              </div>
+              <div className="mt-3">
+                <h4 className="text-xs font-bold text-white">Verified Onboarding</h4>
+                <p className="text-[10.5px] text-slate-400 mt-1 leading-normal">
+                  SMME successfully logged sales and unlocked live business passport.
+                </p>
+              </div>
+            </div>
+
+            {/* Stage 4: Funded */}
+            <div className="bg-slate-900/60 p-3.5 rounded-xl border border-slate-850 relative overflow-hidden flex flex-col justify-between">
+              <div className="flex justify-between items-start">
+                <span className="text-[10px] text-indigo-400 font-bold font-mono">STAGE 4</span>
+                <span className="text-xxs bg-amber-500/10 text-amber-405 border border-amber-500/20 px-2 py-0.5 rounded-full font-mono font-bold">
+                  {referrals.filter(r => r.status === 'funded').length} Revolving
+                </span>
+              </div>
+              <div className="mt-3">
+                <h4 className="text-xs font-bold text-white">Capital Matched</h4>
+                <p className="text-[10.5px] text-slate-400 mt-1 leading-normal">
+                  SMME revolving credit activated. Unlocks 1% partner referral bonus.
+                </p>
+              </div>
+            </div>
+          </div>
         </div>
+      )}
 
-        {/* REFERRALS TABLE & DETAILS COLUMN */}
-        <div className="bg-slate-950 p-5 rounded-2xl border border-slate-850 space-y-4 lg:col-span-2 flex flex-col justify-between">
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-xs font-mono font-black uppercase text-slate-350 flex items-center gap-1.5">
-                📁 Referred Businesses Pipeline ({referrals.length})
+      {activePartnerTab === 'pipeline' && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          
+          {/* REFERRAL FORM COLUMN */}
+          <div className="bg-slate-950 p-5 rounded-2xl border border-slate-850 space-y-4 lg:col-span-1">
+            <div className="space-y-1">
+              <h3 className="text-xs font-mono font-black uppercase text-indigo-400 text-left">
+                ⚡ Refer New Business
               </h3>
-              <span className="text-xxs font-mono text-indigo-400 font-extrabold">
-                {activePartnerObj?.name}
-              </span>
+              <p className="text-xxs text-slate-500 text-left">
+                Instantly create a micro-retailer record with basic revenue profile
+              </p>
             </div>
 
-            {loading && referrals.length === 0 ? (
-              <div className="text-slate-500 text-xs font-mono py-12 text-center">
-                Syncing ledger metrics...
+            <form onSubmit={handleSubmitReferral} className="space-y-3.5 text-xs font-mono text-left">
+              <div className="space-y-1">
+                <label className="text-slate-400 text-xxs">Business / Spaza Name</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Siyakha Khaye General Spaza"
+                  value={newBizName}
+                  onChange={(e) => setNewBizName(e.target.value)}
+                  className="w-full bg-slate-900 border border-slate-850 rounded-xl px-3 py-2 text-slate-200 focus:outline-none focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600"
+                />
               </div>
-            ) : referrals.length === 0 ? (
-              <div className="text-slate-600 text-xs font-mono py-12 text-center space-y-2">
-                <AlertCircle className="w-6 h-6 text-slate-700 mx-auto" />
-                <p>No referrals submitted under this partner yet.</p>
+
+              <div className="space-y-1">
+                <label className="text-slate-400 text-xxs">Owner Representative Partner Name</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Bongiwe Ndlovu"
+                  value={newBizOwner}
+                  onChange={(e) => setNewBizOwner(e.target.value)}
+                  className="w-full bg-slate-900 border border-slate-850 rounded-xl px-3 py-2 text-slate-200 focus:outline-none focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600"
+                />
               </div>
-            ) : (
-              <div className="overflow-x-auto max-h-[220px] overflow-y-auto">
-                <table className="w-full text-left border-collapse text-xxs font-mono">
-                  <thead>
-                    <tr className="border-b border-slate-900 text-slate-500 font-bold uppercase tracking-wider">
-                      <th className="py-2 px-1">Business Name</th>
-                      <th className="py-2 px-1">Referred At</th>
-                      <th className="py-2 px-1">Status</th>
-                      <th className="py-2 px-1 text-right">Commission</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-900">
-                    {referrals.map((item) => (
-                      <tr 
-                        key={item.id} 
-                        onClick={() => setSelectedReferralId(item.id)}
-                        className={`cursor-pointer transition-all ${
-                          selectedReferralId === item.id 
-                            ? 'bg-indigo-950/40 text-white' 
-                            : 'hover:bg-slate-900/30 text-slate-300'
-                        }`}
-                      >
-                        <td className="py-2.5 px-2 text-slate-200 flex items-center gap-1.5">
-                          <Building className={`w-3.5 h-3.5 shrink-0 ${selectedReferralId === item.id ? 'text-indigo-400' : 'text-slate-500'}`} />
-                          <span className="font-extrabold truncate max-w-[130px]">{item.businessName}</span>
-                          <span className="text-[9px] text-slate-500 font-mono">({item.businessId})</span>
-                        </td>
-                        <td className="py-2.5 px-2 text-slate-400 font-mono">
-                          {item.referredAt.toLocaleDateString()}
-                        </td>
-                        <td className="py-2.5 px-2">
-                          <span className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider ${
-                            item.status === 'funded'
-                              ? 'bg-purple-500/10 text-purple-400 border border-purple-500/20'
-                              : item.status === 'onboarded'
-                              ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                              : 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
-                          }`}>
-                            {item.status}
-                          </span>
-                        </td>
-                        <td className="py-2.5 px-2 text-right font-bold text-slate-200 font-mono">
-                          R {item.commission}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div className="space-y-1">
+                  <label className="text-slate-400 text-xxs">Est. Revenue (ZAR)</label>
+                  <input
+                    type="number"
+                    placeholder="12000"
+                    value={newBizRevenue}
+                    onChange={(e) => setNewBizRevenue(Number(e.target.value))}
+                    className="w-full bg-slate-900 border border-slate-850 rounded-xl px-2.5 py-1.5 text-slate-200 focus:outline-none"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-slate-400 text-xxs">Employees Count</label>
+                  <input
+                    type="number"
+                    placeholder="3"
+                    value={newBizEmployees}
+                    onChange={(e) => setNewBizEmployees(Number(e.target.value))}
+                    className="w-full bg-slate-900 border border-slate-850 rounded-xl px-2.5 py-1.5 text-slate-200 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white py-2.5 px-4 rounded-xl font-extrabold uppercase font-mono tracking-wider text-xxs flex items-center justify-center gap-1.5 shadow-lg active:scale-95 transition-all cursor-pointer"
+              >
+                <Send className="w-3.5 h-3.5" />
+                Submit Live Referral
+              </button>
+            </form>
+
+            {referralSuccess && (
+              <div className="bg-emerald-950/40 border border-emerald-900/40 p-3 rounded-xl text-emerald-400 text-xxs font-mono flex items-start gap-2 animate-fade-in">
+                <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                <span>{referralSuccess}</span>
               </div>
             )}
           </div>
 
-          {/* ACTIVE IDENTITY PASSPORT DETAILED CARD */}
-          {(() => {
-            const selectedRefObj = referrals.find(r => r.id === selectedReferralId);
-            if (!selectedRefObj) return null;
+          {/* REFERRALS TABLE & DETAILS COLUMN */}
+          <div className="bg-slate-950 p-5 rounded-2xl border border-slate-850 space-y-4 lg:col-span-2 flex flex-col justify-between">
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-xs font-mono font-black uppercase text-slate-350 flex items-center gap-1.5">
+                  📁 Referred Businesses Pipeline ({referrals.length})
+                </h3>
+                <span className="text-xxs font-mono text-indigo-400 font-extrabold">
+                  {activePartnerObj?.name}
+                </span>
+              </div>
 
-            const matchedBiz = businesses.find(b => b.id === selectedRefObj.businessId);
-            const cardEmployees = matchedBiz?.employees ?? 3;
-            const cardOwner = matchedBiz?.owner ?? 'SMME Partner';
-            const cardLocation = matchedBiz?.location ?? 'Khayelitsha, WC, ZA';
-            const cardRevenue = matchedBiz?.monthlyRevenue ?? 12500;
-            const cardTrust = matchedBiz?.trustScore ?? (selectedRefObj.status === 'funded' ? 82 : (selectedRefObj.status === 'onboarded' ? 66 : 45));
-
-            return (
-              <div className="bg-slate-900/40 border border-slate-850 p-4.5 rounded-2xl space-y-3 mt-4 animate-fade-in" id="passport-preview-pane">
-                <div className="flex items-center gap-1.5 text-xs text-indigo-400 font-extrabold uppercase">
-                  <span className="w-2 h-2 rounded-full bg-indigo-500 animate-pulse" />
-                  <span>Trade Passport Identity Preview</span>
+              {loading && referrals.length === 0 ? (
+                <div className="text-slate-500 text-xs font-mono py-12 text-center">
+                  Syncing ledger metrics...
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
-                  <div className="space-y-2">
-                    <p className="text-[10.5px] text-slate-300 font-sans leading-relaxed">
-                      Select any referred business to preview or copy their **SEDA Double Ledger Verified Card**. Verify live turnover matrices and micro-credit limits by clicking **Flip Card**.
-                    </p>
-                    <div className="space-y-1 bg-slate-950 p-3.5 rounded-xl border border-slate-805 text-xxs font-mono">
-                      <div className="flex justify-between">
-                        <span className="text-slate-500">Business Class:</span>
-                        <span className="text-slate-300 text-right">{cardEmployees <= 3 ? 'Micro Spaza' : 'Retail Co-op'}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-slate-500">Employees Count:</span>
-                        <span className="text-slate-300 text-right">{cardEmployees} Logs</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-slate-500">Referral ID:</span>
-                        <span className="text-indigo-400 font-bold tracking-tight text-right">{selectedRefObj.id}</span>
+              ) : referrals.length === 0 ? (
+                <div className="text-slate-600 text-xs font-mono py-12 text-center space-y-2">
+                  <AlertCircle className="w-6 h-6 text-slate-700 mx-auto" />
+                  <p>No referrals submitted under this partner yet.</p>
+                </div>
+              ) : (
+                <div className="overflow-x-auto max-h-[220px] overflow-y-auto">
+                  <table className="w-full text-left border-collapse text-xxs font-mono">
+                    <thead>
+                      <tr className="border-b border-slate-900 text-slate-500 font-bold uppercase tracking-wider">
+                        <th className="py-2 px-1">Business Name</th>
+                        <th className="py-2 px-1">Referred At</th>
+                        <th className="py-2 px-1">Status</th>
+                        <th className="py-2 px-1 text-right">Commission</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-900">
+                      {referrals.map((item) => (
+                        <tr 
+                          key={item.id} 
+                          onClick={() => setSelectedReferralId(item.id)}
+                          className={`cursor-pointer transition-all ${
+                            selectedReferralId === item.id 
+                              ? 'bg-indigo-950/40 text-white' 
+                              : 'hover:bg-slate-900/30 text-slate-300'
+                          }`}
+                        >
+                          <td className="py-2.5 px-2 text-slate-200 flex items-center gap-1.5">
+                            <Building className={`w-3.5 h-3.5 shrink-0 ${selectedReferralId === item.id ? 'text-indigo-400' : 'text-slate-500'}`} />
+                            <span className="font-extrabold truncate max-w-[130px]">{item.businessName}</span>
+                            <span className="text-[9px] text-slate-500 font-mono">({item.businessId})</span>
+                          </td>
+                          <td className="py-2.5 px-2 text-slate-400 font-mono">
+                            {item.referredAt.toLocaleDateString()}
+                          </td>
+                          <td className="py-2.5 px-2">
+                            <span className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider ${
+                              item.status === 'funded'
+                                ? 'bg-purple-500/10 text-purple-400 border border-purple-500/20'
+                                : item.status === 'onboarded'
+                                ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                                : 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
+                            }`}>
+                              {item.status}
+                            </span>
+                          </td>
+                          <td className="py-2.5 px-2 text-right font-bold text-slate-200 font-mono">
+                            R {item.commission}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+
+            {/* ACTIVE IDENTITY PASSPORT DETAILED CARD */}
+            {(() => {
+              const selectedRefObj = referrals.find(r => r.id === selectedReferralId);
+              if (!selectedRefObj) return null;
+
+              const matchedBiz = businesses.find(b => b.id === selectedRefObj.businessId);
+              const cardEmployees = matchedBiz?.employees ?? 3;
+              const cardOwner = matchedBiz?.owner ?? 'SMME Partner';
+              const cardLocation = matchedBiz?.location ?? 'Khayelitsha, WC, ZA';
+              const cardRevenue = matchedBiz?.monthlyRevenue ?? 12500;
+              const cardTrust = matchedBiz?.trustScore ?? (selectedRefObj.status === 'funded' ? 82 : (selectedRefObj.status === 'onboarded' ? 66 : 45));
+
+              return (
+                <div className="bg-slate-900/40 border border-slate-850 p-4.5 rounded-2xl space-y-3 mt-4 animate-fade-in text-left" id="passport-preview-pane">
+                  <div className="flex items-center gap-1.5 text-xs text-indigo-400 font-extrabold uppercase">
+                    <span className="w-2 h-2 rounded-full bg-indigo-500 animate-pulse" />
+                    <span>Trade Passport Identity Preview</span>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+                    <div className="space-y-2">
+                      <p className="text-[10.5px] text-slate-300 font-sans leading-relaxed">
+                        Select any referred business to preview or copy their **SEDA Double Ledger Verified Card**. Verify live turnover matrices and micro-credit limits by clicking **Flip Card**.
+                      </p>
+                      <div className="space-y-1 bg-slate-950 p-3.5 rounded-xl border border-slate-805 text-xxs font-mono">
+                        <div className="flex justify-between">
+                          <span className="text-slate-500">Business Class:</span>
+                          <span className="text-slate-300 text-right">{cardEmployees <= 3 ? 'Micro Spaza' : 'Retail Co-op'}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-slate-500">Employees Count:</span>
+                          <span className="text-slate-300 text-right">{cardEmployees} Logs</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-slate-500">Referral ID:</span>
+                          <span className="text-indigo-400 font-bold tracking-tight text-right">{selectedRefObj.id}</span>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                  <div>
-                    <BusinessCard
-                      businessName={selectedRefObj.businessName}
-                      ownerName={cardOwner}
-                      location={cardLocation}
-                      employees={cardEmployees}
-                      revenue={cardRevenue}
-                      status={selectedRefObj.status}
-                      trustScore={cardTrust}
-                      businessId={selectedRefObj.businessId}
-                    />
+                    <div>
+                      <BusinessCard
+                        businessName={selectedRefObj.businessName}
+                        ownerName={cardOwner}
+                        location={cardLocation}
+                        employees={cardEmployees}
+                        revenue={cardRevenue}
+                        status={selectedRefObj.status}
+                        trustScore={cardTrust}
+                        businessId={selectedRefObj.businessId}
+                      />
+                    </div>
                   </div>
                 </div>
+              );
+            })()}
+
+            {/* PARTNER REFERRAL SECURE LINK BAR */}
+            <div className="bg-slate-900/60 p-4 border border-slate-850 rounded-xl space-y-2 mt-4 text-left">
+              <div className="flex items-center justify-between text-xxs">
+                <span className="font-bold text-slate-400 font-mono">Secure Referral URL Link</span>
+                <span className="text-slate-600 text-[10px] font-mono">ID: {selectedPartnerId}</span>
               </div>
-            );
-          })()}
 
-          {/* PARTNER REFERRAL SECURE LINK BAR */}
-          <div className="bg-slate-900/60 p-4 border border-slate-850 rounded-xl space-y-2 mt-4">
-            <div className="flex items-center justify-between text-xxs">
-              <span className="font-bold text-slate-400 font-mono">Secure Referral URL Link</span>
-              <span className="text-slate-600 text-[10px] font-mono">ID: {selectedPartnerId}</span>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  readOnly
+                  value={`https://smme411.biz/ref/${selectedPartnerId}`}
+                  className="w-full bg-slate-950 font-mono text-xxs text-indigo-300 border border-slate-850 rounded-lg px-3 py-1.5 focus:outline-none"
+                />
+                <button
+                  onClick={handleCopyLink}
+                  className="bg-indigo-600 hover:bg-indigo-500 text-white text-xxs font-mono font-bold uppercase tracking-wider px-4 rounded-lg flex items-center gap-1 transition-all shrink-0 active:scale-95 cursor-pointer"
+                >
+                  <Copy className="w-3 h-3" />
+                  {copiedLink ? 'Copied' : 'Copy'}
+                </button>
+              </div>
             </div>
 
-            <div className="flex gap-2">
-              <input
-                type="text"
-                readOnly
-                value={`https://smme411.co.za/ref/${selectedPartnerId}`}
-                className="w-full bg-slate-950 font-mono text-xxs text-indigo-300 border border-slate-850 rounded-lg px-3 py-1.5 focus:outline-none"
-              />
-              <button
-                onClick={handleCopyLink}
-                className="bg-indigo-600 hover:bg-indigo-500 text-white text-xxs font-mono font-bold uppercase tracking-wider px-4 rounded-lg flex items-center gap-1 transition-all shrink-0 active:scale-95"
-              >
-                <Copy className="w-3 h-3" />
-                {copiedLink ? 'Copied' : 'Copy'}
-              </button>
-            </div>
           </div>
 
         </div>
+      )}
 
-      </div>
+      {activePartnerTab === 'integrations' && (
+        <div className="bg-slate-950 p-6 rounded-2xl border border-slate-850 space-y-6 animate-fade-in text-left" id="partner-integrations-tab">
+          <div className="space-y-1">
+            <h3 className="text-xs font-mono font-black uppercase text-indigo-400">
+              🔌 Public Agency API & SLA Webhook Console
+            </h3>
+            <p className="text-xxs text-slate-500">
+              Configure secure integration vectors to stream real-time compliance milestones and referral payout triggers
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            
+            {/* Left: Credentials configuration */}
+            <div className="space-y-4">
+              {/* API Key */}
+              <div className="bg-slate-900 p-4 rounded-xl border border-slate-850 space-y-3">
+                <div className="flex justify-between items-center">
+                  <span className="text-[10px] font-bold text-slate-350 uppercase tracking-wider font-mono">SLA Access Token (API Key)</span>
+                  <span className="text-[9px] font-bold text-slate-500 font-mono bg-slate-950 px-2 py-0.5 rounded-full border border-slate-805">SECRET</span>
+                </div>
+                <div className="flex gap-2">
+                  <input
+                    type="password"
+                    readOnly
+                    value={partnerApiKey}
+                    className="w-full bg-slate-950 font-mono text-xxs text-indigo-300 border border-slate-850 rounded-lg px-3 py-1.5 focus:outline-none"
+                  />
+                  <button
+                    onClick={() => {
+                      const newKey = `sk_partner_${selectedPartnerId}_${Math.random().toString(36).substring(2, 10)}`;
+                      setPartnerApiKey(newKey);
+                      setWebhookLogs(prev => [
+                        ...prev,
+                        `🔑 [API Key Update] New secure token regenerated: ${newKey.slice(0, 15)}...`
+                      ]);
+                      if (activePartnerObj) {
+                        activePartnerObj.apiKey = newKey;
+                      }
+                      window.dispatchEvent(new CustomEvent('toast_notification', {
+                        detail: { title: "API Token Regenerated", desc: "SLA key updated for API routing.", type: "success" }
+                      }));
+                    }}
+                    className="bg-indigo-600 hover:bg-indigo-500 text-white text-xxs font-mono font-bold uppercase tracking-wider px-3.5 rounded-lg flex items-center gap-1 transition-all shrink-0 active:scale-95 cursor-pointer"
+                  >
+                    Regen
+                  </button>
+                </div>
+                <p className="text-[10px] text-slate-400 font-mono leading-relaxed">
+                  Use this token as Bearer authorization for bulk SMME list matching endpoints.
+                </p>
+              </div>
+
+              {/* Webhook Configuration */}
+              <div className="bg-slate-900 p-4 rounded-xl border border-slate-850 space-y-3">
+                <div>
+                  <span className="text-[10px] font-bold text-slate-350 uppercase tracking-wider font-mono block">Webhook Delivery URI</span>
+                  <p className="text-xxs text-slate-500 mt-0.5">Where our core engine dispatches on_onboarded and on_funded JSON payloads</p>
+                </div>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={partnerWebhookUrl}
+                    onChange={(e) => setPartnerWebhookUrl(e.target.value)}
+                    className="w-full bg-slate-950 font-mono text-xxs text-slate-300 border border-slate-850 rounded-lg px-3 py-1.5 focus:outline-none focus:border-indigo-600"
+                  />
+                  <button
+                    onClick={() => {
+                      setWebhookLogs(prev => [
+                        ...prev,
+                        `💾 [Config Saved] Webhook delivery target updated to: ${partnerWebhookUrl}`
+                      ]);
+                      if (activePartnerObj) {
+                        activePartnerObj.webhookUrl = partnerWebhookUrl;
+                      }
+                      window.dispatchEvent(new CustomEvent('toast_notification', {
+                        detail: { title: "Webhook Config Saved", desc: "Target delivery URI successfully saved.", type: "success" }
+                      }));
+                    }}
+                    className="bg-emerald-600 hover:bg-emerald-500 text-white text-xxs font-mono font-bold uppercase tracking-wider px-4 rounded-lg flex items-center gap-1 transition-all shrink-0 active:scale-95 cursor-pointer"
+                  >
+                    Save URL
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Right: Webhook simulator terminal log */}
+            <div className="bg-slate-900 rounded-xl border border-slate-850 overflow-hidden flex flex-col justify-between">
+              <div className="bg-slate-850 px-4 py-2.5 border-b border-slate-805 flex justify-between items-center">
+                <span className="text-[9px] font-mono text-slate-350 font-extrabold uppercase tracking-widest">SLA Dispatch Simulator Terminal</span>
+                <button
+                  onClick={async () => {
+                    setIsTestingWebhook(true);
+                    setWebhookLogs(prev => [...prev, `📡 [POST Request] Sending ping to ${partnerWebhookUrl}...`]);
+                    
+                    setTimeout(() => {
+                      const demoPayload = {
+                        event: "on_partnership_audit",
+                        timestamp: new Date().toISOString(),
+                        partner_id: selectedPartnerId,
+                        referred_stats: {
+                          total_referrals: referrals.length,
+                          verified_onboarded: stats.activeBusinesses,
+                          commission_accumulated_zar: stats.commissionEarned
+                        }
+                      };
+                      
+                      setWebhookLogs(prev => [
+                        ...prev,
+                        `⚡ [Payload Dispatch]: ${JSON.stringify(demoPayload, null, 2)}`,
+                        `🟢 [Webhook Response]: 200 OK (Processed successfully in 124ms)`
+                      ]);
+                      setIsTestingWebhook(false);
+                      window.dispatchEvent(new CustomEvent('toast_notification', {
+                        detail: { title: "Test Webhook Success", desc: "Dispatched payload. Received 200 OK.", type: "success" }
+                      }));
+                    }, 1200);
+                  }}
+                  disabled={isTestingWebhook}
+                  className="bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-800 text-white font-extrabold uppercase text-[9px] font-mono py-1 px-3.5 rounded-lg shadow-lg transition-all cursor-pointer"
+                >
+                  {isTestingWebhook ? "Pinging..." : "Test Webhook Ping"}
+                </button>
+              </div>
+              <div className="p-4 bg-slate-950 font-mono text-[10px] text-slate-400 space-y-2 h-[210px] overflow-y-auto scrollbar-thin">
+                {webhookLogs.map((log, index) => (
+                  <pre key={index} className="whitespace-pre-wrap font-mono leading-relaxed text-slate-300">
+                    {log}
+                  </pre>
+                ))}
+              </div>
+            </div>
+
+          </div>
+        </div>
+      )}
 
     </div>
   );

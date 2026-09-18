@@ -8,7 +8,7 @@ export type BusinessStage =
   | 'employing' // Employing Enterprise
   | 'scaling'; // Scaling Champion
 
-export type UserRole = 'trader' | 'investor' | 'municipal' | 'admin';
+export type UserRole = 'trader' | 'smme_owner' | 'small_business' | 'investor' | 'municipal' | 'admin';
 
 export interface User {
   id: string;
@@ -43,6 +43,11 @@ export interface BusinessInfo {
   sarsNumber?: string;
   uifNumber?: string;
   coidaNumber?: string;
+  coursesFinished?: number;
+  cipcStatus?: 'verified' | 'registered' | 'pending' | 'expired' | 'deregistered' | 'unregistered' | string;
+  sarsStatus?: 'compliant' | 'active' | 'pending' | 'non_compliant' | 'expired' | 'unregistered' | string;
+  cipc_verified?: boolean;
+  sars_active?: boolean;
 }
 
 export interface SaleItem {

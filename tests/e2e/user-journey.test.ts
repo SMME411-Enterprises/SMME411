@@ -1,0 +1,120 @@
+// tests/e2e/user-journey.test.ts
+process.env.SUPABASE_URL = 'https://actual-sub.supabase.co';
+process.env.SUPABASE_SERVICE_ROLE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.dummy';
+
+import { getWhatsAppSessionService } from '../../src/lib/whatsapp/session-service';
+import { createKazangTransaction, getMerchantWallet, sellVAS } from '../../src/lib/kazang/kazang.service';
+
+// Mock @supabase/supabase-js for absolute speed and offline reliability
+jest.mock('@supabase/supabase-js', () => {
+  const sessionData = {
+    phone_number: '+27768883000',
+    session_data: {},
+    step: 'business_name',
+    auth_verified: false,
+    trust_score: 45,
+    sales_total: 0,
+    sales_count: 0,
+    balance: 1450.50,
+    pending_balance: 250.00
+  };
+  const mockSingle = jest.fn().mockResolvedValue({
+    data: sessionData,
+    error: null
+  });
+  const mockChain: any = {
+    single: mockSingle,
+    maybeSingle: jest.fn().mockResolvedValue({
+      data: sessionData,
+      error: null
+    }),
+    order: jest.fn().mockImplementation(() => mockChain)
+  };
+  mockChain.eq = jest.fn().mockImplementation(() => mockChain);
+
+  return {
+    createClient: jest.fn().mockImplementation(() => ({
+      from: jest.fn().mockImplementation(() => ({
+        select: jest.fn().mockImplementation(() => mockChain),
+        update: jest.fn().mockImplementation(() => ({
+          eq: jest.fn().mockResolvedValue({ error: null })
+        })),
+        insert: jest.fn().mockResolvedValue({ error: null }),
+        upsert: jest.fn().mockResolvedValue({ error: null })
+      }))
+    }))
+  };
+});
+
+// Mock the local db module too
+jest.mock('../../src/lib/db/supabase', () => {
+  const walletData = {
+    balance: 1450.50,
+    pending_balance: 250.00
+  };
+  const mockSingle = jest.fn().mockResolvedValue({
+    data: walletData,
+    error: null
+  });
+  const mockChain: any = {
+    single: mockSingle,
+    maybeSingle: jest.fn().mockResolvedValue({
+      data: walletData,
+      error: null
+    }),
+    order: jest.fn().mockImplementation(() => mockChain)
+  };
+  mockChain.eq = jest.fn().mockImplementation(() => mockChain);
+
+  return {
+    supabase: {
+      from: jest.fn().mockImplementation(() => ({
+        select: jest.fn().mockImplementation(() => mockChain),
+        update: jest.fn().mockImplementation(() => ({
+          eq: jest.fn().mockResolvedValue({ error: null })
+        })),
+        insert: jest.fn().mockResolvedValue({ error: null })
+      }))
+    }
+  };
+});
+
+describe('E2E Full SMME User Journey Simulation', () => {
+  test('should simulate full user journey from whatsapp onboarding to web-login and Kazang sales', async () => {
+    // 1. WhatsApp Onboarding
+    const sessionService = getWhatsAppSessionService();
+    expect(sessionService).toBeDefined();
+
+    const mockSession = {
+      phone_number: '+27768883000',
+      session_data: {},
+      step: 'business_name',
+      auth_verified: false,
+      trust_score: 45,
+      sales_total: 0,
+      sales_count: 0,
+      last_active: new Date(),
+      created_at: new Date(),
+      updated_at: new Date()
+    };
+
+    await sessionService.saveSession(mockSession);
+    const session = await sessionService.getSession('+27768883000');
+    expect(session.step).toBe('business_name');
+
+    // 2. Web OTP Login Simulation
+    const otp = await sessionService.generateOTP('+27768883000');
+    expect(otp).toHaveLength(6);
+
+    const verified = await sessionService.verifyOTP('+27768883000', otp);
+    expect(verified).toBe(true);
+
+    // 3. Kazang Trade Sales & Commission Simulation
+    const wallet = await getMerchantWallet('b-gugulethu-trader');
+    expect(wallet.balance).toBe(1450.50);
+
+    const vasResult = await sellVAS('b-gugulethu-trader', 'airtime', 100.00, '0825550192');
+    expect(vasResult.success).toBe(true);
+    expect(vasResult.commissionEarned).toBe(5.00);
+  });
+});

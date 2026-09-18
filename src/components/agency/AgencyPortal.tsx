@@ -197,7 +197,7 @@ export function AgencyPortal({ agencyId = 'agency-khanya', onTriggerNotification
               White-Label Client Portfolio (CRM)
             </h2>
             <p className="text-xs text-slate-400">
-              Authorized municipal and corporate SMEs associated with your agency portal license.
+              Authorized municipal and corporate SMMES associated with your agency portal license.
             </p>
           </div>
 
@@ -206,7 +206,7 @@ export function AgencyPortal({ agencyId = 'agency-khanya', onTriggerNotification
             <Search className="w-4 h-4 text-slate-500" />
             <input 
               type="text"
-              placeholder="Search SME..."
+              placeholder="Search SMME..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="bg-transparent text-xs text-slate-300 focus:outline-none placeholder-slate-500 w-full"
@@ -262,7 +262,7 @@ export function AgencyPortal({ agencyId = 'agency-khanya', onTriggerNotification
               {filteredClients.length === 0 && (
                 <tr>
                   <td colSpan={5} className="py-6 text-center text-slate-500 font-mono text-xs">
-                    No matching SMEs registered under Khanya database yet.
+                    No matching SMMES registered under Khanya database yet.
                   </td>
                 </tr>
               )}

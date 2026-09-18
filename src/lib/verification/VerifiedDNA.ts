@@ -109,7 +109,7 @@ export class BusinessVerificationEngine {
       insights.push("Core compliance triad is verified. You are pre-vetted for prime commercial loans.");
     } else {
       if (!verifiedTypes.includes('cipc')) {
-        insights.push("Upload your official CIPC registration certificate to unlock official SME micro-grants.");
+        insights.push("Upload your official CIPC registration certificate to unlock official SMME micro-grants.");
       }
       if (!verifiedTypes.includes('bank')) {
         insights.push("Connect your business bank account to activate automated transaction auditing and build daily score momentum.");

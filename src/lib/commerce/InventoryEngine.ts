@@ -169,6 +169,52 @@ export class InventoryEngine {
     localStorage.setItem(this.STORAGE_KEY, JSON.stringify(items));
   }
 
+  public async removeInventoryItem(productId: string): Promise<boolean> {
+    const list = await this.getInventory();
+    const newList = list.filter(p => p.id !== productId && p.productName !== productId);
+    if (newList.length < list.length) {
+      await this.saveInventory(newList);
+      return true;
+    }
+    return false;
+  }
+
+  public async adjustStock(productId: string, deltaQuantity: number): Promise<InventoryItem> {
+    const list = await this.getInventory();
+    const idx = list.findIndex(p => p.id === productId || p.productName === productId);
+    if (idx === -1) throw new Error(`Product not found with identifier ${productId}`);
+    
+    const product = list[idx];
+    const previousStock = product.currentStock;
+    const newStock = Math.max(0, previousStock + deltaQuantity);
+    
+    product.currentStock = newStock;
+    if (deltaQuantity > 0) {
+      product.lastRestocked = new Date().toISOString().split('T')[0];
+    }
+    await this.saveInventory(list);
+
+    // Save stock movement log
+    const movement: StockMovement = {
+      id: `MOV-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      productId: product.id,
+      productName: product.productName,
+      type: deltaQuantity >= 0 ? 'adjustment' : 'sale',
+      quantity: Math.abs(deltaQuantity),
+      previousStock,
+      newStock,
+      reference: `ADJ-${Date.now().toString().slice(-6)}`,
+      createdAt: new Date().toISOString(),
+      createdBy: 'INVENTORY_MANAGER'
+    };
+
+    const movements = await this.getMovements();
+    movements.unshift(movement);
+    localStorage.setItem(this.MOVEMENTS_KEY, JSON.stringify(movements));
+
+    return product;
+  }
+
   public async addInventoryItem(item: Omit<InventoryItem, 'id'>): Promise<InventoryItem> {
     const list = await this.getInventory();
     const newItem: InventoryItem = {

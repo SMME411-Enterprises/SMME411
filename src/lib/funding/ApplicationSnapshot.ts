@@ -81,7 +81,7 @@ export class FundingApplicationService {
     if (snapshot.trustScore < 45) {
       return { 
         decision: 'declined', 
-        reason: 'SME trust scorecard falls below baseline qualification risk margin.', 
+        reason: 'SMME trust scorecard falls below baseline qualification risk margin.', 
         underwrittenRate: 'N/A' 
       };
     }

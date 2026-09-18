@@ -1,83 +1,99 @@
-// src/lib/whatsapp/OnboardingFlow.ts
+import { supabase } from '../db/supabase'
 
-export interface WhatsAppSession {
-  step: 'none' | 'business_name' | 'business_type' | 'location' | 'monthly_sales' | 'complete';
-  businessName?: string;
-  businessType?: 'spaza' | 'small_business' | 'cooperative';
-  location?: string;
-  monthlySales?: number;
+export interface OnboardingSession {
+  phone: string
+  step: number
+  data: Record<string, any>
+  lastActivity: Date
+  status: 'started' | 'in_progress' | 'completed'
 }
 
-// Simulated active session pool
-const onboardingSessions = new Map<string, WhatsAppSession>();
-
-export class WhatsAppOnboarding {
+export class OnboardingFlow {
   
-  async sendMessage(phone: string, text: string): Promise<string> {
-    // Returns simulated reply message
-    return text;
-  }
-
-  async createSession(phone: string, initialData: WhatsAppSession): Promise<void> {
-    onboardingSessions.set(phone, initialData);
-    try {
-      if (typeof window !== 'undefined' && window.localStorage) {
-        localStorage.setItem(`wa_session_${phone}`, JSON.stringify(initialData));
-      }
-    } catch (e) {}
-  }
-
-  async getSession(phone: string): Promise<WhatsAppSession> {
-    try {
-      if (typeof window !== 'undefined' && window.localStorage) {
-        const raw = localStorage.getItem(`wa_session_${phone}`);
-        if (raw) return JSON.parse(raw);
-      }
-    } catch (e) {}
+  async getSession(phone: string): Promise<OnboardingSession | null> {
+    // ✅ FIX: Query Supabase instead of Map/localStorage
+    const { data, error } = await supabase
+      .from('whatsapp_sessions')
+      .select('*')
+      .eq('phone', phone)
+      .eq('status', 'in_progress')
+      .order('last_activity', { ascending: false })
+      .limit(1)
+      .maybeSingle() as any;
     
-    if (!onboardingSessions.has(phone)) {
-      onboardingSessions.set(phone, { step: 'none' });
-    }
-    return onboardingSessions.get(phone)!;
+    if (error || !data) return null;
+    return data;
+  }
+  
+  async saveSession(session: OnboardingSession): Promise<void> {
+    // ✅ FIX: Persist to Supabase
+    await supabase
+      .from('whatsapp_sessions')
+      .upsert({
+        phone: session.phone,
+        step: session.step,
+        data: session.data,
+        last_activity: new Date(),
+        status: session.status
+      });
+  }
+  
+  getWelcomeMessage(): string {
+    return `👋 *Welcome to SMME411!*\n\nI'm your WhatsApp business assistant. Let's get you set up and funding-ready in 5 minutes.\n\n📝 What is your *Business Name*?`;
   }
 
-  async updateSession(phone: string, session: WhatsAppSession): Promise<void> {
-    onboardingSessions.set(phone, session);
-    try {
-      if (typeof window !== 'undefined' && window.localStorage) {
-        localStorage.setItem(`wa_session_${phone}`, JSON.stringify(session));
-      }
-    } catch (e) {}
-  }
-
-  async createAccount(session: WhatsAppSession): Promise<string> {
-    const businessId = `b-wa-${Date.now()}`;
+  async processStep(session: OnboardingSession, message: string): Promise<string> {
+    const textMsg = message.trim();
     
-    // Sync with the app client's primary database simulator
-    try {
-      if (typeof window !== 'undefined' && window.localStorage) {
-        const key = 'supabase_businesses';
-        const raw = localStorage.getItem(key);
-        const list = raw ? JSON.parse(raw) : [];
+    switch (session.step) {
+      case 1:
+        session.data.businessName = textMsg;
+        session.step = 2;
+        return `Great! What type of business do you run?\n\n1️⃣ Spaza Shop\n2️⃣ Small Business\n3️⃣ Cooperative\n\n_Reply with the number (1, 2, or 3)._`;
         
+      case 2:
+        const opt = parseInt(textMsg);
+        if (opt === 1 || textMsg.toLowerCase().includes('spaza')) {
+          session.data.businessType = 'spaza';
+        } else if (opt === 3 || textMsg.toLowerCase().includes('coop')) {
+          session.data.businessType = 'cooperative';
+        } else {
+          session.data.businessType = 'small_business';
+        }
+        session.step = 3;
+        return `Where is your business located?\n\n_Example: Soweto, Johannesburg_`;
+        
+      case 3:
+        session.data.location = textMsg;
+        session.step = 4;
+        return `What are your average monthly sales (in South African Rands)?\n\n_Example: 15000_`;
+        
+      case 4:
+        const amount = parseFloat(textMsg.replace(/[^0-9.]/g, ''));
+        session.data.monthlySales = isNaN(amount) ? 8000 : amount;
+        session.status = 'completed';
+        session.step = 5;
+        
+        // Create business in database via supabase
+        const businessId = `b-wa-${Date.now()}`;
         const newBusiness = {
           id: businessId,
-          name: session.businessName || "New Merchant",
+          name: session.data.businessName || "New Merchant",
           owner: "Thabo (WhatsApp Joiner)",
-          location: session.location || "Soweto, Johannesburg",
+          location: session.data.location || "Soweto, Johannesburg",
           registered: false,
           cipcNumber: "None",
           beeLevel: "None",
           vatRegistered: false,
           established: new Date().getFullYear().toString(),
           employees: 1,
-          trustScore: 40, // Base level with initial inputs
+          trustScore: 40,
           stage: "informal",
           bankAccountOpened: false,
           bankName: "None",
           bankAccountNumber: "None",
           permitStatus: "none",
-          monthlyRevenue: session.monthlySales || 8000,
+          monthlyRevenue: session.data.monthlySales || 8000,
           hasSLA: false,
           deleted_at: null,
           referrals: 0,
@@ -85,84 +101,42 @@ export class WhatsAppOnboarding {
           taxesPaid: 0,
           fundingReceived: 0
         };
-        
-        // Replace or prepend so it manifests on-screen
-        const nextList = [newBusiness, ...list.filter((b: any) => b.id !== 'b-gugulethu-trader')];
-        localStorage.setItem(key, JSON.stringify(nextList));
-        window.dispatchEvent(new Event('db_updated'));
-      }
-    } catch (e: any) {
-      console.warn('LocalStorage not available for account writing.', e?.message || e);
-    }
-    
-    return businessId;
-  }
 
-  async calculateInitialScore(session: WhatsAppSession): Promise<number> {
-    let score = 20; // base score starts at 20
-    if (session.location) score += 10; // location provided
-    if (session.businessType) score += 10; // group segment identified
-    if (session.monthlySales && session.monthlySales > 5000) score += 10; // revenue threshold
-    return score;
-  }
+        await supabase.from('businesses').insert(newBusiness);
 
-  async startOnboarding(phone: string): Promise<string> {
-    const response = `👋 *Welcome to SMME411!*\n\nI'm your WhatsApp business assistant. Let's get you set up and funding-ready in 5 minutes.\n\n📝 What is your *Business Name*?`;
-    await this.createSession(phone, { step: 'business_name' });
-    return response;
-  }
-  
-  async processResponse(phone: string, message: string): Promise<string> {
-    const session = await this.getSession(phone);
-    const textMsg = message.trim();
-    let reply = '';
-    
-    switch (session.step) {
-      case 'business_name':
-        session.businessName = textMsg;
-        session.step = 'business_type';
-        reply = `Great! What type of business do you run?\n\n1️⃣ Spaza Shop\n2️⃣ Small Business\n3️⃣ Cooperative\n\n_Reply with the number (1, 2, or 3)._`;
-        break;
-        
-      case 'business_type':
-        const opt = parseInt(textMsg);
-        if (opt === 1 || textMsg.toLowerCase().includes('spaza')) {
-          session.businessType = 'spaza';
-        } else if (opt === 3 || textMsg.toLowerCase().includes('coop')) {
-          session.businessType = 'cooperative';
-        } else {
-          session.businessType = 'small_business';
-        }
-        session.step = 'location';
-        reply = `Where is your business located?\n\n_Example: Soweto, Johannesburg_`;
-        break;
-        
-      case 'location':
-        session.location = textMsg;
-        session.step = 'monthly_sales';
-        reply = `What are your average monthly sales (in South African Rands)?\n\n_Example: 15000_`;
-        break;
-        
-      case 'monthly_sales':
-        const amount = parseFloat(textMsg.replace(/[^0-9.]/g, ''));
-        session.monthlySales = isNaN(amount) ? 8000 : amount;
-        session.step = 'complete';
-        
-        // Create account in standard simulation state
-        await this.createAccount(session);
-        
-        // Generate initial trust score
-        const initialScore = await this.calculateInitialScore(session);
-        
-        reply = `✅ *Account created successfully!*\n\n📊 *Your initial Trust Score: ${initialScore}/100*\n\n💡 *Immediate Next Steps:*\n• Log your first sale (\`sale 150\`) (+2 points)\n• Open a business wallet to collect client payments\n• Upload a photo of stock to expand buying pools\n\n_Type "help" to display all operational commands._`;
-        break;
+        const initialScore = 40;
+        return `✅ *Account created successfully!*\n\n📊 *Your initial Trust Score: ${initialScore}/100*\n\n💡 *Immediate Next Steps:*\n• Log your first sale (\`sale 150\`) (+2 points)\n• Open a business wallet to collect client payments\n• Upload a photo of stock to expand buying pools\n\n_Type "help" to display all operational commands._`;
         
       default:
-        reply = `👋 Hi! You are already fully onboarded.\nType "*help*" to see available commands.`;
-        break;
+        return `👋 Hi! You are already fully onboarded.\nType "*help*" to see available commands.`;
+    }
+  }
+
+  async handleMessage(phone: string, message: string): Promise<string> {
+    // Get session from Supabase
+    let session = await this.getSession(phone)
+    
+    if (!session) {
+      session = {
+        phone,
+        step: 1,
+        data: {},
+        lastActivity: new Date(),
+        status: 'started'
+      }
+      await this.saveSession(session)
+      return this.getWelcomeMessage()
     }
     
-    await this.updateSession(phone, session);
-    return reply;
+    // Process based on current step
+    const response = await this.processStep(session, message)
+    
+    // Save updated session
+    await this.saveSession(session)
+    
+    return response;
   }
 }
+
+// Aliasing for compatibility to WhatsAppOnboarding
+export class WhatsAppOnboarding extends OnboardingFlow {}

@@ -34,7 +34,8 @@ class AutomatedApplicationProcessor {
       monthlyRevenue: Number(business?.monthlyRevenue || 15000),
       businessAge: age,
       complianceScore: compScore,
-      registrationStatus: isReg ? 'registered' : 'unregistered'
+      registrationStatus: isReg ? 'registered' : 'unregistered',
+      coursesFinished: Number(business?.coursesFinished !== undefined ? business.coursesFinished : 0)
     };
     
     const term = 12;

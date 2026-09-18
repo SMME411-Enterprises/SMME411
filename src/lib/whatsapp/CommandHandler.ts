@@ -113,7 +113,7 @@ export function getNextMilestone(score: number): { points: number; tier: string;
     return {
       points: 70 - score,
       tier: 'Platinum Tier',
-      recommendation: 'Open an SME bank account or verify your business registration with CIPC to unlock micro-insurance.'
+      recommendation: 'Open an SMME bank account or verify your business registration with CIPC to unlock micro-insurance.'
     };
   }
   return {
@@ -161,22 +161,25 @@ export async function checkFundingEligibility(userId: string): Promise<{
 }
 
 export async function getLowStock(userId: string): Promise<Array<{ name: string; stock: number; minLevel: number }>> {
-  // Try to fetch live list from client storage to keep numbers aligned
+  // Try to fetch live list from Supabase to keep numbers aligned
   try {
-    if (typeof window !== 'undefined' && window.localStorage) {
-      const raw = localStorage.getItem('supabase_inventory');
-      if (raw) {
-        const list = JSON.parse(raw);
-        if (Array.isArray(list)) {
-          return list
-            .filter((item: any) => item.stock <= item.minStock)
-            .map((item: any) => ({
-              name: item.item,
-              stock: item.stock,
-              minLevel: item.minStock
-            }));
-        }
-      }
+    const { data: inventory, error } = await supabase
+      .from('inventory')
+      .select('*')
+      .eq('business_id', userId);
+    
+    if (!error && inventory && inventory.length > 0) {
+      return inventory
+        .filter((item: any) => {
+          const stock = item.current_stock !== undefined ? item.current_stock : item.currentStock !== undefined ? item.currentStock : item.stock || 0;
+          const minStock = item.min_stock_level !== undefined ? item.min_stock_level : item.minStockLevel !== undefined ? item.minStockLevel : item.minStock || 0;
+          return stock <= minStock;
+        })
+        .map((item: any) => ({
+          name: item.product_name || item.productName || item.item || 'Unknown SKU',
+          stock: item.current_stock !== undefined ? item.current_stock : item.currentStock !== undefined ? item.currentStock : item.stock || 0,
+          minLevel: item.min_stock_level !== undefined ? item.min_stock_level : item.minStockLevel !== undefined ? item.minStockLevel : item.minStock || 0
+        }));
     }
   } catch (e) {}
 
@@ -184,6 +187,184 @@ export async function getLowStock(userId: string): Promise<Array<{ name: string;
     { name: 'Maize Meal (10kg)', stock: 4, minLevel: 10 },
     { name: 'Sunfoil Cooking Oil (2L)', stock: 3, minLevel: 8 }
   ];
+}
+
+export interface CommandResult {
+  success: boolean;
+  message: string;
+}
+
+export class CommandHandler {
+  private businessId: string;
+
+  constructor(businessId: string = 'b-gugulethu-trader') {
+    this.businessId = businessId;
+  }
+
+  async getInventory(): Promise<CommandResult> {
+    try {
+      // ✅ Fix: Use Supabase, not localStorage
+      const { data: inventory, error } = await supabase
+        .from('inventory')
+        .select('*')
+        .eq('business_id', this.businessId)
+        .order('current_stock', { ascending: true });
+      
+      if (error) throw error;
+      
+      if (!inventory || inventory.length === 0) {
+        return {
+          success: true,
+          message: '📦 No inventory items found. Add products to track stock.\n\nReply "add product [name] [price]" to add.'
+        };
+      }
+      
+      const lowStock = inventory.filter((item: any) => {
+        const stock = item.current_stock !== undefined ? item.current_stock : item.currentStock !== undefined ? item.currentStock : item.stock || 0;
+        const minLevel = item.min_stock_level !== undefined ? item.min_stock_level : item.minStockLevel !== undefined ? item.minStockLevel : item.minStock || 0;
+        return stock <= minLevel;
+      });
+      
+      if (lowStock.length > 0) {
+        const lowStockList = lowStock.map((item: any) => {
+          const name = item.product_name || item.productName || item.item || 'Unknown SKU';
+          const stock = item.current_stock !== undefined ? item.current_stock : item.currentStock !== undefined ? item.currentStock : item.stock || 0;
+          const minLevel = item.min_stock_level !== undefined ? item.min_stock_level : item.minStockLevel !== undefined ? item.minStockLevel : item.minStock || 0;
+          return `• ${name}: ${stock} left (min: ${minLevel})`;
+        }).join('\n');
+        
+        const firstLowProduct = lowStock[0].product_name || lowStock[0].productName || lowStock[0].item || '';
+        return {
+          success: true,
+          message: `⚠️ *Low Stock Alert*\n\n${lowStockList}\n\nReply "order ${firstLowProduct}" to restock.`
+        };
+      }
+      
+      // Show top 5 items
+      const topItems = inventory.slice(0, 5);
+      const itemList = topItems.map((item: any) => {
+        const name = item.product_name || item.productName || item.item || 'Unknown SKU';
+        const stock = item.current_stock !== undefined ? item.current_stock : item.currentStock !== undefined ? item.currentStock : item.stock || 0;
+        const price = item.unit_price !== undefined ? item.unit_price : item.unitPrice !== undefined ? item.unitPrice : item.price || 0;
+        return `• ${name}: ${stock} units @ R${price}`;
+      }).join('\n');
+      
+      return {
+        success: true,
+        message: `📦 *Inventory Summary*\n\n${itemList}\n\nTotal items: ${inventory.length}\nAll stock levels are healthy.\n\nReply "inventory all" for full list.`
+      };
+      
+    } catch (error) {
+      console.error('Failed to fetch inventory:', error);
+      return {
+        success: false,
+        message: '❌ Unable to fetch inventory. Please try again.'
+      };
+    }
+  }
+  
+  async updateInventory(productName: string, quantity: number): Promise<CommandResult> {
+    try {
+      // ✅ Fix: Use Supabase, not localStorage
+      const { data: item, error: fetchError } = await supabase
+        .from('inventory')
+        .select('*')
+        .eq('business_id', this.businessId)
+        .ilike('product_name', `%${productName}%`)
+        .single();
+      
+      if (fetchError || !item) {
+        return {
+          success: false,
+          message: `❌ Product "${productName}" not found in inventory.`
+        };
+      }
+      
+      const currentStock = item.current_stock !== undefined ? item.current_stock : item.currentStock !== undefined ? item.currentStock : item.stock || 0;
+      const minStockLevel = item.min_stock_level !== undefined ? item.min_stock_level : item.minStockLevel !== undefined ? item.minStockLevel : item.minStock || 0;
+      const newStock = currentStock + quantity;
+      
+      const updatePayload = item.current_stock !== undefined 
+        ? { current_stock: newStock, updated_at: new Date() }
+        : { currentStock: newStock, lastRestocked: new Date().toISOString() };
+
+      const { error: updateError } = await supabase
+        .from('inventory')
+        .update(updatePayload)
+        .eq('id', item.id);
+      
+      if (updateError) throw updateError;
+      
+      const pName = item.product_name || item.productName || item.item || productName;
+      // Check if low stock after update
+      if (newStock <= minStockLevel) {
+        return {
+          success: true,
+          message: `✅ Updated ${pName}: ${newStock} units\n⚠️ Stock level is at or below minimum (${minStockLevel}). Consider reordering.`
+        };
+      }
+      
+      return {
+        success: true,
+        message: `✅ Updated ${pName}: ${newStock} units`
+      };
+      
+    } catch (error) {
+      console.error('Failed to update inventory:', error);
+      return {
+        success: false,
+        message: '❌ Failed to update inventory. Please try again.'
+      };
+    }
+  }
+  
+  async addInventoryItem(productName: string, price: number, quantity: number, minLevel: number = 10): Promise<CommandResult> {
+    try {
+      // Check if product already exists
+      const { data: existingList } = await supabase
+        .from('inventory')
+        .select('*')
+        .eq('business_id', this.businessId);
+
+      const existing = (existingList || []).find((item: any) => {
+        const name = item.product_name || item.productName || item.item || '';
+        return name.toLowerCase() === productName.toLowerCase();
+      });
+      
+      if (existing) {
+        return {
+          success: false,
+          message: `❌ Product "${productName}" already exists. Use "update stock" to change quantity.`
+        };
+      }
+      
+      const { error } = await supabase
+        .from('inventory')
+        .insert({
+          business_id: this.businessId,
+          product_name: productName,
+          unit_price: price,
+          current_stock: quantity,
+          min_stock_level: minLevel,
+          created_at: new Date(),
+          updated_at: new Date()
+        });
+      
+      if (error) throw error;
+      
+      return {
+        success: true,
+        message: `✅ Added "${productName}": ${quantity} units @ R${price}\nMinimum stock level: ${minLevel}`
+      };
+      
+    } catch (error) {
+      console.error('Failed to add inventory item:', error);
+      return {
+        success: false,
+        message: '❌ Failed to add product. Please try again.'
+      };
+    }
+  }
 }
 
 export async function findSuppliers(product: string): Promise<Array<{ id: string; name: string; price: number; rating: number; deliveryDays: number }>> {

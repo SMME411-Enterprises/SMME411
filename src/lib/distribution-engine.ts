@@ -43,14 +43,14 @@ class DistributionEngine {
         headline: "Save 15% on Maize Meal & Sugar in Soweto!",
         whatsappText: "🚨 *JOINT BUYOUT ALERT!* we are pooling orders in Soweto for Maize Meal (10kg) and Selati Sugar (5kg). Current co-op discount: *15% off*. Standard price: R 110. Your price: *R 93.50* with 0 shipping cost. Reply with '*1*' to order now!",
         radioScript: "[VOICE OVER: Enthusiastic, warm local tone] Attention Soweto retail spazas! Stop paying high carrier fees alone. Join the SMME411 bulk procurement pool and buy stock with zero browser data. Dial star one-two-zero star four-one-one hash to register offline today!",
-        newsletter: "Dear Township Trader community,\n\nWe are happy to announce our new Wholesale Procurement partnership. By merging community purchase power, we have secured high premium rates..."
+        newsletter: "Dear South African SMME community,\n\nWe are happy to announce our new Wholesale Procurement partnership. By merging community purchase power, we have secured high premium rates..."
       };
     }
 
     return {
       headline: "Unlocking Zero-Data Micro-Credits",
       whatsappText: "🏦 *NEED CAPITAL FOR THE WINTER TURNOVER?* Record your daily trades on WhatsApp. Once your Trust Score passes 60, you instantly unlock revolving credit lines up to R 25,000! Type '*loan*' to verify qualification.",
-      radioScript: "[SOUND EFFECT: Coin register drawer opens] From Gugulethu to Tembisa, township traders are growing! Build your credibility score with zero data. Just log your sales on WhatsApp and get pre-approved within 5 minutes.",
+      radioScript: "[SOUND EFFECT: Coin register drawer opens] From Gugulethu to Tembisa, local SMMEs are growing! Build your credibility score with zero data. Just log your sales on WhatsApp and get pre-approved within 5 minutes.",
       newsletter: "Soweto SMME Expansion Fund Launch. We highlight how digital bookkeeping records on WhatsApp serve as formal credit-risk benchmarks..."
     };
   }

@@ -8,7 +8,15 @@ import {
   TrendingUp, 
   Percent, 
   Users,
-  Zap
+  Zap,
+  Volume2,
+  VolumeX,
+  Play,
+  Pause,
+  Square,
+  RotateCcw,
+  Radio,
+  Sparkles
 } from 'lucide-react';
 
 interface VisitItem {
@@ -54,21 +62,28 @@ export function ShiftSummaryDashboard({ visits, onboardedSpazas }: ShiftSummaryD
     y: number;
   } | null>(null);
 
-  // Monitor element resizing for desktop-first and fluid mobile scaling
-  useEffect(() => {
-    if (!containerRef.current) return;
-    
-    const resizeObserver = new ResizeObserver((entries) => {
-      if (!entries || entries.length === 0) return;
-      const { width } = entries[0].contentRect;
-      // Subtract margins/padding and constrain heights
-      const chartWidth = Math.max(300, width - 16);
-      const chartHeight = chartWidth > 450 ? 250 : 200;
-      setDimensions({ width: chartWidth, height: chartHeight });
-    });
+  // Text-To-Speech (TTS) Shift Manifest Reader State
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [isPaused, setIsPaused] = useState(false);
+  const [speechRate, setSpeechRate] = useState<number>(1.1);
+  const [activeSpeechPhrase, setActiveSpeechPhrase] = useState<string>('');
+  const [activeWordIndex, setActiveWordIndex] = useState<number>(-1);
+  const synthRef = useRef<SpeechSynthesis | null>(null);
+  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
 
-    resizeObserver.observe(containerRef.current);
-    return () => resizeObserver.disconnect();
+  // Clean up speech synthesis on unmount
+  useEffect(() => {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      synthRef.current = window.speechSynthesis;
+    }
+    return () => {
+      if (synthRef.current) {
+        synthRef.current.cancel();
+      }
+      if ((window as any)._ttsInterval) {
+        clearInterval((window as any)._ttsInterval);
+      }
+    };
   }, []);
 
   // Compute metrics
@@ -77,6 +92,108 @@ export function ShiftSummaryDashboard({ visits, onboardedSpazas }: ShiftSummaryD
   const conversionRate = totalAttemptedCount > 0 
     ? Math.round((totalRegisteredCount / totalAttemptedCount) * 100) 
     : 0;
+
+  // Compute manifest summary text
+  const getManifestSummaryText = () => {
+    return `Daily Shift Summary Manifest for Field Agent Officer Gugulethu. Total attempted visits completed: ${totalAttemptedCount}. High-trust SMMEs registered offline: ${totalRegisteredCount}. Onboarding conversion rate: ${conversionRate} percent. Total referral bounty accumulated: R ${totalRegisteredCount * 350}. Offline sync status: All registration payloads securely queued with GPS coordinates tag. Sector verification bounds normal.`;
+  };
+
+  const handleStartTts = () => {
+    const text = getManifestSummaryText();
+    setActiveSpeechPhrase(text);
+
+    if (synthRef.current && 'SpeechSynthesisUtterance' in window) {
+      synthRef.current.cancel();
+
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.rate = speechRate;
+      utterance.pitch = 1.0;
+      utterance.lang = 'en-ZA';
+
+      utterance.onstart = () => {
+        setIsSpeaking(true);
+        setIsPaused(false);
+      };
+
+      utterance.onend = () => {
+        setIsSpeaking(false);
+        setIsPaused(false);
+        setActiveWordIndex(-1);
+      };
+
+      utterance.onerror = (e) => {
+        console.warn('Speech synthesis error or restricted, initiating fallback audio-visual readout', e);
+        runFallbackTtsReadout(text);
+      };
+
+      utterance.onboundary = (event) => {
+        if (event.name === 'word') {
+          const words = text.substring(0, event.charIndex).split(/\s+/);
+          setActiveWordIndex(words.length - 1);
+        }
+      };
+
+      utteranceRef.current = utterance;
+      try {
+        synthRef.current.speak(utterance);
+      } catch {
+        runFallbackTtsReadout(text);
+      }
+    } else {
+      runFallbackTtsReadout(text);
+    }
+  };
+
+  const runFallbackTtsReadout = (text: string) => {
+    setIsSpeaking(true);
+    setIsPaused(false);
+    const words = text.split(' ');
+    let currentIdx = 0;
+
+    if ((window as any)._ttsInterval) {
+      clearInterval((window as any)._ttsInterval);
+    }
+
+    const interval = setInterval(() => {
+      if (currentIdx < words.length) {
+        setActiveWordIndex(currentIdx);
+        currentIdx++;
+      } else {
+        clearInterval(interval);
+        setIsSpeaking(false);
+        setIsPaused(false);
+        setActiveWordIndex(-1);
+      }
+    }, Math.max(120, 260 / speechRate));
+
+    (window as any)._ttsInterval = interval;
+  };
+
+  const handlePauseTts = () => {
+    if (synthRef.current && synthRef.current.speaking) {
+      if (isPaused) {
+        synthRef.current.resume();
+        setIsPaused(false);
+      } else {
+        synthRef.current.pause();
+        setIsPaused(true);
+      }
+    } else {
+      setIsPaused(!isPaused);
+    }
+  };
+
+  const handleStopTts = () => {
+    if (synthRef.current) {
+      synthRef.current.cancel();
+    }
+    if ((window as any)._ttsInterval) {
+      clearInterval((window as any)._ttsInterval);
+    }
+    setIsSpeaking(false);
+    setIsPaused(false);
+    setActiveWordIndex(-1);
+  };
 
   // Process data for the D3 chart
   const territories = ['Soweto', 'Gugulethu', 'Khayelitsha', 'Tembisa'];
@@ -373,6 +490,115 @@ export function ShiftSummaryDashboard({ visits, onboardedSpazas }: ShiftSummaryD
 
         </div>
 
+      </div>
+
+      {/* TTS Audio Shift Summary Manifest Reader Bar */}
+      <div className="bg-slate-900/80 border border-slate-800/80 rounded-xl p-3.5 space-y-3 font-mono text-xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2">
+            <div className={`p-1.5 rounded-lg border ${isSpeaking ? 'bg-emerald-950/80 border-emerald-500 text-emerald-400 animate-pulse' : 'bg-slate-950 border-slate-800 text-slate-400'}`}>
+              <Volume2 className="w-4 h-4" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-slate-200 font-bold text-xs uppercase tracking-wider">Shift Summary Audio Manifest</span>
+                {isSpeaking && (
+                  <span className="flex items-center gap-1 text-[9px] text-emerald-400 font-bold bg-emerald-950/60 border border-emerald-800/50 px-1.5 py-0.5 rounded">
+                    <Radio className="w-3 h-3 animate-ping" />
+                    TTS Active
+                  </span>
+                )}
+              </div>
+              <p className="text-[10px] text-slate-400">
+                Text-to-speech audio readout of shift completion totals & sector log
+              </p>
+            </div>
+          </div>
+
+          {/* TTS Action Buttons */}
+          <div className="flex items-center gap-2">
+            {!isSpeaking ? (
+              <button
+                type="button"
+                onClick={handleStartTts}
+                className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-lg flex items-center gap-1.5 text-xs transition-colors shadow-lg cursor-pointer"
+              >
+                <Play className="w-3.5 h-3.5 fill-current" />
+                <span>Read Shift Manifest</span>
+              </button>
+            ) : (
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={handlePauseTts}
+                  className="px-2.5 py-1.5 bg-amber-600/90 hover:bg-amber-500 text-white font-semibold rounded-lg flex items-center gap-1 text-xs cursor-pointer"
+                >
+                  {isPaused ? <Play className="w-3.5 h-3.5 fill-current" /> : <Pause className="w-3.5 h-3.5 fill-current" />}
+                  <span>{isPaused ? 'Resume' : 'Pause'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleStopTts}
+                  className="px-2.5 py-1.5 bg-rose-600/90 hover:bg-rose-500 text-white font-semibold rounded-lg flex items-center gap-1 text-xs cursor-pointer"
+                >
+                  <Square className="w-3.5 h-3.5 fill-current" />
+                  <span>Stop</span>
+                </button>
+              </div>
+            )}
+
+            {/* Speed Selector */}
+            <div className="flex items-center bg-slate-950 border border-slate-800 rounded-lg p-0.5">
+              {[0.9, 1.1, 1.5].map((rate) => (
+                <button
+                  key={rate}
+                  type="button"
+                  onClick={() => {
+                    setSpeechRate(rate);
+                    if (isSpeaking) {
+                      handleStartTts();
+                    }
+                  }}
+                  className={`px-1.5 py-0.5 text-[9px] font-bold rounded ${speechRate === rate ? 'bg-slate-800 text-emerald-400' : 'text-slate-400 hover:text-slate-200'}`}
+                >
+                  {rate}x
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Live Spoken Word Transcription Visualizer */}
+        {isSpeaking && (
+          <div className="p-2.5 bg-slate-950 border border-slate-800/80 rounded-lg space-y-1.5 text-[11px] leading-relaxed text-slate-300 font-mono">
+            <div className="flex items-center justify-between text-[9px] text-slate-500 pb-1 border-b border-slate-900">
+              <span className="flex items-center gap-1">
+                <Sparkles className="w-3 h-3 text-emerald-400" />
+                SYNTHESIZED READOUT MANIFEST
+              </span>
+              <span>Rate: {speechRate}x | Voice: RSA Field Voice</span>
+            </div>
+            <div className="max-h-20 overflow-y-auto pr-1">
+              {getManifestSummaryText().split(' ').map((word, idx) => {
+                const isCurrent = idx === activeWordIndex;
+                return (
+                  <span
+                    key={idx}
+                    className={`inline-block mr-1 transition-all ${
+                      isCurrent
+                        ? 'text-emerald-400 font-black bg-emerald-950/80 border border-emerald-700/60 px-1 rounded scale-105'
+                        : idx < activeWordIndex
+                        ? 'text-slate-400'
+                        : 'text-slate-500'
+                    }`}
+                  >
+                    {word}
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
 
     </div>

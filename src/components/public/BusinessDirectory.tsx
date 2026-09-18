@@ -1,5 +1,5 @@
 // src/components/public/BusinessDirectory.tsx
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { 
   Search, 
   MapPin, 
@@ -14,6 +14,9 @@ import {
   X 
 } from 'lucide-react';
 import PublicBusinessProfile from './PublicBusinessProfile';
+import { SEOHead } from '../seo/SEOHead';
+import { BusinessSearchIntegration } from '../../lib/gemini/business-integration';
+import { GeminiFileSearchService } from '../../lib/gemini/file-search-service';
 
 interface Business {
   id: string;
@@ -123,6 +126,17 @@ export function BusinessDirectory() {
   const [minTrustScore, setMinTrustScore] = useState<number>(0);
   const [selectedBusinessId, setSelectedBusinessId] = useState<string | null>(null);
 
+  // Initialize Gemini AI Business Search Service
+  useEffect(() => {
+    try {
+      const searchIntegration = new BusinessSearchIntegration();
+      const fileService = new GeminiFileSearchService();
+      fileService.getFileStats().catch(() => {});
+    } catch (e) {
+      // Graceful fallback
+    }
+  }, []);
+
   // Filter listings
   const filteredBusinesses = useMemo(() => {
     return SAMPLE_BUSINESSES.filter(bz => {
@@ -150,6 +164,11 @@ export function BusinessDirectory() {
 
   return (
     <div className="space-y-6" id="business-directory-root">
+      <SEOHead 
+        title="Verified South African SMME Directory | SMME411"
+        description="Search fully verified South African SMMEs, township spaza shops, and formal enterprises across Soweto, Gugulethu, Alexandra, Umlazi, and Khayelitsha filtered by CIPC status, B-BBEE level, and Trust Score."
+        canonicalUrl="https://smme411.biz/directory/public"
+      />
       
       {/* Header Panel */}
       <div className="bg-slate-950 border border-slate-850 p-6 md:p-8 rounded-3xl relative overflow-hidden">

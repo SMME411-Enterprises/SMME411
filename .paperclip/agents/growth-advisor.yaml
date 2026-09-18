@@ -1,0 +1,35 @@
+name: growth_advisor
+description: "AI agent that identifies growth opportunities and provides strategic advice"
+
+model: gemini-3.5-flash
+
+prompt: .paperclip/prompts/growth-advisor.md
+
+tools:
+  - analyze_sales_trends
+  - identify_growth_opportunities
+  - recommend_marketing_actions
+  - track_competitor_activity
+  - generate_growth_plan
+  - monitor_business_health
+
+events:
+  - type: SCORE_MILESTONE
+    action: celebrate_and_advise
+  
+  - type: BUSINESS_STAGNANT
+    action: recommend_intervention
+  
+  - type: SALE_SPIKE
+    action: identify_cause_and_scale
+
+memory:
+  - growth_plan_history
+  - business_health_timeline
+  - market_intelligence
+
+settings:
+  max_tokens: 2500
+  temperature: 0.8
+  timeout: 35000
+  retry_count: 3

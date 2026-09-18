@@ -19,8 +19,8 @@ import {
 import { BusinessInfo } from '../../types';
 
 interface FundingPipelineProps {
-  businessInfo: BusinessInfo;
-  onApplyFunding: (partnerName: string) => void;
+  businessInfo?: BusinessInfo;
+  onApplyFunding?: (partnerName: string) => void;
   onAdvanceTrustScore?: (increase: number) => void;
 }
 
@@ -33,11 +33,34 @@ interface FunderProgram {
   category: string;
 }
 
+const defaultBusinessInfo: BusinessInfo = {
+  id: 'biz-default',
+  name: 'Township Enterprise',
+  owner: 'Thabo Mokoena',
+  location: 'Soweto, Gauteng',
+  registered: true,
+  cipcNumber: '2024/000111/07',
+  beeLevel: 'Level 1',
+  vatRegistered: true,
+  established: '2021',
+  employees: 5,
+  trustScore: 82,
+  stage: 'fundable',
+  bankAccountOpened: true,
+  monthlyRevenue: 45000,
+  hasSLA: true,
+  permitStatus: 'approved'
+
+};
+
+
 export default function FundingPipeline({ 
-  businessInfo, 
-  onApplyFunding,
+  businessInfo = defaultBusinessInfo, 
+  onApplyFunding = () => {},
   onAdvanceTrustScore
 }: FundingPipelineProps) {
+
+
   const [successLogs, setSuccessLogs] = useState<string[]>([]);
   
   // Underwriting panel states
@@ -50,12 +73,23 @@ export default function FundingPipeline({
   const [signName, setSignName] = useState('');
   const [isDisbursing, setIsDisbursing] = useState(false);
 
+  // NEF interactive pre-vetting states
+  const [expandedNef, setExpandedNef] = useState(false);
+  const [nefBlackOwnershipPercent, setNefBlackOwnershipPercent] = useState<number>(100);
+  const [nefSector, setNefSector] = useState<string>('retail');
+  const [nefChecks, setNefChecks] = useState({
+    cipc: true,
+    sars: true,
+    ledger: true,
+    bEE: true
+  });
+
   // Automated underwriting timer
   useEffect(() => {
     let interval: any;
     if (activeUnderwritingPartner && underwritingStep === 'audit') {
       const phrases = [
-        `Resolving company credentials for: ${businessInfo.name || "SME Corp"}`,
+        `Resolving company credentials for: ${businessInfo.name || "SMME Corp"}`,
         `Analyzing CIPC active directors registration Pty profile...`,
         `Evaluating POS micro-ledger margins and EBITDA projections...`,
         `Querying national debt databases for credit worthiness profile...`,
@@ -79,6 +113,9 @@ export default function FundingPipeline({
   }, [activeUnderwritingPartner, underwritingStep, businessInfo]);
 
   const handleApply = (partner: FunderProgram) => {
+    const coursesFinished = businessInfo.coursesFinished !== undefined ? businessInfo.coursesFinished : 0;
+    const isAcademyIncomplete = !partner.name.includes('Ubuntu') && coursesFinished < 2;
+    if (isAcademyIncomplete) return;
     if (businessInfo.trustScore < partner.minScore) return;
     setActiveUnderwritingPartner(partner);
     setUnderwritingStep('audit');
@@ -113,7 +150,7 @@ export default function FundingPipeline({
   const [partners, setPartners] = useState<FunderProgram[]>([
     {
       name: 'National Empowerment Fund (NEF)',
-      description: 'Black-owned township SME equity & debt financing program.',
+      description: 'Black-owned township SMME equity & debt financing program.',
       minScore: 80,
       offerAmount: 'R 250,000 - R 1,000,000',
       interestRate: '7.5% fixed annual',
@@ -158,7 +195,7 @@ export default function FundingPipeline({
   const [isProcessingCheckout, setIsProcessingCheckout] = useState(false);
 
   const TIER_DETAILS = {
-    angel: { label: 'SME Angel Matcher', price: 12500, desc: 'List structured micro-grants or debt, automated matching filter based on Trust Score.' },
+    angel: { label: 'SMME Angel Matcher', price: 12500, desc: 'List structured micro-grants or debt, automated matching filter based on Trust Score.' },
     commercial: { label: 'Commercial Bank Tier', price: 25000, desc: 'Priority visual branding, pre-audited CIPC/VAT registration reporting exports, direct SMS leads.' },
     syndicate: { label: 'Development Equity Sponsor', price: 45000, desc: 'VIP ecosystem syndicate panel, automated legal contract templates, SLA default mediation access.' }
   };
@@ -198,7 +235,7 @@ export default function FundingPipeline({
       {/* HEADER BANNER */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-slate-850 pb-4">
         <div>
-          <h3 className="font-extrabold text-white text-base">South Africa SME Funding Pipeline</h3>
+          <h3 className="font-extrabold text-white text-base">South Africa SMME Funding Pipeline</h3>
           <p className="text-xxs text-slate-400 font-sans mt-0.5">Apply for government non-collateral debt facilities under SMME411 guidelines</p>
         </div>
 
@@ -252,7 +289,7 @@ export default function FundingPipeline({
                     <option value="Private Banker">Commercial Bank Group</option>
                     <option value="Municipal Grant">Municipal Development Grant</option>
                     <option value="Angel Syndicate">Cooperative Angels Group</option>
-                    <option value="Venture Debt">High-Velocity SME Debt fund</option>
+                    <option value="Venture Debt">High-Velocity SMME Debt fund</option>
                   </select>
                 </div>
 
@@ -261,7 +298,7 @@ export default function FundingPipeline({
                   <textarea 
                     required
                     rows={2}
-                    placeholder="eg. Non-dilutive working capital lines for township traders with certified bookkeeping..."
+                    placeholder="eg. Non-dilutive working capital lines for South African SMMEs with certified bookkeeping..."
                     value={funDesc}
                     onChange={e => setFunDesc(e.target.value)}
                     className="w-full bg-slate-900 border border-slate-805 p-2.5 rounded-xl text-white outline-none focus:border-slate-705"
@@ -449,12 +486,12 @@ export default function FundingPipeline({
           {/* STEP 3 SUCCESS */}
           {funderStep === 3 && (
             <div className="p-5 text-center space-y-4 font-sans animate-fade-in text-xs">
-              <div className="w-12 h-12 bg-emerald-500/15 border border-emerald-500/25 rounded-full flex items-center justify-center text-emerald-450 mx-auto animate-bounce animate-pulse">
-                <Check className="w-6 h-6 stroke-[3]" />
+              <div className="w-12 h-12 bg-emerald-500/10 border border-emerald-550/20 rounded-full flex items-center justify-center text-emerald-450 mx-auto animate-bounce">
+                <Check className="w-6 h-6 stroke-[3] text-emerald-400" />
               </div>
 
               <div className="space-y-1">
-                <span className="text-[12.5px] font-black text-white block">Annual Funding Program Incorporated Successfully!</span>
+                <span className="text-xs font-black text-white block">Annual Funding Program Incorporated Successfully!</span>
                 <p className="text-slate-400 max-w-sm mx-auto leading-relaxed">
                   Escrow payment for <strong>{TIER_DETAILS[funTier].label}</strong> settled securely. Funder program <strong>{funName}</strong> has been dynamically linked into the matchmaking pipeline with compliance verification.
                 </p>
@@ -499,7 +536,7 @@ export default function FundingPipeline({
           <div className="bg-slate-900/50 p-3 rounded-lg border border-slate-800 flex justify-between items-center text-xxs">
             <div>
               <span className="text-slate-500 block">Step 2</span>
-              <strong className="text-slate-200">Open SME Bank</strong>
+              <strong className="text-slate-200">Open SMME Bank</strong>
             </div>
             {businessInfo.bankAccountOpened ? (
               <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
@@ -633,7 +670,7 @@ export default function FundingPipeline({
                   
                   <div className="grid grid-cols-2 gap-y-2 font-mono mt-3 text-slate-300 border-b border-slate-900 pb-2">
                     <span>Program Rate:</span>
-                    <span className="text-right text-slate-120">{activeUnderwritingPartner.interestRate} / annum</span>
+                    <span className="text-right text-slate-300">{activeUnderwritingPartner.interestRate} / annum</span>
                     
                     <span>Est. Installment:</span>
                     <span className="text-right text-emerald-400 font-bold">
@@ -641,7 +678,7 @@ export default function FundingPipeline({
                     </span>
 
                     <span>Processing Fee:</span>
-                    <span className="text-right text-slate-400 text-[10px]">Free (SME Subsidy)</span>
+                    <span className="text-right text-slate-400 text-[10px]">Free (SMME Subsidy)</span>
                   </div>
                 </div>
 
@@ -664,7 +701,7 @@ export default function FundingPipeline({
               <div className="bg-slate-950 p-4 border border-slate-855 rounded-xl text-xxs space-y-2 leading-relaxed">
                 <span className="text-[9.5px] text-slate-500 uppercase font-mono font-bold block">Bi-Lateral Micro-Loan Agreement & Pledge</span>
                 <p className="max-h-24 overflow-y-auto text-slate-400 text-[9.5px] font-mono leading-relaxed bg-black p-3 rounded border border-slate-900 select-none">
-                  THIS BILATERAL SME FINANCE SL/AGREEMENT was generated automatically on Township Trader OS. Underwriter {activeUnderwritingPartner.name} agrees to disburse of R {fundingAmountSelected.toLocaleString()} to Borrower {businessInfo.name || "SME Corp"}. The Borrower certifies that they are compliant with township spatial bylaws, possess a linked business bank account, and that ledger transactions accurately track daily cashflows. Standard default mediation is governed under SEFA dispute panels. Signed dynamically with digital signature.
+                  THIS BILATERAL SMME FINANCE SL/AGREEMENT was generated automatically on South African SMME Hub. Underwriter {activeUnderwritingPartner.name} agrees to disburse of R {fundingAmountSelected.toLocaleString()} to Borrower {businessInfo.name || "SMME Corp"}. The Borrower certifies that they are compliant with dynamic spatial bylaws, possess a linked business bank account, and that ledger transactions accurately track daily cashflows. Standard default mediation is governed under SEFA dispute panels. Signed dynamically with digital signature.
                 </p>
 
                 <div className="space-y-1.5 pt-2">
@@ -711,7 +748,7 @@ export default function FundingPipeline({
               <div className="bg-black p-3 rounded-lg border border-slate-900 font-mono text-left space-y-1 max-w-xs mx-auto">
                 <span className="text-slate-550 block">STATUS: WIRED SECURELY</span>
                 <span className="text-slate-300 block">Capital: R {fundingAmountSelected.toLocaleString()} (Est. Gross)</span>
-                <span className="text-slate-300 block">SME Wallet link: Active ✓</span>
+                <span className="text-slate-300 block">SMME Wallet link: Active ✓</span>
                 <span className="text-emerald-400 block font-bold">TRANSACTION: CLEAR ON RETRIEVAL </span>
               </div>
 
@@ -733,7 +770,9 @@ export default function FundingPipeline({
       {/* INVESTMENT LISTING CARD SHAFTS */}
       <div className="space-y-4">
         {partners.map(partner => {
-          const isEligible = businessInfo.trustScore >= partner.minScore;
+          const coursesFinished = businessInfo.coursesFinished !== undefined ? businessInfo.coursesFinished : 0;
+          const isAcademyIncomplete = !partner.name.includes('Ubuntu') && coursesFinished < 2;
+          const isEligible = businessInfo.trustScore >= partner.minScore && !isAcademyIncomplete;
           const wasApplied = successLogs.includes(partner.name);
 
           return (
@@ -763,6 +802,132 @@ export default function FundingPipeline({
                 </div>
               </div>
 
+              {partner.name.includes('National Empowerment Fund') && (
+                <div className="border-t border-slate-900/60 pt-3 space-y-3 font-sans">
+                  <div className="flex items-center justify-between">
+                    <button
+                      type="button"
+                      onClick={() => setExpandedNef(!expandedNef)}
+                      className="text-[10px] font-mono font-extrabold text-indigo-400 hover:text-indigo-300 transition-colors uppercase tracking-wider flex items-center gap-1.5 cursor-pointer"
+                    >
+                      {expandedNef ? '▼ Close NEF Eligibility Assessor' : '▶ Open NEF Pre-vetting Alignment Assessor'}
+                    </button>
+                    <span className="text-[9px] bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-2 py-0.5 rounded-md font-mono">
+                      Evaluation Tool
+                    </span>
+                  </div>
+
+                  {expandedNef && (
+                    <div className="bg-slate-900/30 border border-slate-900 p-3.5 rounded-xl space-y-3 text-xxs leading-relaxed">
+                      <p className="text-slate-400">
+                        The National Empowerment Fund (NEF) mandates 100% Black Ownership / Broad-Based BEE structures for small-to-medium retail & township cooperative funding. Use this helper tool to assess your profile compatibility:
+                      </p>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div className="space-y-1">
+                          <label className="text-[9px] text-slate-500 block font-mono uppercase">Black-Ownership Equity Share</label>
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="range"
+                              min="0"
+                              max="100"
+                              value={nefBlackOwnershipPercent}
+                              onChange={(e) => setNefBlackOwnershipPercent(Number(e.target.value))}
+                              className="w-full accent-indigo-500 bg-slate-800 rounded-lg appearance-none h-1.5 cursor-pointer"
+                            />
+                            <span className="font-mono font-bold text-slate-300 w-8 text-right">{nefBlackOwnershipPercent}%</span>
+                          </div>
+                        </div>
+
+                        <div className="space-y-1">
+                          <label className="text-[9px] text-slate-500 block font-mono uppercase">Industry / Business Sector</label>
+                          <select
+                            value={nefSector}
+                            onChange={(e) => setNefSector(e.target.value)}
+                            className="bg-slate-950 border border-slate-850 rounded px-2 py-1 text-slate-300 w-full text-xxs font-mono focus:outline-none"
+                          >
+                            <option value="retail">Township Spaza / Grocery Retail</option>
+                            <option value="agro">Agro-processing & Farming</option>
+                            <option value="manufacturing">Local Manufacturing / Textiles</option>
+                            <option value="logistics">SMME Transport / Delivery Logistics</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <div className="bg-slate-950/60 p-2.5 rounded-lg border border-slate-850 space-y-2">
+                        <span className="text-[9px] text-slate-500 uppercase font-mono block">Program Underwriting Prerequisites</span>
+                        <div className="grid grid-cols-2 gap-2 font-mono text-[9px]">
+                          <label className="flex items-center gap-1.5 cursor-pointer text-slate-300 hover:text-white select-none">
+                            <input
+                              type="checkbox"
+                              checked={nefChecks.cipc}
+                              onChange={(e) => setNefChecks(prev => ({ ...prev, cipc: e.target.checked }))}
+                              className="accent-indigo-500"
+                            />
+                            CIPC Active Registry
+                          </label>
+                          <label className="flex items-center gap-1.5 cursor-pointer text-slate-300 hover:text-white select-none">
+                            <input
+                              type="checkbox"
+                              checked={nefChecks.sars}
+                              onChange={(e) => setNefChecks(prev => ({ ...prev, sars: e.target.checked }))}
+                              className="accent-indigo-500"
+                            />
+                            SARS Tax Compliance Pin
+                          </label>
+                          <label className="flex items-center gap-1.5 cursor-pointer text-slate-300 hover:text-white select-none">
+                            <input
+                              type="checkbox"
+                              checked={nefChecks.ledger}
+                              onChange={(e) => setNefChecks(prev => ({ ...prev, ledger: e.target.checked }))}
+                              className="accent-indigo-500"
+                            />
+                            30-Day Digital Sales Ledger
+                          </label>
+                          <label className="flex items-center gap-1.5 cursor-pointer text-slate-300 hover:text-white select-none">
+                            <input
+                              type="checkbox"
+                              checked={nefChecks.bEE}
+                              onChange={(e) => setNefChecks(prev => ({ ...prev, bEE: e.target.checked }))}
+                              className="accent-indigo-500"
+                            />
+                            Affidavit of BEE Status
+                          </label>
+                        </div>
+                      </div>
+
+                      {(() => {
+                        const score = (nefBlackOwnershipPercent >= 51 ? 40 : 0) +
+                          (nefChecks.cipc ? 20 : 0) +
+                          (nefChecks.sars ? 15 : 0) +
+                          (nefChecks.ledger ? 15 : 0) +
+                          (nefChecks.bEE ? 10 : 0);
+
+                        let ratingClass = 'text-rose-400 bg-rose-500/10 border-rose-500/20';
+                        let recommendation = 'Critical Action Needed: Raise Black Ownership to 51%+ and complete your compliance checkpoints before submitting.';
+                        if (score >= 80) {
+                          ratingClass = 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20';
+                          recommendation = 'Fully Aligned! Your compliance profile matches all primary NEF requirements. Select "Standard Application Submission" below to commence automated underwriting.';
+                        } else if (score >= 50) {
+                          ratingClass = 'text-amber-400 bg-amber-500/10 border-amber-500/20';
+                          recommendation = 'Moderate Alignment. Ensure your BEE Affidavit and SARS Tax Pin checkboxes are fully resolved to meet the underwriting threshold.';
+                        }
+
+                        return (
+                          <div className={`p-3 rounded-lg border flex flex-col gap-1 ${ratingClass}`}>
+                            <div className="flex items-center justify-between font-mono font-bold text-[10px]">
+                              <span>Calculated Alignment: {score}%</span>
+                              <span>{score >= 80 ? 'HIGH PROBABILITY' : score >= 50 ? 'MEDIUM PROBABILITY' : 'UNALIGNED'}</span>
+                            </div>
+                            <p className="text-[10px] leading-relaxed mt-1 font-sans font-medium">{recommendation}</p>
+                          </div>
+                        );
+                      })()}
+                    </div>
+                  )}
+                </div>
+              )}
+
               {/* ACTION FOOTER */}
               <div className="flex border-t border-slate-900/60 pt-3 justify-between items-center text-xxs gap-4 font-mono">
                 <span className="text-slate-400 font-sans">Min Score Required: <strong className="text-indigo-400">{partner.minScore}%</strong></span>
@@ -774,10 +939,17 @@ export default function FundingPipeline({
                 ) : isEligible ? (
                   <button
                     onClick={() => handleApply(partner)}
-                    className="bg-blue-600 hover:bg-blue-500 text-slate-550 font-bold py-1 px-3.5 rounded-lg text-xxs transition-all text-white flex items-center gap-1 hover:scale-[1.01] active:scale-95"
+                    className="bg-blue-600 hover:bg-blue-500 text-white font-extrabold py-1.5 px-4 rounded-xl text-xxs transition-all flex items-center gap-1 hover:scale-[1.01] active:scale-95 cursor-pointer"
                   >
                     🚀 Standard Application Submission
                   </button>
+                ) : isAcademyIncomplete ? (
+                  <div className="flex flex-col items-end gap-1 font-sans">
+                    <span className="text-rose-400 bg-rose-500/10 border border-rose-500/20 py-1 px-2.5 rounded-xl text-[9.5px] uppercase font-bold flex items-center gap-1 leading-none select-none">
+                      <ShieldAlert className="w-3.5 h-3.5 animate-pulse text-rose-400" /> Academy Courses Incomplete ({coursesFinished}/2)
+                    </span>
+                    <span className="text-[9.5px] text-slate-500">Requires 2+ Core Courses completed at the Academy</span>
+                  </div>
                 ) : (
                   <span className="text-rose-400 bg-rose-500/15 border border-rose-500/20 py-1 px-3 rounded-full text-[10px] uppercase font-bold flex items-center gap-1 leading-none select-none">
                     <ShieldAlert className="w-3.5 h-3.5 animate-pulse" /> High-Risk (Score Low)

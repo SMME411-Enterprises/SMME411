@@ -1,6 +1,5 @@
-import { supabase } from '@/lib/db/supabase';
+import { supabase } from '../supabase/client';
 import { jsPDF } from 'jspdf';
-import 'jspdf-autotable';
 
 export class ImpactReportGenerator {
   

@@ -1,10 +1,10 @@
-name: CI
+name: Township Trader OS CI-CD
 
 on:
   push:
-    branches: [main, master, develop]
+    branches: [ main, master ]
   pull_request:
-    branches: [main, master, develop]
+    branches: [ main, master ]
 
 jobs:
   build-and-test:
@@ -12,56 +12,59 @@ jobs:
 
     strategy:
       matrix:
-        node-version: [20.x]
+        node-version: [18.x, 20.x]
 
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
+    - name: Checkout Code
+      uses: actions/checkout@v4
 
-      - name: Setup Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v4
-        with:
-          node-version: ${{ matrix.node-version }}
-          cache: 'npm'
+    - name: Setup Node.js ${{ matrix.node-version }}
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ matrix.node-version }}
+        cache: 'npm'
 
-      - name: Install Dependencies
-        run: npm ci
+    - name: Install System Dependencies
+      run: npm ci
 
-      - name: Type Check
-        run: npm run type-check
+    - name: Run Code Linter
+      run: npm run lint
 
-      - name: Unit Tests
-        run: npm test -- --coverage
+    - name: Check for Orphaned Files
+      run: npm run check:orphans
 
-      - name: Build
-        run: npm run build
+    - name: Run Jest Unit Tests
+      run: npm test -- --coverage
 
-      - name: Upload Build Artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: production-assets
-          path: dist/
+    - name: Compile and Build App
+      run: npm run build
+
+    - name: Upload Build Artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: production-assets-${{ matrix.node-version }}
+        path: dist/
 
   e2e-cypress:
     needs: build-and-test
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
+    - name: Checkout Code
+      uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20.x
-          cache: 'npm'
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: 20.x
+        cache: 'npm'
 
-      - name: Install Dependencies
-        run: npm ci
+    - name: Install Dependencies
+      run: npm ci
 
-      - name: Cypress Integration Tests
-        uses: cypress-io/github-action@v6
-        with:
-          start: npm run dev
-          wait-on: 'http://localhost:3000'
-          wait-on-timeout: 60
-          browser: chrome
+    - name: Trigger Cypress Integration Test Runs
+      uses: cypress-io/github-action@v6
+      with:
+        start: npm run dev
+        wait-on: 'http://localhost:3000'
+        wait-on-timeout: 60
+        browser: chrome

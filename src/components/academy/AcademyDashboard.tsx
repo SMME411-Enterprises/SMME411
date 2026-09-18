@@ -31,6 +31,7 @@ import {
 } from 'lucide-react';
 import { courses, Course } from '../../lib/academy/CourseCatalog';
 import { CourseCard } from './CourseCard';
+import { safeStorage as localStorage } from '../../lib/safeStorage';
 
 interface AcademyDashboardProps {
   businessType: 'spaza' | 'small_business';
@@ -266,7 +267,7 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
 
   const getCourseTitle = (courseId: string) => {
     const flatList = [...courses.spaza, ...courses.smallBusiness, ...courses.shared];
-    return flatList.find(c => c.id === courseId)?.title || 'SME Course';
+    return flatList.find(c => c.id === courseId)?.title || 'SMME Course';
   };
 
   // Automatically update the user's personal business courses complete counter when studying
@@ -440,7 +441,7 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
             return nextSpaza;
           });
 
-          const consolidatedLogs = [...newLogs, ...syncLogs];
+          const consolidatedLogs = [...newLogs, ...syncLogs].slice(0, 50);
           setSpazas(updatedSpazas);
           setSyncLogs(consolidatedLogs);
 

@@ -11,13 +11,29 @@ import { createClient, type SupabaseClient, type SupabaseClientOptions } from '@
 // `eval('require')` (not a plain `require(...)` call) keeps bundlers like
 // Vite from trying to statically resolve/bundle `ws` into the browser
 // build; real browsers never hit this branch at all since they already
-// have a native WebSocket.
+// have a native WebSocket. It also covers the production server, which
+// runs as an esbuild-bundled CommonJS file (dist/server.cjs) with a real
+// `require`, and Jest (ts-jest transpiles to CommonJS, and jsdom's own
+// WebSocket means this branch isn't even reached there anyway).
+//
+// It does NOT cover `npm run dev`, which runs backend/server.js directly
+// as genuine ESM via tsx — plain ESM has no `require` binding at all. A
+// top-level-await + dynamic import('node:module') fallback was tried here
+// and reverted: ts-jest cannot transpile top-level await to CommonJS at
+// all ("Must use import to load ES Module"), and that error hits every
+// test that transitively imports this file, not just the dev-server path.
+// The dev/ESM case is instead handled once, globally, before any app code
+// loads: see scripts/node-ws-polyfill.mjs, preloaded via `node --import`
+// in the `dev` and `start` npm scripts, which sets globalThis.WebSocket
+// so @supabase/realtime-js's own environment detection finds it exactly
+// like a native WebSocket — no per-call-site transport option needed.
 let wsTransport: unknown;
 if (typeof WebSocket === 'undefined') {
   try {
     wsTransport = eval('require')('ws');
   } catch (err) {
-    // `ws` unavailable (e.g. an edge runtime) — leave undefined and let
+    // `require` doesn't exist in this context (e.g. genuine ESM without
+    // the node-ws-polyfill preload) — leave undefined and let
     // supabase-js throw its own descriptive error only if realtime is
     // actually used.
   }

@@ -6,7 +6,7 @@ import { supabase } from '../shared.js';
 import { generateGeminiResponse } from '../../src/lib/ai/gemini-config.js';
 import { logInfo, logWarn, logError } from '../../src/lib/logger.js';
 import { processWhatsAppMessage, getHandoffQueue, triggerAgentHandoff, getBusinessByPhone } from '../../src/lib/whatsapp/message-processor.js';
-import { sendWhatsAppMessage, sendBroadcastCampaign, getOptOutList, registerOptOut, removeOptOut } from '../../src/lib/whatsapp/whatchimp-client.js';
+import { sendWhatsAppMessage, sendBroadcastCampaign, getOptOutList } from '../../src/lib/whatsapp/whatchimp-client.js';
 import { WHATCHIMP_TEMPLATES } from '../../src/lib/whatsapp/templates.js';
 
 
@@ -617,10 +617,10 @@ router.get('/whatchimp/handoff-queue', (req, res) => {
 /**
  * WhatChimp Status & Health Analytics
  */
-router.get('/whatchimp/status', (req, res) => {
+router.get('/whatchimp/status', async (req, res) => {
   const apiKey = process.env.WHATCHIMP_API_KEY;
   const isConfigured = !!(apiKey && apiKey !== 'your_whatchimp_api_key');
-  const optOutCount = getOptOutList().length;
+  const optOutCount = (await getOptOutList()).length;
 
   res.json({
     success: true,

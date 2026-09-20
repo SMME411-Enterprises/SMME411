@@ -39,7 +39,7 @@ import { WhatsAppVerification } from '../../lib/whatsapp/whatsapp-verification';
 import { EmailVerification } from '../../lib/email/email-verification';
 import { RevenueDashboard } from '../revenue/RevenueDashboard';
 import { TrustStackDashboard } from './TrustStackDashboard';
-import { EmailDashboard } from './EmailDashboard';
+import { EmailDashboard } from '../email/EmailDashboard';
 import { NfcAuditTable } from './NfcAuditTable';
 import { AuditLog } from './AuditLog';
 import { ActiveAgentsDashboard } from './ActiveAgentsDashboard';

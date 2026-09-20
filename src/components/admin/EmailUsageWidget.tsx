@@ -1,8 +1,6 @@
 // src/components/admin/EmailUsageWidget.tsx
 import React, { useState, useEffect } from 'react';
-import { Mail, RefreshCw, ShieldCheck, Send, Sparkles } from 'lucide-react';
-import { emailQueueManager } from '../../lib/email/email-queue';
-import { TitanAI } from '../../lib/email/titan-ai';
+import { Mail, RefreshCw, ShieldCheck, Send } from 'lucide-react';
 
 export function EmailUsageWidget() {
   const [stats, setStats] = useState({ daily: 0, remaining: 500, limit: 500, hourly: 0, mode: 'simulated' });

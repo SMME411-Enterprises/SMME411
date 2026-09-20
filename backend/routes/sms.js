@@ -3,9 +3,15 @@ import { Router } from 'express';
 import fs from 'fs';
 import path from 'path';
 import { logInfo, logError } from '../../src/lib/logger.js';
+import { requireAdminRole } from '../middleware/adminAuth.js';
 
 const router = Router();
 const scheduledSmsFile = path.join(process.cwd(), 'scheduled-sms.json');
+
+// Every route here either sends a real SMS through Africa's Talking (real
+// money once configured) or manages a scheduled campaign -- neither should
+// be reachable by an unauthenticated caller.
+router.use(requireAdminRole);
 
 function readScheduledSms() {
   try {

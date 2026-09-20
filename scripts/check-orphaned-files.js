@@ -51,7 +51,18 @@ const KNOWN_ORPHANS = new Set([
   // reference was an unused import in src/components/admin/CommandCentre.tsx -- removed
   // as dead code while fixing that file's auth bypass. Whether to build a real producer/
   // consumer around it or delete it is a product decision, not a technical one.
-  'src/lib/agents/AutonomousEventBus.ts'
+  'src/lib/agents/AutonomousEventBus.ts',
+  // A real, working, already-correct small usage card (quota/simulated-vs-live status +
+  // a send-test button) sized to sit inside a bigger dashboard, not to be a page on its
+  // own. Its only prior reference was src/components/admin/EmailDashboard.tsx, deleted
+  // as ~1250 lines of fabricated integrations (fake HubSpot/Freshbooks/Make API keys
+  // shown as real, invented SPF/DKIM "VERIFIED" badges, calls to backend endpoints that
+  // don't exist) that had been pulled live only because this session wired the ops
+  // console (src/components/admin/CommandCentre.tsx) into App.tsx; the real, already-
+  // fixed src/components/email/EmailDashboard.tsx (used by HomePortal.tsx) replaced it
+  // there. This widget needs a home in a real admin overview page -- a layout decision,
+  // not a technical one.
+  'src/components/admin/EmailUsageWidget.tsx'
 ]);
 
 function getAllFiles(dirPath, arrayOfFiles = []) {

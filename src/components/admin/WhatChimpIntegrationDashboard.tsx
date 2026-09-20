@@ -99,7 +99,7 @@ export function WhatChimpIntegrationDashboard() {
 
   useEffect(() => {
     setHandoffQueue(getHandoffQueue());
-    setOptOuts(getOptOutList());
+    getOptOutList().then(setOptOuts);
   }, []);
 
   const copyToClipboard = (text: string, id: string) => {

@@ -191,7 +191,7 @@ export async function processWhatsAppMessage(from: string, message: string): Pro
 
   // 1. Opt-out check / action
   if (intent === 'opt_out') {
-    registerOptOut(normalizedPhone);
+    await registerOptOut(normalizedPhone);
     return {
       response: 'You have been unsubscribed from SMME411 WhatsApp communications. You will no longer receive automated messages. Reply START at any time to re-subscribe.',
       intent
@@ -199,14 +199,14 @@ export async function processWhatsAppMessage(from: string, message: string): Pro
   }
 
   if (intent === 'opt_in') {
-    removeOptOut(normalizedPhone);
+    await removeOptOut(normalizedPhone);
     return {
       response: 'Welcome back to SMME411! 🎉 You have successfully re-subscribed. Type "help" to view your business tools menu.',
       intent
     };
   }
 
-  if (isOptedOut(normalizedPhone)) {
+  if (await isOptedOut(normalizedPhone)) {
     return {
       response: 'You have previously opted out of SMME411 messages. Reply START to opt back in.',
       intent: 'opted_out'

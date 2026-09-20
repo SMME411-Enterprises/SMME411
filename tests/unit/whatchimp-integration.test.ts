@@ -90,15 +90,15 @@ describe('WhatChimp WhatsApp Enterprise Integration', () => {
     const testPhone = '+27839998877';
 
     it('should record opt-out when user sends STOP and block outbound messages', async () => {
-      registerOptOut(testPhone);
-      expect(isOptedOut(testPhone)).toBe(true);
+      await registerOptOut(testPhone);
+      expect(await isOptedOut(testPhone)).toBe(true);
 
       const sendResult = await sendWhatsAppMessage(testPhone, 'Hello test');
       expect(sendResult.success).toBe(false);
       expect(sendResult.status).toBe('opted_out');
 
-      removeOptOut(testPhone);
-      expect(isOptedOut(testPhone)).toBe(false);
+      await removeOptOut(testPhone);
+      expect(await isOptedOut(testPhone)).toBe(false);
     });
   });
 });

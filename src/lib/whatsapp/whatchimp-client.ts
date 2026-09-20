@@ -1,5 +1,6 @@
 // src/lib/whatsapp/whatchimp-client.ts - WhatChimp WhatsApp Cloud Client
 import { WHATCHIMP_TEMPLATES } from './templates';
+import { supabase } from '../db/supabase';
 
 export interface WhatChimpMessageResponse {
   success: boolean;
@@ -19,51 +20,56 @@ export interface WhatChimpBroadcastResult {
   results: Array<{ phone: string; status: string; messageId?: string }>;
 }
 
-// In-memory / localStorage opt-out blacklist to honor Meta / POPIA compliance
-const OPT_OUT_STORAGE_KEY = 'smme411_whatsapp_opt_outs';
-
-export function getOptOutList(): string[] {
+// Opt-out registry backed by the whatsapp_opt_outs table (see
+// supabase/migrations/401_whatsapp_opt_outs.sql) -- NOT localStorage. This
+// module is called both from the browser (WhatChimpIntegrationDashboard)
+// and from Node (the real incoming-webhook handler in
+// backend/routes/whatsapp.js), and a localStorage-backed list is invisible
+// to the server half of that, which is where opted-out numbers actually
+// need to be enforced.
+export async function getOptOutList(): Promise<string[]> {
   try {
-    if (typeof window !== 'undefined') {
-      const stored = window.localStorage.getItem(OPT_OUT_STORAGE_KEY);
-      return stored ? JSON.parse(stored) : [];
-    }
+    const { data, error } = await supabase.from('whatsapp_opt_outs').select('phone_number');
+    if (error || !data) return [];
+    return data.map((row: { phone_number: string }) => row.phone_number);
   } catch (err) {
-    console.warn('[WhatChimp] Could not load opt-out list from storage:', err);
+    console.warn('[WhatChimp] Could not load opt-out list:', err);
+    return [];
   }
-  return [];
 }
 
-export function isOptedOut(phoneNumber: string): boolean {
+export async function isOptedOut(phoneNumber: string): Promise<boolean> {
   const normalized = phoneNumber.replace(/[^0-9+]/g, '');
-  return getOptOutList().includes(normalized);
-}
-
-export function registerOptOut(phoneNumber: string): void {
-  const normalized = phoneNumber.replace(/[^0-9+]/g, '');
-  const list = getOptOutList();
-  if (!list.includes(normalized)) {
-    list.push(normalized);
-    try {
-      if (typeof window !== 'undefined') {
-        window.localStorage.setItem(OPT_OUT_STORAGE_KEY, JSON.stringify(list));
-      }
-    } catch (err) {
-      console.warn('[WhatChimp] Could not save opt-out list:', err);
-    }
-  }
-  console.log(`[WhatChimp Opt-Out] ${normalized} added to blacklist.`);
-}
-
-export function removeOptOut(phoneNumber: string): void {
-  const normalized = phoneNumber.replace(/[^0-9+]/g, '');
-  const list = getOptOutList().filter(p => p !== normalized);
   try {
-    if (typeof window !== 'undefined') {
-      window.localStorage.setItem(OPT_OUT_STORAGE_KEY, JSON.stringify(list));
-    }
+    const { data, error } = await supabase
+      .from('whatsapp_opt_outs')
+      .select('phone_number')
+      .eq('phone_number', normalized)
+      .maybeSingle();
+    if (error) return false;
+    return !!data;
   } catch (err) {
-    console.warn('[WhatChimp] Could not update opt-out list:', err);
+    console.warn('[WhatChimp] Could not check opt-out status:', err);
+    return false;
+  }
+}
+
+export async function registerOptOut(phoneNumber: string): Promise<void> {
+  const normalized = phoneNumber.replace(/[^0-9+]/g, '');
+  try {
+    await supabase.from('whatsapp_opt_outs').upsert({ phone_number: normalized, opted_out_at: new Date().toISOString() });
+    console.log(`[WhatChimp Opt-Out] ${normalized} added to blacklist.`);
+  } catch (err) {
+    console.warn('[WhatChimp] Could not save opt-out:', err);
+  }
+}
+
+export async function removeOptOut(phoneNumber: string): Promise<void> {
+  const normalized = phoneNumber.replace(/[^0-9+]/g, '');
+  try {
+    await supabase.from('whatsapp_opt_outs').delete().eq('phone_number', normalized);
+  } catch (err) {
+    console.warn('[WhatChimp] Could not remove opt-out:', err);
   }
 }
 
@@ -80,7 +86,7 @@ export async function sendWhatsAppMessage(
   const normalizedPhone = phoneNumber.replace(/[^0-9+]/g, '');
 
   // Respect POPIA / Meta STOP opt-out policy
-  if (isOptedOut(normalizedPhone)) {
+  if (await isOptedOut(normalizedPhone)) {
     console.warn(`[WhatChimp] Message to ${normalizedPhone} blocked: recipient opted out.`);
     return {
       success: false,
@@ -151,13 +157,14 @@ export async function sendWhatsAppMessage(
       }
     } catch (networkError: any) {
       console.error('❌ [WhatChimp] Network error connecting to WhatChimp:', networkError.message);
-      // Gracefully fall through to simulation in development / test environments
+      // Live credentials were configured and a real send was attempted --
+      // this is a genuine delivery failure, not a simulation, and must not
+      // be reported as success (a caller checking `.success` would
+      // otherwise believe an OTP/compliance message actually went out).
       return {
-        success: true,
-        status: 'simulated',
-        simulated: true,
-        messageId: `SIM-WCH-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-        error: `Network unavailable (${networkError.message}) - message queued in simulation ledger.`
+        success: false,
+        status: 'failed',
+        error: `Network error reaching WhatChimp: ${networkError.message}`
       };
     }
   }
@@ -189,7 +196,7 @@ export async function sendBroadcastCampaign(
   let optedOutCount = 0;
 
   for (const r of recipients) {
-    if (isOptedOut(r.phone)) {
+    if (await isOptedOut(r.phone)) {
       optedOutCount++;
       results.push({ phone: r.phone, status: 'opted_out' });
       continue;

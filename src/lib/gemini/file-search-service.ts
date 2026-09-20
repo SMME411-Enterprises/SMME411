@@ -63,14 +63,13 @@ export class GeminiFileSearchService {
   private model: any = null;
 
   constructor() {
-    let viteApiKey: string | undefined;
-    try {
-      const metaEnv = new Function('return typeof import.meta !== "undefined" ? import.meta.env : null')();
-      viteApiKey = metaEnv?.VITE_GEMINI_API_KEY;
-    } catch (e) {
-      // Ignore in CJS Jest
-    }
-    const apiKey = process.env.GEMINI_API_KEY || viteApiKey;
+    // Server-only: GEMINI_API_KEY is a secret and must never be constructible
+    // in the browser. There is no VITE_GEMINI_API_KEY fallback -- Vite inlines
+    // any VITE_-prefixed var verbatim into the shipped JS bundle, which would
+    // ship a real Gemini key to every visitor. Every browser-facing caller of
+    // this class goes through backend/routes/ai.js's /gemini/* endpoints
+    // instead of constructing GeminiFileSearchService directly.
+    const apiKey = typeof process !== 'undefined' ? process.env.GEMINI_API_KEY : undefined;
     if (apiKey) {
       try {
         this.genAI = new GoogleGenerativeAI(apiKey);

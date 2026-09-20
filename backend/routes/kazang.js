@@ -4,6 +4,160 @@ import { supabase } from '../shared.js';
 
 const router = Router();
 
+// Shared by /success and /webhook, which used to independently re-implement this
+// (with two different hardcoded fallback balances, 1450.50 vs 0). Also guards
+// against crediting the same transaction twice: /success is reached by browser
+// redirect (reloadable) and /webhook can retry, so without this a replay
+// double-credits the wallet and re-awards trust points for one real sale.
+async function completeKazangTransaction(id, { customerCell, customerNetwork, kazangRef }) {
+  const { data: tx, error: txError } = await supabase
+    .from('kazang_transactions')
+    .select('*')
+    .eq('id', id)
+    .maybeSingle();
+
+  if (txError) {
+    console.error('Failed to look up Kazang transaction:', txError);
+  }
+
+  const businessId = tx?.business_id || 'b-gugulethu-trader';
+  const amount = Number(tx?.amount || 50.0);
+  const commission = Number((amount * 0.05).toFixed(2));
+  const txType = tx?.transaction_type || 'airtime';
+
+  if (tx?.status === 'completed') {
+    // Already processed -- return the existing state instead of crediting again.
+    const { data: existingWallet } = await supabase
+      .from('kazang_wallets')
+      .select('balance')
+      .eq('business_id', businessId)
+      .maybeSingle();
+    return {
+      businessId, amount, commission, txType,
+      newBalance: Number(existingWallet?.balance || 0),
+      nextScore: null,
+      alreadyProcessed: true
+    };
+  }
+
+  const updatedTx = {
+    status: 'completed',
+    customer_cell: customerCell || '0825550192',
+    customer_network: customerNetwork || 'MTN',
+    kazang_ref: kazangRef || `KZG-${Math.floor(100000 + Math.random() * 900000)}`,
+    commission,
+    completed_at: new Date().toISOString(),
+    updated_at: new Date().toISOString()
+  };
+
+  const { error: updateError } = await supabase
+    .from('kazang_transactions')
+    .update(updatedTx)
+    .eq('id', id);
+
+  if (updateError) {
+    console.error('Failed to update Kazang transaction status:', updateError);
+  }
+
+  const { data: wallet } = await supabase
+    .from('kazang_wallets')
+    .select('*')
+    .eq('business_id', businessId)
+    .maybeSingle();
+
+  let newBalance;
+  if (wallet) {
+    newBalance = Number((Number(wallet.balance) + commission).toFixed(2));
+    await supabase
+      .from('kazang_wallets')
+      .update({
+        balance: newBalance,
+        last_sync_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      })
+      .eq('business_id', businessId);
+  } else {
+    // A missing wallet starts at 0, not a fake pre-loaded demo balance.
+    newBalance = commission;
+    await supabase
+      .from('kazang_wallets')
+      .insert({
+        business_id: businessId,
+        balance: newBalance,
+        pending_balance: 0.00,
+        last_sync_at: new Date().toISOString(),
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      });
+  }
+
+  let nextScore = null;
+  try {
+    const { data: biz } = await supabase
+      .from('businesses')
+      .select('*')
+      .eq('id', businessId)
+      .maybeSingle();
+
+    const currentScore = biz ? (biz.trust_score || biz.trustScore || 420) : 420;
+    nextScore = Math.min(1000, currentScore + 5);
+
+    if (biz) {
+      await supabase
+        .from('businesses')
+        .update({ trust_score: nextScore, updated_at: new Date().toISOString() })
+        .eq('id', businessId);
+    }
+
+    await supabase
+      .from('trust_score_audit')
+      .insert({
+        business_id: businessId,
+        component: 'platformActivity',
+        points_added: 5,
+        new_score: nextScore,
+        reason: `Kazang sale completed! ${txType.toUpperCase()} of R${amount} processed (Ref: ${updatedTx.kazang_ref})`,
+        created_at: new Date().toISOString()
+      });
+  } catch (trustErr) {
+    console.error('Failed to process trust points for Kazang transaction:', trustErr);
+  }
+
+  try {
+    const dateStr = new Date().toISOString().split('T')[0];
+    const { data: txs } = await supabase
+      .from('kazang_transactions')
+      .select('*')
+      .eq('business_id', businessId)
+      .eq('status', 'completed');
+
+    if (txs) {
+      const todayTxs = txs.filter(t => t.created_at && t.created_at.startsWith(dateStr));
+      const totalAmount = todayTxs.reduce((sum, t) => sum + Number(t.amount || 0), 0);
+      const totalCommission = todayTxs.reduce((sum, t) => sum + Number(t.commission || 0), 0);
+      const byType = {};
+      for (const t of todayTxs) {
+        byType[t.transaction_type] = (byType[t.transaction_type] || 0) + 1;
+      }
+
+      await supabase
+        .from('kazang_daily_summary')
+        .upsert({
+          business_id: businessId,
+          date: dateStr,
+          total_transactions: todayTxs.length,
+          total_amount: Number(totalAmount.toFixed(2)),
+          total_commission: Number(totalCommission.toFixed(2)),
+          by_type: byType
+        });
+    }
+  } catch (summaryErr) {
+    console.error('Failed to compile Kazang daily summary:', summaryErr);
+  }
+
+  return { businessId, amount, commission, txType, newBalance, nextScore, alreadyProcessed: false, kazangRef: updatedTx.kazang_ref };
+}
+
 // 1. GET /pay - Renders the mock Kazang mobile payment terminal interface
 router.get('/pay', (req, res) => {
   const { id, amount, desc, success, cancel } = req.query;
@@ -205,158 +359,20 @@ router.get('/success', async (req, res) => {
   }
 
   try {
-    // 1. Retrieve the transaction from Supabase / mock Db fallback
-    const { data: tx, error: txError } = await supabase
-      .from('kazang_transactions')
-      .select('*')
-      .eq('id', id)
-      .maybeSingle();
+    const { businessId, amount, commission, newBalance, nextScore, kazangRef } =
+      await completeKazangTransaction(id, { customerCell: cell, customerNetwork: network, kazangRef: kazang_ref });
 
-    if (txError) {
-      console.error('Failed to look up transaction during success checkout:', txError);
-    }
-
-    // Default transaction values if database fetch was unsuccessful (offline fallback)
-    const businessId = tx?.business_id || 'b-gugulethu-trader';
-    const amount = Number(tx?.amount || 50.0);
-    const commission = Number((amount * 0.05).toFixed(2));
-    const txType = tx?.transaction_type || 'airtime';
-
-    // 2. Update the transaction as completed
-    const updatedTx = {
-      status: 'completed',
-      customer_cell: cell || '0825550192',
-      customer_network: network || 'MTN',
-      kazang_ref: kazang_ref || `KZG-${Math.floor(100000 + Math.random() * 900000)}`,
-      commission: commission,
-      completed_at: new Date().toISOString(),
-      updated_at: new Date().toISOString()
-    };
-
-    const { error: updateError } = await supabase
-      .from('kazang_transactions')
-      .update(updatedTx)
-      .eq('id', id);
-
-    if (updateError) {
-      console.error('Failed to update transaction status:', updateError);
-    }
-
-    // 3. Update the merchant's wallet balance (earn 5% commission)
-    const { data: wallet } = await supabase
-      .from('kazang_wallets')
-      .select('*')
-      .eq('business_id', businessId)
-      .maybeSingle();
-
-    let newBalance = 1450.50;
-    if (wallet) {
-      newBalance = Number((Number(wallet.balance) + commission).toFixed(2));
-      await supabase
-        .from('kazang_wallets')
-        .update({
-          balance: newBalance,
-          last_sync_at: new Date().toISOString(),
-          updated_at: new Date().toISOString()
-        })
-        .eq('business_id', businessId);
-    } else {
-      // Create wallet if it doesn't exist
-      newBalance = Number((1450.50 + commission).toFixed(2));
-      await supabase
-        .from('kazang_wallets')
-        .insert({
-          business_id: businessId,
-          balance: newBalance,
-          pending_balance: 0.00,
-          last_sync_at: new Date().toISOString(),
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString()
-        });
-    }
-
-    // 4. Update the business overall trust score & audit ledger
-    let nextScore = 425;
-    try {
-      const { data: biz } = await supabase
-        .from('businesses')
-        .select('*')
-        .eq('id', businessId)
-        .maybeSingle();
-
-      const currentScore = biz ? (biz.trust_score || biz.trustScore || 420) : 420;
-      nextScore = Math.min(1000, currentScore + 5);
-
-      if (biz) {
-        await supabase
-          .from('businesses')
-          .update({
-            trust_score: nextScore,
-            updated_at: new Date().toISOString()
-          })
-          .eq('id', businessId);
-      }
-
-      // Append trust audit log entry
-      await supabase
-        .from('trust_score_audit')
-        .insert({
-          business_id: businessId,
-          component: 'platformActivity',
-          points_added: 5,
-          new_score: nextScore,
-          reason: `Kazang sale completed! ${txType.toUpperCase()} of R${amount} processed (Ref: ${kazang_ref || 'KZG-Simulated'})`,
-          created_at: new Date().toISOString()
-        });
-
-      // Also append to audit logs fallback just in case
-      if (global.fallbackLogs) {
-        global.fallbackLogs.unshift({
-          id: `log-kazang-${Date.now()}`,
-          request_id: `req-kazang-${id}`,
-          action: 'KAZANG_TRANSACTION_SUCCESS',
-          status_before: 'pending',
-          status_after: 'completed',
-          message: `Kazang terminal sale authorized! +5 Trust Score Points allocated. Recipient: ${cell || 'N/A'}.`,
-          metadata: { businessId, amount, commission },
-          created_at: new Date().toISOString()
-        });
-      }
-    } catch (trustErr) {
-      console.error('Failed to process trust points on success endpoint:', trustErr);
-    }
-
-    // 5. Aggregate Daily summary reports
-    try {
-      const dateStr = new Date().toISOString().split('T')[0];
-      const { data: txs } = await supabase
-        .from('kazang_transactions')
-        .select('*')
-        .eq('business_id', businessId)
-        .eq('status', 'completed');
-
-      if (txs) {
-        const todayTxs = txs.filter(t => t.created_at && t.created_at.startsWith(dateStr));
-        const totalAmount = todayTxs.reduce((sum, t) => sum + Number(t.amount || 0), 0);
-        const totalCommission = todayTxs.reduce((sum, t) => sum + Number(t.commission || 0), 0);
-        const byType = {};
-        for (const t of todayTxs) {
-          byType[t.transaction_type] = (byType[t.transaction_type] || 0) + 1;
-        }
-
-        await supabase
-          .from('kazang_daily_summary')
-          .upsert({
-            business_id: businessId,
-            date: dateStr,
-            total_transactions: todayTxs.length,
-            total_amount: Number(totalAmount.toFixed(2)),
-            total_commission: Number(totalCommission.toFixed(2)),
-            by_type: byType
-          });
-      }
-    } catch (summaryErr) {
-      console.error('Failed to compile daily summary:', summaryErr);
+    if (global.fallbackLogs) {
+      global.fallbackLogs.unshift({
+        id: `log-kazang-${Date.now()}`,
+        request_id: `req-kazang-${id}`,
+        action: 'KAZANG_TRANSACTION_SUCCESS',
+        status_before: 'pending',
+        status_after: 'completed',
+        message: `Kazang terminal sale authorized! +5 Trust Score Points allocated. Recipient: ${cell || 'N/A'}.`,
+        metadata: { businessId, amount, commission },
+        created_at: new Date().toISOString()
+      });
     }
 
     // Render receipt template with automatic countdown redirect back to SMME411
@@ -388,7 +404,7 @@ router.get('/success', async (req, res) => {
     <div class="bg-slate-950 border border-slate-850 p-4 rounded-2xl text-left space-y-3 font-mono text-xs">
       <div class="flex justify-between">
         <span class="text-slate-450">TERMINAL REF:</span>
-        <span class="text-slate-200 font-bold">${kazang_ref || 'KZG-99238'}</span>
+        <span class="text-slate-200 font-bold">${kazangRef || kazang_ref || 'KZG-99238'}</span>
       </div>
       <div class="flex justify-between">
         <span class="text-slate-450">RECIPIENT:</span>
@@ -408,7 +424,7 @@ router.get('/success', async (req, res) => {
       </div>
       <div class="flex justify-between text-yellow-500 font-bold">
         <span>TRUST SCORE BOOSTER:</span>
-        <span>+5 Points (New: ${nextScore})</span>
+        <span>+5 Points (New: ${nextScore != null ? nextScore : 'unchanged'})</span>
       </div>
     </div>
 
@@ -530,134 +546,11 @@ router.post('/webhook', async (req, res) => {
     console.log(`[Kazang Webhook] Received status callback for ${transaction_id}: status=${status}`);
 
     if (status === 'success' || status === 'completed') {
-      const { data: tx, error: txError } = await supabase
-        .from('kazang_transactions')
-        .select('*')
-        .eq('id', transaction_id)
-        .maybeSingle();
-
-      if (txError) {
-        console.error('Failed to look up transaction in webhook:', txError);
-      }
-
-      const businessId = tx?.business_id || 'b-gugulethu-trader';
-      const txAmount = Number(tx?.amount || amount || 50.0);
-      const commission = Number((txAmount * 0.05).toFixed(2));
-      const txType = tx?.transaction_type || 'airtime';
-
-      const { error: updateError } = await supabase
-        .from('kazang_transactions')
-        .update({
-          status: 'completed',
-          customer_cell: customer_cell || '0825550192',
-          customer_network: customer_network || 'MTN',
-          kazang_ref: kazang_ref || `KZG-${Math.floor(100000 + Math.random() * 900000)}`,
-          commission: commission,
-          completed_at: new Date().toISOString(),
-          updated_at: new Date().toISOString()
-        })
-        .eq('id', transaction_id);
-
-      if (updateError) {
-        console.error('Webhook failed to update transaction:', updateError);
-      }
-
-      const { data: wallet } = await supabase
-        .from('kazang_wallets')
-        .select('*')
-        .eq('business_id', businessId)
-        .maybeSingle();
-
-      let newBalance = 1450.50;
-      if (wallet) {
-        newBalance = Number((Number(wallet.balance) + commission).toFixed(2));
-        await supabase
-          .from('kazang_wallets')
-          .update({
-            balance: newBalance,
-            last_sync_at: new Date().toISOString(),
-            updated_at: new Date().toISOString()
-          })
-          .eq('business_id', businessId);
-      } else {
-        newBalance = Number((1450.50 + commission).toFixed(2));
-        await supabase
-          .from('kazang_wallets')
-          .insert({
-            business_id: businessId,
-            balance: newBalance,
-            pending_balance: 0.00,
-            last_sync_at: new Date().toISOString(),
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString()
-          });
-      }
-
-      try {
-        const { data: biz } = await supabase
-          .from('businesses')
-          .select('*')
-          .eq('id', businessId)
-          .maybeSingle();
-
-        const currentScore = biz ? (biz.trust_score || biz.trustScore || 420) : 420;
-        const nextScore = Math.min(1000, currentScore + 5);
-
-        if (biz) {
-          await supabase
-            .from('businesses')
-            .update({
-              trust_score: nextScore,
-              updated_at: new Date().toISOString()
-            })
-            .eq('id', businessId);
-        }
-
-        await supabase
-          .from('trust_score_audit')
-          .insert({
-            business_id: businessId,
-            component: 'platformActivity',
-            points_added: 5,
-            new_score: nextScore,
-            reason: `Kazang webhook sale processed! ${txType.toUpperCase()} of R${txAmount} (Ref: ${kazang_ref || 'KZG-Webhook'})`,
-            created_at: new Date().toISOString()
-          });
-      } catch (trustErr) {
-        console.error('Webhook trust update failed:', trustErr);
-      }
-
-      try {
-        const dateStr = new Date().toISOString().split('T')[0];
-        const { data: txs } = await supabase
-          .from('kazang_transactions')
-          .select('*')
-          .eq('business_id', businessId)
-          .eq('status', 'completed');
-
-        if (txs) {
-          const todayTxs = txs.filter(t => t.created_at && t.created_at.startsWith(dateStr));
-          const totalAmount = todayTxs.reduce((sum, t) => sum + Number(t.amount || 0), 0);
-          const totalCommission = todayTxs.reduce((sum, t) => sum + Number(t.commission || 0), 0);
-          const byType = {};
-          for (const t of todayTxs) {
-            byType[t.transaction_type] = (byType[t.transaction_type] || 0) + 1;
-          }
-
-          await supabase
-            .from('kazang_daily_summary')
-            .upsert({
-              business_id: businessId,
-              date: dateStr,
-              total_transactions: todayTxs.length,
-              total_amount: Number(totalAmount.toFixed(2)),
-              total_commission: Number(totalCommission.toFixed(2)),
-              by_type: byType
-            });
-        }
-      } catch (summaryErr) {
-        console.error('Webhook summary aggregate failed:', summaryErr);
-      }
+      await completeKazangTransaction(transaction_id, {
+        customerCell: customer_cell,
+        customerNetwork: customer_network,
+        kazangRef: kazang_ref
+      });
     } else if (status === 'cancelled' || status === 'failed') {
       await supabase
         .from('kazang_transactions')

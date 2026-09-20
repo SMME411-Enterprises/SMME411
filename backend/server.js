@@ -28,6 +28,13 @@ export function checkFailFastWebhookSecrets() {
         process.exit(1);
       }
       throw new Error(errorMessage);
+    } else if (process.env.NODE_ENV === 'production') {
+      // Never install a hardcoded, publicly-readable-from-the-repo fallback secret in
+      // production -- that would let anyone forge a valid webhook signature or CSRF
+      // token by reading this file. Fail closed instead: endpoints that need these
+      // secrets reject unauthenticated calls (their own per-route checks already
+      // handle "secret missing"), rather than silently accepting a known value.
+      console.error(`🚨 [PRODUCTION STARTUP] Missing webhook/admin secrets in production: ${missingSecrets.join(', ')}. Refusing to install insecure fallback values -- configure these before traffic is trusted.`);
     } else {
       console.warn(`⚠️ [STARTUP NOTICE] Missing optional webhook/admin secrets: ${missingSecrets.join(', ')}. Webhook endpoints will reject unauthenticated calls until configured, and CSRF tokens will be signed with an insecure fallback key.`);
       if (!process.env.WHATSAPP_WEBHOOK_SECRET) process.env.WHATSAPP_WEBHOOK_SECRET = 'dev_whatsapp_secret_fallback_smme411';

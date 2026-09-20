@@ -1,5 +1,5 @@
 // src/components/public/BusinessDirectory.tsx
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import { 
   Search, 
   MapPin, 
@@ -15,8 +15,6 @@ import {
 } from 'lucide-react';
 import PublicBusinessProfile from './PublicBusinessProfile';
 import { SEOHead } from '../seo/SEOHead';
-import { BusinessSearchIntegration } from '../../lib/gemini/business-integration';
-import { GeminiFileSearchService } from '../../lib/gemini/file-search-service';
 
 interface Business {
   id: string;
@@ -125,17 +123,6 @@ export function BusinessDirectory() {
   const [selectedIndustry, setSelectedIndustry] = useState<string>('');
   const [minTrustScore, setMinTrustScore] = useState<number>(0);
   const [selectedBusinessId, setSelectedBusinessId] = useState<string | null>(null);
-
-  // Initialize Gemini AI Business Search Service
-  useEffect(() => {
-    try {
-      const searchIntegration = new BusinessSearchIntegration();
-      const fileService = new GeminiFileSearchService();
-      fileService.getFileStats().catch(() => {});
-    } catch (e) {
-      // Graceful fallback
-    }
-  }, []);
 
   // Filter listings
   const filteredBusinesses = useMemo(() => {

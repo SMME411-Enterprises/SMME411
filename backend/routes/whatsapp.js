@@ -35,16 +35,48 @@ export const verifyWhatsAppSignature = (req, res, next) => {
       .digest('hex');
     const expectedSignature = `sha256=${expectedHash}`;
 
-    if (signature !== expectedHash && signature !== expectedSignature) {
-      try {
-        const sigBuffer = Buffer.from(signature);
-        const expectedBuffer = Buffer.from(expectedSignature);
-        if (sigBuffer.length !== expectedBuffer.length || !crypto.timingSafeEqual(sigBuffer, expectedBuffer)) {
-          return res.status(403).json({ error: 'Forbidden: Invalid WhatsApp payload signature' });
-        }
-      } catch (err) {
-        return res.status(403).json({ error: 'Forbidden: Invalid WhatsApp payload signature' });
-      }
+    // Constant-time compare only -- no plaintext !== shortcut, which leaks timing
+    // information about how many leading bytes of the signature match. Matches
+    // payments.js's safeCompare.
+    const safeCompare = (a, b) => {
+      if (!a || !b) return false;
+      const bufA = Buffer.from(a);
+      const bufB = Buffer.from(b);
+      if (bufA.length !== bufB.length) return false;
+      return crypto.timingSafeEqual(bufA, bufB);
+    };
+
+    if (!safeCompare(signature, expectedHash) && !safeCompare(signature, expectedSignature)) {
+      return res.status(403).json({ error: 'Forbidden: Invalid WhatsApp payload signature' });
+    }
+  }
+  next();
+};
+
+/**
+ * Middleware to verify WhatChimp's inbound webhook signature (x-whatchimp-signature),
+ * matching verifyWhatsAppSignature's HMAC-SHA256 + constant-time-compare pattern.
+ * WHATCHIMP_WEBHOOK_SECRET is already documented in .env.example but was never
+ * actually checked anywhere -- this route ran fully unauthenticated.
+ */
+export const verifyWhatChimpSignature = (req, res, next) => {
+  const secret = process.env.WHATCHIMP_WEBHOOK_SECRET;
+
+  if (process.env.NODE_ENV === 'production' || secret) {
+    const signature = req.headers['x-whatchimp-signature'] || req.headers['x-signature'];
+    if (!signature) {
+      return res.status(401).json({ error: 'Unauthorized: Missing x-whatchimp-signature header' });
+    }
+    if (!secret) {
+      return res.status(500).json({ error: 'Server misconfiguration: WHATCHIMP_WEBHOOK_SECRET missing' });
+    }
+
+    const rawBody = typeof req.body === 'string' ? req.body : JSON.stringify(req.body || {});
+    const expectedHash = crypto.createHmac('sha256', secret).update(rawBody).digest('hex');
+    const expectedSignature = `sha256=${expectedHash}`;
+
+    if (!safeCompareHmac(signature, expectedHash) && !safeCompareHmac(signature, expectedSignature)) {
+      return res.status(403).json({ error: 'Forbidden: Invalid WhatChimp webhook signature' });
     }
   }
   next();
@@ -195,7 +227,7 @@ router.post('/webhook', verifyWhatsAppSignature, async (req, res) => {
       from = standardMsg.from || '';
       text = standardMsg.text?.body || '';
     } else {
-      from = payload.from || '+27768883000';
+      from = payload.from || '';
       text = payload.text || payload.message || '';
     }
     
@@ -222,7 +254,7 @@ router.post('/webhook', verifyWhatsAppSignature, async (req, res) => {
     });
   } catch (error) {
     logError('Webhook error:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ success: false, error: error.message });
   }
 });
 
@@ -245,30 +277,33 @@ router.get('/sessions', async (req, res) => {
 /**
  * Helper to cryptographically verify HMAC signatures from Make.com or Meta/WhatsApp webhooks
  */
+function safeCompareHmac(a, b) {
+  if (!a || !b) return false;
+  try {
+    const bufA = Buffer.from(a);
+    const bufB = Buffer.from(b);
+    if (bufA.length !== bufB.length) return false;
+    return crypto.timingSafeEqual(bufA, bufB);
+  } catch {
+    return false;
+  }
+}
+
 function isCryptographicallyValidHmac(req) {
   const makeSig = req.headers['x-make-signature'] || req.headers['x-signature'];
   const hubSig = req.headers['x-hub-signature-256'] || req.headers['x-hub-signature'];
-  
+
   const rawBody = typeof req.body === 'string' ? req.body : JSON.stringify(req.body || {});
 
-  // Validate Make.com HMAC signature
+  // Validate Make.com HMAC signature. Constant-time compare only -- no plaintext
+  // shortcut, and no acceptance of the raw secret itself as a "signature" (that
+  // would turn a signing secret into a bearer token replayable with no HMAC).
   if (makeSig) {
     const makeSecret = process.env.MAKE_WEBHOOK_SECRET;
     if (!makeSecret) return false;
     const expectedHash = crypto.createHmac('sha256', makeSecret).update(rawBody).digest('hex');
     const expectedSignature = `sha256=${expectedHash}`;
-    if (makeSig === expectedHash || makeSig === expectedSignature || makeSig === makeSecret) {
-      return true;
-    }
-    try {
-      const sigBuf = Buffer.from(makeSig);
-      const expBuf = Buffer.from(expectedSignature);
-      if (sigBuf.length === expBuf.length && crypto.timingSafeEqual(sigBuf, expBuf)) {
-        return true;
-      }
-    } catch {
-      return false;
-    }
+    return safeCompareHmac(makeSig, expectedHash) || safeCompareHmac(makeSig, expectedSignature);
   }
 
   // Validate Meta/WhatsApp HMAC signature
@@ -277,18 +312,7 @@ function isCryptographicallyValidHmac(req) {
     if (!waSecret) return false;
     const expectedHash = crypto.createHmac('sha256', waSecret).update(rawBody).digest('hex');
     const expectedSignature = `sha256=${expectedHash}`;
-    if (hubSig === expectedHash || hubSig === expectedSignature) {
-      return true;
-    }
-    try {
-      const sigBuf = Buffer.from(hubSig);
-      const expBuf = Buffer.from(expectedSignature);
-      if (sigBuf.length === expBuf.length && crypto.timingSafeEqual(sigBuf, expBuf)) {
-        return true;
-      }
-    } catch {
-      return false;
-    }
+    return safeCompareHmac(hubSig, expectedHash) || safeCompareHmac(hubSig, expectedSignature);
   }
 
   return false;
@@ -467,10 +491,13 @@ router.post('/send-compliance', requireWhatsAppAdminOrAuth, async (req, res) => 
  * 4.1 WhatChimp webhook endpoint for incoming messages
  * Handles incoming payloads from WhatChimp embedded signup webhook triggers or N8N forwards
  */
-router.post('/webhook/whatchimp/incoming', async (req, res) => {
+router.post('/webhook/whatchimp/incoming', verifyWhatChimpSignature, async (req, res) => {
   try {
     const { phone_number_id, from, message, text, type } = req.body;
-    const sender = from || req.body.sender || req.body.wa_id || '+27768883000';
+    const sender = from || req.body.sender || req.body.wa_id;
+    if (!sender) {
+      return res.status(400).json({ success: false, error: 'Missing sender (from/sender/wa_id)' });
+    }
     const messageContent = message || text || req.body.body || '';
 
     logInfo(`📩 [WhatChimp Webhook] Incoming message from ${sender}: "${messageContent}" (Type: ${type || 'text'})`);
@@ -520,7 +547,7 @@ router.post('/webhook/whatchimp/incoming', async (req, res) => {
     });
   } catch (error) {
     logError('❌ [WhatChimp Webhook Error]:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ success: false, error: error.message });
   }
 });
 

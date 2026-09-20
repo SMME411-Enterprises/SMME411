@@ -27,17 +27,20 @@ export const verifyMakeSignature = (req, res, next) => {
       .digest('hex');
     const expectedSignature = `sha256=${expectedHash}`;
 
-    // Permit matching raw hash, sha256= prefixed hash, or exact secret token
-    if (signature !== expectedHash && signature !== expectedSignature && signature !== secret) {
-      try {
-        const sigBuffer = Buffer.from(signature);
-        const expectedBuffer = Buffer.from(expectedSignature);
-        if (sigBuffer.length !== expectedBuffer.length || !crypto.timingSafeEqual(sigBuffer, expectedBuffer)) {
-          return res.status(403).json({ error: 'Forbidden: Invalid Make.com webhook signature' });
-        }
-      } catch (err) {
-        return res.status(403).json({ error: 'Forbidden: Invalid Make.com webhook signature' });
-      }
+    // Constant-time compare only -- no plaintext !== shortcut (that leaks timing
+    // information about how many leading bytes match) and no raw-secret-as-signature
+    // acceptance (that would let the signing secret itself be replayed as a valid
+    // signature with no HMAC computed at all). Matches payments.js's safeCompare.
+    const safeCompare = (a, b) => {
+      if (!a || !b) return false;
+      const bufA = Buffer.from(a);
+      const bufB = Buffer.from(b);
+      if (bufA.length !== bufB.length) return false;
+      return crypto.timingSafeEqual(bufA, bufB);
+    };
+
+    if (!safeCompare(signature, expectedHash) && !safeCompare(signature, expectedSignature)) {
+      return res.status(403).json({ error: 'Forbidden: Invalid Make.com webhook signature' });
     }
   }
   next();

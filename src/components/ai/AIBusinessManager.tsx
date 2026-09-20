@@ -38,7 +38,7 @@ import { useProactiveInsights } from '../../hooks/useProactiveInsights';
 import { ConfirmationDialogService } from '../../lib/ux/confirmation-dialog';
 import { AGENT_NETWORK } from '../../lib/agents/agent-network';
 import { AGENT_WORKFORCE } from '../../lib/agents/agent-workforce';
-import { AgentOrchestrator } from '../../lib/agents/agent-orchestrator';
+import { api } from '../../lib/api/APIClient';
 
 export interface AIBusinessManagerProps {
   user?: {
@@ -109,8 +109,7 @@ export function AIBusinessManager({
   const handleRunDailyOperationsCycle = async () => {
     setIsRunningWorkforceOps(true);
     try {
-      const orchestrator = new AgentOrchestrator();
-      const res = await orchestrator.runDailyOperations();
+      const res = await api.post<{ success: boolean; tasksRun?: number }>('/agents/daily-operations', {});
       setWorkforceOpsResult(res);
       triggerNotification?.('Workforce Automation', `Executed ${res.tasksRun || 10} daily operations across all 8 permanent agents.`, 'success');
     } catch (e) {

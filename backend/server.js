@@ -90,6 +90,7 @@ import { automationRoutes } from './routes/automation.js';
 import { commandCentreRoutes } from './routes/command-centre.js';
 import { crmRoutes } from './routes/crm.js';
 import coreLegacyRoutes from './routes/core-legacy.js';
+import { agentRoutes } from './routes/agents.js';
 
 const app = express();
 app.set('trust proxy', 1);
@@ -204,6 +205,7 @@ app.get('/api/csrf-token', csrfTokenEndpoint);
 // Catch-all un-prefixed router mounts
 app.use('/api', healthRoutes);
 app.use('/api', aiRoutes);
+app.use('/api', agentRoutes);
 app.use('/api', trustRoutes);
 app.use('/api', verificationRoutes);
 app.use('/api', businessRoutes);

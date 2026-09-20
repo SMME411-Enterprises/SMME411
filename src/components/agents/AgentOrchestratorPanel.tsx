@@ -20,11 +20,12 @@ import {
   ChevronRight,
   Terminal
 } from 'lucide-react';
-import { AgentOrchestrator, AgentResponse, DailySummary } from '../../lib/agents/agent-orchestrator';
+import type { AgentResponse, DailySummary } from '../../lib/agents/agent-orchestrator';
 import { PaperclipOrchestrator } from '../../lib/agents/PaperclipOrchestrator';
-import { KnowledgeLoader, AgentKnowledge } from '../../lib/agents/knowledge-loader';
+import type { AgentKnowledge } from '../../lib/agents/knowledge-loader';
 import { ActiveAgentsDashboard } from '../admin/ActiveAgentsDashboard';
 import { CloudAgent, deploymentEngine } from '../../lib/deployment/DeploymentEngine';
+import { api } from '../../lib/api/APIClient';
 
 interface AgentOrchestratorPanelProps {
   businessId?: string;
@@ -37,9 +38,7 @@ export function AgentOrchestratorPanel({
   userId = 'usr-soweto-001',
   triggerNotification
 }: AgentOrchestratorPanelProps) {
-  const [orchestrator] = useState(() => new AgentOrchestrator());
   const [paperclip] = useState(() => new PaperclipOrchestrator());
-  const [knowledgeLoader] = useState(() => new KnowledgeLoader());
 
   const [activeTab, setActiveTab] = useState<'intents' | 'daily' | 'micro_agents' | 'knowledge'>('intents');
   
@@ -77,8 +76,10 @@ export function AgentOrchestratorPanel({
     async function loadKnowledge() {
       setKnowledgeLoading(true);
       try {
-        const k = await knowledgeLoader.loadAgentKnowledge(selectedAgentKnowledge);
-        setKnowledgeData(k);
+        const { success, ...k } = await api.get<{ success: boolean } & AgentKnowledge>(
+          `/agents/knowledge/${encodeURIComponent(selectedAgentKnowledge)}`
+        );
+        setKnowledgeData(k as AgentKnowledge);
       } catch (err) {
         console.error('Failed to load agent knowledge:', err);
       } finally {
@@ -92,14 +93,14 @@ export function AgentOrchestratorPanel({
   const handleRunIntent = async () => {
     setIntentLoading(true);
     try {
-      const response = await orchestrator.processRequest({
+      const { success, ...response } = await api.post<{ success: boolean } & AgentResponse>('/agents/request', {
         userId,
         businessId,
         intent: selectedIntent,
         contentType,
         data: { businessName: 'Soweto Fresh Spaza', product: 'Maize Meal & Cooking Oil' }
       });
-      setIntentResponse(response);
+      setIntentResponse(response as AgentResponse);
       if (triggerNotification) {
         triggerNotification('Agent Request Dispatched', `Processed intent: ${selectedIntent}`, 'success');
       }
@@ -117,8 +118,10 @@ export function AgentOrchestratorPanel({
   const handleRunDailyOrchestration = async () => {
     setDailyLoading(true);
     try {
-      const summary = await orchestrator.dailyOrchestration(businessId);
-      setDailySummary(summary);
+      const { success, ...summary } = await api.get<{ success: boolean } & DailySummary>(
+        `/agents/daily-summary/${encodeURIComponent(businessId)}`
+      );
+      setDailySummary(summary as DailySummary);
       if (triggerNotification) {
         triggerNotification('Daily Orchestration Complete', 'Executed 24h multi-agent sync & recommendations', 'success');
       }

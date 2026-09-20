@@ -1,6 +1,7 @@
 // src/components/agents/ExecutiveBusinessBriefing.tsx
 import React, { useState, useEffect } from 'react';
-import { ExecutiveBriefingAgent, Briefing } from '../../lib/agents/executive-briefing';
+import type { Briefing } from '../../lib/agents/executive-briefing';
+import { api } from '../../lib/api/APIClient';
 import { 
   TrendingUp, 
   TrendingDown, 
@@ -28,9 +29,11 @@ export function ExecutiveBusinessBriefing({ businessId = 'default-biz-id', onAct
   const fetchBriefing = async () => {
     try {
       setRefreshing(true);
-      const agent = new ExecutiveBriefingAgent();
-      const data = await agent.generateBriefing(businessId);
-      setBriefing(data);
+      const { success, ...data } = await api.get<{ success: boolean } & Briefing>(
+        `/agents/briefing/${encodeURIComponent(businessId)}`
+      );
+      if (!success) throw new Error('Briefing request failed');
+      setBriefing(data as Briefing);
     } catch (err) {
       console.error('[Executive Briefing] Failed to generate briefing:', err);
     } finally {

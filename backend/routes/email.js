@@ -136,11 +136,19 @@ router.post('/send-test', async (req, res) => {
       !!isMarketing
     );
     
+    let message;
+    if (!result.simulated) {
+      message = 'Transactional email sent successfully';
+    } else if (isMarketing) {
+      message = `Marketing campaign simulated -- no external relay (${result.service}) is wired up yet, so nothing was actually sent`;
+    } else {
+      message = `SMTP not configured -- email was NOT actually delivered (${result.service})`;
+    }
+
     res.json({
       success: true,
-      message: isMarketing 
-        ? 'Marketing campaign simulated through hybrid high-volume relay' 
-        : 'Transactional email sent successfully',
+      simulated: !!result.simulated,
+      message,
       result
     });
   } catch (error) {

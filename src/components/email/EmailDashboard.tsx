@@ -57,7 +57,7 @@ export function EmailDashboard() {
   const [testTemplate, setTestTemplate] = useState('otpVerification');
   const [testIsMarketing, setTestIsMarketing] = useState(false);
   const [sendingTest, setSendingTest] = useState(false);
-  const [testResult, setTestResult] = useState<{ success: boolean; message: string; details?: any } | null>(null);
+  const [testResult, setTestResult] = useState<{ success: boolean; simulated?: boolean; message: string; details?: any } | null>(null);
 
   // Queue Test State
   const [enqueuing, setEnqueuing] = useState(false);
@@ -126,6 +126,7 @@ export function EmailDashboard() {
       if (response.ok && data.success) {
         setTestResult({
           success: true,
+          simulated: !!data.simulated,
           message: data.message,
           details: data.result
         });
@@ -546,12 +547,14 @@ export function EmailDashboard() {
                 {/* Test Send Feedback Result */}
                 {testResult && (
                   <div className={`p-4 rounded-xl border text-xs ${
-                    testResult.success 
-                      ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-300' 
-                      : 'bg-red-500/10 border-red-500/20 text-red-300'
+                    !testResult.success
+                      ? 'bg-red-500/10 border-red-500/20 text-red-300'
+                      : testResult.simulated
+                      ? 'bg-amber-500/10 border-amber-500/20 text-amber-300'
+                      : 'bg-emerald-500/10 border-emerald-500/20 text-emerald-300'
                   }`}>
                     <div className="flex items-start gap-2">
-                      {testResult.success ? <CheckCircle2 className="w-4 h-4 text-emerald-400 mt-0.5" /> : <XCircle className="w-4 h-4 text-red-400 mt-0.5" />}
+                      {!testResult.success ? <XCircle className="w-4 h-4 text-red-400 mt-0.5" /> : <CheckCircle2 className={`w-4 h-4 mt-0.5 ${testResult.simulated ? 'text-amber-400' : 'text-emerald-400'}`} />}
                       <div className="flex-1 space-y-1">
                         <p className="font-bold">{testResult.message}</p>
                         {testResult.details && (

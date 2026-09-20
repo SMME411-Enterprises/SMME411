@@ -47,8 +47,11 @@ export function EmailUsageWidget() {
         })
       });
       const data = await res.json();
-      if (data.success) {
+      if (data.success && !data.simulated) {
         setTestStatus('✅ Test email successfully dispatched!');
+        fetchEmailStats();
+      } else if (data.success && data.simulated) {
+        setTestStatus(`⚠️ Simulated only -- not actually delivered: ${data.message}`);
         fetchEmailStats();
       } else {
         setTestStatus(`❌ Dispatch failed: ${data.error || data.message}`);

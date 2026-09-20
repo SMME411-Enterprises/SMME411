@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { PosCalculator, TaxCalculator } from '../../lib/modules';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import BackButton from '../ui/BackButton';
 import { 
@@ -49,8 +48,9 @@ import { ObsidianAdminHub } from './ObsidianAdminHub';
 import { ReconciliationDashboard } from './ReconciliationDashboard';
 import { FieldAgentTelemetryPanel } from './FieldAgentTelemetryPanel';
 import { DeadLetterQueuePanel } from './DeadLetterQueuePanel';
-import { autonomousEventBus } from '../../lib/agents/AutonomousEventBus';
-import { 
+import { supabase } from '../../lib/db/supabase';
+import { api } from '../../lib/api/APIClient';
+import {
   ResponsiveContainer, 
   AreaChart, 
   Area, 
@@ -649,40 +649,48 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
     }
   };
 
-  // Load session on mount - Auto-authorized Director clearance (No password wall)
+  // Load session on mount. This component only ever renders behind
+  // BackendAccessGuard, which already requires a real Supabase-authenticated
+  // user whose profiles.role is 'admin' -- see src/lib/db/softDelete-adjacent
+  // supabase/migrations/007_auth_profiles.sql. There is no real "director"
+  // tier in that schema, so every verified admin resolves to CommandRole.ADMIN
+  // here; the separate localStorage-backed ccAuth system previously granted
+  // every visitor an auto-authorized Director session regardless of the outer
+  // gate (a full auth bypass), so it is no longer used to establish identity.
+  // Director-only actions (deploy, agent management, env editing, the admin
+  // registry) stay disabled until this app has real backend-verified
+  // authorization for that finer-grained tier.
   useEffect(() => {
     async function initSession() {
       setLoadingSession(true);
-      let user = await ccAuth.getCurrentSessionUser();
-      if (!user) {
-        user = {
-          username: 'director',
-          name: 'Coach Thokozani',
-          role: CommandRole.DIRECTOR
+      try {
+        const { data } = await supabase.auth.getSession();
+        const authUser = data?.session?.user;
+        const user: CommandCentreUser = {
+          username: authUser?.email || 'admin',
+          name: authUser?.email || 'Admin',
+          role: CommandRole.ADMIN
         };
+        setCurrentUser(user);
+        setAccess({
+          canDeploy: false,
+          canManageAgents: false,
+          canRunWorkflows: false,
+          canViewLogs: true,
+          canManageUsers: false
+        });
+        setCurrentRoleName(user.role.toUpperCase());
+      } catch (err) {
+        console.warn('Failed to resolve verified admin session:', err);
       }
-      setCurrentUser(user);
-      const acc = await ccAuth.getCommandCentreAccess(user.username);
-      setAccess(acc || {
-        canDeploy: true,
-        canManageAgents: true,
-        canRunWorkflows: true,
-        canViewLogs: true,
-        canManageUsers: true
-      });
-      setCurrentRoleName(user.role.toUpperCase());
-      const admins = await ccAuth.getRegisteredAdmins();
-      setRegisteredAdmins(admins);
       setLoadingSession(false);
 
-      // Fetch telemetry from backend command centre
+      // Fetch telemetry from backend command centre (requires the same
+      // Supabase bearer token the outer guard already established).
       try {
-        const res = await fetch('/api/command-centre/health');
-        if (res.ok) {
-          const data = await res.json();
-          if (data.metrics) setMetrics(prev => ({ ...prev, ...data.metrics }));
-          if (data.systemHealth) setSystemHealth(prev => ({ ...prev, ...data.systemHealth }));
-        }
+        const data = await api.get<{ metrics?: any; systemHealth?: any }>('/command-centre/health');
+        if (data?.metrics) setMetrics(prev => ({ ...prev, ...data.metrics }));
+        if (data?.systemHealth) setSystemHealth(prev => ({ ...prev, ...data.systemHealth }));
       } catch (e) {
         console.warn('Backend command centre telemetry sync notice:', e);
       }
@@ -717,8 +725,12 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
     }
   };
 
-  const handleLogout = () => {
-    ccAuth.logout();
+  const handleLogout = async () => {
+    try {
+      await supabase.auth.signOut();
+    } catch (err) {
+      console.warn('Sign-out failed', err);
+    }
     setCurrentUser(null);
     setAccess(null);
     setCurrentRoleName('');
@@ -979,7 +991,7 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
   }
 
   // Direct clearance auto-granted (No password barrier)
-  const activeUser = currentUser || { username: 'director', name: 'Coach Thokozani', role: CommandRole.DIRECTOR };
+  const activeUser = currentUser || { username: 'admin', name: 'Admin', role: CommandRole.ADMIN };
 
   return (
     <div className="space-y-6 w-full font-sans text-slate-200 max-w-7xl mx-auto px-4 py-2" id="cmd-centre-outer-container">

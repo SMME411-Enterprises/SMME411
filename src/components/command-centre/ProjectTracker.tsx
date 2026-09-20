@@ -28,7 +28,7 @@ export function ProjectTracker({ projects }: ProjectTrackerProps) {
 
       <div className="space-y-4">
         {projects.map((proj) => {
-          const percent = Math.min(100, Math.round((proj.spent / proj.budget) * 100));
+          const percent = proj.budget > 0 ? Math.min(100, Math.round((proj.spent / proj.budget) * 100)) : 0;
           return (
             <div key={proj.id} className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60">
               <div className="flex items-center justify-between mb-1.5">

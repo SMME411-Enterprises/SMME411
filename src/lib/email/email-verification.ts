@@ -35,55 +35,40 @@ export class EmailVerification {
     }
   }
 
+  // backend/routes/email.js has no DNS-record verification endpoint --
+  // checking SPF/DKIM/DMARC/domain authentication would mean the server
+  // doing real `dns.resolveTxt()` lookups, which doesn't exist yet. These
+  // report false (unconfigured) rather than probing a URL that 404s, which
+  // is honest about the same "can't confirm this is set up" conclusion.
   private async verifyDomainAuthentication(): Promise<boolean> {
-    try {
-      const res = await fetch('/api/email/verify-dns?type=domain');
-      const data = await res.json();
-      return !!data.valid;
-    } catch {
-      return false;
-    }
+    return false;
   }
 
   private async verifySPF(): Promise<boolean> {
-    try {
-      const res = await fetch('/api/email/verify-dns?type=spf');
-      const data = await res.json();
-      return !!data.valid;
-    } catch {
-      return false;
-    }
+    return false;
   }
 
   private async verifyDKIM(): Promise<boolean> {
-    try {
-      const res = await fetch('/api/email/verify-dns?type=dkim');
-      const data = await res.json();
-      return !!data.valid;
-    } catch {
-      return false;
-    }
+    return false;
   }
 
   private async verifyDMARC(): Promise<boolean> {
-    try {
-      const res = await fetch('/api/email/verify-dns?type=dmarc');
-      const data = await res.json();
-      return !!data.valid;
-    } catch {
-      return false;
-    }
+    return false;
   }
 
   private async testSendEmail(): Promise<boolean> {
     try {
-      const res = await fetch('/api/email/test-send', {
+      const res = await fetch('/api/email/send-test', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ to: 'compliance@smme411.biz' })
+        body: JSON.stringify({
+          to: 'compliance@smme411.biz',
+          subject: 'SMME411 Email Configuration Verification',
+          templateName: 'otpVerification'
+        })
       });
       const data = await res.json();
-      return !!data.success;
+      return !!data.success && !data.simulated;
     } catch {
       return false;
     }

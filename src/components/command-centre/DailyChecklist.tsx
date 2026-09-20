@@ -36,7 +36,16 @@ export function DailyChecklist({ items, onToggle, completedCount }: DailyCheckli
         {items.map((item) => (
           <div
             key={item.id}
+            role="checkbox"
+            aria-checked={item.completed}
+            tabIndex={0}
             onClick={() => onToggle(item.id)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onToggle(item.id);
+              }
+            }}
             className={`p-3 rounded-xl border flex items-center gap-3 cursor-pointer transition-all ${
               item.completed
                 ? 'bg-emerald-50/40 dark:bg-emerald-950/20 border-emerald-200/60 dark:border-emerald-900/40 text-slate-400 dark:text-slate-500'

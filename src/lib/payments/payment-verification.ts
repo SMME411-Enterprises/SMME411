@@ -109,18 +109,21 @@ export class PaymentVerification {
   }
   
   private async testWebhook(provider: string): Promise<WebhookTestResult> {
-    // Send test webhook to local endpoint
+    // There is no single unified payment webhook endpoint -- each provider
+    // has its own receiver (backend/routes/trust/payments.js). Ozow's is the
+    // only one that always acknowledges a reachability probe regardless of
+    // signature outcome, so it's used here as a connectivity check.
     const testPayload = {
-      event: 'charge.success',
-      data: {
-        reference: 'TEST-REF-001',
-        amount: 1000,
-        metadata: { test: true, provider }
-      }
+      SiteCode: 'TEST-SITE',
+      TransactionId: 'TEST-REF-001',
+      Amount: '10.00',
+      Status: 'Complete',
+      IsTest: true,
+      provider
     }
-    
+
     try {
-      const response = await fetch('/api/webhooks/payment', {
+      const response = await fetch('/api/payments/ozow/notify', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -128,7 +131,7 @@ export class PaymentVerification {
         },
         body: JSON.stringify(testPayload)
       })
-      
+
       return { success: response.ok, status: response.status }
     } catch {
       return { success: false, status: 500 }

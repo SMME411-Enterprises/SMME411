@@ -85,7 +85,7 @@ export function IntegrationCard({ integration, onToggle }: IntegrationCardProps)
 
       <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px] font-mono text-slate-400">
         <span>Webhook Health: 99.98%</span>
-        <span className="text-blue-500 hover:underline flex items-center gap-0.5 cursor-pointer">
+        <span className="flex items-center gap-0.5">
           Docs & API Keys <ExternalLink className="w-3 h-3" />
         </span>
       </div>

@@ -3,7 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import {
   ShieldCheck,
   Lock,
-  UserCheck,
+  Mail,
   Key,
   Eye,
   EyeOff,
@@ -15,91 +15,45 @@ import {
   Layers,
   Settings,
   LogOut,
-  ChevronRight,
-  CheckCircle2,
-  Building2,
-  Sparkles,
-  HelpCircle,
-  Crown
+  Crown,
+  Wrench
 } from 'lucide-react';
+import { supabase } from '../../lib/db/supabase';
 
 export interface BackendUserSession {
-  username: string;
+  id: string;
   email: string;
-  name: string;
-  role: 'DIRECTOR' | 'ADMIN';
-  region: string;
-  permissions: string[];
-  token: string;
+  role: 'admin';
   authenticatedAt: string;
 }
 
-const PRECONFIGURED_ACCOUNTS = [
-  {
-    role: 'DIRECTOR',
-    title: 'Master Owner & Executive Authority',
-    username: 'owner',
-    email: 'thokozaninkwanyana113@gmail.com',
-    password: 'Owner2026!',
-    badge: 'Master Owner',
-    badgeColor: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
-    description: 'Unrestricted system-wide governance, stakeholder onboarding/removal & platform rule overrides.'
-  },
-  {
-    role: 'DIRECTOR',
-    title: 'Director Executive Access',
-    username: 'director',
-    email: 'director@smme411.co.za',
-    password: 'Director2026!',
-    badge: 'Master Director',
-    badgeColor: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
-    description: 'Full unrestricted executive control over all backend operations, automations & system config.'
-  },
-  {
-    role: 'ADMIN',
-    title: 'Gauteng Regional Admin',
-    username: 'admin.gauteng',
-    email: 'admin.gp@smme411.co.za',
-    password: 'AdminGP#2026',
-    badge: 'Regional GP',
-    badgeColor: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
-    description: 'Operations admin for Gauteng province SMMEs, verifications and regional automations.'
-  },
-  {
-    role: 'ADMIN',
-    title: 'Western Cape Admin',
-    username: 'admin.capetown',
-    email: 'admin.wc@smme411.co.za',
-    password: 'AdminCP#2026',
-    badge: 'Regional WC',
-    badgeColor: 'bg-blue-500/20 text-blue-300 border-blue-500/40',
-    description: 'Cape Town & Western Cape district admin for business verification and support.'
-  },
-  {
-    role: 'ADMIN',
-    title: 'KwaZulu-Natal Admin',
-    username: 'admin.kwazulu',
-    email: 'admin.kzn@smme411.co.za',
-    password: 'AdminKZN#2026',
-    badge: 'Regional KZN',
-    badgeColor: 'bg-purple-500/20 text-purple-300 border-purple-500/40',
-    description: 'KwaZulu-Natal regional hub manager for township commerce & municipal sync.'
-  },
-  {
-    role: 'ADMIN',
-    title: 'System Infrastructure Admin',
-    username: 'admin.system',
-    email: 'admin.sys@smme411.co.za',
-    password: 'AdminSys2026!',
-    badge: 'System Infra',
-    badgeColor: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40',
-    description: 'Infrastructure, API gateway routes, environment variables and log monitoring.'
-  }
-];
-
 interface BackendAccessGuardProps {
   children: React.ReactNode;
-  activeComponent: 'command-centre' | 'automation' | 'gateway' | 'obsidian' | 'env' | 'governance';
+  activeComponent: 'command-centre' | 'automation' | 'gateway' | 'obsidian' | 'env' | 'governance' | 'ops-console';
+}
+
+// Looks up the signed-in Supabase user's profiles.role and, if it's
+// 'admin', builds the backend session; otherwise signs them out (a valid
+// Supabase login does not by itself grant backend access -- see
+// supabase/migrations/007_auth_profiles.sql, where role can only be
+// elevated out-of-band with the service role).
+async function resolveAdminSession(userId: string, email: string | undefined): Promise<BackendUserSession | null> {
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('role')
+    .eq('id', userId)
+    .maybeSingle();
+
+  if (!profile || profile.role !== 'admin') {
+    return null;
+  }
+
+  return {
+    id: userId,
+    email: email || '',
+    role: 'admin',
+    authenticatedAt: new Date().toISOString()
+  };
 }
 
 export const BackendAccessGuard: React.FC<BackendAccessGuardProps> = ({ children, activeComponent }) => {
@@ -107,130 +61,113 @@ export const BackendAccessGuard: React.FC<BackendAccessGuardProps> = ({ children
   const location = useLocation();
 
   const [session, setSession] = useState<BackendUserSession | null>(null);
-  const [usernameInput, setUsernameInput] = useState('');
+  const [emailInput, setEmailInput] = useState('');
   const [passwordInput, setPasswordInput] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [showAccountList, setShowAccountList] = useState(true);
+  const [checkingSession, setCheckingSession] = useState(true);
 
-  // Check existing session on mount
+  // Check for an existing Supabase session on mount, and keep in sync with
+  // sign-outs/sign-ins that happen elsewhere in the app.
   useEffect(() => {
-    try {
-      const savedSession = localStorage.getItem('smme411_backend_session');
-      if (savedSession) {
-        const parsed = JSON.parse(savedSession);
-        if (parsed && parsed.token && parsed.username) {
-          setSession(parsed);
+    let cancelled = false;
+
+    (async () => {
+      try {
+        if (typeof supabase?.auth?.getSession !== 'function') {
+          if (!cancelled) setCheckingSession(false);
+          return;
         }
+        const { data } = await supabase.auth.getSession();
+        const user = data?.session?.user;
+        if (user) {
+          const resolved = await resolveAdminSession(user.id, user.email);
+          if (!cancelled) setSession(resolved);
+        }
+      } catch (err) {
+        console.warn('Failed to resolve existing backend session', err);
+      } finally {
+        if (!cancelled) setCheckingSession(false);
       }
-    } catch (err) {
-      console.warn('Failed to parse backend session', err);
+    })();
+
+    if (typeof supabase?.auth?.onAuthStateChange === 'function') {
+      const { data: listener } = supabase.auth.onAuthStateChange((_event: string, authSession: any) => {
+        if (!authSession?.user) {
+          setSession(null);
+        }
+      });
+      return () => {
+        cancelled = true;
+        listener?.subscription?.unsubscribe?.();
+      };
     }
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const handleLogin = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     setErrorMsg(null);
 
-    if (!usernameInput.trim() || !passwordInput) {
-      setErrorMsg('Please enter a valid username/email and password.');
+    if (!emailInput.trim() || !passwordInput) {
+      setErrorMsg('Please enter your admin email and password.');
+      return;
+    }
+
+    if (typeof supabase?.auth?.signInWithPassword !== 'function') {
+      setErrorMsg('Backend access requires a configured Supabase project.');
       return;
     }
 
     setIsLoading(true);
-
     try {
-      // First try calling backend API route
-      const response = await fetch('/api/command-centre/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          username: usernameInput.trim(),
-          password: passwordInput
-        })
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: emailInput.trim(),
+        password: passwordInput
       });
 
-      if (response.ok) {
-        const data = await response.json();
-        if (data.success && data.user) {
-          const newSession: BackendUserSession = {
-            ...data.user,
-            token: data.token,
-            authenticatedAt: new Date().toISOString()
-          };
-          setSession(newSession);
-          localStorage.setItem('smme411_backend_session', JSON.stringify(newSession));
-          setIsLoading(false);
-          return;
-        }
+      if (error || !data?.user) {
+        setErrorMsg('Invalid email or password.');
+        return;
       }
 
-      // Fallback local verification if backend route offline or in local dev mode
-      const matched = PRECONFIGURED_ACCOUNTS.find(
-        acc =>
-          (acc.username.toLowerCase() === usernameInput.trim().toLowerCase() ||
-            acc.email.toLowerCase() === usernameInput.trim().toLowerCase()) &&
-          acc.password === passwordInput
-      );
-
-      if (matched) {
-        const fallbackSession: BackendUserSession = {
-          username: matched.username,
-          email: matched.email,
-          name: matched.title,
-          role: matched.role as 'DIRECTOR' | 'ADMIN',
-          region: matched.badge,
-          permissions: matched.role === 'DIRECTOR' ? ['all'] : ['command_centre', 'automations'],
-          token: `SESSION_DIRECTOR_${Date.now()}`,
-          authenticatedAt: new Date().toISOString()
-        };
-        setSession(fallbackSession);
-        localStorage.setItem('smme411_backend_session', JSON.stringify(fallbackSession));
-      } else {
-        setErrorMsg('Invalid Director/Admin username or password. Please verify credentials.');
+      const resolved = await resolveAdminSession(data.user.id, data.user.email);
+      if (!resolved) {
+        setErrorMsg('This account does not have admin access to the backend system.');
+        await supabase.auth.signOut();
+        return;
       }
-    } catch (err) {
-      console.warn('Backend login fallback trigger', err);
-      // Local fallback
-      const matched = PRECONFIGURED_ACCOUNTS.find(
-        acc =>
-          (acc.username.toLowerCase() === usernameInput.trim().toLowerCase() ||
-            acc.email.toLowerCase() === usernameInput.trim().toLowerCase()) &&
-          acc.password === passwordInput
-      );
 
-      if (matched) {
-        const fallbackSession: BackendUserSession = {
-          username: matched.username,
-          email: matched.email,
-          name: matched.title,
-          role: matched.role as 'DIRECTOR' | 'ADMIN',
-          region: matched.badge,
-          permissions: matched.role === 'DIRECTOR' ? ['all'] : ['command_centre', 'automations'],
-          token: `SESSION_DIRECTOR_${Date.now()}`,
-          authenticatedAt: new Date().toISOString()
-        };
-        setSession(fallbackSession);
-        localStorage.setItem('smme411_backend_session', JSON.stringify(fallbackSession));
-      } else {
-        setErrorMsg('Invalid Director/Admin credentials provided.');
-      }
+      setSession(resolved);
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Sign-in failed. Please try again.');
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleQuickFill = (acc: typeof PRECONFIGURED_ACCOUNTS[0]) => {
-    setUsernameInput(acc.username);
-    setPasswordInput(acc.password);
-    setErrorMsg(null);
+  const handleLogout = async () => {
+    try {
+      if (typeof supabase?.auth?.signOut === 'function') {
+        await supabase.auth.signOut();
+      }
+    } catch (err) {
+      console.warn('Sign-out failed', err);
+    }
+    setSession(null);
   };
 
-  const handleLogout = () => {
-    setSession(null);
-    localStorage.removeItem('smme411_backend_session');
-  };
+  if (checkingSession) {
+    return (
+      <div className="min-h-screen bg-slate-950 flex items-center justify-center">
+        <div className="w-8 h-8 border-2 border-amber-500 border-t-transparent rounded-full animate-spin"></div>
+      </div>
+    );
+  }
 
   // If NOT logged in, render Director & Admin Security Portal
   if (!session) {
@@ -279,15 +216,16 @@ export const BackendAccessGuard: React.FC<BackendAccessGuardProps> = ({ children
             <form onSubmit={handleLogin} className="space-y-4">
               <div>
                 <label className="block text-xs font-mono font-bold text-slate-300 uppercase tracking-wider mb-1.5">
-                  Username or Admin Email
+                  Admin Email
                 </label>
                 <div className="relative">
-                  <UserCheck className="w-4 h-4 text-slate-500 absolute left-3 top-3.5" />
+                  <Mail className="w-4 h-4 text-slate-500 absolute left-3 top-3.5" />
                   <input
-                    type="text"
-                    value={usernameInput}
-                    onChange={(e) => setUsernameInput(e.target.value)}
-                    placeholder="e.g. director or admin.gauteng"
+                    type="email"
+                    value={emailInput}
+                    onChange={(e) => setEmailInput(e.target.value)}
+                    placeholder="you@smme411.co.za"
+                    autoComplete="username"
                     className="w-full bg-slate-950 border border-slate-800 rounded-xl py-2.5 pl-10 pr-4 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 font-mono transition-all"
                   />
                 </div>
@@ -295,7 +233,7 @@ export const BackendAccessGuard: React.FC<BackendAccessGuardProps> = ({ children
 
               <div>
                 <label className="block text-xs font-mono font-bold text-slate-300 uppercase tracking-wider mb-1.5">
-                  Backend Password
+                  Password
                 </label>
                 <div className="relative">
                   <Key className="w-4 h-4 text-slate-500 absolute left-3 top-3.5" />
@@ -303,7 +241,8 @@ export const BackendAccessGuard: React.FC<BackendAccessGuardProps> = ({ children
                     type={showPassword ? 'text' : 'password'}
                     value={passwordInput}
                     onChange={(e) => setPasswordInput(e.target.value)}
-                    placeholder="Enter Director or Admin password"
+                    placeholder="Enter your Supabase account password"
+                    autoComplete="current-password"
                     className="w-full bg-slate-950 border border-slate-800 rounded-xl py-2.5 pl-10 pr-10 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 font-mono transition-all"
                   />
                   <button
@@ -334,55 +273,6 @@ export const BackendAccessGuard: React.FC<BackendAccessGuardProps> = ({ children
                 )}
               </button>
             </form>
-
-            {/* Account Credentials Reference Drawer */}
-            <div className="border-t border-slate-800/80 pt-4">
-              <button
-                type="button"
-                onClick={() => setShowAccountList(!showAccountList)}
-                className="w-full flex items-center justify-between text-xs font-mono font-bold text-slate-400 hover:text-amber-400 transition-colors py-1 cursor-pointer"
-              >
-                <div className="flex items-center gap-2">
-                  <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                  <span>Pre-Configured Director & Admin Credentials</span>
-                </div>
-                <span className="text-[10px] text-slate-500">
-                  {showAccountList ? 'Hide List' : 'Show Credentials'}
-                </span>
-              </button>
-
-              {showAccountList && (
-                <div className="mt-3 space-y-2.5">
-                  <p className="text-[11px] text-slate-400 leading-relaxed font-sans">
-                    Below are the pre-configured accounts created for the Director and Regional Admins. Click any row to automatically populate the login fields:
-                  </p>
-                  <div className="grid grid-cols-1 gap-2 max-h-60 overflow-y-auto pr-1">
-                    {PRECONFIGURED_ACCOUNTS.map((acc) => (
-                      <div
-                        key={acc.username}
-                        onClick={() => handleQuickFill(acc)}
-                        className="p-3 bg-slate-950/80 border border-slate-800 hover:border-amber-500/40 rounded-xl text-left cursor-pointer transition-all hover:bg-slate-950 flex flex-col sm:flex-row sm:items-center justify-between gap-2 group"
-                      >
-                        <div className="space-y-0.5">
-                          <div className="flex items-center gap-2">
-                            <span className="text-xs font-bold text-white font-mono">{acc.title}</span>
-                            <span className={`text-[9px] font-mono font-bold px-2 py-0.5 rounded-md border ${acc.badgeColor}`}>
-                              {acc.badge}
-                            </span>
-                          </div>
-                          <p className="text-[10px] text-slate-400 font-mono">
-                            Username: <span className="text-amber-300 font-bold">{acc.username}</span> • Password: <span className="text-white font-bold">{acc.password}</span>
-                          </p>
-                        </div>
-                        <span className="text-[10px] font-mono font-bold text-amber-400 group-hover:translate-x-1 transition-transform flex items-center gap-1 shrink-0">
-                          Autofill <ChevronRight className="w-3 h-3" />
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
 
             {/* Security Notice */}
             <div className="p-3 bg-slate-950 border border-slate-800 rounded-xl text-[10px] font-mono text-slate-400 flex items-center justify-between">
@@ -417,15 +307,11 @@ export const BackendAccessGuard: React.FC<BackendAccessGuardProps> = ({ children
                   <span className="font-mono font-black text-sm text-white tracking-wider uppercase">
                     SMME411 Backend System
                   </span>
-                  <span className={`text-[9px] font-mono font-bold px-2 py-0.5 rounded-full border ${
-                    session.role === 'DIRECTOR'
-                      ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
-                      : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
-                  }`}>
-                    {session.role === 'DIRECTOR' ? 'DIRECTOR OVERRIDE' : session.region}
+                  <span className="text-[9px] font-mono font-bold px-2 py-0.5 rounded-full border bg-emerald-500/20 text-emerald-300 border-emerald-500/40">
+                    ADMIN
                   </span>
                 </div>
-                <p className="text-[10px] font-mono text-slate-400">Authenticated: {session.name}</p>
+                <p className="text-[10px] font-mono text-slate-400">Authenticated: {session.email}</p>
               </div>
             </div>
 
@@ -441,6 +327,18 @@ export const BackendAccessGuard: React.FC<BackendAccessGuardProps> = ({ children
               >
                 <Crown className="w-3.5 h-3.5 text-amber-400" />
                 <span>Owner Governance</span>
+              </button>
+
+              <button
+                onClick={() => navigate('/admin/ops-console')}
+                className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 font-bold transition-all cursor-pointer ${
+                  activeComponent === 'ops-console'
+                    ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
+                    : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+                }`}
+              >
+                <Wrench className="w-3.5 h-3.5 text-rose-400" />
+                <span>Ops Console</span>
               </button>
 
               <button

@@ -94,7 +94,7 @@ export function AIPredictionsTab({ project, onTriggerNotification }: AIPredictio
 
     try {
       // Query server AI endpoint or compute contextual strategic synthesis
-      const response = await fetch('/api/ai/chat/fast', {
+      const response = await fetch('/api/chat/fast', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

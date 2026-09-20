@@ -71,107 +71,20 @@ export function TrustStackDashboard() {
     }
   };
 
+  // "VET DATA" used to fabricate verification proof client-side (a random
+  // hash, an invented CIPC/tax number when the business had none on file)
+  // and write it straight into business_trust_stack with status: 'verified',
+  // directly incrementing the business's real trustScore -- indistinguishable
+  // from genuine third-party verification anywhere else that score is read
+  // (e.g. funding eligibility), with no real CIPC/SARS/bank check behind it.
+  // Disabled until this is backed by a real verification source; recording a
+  // real manual attestation needs the admin to supply real evidence, not a
+  // generated one.
   const handleVerifyElement = async (elementId: string) => {
-    if (!selectedBusiness) return;
-    setActionLoading(elementId);
-    setNotification(null);
-
-    try {
-      // Simulate API call delay
-      await new Promise(r => setTimeout(r, 800));
-
-      // Build mock proof payload
-      const proof: any = {
-        verifiedAt: new Date().toISOString(),
-        auditorId: 'usr-admin-411',
-        digitalHash: `SHA-256-${Math.random().toString(36).substring(2, 15).toUpperCase()}`
-      };
-
-      if (elementId === 'cipc_verification') {
-        proof.cipcNumber = selectedBusiness.cipcNumber || '2021/458329/07';
-        proof.companyName = selectedBusiness.name;
-        proof.status = 'ACTIVE';
-      } else if (elementId === 'bank_verification') {
-        proof.bankName = selectedBusiness.bankName || 'Standard Bank';
-        proof.accountNumber = selectedBusiness.bankAccountNumber || '62828374921';
-        proof.accountHolder = selectedBusiness.owner;
-      } else if (elementId === 'tax_clearance') {
-        proof.taxPin = `TAX-${Math.floor(100000 + Math.random() * 900000)}`;
-        proof.compliant = true;
-      } else if (elementId === 'location_gps') {
-        proof.latitude = -26.2583;
-        proof.longitude = 27.8542;
-        proof.sitePhotos = ['front_view.jpg', 'interior.jpg'];
-        proof.captainId = 'cap-1';
-      }
-
-      const res = await trustStackService.addTrustVerification(
-        selectedBusiness.id,
-        elementId,
-        proof,
-        'SMME411 Trust System'
-      );
-
-      if (res.success) {
-        // Trigger sound feedback
-        playChime();
-        setNotification({
-          message: `Successfully verified "${elements.find(e => e.id === elementId)?.name}"! Overall trust score recalculated.`,
-          type: 'success'
-        });
-        
-        // Reload business details and their trust stack
-        await loadBusinesses();
-        // Update currently selected business state with new score
-        const updatedBiz = businesses.find(b => b.id === selectedBusiness.id);
-        if (updatedBiz) {
-          // Add locally expected score increment for instant visual feedback
-          const weight = elements.find(e => e.id === elementId)?.points_weight || 0;
-          setSelectedBusiness({
-            ...selectedBusiness,
-            trustScore: Math.min(100, (selectedBusiness.trustScore || 45) + weight)
-          });
-        }
-        await loadBusinessTrustStack(selectedBusiness.id);
-      } else {
-        setNotification({
-          message: res.error || 'Failed to apply verification',
-          type: 'error'
-        });
-      }
-    } catch (err: any) {
-      setNotification({
-        message: err.message || 'Verification failed',
-        type: 'error'
-      });
-    } finally {
-      setActionLoading(null);
-    }
-  };
-
-  const playChime = () => {
-    try {
-      const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
-      if (AudioContextClass) {
-        const ctx = new AudioContextClass();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(523.25, ctx.currentTime); // C5
-        osc.frequency.setValueAtTime(659.25, ctx.currentTime + 0.1); // E5
-        osc.frequency.setValueAtTime(783.99, ctx.currentTime + 0.2); // G5
-        osc.frequency.setValueAtTime(1046.50, ctx.currentTime + 0.3); // C6
-        
-        gain.gain.setValueAtTime(0.1, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
-        
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.5);
-      }
-    } catch (e) {}
+    setNotification({
+      message: 'Manual verification recording isn’t wired to a real evidence source yet, so this action is disabled rather than fabricating a "verified" record.',
+      type: 'error'
+    });
   };
 
   const isVerified = (elementId: string) => {
@@ -357,20 +270,12 @@ export function TrustStackDashboard() {
                                   ) : (
                                     <button
                                       onClick={() => handleVerifyElement(el.id)}
-                                      disabled={loadingAction || !!actionLoading}
-                                      className="text-[10px] font-mono font-extrabold text-indigo-400 hover:text-indigo-300 bg-indigo-500/10 hover:bg-indigo-500/20 disabled:bg-slate-800 disabled:text-slate-500 px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1"
+                                      disabled
+                                      title="Not yet connected to a real verification source"
+                                      className="text-[10px] font-mono font-extrabold text-slate-500 bg-slate-800 px-3 py-1.5 rounded-lg cursor-not-allowed flex items-center gap-1"
                                     >
-                                      {loadingAction ? (
-                                        <>
-                                          <RefreshCw className="w-3 h-3 animate-spin" />
-                                          Vetting...
-                                        </>
-                                      ) : (
-                                        <>
-                                          <PlusCircle className="w-3 h-3" />
-                                          VET DATA
-                                        </>
-                                      )}
+                                      <PlusCircle className="w-3 h-3" />
+                                      NOT AVAILABLE
                                     </button>
                                   )}
                                 </div>

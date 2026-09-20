@@ -1,7 +1,21 @@
+import { supabase } from '../db/supabase';
+
 export class APIError extends Error {
   constructor(public status: number, message: string) {
     super(message);
     this.name = 'APIError';
+  }
+}
+
+// The offline/local mock Supabase client (used when no real project is
+// configured) has no getSession() -- guard for that instead of throwing.
+async function getSupabaseAccessToken(): Promise<string> {
+  try {
+    if (typeof supabase?.auth?.getSession !== 'function') return '';
+    const { data } = await supabase.auth.getSession();
+    return data?.session?.access_token || '';
+  } catch {
+    return '';
   }
 }
 
@@ -177,8 +191,8 @@ class APIClient {
     }
 
     const isMutating = ['POST', 'PUT', 'DELETE', 'PATCH'].includes((options.method || 'GET').toUpperCase());
-    const token = typeof window !== 'undefined' ? (localStorage.getItem('token') || '') : '';
-    
+    const token = typeof window !== 'undefined' ? await getSupabaseAccessToken() : '';
+
     // Obtain CSRF token for mutating state changes
     let activeCsrf = this.csrfToken || this.getCsrfTokenFromCookie();
     if (isMutating && !activeCsrf && typeof window !== 'undefined') {

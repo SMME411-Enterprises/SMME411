@@ -45,7 +45,13 @@ const KNOWN_ORPHANS = new Set([
   // A clean, working, generic breadcrumb-nav component with zero bugs, that (per this
   // checker) was never actually rendered by any page -- wiring it means picking which
   // pages/layouts should show breadcrumbs, a layout decision rather than a technical one.
-  'src/components/navigation/Breadcrumbs.tsx'
+  'src/components/navigation/Breadcrumbs.tsx',
+  // A self-contained event-bus module (SystemEvent/AgentAutonomousAction types, an
+  // in-memory pub/sub manager) for autonomous agent remediation. Its only prior
+  // reference was an unused import in src/components/admin/CommandCentre.tsx -- removed
+  // as dead code while fixing that file's auth bypass. Whether to build a real producer/
+  // consumer around it or delete it is a product decision, not a technical one.
+  'src/lib/agents/AutonomousEventBus.ts'
 ]);
 
 function getAllFiles(dirPath, arrayOfFiles = []) {

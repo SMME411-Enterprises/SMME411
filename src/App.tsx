@@ -51,6 +51,7 @@ const PublicBusinessProfile = lazyWithRetry(() => import('./components/public/Pu
 const EnvironmentConfig = lazyWithRetry(() => import('./components/admin/EnvironmentConfig'));
 const AutomationDashboard = lazyWithRetry(() => import('./components/admin/AutomationDashboard').then(m => ({ default: m.AutomationDashboard })));
 const CommandCentre = lazyWithRetry(() => import('./components/command-centre/CommandCentre').then(m => ({ default: m.CommandCentre })));
+const OpsConsole = lazyWithRetry(() => import('./components/admin/CommandCentre').then(m => ({ default: m.CommandCentre })));
 const LegalHub = lazyWithRetry(() => import('./components/legal/LegalHub'));
 const BlogPage = lazyWithRetry(() => import('./components/blog/BlogPage'));
 const OnboardingWizard = lazyWithRetry(() => import('./components/onboarding/OnboardingWizard').then(m => ({ default: m.OnboardingWizard })));
@@ -240,6 +241,14 @@ export default function App() {
                   element={
                     <BackendAccessGuard activeComponent="governance">
                       <OwnerGovernanceHub />
+                    </BackendAccessGuard>
+                  }
+                />
+                <Route
+                  path="/admin/ops-console"
+                  element={
+                    <BackendAccessGuard activeComponent="ops-console">
+                      <OpsConsole />
                     </BackendAccessGuard>
                   }
                 />

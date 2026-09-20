@@ -2,117 +2,20 @@
 import { Router } from 'express';
 import { logInfo, logError } from '../../src/lib/logger.js';
 import { restore } from '../../src/lib/db/softDelete.js';
+import { requireAdminRole } from '../middleware/adminAuth.js';
 
 const router = Router();
+
+// Every route below acts on real system state (agent toggles, deployments,
+// soft-delete restores) and is gated on a verified Supabase session whose
+// profiles.role is 'admin' -- see backend/middleware/adminAuth.js. There is
+// no separate backend login: the frontend signs in with Supabase Auth
+// directly and sends the resulting access token as a Bearer header.
+router.use(requireAdminRole);
 
 // Tables admins are allowed to restore a soft-deleted row on (deliberately
 // allowlisted rather than accepting an arbitrary table name from the client).
 const RESTORABLE_TABLES = new Set(['businesses', 'certificates', 'partnerships']);
-
-// Pre-configured Director and Admin User Database
-const BACKEND_USERS = [
-  {
-    username: 'director',
-    email: 'director@smme411.co.za',
-    password: 'Director2026!',
-    name: 'Director Executive Officer',
-    role: 'DIRECTOR',
-    region: 'National Headquarters',
-    permissions: ['all', 'command_centre', 'automations', 'api_gateway', 'obsidian', 'env_config', 'system_deploy']
-  },
-  {
-    username: 'admin.gauteng',
-    email: 'admin.gp@smme411.co.za',
-    password: 'AdminGP#2026',
-    name: 'Gauteng Regional Operations Admin',
-    role: 'ADMIN',
-    region: 'Gauteng',
-    permissions: ['command_centre', 'automations', 'api_gateway', 'obsidian']
-  },
-  {
-    username: 'admin.capetown',
-    email: 'admin.wc@smme411.co.za',
-    password: 'AdminCP#2026',
-    name: 'Western Cape Regional Admin',
-    role: 'ADMIN',
-    region: 'Western Cape',
-    permissions: ['command_centre', 'automations', 'api_gateway', 'obsidian']
-  },
-  {
-    username: 'admin.kwazulu',
-    email: 'admin.kzn@smme411.co.za',
-    password: 'AdminKZN#2026',
-    name: 'KwaZulu-Natal Regional Admin',
-    role: 'ADMIN',
-    region: 'KwaZulu-Natal',
-    permissions: ['command_centre', 'automations', 'api_gateway', 'obsidian']
-  },
-  {
-    username: 'admin.system',
-    email: 'admin.sys@smme411.co.za',
-    password: 'AdminSys2026!',
-    name: 'System Infrastructure Admin',
-    role: 'ADMIN',
-    region: 'System Core',
-    permissions: ['command_centre', 'automations', 'api_gateway', 'obsidian', 'env_config']
-  }
-];
-
-// POST /api/command-centre/auth/login
-router.post('/auth/login', (req, res) => {
-  const { username, password } = req.body;
-  logInfo(`Backend Access authentication attempt for user: ${username}`);
-
-  if (!username || !password) {
-    return res.status(400).json({
-      success: false,
-      error: 'Username/email and password are required.'
-    });
-  }
-
-  const user = BACKEND_USERS.find(
-    u => (u.username.toLowerCase() === username.trim().toLowerCase() || u.email.toLowerCase() === username.trim().toLowerCase()) && u.password === password
-  );
-
-  if (!user) {
-    return res.status(401).json({
-      success: false,
-      error: 'Invalid Director/Admin username or password.'
-    });
-  }
-
-  const token = `SMME411_BE_TOKEN_${user.role}_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
-
-  logInfo(`Backend Access granted for ${user.role} [${user.username}]`);
-
-  return res.json({
-    success: true,
-    token,
-    user: {
-      username: user.username,
-      email: user.email,
-      name: user.name,
-      role: user.role,
-      region: user.region,
-      permissions: user.permissions
-    }
-  });
-});
-
-// GET /api/command-centre/auth/credentials - Returns list of configured accounts for convenience in UI
-router.get('/auth/credentials', (req, res) => {
-  res.json({
-    success: true,
-    accounts: BACKEND_USERS.map(u => ({
-      username: u.username,
-      email: u.email,
-      name: u.name,
-      role: u.role,
-      region: u.region,
-      passwordHint: u.role === 'DIRECTOR' ? 'Director2026!' : u.password
-    }))
-  });
-});
 
 // In-memory system state for Command Centre telemetry & micro-agents
 let agentsState = [

@@ -18,6 +18,21 @@ export function StrategyTab({ project }: { project: string }) {
 
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
+  // Snapshot taken when edit mode opens, so Cancel can discard in-progress
+  // edits instead of leaving them applied (StrategyCard/textarea write
+  // directly into `strategy`, so without this Cancel only hid the editor).
+  const [preEditSnapshot, setPreEditSnapshot] = useState<StrategyData | null>(null);
+
+  const handleStartEditing = () => {
+    setPreEditSnapshot(strategy);
+    setEditing(true);
+  };
+
+  const handleCancel = () => {
+    if (preEditSnapshot) setStrategy(preEditSnapshot);
+    setPreEditSnapshot(null);
+    setEditing(false);
+  };
 
   const handleSave = async () => {
     setSaving(true);
@@ -27,6 +42,7 @@ export function StrategyTab({ project }: { project: string }) {
       window.dispatchEvent(new CustomEvent('toast_notification', {
         detail: { title: 'Strategy Updated', desc: 'New goals & opportunities saved for ' + project, type: 'success' }
       }));
+      setPreEditSnapshot(null);
       setEditing(false);
     } finally {
       setSaving(false);
@@ -54,7 +70,7 @@ export function StrategyTab({ project }: { project: string }) {
               </button>
               <button
                 type="button"
-                onClick={() => setEditing(false)}
+                onClick={handleCancel}
                 className="px-4 py-2 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 rounded-lg text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
               >
                 Cancel
@@ -63,7 +79,7 @@ export function StrategyTab({ project }: { project: string }) {
           ) : (
             <button
               type="button"
-              onClick={() => setEditing(true)}
+              onClick={handleStartEditing}
               className="px-4 py-2 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 rounded-lg text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer shadow-xs"
             >
               Edit Strategy

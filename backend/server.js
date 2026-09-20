@@ -91,7 +91,7 @@ import { verificationRoutes } from './routes/verification.js';
 import { businessRoutes } from './routes/business.js';
 import { bankingRoutes } from './routes/banking.js';
 import { investorRoutes } from './routes/investors.js';
-import { smsRoutes } from './routes/sms.js';
+import { smsRoutes, processScheduledSms } from './routes/sms.js';
 import { smmeRoutes } from './routes/smmes.js';
 import { automationRoutes } from './routes/automation.js';
 import { commandCentreRoutes } from './routes/command-centre.js';
@@ -273,6 +273,13 @@ async function startServer() {
     app.listen(PORT, '0.0.0.0', () => {
       console.log(`SMME Hub consolidated full-stack server running on http://0.0.0.0:${PORT}`);
     });
+
+    // Scheduled SMS campaigns (POST /api/sms/scheduled) used to just sit in
+    // scheduled-sms.json forever -- nothing ever sent them. Check once a
+    // minute for anything due.
+    setInterval(() => {
+      processScheduledSms().catch((err) => console.error('[Scheduled SMS] processing failed:', err.message));
+    }, 60 * 1000);
   }
 }
 

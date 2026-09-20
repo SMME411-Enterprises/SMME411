@@ -62,7 +62,16 @@ const KNOWN_ORPHANS = new Set([
   // fixed src/components/email/EmailDashboard.tsx (used by HomePortal.tsx) replaced it
   // there. This widget needs a home in a real admin overview page -- a layout decision,
   // not a technical one.
-  'src/components/admin/EmailUsageWidget.tsx'
+  'src/components/admin/EmailUsageWidget.tsx',
+  // A real, working compliance-deadline toast/card, correctly built (snooze, dismiss,
+  // dispatches a global toast too) but its only caller (HomePortal.tsx) fed it
+  // hardcoded cipcExpiryDays={26}/sarsExpiryDays={28} literals -- there is no backend
+  // field tracking real CIPC/SARS expiry anywhere in this app, so every visitor saw an
+  // urgent "26 Days Remaining" warning that could never change. Disabled at the call
+  // site rather than left showing fabricated urgency; needs a real compliance-deadline
+  // data source before re-enabling, which is a product/backend decision, not a
+  // technical one.
+  'src/components/notifications/ComplianceNotificationToast.tsx'
 ]);
 
 function getAllFiles(dirPath, arrayOfFiles = []) {

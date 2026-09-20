@@ -14,18 +14,21 @@ import {
 import { triggerGlobalToast } from './GlobalToast';
 
 interface ComplianceNotificationToastProps {
-  businessName?: string;
-  cipcExpiryDays?: number;
-  sarsExpiryDays?: number;
+  businessName: string;
+  // Required, no fallback default: these used to silently default to 26/28
+  // when a caller forgot to pass real data, which is how this ended up
+  // showing a fabricated "26 Days Remaining" warning to every visitor.
+  cipcExpiryDays: number;
+  sarsExpiryDays: number;
   onNavigateToTab?: (tab: string) => void;
   onTriggerNotification?: (title: string, desc: string, type: 'success' | 'alert' | 'info') => void;
   className?: string;
 }
 
 export function ComplianceNotificationToast({
-  businessName = 'Gugulethu Enterprise',
-  cipcExpiryDays = 26,
-  sarsExpiryDays = 28,
+  businessName,
+  cipcExpiryDays,
+  sarsExpiryDays,
   onNavigateToTab,
   onTriggerNotification,
   className = ''
@@ -85,7 +88,9 @@ export function ComplianceNotificationToast({
   };
 
   return (
-    <div 
+    <div
+      role="alert"
+      aria-live="assertive"
       className={`bg-slate-950/95 border border-amber-500/40 rounded-2xl p-4 shadow-2xl space-y-3 text-slate-100 relative overflow-hidden backdrop-blur-md animate-slide-up ${className}`}
       id="compliance-notification-toast-card"
     >

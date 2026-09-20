@@ -68,7 +68,6 @@ const PlatformModulesHub = React.lazy(() => import('./modules/PlatformModulesHub
 const CRMPage = React.lazy(() => import('./crm/CRMPage').then(m => ({ default: m.CRMPage })));
 
 import { GrowthMetrics } from './dashboard/GrowthMetrics';
-import { ComplianceNotificationToast } from './notifications/ComplianceNotificationToast';
 
 // Revised Homepage Messaging components
 import { HeroSection } from './home/HeroSection';
@@ -1356,16 +1355,14 @@ export default function HomePortal({
         </button>
       </div>
 
-      {/* COMPLIANCE NOTIFICATION TOAST ALERT */}
-      <div className="animate-fade-in" id="compliance-notification-alert-wrapper">
-        <ComplianceNotificationToast
-          businessName={businessInfo.name}
-          cipcExpiryDays={26}
-          sarsExpiryDays={28}
-          onNavigateToTab={setActiveTab}
-          onTriggerNotification={triggerNotification}
-        />
-      </div>
+      {/*
+        COMPLIANCE NOTIFICATION TOAST ALERT -- disabled. This used to render
+        unconditionally with cipcExpiryDays/sarsExpiryDays hardcoded to
+        26/28, so every visitor saw an urgent "26 Days Remaining" CIPC/SARS
+        audit warning regardless of their actual filing status (there is no
+        backend field tracking real CIPC/SARS expiry anywhere in this app).
+        Re-enable once real expiry data is available to pass in.
+      */}
 
       {/* SMME DEDICATED OPERATIONS DESK */}
       {businessPath === 'small_business' && (

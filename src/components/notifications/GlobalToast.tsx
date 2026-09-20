@@ -102,6 +102,8 @@ export function GlobalToastContainer() {
             <motion.div
               key={toast.id}
               layout
+              role={isError || isAlert ? 'alert' : 'status'}
+              aria-live={isError || isAlert ? 'assertive' : 'polite'}
               initial={{ opacity: 0, y: 30, scale: 0.95 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, scale: 0.85, y: -20, transition: { duration: 0.15 } }}
@@ -117,6 +119,7 @@ export function GlobalToastContainer() {
               </div>
               <button
                 onClick={() => removeToast(toast.id)}
+                aria-label="Dismiss notification"
                 className="text-slate-500 hover:text-slate-300 p-1 rounded-lg transition-colors cursor-pointer shrink-0"
               >
                 <X className="w-3.5 h-3.5" />

@@ -24,23 +24,19 @@ function writeScheduledSms(data) {
   try { fs.writeFileSync(scheduledSmsFile, JSON.stringify(data, null, 2)); } catch {}
 }
 
-// POST /api/sms
-router.post('/', async (req, res) => {
-  const { recipients, message } = req.body;
-  if (!recipients || !message) {
-    res.status(400).json({ success: false, error: 'Missing recipients or message' });
-    return;
-  }
-
+// Shared by POST /api/sms and the scheduled-SMS processor below, so a
+// campaign created via POST /scheduled is sent through the exact same
+// path as an immediate send, instead of the two ever drifting apart.
+async function dispatchSms(recipients, message) {
   const apiKey = process.env.AFRICASTALKING_API_KEY;
   const username = process.env.AFRICASTALKING_USERNAME || 'Sandbox';
 
-  logInfo(`SMS Dispatch requested`, { recipientsCount: recipients.length, username });
+  logInfo(`SMS Dispatch requested`, { recipientsCount: Array.isArray(recipients) ? recipients.length : 1, username });
 
   if (!apiKey || apiKey === 'atsk_example' || username === 'Sandbox') {
-    res.json({ 
-      success: true, 
-      simulated: true, 
+    return {
+      success: true,
+      simulated: true,
       info: 'Simulated SMS sent via Sandbox mode.',
       data: {
         SMSMessageData: {
@@ -53,33 +49,75 @@ router.post('/', async (req, res) => {
           }))
         }
       }
-    });
+    };
+  }
+
+  const params = new URLSearchParams();
+  params.append('username', username);
+  params.append('to', Array.isArray(recipients) ? recipients.join(',') : recipients);
+  params.append('message', message);
+
+  const apiResponse = await fetch('https://api.africastalking.com/version1/messaging', {
+    method: 'POST',
+    headers: {
+      'Accept': 'application/json',
+      'Content-Type': 'application/x-www-form-urlencoded',
+      'apiKey': apiKey
+    },
+    body: params.toString()
+  });
+
+  if (!apiResponse.ok) {
+    const errorText = await apiResponse.text();
+    throw new Error(`Africa's Talking API returned ${apiResponse.status}: ${errorText}`);
+  }
+
+  const data = await apiResponse.json();
+  return { success: true, simulated: false, data };
+}
+
+// Checks scheduled-sms.json for pending campaigns whose scheduledAt has
+// passed and actually sends them -- previously POST /scheduled only wrote
+// a { status: 'pending' } record that nothing ever read again, so a
+// "scheduled" SMS campaign silently never went out. Exported so
+// backend/server.js can run it on an interval.
+export async function processScheduledSms() {
+  const list = readScheduledSms();
+  const now = Date.now();
+  let changed = false;
+
+  for (const item of list) {
+    if (item.status !== 'pending') continue;
+    if (new Date(item.scheduledAt).getTime() > now) continue;
+
+    try {
+      const result = await dispatchSms(item.recipients, item.message);
+      item.status = 'sent';
+      item.sentAt = new Date().toISOString();
+      item.result = result;
+      logInfo('Scheduled SMS campaign sent', { id: item.id, simulated: result.simulated });
+    } catch (err) {
+      item.status = 'failed';
+      item.error = err.message;
+      logError(err, { context: 'Scheduled SMS dispatch', id: item.id });
+    }
+    changed = true;
+  }
+
+  if (changed) writeScheduledSms(list);
+}
+
+// POST /api/sms
+router.post('/', async (req, res) => {
+  const { recipients, message } = req.body;
+  if (!recipients || !message) {
+    res.status(400).json({ success: false, error: 'Missing recipients or message' });
     return;
   }
 
   try {
-    const params = new URLSearchParams();
-    params.append('username', username);
-    params.append('to', Array.isArray(recipients) ? recipients.join(',') : recipients);
-    params.append('message', message);
-
-    const apiResponse = await fetch('https://api.africastalking.com/version1/messaging', {
-      method: 'POST',
-      headers: {
-        'Accept': 'application/json',
-        'Content-Type': 'application/x-www-form-urlencoded',
-        'apiKey': apiKey
-      },
-      body: params.toString()
-    });
-
-    if (!apiResponse.ok) {
-      const errorText = await apiResponse.text();
-      throw new Error(`Africa's Talking API returned ${apiResponse.status}: ${errorText}`);
-    }
-
-    const data = await apiResponse.json();
-    res.json({ success: true, simulated: false, data });
+    const result = await dispatchSms(recipients, message);
+    res.json(result);
   } catch (err) {
     logError(err, { context: 'Africa Talking SMS Dispatch' });
     res.status(500).json({ success: false, error: err.message });

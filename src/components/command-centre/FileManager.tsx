@@ -78,13 +78,20 @@ export function FileManager({ files, onUpload }: FileManagerProps) {
               <button
                 type="button"
                 onClick={() => {
-                  const blob = new Blob([`Simulated document content for ${file.name}`], { type: 'text/plain' });
-                  const url = URL.createObjectURL(blob);
-                  const a = document.createElement('a');
-                  a.href = url;
-                  a.download = file.name;
-                  a.click();
-                  URL.revokeObjectURL(url);
+                  if (file.url) {
+                    const a = document.createElement('a');
+                    a.href = file.url;
+                    a.download = file.name;
+                    a.target = '_blank';
+                    a.rel = 'noopener noreferrer';
+                    a.click();
+                    return;
+                  }
+                  // No real file URL on record -- this file was never actually
+                  // uploaded anywhere, so there is nothing real to download.
+                  window.dispatchEvent(new CustomEvent('toast_notification', {
+                    detail: { title: 'No file available', desc: `"${file.name}" has no stored file to download.`, type: 'alert' }
+                  }));
                 }}
                 className="p-1.5 text-slate-500 hover:text-blue-600 dark:hover:text-blue-400 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
                 title="Download file"

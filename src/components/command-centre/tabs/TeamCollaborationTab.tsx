@@ -96,19 +96,28 @@ export function TeamCollaborationTab({ project }: { project: string }) {
             <FileManager
               files={files}
               onUpload={() => {
-                const name = prompt('File name:');
-                if (name) {
+                // A real file picker (rather than a blocking prompt() asking
+                // the user to type a filename) -- there is still no storage
+                // backend to persist the bytes to, so the record it creates
+                // has no `url` and FileManager's download will say so rather
+                // than fabricate content, but the name/size are real.
+                const input = document.createElement('input');
+                input.type = 'file';
+                input.onchange = () => {
+                  const selected = input.files?.[0];
+                  if (!selected) return;
                   setFiles([
                     {
                       id: Date.now(),
-                      name,
-                      size: '1.4 MB',
-                      uploadedBy: 'Thabo',
+                      name: selected.name,
+                      size: `${(selected.size / (1024 * 1024)).toFixed(2)} MB`,
+                      uploadedBy: 'You',
                       uploadedAt: new Date().toISOString().split('T')[0]
                     },
                     ...files
                   ]);
-                }
+                };
+                input.click();
               }}
             />
           )}

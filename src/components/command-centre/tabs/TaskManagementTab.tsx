@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import { TaskStats } from '@/components/command-centre/TaskStats';
-import { TaskList } from '@/components/command-centre/TaskList';
+import { TaskList, TaskItem } from '@/components/command-centre/TaskList';
 import { TaskFilters } from '@/components/command-centre/TaskFilters';
 import { CreateTaskModal } from '@/components/command-centre/CreateTaskModal';
 import { Plus } from 'lucide-react';
 
 export function TaskManagementTab({ project }: { project: string }) {
-  const [tasks, setTasks] = useState([
+  const [tasks, setTasks] = useState<TaskItem[]>([
     { id: 1, title: 'Complete CIPC verification pipeline', status: 'pending', priority: 'high', assignee: 'Thabo', dueDate: '2026-08-30', category: 'Compliance' },
     { id: 2, title: 'Prepare SEFA & NYDA funding submission', status: 'in_progress', priority: 'high', assignee: 'Nomusa', dueDate: '2026-09-05', category: 'Funding' },
     { id: 3, title: 'Design WhatsApp merchant promotion collateral', status: 'pending', priority: 'medium', assignee: 'Sipho', dueDate: '2026-09-12', category: 'Marketing' },
@@ -78,7 +78,7 @@ export function TaskManagementTab({ project }: { project: string }) {
         <CreateTaskModal
           onClose={() => setShowCreateModal(false)}
           onCreate={(newTask) => {
-            setTasks([...tasks, { ...newTask, id: tasks.length + 1 }]);
+            setTasks([...tasks, { ...newTask, id: `task-${Date.now()}` }]);
             window.dispatchEvent(new CustomEvent('toast_notification', {
               detail: { title: 'Task Created', desc: `Assigned to ${newTask.assignee}`, type: 'success' }
             }));

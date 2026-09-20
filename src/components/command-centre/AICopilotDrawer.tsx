@@ -29,6 +29,7 @@ interface ChatMessage {
   text: string;
   timestamp: string;
   suggestedAction?: string;
+  isFallback?: boolean;
 }
 
 export function AICopilotDrawer({
@@ -71,7 +72,7 @@ export function AICopilotDrawer({
     setIsLoading(true);
 
     try {
-      const res = await fetch('/api/ai/chat/fast', {
+      const res = await fetch('/api/chat/fast', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -81,11 +82,13 @@ export function AICopilotDrawer({
       }).catch(() => null);
 
       let replyText = '';
+      let isFallback = false;
       if (res && res.ok) {
         const data = await res.json();
         replyText = data.reply || data.text;
       } else {
-        // High quality contextual fallback
+        isFallback = true;
+        // High quality contextual fallback, used only when the live Gemini call fails
         if (textToSend.includes('runway') || textToSend.includes('Capital')) {
           replyText = `### 📊 Financial Runway & Working Capital Assessment (Q3 2026)\n- **Projected ARR**: R1,506,000 (MRR: R125,500 with 1.8% monthly churn).\n- **Burn Rate**: R42,000/month across cloud infrastructure and field agent logistics.\n- **Runway**: **14.2 Months** of operational buffer.\n- **Executive Recommendation**: Activate the R750k SEFA enterprise tranche to fund 500 subsidized Kazang smart POS terminals.`;
         } else if (textToSend.includes('Sync') || textToSend.includes('CIPC') || textToSend.includes('Audit')) {
@@ -99,7 +102,8 @@ export function AICopilotDrawer({
         id: `msg_ai_${Date.now()}`,
         sender: 'ai',
         text: replyText,
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        isFallback
       };
       setMessages(prev => [...prev, aiMsg]);
     } catch (err) {
@@ -107,7 +111,8 @@ export function AICopilotDrawer({
         id: `msg_ai_${Date.now()}`,
         sender: 'ai',
         text: `Analysis complete. Operations for ${currentProject} are healthy. Review the AI Predictions tab for full Monte Carlo simulation graphs.`,
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        isFallback: true
       };
       setMessages(prev => [...prev, fallbackMsg]);
     } finally {
@@ -188,6 +193,12 @@ export function AICopilotDrawer({
                     : 'bg-slate-950 border border-slate-800 text-slate-200 rounded-bl-none shadow-xs'
                 }`}
               >
+                {m.isFallback && (
+                  <div className="mb-2 inline-flex items-center gap-1 text-[9px] font-mono font-bold uppercase tracking-wider text-amber-400 bg-amber-500/10 border border-amber-500/20 px-1.5 py-0.5 rounded">
+                    <ShieldAlert className="w-2.5 h-2.5" />
+                    Offline fallback &mdash; not a live Gemini response
+                  </div>
+                )}
                 <div className="whitespace-pre-line leading-relaxed">
                   {m.text}
                 </div>

@@ -1,20 +1,37 @@
 // cypress/e2e/portals.cy.ts
 
+// App.tsx mounts <CelebrationEngine businessId="biz_demo_101" />, which shows
+// a full-screen "Trust Score 500" / "Onboarding Complete" modal on any
+// session that hasn't seen it yet (tracked in localStorage). Cypress 13 runs
+// with test isolation on by default, clearing storage before every `it()`,
+// so without this every visit would hit a fresh, screen-blocking modal that
+// intercepts all subsequent clicks. Real returning users only see it once;
+// this seeds the same "already seen" state their browser would have.
+function visitApp(path: string) {
+  cy.visit(`http://localhost:3000${path}`, {
+    onBeforeLoad(win) {
+      win.localStorage.setItem(
+        'seen_celebrations_biz_demo_101',
+        JSON.stringify(['onboarding_complete', 'trust_500'])
+      );
+    },
+  });
+}
+
 describe('SMME411 Portals E2E tests', () => {
   beforeEach(() => {
-    // Visit local server route
-    cy.visit('http://localhost:3000');
+    visitApp('/');
   });
 
   it('displays correct brand name', () => {
-    // Check for SMME411 brand
-    cy.contains('South African SMME Hub', { timeout: 10000 }).should('be.visible');
+    // Check for SMME411 brand (rendered by the header logo, LogoSMME411 withText)
+    cy.contains('SMME411', { timeout: 10000 }).should('be.visible');
     cy.contains('Township Trader OS').should('not.exist');
   });
 
   it('navigates to Municipality OS and verifies main elements', () => {
-    // Click the Municipality OS tab button
-    cy.get('#tab-btn-municipality-os').should('be.visible').click();
+    // Municipality OS is a routed portal (/municipality), not an in-page tab
+    visitApp('/municipality');
 
     // Verify header and badge presence
     cy.get('.municipality-os').should('be.visible');
@@ -45,8 +62,8 @@ describe('SMME411 Portals E2E tests', () => {
   });
 
   it('navigates to White-Label Agency Portal and tests interactive features', () => {
-    // Click the Agency CRM tab button
-    cy.get('#tab-btn-agency-portal').should('be.visible').click();
+    // Agency Portal is a routed portal (/agency), not an in-page tab
+    visitApp('/agency');
 
     // Check white-label badge is listed
     cy.get('.agency-portal').should('be.visible');

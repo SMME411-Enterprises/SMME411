@@ -41,6 +41,7 @@ function lazyWithRetry<T extends React.ComponentType<any>>(
 }
 const FunderHub = lazyWithRetry(() => import('./components/funding/FunderHub').then(m => ({ default: m.FunderHub })));
 const MunicipalityOS = lazyWithRetry(() => import('./components/municipality/MunicipalityOS').then(m => ({ default: m.MunicipalityOS })));
+const AgencyPortal = lazyWithRetry(() => import('./components/agency/AgencyPortal').then(m => ({ default: m.AgencyPortal })));
 const FieldAgentApp = lazyWithRetry(() => import('./components/agent/FieldAgentApp').then(m => ({ default: m.FieldAgentApp })));
 const WhatsAppOS = lazyWithRetry(() => import('./components/dashboard/WhatsAppOS'));
 const AboutPage = lazyWithRetry(() => import('./components/about/AboutPage'));
@@ -156,6 +157,8 @@ export default function App() {
                 <Route path="/business/:id" element={<PublicBusinessProfile />} />
                 <Route path="/funder/*" element={<FunderHub />} />
                 <Route path="/municipality/*" element={<MunicipalityOS />} />
+                <Route path="/agency" element={<AgencyPortal />} />
+                <Route path="/agency/*" element={<AgencyPortal />} />
                 <Route path="/agent/*" element={<FieldAgentApp />} />
                 <Route path="/whatsapp/*" element={<WhatsAppOS />} />
                 <Route path="/whatchimp/*" element={<WhatChimpIntegrationDashboard />} />

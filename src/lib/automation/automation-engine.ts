@@ -1,5 +1,5 @@
 // src/lib/automation/automation-engine.ts
-import { createSupabaseClient } from '../supabase/safeCreateClient';
+import { createServerSupabaseClient } from '../supabase/serverClient';
 import { eventBus } from '../events/event-bus';
 
 export interface Automation {
@@ -34,9 +34,7 @@ export class AutomationEngine {
   private automations: Automation[] = [];
 
   constructor() {
-    const supabaseUrl = process.env.SUPABASE_URL || 'https://placeholder.supabase.co';
-    const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.placeholder';
-    this.supabase = createSupabaseClient(supabaseUrl, supabaseKey);
+    this.supabase = createServerSupabaseClient();
     this.loadAutomations();
     this.setupEventHandlers();
   }

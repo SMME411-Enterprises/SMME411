@@ -1,5 +1,5 @@
 // src/lib/agents/sales-agent.ts
-import { createSupabaseClient } from '../supabase/safeCreateClient';
+import { createServerSupabaseClient } from '../supabase/serverClient';
 import { GoogleGenAI } from '@google/genai';
 
 export interface MarketingCampaign {
@@ -16,9 +16,7 @@ export class SalesAgent {
   private gemini: any;
 
   constructor() {
-    const supabaseUrl = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || 'https://placeholder.supabase.co';
-    const supabaseKey = process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.placeholder';
-    this.supabase = createSupabaseClient(supabaseUrl, supabaseKey);
+    this.supabase = createServerSupabaseClient();
 
     const apiKey = process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY || 'placeholder-api-key';
     this.gemini = new GoogleGenAI({ apiKey });

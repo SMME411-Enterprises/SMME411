@@ -1,5 +1,5 @@
 // backend/shared.js
-import { createSupabaseClient } from '../src/lib/supabase/safeCreateClient';
+import { createServerSupabaseClient } from '../src/lib/supabase/serverClient';
 import pg from 'pg';
 import { GoogleGenAI } from '@google/genai';
 import fs from 'fs';
@@ -20,9 +20,7 @@ try {
 }
 
 // Supabase client config
-const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || 'https://placeholder.supabase.co';
-const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.placeholder';
-const rawSupabase = createSupabaseClient(supabaseUrl, supabaseKey);
+const rawSupabase = createServerSupabaseClient();
 
 // In-memory mock DB fallback state
 if (!global.mockDb) {

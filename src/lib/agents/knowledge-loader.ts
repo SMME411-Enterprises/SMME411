@@ -1,5 +1,5 @@
 // src/lib/agents/knowledge-loader.ts
-import { createSupabaseClient } from '../supabase/safeCreateClient';
+import { createServerSupabaseClient } from '../supabase/serverClient';
 import briefingMetrics from '../../knowledge/briefing-agent/metrics';
 import coachingTemplates from '../../knowledge/success-agent/coaching-templates';
 import fundingPrograms from '../../knowledge/growth-agent/funding-programs';
@@ -18,9 +18,7 @@ export class KnowledgeLoader {
   private cache: Map<string, AgentKnowledge> = new Map();
 
   constructor() {
-    const supabaseUrl = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || 'https://placeholder.supabase.co';
-    const supabaseKey = process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.placeholder';
-    this.supabase = createSupabaseClient(supabaseUrl, supabaseKey);
+    this.supabase = createServerSupabaseClient();
   }
 
   // Load all knowledge for an agent

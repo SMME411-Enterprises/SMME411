@@ -1,6 +1,6 @@
 // src/lib/kazang/kazang.service.ts
 import { supabase } from '../db/supabase';
-import { TrustScoreEngine } from '../trust/TrustScoreEngine';
+import { api } from '../api/APIClient';
 import { logInfo, logError } from '../logger';
 
 const KAZANG_BASE_URL = process.env.KAZANG_BASE_URL || 'https://realtime.abc.co.zm:8443/KazangPaymentGateway/api/GateWay';
@@ -194,15 +194,16 @@ export async function handleKazangSuccess(params: KazangSuccessResponse, busines
   }
 
   // Award Trust Points for transaction volume (using core platformActivity component)
+  // TrustScoreEngine constructs a privileged (service-role) Supabase client and
+  // can only run server-side, so this goes through the backend's trust-scoring
+  // route instead of instantiating it here.
   try {
-    const trustEngine = new TrustScoreEngine();
-    await trustEngine.addPoints(
-      businessId,
-      'platformActivity',
-      5,
-      `Kazang ${txType.toUpperCase()} sales volume R${txAmount} validated`,
-      { transactionId: params.id, amount: txAmount }
-    );
+    await api.post('/trust/points/' + encodeURIComponent(businessId), {
+      component: 'platformActivity',
+      points: 5,
+      reason: `Kazang ${txType.toUpperCase()} sales volume R${txAmount} validated`,
+      metadata: { transactionId: params.id, amount: txAmount }
+    });
   } catch (error) {
     logError(error, { context: 'award_trust_points_error', businessId, transactionId: params.id });
   }

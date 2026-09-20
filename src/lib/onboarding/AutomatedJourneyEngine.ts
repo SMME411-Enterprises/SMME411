@@ -1,7 +1,8 @@
 // src/lib/onboarding/AutomatedJourneyEngine.ts
 import { supabase } from '../db/supabase';
 import { businessDNAEngine } from '../dna/BusinessDNA';
-import { TrustScoreEngine } from '../trust/TrustScoreEngine';
+import { api } from '../api/APIClient';
+import type { TrustScoreResult } from '../trust/TrustScoreEngine';
 import { certificateEngine } from '../certificates/CertificateEngine';
 import { CertificationLevel } from '../certificates/CertificationLevels';
 import { businessPassportService } from '../passport/BusinessPassport';
@@ -96,9 +97,13 @@ export class AutomatedJourneyEngine {
 
       // STEP 3: Trust Score Synced
       updateStep('3_trust', 'running');
-      const trustScoreEngine = new TrustScoreEngine();
-      const trustScoreResult = await trustScoreEngine.calculateOverallScore(businessId);
-      
+      // TrustScoreEngine constructs a privileged (service-role) Supabase client
+      // and can only run server-side, so this goes through the backend's
+      // trust-scoring route instead of instantiating it here.
+      const { score: trustScoreResult } = await api.get<{ success: boolean; score: TrustScoreResult }>(
+        `/trust/score/${encodeURIComponent(businessId)}`
+      );
+
       // Update business trust score in DB if needed
       await supabase
         .from('businesses')

@@ -1,7 +1,8 @@
 // src/lib/onboarding/onboarding-service.ts
 import { supabase } from '../db/supabase';
 import { businessPassportService } from '../passport/BusinessPassport';
-import { TrustScoreEngine } from '../trust/TrustScoreEngine';
+import { api } from '../api/APIClient';
+import type { TrustScoreResult } from '../trust/TrustScoreEngine';
 import { certificateEngine } from '../certificates/CertificateEngine';
 import { CertificationLevel } from '../certificates/CertificationLevels';
 import { getDirectoryService } from '../directory/directory-service';
@@ -163,8 +164,12 @@ export class OnboardingService {
   
   private async calculateTrustScore(businessId: string): Promise<void> {
     try {
-      const engine = new TrustScoreEngine();
-      const scoreResult = await engine.calculateOverallScore(businessId);
+      // TrustScoreEngine constructs a privileged (service-role) Supabase client
+      // and can only run server-side, so this goes through the backend's
+      // trust-scoring route instead of instantiating it here.
+      const { score: scoreResult } = await api.get<{ success: boolean; score: TrustScoreResult }>(
+        `/trust/score/${encodeURIComponent(businessId)}`
+      );
       await supabase
         .from('businesses')
         .update({ trustScore: scoreResult.overall })

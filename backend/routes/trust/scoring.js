@@ -2,12 +2,14 @@
 import { Router } from 'express';
 import { supabase } from '../../shared.js';
 import { TrustStackService } from '../../../src/lib/trust/trust-stack-service.js';
+import { TrustScoreEngine } from '../../../src/lib/trust/TrustScoreEngine.js';
 import { getTrustCentreService } from '../../../src/lib/trust/trust-centre-service.js';
 import { getFinancialTrustCentre } from '../../../src/lib/financial/financial-trust-centre.js';
 import { logWarn } from '../../../src/lib/logger.js';
 
 const router = Router();
 const trustService = new TrustStackService();
+const trustScoreEngine = new TrustScoreEngine();
 
 // Get trust score
 router.get('/score/:businessId', async (req, res) => {
@@ -30,6 +32,23 @@ router.get('/score/:businessId', async (req, res) => {
       success: false,
       error: error.message
     });
+  }
+});
+
+// Award trust score points for a component (generic write path -- used by callers
+// like the Kazang wallet service that don't fit TrustStackService.verifyElement's
+// fixed identity/cipc/sars/bank verification vocabulary).
+router.post('/points/:businessId', async (req, res) => {
+  try {
+    const { businessId } = req.params;
+    const { component, points, reason, metadata } = req.body || {};
+    if (!component || typeof points !== 'number' || !reason) {
+      return res.status(400).json({ success: false, error: 'component, points and reason are required' });
+    }
+    const result = await trustScoreEngine.addPoints(businessId, component, points, reason, metadata);
+    res.json({ success: true, ...result });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
   }
 });
 

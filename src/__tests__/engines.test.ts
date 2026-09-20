@@ -79,6 +79,36 @@ jest.mock('../lib/db/supabase', () => {
   };
 });
 
+// TrustScoreEngine constructs a privileged (service-role) Supabase client and
+// can only run server-side, so AutomatedJourneyEngine fetches trust scores
+// through the backend's trust-scoring route instead of instantiating it
+// directly -- mock that HTTP call the same way the DB layer above is mocked.
+jest.mock('../lib/api/APIClient', () => {
+  return {
+    api: {
+      get: jest.fn().mockResolvedValue({
+        success: true,
+        score: {
+          overall: 650,
+          level: 'SILVER',
+          components: {
+            identityVerification: 75,
+            businessVerification: 75,
+            compliance: 75,
+            bankingVerification: 75,
+            fundingReadiness: 75,
+            certification: 75,
+            platformActivity: 75
+          },
+          breakdown: [],
+          calculatedAt: new Date()
+        }
+      }),
+      post: jest.fn().mockResolvedValue({ success: true })
+    }
+  };
+});
+
 describe('Business DNA Calculation Engine', () => {
   it('should calculate comprehensive multi-dimensional DNA grades', async () => {
     const dnaEngine = new BusinessDNAEngine();

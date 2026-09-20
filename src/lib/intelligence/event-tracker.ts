@@ -1,4 +1,4 @@
-import { getBusinessIntelligenceEngine } from './business-intelligence-engine';
+import { api } from '../api/APIClient';
 
 // Pre-defined event tracking functions for all major actions
 export class EventTracker {
@@ -89,14 +89,18 @@ export class EventTracker {
     eventCategory: string,
     data?: any
   ): Promise<string> {
-    const engine = getBusinessIntelligenceEngine();
-    return engine.trackEvent({
+    // BusinessIntelligenceEngine constructs a privileged (service-role)
+    // Supabase client and its own TrustScoreEngine, and can only run
+    // server-side, so this goes through the existing POST /api/intelligence/events
+    // route instead of instantiating it here.
+    const response = await api.post<{ success: boolean; eventId: string }>('/intelligence/events', {
       businessId,
       eventType,
       eventName,
       eventCategory,
       eventData: data || {},
-      source: 'system'
+      source: 'web'
     });
+    return response.eventId;
   }
 }

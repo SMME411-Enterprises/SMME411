@@ -1,4 +1,4 @@
-import { createSupabaseClient } from '../../supabase/safeCreateClient';
+import { createServerSupabaseClient } from '../../supabase/serverClient';
 
 export interface PaymentProvider {
   id: string;
@@ -38,9 +38,7 @@ export class PaymentIntegration {
   private supabase: any;
 
   constructor() {
-    const supabaseUrl = process.env.SUPABASE_URL || 'https://placeholder.supabase.co';
-    const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.placeholder';
-    this.supabase = createSupabaseClient(supabaseUrl, supabaseKey);
+    this.supabase = createServerSupabaseClient();
     this.initializeProviders();
   }
 

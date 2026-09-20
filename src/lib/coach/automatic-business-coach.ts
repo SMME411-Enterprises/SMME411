@@ -1,6 +1,6 @@
 // src/lib/coach/automatic-business-coach.ts
 
-import { createSupabaseClient } from '../supabase/safeCreateClient';
+import { createServerSupabaseClient } from '../supabase/serverClient';
 
 export interface CoachAlert {
   id: string;
@@ -19,9 +19,7 @@ export class AutomaticBusinessCoach {
   private supabase: any;
 
   constructor() {
-    const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || 'https://placeholder.supabase.co';
-    const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || 'placeholder_key';
-    this.supabase = createSupabaseClient(supabaseUrl, supabaseKey);
+    this.supabase = createServerSupabaseClient();
   }
 
   async monitorBusiness(businessId: string): Promise<CoachAlert[]> {

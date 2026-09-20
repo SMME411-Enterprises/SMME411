@@ -1,6 +1,6 @@
 // src/lib/banking/bank-operating-layer.ts
 
-import { createSupabaseClient } from '../supabase/safeCreateClient';
+import { createServerSupabaseClient } from '../supabase/serverClient';
 
 export interface BankUnderwritingData {
   businessId: string;
@@ -55,9 +55,7 @@ export class BankOperatingLayer {
   private supabase: any;
 
   constructor() {
-    const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || 'https://placeholder.supabase.co';
-    const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || 'placeholder_key';
-    this.supabase = createSupabaseClient(supabaseUrl, supabaseKey);
+    this.supabase = createServerSupabaseClient();
   }
 
   async getUnderwritingData(businessId: string): Promise<BankUnderwritingData> {

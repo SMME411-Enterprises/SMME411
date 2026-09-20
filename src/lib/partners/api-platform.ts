@@ -1,5 +1,5 @@
 // src/lib/partners/api-platform.ts
-import { createSupabaseClient } from '../supabase/safeCreateClient';
+import { createServerSupabaseClient } from '../supabase/serverClient';
 import { eventBus } from '../events/event-bus';
 
 export interface Partner {
@@ -32,9 +32,7 @@ export class PartnerAPIPlatform {
   private partners: Map<string, Partner> = new Map();
 
   constructor() {
-    const supabaseUrl = process.env.SUPABASE_URL || 'https://placeholder.supabase.co';
-    const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.placeholder';
-    this.supabase = createSupabaseClient(supabaseUrl, supabaseKey);
+    this.supabase = createServerSupabaseClient();
     this.loadPartners();
   }
 

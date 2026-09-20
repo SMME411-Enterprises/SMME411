@@ -1,4 +1,4 @@
-import { createSupabaseClient } from '../supabase/safeCreateClient';
+import { createServerSupabaseClient } from '../supabase/serverClient';
 
 export interface BackupConfig {
   frequency: 'daily' | 'weekly' | 'monthly';
@@ -13,9 +13,7 @@ export class BackupSystem {
   private config: BackupConfig;
 
   constructor(config: BackupConfig) {
-    const supabaseUrl = (typeof process !== 'undefined' && process.env?.SUPABASE_URL) || 'https://placeholder.supabase.co';
-    const supabaseKey = (typeof process !== 'undefined' && process.env?.SUPABASE_SERVICE_ROLE_KEY) || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.placeholder';
-    this.supabase = createSupabaseClient(supabaseUrl, supabaseKey);
+    this.supabase = createServerSupabaseClient();
     this.config = config;
   }
 

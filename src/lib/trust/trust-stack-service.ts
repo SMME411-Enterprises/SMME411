@@ -1,5 +1,5 @@
 // src/lib/trust/trust-stack-service.ts
-import { createSupabaseClient } from '../supabase/safeCreateClient';
+import { createServerSupabaseClient } from '../supabase/serverClient';
 import { TrustScoreEngine, TrustScoreComponents } from './TrustScoreEngine';
 
 export interface VerificationResult {
@@ -16,9 +16,7 @@ export class TrustStackService {
 
   constructor() {
     this.engine = new TrustScoreEngine();
-    const supabaseUrl = process.env.SUPABASE_URL || 'https://placeholder.supabase.co';
-    const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.placeholder';
-    this.supabase = createSupabaseClient(supabaseUrl, supabaseKey);
+    this.supabase = createServerSupabaseClient();
   }
 
   // Verify an element and award points - THIS IS THE CRITICAL FIX

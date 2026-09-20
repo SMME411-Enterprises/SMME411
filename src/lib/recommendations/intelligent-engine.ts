@@ -1,4 +1,5 @@
 // src/lib/recommendations/intelligent-engine.ts
+import { supabase } from '../db/supabase';
 
 export interface Recommendation {
   id: string;
@@ -80,11 +81,8 @@ export class IntelligentRecommendationEngine {
 
   private async getBusiness(businessId: string): Promise<any> {
     try {
-      const res = await fetch(`/api/business/${businessId}`);
-      if (res.ok) {
-        const json = await res.json();
-        return json.business || json;
-      }
+      const { data } = await supabase.from('businesses').select('*').eq('id', businessId).single();
+      if (data) return data;
     } catch {
       // fallback
     }

@@ -2,8 +2,16 @@
 import { Router } from 'express';
 import { pool } from '../shared.js';
 import { EmailService, transporter, emailConfig } from '../config/email.js';
+import { logError } from '../../src/lib/logger.js';
 
 const router = Router();
+
+// POST /api/sentry-ingest -- landing point for src/lib/sentry.ts's client-side error reports
+router.post('/sentry-ingest', (req, res) => {
+  const { error, stack, environment, extra } = req.body || {};
+  logError(error || 'Unknown client error', { context: 'sentry-ingest', stack, environment, extra });
+  res.json({ success: true });
+});
 
 const checkHealthResponse = () => ({
   status: 'healthy',

@@ -91,6 +91,12 @@ import { commandCentreRoutes } from './routes/command-centre.js';
 import { crmRoutes } from './routes/crm.js';
 import coreLegacyRoutes from './routes/core-legacy.js';
 import { agentRoutes } from './routes/agents.js';
+import { municipalRoutes } from './routes/municipal.js';
+import { impactRoutes } from './routes/impact.js';
+import { analyticsRoutes } from './routes/analytics.js';
+import { fundingRoutes } from './routes/funding.js';
+import { referralRoutes } from './routes/referrals.js';
+import { coachRoutes } from './routes/coach.js';
 
 const app = express();
 app.set('trust proxy', 1);
@@ -196,6 +202,12 @@ app.use('/api/trust', trustRoutes);
 app.use('/api/verification', verificationRoutes);
 app.use('/api/business', businessRoutes);
 app.use('/api/automation', automationRoutes);
+app.use('/api/municipal', municipalRoutes);
+app.use('/api/impact', impactRoutes);
+app.use('/api/analytics', analyticsRoutes);
+app.use('/api/funding', fundingRoutes);
+app.use('/api/referrals', referralRoutes);
+app.use('/api/coach', coachRoutes);
 app.use('/api/command-centre', commandCentreRoutes);
 app.use('/api/crm', crmRoutes);
 

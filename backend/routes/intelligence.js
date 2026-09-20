@@ -1,7 +1,9 @@
 import { Router } from 'express';
 import { getBusinessIntelligenceEngine } from '../../src/lib/intelligence/business-intelligence-engine.js';
+import { MarketplaceIntelligence } from '../../src/lib/intelligence/marketplace-intelligence.js';
 
 const router = Router();
+const marketplaceIntelligence = new MarketplaceIntelligence();
 
 // POST /api/intelligence/events
 router.post('/events', async (req, res) => {
@@ -143,6 +145,20 @@ router.get('/network', async (req, res) => {
     res.status(500).json({
       success: false,
       error: error instanceof Error ? error.message : 'Failed to retrieve collective network intelligence'
+    });
+  }
+});
+
+// POST /api/intelligence/marketplace/:businessId/products/:productId/analyze
+router.post('/marketplace/:businessId/products/:productId/analyze', async (req, res) => {
+  try {
+    const { businessId, productId } = req.params;
+    const result = await marketplaceIntelligence.analyzeSalesPatterns(businessId, productId);
+    res.json({ success: true, ...result });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      error: error instanceof Error ? error.message : 'Failed to analyze marketplace sales patterns'
     });
   }
 });

@@ -1,8 +1,13 @@
 // backend/routes/command-centre.js
 import { Router } from 'express';
 import { logInfo, logError } from '../../src/lib/logger.js';
+import { restore } from '../../src/lib/db/softDelete.js';
 
 const router = Router();
+
+// Tables admins are allowed to restore a soft-deleted row on (deliberately
+// allowlisted rather than accepting an arbitrary table name from the client).
+const RESTORABLE_TABLES = new Set(['businesses', 'certificates', 'partnerships']);
 
 // Pre-configured Director and Admin User Database
 const BACKEND_USERS = [
@@ -229,6 +234,20 @@ router.get('/metrics', (req, res) => {
       trustScoreGrowth: 84
     }
   });
+});
+
+// POST /api/command-centre/restore/:table/:id -- undo a soft delete (deleted_at -> null)
+router.post('/restore/:table/:id', async (req, res) => {
+  if (!RESTORABLE_TABLES.has(req.params.table)) {
+    return res.status(400).json({ success: false, error: `Restoring "${req.params.table}" is not supported` });
+  }
+  try {
+    await restore(req.params.table, req.params.id);
+    res.json({ success: true });
+  } catch (err) {
+    logError(err, { context: 'command-centre restore' });
+    res.status(500).json({ success: false, error: err.message });
+  }
 });
 
 export { router as commandCentreRoutes };

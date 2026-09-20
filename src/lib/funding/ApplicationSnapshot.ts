@@ -1,5 +1,7 @@
 // src/lib/funding/ApplicationSnapshot.ts
-import { supabase } from '../db/supabase';
+import { createServerSupabaseClient } from '../supabase/serverClient';
+
+const supabase = createServerSupabaseClient();
 
 export interface FundingApplication {
   id: string;

@@ -3,8 +3,10 @@ import { Router } from 'express';
 import { supabase } from '../shared.js';
 import { logInfo, logError } from '../../src/lib/logger.js';
 import { allSql, runSql, getSql } from '../db/sqlite.js';
+import { BankOperatingLayer } from '../../src/lib/banking/bank-operating-layer.js';
 
 const router = Router();
+const bankOperatingLayer = new BankOperatingLayer();
 
 // GET /api/banking/accounts?businessId=...
 router.get('/accounts', async (req, res) => {
@@ -393,6 +395,28 @@ router.post('/verify-amounts', async (req, res) => {
       success: false,
       message: 'Incorrect verification amounts. Please try again.'
     });
+  }
+});
+
+// GET /api/banking/underwriting/:businessId
+router.get('/underwriting/:businessId', async (req, res) => {
+  try {
+    const data = await bankOperatingLayer.getUnderwritingData(req.params.businessId);
+    res.json({ success: true, ...data });
+  } catch (err) {
+    logError(err, { context: 'banking underwriting data' });
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// GET /api/banking/credit-score/:businessId
+router.get('/credit-score/:businessId', async (req, res) => {
+  try {
+    const creditScore = await bankOperatingLayer.generateCreditScore(req.params.businessId);
+    res.json({ success: true, ...creditScore });
+  } catch (err) {
+    logError(err, { context: 'banking credit score generation' });
+    res.status(500).json({ success: false, error: err.message });
   }
 });
 

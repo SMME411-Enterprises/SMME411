@@ -2,6 +2,8 @@
 import { Router } from 'express';
 import { supabase } from '../shared.js';
 import { logWarn } from '../../src/lib/logger.js';
+import { getOnboardingService } from '../../src/lib/onboarding/onboarding-service.js';
+import { ONBOARDING_PATHS } from '../../src/lib/onboarding/personalized-paths.js';
 
 const router = Router();
 
@@ -160,17 +162,32 @@ router.post('/migrate', async (req, res) => {
 });
 
 // POST /api/onboarding/generate-assets
-router.post('/generate-assets', (req, res) => {
+router.post('/generate-assets', async (req, res) => {
   const { businessId } = req.body;
   if (!businessId) {
     return res.status(400).json({ success: false, message: 'Missing business ID' });
   }
 
-  res.json({
-    success: true,
-    message: 'Digital business assets generated successfully',
-    assets: ['passport', 'certificate', 'directory_listing', 'trust_score', 'badge']
-  });
+  try {
+    await getOnboardingService().generateBusinessAssets(businessId);
+    res.json({
+      success: true,
+      message: 'Digital business assets generated successfully',
+      assets: ['passport', 'trust_score', 'certificate', 'directory_listing', 'badge']
+    });
+  } catch (err) {
+    logWarn('[Onboarding] generate-assets pipeline error:', err.message);
+    res.status(500).json({ success: false, message: 'Failed to generate business assets' });
+  }
+});
+
+// GET /api/onboarding/paths/:sector
+router.get('/paths/:sector', (req, res) => {
+  const path = ONBOARDING_PATHS[req.params.sector];
+  if (!path) {
+    return res.status(404).json({ success: false, error: `No onboarding path defined for sector "${req.params.sector}"` });
+  }
+  res.json({ success: true, path });
 });
 
 // GET /api/trust-stack/categories

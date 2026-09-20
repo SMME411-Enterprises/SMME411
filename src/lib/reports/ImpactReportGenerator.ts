@@ -1,5 +1,7 @@
-import { supabase } from '../supabase/client';
+import { createServerSupabaseClient } from '../supabase/serverClient';
 import { jsPDF } from 'jspdf';
+
+const supabase = createServerSupabaseClient();
 
 export class ImpactReportGenerator {
   

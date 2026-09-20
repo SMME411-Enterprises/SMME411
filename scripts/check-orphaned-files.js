@@ -12,81 +12,40 @@ const searchDirs = ['src/components', 'src/lib', 'backend/routes'];
 // cost: several of these modules construct a privileged (service-role) Supabase client, and
 // App.tsx's unconditional import meant all of it shipped in the browser bundle.
 //
-// platform-orchestrator.ts no longer fake-imports these, so this check would otherwise flag
-// them as newly orphaned. They're listed here as a known, tracked exemption rather than
-// papering over the finding: each one genuinely isn't wired into the running app yet, and
-// deciding whether to finish integrating it (server-side, where it belongs), or delete it,
-// is a product call for a separate pass -- not something to force through a fake import.
+// The ~60 modules that pattern was hiding have since been resolved: most were wired into a
+// real backend/routes/*.js endpoint (following the thin-Express-wrapper pattern used
+// throughout backend/routes), a handful were confirmed superseded by already-wired code (or
+// non-functional fake/hardcoded scaffolding) and deleted. What's left below are the ones that
+// need an actual product or design decision -- not a technical one -- before either course
+// makes sense:
 const KNOWN_ORPHANS = new Set([
-  'src/lib/accessibility/accessibility.ts',
-  'src/lib/acquisition/referral-system.ts',
-  'src/lib/ai/coach-personality.ts',
-  'src/lib/ai/natural-language-reports.ts',
-  'src/lib/ai/quiet-ai-engine.ts',
-  'src/lib/analytics/industry-benchmarks.ts',
-  'src/lib/analytics/metricTracker.ts',
-  'src/lib/analytics/predictive-analytics.ts',
-  'src/lib/analytics/predictive-health.ts',
-  'src/lib/analytics/regional-intelligence.ts',
-  'src/lib/api/BusinessAPI.ts',
-  'src/lib/api/ComplianceAPI.ts',
-  'src/lib/api/FundingAPI.ts',
-  'src/lib/api/public-api.ts',
-  'src/lib/backup/backup-system.ts',
-  'src/lib/banking/bank-operating-layer.ts',
-  'src/lib/certificates/CertificatePDFGenerator.ts',
+  // Three independent, mutually-inconsistent certification/naming pricing and terminology
+  // tables (different tier names, different prices for the same tier, in some cases directly
+  // contradictory). Needs a human to pick the canonical one before any of them get wired.
   'src/lib/certificates/CertificationPricing.ts',
   'src/lib/certificates/renewal-pricing.ts',
-  'src/lib/certifications/outcome-based.ts',
-  'src/lib/coach/automatic-business-coach.ts',
-  'src/lib/compliance/right-to-be-forgotten.ts',
-  'src/lib/consolidation/duplicate-map.ts',
-  'src/lib/db/softDelete.ts',
-  'src/lib/design-system/component-audit.ts',
   'src/lib/design-system/naming-hierarchy.ts',
   'src/lib/design-system/terminology-guide.ts',
   'src/lib/design-system/unified-naming.ts',
-  'src/lib/design-system/unified-tokens.ts',
-  'src/lib/design-system/visual-tokens.ts',
-  'src/lib/directory/ranking-engine.ts',
-  'src/lib/distribution-engine.ts',
-  'src/lib/enterprise/supplier-development.ts',
+  // A clean, unused error-response-envelope helper (withErrorHandler) paired with its own
+  // unused GlobalErrorHandler.ts -- needs a decision on whether to adopt it across existing
+  // route/service try/catch blocks, or drop the pair.
   'src/lib/errors/api-wrapper.ts',
+  // Real, product-specific copy (CIPC/SARS/bank verification failure messages) that nothing
+  // currently renders -- wiring it means swapping inline error strings in the verification/
+  // payment UI components, a frontend content change rather than a backend one.
   'src/lib/errors/user-friendly-errors.ts',
-  'src/lib/events/BusinessEvents.ts',
-  'src/lib/funding/ApplicationSnapshot.ts',
-  'src/lib/health/BusinessHealthEngine.ts',
-  'src/lib/integrations/banking/banking-integration.ts',
-  'src/lib/integrations/municipal/municipal-integration.ts',
-  'src/lib/integrations/payments/payment-integration.ts',
-  'src/lib/intelligence/marketplace-intelligence.ts',
-  'src/lib/investor/InvestorEvidenceEngine.ts',
-  'src/lib/logger/structured-logger.ts',
-  'src/lib/milestones/milestone-tracker.ts',
-  'src/lib/mobile/test-matrix.ts',
-  'src/lib/monitoring/unified-monitor.ts',
-  'src/lib/offline/offline-capabilities.ts',
-  'src/lib/onboarding/onboarding-service.ts',
-  'src/lib/onboarding/personalized-paths.ts',
+  // A working <OptimizedImage> component, but it assumes the backend serves .webp/.avif
+  // variants at a `${src}.${format}` convention that doesn't exist yet -- needs an image
+  // pipeline/CDN decision before it can be wired without breaking on 404s.
   'src/lib/performance/image-optimization.tsx',
-  'src/lib/pricing/trust-pricing.ts',
-  'src/lib/rate-limit/PublicRateLimiter.ts',
-  'src/lib/recommendations/intelligent-engine.ts',
-  'src/lib/reports/ImpactReportGenerator.ts',
-  'src/lib/reports/automatic-reports.ts',
-  'src/lib/reports/weekly-health-report.ts',
-  'src/lib/revenue/optimization-engine.ts',
-  'src/lib/security/security-hardening.ts',
-  'src/lib/sentry.ts',
-  'src/lib/session-manager.ts',
-  'src/lib/tenant/TenantContext.ts',
-  'src/lib/tenant/TenantManager.ts',
-  'src/lib/transaction-manager.ts',
-  'src/lib/ux/page-audit.ts',
+  // Real priority-scoring logic (calculatePriority) with no dashboard/notification widget
+  // currently consuming it -- wiring it means picking which existing widget it replaces.
   'src/lib/ux/visual-hierarchy.ts',
-  'src/lib/warehouse/ImpactWarehouse.ts',
-  'src/lib/whatsapp/AuthFlow.ts',
-  'src/lib/whatsapp/CommandHandler.ts'
+  // A clean, working, generic breadcrumb-nav component with zero bugs, that (per this
+  // checker) was never actually rendered by any page -- wiring it means picking which
+  // pages/layouts should show breadcrumbs, a layout decision rather than a technical one.
+  'src/components/navigation/Breadcrumbs.tsx'
 ]);
 
 function getAllFiles(dirPath, arrayOfFiles = []) {

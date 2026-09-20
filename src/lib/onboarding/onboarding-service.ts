@@ -1,12 +1,18 @@
 // src/lib/onboarding/onboarding-service.ts
 import { supabase } from '../db/supabase';
 import { businessPassportService } from '../passport/BusinessPassport';
-import { api } from '../api/APIClient';
-import type { TrustScoreResult } from '../trust/TrustScoreEngine';
+import { TrustStackService } from '../trust/trust-stack-service';
 import { certificateEngine } from '../certificates/CertificateEngine';
 import { CertificationLevel } from '../certificates/CertificationLevels';
 import { getDirectoryService } from '../directory/directory-service';
-import { EventTracker } from '../intelligence/event-tracker';
+import { getBusinessIntelligenceEngine } from '../intelligence/business-intelligence-engine';
+
+// This service is only ever invoked server-side (backend/routes/onboarding.js's
+// /generate-assets endpoint), so it talks to TrustStackService and
+// BusinessIntelligenceEngine directly rather than through their HTTP routes --
+// both construct a privileged (service-role) Supabase client anyway, and a
+// relative fetch('/api/...') has no base URL to resolve against from Node.
+const trustStackService = new TrustStackService();
 
 interface OnboardingStep {
   id: string;
@@ -141,8 +147,13 @@ export class OnboardingService {
         })
         .eq('id', businessId);
 
-      await EventTracker.track(businessId, 'onboarding_complete', 'Full Onboarding Pipeline Completed', 'growth', {
-        timestamp: new Date().toISOString()
+      await getBusinessIntelligenceEngine().trackEvent({
+        businessId,
+        eventType: 'onboarding_complete',
+        eventName: 'Full Onboarding Pipeline Completed',
+        eventCategory: 'growth',
+        eventData: { timestamp: new Date().toISOString() },
+        source: 'system'
       });
     } catch (err) {
       console.warn('[OnboardingService] Assets generation non-fatal notice:', err);
@@ -164,12 +175,7 @@ export class OnboardingService {
   
   private async calculateTrustScore(businessId: string): Promise<void> {
     try {
-      // TrustScoreEngine constructs a privileged (service-role) Supabase client
-      // and can only run server-side, so this goes through the backend's
-      // trust-scoring route instead of instantiating it here.
-      const { score: scoreResult } = await api.get<{ success: boolean; score: TrustScoreResult }>(
-        `/trust/score/${encodeURIComponent(businessId)}`
-      );
+      const scoreResult = await trustStackService.getTrustScore(businessId);
       await supabase
         .from('businesses')
         .update({ trustScore: scoreResult.overall })

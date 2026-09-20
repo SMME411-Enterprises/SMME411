@@ -4,6 +4,8 @@ import { supabase } from '../shared.js';
 import fs from 'fs';
 import path from 'path';
 import { logInfo, logWarn } from '../../src/lib/logger.js';
+import { calculateRanking, getRankingTier } from '../../src/lib/directory/ranking-engine.js';
+import { businessHealthEngine } from '../../src/lib/health/BusinessHealthEngine.js';
 
 const router = Router();
 
@@ -215,6 +217,20 @@ const handleSearch = async (req, res) => {
     results = results.filter(b => (b.province || '').toLowerCase().includes(province));
   }
 
+  const sortBy = (req.query?.sortBy || req.body?.sortBy || '').toLowerCase();
+  if (sortBy === 'ranking' || sortBy === 'trust_score') {
+    results = results.map(b => {
+      const ranking = calculateRanking({
+        verificationLevel: b.registered ? 100 : (b.trust_score ? Math.min(100, b.trust_score / 10) : 0),
+        dnaCompletion: b.dna_score || 50,
+        fundingReadiness: b.funding_readiness || 50,
+        reviewScore: b.review_score || 3,
+        communityParticipation: b.community_score || 50
+      });
+      return { ...b, ranking, rankingTier: getRankingTier(ranking) };
+    }).sort((a, b) => b.ranking - a.ranking);
+  }
+
   res.json({
     success: true,
     count: results.length,
@@ -362,6 +378,18 @@ router.get('/health-check/:id', (req, res) => {
       bankStatementStatus: 'VERIFIED'
     }
   });
+});
+
+// GET /health-check/:id/detailed -- full multi-factor health engine, alongside the
+// simpler /health-check/:id above (kept as-is so BusinessHealthCheck.tsx's existing
+// response shape doesn't change).
+router.get('/health-check/:id/detailed', async (req, res) => {
+  try {
+    const health = await businessHealthEngine.calculateHealth(req.params.id);
+    res.json({ success: true, health });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
 });
 
 // GET /:id

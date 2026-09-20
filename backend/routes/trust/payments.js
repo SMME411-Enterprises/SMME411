@@ -4,8 +4,21 @@ import crypto from 'crypto';
 import { supabase } from '../../shared.js';
 import { runSql } from '../../db/sqlite.js';
 import { logInfo, logWarn, logError } from '../../../src/lib/logger.js';
+import { TRUST_PRICING, calculateRevenueProjection } from '../../../src/lib/pricing/trust-pricing.js';
 
 const router = Router();
+
+// GET /api/trust/pricing -- canonical price list for verifications/certificates/membership/bundles
+router.get('/pricing', (req, res) => {
+  res.json({ success: true, pricing: TRUST_PRICING });
+});
+
+// GET /api/trust/pricing/projection?businesses=5000&averagePrice=500
+router.get('/pricing/projection', (req, res) => {
+  const businesses = req.query.businesses ? Number(req.query.businesses) : undefined;
+  const averagePrice = req.query.averagePrice ? Number(req.query.averagePrice) : undefined;
+  res.json({ success: true, projection: calculateRevenueProjection(businesses, averagePrice) });
+});
 
 router.post('/payments/paystack/initialize', (req, res) => {
   const { email, amount, packType } = req.body;

@@ -18,6 +18,17 @@ export default defineConfig({
     host: '0.0.0.0',
     port: 3000,
     strictPort: true,
+    watch: {
+      // Vite's dev-server file watcher does NOT respect .gitignore, so
+      // without this it picks up Cypress's own internal housekeeping
+      // writes under cypress/downloads (created even when a test never
+      // triggers a real download) and treats them as source changes,
+      // broadcasting an HMR full-page-reload to the connected browser.
+      // That reload detaches whatever element Cypress is mid-interaction
+      // with ("the page updated... subject no longer attached to DOM"),
+      // which is exactly what failed the e2e-cypress CI job.
+      ignored: ['**/cypress/downloads/**', '**/cypress/screenshots/**', '**/cypress/videos/**'],
+    },
   },
   build: {
     outDir: 'dist',

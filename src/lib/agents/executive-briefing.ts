@@ -1,5 +1,5 @@
 // src/lib/agents/executive-briefing.ts
-import { createClient } from '@supabase/supabase-js';
+import { createSupabaseClient } from '../supabase/safeCreateClient';
 import { GoogleGenAI } from '@google/genai';
 
 export interface Priority {
@@ -49,7 +49,7 @@ export class ExecutiveBriefingAgent {
   constructor() {
     const supabaseUrl = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || 'https://placeholder.supabase.co';
     const supabaseKey = process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.placeholder';
-    this.supabase = createClient(supabaseUrl, supabaseKey);
+    this.supabase = createSupabaseClient(supabaseUrl, supabaseKey);
 
     const apiKey = process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY || 'placeholder-api-key';
     this.gemini = new GoogleGenAI({ apiKey });

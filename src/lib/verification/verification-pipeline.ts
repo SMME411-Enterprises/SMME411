@@ -1,5 +1,5 @@
 // src/lib/verification/verification-pipeline.ts
-import { createClient } from '@supabase/supabase-js';
+import { createSupabaseClient } from '../supabase/safeCreateClient';
 import { generateGeminiResponse } from '../ai/gemini-config';
 import { BankStatementParser } from './bank-statement-parser';
 
@@ -93,7 +93,7 @@ export class VerificationPipeline {
   constructor() {
     const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || 'https://placeholder.supabase.co';
     const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || 'placeholder';
-    this.supabase = createClient(supabaseUrl, supabaseKey);
+    this.supabase = createSupabaseClient(supabaseUrl, supabaseKey);
   }
 
   // Generate safe browser/server non-blocking hash

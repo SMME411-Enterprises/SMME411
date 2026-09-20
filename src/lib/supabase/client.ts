@@ -1,4 +1,5 @@
-import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { createSupabaseClient } from './safeCreateClient';
 
 const getEnvVar = (key: string, fallback: string = ''): string => {
   if (typeof process !== 'undefined' && process.env && process.env[key]) {
@@ -39,5 +40,5 @@ if (!isSupabaseConfigured && typeof window !== 'undefined') {
 const supabaseUrl = rawUrl || 'https://placeholder.supabase.co';
 const supabaseAnonKey = rawAnonKey || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.placeholder';
 
-export const supabase: SupabaseClient = createClient(supabaseUrl, supabaseAnonKey);
+export const supabase: SupabaseClient = createSupabaseClient(supabaseUrl, supabaseAnonKey);
 

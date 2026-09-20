@@ -1,5 +1,5 @@
 // src/lib/whatsapp/session-service.ts - Complete rewrite without fallback
-import { createClient } from '@supabase/supabase-js';
+import { createSupabaseClient } from '../supabase/safeCreateClient';
 
 export interface WhatsAppSession {
   phone_number: string;
@@ -47,7 +47,7 @@ export class WhatsAppSessionService {
     }
 
     try {
-      this.supabase = createClient(supabaseUrl, supabaseKey);
+      this.supabase = createSupabaseClient(supabaseUrl, supabaseKey);
       this.isConfigured = true;
       console.log('✅ WhatsApp Session Service: Supabase configured');
     } catch (error) {

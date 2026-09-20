@@ -1,5 +1,5 @@
 // src/lib/events/event-bus.ts
-import { createClient } from '@supabase/supabase-js';
+import { createSupabaseClient } from '../supabase/safeCreateClient';
 import { EventEmitter } from 'events';
 import { TrustScoreEngine } from '../trust/TrustScoreEngine';
 import { getBusinessIntelligenceEngine } from '../intelligence/business-intelligence-engine';
@@ -28,7 +28,7 @@ export class EventBus {
   constructor() {
     const supabaseUrl = process.env.SUPABASE_URL || 'https://placeholder.supabase.co';
     const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.placeholder';
-    this.supabase = createClient(supabaseUrl, supabaseKey);
+    this.supabase = createSupabaseClient(supabaseUrl, supabaseKey);
     this.eventEmitter = new EventEmitter();
     this.trustEngine = new TrustScoreEngine();
     this.setupEventHandlers();

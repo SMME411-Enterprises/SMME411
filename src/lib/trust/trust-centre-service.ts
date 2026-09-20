@@ -1,5 +1,5 @@
 // src/lib/trust/trust-centre-service.ts
-import { createClient } from '@supabase/supabase-js';
+import { createSupabaseClient } from '../supabase/safeCreateClient';
 
 export interface TrustLevel {
   level: number;
@@ -82,7 +82,7 @@ export class TrustCentreService {
   constructor() {
     const supabaseUrl = process.env.SUPABASE_URL || 'https://placeholder.supabase.co';
     const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.placeholder';
-    this.supabase = createClient(supabaseUrl, supabaseKey);
+    this.supabase = createSupabaseClient(supabaseUrl, supabaseKey);
   }
 
   // Get trust levels

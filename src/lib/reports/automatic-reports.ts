@@ -1,5 +1,5 @@
 // src/lib/reports/automatic-reports.ts
-import { createClient } from '@supabase/supabase-js';
+import { createSupabaseClient } from '../supabase/safeCreateClient';
 
 export class AutomaticReportGenerator {
   private supabase: any;
@@ -7,7 +7,7 @@ export class AutomaticReportGenerator {
   constructor() {
     const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || 'https://placeholder.supabase.co';
     const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || 'placeholder_key';
-    this.supabase = createClient(supabaseUrl, supabaseKey);
+    this.supabase = createSupabaseClient(supabaseUrl, supabaseKey);
   }
 
   async generateMonthlyReports(): Promise<void> {

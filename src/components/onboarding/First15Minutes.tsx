@@ -20,7 +20,11 @@ export function First15Minutes({
   onCompleteStep,
   onNavigateToTab
 }: First15MinutesProps) {
-  const [completedSteps, setCompletedSteps] = useState<number[]>([1, 2]);
+  // Step 1 is trivially true -- this screen only renders for a signed-in
+  // user. Step 2 reflects whether a real business name/location has
+  // actually been entered rather than being marked done unconditionally.
+  const initialCompleted = [1, ...(businessInfo?.name && businessInfo?.location ? [2] : [])];
+  const [completedSteps, setCompletedSteps] = useState<number[]>(initialCompleted);
 
   const steps = [
     { id: 1, label: 'Create your account', time: '2 min', tab: 'profile' },

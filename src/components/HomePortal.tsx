@@ -2363,8 +2363,8 @@ export default function HomePortal({
               <X className="w-5 h-5" />
             </button>
             <div className="pt-2">
-              <First15Minutes 
-                businessId={businessInfo.cipcNumber}
+              <First15Minutes
+                businessId={businessInfo.id}
                 onGoToDashboard={() => {
                   setIsOnboardingOpen(false);
                   setIsOnboarded(true);

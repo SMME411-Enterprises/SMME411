@@ -1032,13 +1032,14 @@ export default function HomePortal({
           triggerNotification={(title, desc, type) => triggerNotification(title, desc || '', type || 'info')}
         />
 
-        <WelcomeMoment 
+        <WelcomeMoment
           user={{
             firstName: businessInfo.owner.split(' ')[0],
             lastName: businessInfo.owner.split(' ').slice(1).join(' ') || 'Trader',
-            province: businessInfo.location.includes('WC') || businessInfo.location.includes('Cape') ? 'Western Cape' : 'Gauteng'
-          }} 
-          onNavigate={setActiveTab} 
+            province: businessInfo.location.includes('WC') || businessInfo.location.includes('Cape') ? 'Western Cape' : 'Gauteng',
+            trustScore: businessInfo.trustScore
+          }}
+          onNavigate={setActiveTab}
         />
         
         {/* DASHBOARD ACTION CONTROLS */}

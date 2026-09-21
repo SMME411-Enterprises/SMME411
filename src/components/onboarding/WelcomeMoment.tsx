@@ -1,6 +1,6 @@
 // src/components/onboarding/WelcomeMoment.tsx
 import React, { useEffect, useState } from 'react';
-import { Award, ShieldCheck, ArrowRight, CheckCircle2, Sparkles, Building2, PhoneCall, CreditCard } from 'lucide-react';
+import { ShieldCheck, ArrowRight, CheckCircle2, Sparkles, Building2, PhoneCall, CreditCard } from 'lucide-react';
 
 export interface WelcomeMomentProps {
   user?: {
@@ -13,26 +13,21 @@ export interface WelcomeMomentProps {
 }
 
 export function WelcomeMoment({ user, onNavigate }: WelcomeMomentProps) {
-  const [stats, setStats] = useState({
-    totalEntrepreneurs: 14250,
-    provinceRank: 12,
-    provinceCount: 1840,
-  });
+  // /api/business/search with no filters returns every registered business
+  // in global.businessStore -- a real, if small, platform-wide count. Null
+  // until it loads rather than showing a fabricated number in the meantime.
+  const [totalEntrepreneurs, setTotalEntrepreneurs] = useState<number | null>(null);
 
-  const firstName = user?.firstName || 'Thokozani';
-  const province = user?.province || 'Western Cape';
-  const trustScore = user?.trustScore || 412;
+  const firstName = user?.firstName || 'there';
+  const province = user?.province || 'your province';
+  const trustScore = user?.trustScore ?? 0;
 
   useEffect(() => {
-    // Dynamically query platform counts if available
     fetch('/api/business/search')
       .then((res) => res.json())
       .then((data) => {
-        if (data.count) {
-          setStats((prev) => ({
-            ...prev,
-            totalEntrepreneurs: 14250 + data.count,
-          }));
+        if (typeof data.count === 'number') {
+          setTotalEntrepreneurs(data.count);
         }
       })
       .catch(() => {});
@@ -54,13 +49,10 @@ export function WelcomeMoment({ user, onNavigate }: WelcomeMomentProps) {
               Welcome to SMME411, {firstName}! 🎉
             </h1>
             <p className="text-slate-300 text-sm md:text-base mt-1">
-              You are officially enterprise <span className="font-mono font-semibold text-indigo-300">#{stats.totalEntrepreneurs.toLocaleString()}</span> registered in {province}.
+              {totalEntrepreneurs !== null
+                ? <>You're joining <span className="font-mono font-semibold text-indigo-300">{totalEntrepreneurs.toLocaleString()}</span> other entrepreneurs registered on SMME411.</>
+                : <>Welcome to the SMME411 ecosystem in {province}.</>}
             </p>
-          </div>
-          
-          <div className="flex items-center gap-2 bg-indigo-950/80 px-4 py-2 rounded-xl border border-indigo-500/30 text-xs font-mono text-indigo-200">
-            <Award className="w-4 h-4 text-amber-400" />
-            <span>Rank #{stats.provinceRank} in {province}</span>
           </div>
         </div>
 

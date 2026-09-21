@@ -1,14 +1,24 @@
 import { Router } from 'express';
 import { getBusinessIntelligenceEngine } from '../../src/lib/intelligence/business-intelligence-engine.js';
 import { MarketplaceIntelligence } from '../../src/lib/intelligence/marketplace-intelligence.js';
+import { requireAuthenticatedUser } from '../middleware/adminAuth.js';
+import { getOrCreateOwnBusiness } from '../lib/business-ownership.js';
 
 const router = Router();
 const marketplaceIntelligence = new MarketplaceIntelligence();
 
+// Every route here previously had no auth at all, and several defaulted
+// businessId to a hardcoded 'b-gugulethu-trader' demo id when the caller
+// omitted one instead of deriving the caller's own business -- meaning any
+// request that forgot to pass businessId silently read/wrote that one
+// shared demo business's events regardless of who was actually calling.
+router.use(requireAuthenticatedUser);
+
 // POST /api/intelligence/events
 router.post('/events', async (req, res) => {
   try {
-    const businessId = req.body.businessId || req.query.businessId || 'b-gugulethu-trader';
+    const own = await getOrCreateOwnBusiness(req.user.id);
+    const businessId = own.id;
     const { eventType, eventName, eventCategory, eventData, source, importanceScore, isNoteworthy } = req.body;
 
     if (!eventType) {
@@ -46,7 +56,8 @@ router.post('/events', async (req, res) => {
 // GET /api/intelligence/events
 router.get('/events', async (req, res) => {
   try {
-    const businessId = req.query.businessId || 'b-gugulethu-trader';
+    const own = await getOrCreateOwnBusiness(req.user.id);
+    const businessId = own.id;
     const eventType = req.query.eventType || undefined;
     const category = req.query.category || undefined;
     const limit = parseInt(req.query.limit || '20');
@@ -78,7 +89,8 @@ router.get('/events', async (req, res) => {
 // GET /api/intelligence/summary
 router.get('/summary', async (req, res) => {
   try {
-    const businessId = req.query.businessId || 'b-gugulethu-trader';
+    const own = await getOrCreateOwnBusiness(req.user.id);
+    const businessId = own.id;
     const engine = getBusinessIntelligenceEngine();
     const summary = await engine.getIntelligenceSummary(businessId);
 
@@ -95,64 +107,31 @@ router.get('/summary', async (req, res) => {
 });
 
 // GET /api/intelligence/network
+//
+// No real cross-business network-intelligence pipeline exists (no data
+// model aggregates real supplier reliability, funder success rates, or
+// seasonal demand across businesses). This used to return identical,
+// fully invented supplier/funding/trend/insight data to every caller,
+// presented as live collective analytics. BusinessIntelligenceDashboard.tsx
+// already has its own clearly-named `fallbackNetworkData` for exactly
+// this "no real data" case, so returning success: false lets that
+// existing, honestly-labeled fallback do its job instead of the backend
+// fabricating a response.
 router.get('/network', async (req, res) => {
-  try {
-    const businessId = req.query.businessId || 'b-gugulethu-trader';
-    
-    // Top regional suppliers based on collective reviews, reliability metrics, and price indexation
-    const suppliers = [
-      { id: 'sup-1', name: 'Soweto Wholesale Foods', region: 'Gauteng', reliability: 96, avgDeliveryDays: 1.1, pricingIndex: 'Highly Competitive', category: 'Food & Groceries', recommendations: 42 },
-      { id: 'sup-2', name: 'Metro Cash & Carry Cape Town', region: 'Western Cape', reliability: 97, avgDeliveryDays: 0.8, pricingIndex: 'Competitive', category: 'General Merchandise', recommendations: 56 },
-      { id: 'sup-3', name: 'Ezemvelo Farm Collective', region: 'KwaZulu-Natal', reliability: 91, avgDeliveryDays: 1.8, pricingIndex: 'Very Cheap', category: 'Agriculture & Fresh Produce', recommendations: 31 },
-      { id: 'sup-4', name: 'Umlazi Bulk Logistics', region: 'KwaZulu-Natal', reliability: 94, avgDeliveryDays: 1.2, pricingIndex: 'Moderate', category: 'Logistics & Packaging', recommendations: 28 },
-      { id: 'sup-5', name: 'Khayelitsha Spaza Distributors', region: 'Western Cape', reliability: 95, avgDeliveryDays: 1.0, pricingIndex: 'Competitive', category: 'Food & Groceries', recommendations: 49 },
-      { id: 'sup-6', name: 'Joburg Agri-Hub Co-op', region: 'Gauteng', reliability: 93, avgDeliveryDays: 1.5, pricingIndex: 'Very Cheap', category: 'Agriculture & Fresh Produce', recommendations: 37 }
-    ];
-
-    // Funding products success rate & performance based on SMME profile matching
-    const fundingProducts = [
-      { id: 'fund-1', name: 'SEFA Micro-Cooperative Grant', targetProfile: 'Micro Retailers & Spazas', successRate: 84, avgAmount: 45000, conversionTimeDays: 14, growthMultiplier: 1.35 },
-      { id: 'fund-2', name: 'SEDA Technology Transfer Grant', targetProfile: 'Firms with Digital POS / Tech needs', successRate: 76, avgAmount: 85000, conversionTimeDays: 21, growthMultiplier: 1.48 },
-      { id: 'fund-3', name: 'NEF Supplier Bridging Loan', targetProfile: 'Contractors with Corporate Purchase Orders', successRate: 91, avgAmount: 180000, conversionTimeDays: 7, growthMultiplier: 1.62 },
-      { id: 'fund-4', name: 'National Youth Development Agency (NYDA) Grant', targetProfile: 'Youth-owned (under 35) Startups', successRate: 68, avgAmount: 30000, conversionTimeDays: 28, growthMultiplier: 1.22 }
-    ];
-
-    // Seasonal demand indicators across major industries
-    const seasonalTrends = [
-      { sector: 'Retail & Food', peakMonths: ['November', 'December', 'April'], lowMonths: ['January', 'February'], note: 'Festive stocking matches peak buying. January is a critical cash-preservation period across all South African townships.' },
-      { sector: 'Agriculture & Fresh Produce', peakMonths: ['September', 'October', 'March', 'April'], lowMonths: ['June', 'July'], note: 'Winter periods require crop diversification. Spring and late summer show up to +40% regional demand spikes.' },
-      { sector: 'Manufacturing & Textile', peakMonths: ['August', 'September', 'November'], lowMonths: ['December', 'January'], note: 'School uniform manufacturing cycles drive pre-Q1 peaks, while year-end supplier shutdowns slow raw fabric deliveries.' },
-      { sector: 'Technology & Services', peakMonths: ['February', 'May', 'October'], lowMonths: ['December'], note: 'Commercial business-to-business audits spark early-Q1 service calls. Festive season closes formal retail support lines.' }
-    ];
-
-    // General anonymized network-wide insights
-    const networkInsights = [
-      { id: 'net-ins-1', title: 'Ledger Linking Advantage', description: 'South African SMMEs that securely linked their commercial banking ledgers saw an average of 4.3x higher trust metrics, leading to a 32% faster pre-approval rate on local supplier credit lines.', sector: 'All Sectors', metricBoost: '+32% Faster Credit Approval' },
-      { id: 'net-ins-2', title: 'WhatsApp Commerce Velocity', description: 'Integrating immediate WhatsApp order-tracking and checkout lines captured R12,000 to R18,000 more in monthly township cash transactions compared to cash-only competitors.', sector: 'Retail & Food', metricBoost: '+28% Monthly Sales Conversion' },
-      { id: 'net-ins-3', title: 'CIPC Registration Lift', description: 'Businesses that verified their CIPC active records gained 15% immediate B-BBEE rating weight, qualifying them for municipal local buy-in partnerships and regional supply pipelines.', sector: 'All Sectors', metricBoost: '100% Eligible for Tenders' }
-    ];
-
-    res.json({
-      success: true,
-      data: {
-        suppliers,
-        fundingProducts,
-        seasonalTrends,
-        networkInsights
-      }
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      error: error instanceof Error ? error.message : 'Failed to retrieve collective network intelligence'
-    });
-  }
+  res.json({
+    success: false,
+    error: 'Collective network intelligence is not yet available.'
+  });
 });
 
 // POST /api/intelligence/marketplace/:businessId/products/:productId/analyze
 router.post('/marketplace/:businessId/products/:productId/analyze', async (req, res) => {
   try {
     const { businessId, productId } = req.params;
+    const own = await getOrCreateOwnBusiness(req.user.id);
+    if (own.id !== businessId) {
+      return res.status(403).json({ success: false, error: 'Forbidden: not your business' });
+    }
     const result = await marketplaceIntelligence.analyzeSalesPatterns(businessId, productId);
     res.json({ success: true, ...result });
   } catch (error) {

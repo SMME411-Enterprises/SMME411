@@ -3,6 +3,7 @@ import { Router } from 'express';
 import { supabase } from '../shared.js';
 import { logInfo, logError } from '../../src/lib/logger.js';
 import { allSql, runSql, getSql } from '../db/sqlite.js';
+import { requireAdminRole } from '../middleware/adminAuth.js';
 
 const router = Router();
 
@@ -128,6 +129,12 @@ router.post('/', async (req, res) => {
     logError(err, { context: 'Saving SMME to Supabase' });
   }
 
+  // Both the Supabase and SQLite writes above failed -- this final
+  // in-memory-only response used to claim `cipcActive: true` regardless
+  // of whether CIPC status was ever actually verified, which is a
+  // materially false compliance claim. Reflecting only what was actually
+  // submitted (false/undefined by default) rather than inventing a
+  // "verified" status.
   const newSMME = {
     id,
     businessName,
@@ -142,14 +149,19 @@ router.post('/', async (req, res) => {
     sarsActive: sarsActive === true || sarsActive === 'true',
     beeAffidavit: beeAffidavit === true || beeAffidavit === 'true',
     coidaActive: coidaActive === true || coidaActive === 'true',
-    cipcActive: true,
+    cipcActive: false,
     sedaRegistered: false
   };
   res.json({ success: true, smme: newSMME });
 });
 
-// PATCH /api/smmes/:id/compliance
-router.patch('/:id/compliance', async (req, res) => {
+// PATCH /api/smmes/:id/compliance -- flips compliance flags (including
+// fabricating a real-looking CIPC registration number) on an arbitrary
+// business id in the shared `businesses` table, previously with zero
+// auth or ownership check at all. This file has no legitimate frontend
+// caller and no self-service ownership model (unlike business.js's real
+// registration flow), so this mutation is admin-only.
+router.patch('/:id/compliance', requireAdminRole, async (req, res) => {
   const { id } = req.params;
   const { sarsActive, beeAffidavit, coidaActive, cipcActive, sedaRegistered } = req.body;
 

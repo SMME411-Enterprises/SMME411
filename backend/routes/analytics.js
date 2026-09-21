@@ -3,8 +3,16 @@ import { Router } from 'express';
 import { PredictiveAnalytics } from '../../src/lib/analytics/predictive-analytics.js';
 import { metricTracker } from '../../src/lib/analytics/metricTracker.js';
 import { intelligentRecommendationEngine } from '../../src/lib/recommendations/intelligent-engine.js';
+import { requireAdminRole } from '../middleware/adminAuth.js';
 
 const router = Router();
+
+// This router has no real frontend caller anywhere in the app and was
+// previously fully unauthenticated, trusting an arbitrary client-supplied
+// businessId on the predict/insights/recommendations routes with no
+// ownership check. Gating to admins rather than leaving a live,
+// exploitable (if currently unused) endpoint open.
+router.use(requireAdminRole);
 
 router.get('/predict/:businessId', async (req, res) => {
   try {

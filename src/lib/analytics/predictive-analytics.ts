@@ -68,14 +68,12 @@ export class PredictiveAnalytics {
         recommendedActions: actions
       };
     } catch (err: any) {
-      console.warn('⚠️ Fallback prediction triggered due to DB state:', err.message);
-      return {
-        projectedRevenue: 15750,
-        projectedTrustScore: 680,
-        riskFactors: ['Missing tax compliance clearance certificate (Tax Pin)'],
-        opportunities: ['Matching SEDA startup micro-grant programs (up to R50k)'],
-        recommendedActions: ['Connect verified CIPC registration profile', 'Record WhatsApp ledger entries weekly']
-      };
+      // No fabricated fallback prediction -- this used to return a fixed
+      // R15,750/680-point projection with specific invented risk/
+      // opportunity text for EVERY business whose real data couldn't be
+      // loaded, indistinguishable from a real computed prediction.
+      // Propagating the failure is the honest result.
+      throw err;
     }
   }
 
@@ -114,27 +112,11 @@ export class PredictiveAnalytics {
         ]
       };
     } catch (err: any) {
-      return {
-        activeUsers: 48,
-        newRegistrations: 12,
-        verificationsCompleted: 24,
-        fundingApplications: 8,
-        trustScoreDistribution: [
-          { level: 'DIAMOND', count: 2 },
-          { level: 'PLATINUM', count: 6 },
-          { level: 'GOLD', count: 14 },
-          { level: 'SILVER', count: 18 },
-          { level: 'BRONZE', count: 10 }
-        ],
-        topPerformingBusinesses: [
-          { name: 'Soweto Bakery Hub', score: 870, revenue: 45000 },
-          { name: 'Khayelitsha Tech Spaza', score: 790, revenue: 32000 },
-          { name: 'Gugulethu Clothing Coop', score: 710, revenue: 21000 }
-        ],
-        alerts: [
-          { type: 'alert', message: 'API response times stable at 14ms average', severity: 'low' }
-        ]
-      };
+      // No fabricated dashboard -- this used to return fixed counts and
+      // three invented demo businesses (with specific fake names, scores
+      // and revenue) for the real-time operational dashboard on any query
+      // error. Propagating the failure is the honest result.
+      throw err;
     }
   }
 
@@ -158,16 +140,13 @@ export class PredictiveAnalytics {
         insights.push(`Log at least 5 weekly transaction entries on WhatsApp to secure the transaction frequency bonus.`);
       }
 
-      insights.push(`Average sales value is R345 per receipt. Adding high-margin product bundles can improve profitability.`);
-      insights.push(`BEE scorecard preparation matching SEDA guidelines completed.`);
-
       return insights;
     } catch (err: any) {
-      return [
-        "Your business ledger consistency is up 12% compared to last month.",
-        "Add regular invoice records to secure a consistent-earner Trust point modifier (+25 pts).",
-        "Compliance check: Secure your SARS Tax Pin clearance code before July filing deadlines."
-      ];
+      // No fabricated insights -- this used to return three fixed,
+      // invented compliance/consistency claims for any business whose
+      // real ledger events couldn't be loaded. An empty list is the
+      // honest result when insights can't actually be computed.
+      return [];
     }
   }
 }

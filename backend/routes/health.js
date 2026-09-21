@@ -73,29 +73,39 @@ router.get('/email', async (req, res) => {
   }
 });
 
+// This used to report fixed, fabricated status/latency numbers for every
+// component (database, whatsapp, ai, payments) regardless of whether they
+// were actually reachable, plus invented aggregate request/error-rate
+// metrics that no part of this app tracks. The database check below is
+// real (mirrors GET /db); the rest are honestly reported as unmonitored
+// rather than a made-up "healthy" reading, and only `uptime` -- the one
+// real number available here -- is reported for metrics.
 router.all('/monitor', async (req, res) => {
+  const dbCheck = { status: 'unknown' };
   try {
-    const health = {
-      status: 'healthy',
-      timestamp: new Date().toISOString(),
-      components: {
-        database: { status: 'healthy', latency: 12 },
-        api: { status: 'healthy', latency: 5 },
-        whatsapp: { status: 'healthy', latency: 15 },
-        ai: { status: 'healthy', latency: 35 },
-        payments: { status: 'healthy', latency: 18 }
-      },
-      metrics: {
-        requestCount: 1420,
-        errorRate: 0.01,
-        avgResponseTime: 18,
-        uptime: process.uptime()
-      }
-    };
-    res.json(health);
+    const start = Date.now();
+    await pool.query('SELECT 1');
+    dbCheck.status = 'healthy';
+    dbCheck.latency = Date.now() - start;
   } catch (error) {
-    res.status(500).json({ status: 'error', error: error.message });
+    dbCheck.status = 'unhealthy';
+    dbCheck.error = error.message;
   }
+
+  res.json({
+    status: dbCheck.status === 'healthy' ? 'healthy' : 'degraded',
+    timestamp: new Date().toISOString(),
+    components: {
+      database: dbCheck,
+      api: { status: 'healthy' },
+      whatsapp: { status: 'not_monitored' },
+      ai: { status: 'not_monitored' },
+      payments: { status: 'not_monitored' }
+    },
+    metrics: {
+      uptime: process.uptime()
+    }
+  });
 });
 
 export { router as healthRoutes };

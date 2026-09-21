@@ -6,9 +6,21 @@
 import { Router } from 'express';
 import { impactWarehouse } from '../../src/lib/warehouse/ImpactWarehouse.js';
 import { ImpactReportGenerator } from '../../src/lib/reports/ImpactReportGenerator.js';
+import { requireAdminRole } from '../middleware/adminAuth.js';
 
 const router = Router();
 const impactReportGenerator = new ImpactReportGenerator();
+
+// Every route here was fully unauthenticated and live. The four POST
+// routes write directly into the real investor-evidence fact tables
+// (fact_business_registrations etc.) with zero access control -- anyone
+// could inject arbitrary funding/job/compliance events to inflate the
+// numbers shown to real investors, and recordFunding also silently
+// flips a business to registered/banked when the caller supplies
+// status: 'approved'. There's no legitimate current caller (no frontend
+// references any of these routes), so gating the whole router to admins
+// rather than leaving an exploitable data-injection path open.
+router.use(requireAdminRole);
 
 router.post('/registration', async (req, res) => {
   try {

@@ -1,10 +1,21 @@
 // backend/routes/automation.js
 import { Router } from 'express';
 import { logInfo, logError } from '../../src/lib/logger.js';
+import { requireAdminRole } from '../middleware/adminAuth.js';
 
 const router = Router();
 
-// In-memory or database-backed automation registry
+// This whole router is a self-contained in-memory simulation -- there is
+// no real automation engine behind it (src/lib/automation/automation-engine.ts,
+// the only real client for this, has zero importers anywhere in the app),
+// and it was previously fully unauthenticated. Gating it to admins rather
+// than leaving a live, exploitable (if currently inert) endpoint open.
+router.use(requireAdminRole);
+
+// In-memory automation registry -- seeded with illustrative example
+// entries, not real automations that have actually run. GET /status and
+// GET /list report on this registry as-is (openly a simulation, not a
+// claim that 142/89/310/67 real triggers have occurred).
 let automationsList = [
   {
     id: 'auto-1',
@@ -48,11 +59,10 @@ let automationsList = [
 router.get('/status', (req, res) => {
   res.json({
     success: true,
+    simulated: true,
     status: 'active',
     totalAutomations: automationsList.length,
-    activeAutomations: automationsList.filter(a => a.isActive).length,
-    engineUptime: '99.98%',
-    eventsProcessedToday: 1240
+    activeAutomations: automationsList.filter(a => a.isActive).length
   });
 });
 
@@ -77,9 +87,9 @@ router.post('/run', (req, res) => {
 
   res.json({
     success: true,
-    message: `Automation scenario ${id || type || 'manual'} executed successfully`,
-    executedAt: new Date().toISOString(),
-    result: { status: 'completed', stepsExecuted: 4, notificationsSent: 1 }
+    simulated: true,
+    message: `Simulated automation scenario ${id || type || 'manual'} -- no real workflow engine executed this.`,
+    executedAt: new Date().toISOString()
   });
 });
 
@@ -103,11 +113,11 @@ router.post('/toggle', (req, res) => {
 
 // POST /api/automation/make-sync
 router.post('/make-sync', (req, res) => {
-  logInfo('Synchronizing Make.com webhook automation scenarios');
+  logInfo('Simulated Make.com webhook automation sync requested (no real Make.com integration configured)');
   res.json({
     success: true,
-    message: 'Make.com webhooks and scenario triggers synchronized',
-    scenariosSynced: 6,
+    simulated: true,
+    message: 'No real Make.com integration is configured; nothing was actually synchronized.',
     timestamp: new Date().toISOString()
   });
 });

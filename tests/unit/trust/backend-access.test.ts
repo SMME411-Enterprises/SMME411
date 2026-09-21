@@ -102,8 +102,15 @@ describe('Command Centre backend routes require a verified admin session', () =>
     expect(authorized.body.success).toBe(true);
   });
 
-  test('Backend Automation Engine list endpoint responds', async () => {
-    const res = await request(app).get('/api/automation/list');
+  test('Backend Automation Engine list endpoint rejects unauthenticated requests', async () => {
+    const unauthorized = await request(app).get('/api/automation/list');
+    expect(unauthorized.status).toBe(401);
+  });
+
+  test('Backend Automation Engine list endpoint responds for an admin session', async () => {
+    const res = await request(app)
+      .get('/api/automation/list')
+      .set('Authorization', 'Bearer valid_admin_token');
 
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);

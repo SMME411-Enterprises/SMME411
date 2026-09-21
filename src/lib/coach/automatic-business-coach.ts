@@ -64,6 +64,7 @@ export class AutomaticBusinessCoach {
 
       const weekRevenue = transactions.reduce((sum: number, t: any) => sum + (t.amount || 0), 0);
       const prevWeekRevenue = await this.getPrevWeekRevenue(businessId);
+      if (prevWeekRevenue === null) return null;
 
       if (weekRevenue < prevWeekRevenue * 0.8) {
         return {
@@ -112,19 +113,12 @@ export class AutomaticBusinessCoach {
         }
       }
     } catch (e) {
-      // Sandbox fallback
-      alerts.push({
-        id: `alert-${Date.now()}-mock-inv`,
-        businessId,
-        type: 'recommendation',
-        severity: 'high',
-        title: '📦 Stock Alert: Super White Maize Meal 10kg',
-        description: 'You have 3 units remaining. Minimum is 10.',
-        action: 'Order 50 units now',
-        metadata: { product: 'Super White Maize Meal 10kg', stock: 3 },
-        createdAt: new Date(),
-        isResolved: false
-      });
+      // No real inventory data available -- this used to substitute a
+      // fabricated "Super White Maize Meal 10kg, 3 units remaining" alert
+      // for every business on any query error, indistinguishable from a
+      // real low-stock warning. No alert is the honest result when
+      // inventory can't actually be checked.
+      console.log('checkInventory failed, returning no alert:', e instanceof Error ? e.message : e);
     }
 
     return alerts;
@@ -156,19 +150,12 @@ export class AutomaticBusinessCoach {
         });
       }
     } catch (e) {
-      // Sandbox fallback
-      alerts.push({
-        id: `alert-${Date.now()}-mock-cipc`,
-        businessId,
-        type: 'warning',
-        severity: 'high',
-        title: '⚠️ CIPC Renewal Due',
-        description: "Your CIPC registration expires in 30 days. Don't risk penalties.",
-        action: 'Renew CIPC registration now',
-        metadata: { expiry: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString() },
-        createdAt: new Date(),
-        isResolved: false
-      });
+      // No real CIPC data available -- this used to fabricate an identical
+      // "expires in 30 days" renewal warning for every business on any
+      // query error, regardless of whether their registration is actually
+      // due. No alert is the honest result when compliance status can't
+      // actually be checked.
+      console.log('checkCompliance failed, returning no alert:', e instanceof Error ? e.message : e);
     }
 
     return alerts;
@@ -199,19 +186,12 @@ export class AutomaticBusinessCoach {
         });
       }
     } catch (e) {
-      // Sandbox fallback
-      alerts.push({
-        id: `alert-${Date.now()}-mock-growth`,
-        businessId,
-        type: 'opportunity',
-        severity: 'medium',
-        title: '🚀 Hiring Opportunity',
-        description: 'Your revenue supports hiring. Businesses with 5+ employees qualify for SEDA programs.',
-        action: 'View hiring resources',
-        metadata: { revenue: 55000 },
-        createdAt: new Date(),
-        isResolved: false
-      });
+      // No real revenue/headcount data available -- this used to
+      // fabricate an identical "hiring opportunity" alert with an invented
+      // R55,000 revenue figure for every business on any query error. No
+      // alert is the honest result when growth signals can't actually be
+      // checked.
+      console.log('checkGrowthOpportunities failed, returning no alert:', e instanceof Error ? e.message : e);
     }
 
     return alerts;
@@ -251,11 +231,15 @@ export class AutomaticBusinessCoach {
       
       return data?.overall_score || 0;
     } catch (e) {
-      return 840; // Sandbox fallback high trust score
+      // 0 rather than a fabricated high score (this used to return 840 on
+      // any query error, which made checkFundingOpportunities falsely
+      // claim every business with a failed trust-score lookup was
+      // "funding ready").
+      return 0;
     }
   }
 
-  private async getPrevWeekRevenue(businessId: string): Promise<number> {
+  private async getPrevWeekRevenue(businessId: string): Promise<number | null> {
     try {
       const { data } = await this.supabase
         .from('financial_transactions')
@@ -266,7 +250,10 @@ export class AutomaticBusinessCoach {
 
       return data?.reduce((sum: number, t: any) => sum + (t.amount || 0), 0) || 0;
     } catch (e) {
-      return 10000; // Sandbox default
+      // null (unknown) rather than a fabricated R10,000 baseline -- this
+      // used to make checkRevenue compare a business's real weekly
+      // revenue against an invented number on any query error.
+      return null;
     }
   }
 

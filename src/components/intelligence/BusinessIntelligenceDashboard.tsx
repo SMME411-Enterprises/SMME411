@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { api } from '../../lib/api/APIClient';
 import {
   TrendingUp,
   Activity,
@@ -301,12 +302,11 @@ export function BusinessIntelligenceDashboard() {
   const fetchIntelligence = async () => {
     setLoading(true);
     try {
-      const [sumRes, netRes] = await Promise.all([
-        fetch('/api/intelligence/summary'),
-        fetch('/api/intelligence/network')
+      const [sumResult, netResult] = await Promise.all([
+        api.get<any>('/intelligence/summary'),
+        api.get<any>('/intelligence/network')
       ]);
-      
-      const sumResult = await sumRes.json();
+
       if (sumResult.success && sumResult.data && sumResult.data.recentEvents?.length > 0) {
         setData(sumResult.data);
         setIsDemoMode(false);
@@ -316,7 +316,6 @@ export function BusinessIntelligenceDashboard() {
         setIsDemoMode(true);
       }
 
-      const netResult = await netRes.json();
       if (netResult.success && netResult.data) {
         setNetworkData(netResult.data);
       } else {

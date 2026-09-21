@@ -16,12 +16,23 @@ export interface BusinessReportData {
 
 export class BeautifulReportGenerator {
   static async generateTrustPassport(data: any): Promise<Blob> {
+    if (!data.id) {
+      throw new Error('Cannot generate a Trust Passport without a business id');
+    }
     const generator = new BeautifulReportGenerator();
-    return generator.generateBusinessHealthReport(data.id || 'b-gugulethu-trader');
+    return generator.generateBusinessHealthReport(data.id, {
+      name: data.name,
+      ownerName: data.owner,
+      trustScore: data.trustScore
+    });
   }
 
-  async generateBusinessHealthReport(businessId: string): Promise<Blob> {
-    const business = await this.getBusinessData(businessId);
+  async generateBusinessHealthReport(businessId: string, overrides: Partial<BusinessReportData> = {}): Promise<Blob> {
+    const fetched = await this.getBusinessData(businessId);
+    const business: BusinessReportData = {
+      ...fetched,
+      ...Object.fromEntries(Object.entries(overrides).filter(([, v]) => v !== undefined && v !== null))
+    };
     const doc = new jsPDF();
 
     // Primary Header Background
@@ -98,39 +109,31 @@ export class BeautifulReportGenerator {
   }
 
   private async getBusinessData(businessId: string): Promise<BusinessReportData> {
-    try {
-      const res = await fetch(`/api/business/${businessId}`);
-      if (res.ok) {
-        const json = await res.json();
-        const biz = json.business || json;
-        return {
-          id: businessId,
-          name: biz.name || biz.business_name || 'Gugulethu Spaza Traders (Pty) Ltd',
-          ownerName: biz.owner_name || 'Thokozani Nkwanyana',
-          trustScore: biz.trust_score || 785,
-          trustLevel: biz.trust_level || 'SILVER',
-          registrationNumber: biz.registration_number || '2023/485938/07',
-          revenue: biz.revenue_monthly || 24500,
-          employees: biz.employee_count || 3,
-          fundingReady: (biz.trust_score || 785) >= 700,
-          verifications: ['CIPC Active', 'SARS Pin Active', 'Standard Bank Verified'],
-        };
-      }
-    } catch {
-      // fallback
+    const res = await fetch(`/api/business/${businessId}`);
+    if (!res.ok) {
+      throw new Error(`Could not load business record for report generation (HTTP ${res.status})`);
     }
+    const json = await res.json();
+    const biz = json.business || json;
+    const trustScore = typeof biz.trust_score === 'number' ? biz.trust_score : 0;
+
+    const verifications: string[] = [];
+    if (biz.cipc_active) verifications.push('CIPC Active');
+    if (biz.sars_active) verifications.push('SARS Pin Active');
+    if (biz.bank_account_opened || biz.bankAccountOpened) verifications.push('Bank Account Verified');
+    if (biz.id_verified) verifications.push('Owner ID Verified');
 
     return {
       id: businessId,
-      name: 'Gugulethu Spaza Traders (Pty) Ltd',
-      ownerName: 'Thokozani Nkwanyana',
-      trustScore: 785,
-      trustLevel: 'SILVER',
-      registrationNumber: '2023/485938/07',
-      revenue: 24500,
-      employees: 3,
-      fundingReady: true,
-      verifications: ['CIPC Active', 'SARS Pin Active', 'Standard Bank Verified'],
+      name: biz.name || biz.business_name || 'Unnamed Business',
+      ownerName: biz.owner_name || 'Not on file',
+      trustScore,
+      trustLevel: biz.trust_level || (trustScore >= 700 ? 'SILVER' : trustScore >= 400 ? 'BRONZE' : 'UNRANKED'),
+      registrationNumber: biz.registration_number || 'Not registered',
+      revenue: biz.revenue_monthly || 0,
+      employees: biz.employee_count || 0,
+      fundingReady: trustScore >= 700,
+      verifications: verifications.length > 0 ? verifications : ['No verifications on file yet'],
     };
   }
 }

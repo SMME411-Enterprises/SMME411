@@ -354,28 +354,60 @@ router.post('/register', async (req, res) => {
   });
 });
 
-// GET /health-check/:id
-router.get('/health-check/:id', (req, res) => {
+// GET /health-check/:id -- derives every field from this specific business's
+// own record instead of returning the same static literals (and silently
+// falling back to the demo business's data) for whichever id is requested.
+router.get('/health-check/:id', async (req, res) => {
+  await syncFromSupabase().catch(() => {});
   const { id } = req.params;
-  const biz = global.businessStore[id] || global.businessStore['b-gugulethu-trader'];
+  const biz = global.businessStore[id];
+
+  if (!biz) {
+    return res.status(404).json({ success: false, message: `No business found with id "${id}"` });
+  }
+
+  const trustScore = typeof biz.trust_score === 'number' ? biz.trust_score : 0;
+  const trustLevel = trustScore >= 700 ? 'SILVER' : trustScore >= 400 ? 'BRONZE' : 'UNRANKED';
+
+  const complianceChecks = [
+    { label: 'CIPC Registration', done: !!biz.cipc_active },
+    { label: 'SARS Tax Clearance', done: !!biz.sars_active },
+    { label: 'Owner ID Verification', done: !!biz.id_verified },
+    { label: 'Bank Account Verified', done: !!(biz.bank_account_opened || biz.bankAccountOpened) },
+    { label: 'Onboarding Completed', done: !!biz.onboarding_completed }
+  ];
+  const completedCount = complianceChecks.filter(c => c.done).length;
+  const missingDocuments = complianceChecks.filter(c => !c.done).map(c => c.label);
+  const complianceScore = Math.round((completedCount / complianceChecks.length) * 100);
+
+  // Funding readiness is not separately modeled anywhere yet -- deriving it
+  // from the same compliance/trust signals funders actually care about,
+  // rather than returning a fixed number for every business.
+  const fundingScore = Math.round((trustScore / 10) * 0.5 + complianceScore * 0.5);
+  const fundingStatus = fundingScore >= 70
+    ? 'Eligible for Micro-Debt & SEDA Enterprise Grants'
+    : fundingScore >= 40
+      ? 'Building eligibility -- complete remaining compliance items to qualify'
+      : 'Not yet eligible for funding matching';
 
   res.json({
     success: true,
     health: {
-      trustScore: biz.trust_score || 785,
-      trustLevel: biz.trust_level || 'SILVER',
-      fundingScore: 78,
-      fundingStatus: 'Eligible for Micro-Debt & SEDA Enterprise Grants',
-      complianceScore: 88,
-      complianceItems: '4 / 5 completed',
-      opportunities: 4,
-      actions: '2 high impact recommendations available',
-      missingDocuments: [
-        'BEE Affidavit verification certificate',
-        'SARS Tax Clearance Certificate update'
-      ],
-      growthVelocity: '+18.4% month-on-month',
-      bankStatementStatus: 'VERIFIED'
+      trustScore,
+      trustLevel,
+      fundingScore,
+      fundingStatus,
+      complianceScore,
+      complianceItems: `${completedCount} / ${complianceChecks.length} completed`,
+      opportunities: missingDocuments.length,
+      actions: missingDocuments.length > 0
+        ? `${missingDocuments.length} outstanding compliance item${missingDocuments.length === 1 ? '' : 's'}`
+        : 'No outstanding compliance items',
+      missingDocuments,
+      // No historical revenue/sales time series is tracked per business yet,
+      // so an actual month-on-month growth rate can't be computed honestly.
+      growthVelocity: 'Not enough historical data yet',
+      bankStatementStatus: (biz.bank_account_opened || biz.bankAccountOpened) ? 'VERIFIED' : 'NOT CONNECTED'
     }
   });
 });

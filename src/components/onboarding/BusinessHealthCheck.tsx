@@ -16,14 +16,19 @@ import {
   Download
 } from 'lucide-react';
 import { BeautifulReportGenerator } from '../../lib/reports/beautiful-reports';
+import { useAuth } from '../../lib/AuthContext';
 
 interface BusinessHealthCheckProps {
   businessId?: string;
 }
 
-export function BusinessHealthCheck({ businessId = 'demo-smme-id' }: BusinessHealthCheckProps) {
+export function BusinessHealthCheck({ businessId }: BusinessHealthCheckProps) {
+  const { user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [health, setHealth] = useState<any>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
 
   useEffect(() => {
     // Trigger health check on load
@@ -31,42 +36,28 @@ export function BusinessHealthCheck({ businessId = 'demo-smme-id' }: BusinessHea
   }, [businessId]);
 
   const fetchHealthCheck = async () => {
+    if (!businessId) {
+      setLoading(false);
+      setHealth(null);
+      setError(null);
+      return;
+    }
     setLoading(true);
+    setError(null);
     try {
       const response = await fetch(`/api/business/health-check/${businessId}`);
-      if (!response.ok) {
-        throw new Error('API down - falling back to premium offline sandbox engine');
-      }
       const data = await response.json();
-      if (data.success) {
+      if (response.ok && data.success) {
         setHealth(data.health);
       } else {
-        throw new Error('Fallback required');
+        setHealth(null);
+        setError(data.message || 'Could not load your business health check right now.');
       }
-    } catch (error) {
-      console.log('Health check failed or server-side API pending. Initiating visual sandbox compiler...', error);
-      // Fallback premium sandbox data
-      setTimeout(() => {
-        setHealth({
-          trustScore: 742,
-          trustLevel: 'SILVER',
-          fundingScore: 68,
-          fundingStatus: 'Eligible with local micro-funders',
-          complianceScore: 80,
-          complianceItems: '4 / 5 completed',
-          opportunities: 3,
-          actions: '2 high impact, 1 medium impact',
-          missingDocuments: [
-            'BEE Affidavit verification certificate',
-            'SARS tax clearance document pin'
-          ],
-          recommendations: [
-            'Secure BEE certificate to boost procurement matching by +150 SEDA points.',
-            'Maintain dynamic transaction logs for 15 more days to unlock lower-interest loans.'
-          ]
-        });
-        setLoading(false);
-      }, 1000);
+    } catch (err: any) {
+      setHealth(null);
+      setError(err.message || 'Could not reach the health check service.');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -85,7 +76,17 @@ export function BusinessHealthCheck({ businessId = 'demo-smme-id' }: BusinessHea
   if (!health) {
     return (
       <div className="text-center py-16 bg-slate-900 border border-slate-800 rounded-3xl p-8" id="health-check-empty">
-        <p className="text-slate-400 text-sm">Complete your profile to get your health check</p>
+        <p className="text-slate-400 text-sm">
+          {error || 'Complete your profile to get your health check'}
+        </p>
+        {businessId && error && (
+          <button
+            onClick={fetchHealthCheck}
+            className="mt-4 text-xxs font-mono font-bold text-indigo-400 hover:text-indigo-300 cursor-pointer bg-transparent border-0"
+          >
+            Try again
+          </button>
+        )}
       </div>
     );
   }
@@ -223,24 +224,40 @@ export function BusinessHealthCheck({ businessId = 'demo-smme-id' }: BusinessHea
       <div className="mt-6 flex flex-col sm:flex-row items-center justify-between gap-4 p-4.5 bg-slate-950/60 rounded-xl text-center sm:text-left border border-slate-850">
         <div className="space-y-1">
           <p className="text-[10px] font-mono text-slate-500">
-            * Calculated in real-time by the SMME411 National Verification Ledger.
+            * Calculated in real-time from your business's own verification records.
           </p>
           <button
-            onClick={() => {
-              BeautifulReportGenerator.generateTrustPassport({
-                id: businessId,
-                name: 'Gugulethu Spaza Traders',
-                owner: 'Thokozani Nkwanyana',
-                location: 'Gugulethu, Cape Town',
-                trustScore: health.trustScore || 742,
-                lastVerified: new Date().toISOString().split('T')[0]
-              });
+            onClick={async () => {
+              setDownloading(true);
+              setDownloadError(null);
+              try {
+                const blob = await BeautifulReportGenerator.generateTrustPassport({
+                  id: businessId,
+                  name: user?.businessName,
+                  owner: user?.name,
+                  trustScore: health.trustScore
+                });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `smme411-trust-passport-${businessId}.pdf`;
+                a.click();
+                URL.revokeObjectURL(url);
+              } catch (err: any) {
+                setDownloadError(err.message || 'Could not generate the Trust Passport PDF.');
+              } finally {
+                setDownloading(false);
+              }
             }}
-            className="mt-2 text-xxs bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold uppercase tracking-wider px-4.5 py-2 rounded-xl flex items-center gap-1.5 transition active:scale-95 cursor-pointer shadow"
+            disabled={downloading}
+            className="mt-2 text-xxs bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold uppercase tracking-wider px-4.5 py-2 rounded-xl flex items-center gap-1.5 transition active:scale-95 cursor-pointer shadow disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            <Download className="w-3.5 h-3.5 text-white" />
-            <span>Download Official PDF Trust Passport</span>
+            {downloading ? <Loader2 className="w-3.5 h-3.5 text-white animate-spin" /> : <Download className="w-3.5 h-3.5 text-white" />}
+            <span>{downloading ? 'Generating...' : 'Download Official PDF Trust Passport'}</span>
           </button>
+          {downloadError && (
+            <p className="text-[10px] text-rose-400 mt-1">{downloadError}</p>
+          )}
         </div>
         
         <button 

@@ -2322,7 +2322,7 @@ export default function HomePortal({
 
       {localActiveTab === 'health' && (
         <div className="animate-slide-up w-full">
-          <BusinessHealthCheck businessId={businessInfo.cipcNumber || 'demo-smme-id'} />
+          <BusinessHealthCheck businessId={businessInfo.id} />
         </div>
       )}
 

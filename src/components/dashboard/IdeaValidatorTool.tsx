@@ -101,18 +101,23 @@ export default function IdeaValidatorTool({
   triggerNotification,
   onUpdateBusinessFields
 }: IdeaValidatorToolProps) {
-  // Setup inputs
-  const [ideaName, setIdeaName] = useState('Khayelitsha Eco-Recycling Hub');
-  const [sector, setSector] = useState('recycling');
-  const [description, setDescription] = useState('We collect domestic recyclables (PET, cardboard) directly using electric cargo bikes and trade them in bulk to regional industrial processors, offering instant mobile data micro-payouts to residents.');
-  const [targetMarket, setTargetMarket] = useState('Low-income households & school networks looking for micro-rewards');
-  const [capitalAvailable, setCapitalAvailable] = useState('R 2,500');
+  // Setup inputs -- left blank rather than pre-filled with a specific,
+  // realistic-looking sample idea ("Khayelitsha Eco-Recycling Hub"), which
+  // a user could previously click "Forecast" on unedited and get a
+  // "validated business plan" for a venture that was never actually
+  // theirs. The PRESETS templates above are the explicit, opt-in way to
+  // load example content.
+  const [ideaName, setIdeaName] = useState('');
+  const [sector, setSector] = useState('grocery');
+  const [description, setDescription] = useState('');
+  const [targetMarket, setTargetMarket] = useState('');
+  const [capitalAvailable, setCapitalAvailable] = useState('');
   const [competitorDensity, setCompetitorDensity] = useState('low'); // low, medium, high
-  const [communityInterestLevel, setCommunityInterestLevel] = useState(14); // slider 0-20
-  
+  const [communityInterestLevel, setCommunityInterestLevel] = useState(0); // slider 0-20
+
   // Refined & Enhanced States
-  const [unitSellingPrice, setUnitSellingPrice] = useState('20');
-  const [unitCostPrice, setUnitCostPrice] = useState('8');
+  const [unitSellingPrice, setUnitSellingPrice] = useState('');
+  const [unitCostPrice, setUnitCostPrice] = useState('');
   const [strategicFocus, setStrategicFocus] = useState('standard'); // standard, solar, lowCapital, cooperative
   
   // App state
@@ -385,6 +390,16 @@ export default function IdeaValidatorTool({
     };
   };
 
+  // Builds the score/prospects UI fields shared by both the real AI result
+  // and the local heuristic fallback, so there's exactly one scoring
+  // presentation instead of two independently-drifted copies.
+  const buildProspectFields = (score: number) => ({
+    score,
+    prospects: score >= 75 ? 'Excellent Prospects' : score >= 50 ? 'Moderate Prospects' : 'Speculative Prospects',
+    prospectColor: score >= 75 ? 'text-emerald-400' : score >= 50 ? 'text-yellow-405' : 'text-rose-450',
+    prospectBg: score >= 75 ? 'bg-emerald-500/10 border-emerald-500/20' : score >= 50 ? 'bg-yellow-500/10 border-yellow-500/20' : 'bg-rose-500/10 border-rose-500/20'
+  });
+
   const handleValidate = async () => {
     if (!description.trim()) {
       triggerNotification('Concept Required', 'Please detail your business idea in simple terms first.', 'alert');
@@ -398,96 +413,59 @@ export default function IdeaValidatorTool({
     setMonthlySalesVolumeAdjusted(null);
 
     try {
-      const response = await fetch('/api/chat', {
+      const response = await fetch('/api/ideas/validate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          isIdeaValidation: true,
-          score: businessInfo.trustScore,
-          name: ideaName,
-          ideaDetails: {
-            name: ideaName,
-            sector,
-            desc: description,
-            targetMarket,
-            capitalAvailable,
-            competitorDensity,
-            communityInterest: communityInterestLevel,
-            unitSellingPrice,
-            unitCostPrice,
-            strategicFocus
-          }
+          ideaName,
+          sector,
+          description,
+          targetMarket,
+          capitalAvailable,
+          competitorDensity,
+          communityInterestLevel,
+          unitSellingPrice,
+          unitCostPrice,
+          strategicFocus
         })
       });
+      const data = await response.json();
 
-      if (response.ok) {
-        const data = await response.json();
-        
-        let score = 55;
-        if (communityInterestLevel > 11) score += 15;
-        if (competitorDensity === 'low') score += 15;
-        const capNum = parseInt(capitalAvailable.replace(/[^0-9]/g, '')) || 0;
-        if (capNum > 5000) score += 10;
-        
-        if (strategicFocus === 'solar') score += 5;
-        if (strategicFocus === 'lowCapital' && capNum < 2000) score += 10;
-        if (strategicFocus === 'cooperative') score += 8;
-
-        score = Math.min(96, Math.max(30, score));
-
-        // Get local playbook fields to combine with AI responses
-        const localProps = getSimulatedValidation(
-          sector,
-          ideaName,
-          description,
-          targetMarket,
-          capitalAvailable,
-          competitorDensity,
-          communityInterestLevel,
-          unitSellingPrice,
-          unitCostPrice,
-          strategicFocus
-        );
-
+      if (response.ok && data.success) {
+        // Real, per-idea Gemini analysis -- grounded in the actual
+        // description, not a generic per-sector template.
         setValidationResult({
-          score,
-          prospects: score >= 75 ? 'Excellent Prospects' : score >= 50 ? 'Moderate Prospects' : 'Speculative Prospects',
-          prospectColor: score >= 75 ? 'text-emerald-400' : score >= 50 ? 'text-yellow-405' : 'text-rose-450',
-          prospectBg: score >= 75 ? 'bg-emerald-500/10 border-emerald-500/20' : score >= 50 ? 'bg-yellow-500/10 border-yellow-500/20' : 'bg-rose-500/10 border-rose-500/20',
-          tagline: localProps.tagline,
-          strengths: localProps.strengths,
-          blindspots: localProps.blindspots,
-          steps: localProps.steps,
-          stepHints: localProps.stepHints,
-          marginEstimate: localProps.marginEstimate,
-          breakEvenDays: localProps.breakEvenDays,
-          microGrantScore: localProps.microGrantScore,
-          regulatorySafety: localProps.regulatorySafety,
-          markdownText: data.reply
+          ...buildProspectFields(data.score),
+          tagline: data.tagline,
+          strengths: data.strengths,
+          blindspots: data.blindspots,
+          steps: data.steps,
+          stepHints: data.stepHints,
+          marginEstimate: data.marginEstimate,
+          breakEvenDays: data.breakEvenDays,
+          microGrantScore: data.microGrantScore,
+          regulatorySafety: data.regulatorySafety,
+          markdownText: data.advisoryText,
+          analysisSource: 'ai' as const
         });
-
-        triggerNotification('Analysis Generated ✓', 'Venture prospects & blueprint loaded.', 'success');
+        triggerNotification('AI Analysis Generated ✓', 'Venture prospects & blueprint analyzed from your actual description.', 'success');
+      } else if (data.configured === false) {
+        // AI isn't configured for this deployment -- fall back to the
+        // sector-based heuristic, but say so plainly rather than
+        // presenting it as an equivalent AI-driven result.
+        const fall = getSimulatedValidation(sector, ideaName, description, targetMarket, capitalAvailable, competitorDensity, communityInterestLevel, unitSellingPrice, unitCostPrice, strategicFocus);
+        setValidationResult({ ...fall, analysisSource: 'heuristic' as const });
+        triggerNotification('Rule-Based Estimate Loaded', 'AI analysis is not configured for this deployment -- showing a generic sector-based estimate instead.', 'info');
       } else {
-        throw new Error('API failure');
+        throw new Error(data.error || 'AI analysis failed');
       }
     } catch (err) {
-      // Use robust local simulation engine as fallback
-      setTimeout(() => {
-        const fall = getSimulatedValidation(
-          sector,
-          ideaName,
-          description,
-          targetMarket,
-          capitalAvailable,
-          competitorDensity,
-          communityInterestLevel,
-          unitSellingPrice,
-          unitCostPrice,
-          strategicFocus
-        );
-        setValidationResult(fall);
-        triggerNotification('Analysis Generated ✓', 'Venture prospects loaded from local guidelines.', 'success');
-      }, 1000);
+      // Genuine failure (network, timeout, parsing) -- still fall back to
+      // the local heuristic so the user isn't blocked, but label it
+      // honestly as an estimate rather than the AI result they asked for.
+      const fall = getSimulatedValidation(sector, ideaName, description, targetMarket, capitalAvailable, competitorDensity, communityInterestLevel, unitSellingPrice, unitCostPrice, strategicFocus);
+      setValidationResult({ ...fall, analysisSource: 'heuristic' as const });
+      triggerNotification('Rule-Based Estimate Loaded', 'Could not reach the AI analysis service -- showing a generic sector-based estimate instead.', 'alert');
     } finally {
       setIsValidating(false);
     }
@@ -552,6 +530,7 @@ export default function IdeaValidatorTool({
 SECTOR: ${sector.toUpperCase()}
 STRATEGIC DIRECTION: ${strategicFocus.toUpperCase()}
 COMPILED ON: ${new Date().toLocaleDateString()}
+ANALYSIS SOURCE: ${validationResult.analysisSource === 'ai' ? 'AI Analysis (Gemini, grounded in your description)' : 'Rule-Based Estimate (generic sector template -- AI analysis unavailable)'}
 REGULATORY STATUS: ${validationResult.regulatorySafety}
 FUNDABILITY RATING: ${validationResult.score}/100
 GOVERNMENT GRANT PRE-SCORE: ${validationResult.microGrantScore}
@@ -625,7 +604,7 @@ ${validationResult.steps?.map((step: string, idx: number) => `[Stage 0${idx + 1}
 =====================================================================
 5. AI COACH SPECIALIST ADVISORY
 =====================================================================
-${validationResult.markdownText || 'No extended coach feedback requested yet.'}
+${validationResult.markdownText || (validationResult.analysisSource === 'ai' ? 'No extended coach feedback requested yet.' : 'Not available -- this plan used the rule-based estimate, which does not include AI coach commentary.')}
 
 ---------------------------------------------------------------------
 Disclaimer: Generated automatically by the SMME411 Venture Prediction Sandbox.
@@ -634,6 +613,7 @@ Real financial outcomes may vary depending on local execution speed.
 
     let mdContent = `# ${ideaName} - Business Plan & Launch Playbook
 **Sector:** ${sector.toUpperCase()} | **Fundability Score:** ${validationResult.score}/100 | **Grant Qualification:** ${validationResult.microGrantScore}
+**Analysis Source:** ${validationResult.analysisSource === 'ai' ? 'AI Analysis (Gemini, grounded in your description)' : 'Rule-Based Estimate (generic sector template -- AI analysis unavailable)'}
 
 ## 1. Executive Summary
 - **Business Idea:** ${ideaName}
@@ -1005,7 +985,18 @@ Verified via SMME411 Pre-vettor Platform`;
               <div className="space-y-3.5">
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-slate-900 pb-3">
                   <div>
-                    <h4 className="font-extrabold text-sm text-slate-200">{ideaName}</h4>
+                    <div className="flex items-center gap-2">
+                      <h4 className="font-extrabold text-sm text-slate-200">{ideaName}</h4>
+                      {validationResult.analysisSource === 'ai' ? (
+                        <span className="px-1.5 py-0.5 rounded text-[8px] font-mono font-black uppercase bg-indigo-500/15 border border-indigo-500/30 text-indigo-300">
+                          AI Analysis
+                        </span>
+                      ) : (
+                        <span className="px-1.5 py-0.5 rounded text-[8px] font-mono font-black uppercase bg-slate-800 border border-slate-700 text-slate-400" title="AI analysis unavailable -- this is a generic sector-based estimate, not tailored to your specific description.">
+                          Rule-Based Estimate
+                        </span>
+                      )}
+                    </div>
                     <p className="text-[10px] text-slate-500 font-mono mt-0.5 leading-relaxed">{validationResult.tagline}</p>
                   </div>
 

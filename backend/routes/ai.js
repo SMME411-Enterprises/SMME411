@@ -141,6 +141,88 @@ Provide an expert economic analysis in three distinct sections:
   }
 });
 
+// Real, structured idea-validation analysis grounded in the entrepreneur's
+// actual description -- IdeaValidatorTool.tsx previously computed its
+// headline score/SWOT/steps purely from sector + slider inputs
+// (getSimulatedValidation()) on EVERY run, even when this app's Gemini
+// integration was fully configured; the free-text description the user
+// wrote was only ever forwarded into a side "AI Coach" advisory blob that
+// never touched the displayed metrics. Checked directly against
+// GEMINI_API_KEY (rather than calling through generateComplexGeminiResponse,
+// whose shared placeholder-string fallback can't be told apart from real
+// output) so the frontend can honestly label which mode produced a result.
+router.post('/ideas/validate', async (req, res) => {
+  if (!process.env.GEMINI_API_KEY) {
+    return res.status(503).json({ success: false, configured: false, error: 'AI-powered idea validation is not configured for this deployment (missing GEMINI_API_KEY).' });
+  }
+
+  const { ideaName, sector, description, targetMarket, capitalAvailable, competitorDensity, communityInterestLevel, unitSellingPrice, unitCostPrice, strategicFocus } = req.body || {};
+  if (!description || !String(description).trim()) {
+    return res.status(400).json({ success: false, error: 'A business idea description is required.' });
+  }
+
+  const prompt = `Township business idea to analyze:
+- Name: "${ideaName || 'Unnamed Venture'}"
+- Sector: "${sector || 'general'}"
+- Description (read carefully -- base your analysis on what THIS idea actually describes, not a generic template for the sector): "${description}"
+- Target Market: "${targetMarket || 'Not specified'}"
+- Starting Capital: "${capitalAvailable || 'Not specified'}"
+- Competitor Density (500m radius): "${competitorDensity || 'unknown'}"
+- Community Pre-Vetting Signal: ${communityInterestLevel ?? 'unknown'} supportive neighbors
+- Unit Selling Price: R${unitSellingPrice || 'N/A'}, Unit Cost Price: R${unitCostPrice || 'N/A'}
+- Strategic Focus: "${strategicFocus || 'standard'}"
+
+Respond with ONLY valid JSON (no markdown code fences, no commentary before or after), exactly matching this shape:
+{
+  "score": <integer 0-100, overall viability score for THIS specific idea>,
+  "tagline": "<one sentence prognosis specific to what was described>",
+  "strengths": ["<3 strengths specific to this idea>"],
+  "blindspots": ["<3 real risks specific to this idea>"],
+  "steps": ["<4 concrete, specific next launch steps for this idea>"],
+  "stepHints": ["<4 one-line benefit explanations, one per step>"],
+  "marginEstimate": "<e.g. '35% - 45%'>",
+  "breakEvenDays": "<e.g. '45 Days'>",
+  "microGrantScore": "<e.g. 'A+ Eligible' or 'B- Pre-vetting required'>",
+  "regulatorySafety": "<specific South African permits/certifications this exact business would need>",
+  "advisoryText": "<2-3 sentence coach-style advisory note, markdown ok>"
+}`;
+
+  try {
+    const result = await generateComplexGeminiResponse(
+      prompt,
+      'You are a Senior Township Economic Advisor for SMME411. Analyze the SPECIFIC idea described -- never fall back to a generic template for the sector. Reply with ONLY the requested JSON object.',
+      0.4
+    );
+
+    const cleaned = result.text.trim().replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```\s*$/i, '');
+    const parsed = JSON.parse(cleaned);
+
+    if (typeof parsed.score !== 'number' || !Array.isArray(parsed.strengths) || !Array.isArray(parsed.steps)) {
+      throw new Error('Gemini response did not match the expected structure.');
+    }
+
+    res.json({
+      success: true,
+      configured: true,
+      score: Math.max(0, Math.min(100, Math.round(parsed.score))),
+      tagline: parsed.tagline || '',
+      strengths: parsed.strengths.slice(0, 3),
+      blindspots: (parsed.blindspots || []).slice(0, 3),
+      steps: parsed.steps.slice(0, 4),
+      stepHints: (parsed.stepHints || []).slice(0, 4),
+      marginEstimate: parsed.marginEstimate || 'Not estimated',
+      breakEvenDays: parsed.breakEvenDays || 'Not estimated',
+      microGrantScore: parsed.microGrantScore || 'Not assessed',
+      regulatorySafety: parsed.regulatorySafety || 'Consult a local compliance advisor',
+      advisoryText: parsed.advisoryText || '',
+      model: result.model
+    });
+  } catch (err) {
+    console.error('Idea validation AI analysis failed:', err);
+    res.status(502).json({ success: false, configured: true, error: 'Could not generate an AI analysis for this idea right now. Please try again.' });
+  }
+});
+
 router.post('/advisor/chat', async (req, res) => {
   const { messages, advisorType, mode } = req.body;
   

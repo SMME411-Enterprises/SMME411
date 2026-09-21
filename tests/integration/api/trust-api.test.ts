@@ -4,22 +4,48 @@ import request from 'supertest';
 import { app } from '../../../backend/server.js';
 import { trustRoutes } from '../../../backend/routes/trust.js';
 
-// Mock the dependencies of the routes
+// Mock the dependencies of the routes. These trust routes now require a
+// verified session (backend/middleware/adminAuth.js's
+// requireAuthenticatedUser) and derive the caller's own business via
+// backend/lib/business-ownership.js's getOrCreateOwnBusiness -- mock both
+// so real requests can reach the route handlers being tested.
+const TEST_BUSINESS = { id: 'b-gugulethu-trader', user_id: 'trust-test-user-1', business_name: 'Test Business' };
+
 jest.mock('../../../backend/shared.js', () => ({
   pool: {
     query: jest.fn().mockResolvedValue({ rows: [] })
   },
   supabase: {
-    from: jest.fn().mockImplementation(() => ({
-      select: jest.fn().mockImplementation(() => ({
-        eq: jest.fn().mockImplementation(() => ({
-          single: jest.fn().mockResolvedValue({ data: null, error: null }),
+    auth: {
+      getUser: jest.fn().mockImplementation(async (token: string) => {
+        if (token === 'valid_test_token') {
+          return { data: { user: { id: 'trust-test-user-1', email: 'trader@smme411.co.za' } }, error: null };
+        }
+        return { data: { user: null }, error: { message: 'Invalid or expired session JWT' } };
+      })
+    },
+    from: jest.fn().mockImplementation((table: string) => {
+      if (table === 'businesses') {
+        return {
+          select: jest.fn().mockReturnThis(),
+          eq: jest.fn().mockReturnThis(),
+          is: jest.fn().mockReturnThis(),
           order: jest.fn().mockReturnThis(),
-          limit: jest.fn().mockResolvedValue({ data: [], error: null })
-        })),
-        order: jest.fn().mockReturnThis()
-      }))
-    }))
+          limit: jest.fn().mockReturnThis(),
+          maybeSingle: jest.fn().mockResolvedValue({ data: TEST_BUSINESS, error: null })
+        };
+      }
+      return {
+        select: jest.fn().mockImplementation(() => ({
+          eq: jest.fn().mockImplementation(() => ({
+            single: jest.fn().mockResolvedValue({ data: null, error: null }),
+            order: jest.fn().mockReturnThis(),
+            limit: jest.fn().mockResolvedValue({ data: [], error: null })
+          })),
+          order: jest.fn().mockReturnThis()
+        }))
+      };
+    })
   }
 }));
 
@@ -59,6 +85,7 @@ describe('Trust Scoring API Integration', () => {
   test('GET /api/trust/score/:businessId should return trust score details from server app', async () => {
     const res = await request(app)
       .get('/api/trust/score/b-gugulethu-trader')
+      .set('Authorization', 'Bearer valid_test_token')
       .expect('Content-Type', /json/)
       .expect(200);
 
@@ -72,6 +99,7 @@ describe('Trust Scoring API Integration', () => {
   test('GET /api/trust/history/:businessId should return score history from server app', async () => {
     const res = await request(app)
       .get('/api/trust/history/b-gugulethu-trader?limit=5')
+      .set('Authorization', 'Bearer valid_test_token')
       .expect('Content-Type', /json/)
       .expect(200);
 

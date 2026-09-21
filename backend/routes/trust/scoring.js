@@ -6,15 +6,49 @@ import { TrustScoreEngine } from '../../../src/lib/trust/TrustScoreEngine.js';
 import { getTrustCentreService } from '../../../src/lib/trust/trust-centre-service.js';
 import { getFinancialTrustCentre } from '../../../src/lib/financial/financial-trust-centre.js';
 import { logWarn } from '../../../src/lib/logger.js';
+import { requireAuthenticatedUser, requireAdminRole } from '../../middleware/adminAuth.js';
+import { getOrCreateOwnBusiness } from '../../lib/business-ownership.js';
 
 const router = Router();
 const trustService = new TrustStackService();
 const trustScoreEngine = new TrustScoreEngine();
 
+// Every route here reads or writes a specific business's trust score/
+// compliance data -- previously fully unauthenticated, trusting a
+// client-supplied businessId with no ownership check, so anyone could
+// read another business's score/audit history or (via POST /points)
+// inject arbitrary trust score points for any business.
+//
+// Scoped to this router's own path prefixes rather than a bare
+// router.use(...): this router is composed (mounted at '/') alongside
+// sibling routers (verification, payments) in trust.js, and that whole
+// composition is ALSO mounted at bare '/api' in server.js alongside
+// further unrelated routers (business, core-legacy) that fall through to
+// each other when a path doesn't match. A path-less `router.use(middleware)`
+// runs for EVERY request that reaches this router regardless of whether it
+// matches one of ITS OWN routes, which would silently reject unrelated
+// requests (e.g. a public payments webhook, or a business.js route) before
+// Express ever got a chance to try the router that actually owns that path.
+router.use(['/score', '/points', '/history', '/audit', '/trust-centre', '/financial', '/verification'], requireAuthenticatedUser);
+
+async function assertOwnsBusiness(req, res, businessId) {
+  if (!businessId) {
+    res.status(400).json({ success: false, error: 'businessId is required' });
+    return false;
+  }
+  const own = await getOrCreateOwnBusiness(req.user.id);
+  if (own.id !== businessId) {
+    res.status(403).json({ success: false, error: 'Forbidden: not your business' });
+    return false;
+  }
+  return true;
+}
+
 // Get trust score
 router.get('/score/:businessId', async (req, res) => {
   try {
     const { businessId } = req.params;
+    if (!(await assertOwnsBusiness(req, res, businessId))) return;
     const score = await trustService.getTrustScore(businessId);
     const verifications = await trustService.getVerificationStatus(businessId);
     const history = await trustService.getTrustScoreHistory(businessId, 5);
@@ -41,6 +75,7 @@ router.get('/score/:businessId', async (req, res) => {
 router.post('/points/:businessId', async (req, res) => {
   try {
     const { businessId } = req.params;
+    if (!(await assertOwnsBusiness(req, res, businessId))) return;
     const { component, points, reason, metadata } = req.body || {};
     if (!component || typeof points !== 'number' || !reason) {
       return res.status(400).json({ success: false, error: 'component, points and reason are required' });
@@ -56,6 +91,7 @@ router.post('/points/:businessId', async (req, res) => {
 router.get('/history/:businessId', async (req, res) => {
   try {
     const { businessId } = req.params;
+    if (!(await assertOwnsBusiness(req, res, businessId))) return;
     const { limit } = req.query;
     const history = await trustService.getTrustScoreHistory(
       businessId,
@@ -78,57 +114,21 @@ router.get('/history/:businessId', async (req, res) => {
 router.get('/audit/:businessId', async (req, res) => {
   try {
     const { businessId } = req.params;
+    if (!(await assertOwnsBusiness(req, res, businessId))) return;
     const { limit } = req.query;
-    let audit = await trustService.getTrustScoreAudit(
+    const audit = await trustService.getTrustScoreAudit(
       businessId,
       limit ? parseInt(limit) : 10
     );
 
-    // If no audits in database, return structured fallback compliance audits for demonstration and high-fidelity display
-    if (!audit || audit.length === 0) {
-      audit = [
-        {
-          id: 'a1',
-          business_id: businessId,
-          component: 'compliance',
-          points_added: 35,
-          new_score: 785,
-          reason: 'SARS Tax Compliance PIN check passed automatically. Enterprise is in Good Standing with SARS.',
-          created_at: new Date(Date.now() - 3 * 30 * 24 * 60 * 60 * 1000).toISOString() // 3 months ago
-        },
-        {
-          id: 'a2',
-          business_id: businessId,
-          component: 'businessVerification',
-          points_added: 40,
-          new_score: 750,
-          reason: 'CIPC Active Registry Match: Annual returns paid and Beneficial Ownership disclosure filed.',
-          created_at: new Date(Date.now() - 5 * 30 * 24 * 60 * 60 * 1000).toISOString() // 5 months ago
-        },
-        {
-          id: 'a3',
-          business_id: businessId,
-          component: 'identityVerification',
-          points_added: 50,
-          new_score: 710,
-          reason: 'Biometric identity match verified with National Population Register via Smile ID.',
-          created_at: new Date(Date.now() - 6 * 30 * 24 * 60 * 60 * 1000).toISOString() // 6 months ago
-        },
-        {
-          id: 'a4',
-          business_id: businessId,
-          component: 'compliance',
-          points_added: 20,
-          new_score: 660,
-          reason: 'Municipal spatial trading permit and zoning compliance audited by local Zone Captain.',
-          created_at: new Date(Date.now() - 8 * 30 * 24 * 60 * 60 * 1000).toISOString() // 8 months ago
-        }
-      ];
-    }
-
+    // An empty audit history is a real, honest state (no verification
+    // events have happened yet) -- this used to substitute four invented
+    // compliance events (fake CIPC/SARS/biometric matches with specific
+    // fake registration numbers) for ANY business with no real history,
+    // making an unverified business look fully compliant.
     res.json({
       success: true,
-      audit
+      audit: audit || []
     });
   } catch (error) {
     res.status(500).json({
@@ -138,10 +138,14 @@ router.get('/audit/:businessId', async (req, res) => {
   }
 });
 
-// 1. GET /trust-centre/status
+// 1. GET /trust-centre/status -- derives the caller's own business rather
+// than trusting/defaulting a client-supplied businessId (which used to
+// silently fall back to one shared demo business for any request that
+// omitted it, e.g. the real frontend caller TrustCentre.tsx never sent one).
 router.get('/trust-centre/status', async (req, res) => {
   try {
-    const businessId = req.query.businessId || 'b-gugulethu-trader';
+    const own = await getOrCreateOwnBusiness(req.user.id);
+    const businessId = own.id;
     const service = getTrustCentreService();
 
     const [progress, verificationStatus, scoreSummary, passportStatus, certificationStatus, benefits] = await Promise.all([
@@ -178,9 +182,9 @@ router.get('/trust-centre/status', async (req, res) => {
 // 2. GET /trust-centre/timeline
 router.get('/trust-centre/timeline', async (req, res) => {
   try {
-    const businessId = req.query.businessId || 'b-gugulethu-trader';
+    const own = await getOrCreateOwnBusiness(req.user.id);
     const service = getTrustCentreService();
-    const timeline = await service.getVerificationTimeline(businessId);
+    const timeline = await service.getVerificationTimeline(own.id);
 
     res.json({
       success: true,
@@ -197,7 +201,7 @@ router.get('/trust-centre/timeline', async (req, res) => {
 // 3. POST /trust-centre/timeline
 router.post('/trust-centre/timeline', async (req, res) => {
   try {
-    const { businessId = 'b-gugulethu-trader', eventType, description, metadata, level } = req.body;
+    const { eventType, description, metadata, level } = req.body;
 
     if (!eventType || !description) {
       return res.status(400).json({
@@ -206,8 +210,9 @@ router.post('/trust-centre/timeline', async (req, res) => {
       });
     }
 
+    const own = await getOrCreateOwnBusiness(req.user.id);
     const service = getTrustCentreService();
-    await service.addTimelineEvent(businessId, eventType, description, metadata, level);
+    await service.addTimelineEvent(own.id, eventType, description, metadata, level);
 
     res.json({
       success: true,
@@ -224,7 +229,8 @@ router.post('/trust-centre/timeline', async (req, res) => {
 // GET /api/financial/trust-centre
 router.get('/financial/trust-centre', async (req, res) => {
   try {
-    const businessId = req.query.businessId || 'b-gugulethu-trader';
+    const own = await getOrCreateOwnBusiness(req.user.id);
+    const businessId = own.id;
     const service = getFinancialTrustCentre();
     const summary = await service.getFinancialSummary(businessId);
 
@@ -270,87 +276,32 @@ router.post('/financial/recommendations/complete', async (req, res) => {
   }
 });
 
-// GET /api/verification/logs
+// GET /api/verification/logs -- scoped to the caller's own business via a
+// join through verification_requests.business_id. This used to return
+// EVERY business's logs to any authenticated caller with no scoping at
+// all, and when the (unscoped) query came back empty it seeded a shared
+// global.fallbackLogs in-memory array with four fabricated log entries
+// (specific fake CIPC/SARS reference numbers, referencing three different
+// demo business ids) that every subsequent caller on the process would
+// then see as if they were real -- both a cross-tenant leak and
+// fabricated data in the same endpoint.
 router.get('/verification/logs', async (req, res) => {
   try {
-    let dbLogs = [];
-    try {
-      const { data, error } = await supabase
-        .from('verification_logs')
-        .select('*')
-        .order('created_at', { ascending: false })
-        .limit(50);
-      if (!error && data) {
-        dbLogs = data;
-      }
-    } catch (e) {
-      logWarn('Could not select from verification_logs, using fallback logs:', e.message);
+    const own = await getOrCreateOwnBusiness(req.user.id);
+    const { data, error } = await supabase
+      .from('verification_logs')
+      .select('*, verification_requests!inner(business_id)')
+      .eq('verification_requests.business_id', own.id)
+      .order('created_at', { ascending: false })
+      .limit(50);
+
+    if (error) {
+      logWarn('Could not load verification_logs:', error.message);
+      return res.json({ success: true, logs: [] });
     }
 
-    const memoryLogs = global.fallbackLogs || [];
-    
-    if (dbLogs.length === 0 && memoryLogs.length === 0) {
-      const defaultMemoryLogs = [
-        {
-          id: 'log-1',
-          request_id: 'req-cipc-901',
-          action: 'CIPC_LOOKUP_SUCCESS',
-          status_before: 'pending',
-          status_after: 'verified',
-          message: 'CIPC verified successfully! Registration Number: K2026/089452/07',
-          metadata: { businessId: 'b-gugulethu-trader', registrationNumber: 'K2026/089452/07' },
-          created_at: new Date(Date.now() - 4 * 60000).toISOString()
-        },
-        {
-          id: 'log-2',
-          request_id: 'req-sars-804',
-          action: 'SARS_LOOKUP_SUCCESS',
-          status_before: 'pending',
-          status_after: 'verified',
-          message: 'SARS verified successfully! Tax Pin: 9876543210',
-          metadata: { businessId: 'b-soweto-grocer', taxNumber: '9876543210' },
-          created_at: new Date(Date.now() - 15 * 60000).toISOString()
-        },
-        {
-          id: 'log-3',
-          request_id: 'req-cipc-404',
-          action: 'CIPC_LOOKUP_INVALID_CREDENTIALS',
-          status_before: 'pending',
-          status_after: 'failed',
-          message: 'CIPC Verification failed: Invalid Enterprise ID format "12345"',
-          metadata: { businessId: 'b-tembisa-retail', registrationNumber: '12345', error: 'Invalid reference number' },
-          created_at: new Date(Date.now() - 45 * 60000).toISOString()
-        },
-        {
-          id: 'log-4',
-          request_id: 'req-sars-504',
-          action: 'SARS_LOOKUP_TIMEOUT',
-          status_before: 'pending',
-          status_after: 'failed',
-          message: 'SARS Verification failed: API provider gateway timeout (504)',
-          metadata: { businessId: 'b-gugulethu-trader', taxNumber: 'timeout_simulation', error: 'API Timeout' },
-          created_at: new Date(Date.now() - 120 * 60000).toISOString()
-        }
-      ];
-      global.fallbackLogs = defaultMemoryLogs;
-      return res.json({ success: true, logs: defaultMemoryLogs });
-    }
-
-    const seenIds = new Set();
-    const merged = [];
-    
-    [...dbLogs, ...memoryLogs].forEach(log => {
-      const logId = log.id || log.request_id;
-      if (logId && !seenIds.has(logId)) {
-        seenIds.add(logId);
-        merged.push(log);
-      }
-    });
-
-    res.json({
-      success: true,
-      logs: merged.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-    });
+    const logs = (data || []).map(({ verification_requests, ...log }) => log);
+    res.json({ success: true, logs });
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
   }

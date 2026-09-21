@@ -4,12 +4,23 @@ import request from 'supertest';
 import { app } from '../../../backend/server.js';
 import { verificationRoutes } from '../../../backend/routes/verification.js';
 
-// Mock dependencies of the verification routes
+// Mock dependencies of the verification routes. These routes now require a
+// verified session (backend/middleware/adminAuth.js's
+// requireAuthenticatedUser) -- mock supabase.auth.getUser so requests
+// carrying a valid bearer token can reach the route handlers being tested.
 jest.mock('../../../backend/shared.js', () => ({
   pool: {
     query: jest.fn().mockResolvedValue({ rows: [] })
   },
   supabase: {
+    auth: {
+      getUser: jest.fn().mockImplementation(async (token: string) => {
+        if (token === 'valid_test_token') {
+          return { data: { user: { id: 'verification-test-user-1', email: 'trader@smme411.co.za' } }, error: null };
+        }
+        return { data: { user: null }, error: { message: 'Invalid or expired session JWT' } };
+      })
+    },
     from: jest.fn().mockImplementation(() => ({
       insert: jest.fn().mockResolvedValue({ error: null }),
       select: jest.fn().mockImplementation(() => ({
@@ -37,6 +48,7 @@ describe('Verification Pipeline REST Endpoints Integration', () => {
   test('POST /api/trust/verify/cipc should verify CIPC registration on main server', async () => {
     const res = await request(app)
       .post('/api/trust/verify/cipc')
+      .set('Authorization', 'Bearer valid_test_token')
       .send({
         businessId: 'b-gugulethu-trader',
         registrationNumber: '2021/123456/07',
@@ -52,6 +64,7 @@ describe('Verification Pipeline REST Endpoints Integration', () => {
   test('POST /api/trust/verify/sars should verify SARS tax compliance on main server', async () => {
     const res = await request(app)
       .post('/api/trust/verify/sars')
+      .set('Authorization', 'Bearer valid_test_token')
       .send({
         businessId: 'b-gugulethu-trader',
         taxNumber: '9123456789',
@@ -67,6 +80,7 @@ describe('Verification Pipeline REST Endpoints Integration', () => {
   test('GET /api/trust/banking/requests should return banking requests list on main server', async () => {
     const res = await request(app)
       .get('/api/trust/banking/requests')
+      .set('Authorization', 'Bearer valid_test_token')
       .expect(200);
 
     expect(res.body.success).toBe(true);
@@ -91,6 +105,7 @@ describe('Verification Pipeline REST Endpoints Integration', () => {
 
       const res = await request(app)
         .post('/api/verify/smile-identity')
+        .set('Authorization', 'Bearer valid_test_token')
         .send({
           businessId: 'b-gugulethu-trader',
           idNumber: '8804125089083',
@@ -119,6 +134,7 @@ describe('Verification Pipeline REST Endpoints Integration', () => {
 
       const res = await request(app)
         .post('/api/verify/smile-identity')
+        .set('Authorization', 'Bearer valid_test_token')
         .send({
           businessId: 'b-gugulethu-trader',
           idNumber: '8804125089083',
@@ -151,6 +167,7 @@ describe('Verification Pipeline REST Endpoints Integration', () => {
 
       const res = await request(app)
         .post('/api/verify/smile-identity')
+        .set('Authorization', 'Bearer valid_test_token')
         .send({
           businessId: 'b-gugulethu-trader',
           idNumber: '8804125089083',

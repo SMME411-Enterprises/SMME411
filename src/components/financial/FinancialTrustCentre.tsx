@@ -1,5 +1,6 @@
 // src/components/financial/FinancialTrustCentre.tsx
 import React, { useState, useEffect } from 'react';
+import { api } from '../../lib/api/APIClient';
 import {
   Building2,
   CreditCard,
@@ -114,8 +115,7 @@ export function FinancialTrustCentre() {
   const fetchFinancialData = async () => {
     setLoading(true);
     try {
-      const response = await fetch('/api/financial/trust-centre');
-      const data = await response.json();
+      const data = await api.get<any>('/financial/trust-centre');
       if (data.success) {
         setHealth(data.health);
         setTrustLevel(data.trustLevel);
@@ -136,16 +136,17 @@ export function FinancialTrustCentre() {
     setSimulating(true);
     setSuccessMsg('');
     try {
-      // Create a simulated deposit to trigger the scores to update
-      const response = await fetch('/api/financial/recommendations/complete', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ recommendationId: 'rec-1' })
-      });
-      
+      // No Open Banking API integration exists in this app -- this is a
+      // demo-only simulation, not a real bank link (see
+      // src/components/banking/BankConnectWorkspace.tsx for the real,
+      // working bank verification flow). Previously claimed
+      // "Successfully linked ... via Open-Banking API Adapter!" regardless
+      // of the account details entered, which were never even sent anywhere.
+      await api.post('/financial/recommendations/complete', { recommendationId: 'rec-1' });
+
       setTimeout(async () => {
         setSimulating(false);
-        setSuccessMsg(`Successfully linked ${selectedBank} account ${accountNumber} via Open-Banking API Adapter!`);
+        setSuccessMsg(`Demo simulation complete for ${selectedBank} account ${accountNumber}. This is illustrative only -- use "Connect Bank Account" for real bank verification.`);
         await fetchFinancialData();
       }, 1500);
     } catch (error) {
@@ -203,11 +204,7 @@ export function FinancialTrustCentre() {
 
   const dismissRecommendation = async (recommendationId: string) => {
     try {
-      await fetch('/api/financial/recommendations/dismiss', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ recommendationId })
-      });
+      await api.post('/financial/recommendations/dismiss', { recommendationId });
       setRecommendations(prev => prev.filter(r => r.id !== recommendationId));
     } catch (error) {
       console.error('Failed to dismiss recommendation:', error);

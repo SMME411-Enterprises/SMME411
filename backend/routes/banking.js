@@ -4,13 +4,54 @@ import { supabase } from '../shared.js';
 import { logInfo, logError } from '../../src/lib/logger.js';
 import { allSql, runSql, getSql } from '../db/sqlite.js';
 import { BankOperatingLayer } from '../../src/lib/banking/bank-operating-layer.js';
+import { requireAuthenticatedUser } from '../middleware/adminAuth.js';
+import { getOrCreateOwnBusiness } from '../lib/business-ownership.js';
 
 const router = Router();
 const bankOperatingLayer = new BankOperatingLayer();
 
-// GET /api/banking/accounts?businessId=...
+// Every route here touches a specific business's bank account records or
+// nudges its trust score -- previously fully unauthenticated, trusting a
+// client-supplied businessId/accountId with no ownership check at all, so
+// anyone could delete, "verify", or fabricate bank data for any business.
+router.use(requireAuthenticatedUser);
+
+// Verifies the caller owns the account being acted on, deriving ownership
+// from the account's stored business_id rather than trusting the request.
+async function assertOwnsAccount(req, res, accountId) {
+  const own = await getOrCreateOwnBusiness(req.user.id);
+  let account = await getSql('SELECT * FROM bank_accounts WHERE id = ?', [accountId]);
+  if (!account) {
+    try {
+      const { data } = await supabase.from('bank_accounts').select('*').eq('id', accountId).single();
+      account = data;
+    } catch { /* fall through to not-found below */ }
+  }
+  if (!account) {
+    res.status(404).json({ success: false, message: 'Bank account not found' });
+    return null;
+  }
+  if (account.business_id !== own.id) {
+    res.status(403).json({ success: false, message: 'Forbidden: not your account' });
+    return null;
+  }
+  return account;
+}
+
+async function assertOwnsBusiness(req, res, businessId) {
+  const own = await getOrCreateOwnBusiness(req.user.id);
+  if (own.id !== businessId) {
+    res.status(403).json({ success: false, message: 'Forbidden: not your business' });
+    return false;
+  }
+  return true;
+}
+
+// GET /api/banking/accounts - always scoped to the caller's own business,
+// never a client-supplied businessId.
 router.get('/accounts', async (req, res) => {
-  const { businessId } = req.query;
+  const own = await getOrCreateOwnBusiness(req.user.id);
+  const businessId = own.id;
   const sanitize = (list) => (list || []).map(acc => {
     const { micro_deposit_1, micro_deposit_2, micro_deposit_amounts, ...safe } = acc;
     return safe;
@@ -48,6 +89,7 @@ router.get('/accounts', async (req, res) => {
 // DELETE /api/banking/accounts/:id - Secure server-side deletion of bank account record
 router.delete('/accounts/:id', async (req, res) => {
   const { id } = req.params;
+  if (!(await assertOwnsAccount(req, res, id))) return;
   try {
     const { error } = await supabase.from('bank_accounts').delete().eq('id', id);
     if (error) {
@@ -61,18 +103,29 @@ router.delete('/accounts/:id', async (req, res) => {
   }
 });
 
-// PUT /api/banking/accounts/:id - Update bank account record
+// PUT /api/banking/accounts/:id - Update bank account record. Only
+// display fields are editable here -- verification_status used to be
+// settable to 'verified' by the caller directly with zero proof; that can
+// only happen for real now, via the micro-deposit match in POST
+// /verify-amounts or the document review flow in POST /verify-document.
 router.put('/accounts/:id', async (req, res) => {
   const { id } = req.params;
+  if (!(await assertOwnsAccount(req, res, id))) return;
   const updates = req.body || {};
+  const bankName = updates.bank_name;
+  const accountType = updates.account_type;
   try {
-    await runSql('UPDATE bank_accounts SET verification_status = ?, bank_name = ?, account_type = ? WHERE id = ?', [
-      updates.verification_status || 'verified',
-      updates.bank_name || 'Bank Account',
-      updates.account_type || 'business',
+    await runSql('UPDATE bank_accounts SET bank_name = COALESCE(?, bank_name), account_type = COALESCE(?, account_type) WHERE id = ?', [
+      bankName || null,
+      accountType || null,
       id
     ]);
-    await supabase.from('bank_accounts').update(updates).eq('id', id);
+    const safeUpdates = {};
+    if (bankName) safeUpdates.bank_name = bankName;
+    if (accountType) safeUpdates.account_type = accountType;
+    if (Object.keys(safeUpdates).length > 0) {
+      await supabase.from('bank_accounts').update(safeUpdates).eq('id', id);
+    }
     res.json({ success: true, message: `Bank account ${id} updated successfully` });
   } catch (err) {
     logError(err, { context: 'Bank account update error' });
@@ -86,6 +139,7 @@ router.post('/verify', async (req, res) => {
   if (!businessId || !accountHolderName || !bankName || !accountNumber) {
     return res.status(400).json({ success: false, message: 'Missing required bank details' });
   }
+  if (!(await assertOwnsBusiness(req, res, businessId))) return;
 
   // Execute real bank account verification provider HTTP API request if provider configured
   let providerResult = null;
@@ -216,11 +270,26 @@ router.post('/verify', async (req, res) => {
   });
 });
 
-// POST /api/banking/verify-document
+// POST /api/banking/verify-document -- no document parsing/OCR service is
+// integrated here (see the identical fix already applied to
+// backend/routes/trust/verification.js's own /banking/verify-document
+// earlier this session; this is a separate, duplicate route that drifted
+// out of sync). This can only format-validate the submitted account
+// details; it cannot confirm the document's contents. Status is left
+// 'processing' rather than an instant 'verified', and no trust score bump
+// happens until a human or the real micro-deposit match actually confirms
+// the account (POST /verify-amounts).
 router.post('/verify-document', async (req, res) => {
   const { businessId, accountHolderName, bankName, accountNumber, branchCode, accountType, documentName } = req.body;
   if (!businessId || !accountHolderName || !bankName || !accountNumber) {
     return res.status(400).json({ success: false, message: 'Missing required bank details' });
+  }
+  if (!(await assertOwnsBusiness(req, res, businessId))) return;
+  if (!/^\d{6,11}$/.test(String(accountNumber).trim())) {
+    return res.status(400).json({ success: false, message: 'Account number must be 6-11 digits' });
+  }
+  if (branchCode && !/^\d{6}$/.test(String(branchCode).trim())) {
+    return res.status(400).json({ success: false, message: 'Branch code must be exactly 6 digits' });
   }
 
   const accountId = `acc-${Date.now()}`;
@@ -230,13 +299,13 @@ router.post('/verify-document', async (req, res) => {
     const existing = await getSql('SELECT * FROM bank_accounts WHERE business_id = ? AND account_number = ?', [businessId, accountNumber]);
     if (existing) {
       await runSql(
-        `UPDATE bank_accounts SET verification_status = 'verified', bank_name = ?, account_type = ? WHERE id = ?`,
+        `UPDATE bank_accounts SET verification_status = 'processing', bank_name = ?, account_type = ? WHERE id = ?`,
         [bankName, accountType || 'business', existing.id]
       );
     } else {
       await runSql(
         `INSERT INTO bank_accounts (id, business_id, bank_name, account_number, account_type, branch_code, verification_status, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, 'verified', ?)`,
+         VALUES (?, ?, ?, ?, ?, ?, 'processing', ?)`,
         [accountId, businessId, bankName, accountNumber, accountType || 'business', branchCode || '', now]
       );
     }
@@ -256,9 +325,8 @@ router.post('/verify-document', async (req, res) => {
       await supabase
         .from('bank_accounts')
         .update({
-          verification_status: 'verified',
-          verification_method: 'document_upload',
-          verified_at: now
+          verification_status: 'processing',
+          verification_method: 'document_upload'
         })
         .eq('id', raw.id);
     } else {
@@ -270,27 +338,20 @@ router.post('/verify-document', async (req, res) => {
         account_number: accountNumber,
         branch_code: branchCode || '',
         account_type: accountType || 'business',
-        verification_status: 'verified',
+        verification_status: 'processing',
         verification_method: 'document_upload',
-        verified_at: now,
         created_at: now
       });
     }
 
-    const { data: biz } = await supabase.from('businesses').select('*').eq('id', businessId).single();
-    if (biz) {
-      const currentScore = biz.trust_score || biz.trustScore || 45;
-      await supabase.from('businesses').update({
-        bank_account_opened: true,
-        bankAccountOpened: true,
-        bank_name: bankName,
-        bankName: bankName,
-        bank_account_number: accountNumber,
-        bankAccountNumber: accountNumber,
-        trust_score: Math.min(100, currentScore + 15),
-        trustScore: Math.min(100, currentScore + 15)
-      }).eq('id', businessId);
-    }
+    await supabase.from('businesses').update({
+      bank_account_opened: true,
+      bankAccountOpened: true,
+      bank_name: bankName,
+      bankName: bankName,
+      bank_account_number: accountNumber,
+      bankAccountNumber: accountNumber
+    }).eq('id', businessId);
   } catch (err) {
     logError(err, { context: 'Supabase DB sync on verify-document' });
   }
@@ -298,15 +359,16 @@ router.post('/verify-document', async (req, res) => {
   res.json({
     success: true,
     accountId,
-    message: 'Secure bank statement verification completed. Document watermarks, digital signature, and owner records validated against CIPC and POPIA compliance benchmarks.',
+    status: 'processing',
+    message: (documentName)
+      ? 'Bank statement received and queued for manual review. Account and branch code format checks passed; this has not yet been confirmed against your actual bank or CIPC records.'
+      : 'Bank details submitted and queued for manual review. Account and branch code format checks passed; no statement document was attached, and this has not yet been confirmed against your actual bank or CIPC records.',
     auditTrails: [
-      'Establishing SSL Connection with secure SMME411 Vault... [DONE]',
-      'Encrypting document using AES-256 (POPIA Safe Zone)... [DONE]',
-      'Parsing bank document structural watermarks... [DONE]',
-      'Verifying South African bank digital signature hash... [DONE]',
-      'Matching account owner name with registered CIPC records... [DONE]',
-      'Evaluating transactional velocity & historical credit history... [DONE]'
-    ]
+      documentName ? `Bank statement document "${documentName}" received... [DONE]` : 'No bank statement document was attached.',
+      `Account number format validated (${accountNumber.length} digits)... [DONE]`,
+      branchCode ? 'Branch code format validated (6 digits)... [DONE]' : 'No branch code supplied, skipped.',
+      'Queued for manual review -- no automated document parsing or registry cross-check is configured.'
+    ].filter(Boolean)
   });
 });
 
@@ -316,6 +378,7 @@ router.post('/verify-amounts', async (req, res) => {
   if (!businessId || !accountId || amount1 === undefined || amount2 === undefined) {
     return res.status(400).json({ success: false, message: 'Missing required parameters' });
   }
+  if (!(await assertOwnsBusiness(req, res, businessId))) return;
 
   let account = await getSql('SELECT * FROM bank_accounts WHERE id = ?', [accountId]);
 
@@ -400,6 +463,7 @@ router.post('/verify-amounts', async (req, res) => {
 
 // GET /api/banking/underwriting/:businessId
 router.get('/underwriting/:businessId', async (req, res) => {
+  if (!(await assertOwnsBusiness(req, res, req.params.businessId))) return;
   try {
     const data = await bankOperatingLayer.getUnderwritingData(req.params.businessId);
     res.json({ success: true, ...data });
@@ -411,11 +475,54 @@ router.get('/underwriting/:businessId', async (req, res) => {
 
 // GET /api/banking/credit-score/:businessId
 router.get('/credit-score/:businessId', async (req, res) => {
+  if (!(await assertOwnsBusiness(req, res, req.params.businessId))) return;
   try {
     const creditScore = await bankOperatingLayer.generateCreditScore(req.params.businessId);
     res.json({ success: true, ...creditScore });
   } catch (err) {
     logError(err, { context: 'banking credit score generation' });
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// GET /api/banking/score/:businessId - the real bank_trust_scores row
+// (supabase/migrations/030_bank_verification.sql), matching the shape
+// src/components/verification/BankVerification.tsx renders. Nothing in
+// this app currently populates this table (no bank transaction sync
+// exists yet to feed calculate_bank_trust_score()), so an honest "no
+// score yet" is the correct response for every business today -- not a
+// fabricated default the way BankOperatingLayer's fallbacks were.
+router.get('/score/:businessId', async (req, res) => {
+  if (!(await assertOwnsBusiness(req, res, req.params.businessId))) return;
+  try {
+    const { data, error } = await supabase
+      .from('bank_trust_scores')
+      .select('*')
+      .eq('business_id', req.params.businessId)
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) {
+      return res.json({ success: true, score: null, message: 'No bank trust score calculated yet -- connect and verify a bank account first.' });
+    }
+    res.json({
+      success: true,
+      score: {
+        overallScore: data.overall_score,
+        accountAgeScore: data.account_age_score,
+        transactionVolumeScore: data.transaction_volume_score,
+        transactionConsistencyScore: data.transaction_consistency_score,
+        averageBalanceScore: data.average_balance_score,
+        overdraftScore: data.overdraft_score,
+        accountAgeMonths: data.account_age_months,
+        transactionCount3Months: data.transaction_count_3months,
+        averageBalance: data.average_balance,
+        verificationLevel: data.verification_level,
+        lastVerifiedAt: data.last_verified_at,
+        expiresAt: data.expires_at
+      }
+    });
+  } catch (err) {
+    logError(err, { context: 'banking bank trust score lookup' });
     res.status(500).json({ success: false, error: err.message });
   }
 });

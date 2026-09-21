@@ -138,7 +138,15 @@ class BankVerificationService {
     }
   }
 
-  // 5. Submit bank statement document for secure verification
+  // 5. Submit bank statement document for secure verification. The
+  // backend is the sole source of truth here -- this used to also write a
+  // "verified" + "+15 trust score" client-side cache directly to Supabase
+  // regardless of what the backend actually decided (it never confirms a
+  // document's contents, so it only ever queues for manual review; see
+  // backend/routes/banking.js's POST /verify-document). A database
+  // trigger (supabase/migrations/404_protect_trust_score.sql) now blocks
+  // any client-side trust_score write outright, but the misleading intent
+  // doesn't belong here either.
   async submitDocumentVerification(
     businessId: string,
     accountDetails: {
@@ -162,78 +170,41 @@ class BankVerificationService {
       throw new Error(err.message || 'Document upload verification failed');
     }
 
-    const data = await response.json();
-
-    // Also update client-side simulation cache in Supabase
-    const newAccount: any = {
-      id: data.accountId,
-      business_id: businessId,
-      account_holder_name: accountDetails.accountHolderName,
-      bank_name: accountDetails.bankName,
-      account_number: accountDetails.accountNumber,
-      branch_code: accountDetails.branchCode || '',
-      account_type: accountDetails.accountType as any,
-      verification_status: 'verified',
-      verification_method: 'document_upload',
-      is_primary: true,
-      created_at: new Date().toISOString()
-    };
-
-    await supabase.from('bank_accounts').insert(newAccount);
-
-    // Boost business table trust score in client cache
-    const { data: biz } = await supabase.from('businesses').select('*').eq('id', businessId).single();
-    if (biz) {
-      const currentScore = biz.trustScore || 45;
-      await supabase.from('businesses').update({
-        bankAccountOpened: true,
-        bankName: accountDetails.bankName,
-        bankAccountNumber: accountDetails.accountNumber,
-        trustScore: Math.min(100, currentScore + 15)
-      }).eq('id', businessId);
-    }
-
-    return data;
+    return response.json();
   }
 
-  // 6. Get all verification requests from the backend
+  // 6. Get all verification requests for the caller's own business.
   async getVerificationRequests(businessId: string): Promise<any[]> {
-    try {
-      const response = await fetch(`/api/banking/requests?businessId=${encodeURIComponent(businessId)}`);
-      if (!response.ok) throw new Error('Failed to fetch requests from server');
-      const data = await response.json();
-      return data.requests || [];
-    } catch (e) {
-      console.warn('Fallback to local supabase verification requests:', e);
-      const { data: list } = await supabase.from('bank_accounts').select('*').eq('business_id', businessId);
-      return (list || []).map((acc: any) => ({
-        id: acc.id,
-        bankName: acc.bank_name,
-        accountNumber: acc.account_number,
-        accountType: acc.account_type,
-        accountHolderName: acc.account_holder_name,
-        status: acc.verification_status,
-        verificationMethod: acc.verification_method || 'micro_deposit',
-        createdAt: acc.created_at,
-        expiresAt: new Date(new Date(acc.created_at || Date.now()).getTime() + 7 * 24 * 60 * 60 * 1000).toISOString()
-      }));
-    }
+    const response = await fetch(`/api/banking/accounts?businessId=${encodeURIComponent(businessId)}`);
+    if (!response.ok) throw new Error('Failed to fetch bank accounts from server');
+    const list = await response.json();
+    return (Array.isArray(list) ? list : []).map((acc: any) => ({
+      id: acc.id,
+      bankName: acc.bank_name,
+      accountNumber: acc.account_number,
+      accountType: acc.account_type,
+      accountHolderName: acc.account_holder_name,
+      status: acc.verification_status,
+      verificationMethod: acc.verification_method || 'micro_deposit',
+      createdAt: acc.created_at,
+      expiresAt: new Date(new Date(acc.created_at || Date.now()).getTime() + 7 * 24 * 60 * 60 * 1000).toISOString()
+    }));
   }
 
-  // 7. Get high-fidelity bank trust score
+  // 7. Get bank/credit score for the caller's own business.
   async getBankTrustScore(businessId: string): Promise<any | null> {
     try {
-      const response = await fetch(`/api/banking/score?businessId=${encodeURIComponent(businessId)}`);
+      const response = await fetch(`/api/banking/score/${encodeURIComponent(businessId)}`);
       if (!response.ok) throw new Error('Failed to fetch bank score from server');
       const data = await response.json();
-      return data.score;
+      return data.score || null;
     } catch (e) {
-      console.warn('Fallback: no local bank trust score calculated yet:', e);
+      console.warn('Bank trust score unavailable:', e);
       return null;
     }
   }
 
-  // 8. Initiate verification with custom method support
+  // 8. Initiate verification with custom method support.
   async initiateVerification(businessId: string, data: {
     bankName: string;
     accountNumber: string;
@@ -262,65 +233,30 @@ class BankVerificationService {
     }
 
     const resData = await response.json();
-    
-    // Cache local simulation copy
-    if (resData.success && resData.verification) {
-      await supabase.from('bank_accounts').insert({
-        id: resData.verification.id,
-        business_id: businessId,
-        account_holder_name: resData.verification.accountHolderName,
-        bank_name: resData.verification.bankName,
-        account_number: resData.verification.accountNumber,
-        branch_code: data.branchCode || '',
-        account_type: resData.verification.accountType,
-        verification_status: resData.verification.status,
-        verification_method: resData.verification.verificationMethod,
-        created_at: resData.verification.createdAt
-      });
-    }
-
-    return resData.verification;
+    return { id: resData.accountId, accountHolderName: data.accountHolderName, bankName: data.bankName, accountNumber: data.accountNumber, accountType: data.accountType, status: 'processing', verificationMethod: data.verificationMethod || 'micro_deposit', createdAt: new Date().toISOString() };
   }
 
-  // 9. Verify micro deposits using requestId
-  async verifyMicroDepositsWithRequestId(requestId: string, amount1: number, amount2: number, businessId: string = 'b-gugulethu-trader'): Promise<any> {
-    const response = await fetch('/api/banking/verify/micro-deposits', {
+  // 9. Verify micro deposits using accountId -- points at the real backend
+  // endpoint (POST /verify-amounts), which was never actually reachable
+  // before (this called a path, /api/banking/verify/micro-deposits, that
+  // doesn't exist on the server, so this always 404'd).
+  async verifyMicroDepositsWithRequestId(requestId: string, amount1: number, amount2: number, businessId: string): Promise<any> {
+    const response = await fetch('/api/banking/verify-amounts', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        requestId,
+        businessId,
+        accountId: requestId,
         amount1,
-        amount2,
-        businessId
+        amount2
       })
     });
 
+    const data = await response.json().catch(() => ({ success: false, message: 'Verification matching failed' }));
     if (!response.ok) {
-      const err = await response.json().catch(() => ({ message: 'Verification matching failed' }));
-      throw new Error(err.message || 'Verification matching failed');
+      return { success: false, verified: false, message: data.message || 'Verification matching failed' };
     }
-
-    const data = await response.json();
-    
-    // Update local cache
-    if (data.success && data.verified) {
-      await supabase.from('bank_accounts').update({
-        verification_status: 'verified',
-        micro_deposit_verified: true,
-        verified_at: new Date().toISOString()
-      }).eq('id', requestId);
-
-      const { data: biz } = await supabase.from('businesses').select('*').eq('id', businessId).single();
-      if (biz) {
-        const currentScore = biz.trustScore || 45;
-        await supabase.from('businesses').update({
-          bankAccountOpened: true,
-          trustScore: Math.min(100, currentScore + 15)
-        }).eq('id', businessId);
-      }
-    }
-
-    return data;
+    return { success: data.success, verified: data.success, message: data.message };
   }
 }
 

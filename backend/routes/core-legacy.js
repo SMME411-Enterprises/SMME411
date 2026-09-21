@@ -3,6 +3,7 @@ import { Router } from 'express';
 import path from 'path';
 import fs from 'fs';
 import { createSupabaseClient } from '../../src/lib/supabase/safeCreateClient';
+import { requireAdminRole, requireAuthenticatedUser } from '../middleware/adminAuth.js';
 
 const router = Router();
 
@@ -61,8 +62,13 @@ function validateValue(key, value, type) {
   return { isValid: true, message: 'Valid string format' };
 }
 
-// POST /api/register - Register a new business
-router.post('/register', async (req, res) => {
+// POST /api/register - Register a new business. Confirmed unused by any
+// frontend code (the real, authenticated creation path is
+// getOrCreateOwnBusiness via backend/routes/onboarding.js) -- gated
+// behind auth rather than removed outright, since a client-supplied
+// businessName/ownerName/phone with no session at all let anyone inject
+// arbitrary business records.
+router.post('/register', requireAuthenticatedUser, async (req, res) => {
   try {
     const { businessName, ownerName, phone, email, location, businessType, sector, province, employees } = req.body;
 
@@ -93,16 +99,7 @@ router.post('/register', async (req, res) => {
       .single();
 
     if (error) {
-      return res.json({
-        success: true,
-        business: {
-          id: `biz-${Date.now()}`,
-          businessName,
-          ownerName,
-          phone,
-          status: 'pending'
-        }
-      });
+      return res.status(500).json({ success: false, error: `Could not register business: ${error.message}` });
     }
 
     res.json({ success: true, business: mapRowToSMME(data) });
@@ -116,16 +113,10 @@ router.get('/businesses', async (req, res) => {
   try {
     const supabase = getSupabase();
     const { data, error } = await supabase.from('businesses').select('*').limit(50);
-    if (error || !data) {
-      return res.json({
-        success: true,
-        businesses: [
-          { id: 'b1', businessName: 'Soweto Artisan Bakery', ownerName: 'Thabo Mokoena', sector: 'Food & Beverage', province: 'Gauteng', employees: 4 },
-          { id: 'b2', businessName: 'Khayelitsha Tech Hub', ownerName: 'Nomvula Zulu', sector: 'Technology', province: 'Western Cape', employees: 8 }
-        ]
-      });
+    if (error) {
+      return res.status(500).json({ success: false, error: `Could not load businesses: ${error.message}` });
     }
-    res.json({ success: true, businesses: data.map(mapRowToSMME) });
+    res.json({ success: true, businesses: (data || []).map(mapRowToSMME) });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -138,10 +129,7 @@ router.get('/business/:id', async (req, res) => {
     const supabase = getSupabase();
     const { data, error } = await supabase.from('businesses').select('*').eq('id', id).single();
     if (error || !data) {
-      return res.json({
-        success: true,
-        business: { id, businessName: 'Soweto Artisan Bakery', ownerName: 'Thabo Mokoena', sector: 'Food & Beverage', province: 'Gauteng', employees: 4 }
-      });
+      return res.status(404).json({ success: false, error: `No business found with id "${id}"` });
     }
     res.json({ success: true, business: mapRowToSMME(data) });
   } catch (err) {
@@ -150,7 +138,7 @@ router.get('/business/:id', async (req, res) => {
 });
 
 // GET /api/admin/env - Fetch admin environment configuration
-router.get('/admin/env', async (req, res) => {
+router.get('/admin/env', requireAdminRole, async (req, res) => {
   try {
     const variables = Object.keys(envSchema).map((key) => {
       const schema = envSchema[key];
@@ -174,7 +162,7 @@ router.get('/admin/env', async (req, res) => {
 });
 
 // POST /api/admin/env - Save env variables
-router.post('/admin/env', async (req, res) => {
+router.post('/admin/env', requireAdminRole, async (req, res) => {
   try {
     const { variables } = req.body;
     if (!variables || !Array.isArray(variables)) {
@@ -201,7 +189,7 @@ router.post('/admin/env', async (req, res) => {
 });
 
 // POST /api/admin/env/validate - Validate env variables
-router.post('/admin/env/validate', async (req, res) => {
+router.post('/admin/env/validate', requireAdminRole, async (req, res) => {
   try {
     const { variables } = req.body;
     if (!variables || !Array.isArray(variables)) {

@@ -5,6 +5,7 @@ import { supabase } from '../../shared.js';
 import { runSql } from '../../db/sqlite.js';
 import { logInfo, logWarn, logError } from '../../../src/lib/logger.js';
 import { TRUST_PRICING, calculateRevenueProjection } from '../../../src/lib/pricing/trust-pricing.js';
+import { requireAuthenticatedUser } from '../../middleware/adminAuth.js';
 
 const router = Router();
 
@@ -20,36 +21,59 @@ router.get('/pricing/projection', (req, res) => {
   res.json({ success: true, projection: calculateRevenueProjection(businesses, averagePrice) });
 });
 
-router.post('/payments/paystack/initialize', (req, res) => {
+// None of the four payment-initiation routes below ever call a real
+// gateway -- they always returned a fabricated checkout URL/reference and
+// (worse) an unconditional `verified: true` for /eft/verify-reference
+// regardless of input, indistinguishable from a real integration. No
+// Paystack/Ozow/DebiCheck credentials exist anywhere in this codebase, so
+// wiring a real provider is out of scope here; instead these now fail
+// closed in production and clearly label themselves as simulation
+// elsewhere, matching the pattern already used for ID verification
+// (backend/routes/trust/verification.js) and CRM AI recommendations.
+const isProduction = process.env.NODE_ENV === 'production';
+
+router.post('/payments/paystack/initialize', requireAuthenticatedUser, (req, res) => {
+  if (isProduction) {
+    return res.status(503).json({ success: false, error: 'Paystack payments are not configured for production.' });
+  }
   const { email, amount, packType } = req.body;
   res.json({
     success: true,
+    simulated: true,
     data: {
       authorization_url: `https://checkout.paystack.com/test-verify-auth-${Math.random().toString(36).substring(2, 11)}`,
-      reference: `PAYSTACK-REF-${Date.now()}`
+      reference: `SIMULATED-PAYSTACK-REF-${Date.now()}`
     }
   });
 });
 
-router.post('/payments/ozow/initialize', (req, res) => {
+router.post('/payments/ozow/initialize', requireAuthenticatedUser, (req, res) => {
+  if (isProduction) {
+    return res.status(503).json({ success: false, error: 'Ozow payments are not configured for production.' });
+  }
   const { amount, businessId, accountId } = req.body;
-  // If it's a bank account verification payment, we include the accountId in the reference
   const reference = accountId ? `OZOW-VERIFY-${accountId}-${Date.now()}` : `OZOW-PAY-${Date.now()}`;
-  
   res.json({
     success: true,
+    simulated: true,
     url: `https://pay.ozow.com/test-auth-${Math.random().toString(36).substring(2, 11)}?ref=${reference}&businessId=${businessId}`
   });
 });
 
-router.post('/payments/eft/verify-reference', (req, res) => {
+router.post('/payments/eft/verify-reference', requireAuthenticatedUser, (req, res) => {
+  if (isProduction) {
+    return res.status(503).json({ success: false, error: 'EFT reference verification is not configured for production.' });
+  }
   const { reference } = req.body;
-  res.json({ success: true, verified: true, reference });
+  res.json({ success: true, simulated: true, verified: true, reference });
 });
 
-router.post('/payments/debicheck/initiate', (req, res) => {
+router.post('/payments/debicheck/initiate', requireAuthenticatedUser, (req, res) => {
+  if (isProduction) {
+    return res.status(503).json({ success: false, error: 'DebiCheck mandates are not configured for production.' });
+  }
   const { mandateId } = req.body;
-  res.json({ success: true, mandateId, status: 'initiated' });
+  res.json({ success: true, simulated: true, mandateId, status: 'initiated' });
 });
 
 // Secure Ozow Callback and webhook with signature verification!
@@ -57,9 +81,18 @@ router.post('/payments/ozow/notify', async (req, res) => {
   try {
     const payload = req.body || {};
     logInfo('[Ozow Webhook] Received notification:', payload);
-    
-    const privateKey = process.env.OZOW_PRIVATE_KEY || (process.env.NODE_ENV !== 'production' ? 'gugulethu_ozow_private_key_2026' : undefined);
-    
+
+    // No hardcoded fallback key -- a committed literal here would let
+    // anyone who reads this repo forge a valid signature. Without a real
+    // OZOW_PRIVATE_KEY configured, there is no legitimate way to verify a
+    // webhook call, so it must fail closed rather than fall back to a
+    // guessable secret.
+    const privateKey = process.env.OZOW_PRIVATE_KEY;
+    if (!privateKey) {
+      logWarn('[Ozow Webhook] OZOW_PRIVATE_KEY is not configured; rejecting webhook.');
+      return res.status(503).send('Ozow webhook verification is not configured');
+    }
+
     // Validate signature
     const isVerified = (() => {
       const siteCode = payload.SiteCode || payload.siteCode || '';
@@ -82,10 +115,7 @@ router.post('/payments/ozow/notify', async (req, res) => {
       const statusMessage = payload.StatusMessage || payload.statusMessage || '';
       const incomingHash = payload.Hash || payload.hash || '';
 
-      if (process.env.NODE_ENV !== 'production' && incomingHash === 'ozow_sandbox_sha512_hash_990141') {
-        return true;
-      }
-      if (!incomingHash || !privateKey) return false;
+      if (!incomingHash) return false;
 
       // Ozow Standard Notification Hash Formats:
       // Primary Format: SiteCode + TransactionId + TransactionReference + Amount + Status + SubStatus + Optional1 + Optional2 + Optional3 + Optional4 + Optional5 + CurrencyCode + IsTest + StatusMessage + PrivateKey
@@ -137,8 +167,7 @@ router.post('/payments/ozow/notify', async (req, res) => {
       return safeCompare(hash1, targetHash) || safeCompare(hash2, targetHash);
     })();
     
-    const isSandboxAllowed = process.env.NODE_ENV !== 'production' && (payload.Hash === 'ozow_sandbox_sha512_hash_990141' || payload.hash === 'ozow_sandbox_sha512_hash_990141');
-    if (!isVerified && !isSandboxAllowed) {
+    if (!isVerified) {
       logWarn('[Ozow Webhook] Hash signature verification failed!');
       return res.status(400).send('Signature verification failed');
     }

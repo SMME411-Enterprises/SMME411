@@ -1,5 +1,6 @@
 // src/components/trust/TrustCentre.tsx
 import React, { useState, useEffect } from 'react';
+import { api } from '../../lib/api/APIClient';
 import {
   Shield,
   CheckCircle,
@@ -239,8 +240,7 @@ export function TrustCentre() {
   const fetchTrustCentre = async () => {
     setLoading(true);
     try {
-      const response = await fetch('/api/trust-centre/status');
-      const result = await response.json();
+      const result = await api.get<{ success: boolean; data: any }>('/trust-centre/status');
       if (result.success) {
         setData(result.data);
       }

@@ -12,18 +12,47 @@
 import { Router } from 'express';
 import { AgentOrchestrator } from '../../src/lib/agents/agent-orchestrator';
 import { KnowledgeLoader } from '../../src/lib/agents/knowledge-loader';
+import { requireAuthenticatedUser, requireAdminRole } from '../middleware/adminAuth.js';
+import { getOrCreateOwnBusiness } from '../lib/business-ownership.js';
 
 const router = Router();
 const orchestrator = new AgentOrchestrator();
 const knowledgeLoader = new KnowledgeLoader();
 
+// These routes drive real, metered Gemini calls and read/generate a
+// specific business's private briefing/report content -- previously
+// completely unauthenticated, trusting a client-supplied businessId with
+// no ownership check, so anyone could burn the project's Gemini quota and
+// read another business's AI-generated briefings.
+//
+// Scoped to '/agents' rather than a bare router.use(...): this router is
+// mounted at bare '/api' in server.js, alongside several sibling routers
+// (trust, verification, business, core-legacy) that fall through to each
+// other when a path doesn't match. A path-less `router.use(middleware)`
+// runs for EVERY request that reaches this router regardless of whether it
+// matches one of ITS OWN routes -- so an unauthenticated request to e.g.
+// /api/payments/ozow/notify (a different router's public webhook) would
+// have been rejected here with 401 before Express ever got a chance to try
+// the router that actually owns that path.
+router.use('/agents', requireAuthenticatedUser);
+
+async function assertOwnsBusiness(req, res, businessId) {
+  const own = await getOrCreateOwnBusiness(req.user.id);
+  if (own.id !== businessId) {
+    res.status(403).json({ success: false, error: 'Forbidden: not your business' });
+    return false;
+  }
+  return true;
+}
+
 router.post('/agents/request', async (req, res) => {
   try {
-    const { userId, businessId, intent, contentType, data } = req.body || {};
+    const { businessId, intent, contentType, data } = req.body || {};
     if (!businessId || !intent) {
       return res.status(400).json({ success: false, error: 'businessId and intent are required' });
     }
-    const response = await orchestrator.processRequest({ userId, businessId, intent, contentType, data });
+    if (!(await assertOwnsBusiness(req, res, businessId))) return;
+    const response = await orchestrator.processRequest({ userId: req.user.id, businessId, intent, contentType, data });
     res.json({ success: true, ...response });
   } catch (err) {
     console.error('[Agents Route] processRequest failed:', err);
@@ -33,6 +62,7 @@ router.post('/agents/request', async (req, res) => {
 
 router.get('/agents/daily-summary/:businessId', async (req, res) => {
   try {
+    if (!(await assertOwnsBusiness(req, res, req.params.businessId))) return;
     const summary = await orchestrator.dailyOrchestration(req.params.businessId);
     res.json({ success: true, ...summary });
   } catch (err) {
@@ -43,6 +73,7 @@ router.get('/agents/daily-summary/:businessId', async (req, res) => {
 
 router.get('/agents/briefing/:businessId', async (req, res) => {
   try {
+    if (!(await assertOwnsBusiness(req, res, req.params.businessId))) return;
     const briefing = await orchestrator.getBriefingAgent().generateBriefing(req.params.businessId);
     res.json({ success: true, ...briefing });
   } catch (err) {
@@ -51,7 +82,8 @@ router.get('/agents/briefing/:businessId', async (req, res) => {
   }
 });
 
-router.post('/agents/daily-operations', async (_req, res) => {
+// Runs orchestration across every business on the platform -- admin only.
+router.post('/agents/daily-operations', requireAdminRole, async (_req, res) => {
   try {
     const result = await orchestrator.runDailyOperations();
     res.json({ success: true, ...result });

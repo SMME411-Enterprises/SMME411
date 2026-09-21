@@ -9,6 +9,14 @@ const vi = jest;
 
 vi.mock('../../backend/shared.js', () => ({
   supabase: {
+    auth: {
+      getUser: vi.fn().mockImplementation(async (token: string) => {
+        if (token === 'valid_test_token') {
+          return { data: { user: { id: 'refinements-test-user-1', email: 'trader@smme411.co.za' } }, error: null };
+        }
+        return { data: { user: null }, error: { message: 'Invalid or expired session JWT' } };
+      })
+    },
     from: vi.fn().mockImplementation(() => {
       const chain: any = {
         select: vi.fn(() => chain),
@@ -39,11 +47,20 @@ describe('Refinements & Hardening Test Suite', () => {
   beforeEach(() => {
     delete process.env.SMILE_ID_API_KEY;
     delete process.env.IIDENTIFII_API_KEY;
+    // The route no longer falls back to a hardcoded key when
+    // OZOW_PRIVATE_KEY is unset (that literal was a forgeable bypass
+    // committed to source) -- tests now set their own key explicitly,
+    // like any other provider credential.
+    process.env.OZOW_PRIVATE_KEY = 'test_ozow_private_key_for_ci_only';
+  });
+
+  afterEach(() => {
+    delete process.env.OZOW_PRIVATE_KEY;
   });
 
   describe('1. Ozow Signature Verification Hardening', () => {
     test('Ozow webhook accepts valid SHA512 signature using private key', async () => {
-      const privateKey = process.env.OZOW_PRIVATE_KEY || 'gugulethu_ozow_private_key_2026';
+      const privateKey = process.env.OZOW_PRIVATE_KEY;
       const payload = {
         SiteCode: 'TEST-SITE-001',
         TransactionId: 'OZ-TXN-998',
@@ -95,12 +112,29 @@ describe('Refinements & Hardening Test Suite', () => {
 
       expect(res.status).toBe(400);
     });
+
+    test('Ozow webhook fails closed with 503 when OZOW_PRIVATE_KEY is unconfigured', async () => {
+      delete process.env.OZOW_PRIVATE_KEY;
+      const res = await request(app)
+        .post('/api/payments/ozow/notify')
+        .send({
+          SiteCode: 'TEST-SITE-001',
+          TransactionId: 'OZ-TXN-998',
+          TransactionReference: 'OZOW-VERIFY-acc-smoke-1700',
+          Amount: '10.00',
+          Status: 'Complete',
+          Hash: 'any_hash_value_here'
+        });
+
+      expect(res.status).toBe(503);
+    });
   });
 
   describe('2. Smile Identity Fail-Closed Security Enforcement', () => {
     test('Smile Identity endpoint fails closed with 503 when API keys are unconfigured', async () => {
       const res = await request(app)
         .post('/api/trust/verify/smile-identity')
+        .set('Authorization', 'Bearer valid_test_token')
         .send({
           businessId: 'b-test-smme',
           idNumber: '8001015009087',

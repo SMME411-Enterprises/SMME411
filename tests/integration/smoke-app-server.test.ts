@@ -20,7 +20,31 @@ const createMockChain = () => {
 
 vi.mock('../../backend/shared.js', () => ({
   supabase: {
-    from: vi.fn().mockImplementation(() => createMockChain())
+    auth: {
+      getUser: vi.fn().mockImplementation(async (token: string) => {
+        if (token === 'valid_test_token') {
+          return { data: { user: { id: 'smoke-test-user-1', email: 'trader@smme411.co.za' } }, error: null };
+        }
+        return { data: { user: null }, error: { message: 'Invalid or expired session JWT' } };
+      })
+    },
+    from: vi.fn().mockImplementation((table: string) => {
+      if (table === 'businesses') {
+        const bizChain: any = {
+          select: vi.fn(() => bizChain),
+          eq: vi.fn(() => bizChain),
+          is: vi.fn(() => bizChain),
+          order: vi.fn(() => bizChain),
+          limit: vi.fn(() => bizChain),
+          maybeSingle: vi.fn().mockResolvedValue({
+            data: { id: 'b-smoke-test', user_id: 'smoke-test-user-1', business_name: 'Smoke Test Business' },
+            error: null
+          })
+        };
+        return bizChain;
+      }
+      return createMockChain();
+    })
   }
 }));
 
@@ -55,7 +79,9 @@ describe('Real App Server Integration Smoke Test', () => {
     });
 
     test('GET /api/banking/accounts should return simulated accounts array', async () => {
-      const res = await request(app).get('/api/banking/accounts');
+      const res = await request(app)
+        .get('/api/banking/accounts')
+        .set('Authorization', 'Bearer valid_test_token');
       expect(res.status).toBe(200);
       expect(Array.isArray(res.body)).toBe(true);
     });

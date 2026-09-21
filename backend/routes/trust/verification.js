@@ -4,9 +4,28 @@ import crypto from 'crypto';
 import { supabase } from '../../shared.js';
 import { TrustStackService } from '../../../src/lib/trust/trust-stack-service.js';
 import { logInfo, logWarn, logError } from '../../../src/lib/logger.js';
+import { requireAuthenticatedUser } from '../../middleware/adminAuth.js';
 
 const router = Router();
 const trustService = new TrustStackService();
+
+// These routes handle real CIPC/SARS/ID/bank verification submissions for
+// a specific business -- previously fully unauthenticated. The real
+// frontend caller (OnboardingWizard.tsx) already sends a bearer token via
+// the authenticated `api` client, so this closes a gap the client side
+// had already half-fixed.
+//
+// Scoped to this router's own path prefixes rather than a bare
+// router.use(...): this router is composed (mounted at '/') alongside
+// sibling routers (scoring, payments) in trust.js, and that whole
+// composition is ALSO mounted at bare '/api' in server.js alongside
+// further unrelated routers (business, core-legacy) that fall through to
+// each other when a path doesn't match. A path-less `router.use(middleware)`
+// runs for EVERY request that reaches this router regardless of whether it
+// matches one of ITS OWN routes, which would silently reject unrelated
+// requests (e.g. a public payments webhook, or a business.js route) before
+// Express ever got a chance to try the router that actually owns that path.
+router.use(['/status', '/submit', '/logs', '/bank-statement', '/verify', '/banking'], requireAuthenticatedUser);
 
 const isLive = process.env.NODE_ENV === 'production';
 

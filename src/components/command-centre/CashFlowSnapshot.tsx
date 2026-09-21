@@ -5,7 +5,7 @@ export interface CashFlowData {
   cashIn: number;
   cashOut: number;
   net: number;
-  pendingInvoices: number;
+  entriesToday: number;
 }
 
 export interface CashFlowSnapshotProps {
@@ -52,9 +52,9 @@ export function CashFlowSnapshot({ data }: CashFlowSnapshotProps) {
         </div>
 
         <div className="flex items-center justify-between p-2.5 rounded-lg bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200/60 dark:border-amber-900/40">
-          <span className="font-semibold text-slate-700 dark:text-slate-300">Pending Invoices</span>
+          <span className="font-semibold text-slate-700 dark:text-slate-300">Entries Logged Today</span>
           <span className="font-bold font-mono text-amber-600 dark:text-amber-400">
-            R{data.pendingInvoices.toLocaleString()}
+            {data.entriesToday.toLocaleString()}
           </span>
         </div>
       </div>

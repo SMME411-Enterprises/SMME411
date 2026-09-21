@@ -6,6 +6,8 @@ import path from 'path';
 import { logInfo, logWarn } from '../../src/lib/logger.js';
 import { calculateRanking, getRankingTier } from '../../src/lib/directory/ranking-engine.js';
 import { businessHealthEngine } from '../../src/lib/health/BusinessHealthEngine.js';
+import { requireAuthenticatedUser } from '../middleware/adminAuth.js';
+import { getOrCreateOwnBusiness } from '../lib/business-ownership.js';
 
 const router = Router();
 
@@ -241,7 +243,56 @@ const handleSearch = async (req, res) => {
 router.get('/search', handleSearch);
 router.post('/search', handleSearch);
 
-// GET /ledger
+// GET /api/business/cashflow/today -- real cash-in/cash-out for the
+// caller's own business today, read from financial_transactions (the
+// same authoritative table bank-linked transactions and
+// FinancialTrustCentreService already populate/read elsewhere). This
+// backs the Command Centre's Daily Operations tab, which previously
+// showed a fixed R12,500/R8,400 figure for every business regardless of
+// any real data.
+router.get('/cashflow/today', requireAuthenticatedUser, async (req, res) => {
+  try {
+    const own = await getOrCreateOwnBusiness(req.user.id);
+    const startOfDay = new Date();
+    startOfDay.setHours(0, 0, 0, 0);
+    const endOfDay = new Date(startOfDay);
+    endOfDay.setDate(endOfDay.getDate() + 1);
+
+    const { data, error } = await supabase
+      .from('financial_transactions')
+      .select('amount, transaction_type')
+      .eq('business_id', own.id)
+      .gte('transaction_date', startOfDay.toISOString())
+      .lt('transaction_date', endOfDay.toISOString());
+
+    if (error) {
+      return res.status(500).json({ success: false, error: error.message });
+    }
+
+    const transactions = data || [];
+    const inTypes = new Set(['credit', 'deposit']);
+    const outTypes = new Set(['debit', 'withdrawal', 'payment']);
+    let cashIn = 0;
+    let cashOut = 0;
+    for (const t of transactions) {
+      const amount = Math.abs(Number(t.amount) || 0);
+      if (inTypes.has(t.transaction_type)) cashIn += amount;
+      else if (outTypes.has(t.transaction_type)) cashOut += amount;
+    }
+
+    res.json({
+      success: true,
+      hasData: transactions.length > 0,
+      cashIn,
+      cashOut,
+      net: cashIn - cashOut,
+      entriesToday: transactions.length
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 router.get('/ledger', async (req, res) => {
   await syncFromSupabase().catch(() => {});
   const businessId = req.query.businessId || 'b-gugulethu-trader';

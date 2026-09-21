@@ -1,31 +1,27 @@
 // src/components/crm/CRMPage.tsx
 import React, { useState, useEffect } from 'react';
-import { 
-  Users, 
-  Kanban, 
-  FileText, 
-  Send, 
-  Activity, 
-  Sparkles, 
-  Download, 
-  RotateCcw, 
-  CheckCircle2, 
-  MessageSquare, 
-  Phone, 
-  ShieldCheck, 
+import {
+  Users,
+  Kanban,
+  FileText,
+  Send,
+  Activity,
+  Sparkles,
+  MessageSquare,
   ArrowUpRight,
-  Plus
+  Loader2,
+  RefreshCw
 } from 'lucide-react';
-import { 
-  CRMContact, 
-  CRMDeal, 
-  CRMInteraction, 
-  CRMOutreachCampaign, 
-  CRMQuote, 
-  CRMTemplate, 
-  CRMMetrics, 
-  ContactStage, 
-  DealStage 
+import {
+  CRMContact,
+  CRMDeal,
+  CRMInteraction,
+  CRMOutreachCampaign,
+  CRMQuote,
+  CRMTemplate,
+  CRMMetrics,
+  ContactStage,
+  DealStage
 } from '../../types/crm';
 import { crmService } from '../../lib/crm/crm-service';
 import { CRMStatsHeader } from './CRMStatsHeader';
@@ -56,6 +52,9 @@ export function CRMPage({
   const [interactions, setInteractions] = useState<CRMInteraction[]>([]);
   const [templates, setTemplates] = useState<CRMTemplate[]>([]);
   const [metrics, setMetrics] = useState<CRMMetrics | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [generatingRecFor, setGeneratingRecFor] = useState<string | null>(null);
 
   // Active View Tab
   const [activeTab, setActiveTab] = useState<
@@ -81,43 +80,38 @@ export function CRMPage({
     }
   };
 
-  // Initial Load from Service & Optional Backend Sync
-  const refreshData = () => {
+  // Loads real, per-business CRM data from the backend (backend/routes/crm.js).
+  const refreshData = async () => {
     try {
-      const c = crmService.getContacts();
-      const d = crmService.getDeals();
-      const q = crmService.getQuotes();
-      const cmp = crmService.getCampaigns();
-      const inter = crmService.getInteractions();
-      const tpls = crmService.getTemplates();
-      const m = crmService.getMetrics();
+      const [c, d, q, cmp, inter] = await Promise.all([
+        crmService.getContacts(),
+        crmService.getDeals(),
+        crmService.getQuotes(),
+        crmService.getCampaigns(),
+        crmService.getInteractions()
+      ]);
+      const m = await crmService.getMetrics();
 
       setContacts(c);
       setDeals(d);
       setQuotes(q);
       setCampaigns(cmp);
       setInteractions(inter);
-      setTemplates(tpls);
+      setTemplates(crmService.getTemplates());
       setMetrics(m);
-    } catch (err) {
-      console.warn('[CRM] Local load error:', err);
+      setLoadError(null);
+    } catch (err: any) {
+      console.warn('[CRM] Failed to load data:', err);
+      setLoadError(err?.message || 'Could not load your CRM data. Please check your connection and try again.');
     }
   };
 
   useEffect(() => {
-    refreshData();
-
-    // Optionally check if backend is available
-    fetch('/api/crm/analytics')
-      .then(res => res.json())
-      .then(data => {
-        if (data.success) {
-          // Backend is live and responded
-        }
-      })
-      .catch(() => {
-        // Fallback silently to client-side localStorage store
-      });
+    (async () => {
+      setIsLoading(true);
+      await refreshData();
+      setIsLoading(false);
+    })();
   }, []);
 
   // Quick WhatsApp Launcher
@@ -128,121 +122,181 @@ export function CRMPage({
     }
     const cleanNumber = phone.replace(/[^0-9]/g, '');
     const formatted = cleanNumber.startsWith('0') ? '27' + cleanNumber.substring(1) : cleanNumber;
-    const text = encodeURIComponent(`Sanibonani ${name || 'there'}! Reaching out from Gugulethu Enterprise Hub regarding your account & orders.`);
+    const text = encodeURIComponent(`Sanibonani ${name || 'there'}! Reaching out regarding your account & orders.`);
     window.open(`https://wa.me/${formatted}?text=${text}`, '_blank');
     notify("WhatsApp Opened", `Redirected to chat with ${name || 'contact'}`, "info");
   };
 
   // Contacts Handlers
-  const handleSaveContact = (contactData: Partial<CRMContact>) => {
-    if (contactData.id) {
-      crmService.updateContact(contactData.id, contactData);
-      notify("Contact Updated", `Updated profile for ${contactData.name || 'contact'}.`, "success");
-    } else {
-      const created = crmService.addContact(contactData as any);
-      notify("Contact Registered", `Added ${created.name} to CRM directory.`, "success");
-    }
-    refreshData();
-    setSelectedContactForEdit(null);
-  };
-
-  const handleDeleteContact = (contactId: string) => {
-    crmService.deleteContact(contactId);
-    notify("Contact Removed", "Contact profile has been deleted.", "info");
-    refreshData();
-    if (selectedContactForDetail?.id === contactId) {
-      setSelectedContactForDetail(null);
+  const handleSaveContact = async (contactData: Partial<CRMContact>) => {
+    try {
+      if (contactData.id) {
+        await crmService.updateContact(contactData.id, contactData);
+        notify("Contact Updated", `Updated profile for ${contactData.name || 'contact'}.`, "success");
+      } else {
+        const created = await crmService.addContact(contactData as any);
+        notify("Contact Registered", `Added ${created.name} to CRM directory.`, "success");
+      }
+      await refreshData();
+    } catch (err: any) {
+      notify("Save Failed", err?.message || 'Could not save this contact.', "alert");
+    } finally {
+      setSelectedContactForEdit(null);
     }
   };
 
-  const handleUpdateContactStage = (contactId: string, stage: ContactStage) => {
-    crmService.updateContact(contactId, { stage });
-    notify("Stage Updated", `Contact moved to stage: ${stage.replace('_', ' ')}`, "success");
-    refreshData();
+  const handleDeleteContact = async (contactId: string) => {
+    try {
+      await crmService.deleteContact(contactId);
+      notify("Contact Removed", "Contact profile has been deleted.", "info");
+      await refreshData();
+      if (selectedContactForDetail?.id === contactId) {
+        setSelectedContactForDetail(null);
+      }
+    } catch (err: any) {
+      notify("Delete Failed", err?.message || 'Could not delete this contact.', "alert");
+    }
   };
 
-  const handleAddContactNote = (contactId: string, text: string) => {
-    crmService.addNoteToContact(contactId, 'Store Operator', text);
-    notify("Note Recorded", "Internal note added to client history.", "success");
-    refreshData();
-    const updated = crmService.getContacts().find(c => c.id === contactId);
-    if (updated) setSelectedContactForDetail(updated);
+  const handleUpdateContactStage = async (contactId: string, stage: ContactStage) => {
+    try {
+      await crmService.updateContact(contactId, { stage });
+      notify("Stage Updated", `Contact moved to stage: ${stage.replace('_', ' ')}`, "success");
+      await refreshData();
+    } catch (err: any) {
+      notify("Update Failed", err?.message || 'Could not update contact stage.', "alert");
+    }
+  };
+
+  const handleAddContactNote = async (contactId: string, text: string) => {
+    try {
+      const updated = await crmService.addNoteToContact(contactId, 'Store Operator', text);
+      notify("Note Recorded", "Internal note added to client history.", "success");
+      await refreshData();
+      setSelectedContactForDetail(updated);
+    } catch (err: any) {
+      notify("Note Failed", err?.message || 'Could not save this note.', "alert");
+    }
+  };
+
+  const handleGenerateAiRecommendation = async (contactId: string) => {
+    setGeneratingRecFor(contactId);
+    try {
+      await crmService.generateAiRecommendation(contactId);
+      await refreshData();
+    } catch (err: any) {
+      notify("AI Recommendation Unavailable", err?.message || 'Could not generate a recommendation right now.', "alert");
+    } finally {
+      setGeneratingRecFor(null);
+    }
   };
 
   // Deals Handlers
-  const handleSaveDeal = (dealData: Partial<CRMDeal>) => {
-    if (dealData.id) {
-      crmService.updateDeal(dealData.id, dealData);
-      notify("Deal Updated", `Updated ${dealData.title}.`, "success");
-    } else {
-      const created = crmService.addDeal(dealData as any);
-      notify("Deal Created", `Added opportunity "${created.title}" to pipeline.`, "success");
+  const handleSaveDeal = async (dealData: Partial<CRMDeal>) => {
+    try {
+      if (dealData.id) {
+        await crmService.updateDeal(dealData.id, dealData);
+        notify("Deal Updated", `Updated ${dealData.title}.`, "success");
+      } else {
+        const created = await crmService.addDeal(dealData as any);
+        notify("Deal Created", `Added opportunity "${created.title}" to pipeline.`, "success");
+      }
+      await refreshData();
+    } catch (err: any) {
+      notify("Save Failed", err?.message || 'Could not save this deal.', "alert");
+    } finally {
+      setSelectedDealForEdit(null);
     }
-    refreshData();
-    setSelectedDealForEdit(null);
   };
 
-  const handleMoveDealStage = (dealId: string, nextStage: DealStage) => {
-    crmService.moveDealStage(dealId, nextStage);
-    notify("Deal Stage Shifted", `Moved to ${nextStage.replace('_', ' ')}`, "success");
-    refreshData();
+  const handleMoveDealStage = async (dealId: string, nextStage: DealStage) => {
+    try {
+      await crmService.moveDealStage(dealId, nextStage);
+      notify("Deal Stage Shifted", `Moved to ${nextStage.replace('_', ' ')}`, "success");
+      await refreshData();
+    } catch (err: any) {
+      notify("Update Failed", err?.message || 'Could not move this deal.', "alert");
+    }
   };
 
-  const handleDeleteDeal = (dealId: string) => {
-    crmService.deleteDeal(dealId);
-    notify("Deal Deleted", "Opportunity removed from pipeline.", "info");
-    refreshData();
+  const handleDeleteDeal = async (dealId: string) => {
+    try {
+      await crmService.deleteDeal(dealId);
+      notify("Deal Deleted", "Opportunity removed from pipeline.", "info");
+      await refreshData();
+    } catch (err: any) {
+      notify("Delete Failed", err?.message || 'Could not delete this deal.', "alert");
+    }
   };
 
   // Quotes Handlers
-  const handleSaveQuote = (quoteData: Omit<CRMQuote, 'id' | 'quoteNumber'>) => {
-    const quote = crmService.addQuote(quoteData);
-    notify("Quotation Generated", `Quote #${quote.quoteNumber} created for ${quote.contactName}.`, "success");
-    refreshData();
-  };
-
-  const handleUpdateQuoteStatus = (quoteId: string, status: CRMQuote['status']) => {
-    const qList = crmService.getQuotes();
-    const target = qList.find(q => q.id === quoteId);
-    if (target) {
-      target.status = status;
-      crmService['save']();
-      notify("Quote Status Updated", `Quote #${target.quoteNumber} marked as ${status}.`, "success");
-      refreshData();
+  const handleSaveQuote = async (quoteData: Omit<CRMQuote, 'id' | 'quoteNumber'>) => {
+    try {
+      const quote = await crmService.addQuote(quoteData);
+      notify("Quotation Generated", `Quote #${quote.quoteNumber} created for ${quote.contactName}.`, "success");
+      await refreshData();
+    } catch (err: any) {
+      notify("Save Failed", err?.message || 'Could not save this quote.', "alert");
     }
   };
 
-  const handleConvertQuoteToDeal = (quote: CRMQuote) => {
-    crmService.addDeal({
-      contactId: quote.contactId,
-      contactName: quote.contactName,
-      contactPhone: quote.contactPhone,
-      title: `Order from Quote #${quote.quoteNumber}`,
-      value: quote.total,
-      stage: 'proposal_quote',
-      probability: 75,
-      expectedCloseDate: quote.expiryDate,
-      products: quote.items,
-      paymentTerms: 'cod',
-      paymentStatus: 'unpaid'
-    });
-    handleUpdateQuoteStatus(quote.id, 'converted_invoice');
-    notify("Converted to Deal", `Quote #${quote.quoteNumber} converted into pipeline opportunity.`, "success");
-    setActiveTab('pipeline');
+  const handleUpdateQuoteStatus = async (quoteId: string, status: CRMQuote['status']) => {
+    try {
+      const updated = await crmService.updateQuoteStatus(quoteId, status);
+      notify("Quote Status Updated", `Quote #${updated.quoteNumber} marked as ${status}.`, "success");
+      await refreshData();
+    } catch (err: any) {
+      notify("Update Failed", err?.message || 'Could not update this quote.', "alert");
+    }
+  };
+
+  const handleConvertQuoteToDeal = async (quote: CRMQuote) => {
+    try {
+      await crmService.addDeal({
+        contactId: quote.contactId,
+        contactName: quote.contactName,
+        contactPhone: quote.contactPhone,
+        title: `Order from Quote #${quote.quoteNumber}`,
+        value: quote.total,
+        stage: 'proposal_quote',
+        probability: 75,
+        expectedCloseDate: quote.expiryDate,
+        products: quote.items,
+        paymentTerms: 'cod',
+        paymentStatus: 'unpaid'
+      });
+      await crmService.updateQuoteStatus(quote.id, 'converted_invoice');
+      notify("Converted to Deal", `Quote #${quote.quoteNumber} converted into pipeline opportunity.`, "success");
+      await refreshData();
+      setActiveTab('pipeline');
+    } catch (err: any) {
+      notify("Conversion Failed", err?.message || 'Could not convert this quote.', "alert");
+    }
   };
 
   // Outreach Handlers
-  const handleDispatchCampaign = (campaignData: any) => {
-    const cmp = crmService.createCampaign(campaignData);
-    notify("Broadcast Sent", `Campaign "${cmp.title}" dispatched across ${cmp.totalRecipients} contacts.`, "success");
-    refreshData();
+  const handleDispatchCampaign = async (campaignData: any) => {
+    try {
+      const cmp = await crmService.createCampaign(campaignData);
+      const summary = cmp.deliveredCount === cmp.totalRecipients
+        ? `Delivered to all ${cmp.deliveredCount} recipients.`
+        : `Delivered to ${cmp.deliveredCount}/${cmp.totalRecipients} (${cmp.failedCount} failed, ${cmp.optedOutCount} opted out).`;
+      notify("Broadcast Dispatched", `Campaign "${cmp.title}": ${summary}`, cmp.failedCount > 0 ? "alert" : "success");
+      await refreshData();
+    } catch (err: any) {
+      notify("Broadcast Failed", err?.message || 'Could not dispatch this campaign.', "alert");
+    }
   };
 
   // Interactions Handlers
-  const handleLogInteraction = (interactionData: Omit<CRMInteraction, 'id'>) => {
-    crmService.addInteraction(interactionData);
-    notify("Activity Logged", `Recorded ${interactionData.type} event for ${interactionData.contactName}.`, "success");
-    refreshData();
+  const handleLogInteraction = async (interactionData: Omit<CRMInteraction, 'id'>) => {
+    try {
+      await crmService.addInteraction(interactionData);
+      notify("Activity Logged", `Recorded ${interactionData.type} event for ${interactionData.contactName}.`, "success");
+      await refreshData();
+    } catch (err: any) {
+      notify("Log Failed", err?.message || 'Could not save this interaction.', "alert");
+    }
   };
 
   // Export Data Handler
@@ -263,16 +317,31 @@ export function CRMPage({
     a.download = `smme411_crm_backup_${new Date().toISOString().split('T')[0]}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    notify("CRM Data Exported", "Downloaded offline-compatible JSON archive.", "success");
+    notify("CRM Data Exported", "Downloaded a JSON archive of your current CRM data.", "success");
   };
 
-  const handleResetDefaults = () => {
-    if (window.confirm("Reset all CRM contacts, deals and quotes back to sample seed dataset?")) {
-      crmService.resetToDefaults();
-      refreshData();
-      notify("CRM Reset", "Restored demo township enterprise data.", "info");
-    }
-  };
+  if (isLoading) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[400px] bg-slate-900 border border-slate-800 rounded-3xl p-8 text-center">
+        <Loader2 className="w-10 h-10 animate-spin text-indigo-500 mb-4" />
+        <h3 className="text-sm font-bold text-slate-200">Loading your CRM...</h3>
+      </div>
+    );
+  }
+
+  if (loadError && contacts.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[400px] bg-slate-900 border border-rose-500/30 rounded-3xl p-8 text-center gap-4">
+        <p className="text-slate-300 text-sm">{loadError}</p>
+        <button
+          onClick={async () => { setIsLoading(true); await refreshData(); setIsLoading(false); }}
+          className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-mono font-bold rounded-xl flex items-center gap-2 cursor-pointer"
+        >
+          <RefreshCw className="w-3.5 h-3.5" /> Retry
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full space-y-6 animate-slide-up">
@@ -378,16 +447,6 @@ export function CRMPage({
             <span>AI Client Intelligence</span>
           </button>
         </div>
-
-        <div className="flex items-center gap-2 pr-1">
-          <button
-            onClick={handleResetDefaults}
-            title="Reset to Sample CRM Data"
-            className="p-2 text-slate-500 hover:text-slate-300 bg-slate-950 hover:bg-slate-800 rounded-xl transition border border-slate-800 cursor-pointer"
-          >
-            <RotateCcw className="w-4 h-4" />
-          </button>
-        </div>
       </div>
 
       {/* Main Tab Views */}
@@ -448,7 +507,7 @@ export function CRMPage({
                 <span>Multi-Channel Outreach & Promotion Campaigns</span>
               </h3>
               <p className="text-xs text-slate-400 mt-0.5">
-                Send localized bulk SMS, WhatsApp messages and emails directly to registered township enterprise buyers.
+                Send bulk WhatsApp messages, SMS and emails to your registered, POPIA-consented contacts.
               </p>
             </div>
 
@@ -488,7 +547,11 @@ export function CRMPage({
                             <span>Target: {camp.targetSegment}</span>
                           </div>
                         </div>
-                        <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
+                        <span className={`px-2 py-0.5 rounded text-[10px] font-mono ${
+                          camp.failedCount > 0
+                            ? 'bg-amber-500/10 border border-amber-500/20 text-amber-400'
+                            : 'bg-emerald-500/10 border border-emerald-500/20 text-emerald-400'
+                        }`}>
                           {camp.status.toUpperCase()}
                         </span>
                       </div>
@@ -497,7 +560,7 @@ export function CRMPage({
                         "{camp.content}"
                       </p>
 
-                      <div className="grid grid-cols-3 gap-2 pt-1 text-[11px] font-mono text-center">
+                      <div className="grid grid-cols-4 gap-2 pt-1 text-[11px] font-mono text-center">
                         <div className="bg-slate-900 p-1.5 rounded-lg border border-slate-800">
                           <span className="text-slate-500 block text-[9px]">Recipients</span>
                           <span className="text-white font-bold">{camp.totalRecipients}</span>
@@ -507,8 +570,12 @@ export function CRMPage({
                           <span className="text-emerald-400 font-bold">{camp.deliveredCount}</span>
                         </div>
                         <div className="bg-slate-900 p-1.5 rounded-lg border border-slate-800">
-                          <span className="text-slate-500 block text-[9px]">Engaged</span>
-                          <span className="text-indigo-400 font-bold">{camp.responseCount}</span>
+                          <span className="text-slate-500 block text-[9px]">Failed</span>
+                          <span className="text-rose-400 font-bold">{camp.failedCount}</span>
+                        </div>
+                        <div className="bg-slate-900 p-1.5 rounded-lg border border-slate-800">
+                          <span className="text-slate-500 block text-[9px]">Opted-out</span>
+                          <span className="text-slate-400 font-bold">{camp.optedOutCount}</span>
                         </div>
                       </div>
                     </div>
@@ -562,17 +629,19 @@ export function CRMPage({
               <Sparkles className="w-6 h-6" />
             </div>
             <div>
-              <h3 className="text-lg font-bold text-white">AI Relationship Intelligence & Retention Engine</h3>
+              <h3 className="text-lg font-bold text-white">AI Relationship Intelligence</h3>
               <p className="text-xs text-slate-400">
-                Machine-learning recommendations tailored for township spaza replenishment, stokvel seasonal surges & credit float optimization
+                Generate a real, on-demand Gemini recommendation for a contact based on their actual purchase and interaction history.
               </p>
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {contacts
-              .filter(c => c.aiRecommendation)
-              .map(c => (
+            {contacts.length === 0 ? (
+              <div className="col-span-full text-center py-8 text-slate-500 text-xs font-mono">
+                No contacts yet -- add a contact to generate relationship insights.
+              </div>
+            ) : contacts.map(c => (
                 <div
                   key={c.id}
                   className="bg-slate-950 border border-slate-800 hover:border-indigo-500/40 rounded-2xl p-4 transition space-y-3"
@@ -587,15 +656,38 @@ export function CRMPage({
                     <span className={`px-2 py-0.5 rounded text-[10px] font-mono uppercase ${
                       c.churnRisk === 'high'
                         ? 'bg-rose-500/10 border border-rose-500/20 text-rose-400'
-                        : 'bg-emerald-500/10 border border-emerald-500/20 text-emerald-400'
+                        : c.churnRisk === 'medium'
+                          ? 'bg-amber-500/10 border border-amber-500/20 text-amber-400'
+                          : 'bg-emerald-500/10 border border-emerald-500/20 text-emerald-400'
                     }`}>
                       {c.churnRisk ? `${c.churnRisk} churn risk` : 'Stable'}
                     </span>
                   </div>
 
-                  <div className="p-3 bg-indigo-950/20 border border-indigo-500/20 rounded-xl text-xs text-indigo-200">
-                    {c.aiRecommendation}
-                  </div>
+                  {c.aiRecommendation ? (
+                    <div className="p-3 bg-indigo-950/20 border border-indigo-500/20 rounded-xl text-xs text-indigo-200 space-y-1">
+                      <p>{c.aiRecommendation}</p>
+                      <button
+                        onClick={() => handleGenerateAiRecommendation(c.id)}
+                        disabled={generatingRecFor === c.id}
+                        className="text-[10px] text-indigo-400 hover:text-indigo-300 font-mono cursor-pointer disabled:opacity-50"
+                      >
+                        {generatingRecFor === c.id ? 'Regenerating...' : 'Regenerate'}
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      onClick={() => handleGenerateAiRecommendation(c.id)}
+                      disabled={generatingRecFor === c.id}
+                      className="w-full px-3 py-2 bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 border border-indigo-500/30 text-xs font-mono font-bold rounded-lg transition flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    >
+                      {generatingRecFor === c.id ? (
+                        <><Loader2 className="w-3.5 h-3.5 animate-spin" /><span>Generating...</span></>
+                      ) : (
+                        <><Sparkles className="w-3.5 h-3.5" /><span>Generate AI Recommendation</span></>
+                      )}
+                    </button>
+                  )}
 
                   <div className="flex items-center justify-between pt-1">
                     <span className="text-[11px] font-mono text-slate-500">

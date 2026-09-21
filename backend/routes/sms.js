@@ -27,7 +27,7 @@ function writeScheduledSms(data) {
 // Shared by POST /api/sms and the scheduled-SMS processor below, so a
 // campaign created via POST /scheduled is sent through the exact same
 // path as an immediate send, instead of the two ever drifting apart.
-async function dispatchSms(recipients, message) {
+export async function dispatchSms(recipients, message) {
   const apiKey = process.env.AFRICASTALKING_API_KEY;
   const username = process.env.AFRICASTALKING_USERNAME || 'Sandbox';
 

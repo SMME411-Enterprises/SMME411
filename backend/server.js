@@ -186,6 +186,7 @@ app.use('/api/verification', sensitiveLimiter);
 app.use('/api/whatsapp/send-compliance', sensitiveLimiter);
 app.use('/api/whatsapp/whatchimp/send', sensitiveLimiter);
 app.use('/api/whatsapp/whatchimp/broadcast', sensitiveLimiter);
+app.use('/api/crm/campaigns', sensitiveLimiter);
 
 // --- MOUNT MODULAR API ROUTERS ---
 app.use('/api/banking', bankingRoutes);

@@ -5,6 +5,7 @@ import { logWarn, logError } from '../../src/lib/logger.js';
 import { getOnboardingService } from '../../src/lib/onboarding/onboarding-service.js';
 import { ONBOARDING_PATHS } from '../../src/lib/onboarding/personalized-paths.js';
 import { requireAuthenticatedUser } from '../middleware/adminAuth.js';
+import { getOrCreateOwnBusiness } from '../lib/business-ownership.js';
 
 const router = Router();
 
@@ -19,43 +20,6 @@ if (!global.onboardingAnswers) global.onboardingAnswers = {};
 // and nothing stopped one user from passing another's businessId to
 // overwrite their onboarding data.
 router.use(requireAuthenticatedUser);
-
-// Fetches the caller's own business, creating one if this is their first
-// time onboarding. Ownership is enforced by user_id, not by trusting a
-// client-supplied id.
-async function getOrCreateOwnBusiness(userId, seed = {}) {
-  const { data: existing, error: findErr } = await supabase
-    .from('businesses')
-    .select('*')
-    .eq('user_id', userId)
-    .is('deleted_at', null)
-    .order('created_at', { ascending: true })
-    .limit(1)
-    .maybeSingle();
-
-  if (findErr) {
-    logWarn('[Onboarding] Failed to look up existing business:', findErr.message);
-  }
-  if (existing) return existing;
-
-  const { data: created, error: createErr } = await supabase
-    .from('businesses')
-    .insert({
-      user_id: userId,
-      business_name: seed.businessName || 'My New Business',
-      business_type: 'spaza',
-      location: seed.location || 'South Africa',
-      industry: seed.industry || 'Retail & FMCG',
-      onboarding_stage: 'profile'
-    })
-    .select()
-    .single();
-
-  if (createErr) {
-    throw new Error(`Failed to create business record: ${createErr.message}`);
-  }
-  return created;
-}
 
 // GET /api/onboarding/business - get or create the caller's own business
 router.get('/business', async (req, res) => {

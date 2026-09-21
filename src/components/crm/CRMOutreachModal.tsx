@@ -20,7 +20,13 @@ interface CRMOutreachModalProps {
   onClose: () => void;
   templates: CRMTemplate[];
   contacts: CRMContact[];
-  onDispatchCampaign: (campaign: Omit<CRMOutreachCampaign, 'id' | 'createdAt' | 'sentCount' | 'deliveredCount' | 'responseCount' | 'status'>) => void;
+  onDispatchCampaign: (campaign: {
+    title: string;
+    channel: CRMOutreachCampaign['channel'];
+    targetSegment: CRMOutreachCampaign['targetSegment'];
+    templateId?: string;
+    content: string;
+  }) => Promise<void>;
 }
 
 export function CRMOutreachModal({
@@ -59,28 +65,27 @@ export function CRMOutreachModal({
     }
   };
 
-  const handleSend = (e: React.FormEvent) => {
+  const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !messageBody.trim() || targetContacts.length === 0) return;
 
     setIsSending(true);
-
-    setTimeout(() => {
-      onDispatchCampaign({
+    try {
+      await onDispatchCampaign({
         title: title.trim(),
         channel,
         targetSegment,
         templateId: selectedTemplateId || undefined,
-        content: messageBody,
-        totalRecipients: targetContacts.length
+        content: messageBody
       });
-      setIsSending(false);
       setSentSuccess(true);
       setTimeout(() => {
         setSentSuccess(false);
         onClose();
       }, 1800);
-    }, 1200);
+    } finally {
+      setIsSending(false);
+    }
   };
 
   return (
@@ -114,9 +119,9 @@ export function CRMOutreachModal({
             <div className="w-16 h-16 rounded-full bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 flex items-center justify-center mx-auto animate-bounce">
               <CheckCircle2 className="w-8 h-8" />
             </div>
-            <h3 className="text-lg font-bold text-white">Outreach Broadcast Successfully Dispatched!</h3>
+            <h3 className="text-lg font-bold text-white">Broadcast Dispatched</h3>
             <p className="text-xs text-slate-400 font-mono">
-              Sent to {targetContacts.length} verified contacts via {channel.toUpperCase()}.
+              Sent to up to {targetContacts.length} contacts via {channel.toUpperCase()} -- see the campaign history for exact delivery results.
             </p>
           </div>
         ) : (
@@ -263,9 +268,11 @@ export function CRMOutreachModal({
                   Estimated Reach: <strong className="text-white font-mono">{targetContacts.length} recipients</strong> (100% POPIA compliant)
                 </span>
               </div>
-              <span className="text-[11px] font-mono text-emerald-400 font-bold">
-                Cost: Free (Direct Peer Link)
-              </span>
+              {channel === 'sms' && (
+                <span className="text-[11px] font-mono text-amber-400 font-bold">
+                  SMS costs apply once live credentials are configured
+                </span>
+              )}
             </div>
 
             {/* Actions */}

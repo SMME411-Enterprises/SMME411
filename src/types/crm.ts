@@ -60,6 +60,7 @@ export interface CRMContact {
   updatedAt: string;
   churnRisk?: 'low' | 'medium' | 'high';
   aiRecommendation?: string;
+  aiRecommendationGeneratedAt?: string;
 }
 
 export interface CRMDealProduct {
@@ -122,8 +123,12 @@ export interface CRMOutreachCampaign {
   totalRecipients: number;
   sentCount: number;
   deliveredCount: number;
+  failedCount: number;
+  optedOutCount: number;
+  // Real reply/engagement attribution isn't tracked yet -- always 0 rather
+  // than a fabricated percentage (see backend/routes/crm.js).
   responseCount: number;
-  status: 'draft' | 'scheduled' | 'sending' | 'completed';
+  status: 'draft' | 'scheduled' | 'sending' | 'completed' | 'failed';
   sentAt?: string;
   createdAt: string;
 }

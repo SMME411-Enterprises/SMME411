@@ -2263,15 +2263,25 @@ export default function HomePortal({
 
       {localActiveTab === 'onboarding' && (
         <div className="animate-slide-up w-full space-y-8">
-          <JourneyPipelineTester 
-            onStageChange={(stage) => {
-              if (triggerNotification) {
-                triggerNotification('Stage Pipeline Shifted', `Switched active journey step to: ${stage}`, 'info');
-              }
-            }}
-            triggerNotification={triggerNotification}
-          />
-          <QuickOnboarding 
+          {/* Dev/QA diagnostic tool (raw endpoint health checks, telemetry
+              language) -- this used to render unconditionally above the
+              real onboarding content, so every new trader who clicked
+              "15-Min Onboarding Guide" saw a "System Pipelines & Journey
+              Diagnostic Center" before ever reaching QuickOnboarding /
+              OnboardingWizard below. Admin-only now, same gate already
+              used for the Environment Keys Vault link elsewhere on this
+              page. */}
+          {user?.role === 'admin' && (
+            <JourneyPipelineTester
+              onStageChange={(stage) => {
+                if (triggerNotification) {
+                  triggerNotification('Stage Pipeline Shifted', `Switched active journey step to: ${stage}`, 'info');
+                }
+              }}
+              triggerNotification={triggerNotification}
+            />
+          )}
+          <QuickOnboarding
             onNavigateToTab={setActiveTab} 
             triggerNotification={(title, msg, type) => {
               triggerNotification(title, msg, type === 'warning' ? 'alert' : type);

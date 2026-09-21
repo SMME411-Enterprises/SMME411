@@ -71,10 +71,10 @@ export function JourneyPipelineTester({ onStageChange, triggerNotification, clas
       id: 'trust_score',
       name: '3. Trust Score & DNA',
       shortDesc: 'Multi-factor algorithm (Target: 500+ Silver)',
-      targetRoute: '/trust',
+      targetRoute: '/?tab=trust_centre',
       icon: TrendingUp,
       status: activeStepIndex > 2 ? 'completed' : activeStepIndex === 2 ? 'active' : 'pending',
-      healthEndpoint: '/api/trust-centre/status',
+      healthEndpoint: '/api/trust/trust-centre/status',
       actionText: 'Inspect Trust'
     },
     {
@@ -101,10 +101,9 @@ export function JourneyPipelineTester({ onStageChange, triggerNotification, clas
       id: 'certificate',
       name: '6. Digital Certificate',
       shortDesc: 'Tamper-proof QR certificate PDF generated',
-      targetRoute: '/certificate',
+      targetRoute: '/?tab=certificates',
       icon: Award,
       status: activeStepIndex > 5 ? 'completed' : activeStepIndex === 5 ? 'active' : 'pending',
-      healthEndpoint: '/api/certificates/b-gugulethu-trader',
       actionText: 'Generate Cert'
     },
     {
@@ -139,6 +138,8 @@ export function JourneyPipelineTester({ onStageChange, triggerNotification, clas
 
     addLog('🚀 Starting End-to-End Enterprise Pipeline Diagnostic & Health Sweep...');
 
+    let failedCount = 0;
+
     for (let i = 0; i < stages.length; i++) {
       const stage = stages[i];
       setActiveStepIndex(i);
@@ -150,13 +151,15 @@ export function JourneyPipelineTester({ onStageChange, triggerNotification, clas
           if (res.ok) {
             addLog(`  ✅ Health check passed for ${stage.name} (HTTP ${res.status})`);
           } else {
-            addLog(`  ⚠️ Stage ${stage.name} returned status ${res.status} (Handled gracefully with fallback mock engine)`);
+            failedCount++;
+            addLog(`  ❌ Health check failed for ${stage.name} (HTTP ${res.status})`);
           }
         } catch (e) {
-          addLog(`  ℹ️ Client-side resilient fallback simulation engaged for ${stage.name}`);
+          failedCount++;
+          addLog(`  ❌ Health check errored for ${stage.name}: ${e instanceof Error ? e.message : 'network error'}`);
         }
       } else {
-        addLog(`  ✅ Pipeline stage ${stage.name} validated in memory and active state.`);
+        addLog(`  ℹ️ Pipeline stage ${stage.name} has no automated health check configured.`);
       }
 
       // Short delay for visible step animation
@@ -165,9 +168,20 @@ export function JourneyPipelineTester({ onStageChange, triggerNotification, clas
 
     setActiveStepIndex(7);
     setIsRunningTest(false);
-    addLog('🎉 Pipeline Diagnostic Complete! All 8 core SMME pipelines operating with 100% telemetry integrity.');
-    if (triggerNotification) {
-      triggerNotification('Pipeline Health Sweep Complete', 'All 8 system pipelines (Auth → Onboarding → Trust & DNA → Verification → Bank Connect → Certificate → Directory → Funding) verified healthy!', 'success');
+
+    const passedCount = stages.filter(s => s.healthEndpoint).length - failedCount;
+    const checkedCount = stages.filter(s => s.healthEndpoint).length;
+
+    if (failedCount === 0) {
+      addLog(`🎉 Pipeline Diagnostic Complete! ${checkedCount}/${checkedCount} health-checked pipelines passed.`);
+      if (triggerNotification) {
+        triggerNotification('Pipeline Health Sweep Complete', `All ${checkedCount} health-checked pipelines (Auth → Onboarding → Trust & DNA → Verification → Bank Connect → Certificate → Directory → Funding) verified healthy!`, 'success');
+      }
+    } else {
+      addLog(`⚠️ Pipeline Diagnostic Complete: ${passedCount}/${checkedCount} health-checked pipelines passed, ${failedCount} failed.`);
+      if (triggerNotification) {
+        triggerNotification('Pipeline Health Sweep: Issues Found', `${failedCount} of ${checkedCount} health-checked pipelines failed. Check the diagnostic log for details.`, 'alert');
+      }
     }
   };
 
@@ -226,11 +240,19 @@ export function JourneyPipelineTester({ onStageChange, triggerNotification, clas
           return (
             <div
               key={stage.id}
+              role="button"
+              tabIndex={0}
               onClick={() => handleJumpToStage(stage, idx)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  handleJumpToStage(stage, idx);
+                }
+              }}
               className={`
-                p-3 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between space-y-3 relative overflow-hidden group
-                ${isCurrent 
-                  ? 'bg-indigo-950/80 border-indigo-500 text-white shadow-lg shadow-indigo-500/20 ring-1 ring-indigo-400' 
+                p-3 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between space-y-3 relative overflow-hidden group focus:outline-none focus:ring-2 focus:ring-indigo-400
+                ${isCurrent
+                  ? 'bg-indigo-950/80 border-indigo-500 text-white shadow-lg shadow-indigo-500/20 ring-1 ring-indigo-400'
                   : isDone
                     ? 'bg-emerald-950/20 border-emerald-500/40 text-slate-200'
                     : 'bg-slate-950/50 border-slate-800 text-slate-400 hover:border-slate-700 hover:bg-slate-900'}

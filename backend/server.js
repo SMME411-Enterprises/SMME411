@@ -188,6 +188,7 @@ app.use('/api/whatsapp/whatchimp/send', sensitiveLimiter);
 app.use('/api/whatsapp/whatchimp/broadcast', sensitiveLimiter);
 app.use('/api/crm/campaigns', sensitiveLimiter);
 app.use('/api/agency/generate-blog', sensitiveLimiter);
+app.use('/api/ai/advisor/chat', sensitiveLimiter);
 
 // --- MOUNT MODULAR API ROUTERS ---
 app.use('/api/banking', bankingRoutes);

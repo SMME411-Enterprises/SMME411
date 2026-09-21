@@ -12,62 +12,39 @@ export class PaperclipOrchestrator {
     this.directExecutor = new DirectAgentExecutor();
   }
   
+  // Whether a backend agent-trigger endpoint is reachable at all. There is
+  // currently no backend route that accepts this class's generic
+  // (agentName, event) trigger shape (backend/routes/agents.js exposes
+  // /agents/request, which takes a structured {businessId, intent, ...}
+  // payload instead) -- this used to call a nonexistent
+  // POST /api/agents/trigger, and in the browser the check gating that
+  // call (`this.isConnected && typeof window !== 'undefined'`) could
+  // never be true anyway, since connect() unconditionally set
+  // isConnected = false whenever window was defined. Both the dead
+  // condition and the 404 are removed below; triggerAgent goes straight
+  // to the executor fallback chain, which is the only path that ever
+  // actually ran.
   async connect(): Promise<void> {
-    if (typeof window !== 'undefined') {
-      this.isConnected = false;
-      return;
-    }
-    
-    try {
-      // In client or edge environments, communicate with backend or use direct fallback
-      if (typeof window !== 'undefined') {
-        const res = await fetch('/api/health');
-        this.isConnected = res.ok;
-        return;
-      }
-      this.isConnected = true;
-      console.log('✅ Paperclip orchestrator connected');
-    } catch (error) {
-      console.warn('⚠️ Paperclip server connection not available, using local orchestrator fallback');
-      this.isConnected = false;
-    }
+    this.isConnected = false;
   }
-  
+
   registerAction(name: string, handler: Function) {
     this.actions[name] = handler;
   }
-  
+
   async triggerAgent(agentName: string, event: any): Promise<any> {
-    // In server environment with API proxy, trigger via backend endpoint or direct fallback
-    if (this.isConnected && typeof window !== 'undefined') {
-      try {
-        const res = await fetch('/api/agents/trigger', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ agentName, event })
-        });
-        if (res.ok) {
-          const data = await res.json();
-          return data;
-        }
-      } catch (error) {
-        console.warn(`Backend agent trigger failing for ${agentName}, executing direct fallback:`, error);
-      }
-    }
-    
-    // Fallback directly to direct Gemini execution
-    console.log(`[Fallback] Executing ${agentName} via Direct Gemini Executor`);
+    console.log(`Executing ${agentName} via Direct Gemini Executor`);
     try {
       return await this.directExecutor.executeAgent(agentName, event);
     } catch (err) {
-      console.warn(`Direct agent execution failed, falling back to static mocks`, err);
+      console.warn(`Direct agent execution failed, falling back to a local handler`, err);
       return this.localFallback(agentName, event);
     }
   }
-  
+
   private async localFallback(agentName: string, event: any): Promise<any> {
     console.log(`[Local Fallback] Running ${agentName} locally on event:`, event);
-    
+
     // Find registered handlers starting with agentName
     const matchedKey = Object.keys(this.actions).find(k => k.startsWith(agentName));
     if (matchedKey && this.actions[matchedKey]) {
@@ -83,11 +60,15 @@ export class PaperclipOrchestrator {
         console.error(`Local action execute failed for ${matchedKey}:`, err);
       }
     }
-    
+
+    // No registered handler and no real executor result -- report this
+    // honestly as simulated rather than a generic "success" the caller
+    // can't distinguish from a real completed action.
     return {
-      success: true,
+      success: false,
+      simulated: true,
       agent: agentName,
-      message: `Simulated callback response for action: ${agentName}`,
+      message: `No handler is registered for action: ${agentName}`,
       timestamp: new Date().toISOString()
     };
   }

@@ -33,7 +33,7 @@ export interface HighStakesConfirmationDialogProps {
     documents?: string[];
   };
   onClose: () => void;
-  onConfirm: () => Promise<void> | void;
+  onConfirm: (input: { amount?: number }) => Promise<void> | void;
 }
 
 export function HighStakesConfirmationDialog({
@@ -45,7 +45,7 @@ export function HighStakesConfirmationDialog({
   onConfirm
 }: HighStakesConfirmationDialogProps) {
   const [hasAuthorized, setHasAuthorized] = useState(false);
-  const [pinInput, setPinInput] = useState('');
+  const [amountInput, setAmountInput] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -114,17 +114,23 @@ export function HighStakesConfirmationDialog({
   };
 
   const config = getConfig();
+  const parsedAmount = Number(amountInput);
+  const needsAmount = actionType === 'APPLY_FUNDING';
 
   const handleExecute = async () => {
     if (!hasAuthorized) {
       setErrorMsg('Please tick the authorization confirmation checkbox before proceeding.');
       return;
     }
+    if (needsAmount && (!amountInput || !Number.isFinite(parsedAmount) || parsedAmount <= 0)) {
+      setErrorMsg('Please enter a valid funding amount before proceeding.');
+      return;
+    }
 
     setErrorMsg(null);
     setIsSubmitting(true);
     try {
-      await onConfirm();
+      await onConfirm(needsAmount ? { amount: parsedAmount } : {});
     } catch (err: any) {
       setErrorMsg(err?.message || 'Failed to execute action. Please try again.');
     } finally {
@@ -180,6 +186,27 @@ export function HighStakesConfirmationDialog({
               ))}
             </ul>
           </div>
+
+          {needsAmount && (
+            <div className="space-y-1.5">
+              <label htmlFor="high-stakes-amount" className="text-xxs font-bold text-slate-400 uppercase tracking-wider">
+                Funding amount requested (ZAR)
+              </label>
+              <input
+                id="high-stakes-amount"
+                type="number"
+                min="1"
+                step="1"
+                value={amountInput}
+                onChange={(e) => {
+                  setAmountInput(e.target.value);
+                  if (errorMsg) setErrorMsg(null);
+                }}
+                placeholder="e.g. 25000"
+                className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-sm text-white placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-amber-500/40"
+              />
+            </div>
+          )}
 
           {/* Business Owner Security Gate Checkbox */}
           <div className="p-3.5 bg-slate-900 border border-slate-700 rounded-xl space-y-3">

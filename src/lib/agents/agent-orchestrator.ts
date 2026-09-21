@@ -116,14 +116,21 @@ export class AgentOrchestrator {
 
     const ceoDash = await this.morningOps.ceoDashboard();
     const afternoonExec = await this.afternoonOps.executiveReport();
+    const analytics = await this.morningOps.analyticsReport();
 
+    // Report exactly what ceoDashboard()/analyticsReport() computed --
+    // this used to discard ceoDash.newUsers/verificationRequests/
+    // certificatesIssued behind an `|| <fabricated constant>` fallback
+    // that fired even when ceoDash returned a real (if zero) value, and
+    // activeUsers was a hardcoded 480 with no attempt to read anything
+    // real at all.
     return {
       date: new Date().toISOString(),
-      revenue: ceoDash.revenue || 12500,
-      registrations: ceoDash.newUsers || 42,
-      activeUsers: 480,
-      verifications: ceoDash.verificationRequests || 19,
-      certificates: ceoDash.certificatesIssued || 15,
+      revenue: ceoDash.revenue,
+      registrations: ceoDash.newUsers,
+      activeUsers: analytics.mostActiveUsers,
+      verifications: ceoDash.verificationRequests,
+      certificates: ceoDash.certificatesIssued,
       issues: afternoonExec.problems || [],
       recommendations: afternoonExec.recommendations || [],
       tasksRun: tasksRunCount,
@@ -149,7 +156,7 @@ export class AgentOrchestrator {
         return { type: 'verifications', value: summary.verification, summary };
       } else if (agentName === 'analytics') {
         const analytics = await this.morningOps.analyticsReport();
-        return { type: 'registrations', value: 42, type2: 'activeUsers', value2: 320, analytics };
+        return { type: 'growth', value: analytics.growth, type2: 'activeUsers', value2: analytics.mostActiveUsers, analytics };
       } else {
         return { type: 'task_execution', agent: agentName, action, timeSlot, status: 'completed' };
       }
@@ -246,10 +253,14 @@ export class AgentOrchestrator {
       }
     } catch (error) {
       console.warn(`[AgentOrchestrator] Error executing ${agentId}:`, error);
+      // Report the failure honestly rather than a fabricated success
+      // message -- this used to tell the user the agent "completed
+      // operational check, active standby status maintained" when it had
+      // actually thrown an error and returned nothing real.
       return {
-        message: `Agent [${agentId}] completed operational check. Active standby status maintained.`,
-        actions: [{ label: 'Retry Operational Check' }],
-        data: { status: 'fallback', agentId },
+        message: `The ${agentId.replace('-', ' ')} couldn't complete this request right now. Please try again.`,
+        actions: [{ label: 'Retry' }],
+        data: { status: 'error', agentId, error: error instanceof Error ? error.message : String(error) },
       };
     }
   }

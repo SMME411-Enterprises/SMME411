@@ -35,7 +35,6 @@ import { HighStakesConfirmationDialog, HighStakesActionType } from './HighStakes
 import { GrowthTrendsWidget } from './GrowthTrendsWidget';
 import { fetchBusinessProactiveInsights, ProactiveInsight } from '../../lib/intelligence/insightsService';
 import { useProactiveInsights } from '../../hooks/useProactiveInsights';
-import { ConfirmationDialogService } from '../../lib/ux/confirmation-dialog';
 import { AGENT_NETWORK } from '../../lib/agents/agent-network';
 import { AGENT_WORKFORCE } from '../../lib/agents/agent-workforce';
 import { api } from '../../lib/api/APIClient';
@@ -97,7 +96,7 @@ export function AIBusinessManager({
     isOpen: boolean;
     actionType: HighStakesActionType;
     details?: { title?: string; description?: string };
-    onConfirmAction?: () => Promise<void> | void;
+    onConfirmAction?: (input: { amount?: number }) => Promise<void> | void;
   }>({
     isOpen: false,
     actionType: 'APPLY_FUNDING'
@@ -105,15 +104,43 @@ export function AIBusinessManager({
 
   const [isRunningWorkforceOps, setIsRunningWorkforceOps] = useState(false);
   const [workforceOpsResult, setWorkforceOpsResult] = useState<any>(null);
+  const [businessId, setBusinessId] = useState<string | null>(null);
 
+  // Resolve the caller's own business once -- the various callers of this
+  // component (HomePortal, PlatformModulesHub) only pass cosmetic display
+  // fields (name/trustScore/etc.), never a real businessId, so the agent
+  // endpoints below (which are authenticated and scoped to the caller's
+  // own business server-side) need it looked up here.
+  useEffect(() => {
+    let cancelled = false;
+    api.get<{ success: boolean; business: { id: string } }>('/onboarding/business')
+      .then((res) => {
+        if (!cancelled && res.business) setBusinessId(res.business.id);
+      })
+      .catch((e) => console.warn('Could not resolve own business for AI agent workforce:', e));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Runs the real per-business agent orchestration (success/growth/
+  // compliance/briefing agents) for the signed-in owner's own business.
+  // This used to call POST /api/agents/daily-operations -- an admin-only
+  // route that runs the scheduled workflow across EVERY business on the
+  // platform -- from this trader-facing button, so any real (non-admin)
+  // business owner clicking it always got a 403.
   const handleRunDailyOperationsCycle = async () => {
+    if (!businessId) {
+      triggerNotification?.('Not Ready', 'Still loading your business profile -- try again in a moment.', 'alert');
+      return;
+    }
     setIsRunningWorkforceOps(true);
     try {
-      const res = await api.post<{ success: boolean; tasksRun?: number }>('/agents/daily-operations', {});
+      const res = await api.get<{ success: boolean; recommendations?: string[] }>(`/agents/daily-summary/${businessId}`);
       setWorkforceOpsResult(res);
-      triggerNotification?.('Workforce Automation', `Executed ${res.tasksRun || 10} daily operations across all 8 permanent agents.`, 'success');
+      triggerNotification?.('Workforce Check-in Complete', 'Your success, growth, compliance, and briefing agents have refreshed their assessment.', 'success');
     } catch (e) {
-      triggerNotification?.('Operations Error', 'Failed to execute daily operations cycle', 'alert');
+      triggerNotification?.('Operations Error', 'Failed to run today’s agent check-in', 'alert');
     } finally {
       setIsRunningWorkforceOps(false);
     }
@@ -198,17 +225,11 @@ export function AIBusinessManager({
     setIsAiThinking(true);
 
     try {
-      const res = await fetch('/api/ai/advisor/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          messages: [...chatHistory.map(m => ({ role: m.sender === 'ai' ? 'assistant' : 'user', content: m.text })), { role: 'user', content: messageText }],
-          advisorType: 'funding',
-          mode: chatMode
-        })
+      const data = await api.post<{ success: boolean; text?: string; reply?: string }>('/ai/advisor/chat', {
+        messages: [...chatHistory.map(m => ({ role: m.sender === 'ai' ? 'assistant' : 'user', content: m.text })), { role: 'user', content: messageText }],
+        advisorType: 'funding',
+        mode: chatMode
       });
-
-      const data = await res.json();
 
       let replyText = "Molo! I have analyzed your request against current SA SMME compliance standards.";
       if (data.success && data.text) {
@@ -228,10 +249,14 @@ export function AIBusinessManager({
       setChatHistory(prev => [...prev, aiMsg]);
     } catch (err: any) {
       console.error('AI Manager error:', err);
+      // No fabricated, plausible-sounding personalized reply here --
+      // that used to interpolate the real user's name/trust score into a
+      // canned recommendation and present it as if the AI had actually
+      // analyzed the request, when the request had in fact just failed.
       const fallbackMsg: ChatMessage = {
         id: `ai-err-${Date.now()}`,
         sender: 'ai',
-        text: `Molo ${user.name}! Based on your current Trust Score (${user.trustScore || 885} pts) and CIPC records, I recommend submitting your SARS Tax Clearance Pin to unlock Gold Tier status and qualify for SEFA funding up to R250,000.`,
+        text: `Sorry ${user.name}, I couldn't reach the advisor service just now. Please try again in a moment.`,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       };
       setChatHistory(prev => [...prev, fallbackMsg]);
@@ -241,60 +266,68 @@ export function AIBusinessManager({
   };
 
   // High-stakes action trigger helpers
+  // These three "High-Stakes Actions" used to be pure theatre: a
+  // legal-sounding confirmation dialog (with an "I, as authorized
+  // representative..." checkbox) followed by a fixed setTimeout and a
+  // fabricated success notification -- e.g. a hardcoded
+  // "Reference token #SEFA-78921" that no real SEFA system ever issued.
+  // A township trader with no reason to doubt the UI could easily believe
+  // they had actually submitted a funding application or a regulatory
+  // filing. SEFA funding now calls the real, already-authenticated
+  // funding.js service (submit + auto-underwrite). SARS/CIPC have no real
+  // backend integration behind the specific one-click flow shown here (no
+  // tax number or beneficial-ownership data is even collected), so those
+  // two now say plainly that they're illustrative and hand off to the
+  // real verification screens instead of claiming a submission occurred.
   const triggerSEFAFundingHighStakes = async () => {
-    const confirmed = await ConfirmationDialogService.confirmAction({
-      actionType: 'APPLY_FUNDING',
-      title: 'High-Stakes Action: Transmit SEFA Micro-Loan Application',
-      description: `You are authorizing Coach Thokozani to compile and submit ${user.businessName}'s verified 3-month cash flow records and CIPC credentials to the SEFA Township Credit Portal.`,
-      businessName: user.businessName
-    });
-
-    if (!confirmed) return;
-
     setHighStakesDialog({
       isOpen: true,
       actionType: 'APPLY_FUNDING',
       details: {
-        title: 'High-Stakes Action: Transmit SEFA Micro-Loan Application',
-        description: `You are authorizing Coach Thokozani to compile and submit ${user.businessName}'s verified 3-month cash flow records and CIPC credentials to the SEFA Township Credit Portal.`
+        title: 'High-Stakes Action: Submit SEFA Micro-Loan Application',
+        description: `You are authorizing Coach Thokozani to submit a funding application for ${user.businessName}, underwritten automatically against your current Trust Score and compliance ledger.`
       },
-      onConfirmAction: async () => {
-        await new Promise(r => setTimeout(r, 1200));
-        setHighStakesDialog(prev => ({ ...prev, isOpen: false }));
-        triggerNotification?.(
-          'SEFA Funding Package Submitted! 💰',
-          'Application transmitted to SEFA credit officers. Reference token #SEFA-78921.',
-          'success'
+      onConfirmAction: async ({ amount }) => {
+        if (!businessId) {
+          throw new Error('Your business profile is still loading -- please try again in a moment.');
+        }
+        const submitRes = await api.post<{ success: boolean; application: { id: string } }>('/funding/apply', { amount });
+        const review = await api.post<{ success: boolean; decision: 'approved' | 'referred' | 'declined'; reason: string; underwrittenRate: string }>(
+          `/funding/${submitRes.application.id}/review`,
+          {}
         );
+        setHighStakesDialog(prev => ({ ...prev, isOpen: false }));
+
+        if (review.decision === 'approved') {
+          triggerNotification?.(
+            'SEFA Application Approved 💰',
+            `R${(amount || 0).toLocaleString()} at ${review.underwrittenRate}. ${review.reason}`,
+            'success'
+          );
+        } else if (review.decision === 'referred') {
+          triggerNotification?.('SEFA Application Referred for Review', review.reason, 'info');
+        } else {
+          triggerNotification?.('SEFA Application Declined', review.reason, 'alert');
+        }
         if (onPrepareFunding) onPrepareFunding();
       }
     });
   };
 
   const triggerSARSHighStakes = async () => {
-    const confirmed = await ConfirmationDialogService.confirmAction({
-      actionType: 'SUBMIT_SARS_PIN',
-      title: 'High-Stakes Action: Connect SARS Tax Clearance Pin',
-      description: `Transmitting SARS Tax Clearance Pin to National Procurement Gateway & CSD. This confirms Good Standing status.`,
-      businessName: user.businessName
-    });
-
-    if (!confirmed) return;
-
     setHighStakesDialog({
       isOpen: true,
       actionType: 'SUBMIT_SARS_PIN',
       details: {
         title: 'High-Stakes Action: Connect SARS Tax Clearance Pin',
-        description: `Transmitting SARS Tax Clearance Pin to National Procurement Gateway & CSD. This confirms Good Standing status.`
+        description: `This walks through what connecting a SARS Tax Clearance Pin involves. No pin is collected here -- continue to Verification to enter it for real and earn Trust Score points.`
       },
       onConfirmAction: async () => {
-        await new Promise(r => setTimeout(r, 1000));
         setHighStakesDialog(prev => ({ ...prev, isOpen: false }));
         triggerNotification?.(
-          'SARS Tax Clearance Pin Registered! 🛡️',
-          'Unlocked +100 Trust Score points. Your Business Passport is now Gold Tier ready.',
-          'success'
+          'Continue in Verification Centre',
+          'Enter your real SARS Tax Clearance Pin there to complete verification and earn Trust Score points.',
+          'info'
         );
         onNavigateToTab?.('verification');
       }
@@ -302,29 +335,19 @@ export function AIBusinessManager({
   };
 
   const triggerCIPCHighStakes = async () => {
-    const confirmed = await ConfirmationDialogService.confirmAction({
-      actionType: 'UPDATE_CIPC_BO',
-      title: 'High-Stakes Action: File CIPC Beneficial Ownership Declaration',
-      description: `Submitting directorship voting share disclosures to CIPC E-Services under Anti-Money-Laundering guidelines.`,
-      businessName: user.businessName
-    });
-
-    if (!confirmed) return;
-
     setHighStakesDialog({
       isOpen: true,
       actionType: 'UPDATE_CIPC_BO',
       details: {
         title: 'High-Stakes Action: File CIPC Beneficial Ownership Declaration',
-        description: `Submitting directorship voting share disclosures to CIPC E-Services under Anti-Money-Laundering guidelines.`
+        description: `This walks through what a CIPC Beneficial Ownership filing involves. No filing happens here -- continue to Compliance to complete it through a registered CIPC channel.`
       },
       onConfirmAction: async () => {
-        await new Promise(r => setTimeout(r, 1000));
         setHighStakesDialog(prev => ({ ...prev, isOpen: false }));
         triggerNotification?.(
-          'CIPC Beneficial Ownership Filed! 🏢',
-          'Beneficial Ownership register updated successfully on CIPC BizPortal.',
-          'success'
+          'Continue in Compliance Centre',
+          'File your Beneficial Ownership declaration through a registered CIPC channel there.',
+          'info'
         );
         onNavigateToTab?.('compliance');
       }
@@ -938,38 +961,43 @@ export function AIBusinessManager({
               </button>
             </div>
 
-            {/* Daily Operations Execution Summary */}
+            {/* Agent Check-in Summary -- reflects the real per-business
+                orchestration result from POST /api/agents/daily-summary/:id
+                (success/growth/compliance/briefing agents), not a
+                platform-wide operations run. */}
             {workforceOpsResult && (
               <div className="p-4 bg-slate-950/90 border border-emerald-500/30 rounded-xl space-y-3 animate-in fade-in duration-300">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-emerald-400 flex items-center gap-1.5">
-                    <CheckCircle className="w-4 h-4" /> Daily Operations Cycle Executed
+                    <CheckCircle className="w-4 h-4" /> Agent Check-in Complete
                   </span>
                   <span className="text-[10px] font-mono text-slate-400">
-                    {new Date(workforceOpsResult.date).toLocaleTimeString()}
+                    {new Date().toLocaleTimeString()}
                   </span>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                   <div className="p-2.5 bg-slate-900 rounded-lg border border-slate-800">
-                    <span className="text-xxs text-slate-400 block">Day Revenue</span>
-                    <span className="font-bold text-white text-sm">R{workforceOpsResult.revenue.toLocaleString()}</span>
+                    <span className="text-xxs text-slate-400 block">Health Score</span>
+                    <span className="font-bold text-white text-sm">{workforceOpsResult.health?.health?.score ?? '--'}/100</span>
                   </div>
                   <div className="p-2.5 bg-slate-900 rounded-lg border border-slate-800">
-                    <span className="text-xxs text-slate-400 block">Registrations</span>
-                    <span className="font-bold text-emerald-400 text-sm">+{workforceOpsResult.registrations}</span>
+                    <span className="text-xxs text-slate-400 block">Opportunities</span>
+                    <span className="font-bold text-emerald-400 text-sm">{workforceOpsResult.opportunities?.length ?? 0} Found</span>
                   </div>
                   <div className="p-2.5 bg-slate-900 rounded-lg border border-slate-800">
-                    <span className="text-xxs text-slate-400 block">Verifications</span>
-                    <span className="font-bold text-indigo-400 text-sm">{workforceOpsResult.verifications} Processed</span>
+                    <span className="text-xxs text-slate-400 block">Compliance</span>
+                    <span className={`font-bold text-sm ${workforceOpsResult.compliance?.allCompliant ? 'text-emerald-400' : 'text-amber-400'}`}>
+                      {workforceOpsResult.compliance?.allCompliant ? 'All Clear' : `${workforceOpsResult.compliance?.issues?.length ?? 0} Issue(s)`}
+                    </span>
                   </div>
                   <div className="p-2.5 bg-slate-900 rounded-lg border border-slate-800">
-                    <span className="text-xxs text-slate-400 block">Certificates</span>
-                    <span className="font-bold text-amber-400 text-sm">{workforceOpsResult.certificates} Issued</span>
+                    <span className="text-xxs text-slate-400 block">Weekly Progress</span>
+                    <span className="font-bold text-amber-400 text-sm">{workforceOpsResult.briefing?.weeklyProgress ?? '--'}%</span>
                   </div>
                 </div>
                 {workforceOpsResult.recommendations?.length > 0 && (
                   <div className="text-xxs text-slate-300 space-y-1 bg-slate-900/60 p-2.5 rounded-lg border border-slate-800">
-                    <span className="font-bold text-indigo-300 block">CEO Strategic Recommendation:</span>
+                    <span className="font-bold text-indigo-300 block">Top Recommendation:</span>
                     <p>• {workforceOpsResult.recommendations[0]}</p>
                   </div>
                 )}
@@ -1056,9 +1084,9 @@ export function AIBusinessManager({
         businessName={user.businessName || 'Gugulethu Spaza Traders (Pty) Ltd'}
         details={highStakesDialog.details}
         onClose={() => setHighStakesDialog(prev => ({ ...prev, isOpen: false }))}
-        onConfirm={async () => {
+        onConfirm={async (input) => {
           if (highStakesDialog.onConfirmAction) {
-            await highStakesDialog.onConfirmAction();
+            await highStakesDialog.onConfirmAction(input);
           }
         }}
       />

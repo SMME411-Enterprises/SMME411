@@ -174,7 +174,19 @@ router.post('/complete', async (req, res) => {
       bizUpdatePayload.onboarding_completed_at = new Date();
     }
 
-    if (answers.name) bizUpdatePayload.business_name = answers.name;
+    // The profile step's form fields are businessName/businessType/sector/
+    // city/province (see OnboardingWizard.tsx's formData) -- this used to
+    // check answers.name, a key the frontend never actually sends, so a
+    // business's name/type/industry/location never persisted past the
+    // in-memory onboardingAnswers cache.
+    if (answers.businessName) bizUpdatePayload.business_name = answers.businessName;
+    if (answers.businessType === 'spaza' || answers.businessType === 'small_business' || answers.businessType === 'cooperative') {
+      bizUpdatePayload.business_type = answers.businessType;
+    }
+    if (answers.sector) bizUpdatePayload.industry = answers.sector;
+    if (answers.city || answers.province) {
+      bizUpdatePayload.location = [answers.city, answers.province].filter(Boolean).join(', ');
+    }
     if (answers.cipcNumber) {
       bizUpdatePayload.registration_number = answers.cipcNumber;
       bizUpdatePayload.cipc_active = true;

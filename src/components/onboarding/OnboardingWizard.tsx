@@ -91,6 +91,7 @@ export function OnboardingWizard() {
   // hurried user could previously submit unedited as if it were their own.
   const [formData, setFormData] = useState({
     businessName: '',
+    businessType: '' as '' | 'spaza' | 'small_business',
     sector: 'Retail / Spaza Shop',
     province: 'Western Cape',
     city: '',
@@ -136,14 +137,15 @@ export function OnboardingWizard() {
 
     async function loadBusinessAndSteps() {
       try {
-        const bizData = await api.get<{ success: boolean; business?: { id: string; business_name?: string } }>('/onboarding/business');
+        const bizData = await api.get<{ success: boolean; business?: { id: string; business_name?: string; business_type?: string } }>('/onboarding/business');
         if (!isMounted || !bizData.success || !bizData.business) return;
         setBusinessId(bizData.business.id);
         setFormData(prev => ({
           ...prev,
           ownerName: prev.ownerName || user?.name || '',
           email: prev.email || user?.email || '',
-          businessName: prev.businessName || bizData.business!.business_name || ''
+          businessName: prev.businessName || bizData.business!.business_name || '',
+          businessType: prev.businessType || (bizData.business!.business_type === 'small_business' ? 'small_business' : bizData.business!.business_type === 'spaza' ? 'spaza' : '')
         }));
 
         const stepsData = await api.get<{ success: boolean; steps?: typeof DEFAULT_STEPS }>(`/onboarding/steps?businessId=${bizData.business.id}`);
@@ -323,13 +325,15 @@ export function OnboardingWizard() {
     }
   };
 
-  // Helper to mark step completed & sync API
-  const markStepComplete = async (stepId: string) => {
+  // Helper to mark step completed & sync API. extraAnswers merges over the
+  // current formData for callers that just updated state a moment ago --
+  // formData itself won't reflect that update yet inside this closure.
+  const markStepComplete = async (stepId: string, extraAnswers: Record<string, any> = {}) => {
     if (!businessId) return;
     setSteps(prev => prev.map((s, idx) => s.id === stepId ? { ...s, status: 'completed' } : s));
 
     try {
-      await api.post('/onboarding/complete', { businessId, stepId, answers: formData });
+      await api.post('/onboarding/complete', { businessId, stepId, answers: { ...formData, ...extraAnswers } });
     } catch (err) {
       console.warn(`Failed to persist step "${stepId}" completion:`, err);
     }
@@ -535,7 +539,12 @@ export function OnboardingWizard() {
       {mode === 'path_selection' ? (
         <Card className="p-6 bg-slate-900 border-slate-800">
           <PathSelection
-            onSelectPath={(path) => setMode('wizard')}
+            currentPath={formData.businessType || null}
+            onSelectPath={(path) => {
+              setFormData(prev => ({ ...prev, businessType: path }));
+              markStepComplete('profile', { businessType: path });
+              setMode('wizard');
+            }}
             onGoogleSignUp={() => setIsAuthModalOpen(true)}
           />
         </Card>

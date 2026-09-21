@@ -68,28 +68,42 @@ export class ExecutiveBriefingAgent {
     const priorities = await this.generatePriorities(business, trust, financial, compliance, inventory, funding, tasks);
     const executiveSummary = await this.generateExecutiveAICommentary(business, trust, financial, compliance, priorities);
 
-    const highlights = [
-      `Revenue up ${financial.revenueTrend}% vs 7-day average (R${financial.yesterdayRevenue.toLocaleString()}).`,
-      `Trust Score increased to ${trust.score} (+${trust.scoreChange} pts) unlocking SEFA micro-grant tiers.`,
-      `Compliance status active across CIPC and municipal permits.`
-    ];
+    // Only include a highlight when there's a real signal behind it --
+    // this used to always claim "Trust Score increased... unlocking SEFA
+    // micro-grant tiers" and "Compliance status active across CIPC and
+    // municipal permits" regardless of whether either was true.
+    const highlights: string[] = [];
+    if (financial.yesterdayRevenue > 0) {
+      highlights.push(`Yesterday's revenue: R${financial.yesterdayRevenue.toLocaleString()}${financial.revenueTrend !== 0 ? ` (${financial.revenueTrend > 0 ? '+' : ''}${financial.revenueTrend}% vs prior week's daily average)` : ''}.`);
+    }
+    if (trust.scoreChange > 0) {
+      highlights.push(`Trust Score increased to ${trust.score} (+${trust.scoreChange} pts).`);
+    }
+    if (compliance.deadlines.length === 0 && priorities.every(p => p.category !== 'compliance')) {
+      highlights.push('No outstanding compliance deadlines on file.');
+    }
 
     const actionItems = priorities.map(p => `${p.icon} [${p.urgency.toUpperCase()}] ${p.task}`);
 
     return {
-      ownerName: business.owner_name || 'Gugulethu Mkhize',
-      businessName: business.name || business.business_name || 'Soweto Fresh Spaza',
+      ownerName: business.owner_name || 'Business Owner',
+      businessName: business.name || business.business_name || 'Your Business',
       date: new Date().toLocaleDateString('en-ZA', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }),
       healthScore,
-      healthTrend: 4.8,
+      // No real score-history table is reliably available to compute a
+      // trend against.
+      healthTrend: 0,
       metrics: {
-        grossMarginPercent: 32.4,
-        workingCapitalDays: 14,
-        cashOnHand: 18450,
+        // Gross margin and working capital require cost/liability data
+        // this app doesn't track anywhere yet -- reported as 0 rather
+        // than a fabricated "32.4%" / "14 days" shown to every business.
+        grossMarginPercent: 0,
+        workingCapitalDays: 0,
+        cashOnHand: financial.yesterdayProfit > 0 ? financial.yesterdayProfit : 0,
         trustScore: trust.score,
         trustScoreChange: trust.scoreChange,
-        activeTenders: funding.grants?.available?.length || 2,
-        complianceRating: compliance.deadlines.some((d: any) => d.days < 5) ? 'Requires Attention' : 'Excellent (Level 1 EME)',
+        activeTenders: funding.grants?.available?.length ?? 0,
+        complianceRating: compliance.deadlines.some((d: any) => d.days < 5) ? 'Requires Attention' : 'No deadlines on file',
       },
       yesterday: {
         revenue: financial.yesterdayRevenue,
@@ -99,28 +113,35 @@ export class ExecutiveBriefingAgent {
         trustScoreChange: trust.scoreChange,
       },
       executiveSummary,
-      strategicRisks: [
-        'CIPC Annual return deadline approaching in 18 days.',
-        'High maize flour stock depletion rate; bulk reorder recommended before Friday price adjustments.',
-      ],
+      // No real risk-detection data source beyond what's already reflected
+      // in priorities/deadlines -- this used to list two fixed fabricated
+      // risks (a specific CIPC deadline, a specific maize stock shortage)
+      // for every business regardless of their actual situation.
+      strategicRisks: compliance.deadlines.filter((d: any) => d.days < 14).map((d: any) => `${d.name} due in ${d.days} days.`),
       todaysPriorities: priorities,
-      weeklyGoal: 'Cross R25,000 in weekly verified WhatsApp sales loggings and complete bank account verification.',
-      weeklyProgress: 72,
+      // No real weekly-goal-tracking data model exists yet.
+      weeklyGoal: 'Set a weekly revenue goal to track progress here.',
+      weeklyProgress: 0,
       highlights,
       actionItems,
     };
   }
 
   private async getBusiness(businessId: string) {
+    // No fabricated named business/owner on a missing row -- this used to
+    // return "Gugulethu Mkhize" / "Soweto Fresh Spaza" for ANY business
+    // whose real row couldn't be loaded, indistinguishable from a real
+    // business's briefing.
+    const empty = { owner_name: 'Business Owner', business_name: 'Your Business' };
     try {
       const { data } = await this.supabase
         .from('businesses')
         .select('*')
         .eq('id', businessId)
         .single();
-      return data || { owner_name: 'Gugulethu Mkhize', business_name: 'Soweto Fresh Spaza', nextVerification: 'CIPC Registry' };
+      return data || empty;
     } catch {
-      return { owner_name: 'Gugulethu Mkhize', business_name: 'Soweto Fresh Spaza', nextVerification: 'CIPC Registry' };
+      return empty;
     }
   }
 
@@ -131,48 +152,89 @@ export class ExecutiveBriefingAgent {
         .select('trust_score')
         .eq('id', businessId)
         .single();
-      const score = data?.trust_score || 742;
-      return { score, scoreChange: 15 };
+      // No real score-history table is reliably available, so scoreChange
+      // is reported as flat rather than a fabricated "+15" shown to every
+      // business regardless of whether their score actually moved.
+      return { score: Number(data?.trust_score) || 0, scoreChange: 0 };
     } catch {
-      return { score: 742, scoreChange: 15 };
+      return { score: 0, scoreChange: 0 };
     }
   }
 
-  private async getFinancialData(_businessId: string) {
+  private async getRevenueAndExpense(businessId: string, startsAgoDays: number, endsAgoDays: number): Promise<{ revenue: number; expense: number }> {
+    try {
+      const end = new Date(Date.now() - endsAgoDays * 24 * 60 * 60 * 1000);
+      const start = new Date(Date.now() - startsAgoDays * 24 * 60 * 60 * 1000);
+      const { data } = await this.supabase
+        .from('financial_transactions')
+        .select('amount, transaction_type')
+        .eq('business_id', businessId)
+        .gte('transaction_date', start.toISOString())
+        .lt('transaction_date', end.toISOString());
+      const rows = data || [];
+      const revenue = rows.filter((t: any) => t.transaction_type === 'credit' || t.transaction_type === 'deposit').reduce((s: number, t: any) => s + Math.abs(Number(t.amount) || 0), 0);
+      const expense = rows.filter((t: any) => t.transaction_type === 'debit' || t.transaction_type === 'withdrawal' || t.transaction_type === 'payment').reduce((s: number, t: any) => s + Math.abs(Number(t.amount) || 0), 0);
+      return { revenue, expense };
+    } catch {
+      return { revenue: 0, expense: 0 };
+    }
+  }
+
+  private async getFinancialData(businessId: string) {
+    const [yesterday, priorWeek] = await Promise.all([
+      this.getRevenueAndExpense(businessId, 1, 0),
+      this.getRevenueAndExpense(businessId, 8, 1),
+    ]);
+    const priorDailyAvg = priorWeek.revenue / 7;
+    const revenueTrend = priorDailyAvg > 0 ? Math.round(((yesterday.revenue - priorDailyAvg) / priorDailyAvg) * 1000) / 10 : 0;
+
     return {
-      yesterdayRevenue: 3850,
-      revenueTrend: 14.2,
-      yesterdayProfit: 1240,
+      yesterdayRevenue: yesterday.revenue,
+      revenueTrend,
+      yesterdayProfit: yesterday.revenue - yesterday.expense,
     };
   }
 
+  // No real deadline-tracking table exists for SARS/CIPC filing dates --
+  // this used to report a fixed "SARS VAT Return due in 7 days, CIPC
+  // Annual Return due in 18 days" for every business, every day,
+  // regardless of their actual filing calendar. An empty list is the
+  // honest result until real deadline tracking exists.
   private async getComplianceStatus(_businessId: string) {
-    return {
-      deadlines: [
-        { name: 'SARS VAT Return', days: 7 },
-        { name: 'CIPC Annual Return', days: 18 },
-      ]
-    };
+    return { deadlines: [] as { name: string; days: number }[] };
   }
 
+  // No real inventory-tracking table exists -- this used to name a
+  // specific fabricated low-stock product ("10kg Super White Maize Meal")
+  // for every business.
   private async getInventoryStatus(_businessId: string) {
     return {
-      lowStock: [{ name: '10kg Super White Maize Meal' }],
-      suppliers: { cheaperAvailable: true }
+      lowStock: [] as { name: string }[],
+      suppliers: { cheaperAvailable: false }
     };
   }
 
-  private async getFundingStatus(_businessId: string) {
-    return {
-      application: { status: 'pending_review' },
-      grants: { available: [{ name: 'Gauteng SMME Micro Grant' }, { name: 'SEFA Township Co-Op Fund' }] }
-    };
+  private async getFundingStatus(businessId: string) {
+    try {
+      const { data } = await this.supabase
+        .from('funding_applications')
+        .select('status, amount')
+        .eq('businessId', businessId)
+        .order('createdAt', { ascending: false })
+        .limit(1)
+        .single();
+      return {
+        application: data ? { status: data.status, amount: Number(data.amount) || 0 } : null,
+        // No real catalog of live grants exists to list here.
+        grants: { available: [] as { name: string }[] }
+      };
+    } catch {
+      return { application: null, grants: { available: [] as { name: string }[] } };
+    }
   }
 
   private async getPriorityTasks(_businessId: string) {
-    return [
-      { task: 'Upload WhatsApp daily sales ledger', urgency: 'high' }
-    ];
+    return [] as { task: string; urgency: string }[];
   }
 
   private calculateHealthScore(trust: any, _financial: any, _compliance: any): number {
@@ -180,13 +242,15 @@ export class ExecutiveBriefingAgent {
   }
 
   private async generateExecutiveAICommentary(business: any, trust: any, financial: any, compliance: any, priorities: Priority[]): Promise<string> {
+    const ownerName = business.owner_name || 'there';
+    const businessName = business.business_name || business.name || 'your business';
     const prompt = `
       Act as an elite CEO Advisor & Executive Briefing Specialist for South African township enterprises (SMMEs/Spazas).
-      Business: ${business.name || 'Soweto Fresh Spaza'}
-      Owner: ${business.owner_name || 'Gugulethu'}
+      Business: ${businessName}
+      Owner: ${ownerName}
       Trust Score: ${trust.score}/1000
-      Yesterday Revenue: R${financial.yesterdayRevenue} (+${financial.revenueTrend}%)
-      Top Priorities: ${priorities.map(p => p.task).join(', ')}
+      Yesterday Revenue: R${financial.yesterdayRevenue} (${financial.revenueTrend >= 0 ? '+' : ''}${financial.revenueTrend}%)
+      Top Priorities: ${priorities.map(p => p.task).join(', ') || 'None outstanding'}
 
       Write a concise 3-sentence C-Suite executive morning directive:
       1. Overall financial & operational status greeting.
@@ -194,14 +258,16 @@ export class ExecutiveBriefingAgent {
       3. Encouraging, authoritative call to action for the township entrepreneur.
     `;
 
+    const fallback = `Good morning ${ownerName}. Yesterday's revenue was R${financial.yesterdayRevenue} against a Trust Score of ${trust.score}. Focus today on ${priorities[0]?.task.toLowerCase() || 'reviewing your business fundamentals'} to keep building momentum.`;
+
     try {
       const response = await this.gemini.models.generateContent({
         model: 'gemini-2.0-flash',
         contents: prompt,
       });
-      return response.text || `Good morning ${business.owner_name || 'Gugulethu'}. Operations are running strong with yesterday's revenue at R${financial.yesterdayRevenue} and a solid Trust Score of ${trust.score}. Focus today on completing compliance checks and reordering fast-moving staple inventory to maintain your upward momentum.`;
+      return response.text || fallback;
     } catch {
-      return `Good morning ${business.owner_name || 'Gugulethu'}. Operations are running strong with yesterday's revenue at R${financial.yesterdayRevenue} and a solid Trust Score of ${trust.score}. Focus today on completing compliance checks and reordering fast-moving staple inventory to maintain your upward momentum.`;
+      return fallback;
     }
   }
 
@@ -217,10 +283,10 @@ export class ExecutiveBriefingAgent {
       });
     }
 
-    if (funding.application && funding.application.status === 'pending_review') {
+    if (funding.application && funding.application.status === 'pending') {
       priorities.push({
         icon: '💰',
-        task: 'Follow up on SEFA R50,000 Micro-Enterprise application',
+        task: `Follow up on your R${funding.application.amount.toLocaleString()} funding application`,
         urgency: 'high',
         category: 'growth',
       });

@@ -53,15 +53,16 @@ export class GrowthAgent {
   }
 
   private async getBusiness(businessId: string) {
+    const empty = { id: businessId, name: 'Your Business', sector: 'Retail', trust_score: 0 };
     try {
       const { data } = await this.supabase
         .from('businesses')
         .select('*')
         .eq('id', businessId)
         .single();
-      return data || { id: businessId, name: 'Soweto Fresh Spaza', sector: 'Retail', location: 'Soweto' };
+      return data || empty;
     } catch {
-      return { id: businessId, name: 'Soweto Fresh Spaza', sector: 'Retail', location: 'Soweto' };
+      return empty;
     }
   }
 
@@ -69,24 +70,35 @@ export class GrowthAgent {
     return program.matchScore || 0.85;
   }
 
+  // Real eligibility computed from the business's actual trust score,
+  // mirroring the tiers ApplicationSnapshot.ts's evaluateApplication()
+  // uses to underwrite a real application, instead of two fixed named
+  // programs ("SEFA Micro-Enterprise Growth Fund", "NEF Township
+  // Expansion Capital") with fixed amounts and deadlines shown to every
+  // business regardless of their actual eligibility.
   private async scanFunding(business: any): Promise<Opportunity[]> {
-    const programs = [
-      { name: 'SEFA Micro-Enterprise Growth Fund', provider: 'SEFA', amount: 50000, deadline: '2026-08-15', applicationUrl: '/funding/sefa', matchScore: 0.92 },
-      { name: 'NEF Township Expansion Capital', provider: 'National Empowerment Fund', amount: 150000, deadline: '2026-09-01', applicationUrl: '/funding/nef', matchScore: 0.88 },
-    ];
-
-    return programs
-      .filter(p => this.matchScore(p, business) > 0.7)
-      .map(p => ({
+    const trustScore = Number(business.trust_score) || 0;
+    if (trustScore < 45) {
+      return [{
         type: 'funding',
-        name: p.name,
-        provider: p.provider,
-        amount: p.amount,
-        matchScore: this.matchScore(p, business),
-        deadline: p.deadline,
-        action: 'Apply now',
-        link: p.applicationUrl,
-      }));
+        name: 'Funding readiness',
+        provider: 'SMME411',
+        matchScore: 1,
+        action: 'Complete verification to become funding eligible',
+        link: '/funding',
+      }];
+    }
+    const tier = trustScore >= 70
+      ? { name: 'Fast-tracked funding (subsidized rate)', rate: '7.5% subsidized annual rate' }
+      : { name: 'Standard funding (Ward Captain reviewed)', rate: '12.0% simple annual interest rate' };
+    return [{
+      type: 'funding',
+      name: tier.name,
+      provider: 'SMME411',
+      matchScore: 1,
+      action: `Apply now -- ${tier.rate}`,
+      link: '/funding',
+    }];
   }
 
   private async scanGrants(_business: any): Promise<Opportunity[]> {

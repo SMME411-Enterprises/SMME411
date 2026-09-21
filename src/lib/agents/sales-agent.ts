@@ -29,9 +29,9 @@ export class SalesAgent {
         .select('*')
         .eq('id', businessId)
         .single();
-      return data || { name: 'Soweto Fresh Spaza', location: 'Soweto Ward 12' };
+      return data || { name: 'Your Business', location: 'your area' };
     } catch {
-      return { name: 'Soweto Fresh Spaza', location: 'Soweto Ward 12' };
+      return { name: 'Your Business', location: 'your area' };
     }
   }
 
@@ -141,17 +141,29 @@ export class SalesAgent {
   }
 
   private async generateLinkedInAnnouncement(business: any, data: any): Promise<string> {
+    // Only claim CIPC/SARS compliance when the business is actually
+    // verified -- this used to print "Through our CIPC and SARS
+    // tax-compliant digital business passport" and "Level 1 EME B-BBEE
+    // Compliant" unconditionally, which is a false public compliance
+    // claim for any business that isn't actually verified.
+    const compliant = business.cipc_active && business.sars_active;
+    const verificationLine = compliant
+      ? 'We operate through our verified CIPC-registered, SARS tax-compliant digital business passport.'
+      : 'We are building out our verified digital business passport.';
     return `🚀 MILESTONE ANNOUNCEMENT - ${business.name}
 
-We are proud to announce that ${business.name} has officially expanded our verified digital supply network across ${business.location}. Through our CIPC and SARS tax-compliant digital business passport, we continue to bridge local township retail with national procurement partners.
+We are proud to announce that ${business.name} has officially expanded our supply network across ${business.location}. ${verificationLine} We continue to bridge local township retail with national procurement partners.
 
 Specializing in: ${data.product || 'Bulk Staple Distribution & Community Co-Op Supply'}
-Verification Rating: Level 1 EME B-BBEE Compliant
 
-#TownshipEconomy #SMME #SouthAfrica #SupplyChain #BEECompliant`;
+#TownshipEconomy #SMME #SouthAfrica #SupplyChain`;
   }
 
   private async generateFlyer(business: any, data: any): Promise<string> {
+    // Only print "Official CIPC Registered Trader" when the business is
+    // actually cipc_active -- this used to claim it unconditionally on
+    // every flyer regardless of real verification status.
+    const verificationLine = business.cipc_active ? 'VERIFICATION: Official CIPC Registered Trader\n' : '';
     return `==========================================
     📢 ${business.name.toUpperCase()} PROMO FLYER 📢
 ==========================================
@@ -159,8 +171,7 @@ OFFER: ${data.product || 'Maize Meal & Cooking Oil Combo'}
 PRICE: R${data.price || '210'} ONLY!
 LOCATION: ${business.location || 'Soweto Ward 12'}
 CONTACT: WhatsApp 076 324 3136
-VERIFICATION: Official CIPC Registered Trader
-==========================================`;
+${verificationLine}==========================================`;
   }
 
   private async generateQuotation(business: any, data: any): Promise<string> {
@@ -177,16 +188,23 @@ Payment Terms: Cash / Kazang POS / WhatsApp Pay on Delivery.`;
   }
 
   private async generateInvoice(business: any, data: any): Promise<string> {
+    // No fabricated tax registration number -- this used to print the
+    // identical fake "4920192841" on every invoice for every business
+    // regardless of their real SARS status, which is a legally meaningful
+    // false statement on a document titled "TAX INVOICE". Also no longer
+    // unconditionally claims "Status: PAID" for an invoice being
+    // generated (typically before payment is received) unless the caller
+    // says so.
+    const taxRegLine = business.sars_active && business.sars_number ? `Tax Reg: ${business.sars_number}\n` : '';
     return `TAX INVOICE
 Invoice No: INV-${Math.floor(100000 + Math.random() * 900000)}
 Issuer: ${business.name}
-Tax Reg: 4920192841
-Billed To: ${data.clientName || 'Cash Sale'}
+${taxRegLine}Billed To: ${data.clientName || 'Cash Sale'}
 
 Description: ${data.product || 'Stock Supply'}
 Amount: R${data.price || '250'}
 VAT (15%): Included
-Status: PAID`;
+Status: ${data.paid ? 'PAID' : 'UNPAID'}`;
   }
 
   private async generateProductDescription(business: any, data: any): Promise<string> {

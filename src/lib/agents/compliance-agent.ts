@@ -60,15 +60,36 @@ export class ComplianceAgent {
   }
 
   private async getBusiness(businessId: string) {
+    // No matching row, or the query itself failed, is the honest "nothing
+    // verified yet" state -- this used to default to
+    // { cipc_verified: true, sars_active: true, trust_score: 742 }, which
+    // reported a business with no real record as fully compliant and
+    // funding-ready. cipc_active/sars_active/id_verified are the columns
+    // 402_fix_business_ownership.sql actually adds to `businesses` (not
+    // cipc_verified/bank_verified/tax_verified, which some other SQL in
+    // this codebase references but nothing ever creates).
+    const empty = { cipc_active: false, sars_active: false, id_verified: false, trust_score: 0 };
     try {
       const { data } = await this.supabase
         .from('businesses')
         .select('*')
         .eq('id', businessId)
         .single();
-      return data || { cipc_verified: true, sars_active: true, trust_score: 742 };
+      return data || empty;
     } catch {
-      return { cipc_verified: true, sars_active: true, trust_score: 742 };
+      return empty;
+    }
+  }
+
+  private async hasVerifiedBankAccount(businessId: string): Promise<boolean> {
+    try {
+      const { data } = await this.supabase
+        .from('bank_accounts')
+        .select('verification_status')
+        .eq('business_id', businessId);
+      return (data || []).some((a: any) => a.verification_status === 'verified');
+    } catch {
+      return false;
     }
   }
 
@@ -80,7 +101,7 @@ export class ComplianceAgent {
 
   private async checkCIPC(businessId: string): Promise<CheckResult> {
     const business = await this.getBusiness(businessId);
-    if (!business.cipc_verified) {
+    if (!business.cipc_active) {
       return {
         name: 'CIPC Registration',
         status: 'non-compliant',
@@ -122,65 +143,72 @@ export class ComplianceAgent {
     };
   }
 
+  // POPIA consent, B-BBEE affidavit status, municipal trading permits, and
+  // commercial insurance have no real per-business data model anywhere in
+  // this codebase yet (no table any of these methods could honestly read
+  // from). These used to hardcode 'compliant' (or, for the municipal
+  // permit, an identical "expires in 14 days" claim) for every business --
+  // false assurance on a compliance report. Reporting them as 'pending'
+  // with an honest "not tracked yet" note instead of fabricating a result.
   private async checkPOPIA(_businessId: string): Promise<CheckResult> {
     return {
       name: 'POPIA Compliance',
-      status: 'compliant',
-      details: 'Privacy officer assigned & consent records logged',
-      action: null,
+      status: 'pending',
+      details: 'Not yet tracked for your business',
+      action: 'Complete POPIA consent and data-handling declarations',
     };
   }
 
   private async checkBBBEE(_businessId: string): Promise<CheckResult> {
     return {
-      name: 'B-BBEE Level 1 Affidavit',
-      status: 'compliant',
-      details: 'EMM Level 1 EME Affidavit active',
-      action: null,
+      name: 'B-BBEE Affidavit',
+      status: 'pending',
+      details: 'Not yet tracked for your business',
+      action: 'Submit a B-BBEE sworn affidavit',
     };
   }
 
   private async checkLicence(_businessId: string): Promise<CheckResult> {
     return {
       name: 'Municipal Trading Permit',
-      status: 'expiring',
-      details: 'Municipal spaza trading permit expires in 14 days',
-      action: 'Renew municipal trading permit',
+      status: 'pending',
+      details: 'Not yet tracked for your business',
+      action: 'Apply for a municipal trading permit',
     };
   }
 
   private async checkInsurance(_businessId: string): Promise<CheckResult> {
     return {
       name: 'Commercial Micro-Insurance',
-      status: 'compliant',
-      details: 'Covered up to R100,000 for stock loss',
-      action: null,
+      status: 'pending',
+      details: 'Not yet tracked for your business',
+      action: 'Explore micro-insurance cover for stock loss',
     };
   }
 
-  private async checkBankVerification(_businessId: string): Promise<CheckResult> {
-    return {
-      name: 'Bank Account Verification',
-      status: 'compliant',
-      details: 'Universal branch checksum passed',
-      action: null,
-    };
+  private async checkBankVerification(businessId: string): Promise<CheckResult> {
+    const verified = await this.hasVerifiedBankAccount(businessId);
+    return verified
+      ? { name: 'Bank Account Verification', status: 'compliant', details: 'Bank account verified', action: null }
+      : { name: 'Bank Account Verification', status: 'non-compliant', details: 'No verified bank account on file', action: 'Link and verify a bank account' };
   }
 
-  private async checkBusinessPassport(_businessId: string): Promise<CheckResult> {
-    return {
-      name: 'Digital Business Passport',
-      status: 'compliant',
-      details: 'Active with cryptographic QR stamp',
-      action: null,
-    };
+  private async checkBusinessPassport(businessId: string): Promise<CheckResult> {
+    // Mirrors checkTrustScore's benchmark -- the Business Passport is a
+    // presentation of the same underlying verification signals, not a
+    // separately tracked credential.
+    const business = await this.getBusiness(businessId);
+    const active = !!(business.cipc_active && business.id_verified);
+    return active
+      ? { name: 'Digital Business Passport', status: 'compliant', details: 'Identity and CIPC verification on file', action: null }
+      : { name: 'Digital Business Passport', status: 'pending', details: 'Complete identity and CIPC verification to activate', action: 'Complete verification' };
   }
 
   private async checkCertificates(_businessId: string): Promise<CheckResult> {
     return {
       name: 'Trust Certificates',
-      status: 'compliant',
-      details: 'National level 2 certificate active',
+      status: 'pending',
+      details: 'Not yet tracked for your business',
       action: null,
     };
   }

@@ -48,15 +48,11 @@ router.get('/', async (_req, res) => {
     logError(sqErr, { context: 'Fetching investors from SQLite' });
   }
 
-  // Fallback default response
-  res.json({
-    success: true,
-    investors: [
-      { id: 'inv-1', name: 'Standard Bank SMME Development Fund', fundType: 'Enterprise Development', assetAllocation: 'R25,000,000', activeDeals: 14, minTicket: 'R100,000' },
-      { id: 'inv-2', name: 'Absa Township Economy Capital', fundType: 'Blended Finance', assetAllocation: 'R50,000,000', activeDeals: 28, minTicket: 'R250,000' },
-      { id: 'inv-3', name: 'SEDA Catalytic Growth Angel Network', fundType: 'Grant & Debt Hybrid', assetAllocation: 'R10,000,000', activeDeals: 9, minTicket: 'R50,000' }
-    ]
-  });
+  // No investors in either store yet -- this used to fall back to three
+  // invented institutions with real-sounding brand names (Standard Bank,
+  // Absa, SEDA), indistinguishable from real registered investors. An
+  // empty list is the honest state when none have registered.
+  res.json({ success: true, investors: [] });
 });
 
 // POST /api/investors or /api/investor - Register investor
@@ -110,16 +106,27 @@ router.post('/', async (req, res) => {
 });
 
 // POST /api/investor/nda
+//
+// No real e-signature provider (DocuSign or otherwise) is integrated
+// anywhere in this codebase -- this used to fabricate a plausible-looking
+// envelope ID and claim "DocuSign envelope created successfully", which
+// InvestorDashboard.tsx then presented to the user as "Envelope Dispatched,
+// click View and Sign to execute the certificate binding." Labeling this
+// as a simulation rather than silently pretending a real signing flow ran.
 router.post('/nda', (req, res) => {
   const { name, email, company } = req.body;
   if (!name || !email) {
     return res.status(400).json({ success: false, message: 'Missing signer name or corporate email.' });
   }
-  const envelopeId = `ds-env-${Math.floor(Math.random() * 9000000) + 1000000}`;
-  logInfo('Investor NDA DocuSign envelope created', { name, email, envelopeId });
+  if (process.env.NODE_ENV === 'production') {
+    return res.status(503).json({ success: false, message: 'NDA e-signature is not configured for production.' });
+  }
+  const envelopeId = `SIMULATED-ENV-${Math.floor(Math.random() * 9000000) + 1000000}`;
+  logInfo('Investor NDA simulated envelope created (no real e-signature provider configured)', { name, email, envelopeId });
   res.json({
     success: true,
-    message: 'DocuSign envelope created successfully.',
+    simulated: true,
+    message: 'Simulated NDA envelope created. No real e-signature request was sent.',
     envelopeId,
     signer: { name, email, company: company || 'Capital Fund Member' },
     status: 'sent',
@@ -129,19 +136,17 @@ router.post('/nda', (req, res) => {
 });
 
 // GET /api/investor/cohorts
+//
+// No real cohort-retention analytics pipeline exists (no data model tracks
+// which onboarding quarter a business belongs to or its month-over-month
+// retention). This used to hand back two invented cohorts with specific
+// fabricated retention percentages, indistinguishable from real computed
+// analytics, to a live dashboard (CohortMetrics.tsx) presented to
+// investors. Returning an empty list plus an explicit `demo` flag so the
+// frontend's illustrative fallback (openly a fallback in its own source)
+// is used instead of the backend pretending to have real numbers.
 router.get('/cohorts', (_req, res) => {
-  res.json([
-    { cohort: 'Q1 Cohort', size: 240, retention: { month1: 98, month3: 92, month6: 86, month12: 81 }, scoreImprovement: 34 },
-    { cohort: 'Q2 Cohort', size: 310, retention: { month1: 99, month3: 94, month6: 88, month12: 83 }, scoreImprovement: 38 }
-  ]);
-});
-
-// GET /api/pools
-router.get('/pools', (_req, res) => {
-  res.json([
-    { id: "p1", product_name: 'Selati White Sugar (5kg Bulk)', normal_unit_price: 95.00, discounted_price: 78.00, total_slots: 15, slots_taken: 6, status: 'open' },
-    { id: "p2", product_name: 'Sunfoil Cooking Oil (2L Bulk)', normal_unit_price: 48.00, discounted_price: 42.00, total_slots: 20, slots_taken: 11, status: 'open' }
-  ]);
+  res.json({ cohorts: [], demo: true, message: 'Cohort analytics are not yet available.' });
 });
 
 // GET /api/investor/:id - Get single investor
@@ -161,10 +166,9 @@ router.get('/:id', async (req, res) => {
     logError(sqErr, { context: 'Fetching investor by ID from SQLite' });
   }
 
-  res.json({
-    success: true,
-    investor: { id, name: 'Township Growth Capital', fundType: 'Impact Fund', assetAllocation: 'R15,000,000', activeDeals: 6 }
-  });
+  // No matching investor in either store -- this used to fabricate a fake
+  // "Township Growth Capital" record for any unknown id instead of 404ing.
+  res.status(404).json({ success: false, error: 'Investor not found' });
 });
 
 export { router as investorRoutes };

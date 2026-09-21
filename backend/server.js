@@ -187,12 +187,12 @@ app.use('/api/whatsapp/send-compliance', sensitiveLimiter);
 app.use('/api/whatsapp/whatchimp/send', sensitiveLimiter);
 app.use('/api/whatsapp/whatchimp/broadcast', sensitiveLimiter);
 app.use('/api/crm/campaigns', sensitiveLimiter);
+app.use('/api/agency/generate-blog', sensitiveLimiter);
 
 // --- MOUNT MODULAR API ROUTERS ---
 app.use('/api/banking', bankingRoutes);
 app.use('/api/investor', investorRoutes);
 app.use('/api/investors', investorRoutes);
-app.use('/api/pools', investorRoutes);
 app.use('/api/sms', smsRoutes);
 app.use('/api/smmes', smmeRoutes);
 app.use('/api/smme', smmeRoutes);

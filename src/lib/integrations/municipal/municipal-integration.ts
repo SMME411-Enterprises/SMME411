@@ -214,12 +214,15 @@ export class MunicipalIntegration {
       .eq('id', businessId)
       .single();
 
-    // Check compliance items
+    // Only Business Licence is actually checked against real data below.
+    // Zoning Permit / Health Certificate / Fire Safety used to be listed
+    // here too, hardcoded to 'pending' forever with no real check behind
+    // them -- since `compliant` required every item to be 'compliant',
+    // that made full compliance permanently unreachable while looking like
+    // three real, ongoing checks. Only listing what this integration
+    // actually verifies.
     const items: Array<{ name: string; status: 'compliant' | 'non-compliant' | 'pending' }> = [
-      { name: 'Business Licence', status: 'pending' },
-      { name: 'Zoning Permit', status: 'pending' },
-      { name: 'Health Certificate', status: 'pending' },
-      { name: 'Fire Safety', status: 'pending' }
+      { name: 'Business Licence', status: 'pending' }
     ];
 
     if (!business) {

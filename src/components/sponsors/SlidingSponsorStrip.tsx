@@ -165,8 +165,16 @@ export function SlidingSponsorStrip({
     try {
       const gatewayService = new PaymentGatewayService();
       const fee = calculateFee(duration) * 1.15; // total with 15% VAT
-      const orderId = `SP-${Date.now()}`;
-      
+      // Same id is used for both the Payfast/Ozow order AND the sponsor
+      // listing created below -- the ITN webhook's m_payment_id has to
+      // match the listing's own id for the payment-confirmed update to
+      // ever land on the right row. These used to be two separately
+      // generated ids (`SP-${Date.now()}` for the order vs
+      // `sp-user-${Date.now()}` for the listing, from two different
+      // Date.now() calls), so the webhook could never find a matching
+      // listing to confirm.
+      const orderId = `sp-user-${Date.now()}`;
+
       const response = await gatewayService.initializePayment({
         id: orderId,
         amount: fee,
@@ -204,7 +212,7 @@ export function SlidingSponsorStrip({
         const initials = name.split(' ').map(w => w[0]).join('').slice(0, 3).toUpperCase();
 
         const newSponsor: SponsorLink = {
-          id: `sp-user-${Date.now()}`,
+          id: orderId,
           name,
           url,
           logoText: initials || 'SMME',

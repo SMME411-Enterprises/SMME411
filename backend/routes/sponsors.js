@@ -26,7 +26,15 @@ function verifyPayfastSignature(params) {
   }
   
   const calculatedSignature = crypto.createHash('md5').update(paramString).digest('hex');
-  return calculatedSignature === params.signature || params.signature_verified === true || params.signature_verified === 'true';
+  // No `signature_verified` bypass -- that field came straight from the
+  // POST body of a publicly reachable webhook, so trusting it let anyone
+  // mark any sponsor listing as paid with a request like
+  // { m_payment_id: '<victim>', payment_status: 'COMPLETE',
+  // signature_verified: true }, no real Payfast signature required. A
+  // frontend sandbox helper (PaymentGatewayService.simulateGatewayResponse)
+  // set this flag for local demo logging only and never actually posts it
+  // to this endpoint, so removing the bypass doesn't touch that UI flow.
+  return calculatedSignature === params.signature;
 }
 
 // In-memory cache for default demo sponsors and fallbacks
@@ -156,9 +164,17 @@ router.post('/payments/payfast-itn', async (req, res) => {
       return res.status(400).send('Merchant ID mismatch');
     }
 
-    // Validate signature
+    // Validate signature. This was previously computed and logged but
+    // never actually checked -- any POST with payment_status: 'COMPLETE'
+    // and an arbitrary m_payment_id would flip that sponsor listing to
+    // payment_confirmed: true with no valid Payfast signature at all.
     const isVerified = verifyPayfastSignature(payload);
     logInfo(`[Payfast Webhook] HMAC Signature Verification Result: ${isVerified}`);
+
+    if (!isVerified) {
+      logWarn('[Payfast Webhook] Signature verification failed; rejecting notification.');
+      return res.status(400).send('Signature verification failed');
+    }
 
     const { m_payment_id, payment_status, item_name, amount_gross } = payload;
 

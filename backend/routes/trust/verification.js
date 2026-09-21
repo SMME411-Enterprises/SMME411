@@ -330,6 +330,35 @@ function validateSouthAfricanID(idNumber) {
   };
 }
 
+// CIPC enterprise registration numbers: YYYY/NNNNNN/NN for companies, or
+// K + the same pattern for close corporations (matches the format shown
+// in the onboarding wizard's own placeholder text).
+function validateCIPCNumber(value) {
+  const trimmed = (value || '').trim().toUpperCase();
+  if (!/^K?\d{4}\/\d{6}\/\d{2}$/.test(trimmed)) {
+    return { valid: false, error: 'CIPC registration number must match the format YYYY/NNNNNN/NN (e.g. 2023/485938/07)' };
+  }
+  const year = parseInt(trimmed.replace('K', '').substring(0, 4), 10);
+  const currentYear = new Date().getFullYear();
+  if (year < 1900 || year > currentYear) {
+    return { valid: false, error: 'CIPC registration number contains an invalid registration year' };
+  }
+  return { valid: true, normalized: trimmed };
+}
+
+// SARS income tax reference numbers: 10 digits, starting with 0, 1, 2, 3 or 9
+// per SARS' published numbering convention.
+function validateSARSNumber(value) {
+  const trimmed = (value || '').trim();
+  if (!/^\d{10}$/.test(trimmed)) {
+    return { valid: false, error: 'SARS tax reference number must be exactly 10 digits' };
+  }
+  if (!/^[01239]/.test(trimmed)) {
+    return { valid: false, error: 'SARS tax reference number has an invalid leading digit' };
+  }
+  return { valid: true, normalized: trimmed };
+}
+
 // ─── ISSUE #1.4: CIPC/SARS AUTOMATED LIVE LOOKUP & MANUAL DOCUMENT VERIFICATION ───────────────────
 router.post('/verify/manual', async (req, res) => {
   const { businessId, type, documentUrl, value } = req.body;
@@ -337,25 +366,40 @@ router.post('/verify/manual', async (req, res) => {
     return res.status(400).json({ success: false, error: 'Missing businessId, type, or verification value' });
   }
 
+  const isProduction = process.env.NODE_ENV === 'production';
+
   try {
     const auditLogs = [
-      `Initializing multi-layered compliance verification pipeline for Business ID: ${businessId}... [DONE]`,
-      `Layer 1: Uploading document "${documentUrl || 'compliance_document.pdf'}"... [DONE]`,
-      `Layer 1: AI Extracting key registry parameters via Gemini-3.5-Flash... [DONE]`,
-      `Layer 2: Cross-validating extracted metadata with public registry mirrors... [DONE]`,
-      `Layer 3: Confidence score: 98% (Auto-verification threshold passed)... [DONE]`,
-      `Layer 4: Generating cryptographic security seal and lock... [DONE]`
+      `Initializing compliance verification pipeline for Business ID: ${businessId}... [DONE]`,
+      `Document reference received: "${documentUrl || 'compliance_document.pdf'}"... [DONE]`
     ];
 
     let pointsResult = null;
 
+    // No CIPC/SARS registry API integration is configured for this deployment (unlike
+    // the ID branch below, which has real Smile ID / iiDENTIFii production paths) -- so
+    // this can only ever format-validate the submitted number, never confirm it against
+    // the actual CIPC/SARS registry. Block in production rather than claim a real
+    // registry cross-check that never happens; label it clearly as simulation otherwise.
+    if ((type === 'CIPC' || type === 'SARS') && isProduction) {
+      auditLogs.push(`[Error] ${type} registry lookup is not configured for production... [FAILED]`);
+      return res.status(503).json({ success: false, error: `${type} registry verification is not configured for production`, auditLogs });
+    }
+
     if (type === 'CIPC') {
-      auditLogs.push(`[Trust Stack] CIPC Document Verified! +40 points awarded. [DONE]`);
+      const cipcAnalysis = validateCIPCNumber(value);
+      if (!cipcAnalysis.valid) {
+        auditLogs.push(`[Error] CIPC registration number validation failed: ${cipcAnalysis.error}`);
+        return res.status(400).json({ success: false, error: cipcAnalysis.error, auditLogs });
+      }
+
+      auditLogs.push(`[CIPC Registry] [SIMULATION MODE] Format validation passed for ${cipcAnalysis.normalized}. No live CIPC registry is configured, so this cannot confirm the enterprise's actual registration status.`);
+      auditLogs.push(`[Trust Stack] CIPC format verified! +40 points awarded. [DONE]`);
 
       try {
         pointsResult = await trustService.verifyElement(businessId, 'cipc', {
-          registrationNumber: value,
-          source: 'Verification Pipeline (AI Extract & Cross-Validate)',
+          registrationNumber: cipcAnalysis.normalized,
+          source: 'Format Validation Only (No Live Registry Configured)',
           verifiedAt: new Date()
         });
         auditLogs.push(`[Trust Stack] New Trust Score updated. Recalculation complete. [DONE]`);
@@ -364,12 +408,19 @@ router.post('/verify/manual', async (req, res) => {
         auditLogs.push(`[Trust Stack] Could not update Trust Score automatically: ${err.message}. Verification was still recorded; points will sync on next recalculation.`);
       }
     } else if (type === 'SARS') {
-      auditLogs.push(`[Trust Stack] SARS Document Verified! +35 points awarded. [DONE]`);
+      const sarsAnalysis = validateSARSNumber(value);
+      if (!sarsAnalysis.valid) {
+        auditLogs.push(`[Error] SARS tax reference number validation failed: ${sarsAnalysis.error}`);
+        return res.status(400).json({ success: false, error: sarsAnalysis.error, auditLogs });
+      }
+
+      auditLogs.push(`[SARS Registry] [SIMULATION MODE] Format validation passed for ${sarsAnalysis.normalized}. No live SARS eFiling connection is configured, so this cannot confirm the taxpayer's actual compliance status.`);
+      auditLogs.push(`[Trust Stack] SARS format verified! +35 points awarded. [DONE]`);
 
       try {
         pointsResult = await trustService.verifyElement(businessId, 'sars', {
-          taxNumber: value,
-          source: 'Verification Pipeline (AI Extract & Cross-Validate)',
+          taxNumber: sarsAnalysis.normalized,
+          source: 'Format Validation Only (No Live Registry Configured)',
           verifiedAt: new Date()
         });
         auditLogs.push(`[Trust Stack] New Trust Score updated. Recalculation complete. [DONE]`);
@@ -389,8 +440,6 @@ router.post('/verify/manual', async (req, res) => {
       const smileApiKey = process.env.SMILE_ID_API_KEY;
       const smilePartnerId = process.env.SMILE_ID_PARTNER_ID;
       const iidentifiiApiKey = process.env.IIDENTIFII_API_KEY;
-
-      const isProduction = process.env.NODE_ENV === 'production';
 
       const hasSmileKey = isValidProviderKey(smileApiKey);
       const hasIiDENTIFiiKey = isValidProviderKey(iidentifiiApiKey);
@@ -717,10 +766,26 @@ router.post('/banking/verify', (req, res) => {
 });
 
 // POST /api/banking/verify-document (Manual doc verification)
+// No document parsing/OCR service is integrated here -- this can only
+// format-validate the submitted account details and, when one is attached,
+// confirm a document was received; it cannot actually confirm the
+// document's contents or match it against a real bank/CIPC record. Status
+// is left 'processing' (the same value the micro-deposit flow above uses
+// while awaiting confirmation) rather than claiming an instant 'verified'
+// result. documentName/documentData are optional here because one real
+// caller (OnboardingWizard's banking step) collects account details only,
+// with no file upload UI -- BankVerification.tsx is the caller that does
+// attach a real file.
 router.post('/banking/verify-document', async (req, res) => {
   const { businessId, accountHolderName, bankName, accountNumber, branchCode, accountType, documentName, documentData } = req.body;
   if (!businessId || !accountHolderName || !bankName || !accountNumber) {
     return res.status(400).json({ success: false, message: 'Missing required bank details' });
+  }
+  if (!/^\d{6,11}$/.test(String(accountNumber).trim())) {
+    return res.status(400).json({ success: false, message: 'Account number must be 6-11 digits' });
+  }
+  if (branchCode && !/^\d{6}$/.test(String(branchCode).trim())) {
+    return res.status(400).json({ success: false, message: 'Branch code must be exactly 6 digits' });
   }
 
   const accountId = `acc-${Date.now()}`;
@@ -732,10 +797,9 @@ router.post('/banking/verify-document', async (req, res) => {
     account_number: accountNumber,
     branch_code: branchCode || '',
     account_type: accountType || 'business',
-    verification_status: 'verified',
+    verification_status: 'processing',
     verification_method: 'document_upload',
     document_name: documentName || 'bank_statement.pdf',
-    verified_at: new Date().toISOString(),
     is_primary: true,
     created_at: new Date().toISOString()
   };
@@ -757,9 +821,8 @@ router.post('/banking/verify-document', async (req, res) => {
       await supabase
         .from('bank_accounts')
         .update({
-          verification_status: 'verified',
-          verification_method: 'document_upload',
-          verified_at: new Date().toISOString()
+          verification_status: 'processing',
+          verification_method: 'document_upload'
         })
         .eq('id', raw.id);
     } else {
@@ -771,27 +834,20 @@ router.post('/banking/verify-document', async (req, res) => {
         account_number: accountNumber,
         branch_code: branchCode || '',
         account_type: accountType || 'business',
-        verification_status: 'verified',
+        verification_status: 'processing',
         verification_method: 'document_upload',
-        verified_at: new Date().toISOString(),
         created_at: new Date()
       });
     }
 
-    const { data: biz } = await supabase.from('businesses').select('*').eq('id', businessId).single();
-    if (biz) {
-      const currentScore = biz.trust_score || biz.trustScore || 45;
-      await supabase.from('businesses').update({
-        bank_account_opened: true,
-        bankAccountOpened: true,
-        bank_name: bankName,
-        bankName: bankName,
-        bank_account_number: accountNumber,
-        bankAccountNumber: accountNumber,
-        trust_score: Math.min(100, currentScore + 15),
-        trustScore: Math.min(100, currentScore + 15)
-      }).eq('id', businessId);
-    }
+    await supabase.from('businesses').update({
+      bank_account_opened: true,
+      bankAccountOpened: true,
+      bank_name: bankName,
+      bankName: bankName,
+      bank_account_number: accountNumber,
+      bankAccountNumber: accountNumber
+    }).eq('id', businessId);
   } catch (err) {
     logWarn('Supabase DB sync on verify-document failed:', err.message);
   }
@@ -799,15 +855,16 @@ router.post('/banking/verify-document', async (req, res) => {
   res.json({
     success: true,
     accountId,
-    message: 'Secure bank statement verification completed. Document watermarks, digital signature, and owner records have been validated against CIPC and POPIA compliance benchmarks.',
+    status: 'processing',
+    message: (documentName || documentData)
+      ? 'Bank statement received and queued for manual review. Account and branch code format checks passed; this has not yet been confirmed against your actual bank or CIPC records.'
+      : 'Bank details submitted and queued for manual review. Account and branch code format checks passed; no statement document was attached, and this has not yet been confirmed against your actual bank or CIPC records.',
     auditTrails: [
-      'Establishing SSL Connection with secure SMME411 Vault... [DONE]',
-      'Encrypting document using AES-256 (POPIA Safe Zone)... [DONE]',
-      'Parsing bank document structural watermarks... [DONE]',
-      'Verifying South African bank digital signature hash... [DONE]',
-      'Matching account owner name with registered CIPC records... [DONE]',
-      'Evaluating transactional velocity & historical credit history... [DONE]'
-    ]
+      (documentName || documentData) ? `Bank statement document "${documentName || 'attachment'}" received... [DONE]` : 'No bank statement document was attached.',
+      `Account number format validated (${accountNumber.length} digits)... [DONE]`,
+      branchCode ? 'Branch code format validated (6 digits)... [DONE]' : 'No branch code supplied, skipped.',
+      'Queued for manual review -- no automated document parsing or registry cross-check is configured.'
+    ].filter(Boolean)
   });
 });
 

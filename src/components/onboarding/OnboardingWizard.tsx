@@ -313,7 +313,7 @@ export function OnboardingWizard() {
         setBankResult(data);
         if (data.auditTrails) setAuditLogs(prev => [...prev, ...data.auditTrails]);
         markStepComplete('banking');
-        setNotification('✅ Bank Account connected & verified! +35 Trust Points awarded');
+        setNotification('✅ Bank details submitted and queued for manual review.');
       } else {
         setNotification(`❌ Bank check error: ${data.message || 'Check failed'}`);
       }
@@ -1002,17 +1002,17 @@ export function OnboardingWizard() {
                     </div>
 
                     {bankResult && (
-                      <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-2xl p-4 space-y-2">
+                      <div className="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-4 space-y-2">
                         <div className="flex items-center justify-between">
-                          <span className="text-xs font-bold font-mono text-emerald-400 flex items-center gap-1.5">
-                            <CheckCircle2 className="w-4 h-4" /> Bank Account Verified & Linked
+                          <span className="text-xs font-bold font-mono text-amber-400 flex items-center gap-1.5">
+                            <CheckCircle2 className="w-4 h-4" /> Bank Details Submitted for Review
                           </span>
-                          <span className="text-[10px] font-mono bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full">
-                            +35 Trust Points
+                          <span className="text-[10px] font-mono bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded-full">
+                            Pending Review
                           </span>
                         </div>
                         <p className="text-xs text-slate-300">
-                          Account <strong className="text-white">...{formData.accountNumber.slice(-4)}</strong> at {formData.bankName} verified via POPIA-compliant digital signature match.
+                          Account <strong className="text-white">...{formData.accountNumber.slice(-4)}</strong> at {formData.bankName} is queued for manual review; Trust Points are awarded once verified.
                         </p>
                       </div>
                     )}

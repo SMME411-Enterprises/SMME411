@@ -233,6 +233,18 @@ export function BankVerification({ businessId, onSuccess, onClose }: BankVerific
       setError('Only official PDF bank statements are accepted for security auditing.');
       return;
     }
+    if (!formData.bankName) {
+      setError('Please select your bank before uploading a statement.');
+      return;
+    }
+    if (!formData.accountHolderName.trim()) {
+      setError('Please enter the account holder name before uploading a statement.');
+      return;
+    }
+    if (!formData.accountNumber.trim() || formData.accountNumber.length < 7) {
+      setError('Please enter a valid account number (7+ digits) before uploading a statement.');
+      return;
+    }
     setError(null);
     setStatementFile(file);
     startStatementParsing(file);
@@ -244,17 +256,16 @@ export function BankVerification({ businessId, onSuccess, onClose }: BankVerific
     setStatementProgress(0);
 
     const stages = [
-      'Establishing SSL Connection with secure SMME411 Vault...',
-      'Encrypting document using AES-256 (POPIA Safe Zone)...',
-      'Parsing bank document structural watermarks...',
-      'Verifying South African bank digital signature hash...',
-      'Matching account owner name with registered CIPC records...',
-      'Evaluating transactional velocity & historical credit history...'
+      'Establishing SSL connection with secure SMME411 vault...',
+      'Uploading bank statement document...',
+      'Validating account number and branch code format...',
+      'Submitting for manual review...'
     ];
 
+    const stagePct = Math.floor(100 / stages.length);
     for (let i = 0; i < stages.length; i++) {
       setStatementStages(prev => [...prev, stages[i]]);
-      for (let p = i * 16; p <= (i + 1) * 16; p += 4) {
+      for (let p = i * stagePct; p <= (i + 1) * stagePct; p += 4) {
         setStatementProgress(p);
         await new Promise(r => setTimeout(r, 80));
       }
@@ -265,15 +276,15 @@ export function BankVerification({ businessId, onSuccess, onClose }: BankVerific
 
     try {
       const result = await bankVerification.submitDocumentVerification(businessId, {
-        accountHolderName: formData.accountHolderName || 'VERIFIED BUSINESS ENTITY',
-        bankName: formData.bankName || 'Standard Bank',
-        accountNumber: formData.accountNumber || '62828374921',
-        branchCode: formData.branchCode || '051001',
+        accountHolderName: formData.accountHolderName,
+        bankName: formData.bankName,
+        accountNumber: formData.accountNumber,
+        branchCode: formData.branchCode,
         accountType: 'business',
         documentName: file.name
       });
 
-      setSuccess(result.message || 'Secure bank statement uploaded and verified.');
+      setSuccess(result.message || 'Bank statement submitted for manual review.');
       await fetchData();
       if (onSuccess) onSuccess();
     } catch (err: any) {

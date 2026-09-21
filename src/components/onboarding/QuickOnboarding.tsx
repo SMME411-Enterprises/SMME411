@@ -1,13 +1,24 @@
 // src/components/onboarding/QuickOnboarding.tsx
 import React from 'react';
 import { CheckCircle2, Circle, ArrowRight, Clock, Award, ShieldCheck } from 'lucide-react';
+import type { BusinessInfo } from '../../types';
 
 interface QuickOnboardingProps {
   onNavigateToTab?: (tab: string) => void;
   triggerNotification?: (title: string, message: string, type: 'success' | 'info' | 'warning') => void;
+  businessInfo?: BusinessInfo;
 }
 
-export function QuickOnboarding({ onNavigateToTab, triggerNotification }: QuickOnboardingProps) {
+export function QuickOnboarding({ onNavigateToTab, triggerNotification, businessInfo }: QuickOnboardingProps) {
+  // Only 'register' had a real signal before (you can't see this screen
+  // without an account) -- every other step was permanently false with no
+  // way to ever become true. Derived from real BusinessInfo fields where a
+  // clean signal exists; steps with no such signal (identity verification,
+  // trust score) are left uncompleted rather than guessed at.
+  const hasProfile = !!businessInfo?.name && !!businessInfo?.location;
+  const pastInformalStage = !!businessInfo?.stage && businessInfo.stage !== 'idea' && businessInfo.stage !== 'informal';
+  const isFundable = businessInfo?.stage === 'fundable' || businessInfo?.stage === 'employing' || businessInfo?.stage === 'scaling';
+
   const steps = [
     {
       id: 'register',
@@ -31,7 +42,7 @@ export function QuickOnboarding({ onNavigateToTab, triggerNotification }: QuickO
       description: '5 minutes • CIPC registry sync',
       action: 'Configure SMME',
       targetTab: 'home',
-      completed: false,
+      completed: hasProfile,
     },
     {
       id: 'passport',
@@ -39,7 +50,7 @@ export function QuickOnboarding({ onNavigateToTab, triggerNotification }: QuickO
       description: '2 minutes • Generate cryptographically signed profile',
       action: 'Get Passport',
       targetTab: 'my_passport',
-      completed: false,
+      completed: pastInformalStage,
     },
     {
       id: 'trust',
@@ -55,7 +66,7 @@ export function QuickOnboarding({ onNavigateToTab, triggerNotification }: QuickO
       description: 'Instant • Pre-qualification matching engine',
       action: 'Check Readiness',
       targetTab: 'funding',
-      completed: false,
+      completed: isFundable,
     },
   ];
 

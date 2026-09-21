@@ -2283,10 +2283,11 @@ export default function HomePortal({
             />
           )}
           <QuickOnboarding
-            onNavigateToTab={setActiveTab} 
+            onNavigateToTab={setActiveTab}
             triggerNotification={(title, msg, type) => {
               triggerNotification(title, msg, type === 'warning' ? 'alert' : type);
-            }} 
+            }}
+            businessInfo={businessInfo}
           />
           <PregeneratedContentHub triggerNotification={triggerNotification} />
           <div className="border-t border-slate-800 pt-6">

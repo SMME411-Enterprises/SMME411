@@ -39,6 +39,7 @@ import { useAuth } from '../../lib/AuthContext';
 import AuthModal from '../AuthModal';
 import { GoogleOAuthButton } from '../auth/GoogleOAuthButton';
 import PathSelection from './PathSelection';
+import { api } from '../../lib/api/APIClient';
 
 const Progress = ({ value, className = '' }: { value: number; className?: string }) => (
   <div className={`w-full bg-slate-800 rounded-full h-2.5 overflow-hidden ${className}`}>
@@ -67,12 +68,16 @@ const DEFAULT_STEPS: OnboardingStep[] = [
 ];
 
 export function OnboardingWizard() {
-  const { user, login, register, logout } = useAuth();
+  const { user, logout } = useAuth();
   const [steps, setSteps] = useState<OnboardingStep[]>(DEFAULT_STEPS);
   const [currentStep, setCurrentStep] = useState(0);
   const [loading, setLoading] = useState(false);
   const [generating, setGenerating] = useState(false);
-  const [businessId, setBusinessId] = useState('b-gugulethu-trader');
+  // Resolved from the caller's own business record once signed in (see
+  // GET /api/onboarding/business) -- previously hardcoded to a single
+  // shared demo business id, so every visitor's CIPC/SARS/ID/bank
+  // submissions overwrote the same Supabase row.
+  const [businessId, setBusinessId] = useState<string | null>(null);
 
   // Auth Modal state
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
@@ -81,22 +86,24 @@ export function OnboardingWizard() {
 
   const [mode, setMode] = useState<'wizard' | 'path_selection' | 'progressive' | 'unified'>('wizard');
 
-  // Form State
+  // Form State -- left blank rather than pre-filled with realistic-looking
+  // fake identity data (a real CIPC/SARS/ID/bank number format), which a
+  // hurried user could previously submit unedited as if it were their own.
   const [formData, setFormData] = useState({
-    businessName: 'Gugulethu Spaza Traders',
+    businessName: '',
     sector: 'Retail / Spaza Shop',
     province: 'Western Cape',
-    city: 'Cape Town',
-    ownerName: 'Thokozani Nkwanyana',
-    email: 'thokozani@gugulethutraders.co.za',
-    phone: '+27 82 123 4567',
-    cipcNumber: '2023/485938/07',
-    sarsPin: '9847291048',
-    idNumber: '8804125089083',
-    bankName: 'Standard Bank South Africa',
-    accountNumber: '1018293849',
-    accountHolder: 'Gugulethu Spaza Traders',
-    branchCode: '051001',
+    city: '',
+    ownerName: '',
+    email: '',
+    phone: '',
+    cipcNumber: '',
+    sarsPin: '',
+    idNumber: '',
+    bankName: '',
+    accountNumber: '',
+    accountHolder: '',
+    branchCode: '',
     accountType: 'business'
   });
 
@@ -116,25 +123,40 @@ export function OnboardingWizard() {
   const [auditLogs, setAuditLogs] = useState<string[]>([]);
   const [migrationStatus, setMigrationStatus] = useState<any>(null);
 
-  // Fetch Onboarding Steps on mount
+  // Resolve (or create) the signed-in user's own business, then load its
+  // steps. Both require a real session -- while signed out, the wizard
+  // still renders (with the "Sign Up or Log In" banner) but can't save
+  // anything, matching the backend's requireAuthenticatedUser gate.
   useEffect(() => {
     let isMounted = true;
-    async function loadSteps() {
+    if (!user) {
+      setBusinessId(null);
+      return;
+    }
+
+    async function loadBusinessAndSteps() {
       try {
-        const res = await fetch(`/api/onboarding/steps?businessId=${businessId}`);
-        if (res.ok) {
-          const data = await res.json();
-          if (data.success && data.steps && isMounted) {
-            setSteps(data.steps);
-          }
+        const bizData = await api.get<{ success: boolean; business?: { id: string; business_name?: string } }>('/onboarding/business');
+        if (!isMounted || !bizData.success || !bizData.business) return;
+        setBusinessId(bizData.business.id);
+        setFormData(prev => ({
+          ...prev,
+          ownerName: prev.ownerName || user?.name || '',
+          email: prev.email || user?.email || '',
+          businessName: prev.businessName || bizData.business!.business_name || ''
+        }));
+
+        const stepsData = await api.get<{ success: boolean; steps?: typeof DEFAULT_STEPS }>(`/onboarding/steps?businessId=${bizData.business.id}`);
+        if (isMounted && stepsData.success && stepsData.steps) {
+          setSteps(stepsData.steps);
         }
       } catch (err) {
-        console.warn('Could not load onboarding steps from API, using default steps.');
+        console.warn('Could not load onboarding business/steps from API, using local defaults.');
       }
     }
-    loadSteps();
+    loadBusinessAndSteps();
     return () => { isMounted = false; };
-  }, [businessId]);
+  }, [user?.id]);
 
   const step = steps[currentStep] || DEFAULT_STEPS[currentStep] || DEFAULT_STEPS[0];
   const completedCount = steps.filter(s => s.status === 'completed').length;
@@ -158,6 +180,10 @@ export function OnboardingWizard() {
 
   // 1. CIPC Verification Handler
   const runCipcCheck = async () => {
+    if (!user || !businessId) {
+      setNotification('Please sign in first to verify and save your CIPC registration.');
+      return;
+    }
     if (!formData.cipcNumber) {
       setNotification('Please enter a CIPC registration number');
       return;
@@ -166,18 +192,12 @@ export function OnboardingWizard() {
     setAuditLogs(prev => [...prev, `[CIPC] Initiating live registry lookup for ${formData.cipcNumber}...`]);
 
     try {
-      const res = await fetch('/api/verification/verify/manual', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          businessId,
-          type: 'CIPC',
-          value: formData.cipcNumber,
-          documentUrl: '/documents/CIPC_COR14.3.pdf'
-        })
+      const data = await api.post<any>('/verification/verify/manual', {
+        businessId,
+        type: 'CIPC',
+        value: formData.cipcNumber,
+        documentUrl: '/documents/CIPC_COR14.3.pdf'
       });
-
-      const data = await res.json();
       setVerifyingCipc(false);
 
       if (data.success) {
@@ -196,6 +216,10 @@ export function OnboardingWizard() {
 
   // 2. SARS Verification Handler
   const runSarsCheck = async () => {
+    if (!user || !businessId) {
+      setNotification('Please sign in first to verify and save your SARS tax clearance.');
+      return;
+    }
     if (!formData.sarsPin) {
       setNotification('Please enter a 10-digit SARS Tax Reference PIN');
       return;
@@ -204,18 +228,12 @@ export function OnboardingWizard() {
     setAuditLogs(prev => [...prev, `[SARS] Querying SARS eFiling PIN status for ${formData.sarsPin}...`]);
 
     try {
-      const res = await fetch('/api/verification/verify/manual', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          businessId,
-          type: 'SARS',
-          value: formData.sarsPin,
-          documentUrl: '/documents/SARS_Clearance.pdf'
-        })
+      const data = await api.post<any>('/verification/verify/manual', {
+        businessId,
+        type: 'SARS',
+        value: formData.sarsPin,
+        documentUrl: '/documents/SARS_Clearance.pdf'
       });
-
-      const data = await res.json();
       setVerifyingSars(false);
 
       if (data.success) {
@@ -234,6 +252,10 @@ export function OnboardingWizard() {
 
   // 3. ID Verification Handler
   const runIdCheck = async () => {
+    if (!user || !businessId) {
+      setNotification('Please sign in first to verify and save your identity.');
+      return;
+    }
     if (!formData.idNumber || formData.idNumber.length !== 13) {
       setNotification('Please enter a valid 13-digit South African ID number');
       return;
@@ -242,17 +264,11 @@ export function OnboardingWizard() {
     setAuditLogs(prev => [...prev, `[DHA / Smile ID] Validating South African Smart ID ${formData.idNumber}...`]);
 
     try {
-      const res = await fetch('/api/verification/verify/manual', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          businessId,
-          type: 'ID',
-          value: formData.idNumber
-        })
+      const data = await api.post<any>('/verification/verify/manual', {
+        businessId,
+        type: 'ID',
+        value: formData.idNumber
       });
-
-      const data = await res.json();
       setVerifyingId(false);
 
       if (data.success) {
@@ -271,6 +287,10 @@ export function OnboardingWizard() {
 
   // 4. Banking Connection Handler
   const runBankCheck = async () => {
+    if (!user || !businessId) {
+      setNotification('Please sign in first to verify and save your banking details.');
+      return;
+    }
     if (!formData.accountNumber) {
       setNotification('Please enter a commercial bank account number');
       return;
@@ -279,20 +299,14 @@ export function OnboardingWizard() {
     setAuditLogs(prev => [...prev, `[Banking] Verification handshake dispatched to ${formData.bankName}...`]);
 
     try {
-      const res = await fetch('/api/verification/banking/verify-document', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          businessId,
-          accountHolderName: formData.accountHolder,
-          bankName: formData.bankName,
-          accountNumber: formData.accountNumber,
-          branchCode: formData.branchCode,
-          accountType: formData.accountType
-        })
+      const data = await api.post<any>('/verification/banking/verify-document', {
+        businessId,
+        accountHolderName: formData.accountHolder,
+        bankName: formData.bankName,
+        accountNumber: formData.accountNumber,
+        branchCode: formData.branchCode,
+        accountType: formData.accountType
       });
-
-      const data = await res.json();
       setVerifyingBank(false);
 
       if (data.success) {
@@ -311,55 +325,51 @@ export function OnboardingWizard() {
 
   // Helper to mark step completed & sync API
   const markStepComplete = async (stepId: string) => {
+    if (!businessId) return;
     setSteps(prev => prev.map((s, idx) => s.id === stepId ? { ...s, status: 'completed' } : s));
-    
+
     try {
-      await fetch('/api/onboarding/complete', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          businessId,
-          stepId,
-          answers: formData
-        })
-      });
+      await api.post('/onboarding/complete', { businessId, stepId, answers: formData });
     } catch (err) {
-      // offline fallback
+      console.warn(`Failed to persist step "${stepId}" completion:`, err);
     }
   };
 
   const completeAllAndMigrate = async () => {
+    if (!user || !businessId) {
+      setNotification('Please sign in first to complete onboarding.');
+      return;
+    }
+    // The step pills allow jumping straight to this last step without
+    // going through "Save & Continue" on each prior one, so re-check here
+    // rather than trusting that gate alone.
+    const missing = [
+      !cipcResult?.success && 'CIPC Registration',
+      !sarsResult?.success && 'SARS Tax Clearance',
+      !idResult?.success && 'Owner ID',
+      !bankResult?.success && 'Bank Account'
+    ].filter(Boolean);
+    if (missing.length > 0) {
+      setNotification(`Please complete verification for: ${missing.join(', ')} before finishing onboarding.`);
+      return;
+    }
+
     setGenerating(true);
     setAuditLogs(prev => [...prev, `[Database Migration] Executing Supabase 038_onboarding_schema.sql migration check...`]);
 
     try {
-      const migRes = await fetch('/api/onboarding/migrate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ businessId })
-      });
-      const migData = await migRes.json();
+      const migData = await api.post<any>('/onboarding/migrate', { businessId });
       setMigrationStatus(migData);
 
-      await fetch('/api/onboarding/complete', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          businessId,
-          stepId: 'passport',
-          answers: formData
-        })
-      });
+      await api.post('/onboarding/complete', { businessId, stepId: 'passport', answers: formData });
 
       setSteps(prev => prev.map(s => ({ ...s, status: 'completed' })));
-    } catch (err) {
-      // ignore
-    }
-
-    setTimeout(() => {
-      setGenerating(false);
       setNotification('🎉 Onboarding completed & Database Schema Synced!');
-    }, 1500);
+    } catch (err: any) {
+      setNotification(`❌ Could not complete onboarding: ${err.message || 'Please try again.'}`);
+    } finally {
+      setGenerating(false);
+    }
   };
 
   return (
@@ -1100,6 +1110,19 @@ export function OnboardingWizard() {
                   {currentStep < steps.length - 1 ? (
                     <Button
                       onClick={() => {
+                        // Only 'profile' has no independent verification result
+                        // to check -- every other step used to let a click
+                        // here mark it "Verified" regardless of whether its
+                        // CIPC/SARS/ID/bank check had actually succeeded (or
+                        // even run at all).
+                        const verificationByStep: Record<string, any> = {
+                          cipc: cipcResult, sars: sarsResult, identity: idResult, banking: bankResult
+                        };
+                        const requiredResult = verificationByStep[step.id];
+                        if (step.id !== 'profile' && !requiredResult?.success) {
+                          setNotification(`Please complete and pass the "${step.title}" verification above before continuing.`);
+                          return;
+                        }
                         markStepComplete(step.id);
                         setCurrentStep(prev => Math.min(steps.length - 1, prev + 1));
                       }}
@@ -1130,12 +1153,6 @@ export function OnboardingWizard() {
         onClose={() => setIsAuthModalOpen(false)}
         authMode={authModalMode}
         setAuthMode={setAuthModalMode}
-        onAuthenticate={(session) => {
-          console.log('Authenticated session:', session);
-          if (register && session.owner && session.email) {
-            register(session.owner, session.email, session.role || 'trader', session.businessName);
-          }
-        }}
         triggerNotification={(title, desc) => {
           setNotification(`${title}: ${desc}`);
           setTimeout(() => setNotification(null), 4000);

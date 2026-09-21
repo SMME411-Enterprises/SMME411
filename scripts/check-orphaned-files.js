@@ -71,7 +71,17 @@ const KNOWN_ORPHANS = new Set([
   // site rather than left showing fabricated urgency; needs a real compliance-deadline
   // data source before re-enabling, which is a product/backend decision, not a
   // technical one.
-  'src/components/notifications/ComplianceNotificationToast.tsx'
+  'src/components/notifications/ComplianceNotificationToast.tsx',
+  // A genuinely well-designed resource/action permission matrix (RBAC class, 8 roles x
+  // granular resource actions) -- more sophisticated than anything currently wired in
+  // the app -- but it queries the dead custom `users` table from
+  // 001_initial_schema.sql (not `profiles`, which is what real auth now uses -- see
+  // AuthContext.tsx) and defines its own separate UserRole enum with different values
+  // than src/types.ts's UserRole/profiles.role. Adopting it means reconciling those
+  // two role vocabularies and pointing getUser() at profiles instead, then actually
+  // wiring hasPermission() checks into routes -- a real design decision, not a
+  // find-and-replace.
+  'src/lib/auth/RBAC.ts'
 ]);
 
 function getAllFiles(dirPath, arrayOfFiles = []) {

@@ -1,15 +1,14 @@
 // src/components/onboarding/PathSelection.tsx
 import React, { useState } from 'react';
 import { GoogleOAuthButton } from '@components/auth/GoogleOAuthButton';
-import { 
-  ShieldCheck, 
-  HelpCircle, 
-  ArrowRight, 
-  Sparkles, 
-  Users, 
-  Coins, 
-  Briefcase, 
-  Shield, 
+import {
+  ShieldCheck,
+  HelpCircle,
+  ArrowRight,
+  Sparkles,
+  Users,
+  Coins,
+  Briefcase,
   CheckCircle,
   Building2,
   Mail,
@@ -25,7 +24,14 @@ interface PathSelectionProps {
   onGoogleSignUp?: () => void;
 }
 
-type OnboardingRole = 'user' | 'stakeholder' | 'admin';
+// 'admin' used to be a selectable tab here: fill in a name/email/"security
+// passkey" (never actually checked against anything) and register() would
+// grant a real 'admin' role with no credential verification at all. Real
+// admin access is granted out-of-band -- see
+// supabase/migrations/007_auth_profiles.sql and
+// src/components/admin/BackendAccessGuard.tsx -- so there is no legitimate
+// self-service admin signup to offer here anymore.
+type OnboardingRole = 'user' | 'stakeholder';
 
 export function PathSelection({ onSelectPath, currentPath, onGoogleSignUp }: PathSelectionProps) {
   const { register } = useAuth();
@@ -40,69 +46,36 @@ export function PathSelection({ onSelectPath, currentPath, onGoogleSignUp }: Pat
   const [stakeholderType, setStakeholderType] = useState<'investor' | 'agent' | 'supplier'>('investor');
   const [shName, setShName] = useState('');
   const [shEmail, setShEmail] = useState('');
+  const [shPassword, setShPassword] = useState('');
   const [shOrg, setShOrg] = useState('');
-
-  // Admin form states
-  const [adminName, setAdminName] = useState('');
-  const [adminEmail, setAdminEmail] = useState('');
-  const [adminPasskey, setAdminPasskey] = useState('');
 
   const handleStakeholderSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!shName || !shEmail || !shOrg) {
+    if (!shName || !shEmail || !shPassword || !shOrg) {
       setErrorMsg('Please fill in all the required fields.');
       return;
     }
     setLoading(true);
     setErrorMsg('');
     try {
-      // Register with AuthContext (role depends on choice, map to 'investor' or 'municipal')
-      const finalRole = stakeholderType === 'investor' ? 'investor' : 'municipal';
-      const success = await register(shName, shEmail, finalRole, shOrg);
-      
-      if (success) {
-        setSuccessMsg(`Account created for ${shName} (${shOrg})! Redirecting to your stakeholder panel...`);
+      // Creates a standard account (new accounts always start as 'trader';
+      // stakeholderType is a display classification only, not a granted
+      // permission -- see AuthContext.register()).
+      const result = await register(shName, shEmail, shPassword, shOrg);
+
+      if (result.success) {
+        setSuccessMsg(result.error || `Account created for ${shName} (${shOrg})! Redirecting...`);
         setTimeout(() => {
           if (stakeholderType === 'investor') {
             navigate('/funder');
           } else if (stakeholderType === 'agent') {
             navigate('/agent');
           } else {
-            // Supplier
             navigate('/?tab=partners');
           }
-          // Refresh page or trigger callback
-          window.location.reload();
         }, 1500);
       } else {
-        setErrorMsg('Sign up failed. Please try again.');
-      }
-    } catch (err: any) {
-      setErrorMsg(err.message || 'An error occurred during registration.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleAdminSignUp = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!adminName || !adminEmail || !adminPasskey) {
-      setErrorMsg('Please fill in all the required fields.');
-      return;
-    }
-    setLoading(true);
-    setErrorMsg('');
-    try {
-      // Register with admin role
-      const success = await register(adminName, adminEmail, 'admin', 'SMME411 Command Node');
-      if (success) {
-        setSuccessMsg(`Welcome, Commander ${adminName}! Initializing administrative console clearance...`);
-        setTimeout(() => {
-          navigate('/admin');
-          window.location.reload();
-        }, 1500);
-      } else {
-        setErrorMsg('Admin registration failed.');
+        setErrorMsg(result.error || 'Sign up failed. Please try again.');
       }
     } catch (err: any) {
       setErrorMsg(err.message || 'An error occurred during registration.');
@@ -126,7 +99,7 @@ export function PathSelection({ onSelectPath, currentPath, onGoogleSignUp }: Pat
       </div>
 
       {/* Role Selection Tabs */}
-      <div className="grid grid-cols-3 gap-2 bg-slate-950 p-1.5 rounded-2xl border border-slate-850" id="onboarding-role-selector-tabs">
+      <div className="grid grid-cols-2 gap-2 bg-slate-950 p-1.5 rounded-2xl border border-slate-850" id="onboarding-role-selector-tabs">
         <button
           type="button"
           onClick={() => { setActiveTab('user'); setErrorMsg(''); setSuccessMsg(''); }}
@@ -150,18 +123,6 @@ export function PathSelection({ onSelectPath, currentPath, onGoogleSignUp }: Pat
         >
           <span className="text-xs">🤝</span>
           <span>Stakeholder</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => { setActiveTab('admin'); setErrorMsg(''); setSuccessMsg(''); }}
-          className={`py-2.5 px-2 rounded-xl text-xxs font-mono font-black uppercase transition-all flex flex-col sm:flex-row items-center justify-center gap-1.5 cursor-pointer ${
-            activeTab === 'admin'
-              ? 'bg-indigo-600 text-white shadow shadow-indigo-650/30'
-              : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900/40'
-          }`}
-        >
-          <span className="text-xs">🛡️</span>
-          <span>System Admin</span>
         </button>
       </div>
 
@@ -379,6 +340,21 @@ export function PathSelection({ onSelectPath, currentPath, onGoogleSignUp }: Pat
 
             <div className="space-y-1.5">
               <label className="text-[10px] font-bold uppercase font-mono text-slate-400 flex items-center gap-1">
+                <Lock className="w-3.5 h-3.5 text-indigo-400" /> Password
+              </label>
+              <input
+                type="password"
+                value={shPassword}
+                onChange={e => setShPassword(e.target.value)}
+                placeholder="Choose a password"
+                minLength={6}
+                className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl px-4 py-2.5 text-xs text-white placeholder-slate-600 outline-none transition-colors"
+                required
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-[10px] font-bold uppercase font-mono text-slate-400 flex items-center gap-1">
                 <Building className="w-3.5 h-3.5 text-indigo-400" /> Organization Name
               </label>
               <input
@@ -398,70 +374,6 @@ export function PathSelection({ onSelectPath, currentPath, onGoogleSignUp }: Pat
             className="w-full py-3 px-5 mt-3 bg-gradient-to-r from-blue-600 to-indigo-650 hover:from-blue-500 hover:to-indigo-600 text-white font-mono font-black text-xxs uppercase tracking-wider rounded-xl transition-all shadow-lg flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
           >
             {loading ? 'Processing Registration...' : 'Complete Stakeholder Sign Up →'}
-          </button>
-        </form>
-      )}
-
-      {/* TAB 3: ADMIN SIGN UP */}
-      {activeTab === 'admin' && (
-        <form onSubmit={handleAdminSignUp} className="space-y-5 animate-fadeIn max-w-xl mx-auto" id="admin-signup-form">
-          <div className="space-y-1">
-            <h3 className="text-sm font-black text-white uppercase font-mono text-center">Register Administrative Command Node</h3>
-            <p className="text-xxs text-slate-400 text-center">
-              Request sysadmin credentials to monitor micro-transaction ledgers, manage live API integrations, and review compliance audits.
-            </p>
-          </div>
-
-          <div className="space-y-4 pt-2">
-            <div className="space-y-1.5">
-              <label className="text-[10px] font-bold uppercase font-mono text-slate-400 flex items-center gap-1">
-                <Shield className="w-3.5 h-3.5 text-indigo-400" /> Operator Call Sign
-              </label>
-              <input
-                type="text"
-                value={adminName}
-                onChange={e => setAdminName(e.target.value)}
-                placeholder="e.g. Coach Thokozani (Director)"
-                className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl px-4 py-2.5 text-xs text-white placeholder-slate-600 outline-none transition-colors"
-                required
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-[10px] font-bold uppercase font-mono text-slate-400 flex items-center gap-1">
-                <Mail className="w-3.5 h-3.5 text-indigo-400" /> Administrative Email
-              </label>
-              <input
-                type="email"
-                value={adminEmail}
-                onChange={e => setAdminEmail(e.target.value)}
-                placeholder="e.g. admin@smme411.biz"
-                className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl px-4 py-2.5 text-xs text-white placeholder-slate-600 outline-none transition-colors"
-                required
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-[10px] font-bold uppercase font-mono text-slate-400 flex items-center gap-1">
-                <Lock className="w-3.5 h-3.5 text-indigo-400" /> Security Clearance Passkey
-              </label>
-              <input
-                type="password"
-                value={adminPasskey}
-                onChange={e => setAdminPasskey(e.target.value)}
-                placeholder="••••••••••••••••"
-                className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl px-4 py-2.5 text-xs text-white placeholder-slate-600 outline-none transition-colors"
-                required
-              />
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full py-3 px-5 mt-3 bg-gradient-to-r from-red-650 to-indigo-700 hover:from-red-600 hover:to-indigo-650 text-white font-mono font-black text-xxs uppercase tracking-wider rounded-xl transition-all shadow-lg flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-          >
-            {loading ? 'Authorizing Operator...' : 'Authorize Admin Credentials →'}
           </button>
         </form>
       )}

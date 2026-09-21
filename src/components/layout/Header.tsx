@@ -371,7 +371,7 @@ export function Header({
   isAuthenticated: propIsAuth,
   onGetStarted,
 }: HeaderProps) {
-  const { user, register, logout } = useAuth();
+  const { user, logout } = useAuth();
   const isAuthenticated = propIsAuth || !!user;
   const navigate = useNavigate();
   const scrolled = useScrolled();
@@ -1051,11 +1051,6 @@ export function Header({
         onClose={() => setAuthModalOpen(false)}
         authMode={authModalMode}
         setAuthMode={setAuthModalMode}
-        onAuthenticate={(session) => {
-          if (register && session.owner && session.email) {
-            register(session.owner, session.email, session.role || 'trader', session.businessName);
-          }
-        }}
         triggerNotification={(title, desc) => {
           console.log('Notification:', title, desc);
         }}

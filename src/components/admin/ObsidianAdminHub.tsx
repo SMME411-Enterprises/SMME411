@@ -1,49 +1,21 @@
 // src/components/admin/ObsidianAdminHub.tsx
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useAuth } from '../../lib/AuthContext';
-import { CommandCentreAuth, CommandRole } from '../../lib/auth/CommandCentreAuth';
 import { ObsidianHub } from '../obsidian/ObsidianHub';
-import { ShieldCheck, Lock, Unlock, ShieldAlert, Sparkles, AlertCircle, RefreshCw, Layers, CheckCircle } from 'lucide-react';
+import { ShieldCheck, Lock, Unlock, ShieldAlert, Sparkles, AlertCircle, Layers, CheckCircle } from 'lucide-react';
 import { WhiteLabelPlatform, WhiteLabelConfig } from '../../lib/white-label/white-label-platform';
 import { LAUNCH_CHECKLIST } from '../../lib/launch-readiness';
 
 export function ObsidianAdminHub() {
   const { user } = useAuth();
-  const [isAuthorized, setIsAuthorized] = useState<boolean>(false);
-  const [checking, setChecking] = useState<boolean>(true);
+  // user.role comes from the real profiles table now (AuthContext.tsx),
+  // which a signed-up user can never self-elevate -- this used to also
+  // accept two hardcoded ids ('admin1'/'admin2') or role 'funder' via a
+  // fallback path, and separately tried the unrelated localStorage-backed
+  // CommandCentreAuth system (keyed by username, not a Supabase user id,
+  // so passing user.id there could never actually match anything).
+  const isAuthorized = user?.role === 'admin';
   const [activeTab, setActiveTab] = useState<'control' | 'interface'>('control');
-
-  useEffect(() => {
-    const checkAccess = async () => {
-      if (!user) {
-        setIsAuthorized(false);
-        setChecking(false);
-        return;
-      }
-      try {
-        const auth = new CommandCentreAuth();
-        // Support custom director/admin verification based on existing app schemas
-        const isDirector = await auth.verifyAccess(user.id, CommandRole.ADMIN);
-        setIsAuthorized(isDirector);
-      } catch (err) {
-        console.warn('Error verifying RBAC state, trying fallback check:', err);
-        // Fallback for demo users
-        setIsAuthorized(user.id === 'admin1' || user.id === 'admin2' || (user.role as string) === 'admin' || (user.role as string) === 'funder');
-      } finally {
-        setChecking(false);
-      }
-    };
-    checkAccess();
-  }, [user]);
-
-  if (checking) {
-    return (
-      <div className="flex flex-col items-center justify-center p-12 text-center space-y-3">
-        <RefreshCw className="w-8 h-8 text-indigo-500 animate-spin" />
-        <span className="text-xs text-slate-500 font-mono">Verifying administrative access rules...</span>
-      </div>
-    );
-  }
 
   if (!isAuthorized) {
     return (

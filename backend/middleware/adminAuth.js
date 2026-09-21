@@ -44,3 +44,28 @@ export async function requireAdminRole(req, res, next) {
     return res.status(401).json({ success: false, error: 'Unauthorized: session verification failed' });
   }
 }
+
+// Lighter-weight than requireAdminRole: any signed-in Supabase user passes,
+// no role check. Used by routes that act on the caller's own data (e.g. a
+// trader managing their own business record) rather than admin surfaces.
+export async function requireAuthenticatedUser(req, res, next) {
+  const authHeader = req.headers['authorization'];
+  const token = authHeader && authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : null;
+
+  if (!token) {
+    return res.status(401).json({ success: false, error: 'Unauthorized: missing bearer token' });
+  }
+
+  try {
+    const { data: userData, error: userError } = await supabase.auth.getUser(token);
+    if (userError || !userData?.user) {
+      return res.status(401).json({ success: false, error: 'Unauthorized: invalid or expired session' });
+    }
+
+    req.user = { id: userData.user.id, email: userData.user.email };
+    return next();
+  } catch (err) {
+    logWarn('[Auth] Verification failed:', err.message);
+    return res.status(401).json({ success: false, error: 'Unauthorized: session verification failed' });
+  }
+}

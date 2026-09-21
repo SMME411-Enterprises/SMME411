@@ -1,18 +1,84 @@
 // backend/routes/onboarding.js
 import { Router } from 'express';
 import { supabase } from '../shared.js';
-import { logWarn } from '../../src/lib/logger.js';
+import { logWarn, logError } from '../../src/lib/logger.js';
 import { getOnboardingService } from '../../src/lib/onboarding/onboarding-service.js';
 import { ONBOARDING_PATHS } from '../../src/lib/onboarding/personalized-paths.js';
+import { requireAuthenticatedUser } from '../middleware/adminAuth.js';
 
 const router = Router();
 
 if (!global.onboardingProgress) global.onboardingProgress = {};
 if (!global.onboardingAnswers) global.onboardingAnswers = {};
 
+// Every onboarding record a real signed-in user writes has to belong to
+// THEM specifically -- these routes used to accept a client-supplied
+// businessId with no ownership check at all (and defaulted to a single
+// shared demo business, 'b-gugulethu-trader', when none was supplied), so
+// every real visitor's CIPC/SARS/ID/bank submissions collided on one row,
+// and nothing stopped one user from passing another's businessId to
+// overwrite their onboarding data.
+router.use(requireAuthenticatedUser);
+
+// Fetches the caller's own business, creating one if this is their first
+// time onboarding. Ownership is enforced by user_id, not by trusting a
+// client-supplied id.
+async function getOrCreateOwnBusiness(userId, seed = {}) {
+  const { data: existing, error: findErr } = await supabase
+    .from('businesses')
+    .select('*')
+    .eq('user_id', userId)
+    .is('deleted_at', null)
+    .order('created_at', { ascending: true })
+    .limit(1)
+    .maybeSingle();
+
+  if (findErr) {
+    logWarn('[Onboarding] Failed to look up existing business:', findErr.message);
+  }
+  if (existing) return existing;
+
+  const { data: created, error: createErr } = await supabase
+    .from('businesses')
+    .insert({
+      user_id: userId,
+      business_name: seed.businessName || 'My New Business',
+      business_type: 'spaza',
+      location: seed.location || 'South Africa',
+      industry: seed.industry || 'Retail & FMCG',
+      onboarding_stage: 'profile'
+    })
+    .select()
+    .single();
+
+  if (createErr) {
+    throw new Error(`Failed to create business record: ${createErr.message}`);
+  }
+  return created;
+}
+
+// GET /api/onboarding/business - get or create the caller's own business
+router.get('/business', async (req, res) => {
+  try {
+    const business = await getOrCreateOwnBusiness(req.user.id);
+    res.json({ success: true, business });
+  } catch (err) {
+    logError(err, { context: 'onboarding get-or-create business' });
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
 // GET /api/onboarding/steps
 router.get('/steps', async (req, res) => {
-  const businessId = req.query.businessId || 'b-gugulethu-trader';
+  let businessId;
+  try {
+    const business = await getOrCreateOwnBusiness(req.user.id);
+    businessId = business.id;
+  } catch (err) {
+    logError(err, { context: 'onboarding steps business lookup' });
+    return res.status(500).json({ success: false, message: err.message });
+  }
+
   const steps = [
     { id: 'profile', title: 'Business Profile', description: 'Basic business details, sector, location & owner info', status: 'pending', order: 1 },
     { id: 'cipc', title: 'CIPC Registration', description: 'Cross-reference CIPC enterprise registry & status', status: 'pending', order: 2 },
@@ -51,9 +117,18 @@ router.get('/steps', async (req, res) => {
 
 // POST /api/onboarding/complete
 router.post('/complete', async (req, res) => {
-  const { businessId = 'b-gugulethu-trader', stepId, answers = {} } = req.body;
+  const { stepId, answers = {} } = req.body;
   if (!stepId) {
     return res.status(400).json({ success: false, message: 'Missing stepId parameter' });
+  }
+
+  let businessId;
+  try {
+    const business = await getOrCreateOwnBusiness(req.user.id);
+    businessId = business.id;
+  } catch (err) {
+    logError(err, { context: 'onboarding complete business lookup' });
+    return res.status(500).json({ success: false, message: err.message });
   }
 
   if (!global.onboardingProgress[businessId]) {
@@ -99,11 +174,10 @@ router.post('/complete', async (req, res) => {
       bizUpdatePayload.onboarding_completed_at = new Date();
     }
 
-    if (answers.name) bizUpdatePayload.name = answers.name;
+    if (answers.name) bizUpdatePayload.business_name = answers.name;
     if (answers.cipcNumber) {
       bizUpdatePayload.registration_number = answers.cipcNumber;
       bizUpdatePayload.cipc_active = true;
-      bizUpdatePayload.registered = true;
     }
     if (answers.sarsPin) {
       bizUpdatePayload.sars_active = true;
@@ -163,9 +237,13 @@ router.post('/migrate', async (req, res) => {
 
 // POST /api/onboarding/generate-assets
 router.post('/generate-assets', async (req, res) => {
-  const { businessId } = req.body;
-  if (!businessId) {
-    return res.status(400).json({ success: false, message: 'Missing business ID' });
+  let businessId;
+  try {
+    const business = await getOrCreateOwnBusiness(req.user.id);
+    businessId = business.id;
+  } catch (err) {
+    logError(err, { context: 'onboarding generate-assets business lookup' });
+    return res.status(500).json({ success: false, message: err.message });
   }
 
   try {

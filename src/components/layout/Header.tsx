@@ -162,7 +162,7 @@ const NAV_GROUPS: NavGroup[] = [
       },
       {
         label: 'Funder Portal',
-        tab: 'funder',
+        href: '/funder',
         icon: <PieChart className="w-4 h-4 text-cyan-400" />,
         description: 'Institutional funder analytics',
       },
@@ -567,7 +567,7 @@ export function Header({
     <>
       {/* ── Skip navigation ── */}
       <a
-        href="#main-content"
+        href="#home-portal-main"
         className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[200] focus:px-4 focus:py-2 focus:bg-blue-600 focus:text-white focus:rounded-lg focus:text-sm focus:font-bold"
       >
         Skip to content

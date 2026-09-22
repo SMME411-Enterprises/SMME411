@@ -36,9 +36,11 @@ import { automatedApplicationProcessor } from '../../lib/funders/ApplicationProc
 
 interface FunderHubProps {
   onTriggerNotification?: (message: string, type?: 'success' | 'info' | 'warning' | 'error') => void;
+  /** Set to false when embedded inside a page that already renders the site Header/Footer (e.g. HomePortal's "funding" tab). Defaults to true for the standalone /funder route. */
+  showChrome?: boolean;
 }
 
-export function FunderHub({ onTriggerNotification }: FunderHubProps) {
+export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHubProps) {
   const navigate = useNavigate();
   // Global Funder Active State
   const [activeFunder, setActiveFunder] = useState<FunderProfile | null>(null);
@@ -435,7 +437,7 @@ export function FunderHub({ onTriggerNotification }: FunderHubProps) {
 
   return (
     <>
-      <Header />
+      {showChrome && <Header />}
       <div className="space-y-6 max-w-7xl mx-auto px-4 py-2" id="funder-ecosystem-refinement">
       {/* Back and Close buttons */}
       <div className="flex justify-between items-center w-full mb-4 border-b border-slate-900 pb-4">
@@ -1520,7 +1522,7 @@ export function FunderHub({ onTriggerNotification }: FunderHubProps) {
       )}
 
     </div>
-      <Footer />
+      {showChrome && <Footer />}
     </>
   );
 }

@@ -81,9 +81,11 @@ export const TOWNSHIPS_DATA: TownshipData[] = [
 interface AboutPageProps {
   onNavigate?: (tab: any) => void;
   triggerNotification?: (title: string, msg: string, type: 'success' | 'alert' | 'info') => void;
+  /** Set to false when embedded inside a page that already renders the site Header/Footer (e.g. HomePortal's "about" tab). Defaults to true for the standalone /about route. */
+  showChrome?: boolean;
 }
 
-export default function AboutPage({ onNavigate, triggerNotification }: AboutPageProps) {
+export default function AboutPage({ onNavigate, triggerNotification, showChrome = true }: AboutPageProps) {
   const navigate = useNavigate();
   const [selectedHub, setSelectedHub] = useState<'ALL' | 'WC' | 'GP' | 'KZN' | 'EC'>('ALL');
   const [hoveredTownship, setHoveredTownship] = useState<TownshipData | null>(null);
@@ -242,7 +244,7 @@ export default function AboutPage({ onNavigate, triggerNotification }: AboutPage
 
   return (
     <>
-      <Header onNavigate={onNavigate} />
+      {showChrome && <Header onNavigate={onNavigate} />}
       <div className="about-page bg-slate-950 text-slate-100 min-h-screen font-sans border border-slate-800 rounded-3xl overflow-hidden mt-6 shadow-2xl relative">
       {/* Top action/navigation bar */}
       <div className="absolute top-4 left-4 right-4 z-50 flex items-center justify-between pointer-events-auto">
@@ -1407,7 +1409,7 @@ export default function AboutPage({ onNavigate, triggerNotification }: AboutPage
       )}
 
     </div>
-      <Footer onNavigate={onNavigate} />
+      {showChrome && <Footer onNavigate={onNavigate} />}
     </>
   );
 }

@@ -1872,9 +1872,10 @@ export default function HomePortal({
 
       {localActiveTab === 'about' && (
         <div className="animate-slide-up w-full">
-          <AboutPage 
+          <AboutPage
             onNavigate={setActiveTab}
             triggerNotification={triggerNotification}
+            showChrome={false}
           />
         </div>
       )}
@@ -1958,11 +1959,12 @@ export default function HomePortal({
 
       {localActiveTab === 'funding' && (
         <div className="animate-slide-up w-full">
-          <FunderHub 
+          <FunderHub
             onTriggerNotification={(msg, type) => {
               const mappedType = type === 'error' || type === 'warning' ? 'alert' : type === 'success' ? 'success' : 'info';
               triggerNotification("Funding Hub Update", msg, mappedType);
             }}
+            showChrome={false}
           />
         </div>
       )}

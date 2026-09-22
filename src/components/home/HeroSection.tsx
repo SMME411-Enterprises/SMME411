@@ -54,10 +54,14 @@ function AnimatedNumber({
 }
 
 export function HeroSection({ onCtaClick, businessScore }: HeroSectionProps) {
+  // No fabricated baseline -- this used to start at 2,500 businesses /
+  // 23 townships / R12.4M funding and only ever count *up* from there,
+  // so an empty or fresh database still claimed those exact numbers to
+  // every visitor. Reporting the real counts instead.
   const [stats, setStats] = useState({
-    businesses: 2500,
-    townships: 23,
-    funding: 12400000,
+    businesses: 0,
+    townships: 0,
+    funding: 0,
   });
   const [isUpdating, setIsUpdating] = useState(false);
 
@@ -69,15 +73,11 @@ export function HeroSection({ onCtaClick, businessScore }: HeroSectionProps) {
         const { data: businessesList } = await supabase.from('businesses').select('*');
         const list = businessesList || [];
 
-        // Count of registered businesses beyond seed businesses
-        const extraBusinesses = Math.max(0, list.length - 3);
-
         // Extract townships from location fields
         const locations = list
           .map((b: any) => (b.location || '').toLowerCase().split(',')[0].trim())
           .filter(Boolean);
         const uniqueLocationsCount = new Set(locations).size;
-        const extraTownships = Math.max(0, uniqueLocationsCount - 3);
 
         // Fetch approved funding from fact_business_funding
         const { data: fundingList } = await supabase.from('fact_business_funding').select('*');
@@ -85,16 +85,13 @@ export function HeroSection({ onCtaClick, businessScore }: HeroSectionProps) {
         const totalApproved = fList
           .filter((f: any) => f.status === 'approved')
           .reduce((sum: number, f: any) => sum + (Number(f.amount) || 0), 0);
-        
-        // Seed approved funding in seed database is 170000
-        const extraFunding = Math.max(0, totalApproved - 170000);
 
         setStats({
-          businesses: 2500 + extraBusinesses,
-          townships: 23 + extraTownships,
-          funding: 12400000 + extraFunding,
+          businesses: list.length,
+          townships: uniqueLocationsCount,
+          funding: totalApproved,
         });
-        
+
         // Trigger a temporary glow animation
         setTimeout(() => setIsUpdating(false), 800);
       } catch (err) {

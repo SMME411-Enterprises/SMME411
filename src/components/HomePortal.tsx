@@ -1023,8 +1023,8 @@ export default function HomePortal({
             trustScore: businessInfo.trustScore,
             trustScoreChange: 15,
             hasSARSVerified: businessInfo.registered,
-            hasCIPCVerified: true,
-            hasBankSynced: true,
+            hasCIPCVerified: businessInfo.registered,
+            hasBankSynced: businessInfo.bankAccountOpened,
             qualifiesForSupplier: 'SAPS Regional Uniform & Provisions Procurement'
           }}
           onPrepareFunding={() => setActiveTab('funding')}
@@ -1079,7 +1079,7 @@ export default function HomePortal({
         </div>
       </div>
 
-      <div className="hidden" id="welcome-growth-portal">
+      <div id="welcome-growth-portal">
         <div className="absolute top-0 right-0 w-64 h-64 bg-blue-500/10 rounded-full blur-3xl -z-10"></div>
         <div className="absolute bottom-0 right-1/4 w-32 h-32 bg-sky-500/5 rounded-full blur-2xl -z-10"></div>
         
@@ -1089,9 +1089,11 @@ export default function HomePortal({
               <span className="bg-blue-500/20 text-blue-300 border border-blue-500/30 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider animate-pulse flex items-center gap-1">
                 <Sparkles className="w-3 h-3 text-yellow-400" /> Township Growth Engine Active
               </span>
-              <span className="bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 px-3 py-1 rounded-full text-[10px] font-bold">
-                Level 1 B-BBEE: 135% Recognition
-              </span>
+              {businessInfo.registered && businessInfo.beeLevel && (
+                <span className="bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 px-3 py-1 rounded-full text-[10px] font-bold">
+                  {businessInfo.beeLevel}
+                </span>
+              )}
               {businessInfo.industry && (
                 <span className="bg-indigo-500/15 text-indigo-450 border border-indigo-500/25 px-3 py-1 rounded-full text-[10px] font-extrabold uppercase font-mono">
                   Sector: {businessInfo.industry}
@@ -2180,8 +2182,8 @@ export default function HomePortal({
               trustScore: businessInfo.trustScore,
               trustScoreChange: 15,
               hasSARSVerified: businessInfo.registered,
-              hasCIPCVerified: true,
-              hasBankSynced: true,
+              hasCIPCVerified: businessInfo.registered,
+              hasBankSynced: businessInfo.bankAccountOpened,
               qualifiesForSupplier: 'SAPS Regional Uniform & Provisions Procurement'
             }}
             onPrepareFunding={() => setActiveTab('funding')}

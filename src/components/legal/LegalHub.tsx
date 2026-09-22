@@ -17,6 +17,8 @@ import { DataSubjectRights } from './DataSubjectRights';
 import { Card } from '../ui/Card';
 import { Button } from '../ui/Button';
 import BackButton from '../ui/BackButton';
+import { Header } from '../layout/Header';
+import { Footer } from '../layout/Footer';
 
 interface LegalHubProps {
   activeTab?: 'popia' | 'privacy' | 'terms' | 'rights';
@@ -52,7 +54,9 @@ export default function LegalHub({ activeTab: propActiveTab }: LegalHubProps) {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 font-sans pb-16">
+    <>
+      <Header />
+      <div className="min-h-screen bg-slate-950 text-slate-100 font-sans pb-16">
       {/* Page Header */}
       <div className="bg-slate-900 border-b border-slate-800 py-8 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-6">
@@ -273,6 +277,8 @@ export default function LegalHub({ activeTab: propActiveTab }: LegalHubProps) {
 
         </div>
       </div>
-    </div>
+      </div>
+      <Footer />
+    </>
   );
 }

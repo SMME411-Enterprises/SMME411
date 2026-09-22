@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import { 
+import { Header } from '../layout/Header';
+import { Footer } from '../layout/Footer';
+import {
   BookOpen, Calendar, User, Clock, ArrowRight, ArrowLeft, 
   Search, SlidersHorizontal, ThumbsUp, Sparkles, MessageSquare, 
   HelpCircle, Share2, Check, MapPin, Award, CheckCircle2, ChevronRight, AlertTriangle 
@@ -540,7 +542,9 @@ export function BlogPage() {
   };
 
   return (
-    <div className="blog-page bg-slate-950 text-slate-100 min-h-screen font-sans border border-slate-800 rounded-3xl overflow-hidden mt-6 shadow-2xl relative" id="aeo-seo-blog-portal">
+    <>
+      <Header />
+      <div className="blog-page bg-slate-950 text-slate-100 min-h-screen font-sans border border-slate-800 rounded-3xl overflow-hidden mt-6 shadow-2xl relative" id="aeo-seo-blog-portal">
       {/* Helmet SEO / GEO / AEO Headers */}
       <Helmet>
         <title>{activePost ? `${activePost.title} | SMME411 Insights` : "Township Economic Insights & FAQ Hub | SMME411"}</title>
@@ -1336,6 +1340,8 @@ export function BlogPage() {
         </div>
       )}
     </div>
+      <Footer />
+    </>
   );
 }
 

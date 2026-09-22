@@ -29,6 +29,8 @@ import {
   ExternalLink
 } from 'lucide-react';
 import { PublicSuccessStories } from '../stories/PublicSuccessStories';
+import { Header } from '../layout/Header';
+import { Footer } from '../layout/Footer';
 
 export interface TownshipData {
   id: string;
@@ -239,7 +241,9 @@ export default function AboutPage({ onNavigate, triggerNotification }: AboutPage
   }, []);
 
   return (
-    <div className="about-page bg-slate-950 text-slate-100 min-h-screen font-sans border border-slate-800 rounded-3xl overflow-hidden mt-6 shadow-2xl relative">
+    <>
+      <Header onNavigate={onNavigate} />
+      <div className="about-page bg-slate-950 text-slate-100 min-h-screen font-sans border border-slate-800 rounded-3xl overflow-hidden mt-6 shadow-2xl relative">
       {/* Top action/navigation bar */}
       <div className="absolute top-4 left-4 right-4 z-50 flex items-center justify-between pointer-events-auto">
         <BackButton showClose showHome id="about-back-btn" onClick={onNavigate ? () => onNavigate('home') : undefined} />
@@ -1403,5 +1407,7 @@ export default function AboutPage({ onNavigate, triggerNotification }: AboutPage
       )}
 
     </div>
+      <Footer onNavigate={onNavigate} />
+    </>
   );
 }

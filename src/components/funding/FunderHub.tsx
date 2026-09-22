@@ -2,7 +2,9 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import BackButton from '../ui/BackButton';
-import { 
+import { Header } from '../layout/Header';
+import { Footer } from '../layout/Footer';
+import {
   Shield, 
   FileText, 
   CreditCard, 
@@ -432,7 +434,9 @@ export function FunderHub({ onTriggerNotification }: FunderHubProps) {
   });
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto px-4 py-2" id="funder-ecosystem-refinement">
+    <>
+      <Header />
+      <div className="space-y-6 max-w-7xl mx-auto px-4 py-2" id="funder-ecosystem-refinement">
       {/* Back and Close buttons */}
       <div className="flex justify-between items-center w-full mb-4 border-b border-slate-900 pb-4">
         <BackButton showClose showHome id="funder-back-btn" />
@@ -1516,5 +1520,7 @@ export function FunderHub({ onTriggerNotification }: FunderHubProps) {
       )}
 
     </div>
+      <Footer />
+    </>
   );
 }

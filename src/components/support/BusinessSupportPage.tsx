@@ -30,6 +30,8 @@ import { SLAContract } from '../../types';
 import { supabase } from '../../lib/db/supabase';
 import HumanEscalation from './HumanEscalation';
 import BackButton from '../ui/BackButton';
+import { Header } from '../layout/Header';
+import { Footer } from '../layout/Footer';
 
 interface BusinessSupportPageProps {
   score?: number;
@@ -239,7 +241,9 @@ Keep writing down those sales and your score will go up fast!`;
   );
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6" id="business-support-page-container">
+    <>
+      <Header />
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6" id="business-support-page-container">
       {/* Top Navigation */}
       <div className="flex justify-between items-center w-full border-b border-slate-800 pb-4">
         <BackButton showHome label="Back to Dashboard" id="support-back-btn" />
@@ -922,5 +926,7 @@ Keep writing down those sales and your score will go up fast!`;
       </div>
 
     </div>
+      <Footer />
+    </>
   );
 }

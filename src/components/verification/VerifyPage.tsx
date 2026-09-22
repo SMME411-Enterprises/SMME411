@@ -18,6 +18,8 @@ import { AuditDisplay } from './AuditDisplay';
 import { QrScannerModal } from './QrScannerModal';
 import BusinessPassportView from '../compliance/BusinessPassportView';
 import BackButton from '../ui/BackButton';
+import { Header } from '../layout/Header';
+import { Footer } from '../layout/Footer';
 
 const QRScanner = lazy(() => import('./QRScanner'));
 
@@ -907,7 +909,9 @@ export default function VerifyPage() {
   };
   
   return (
-    <div className="verify-page max-w-4xl mx-auto p-6 md:p-12 space-y-8 text-neutral-100 relative" id="verify-page-node">
+    <>
+      <Header />
+      <div className="verify-page max-w-4xl mx-auto p-6 md:p-12 space-y-8 text-neutral-100 relative" id="verify-page-node">
       {/* Back and Close buttons */}
       <div className="flex justify-between items-center w-full mb-4 border-b border-slate-900 pb-4">
         <BackButton showClose showHome id="verify-back-btn" />
@@ -2393,5 +2397,7 @@ export default function VerifyPage() {
         </div>
       )}
     </div>
+      <Footer />
+    </>
   );
 }

@@ -1,6 +1,7 @@
 // src/components/investor/InvestorPitchHub.tsx
 import React, { useState } from 'react';
-import { 
+import { jsPDF } from 'jspdf';
+import {
   BarChart, 
   Bar, 
   PieChart, 
@@ -107,7 +108,9 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
     ]
   });
 
-  const handleSignNDA = (e: React.FormEvent) => {
+  const [ndaSubmitting, setNdaSubmitting] = useState(false);
+
+  const handleSignNDA = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!ndaForm.name || !ndaForm.email || !ndaForm.agreed) {
       if (onTriggerNotification) {
@@ -116,58 +119,146 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
       return;
     }
 
+    setNdaSubmitting(true);
     try {
-      localStorage.setItem('trader_os_nda_signed', 'true');
-      localStorage.setItem('trader_os_nda_meta', JSON.stringify({
-        signeeName: ndaForm.name,
-        signeeEmail: ndaForm.email,
-        signeeFirm: ndaForm.firm,
-        signedAt: new Date().toISOString()
-      }));
-    } catch (e) {}
+      const response = await fetch('/api/investor/nda', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: ndaForm.name, email: ndaForm.email, company: ndaForm.firm })
+      });
+      const data = await response.json();
 
-    setNdaSigned(true);
-    if (onTriggerNotification) {
-      onTriggerNotification(
-        "NDA Executed Successfully ✓", 
-        "Welcome to the SMME411 Investment Hub. High-velocity premium options unlocked.", 
-        "success"
-      );
-    }
-  };
+      if (!data.success) {
+        if (onTriggerNotification) {
+          onTriggerNotification("NDA Unavailable", data.message || "NDA e-signature is not available right now.", "alert");
+        }
+        return;
+      }
 
-  const handleExport = (type: 'PDF' | 'CSV' | 'WEEKLY') => {
-    setExportLoading(type);
-    if (onTriggerNotification) {
-      onTriggerNotification(
-        "Preparing Data Export...", 
-        `Initiating compile of aggregate portfolio registers into ${type} block formats.`, 
-        "info"
-      );
-    }
+      try {
+        localStorage.setItem('trader_os_nda_signed', 'true');
+        localStorage.setItem('trader_os_nda_meta', JSON.stringify({
+          signeeName: ndaForm.name,
+          signeeEmail: ndaForm.email,
+          signeeFirm: ndaForm.firm,
+          envelopeId: data.envelopeId,
+          signedAt: new Date().toISOString()
+        }));
+      } catch (e) {}
 
-    setTimeout(() => {
-      setExportLoading(null);
+      setNdaSigned(true);
       if (onTriggerNotification) {
         onTriggerNotification(
-          "Export Successful ✓", 
-          `Sponsor archive compiled. Scheduled dispatch configured for matching SLA channels.`, 
+          data.simulated ? "NDA Envelope Recorded (Simulated) ✓" : "NDA Executed Successfully ✓",
+          data.simulated
+            ? "No real e-signature provider is connected yet, so no legal envelope was actually dispatched. Access unlocked for this preview."
+            : "Welcome to the SMME411 Investment Hub. High-velocity premium options unlocked.",
           "success"
         );
       }
-
-      if (type === 'CSV') {
-        const headers = 'Region,Spaza Count,Volume (ZAR),Risk Level\n';
-        const rows = metrics.regionalHeatmaps.map(h => `${h.region},${h.spazaCount},${h.volumeZAR},${h.riskLevel}`).join('\n');
-        const blob = new Blob([headers + rows], { type: 'text/csv' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'investor-regional-heatmaps.csv';
-        a.click();
-        URL.revokeObjectURL(url);
+    } catch (err: any) {
+      if (onTriggerNotification) {
+        onTriggerNotification("NDA Request Failed", err?.message || "Could not reach the NDA service. Please try again.", "alert");
       }
-    }, 1500);
+    } finally {
+      setNdaSubmitting(false);
+    }
+  };
+
+  const handleExportPdf = () => {
+    const doc = new jsPDF();
+    doc.setFillColor(15, 23, 42);
+    doc.rect(0, 0, 210, 297, 'F');
+
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(18);
+    doc.text('SMME411 Investor Pitch Hub -- Portfolio Summary', 15, 25);
+
+    doc.setFontSize(9);
+    doc.setTextColor(251, 191, 36);
+    doc.text('ILLUSTRATIVE SAMPLE DATA -- not yet backed by live portfolio figures', 15, 33);
+
+    doc.setFontSize(9);
+    doc.setTextColor(148, 163, 184);
+    doc.text(`Generated: ${new Date().toLocaleDateString('en-ZA', { year: 'numeric', month: 'long', day: 'numeric' })}`, 15, 41);
+
+    let y = 56;
+    doc.setFontSize(12);
+    doc.setTextColor(255, 255, 255);
+    doc.text('Portfolio Telemetry', 15, y);
+    y += 8;
+    [
+      [`Total Portfolios`, `${metrics.portfolio.total.toLocaleString()}`],
+      [`Active Ledgering`, `${metrics.portfolio.active.toLocaleString()}`],
+      [`MoM Growth Rate`, `+${metrics.portfolio.growth * 100}%`],
+      [`Total Underwriting`, `R ${(metrics.portfolio.capitalDeployed / 1000000).toFixed(2)}M`]
+    ].forEach(([label, val]) => {
+      doc.setFontSize(10);
+      doc.setTextColor(148, 163, 184);
+      doc.text(label, 20, y);
+      doc.setTextColor(255, 255, 255);
+      doc.text(val, 130, y);
+      y += 8;
+    });
+
+    y += 6;
+    doc.setFontSize(12);
+    doc.setTextColor(255, 255, 255);
+    doc.text('Regional Heatmap', 15, y);
+    y += 8;
+    metrics.regionalHeatmaps.forEach(h => {
+      doc.setFontSize(9.5);
+      doc.setTextColor(148, 163, 184);
+      doc.text(`${h.region} (${h.spazaCount} stores, ${h.riskLevel})`, 20, y);
+      doc.setTextColor(255, 255, 255);
+      doc.text(`R ${h.volumeZAR.toLocaleString()}`, 155, y);
+      y += 7;
+    });
+
+    doc.setFontSize(8);
+    doc.setTextColor(100, 116, 139);
+    doc.text('SMME411 South Africa Operating System -- Investor Pitch Hub Preview Export', 15, 285);
+
+    doc.save(`smme411-investor-pitch-summary-${Date.now()}.pdf`);
+  };
+
+  const handleExport = (type: 'PDF' | 'CSV' | 'WEEKLY') => {
+    if (type === 'WEEKLY') {
+      if (onTriggerNotification) {
+        onTriggerNotification(
+          "Not Available Yet",
+          "Scheduled weekly report dispatch isn't wired up yet -- no recurring email is configured. Use the PDF/CSV export for a one-off copy in the meantime.",
+          "info"
+        );
+      }
+      return;
+    }
+
+    setExportLoading(type);
+    setTimeout(() => {
+      setExportLoading(null);
+
+      if (type === 'PDF') {
+        handleExportPdf();
+        if (onTriggerNotification) {
+          onTriggerNotification("Report Downloaded ✓", "Illustrative Portfolio Summary PDF saved to your device.", "success");
+        }
+        return;
+      }
+
+      const headers = 'Region,Spaza Count,Volume (ZAR),Risk Level\n';
+      const rows = metrics.regionalHeatmaps.map(h => `${h.region},${h.spazaCount},${h.volumeZAR},${h.riskLevel}`).join('\n');
+      const blob = new Blob([headers + rows], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'investor-regional-heatmaps.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+      if (onTriggerNotification) {
+        onTriggerNotification("Export Downloaded ✓", "Illustrative regional heatmap data saved as CSV.", "success");
+      }
+    }, 800);
   };
 
   // Filter heatmaps dynamically
@@ -254,9 +345,10 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
 
           <button
             type="submit"
-            className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-505 text-white font-extrabold uppercase text-xxs tracking-widest rounded-xl shadow-lg transition-all"
+            disabled={ndaSubmitting}
+            className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-505 text-white font-extrabold uppercase text-xxs tracking-widest rounded-xl shadow-lg transition-all disabled:opacity-50"
           >
-            Acknowledge Terms & Unlock Pitch Hub →
+            {ndaSubmitting ? 'Submitting...' : 'Acknowledge Terms & Unlock Pitch Hub →'}
           </button>
         </form>
       </div>
@@ -510,7 +602,18 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
 
       {subTab === 'telemetry' && (
         <div className="space-y-6 animate-fade-in" id="continuous-auditable-telemetry">
-          
+
+          {/* SAMPLE DATA DISCLAIMER -- every figure in this tab (portfolio
+              totals, cohort retention, risk segmentation, trust score
+              histogram, and regional heatmap) is a modeled illustration, not
+              yet queried from a live businesses/funding table. */}
+          <div className="p-3.5 bg-amber-950/20 border border-amber-600/30 rounded-2xl flex items-start gap-2.5">
+            <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+            <p className="text-[10px] text-amber-200/90 leading-relaxed">
+              <strong className="text-amber-300 font-bold">Illustrative sample data.</strong> The telemetry below models what this dashboard will show once connected to live trust, ledger, and underwriting records. It is not yet sourced from an audited live feed.
+            </p>
+          </div>
+
           {/* STATS SUMMARY BAR */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5">
             <div className="bg-slate-950 p-4 rounded-xl border border-slate-850">
@@ -747,10 +850,11 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
             <button
               onClick={() => handleExport('WEEKLY')}
               disabled={exportLoading !== null}
+              title="Not implemented yet -- no recurring email dispatch is connected"
               className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-black tracking-wide uppercase text-[10px] rounded-xl flex items-center gap-1.5 shadow transition-all active:scale-[0.98]"
             >
               <Calendar className="w-3.5 h-3.5" />
-              {exportLoading === 'WEEKLY' ? 'Scheduling...' : 'Schedule Weekly Report'}
+              Schedule Weekly Report (Coming Soon)
             </button>
           </div>
 

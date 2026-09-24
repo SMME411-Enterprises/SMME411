@@ -64,6 +64,9 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
     return () => clearTimeout(timer);
   }, []);
 
+  const [ndaError, setNdaError] = useState<string | null>(null);
+  const [ndaSimulated, setNdaSimulated] = useState(false);
+
   const handleCreateNDAEnvelope = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!ndaForm.name || !ndaForm.email || !ndaForm.company) {
@@ -73,12 +76,14 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
       return;
     }
 
+    setNdaError(null);
     setNdaStatus('sending');
-    if (onTriggerNotification) {
-      onTriggerNotification("DocuSign Integration", "Deploying legal transaction envelopes and compiling mutual metadata.", "info");
-    }
 
-    // Call simulated route /api/investor/nda
+    // No real DocuSign (or other e-signature) integration exists anywhere in
+    // this codebase -- /api/investor/nda only ever returns a simulated
+    // envelope (or a 503 in production), so a fetch failure or an explicit
+    // { success: false } here is a real outcome, not something to paper over
+    // with a fabricated envelope ID.
     try {
       const response = await fetch('/api/investor/nda', {
         method: 'POST',
@@ -86,20 +91,33 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
         body: JSON.stringify(ndaForm)
       });
       const data = await response.json();
-      
+
       if (data.success) {
         setEnvelopeId(data.envelopeId);
+        setNdaSimulated(!!data.simulated);
         setNdaStatus('envelope_created');
         if (onTriggerNotification) {
-          onTriggerNotification("Envelope Dispatched ✓", "Click 'View and Sign' to execute the certificate binding.", "success");
+          onTriggerNotification(
+            data.simulated ? "Envelope Recorded (Simulated) ✓" : "Envelope Dispatched ✓",
+            data.simulated
+              ? "No real e-signature provider is connected yet, so no legal envelope was actually dispatched."
+              : "Click 'View and Sign' to execute the certificate binding.",
+            "success"
+          );
         }
       } else {
-        throw new Error(data.message || 'DocuSign service unreachable');
+        setNdaStatus('unsigned');
+        setNdaError(data.message || 'NDA e-signature is not available right now.');
+        if (onTriggerNotification) {
+          onTriggerNotification("NDA Unavailable", data.message || 'NDA e-signature is not available right now.', "alert");
+        }
       }
     } catch (err: any) {
-      // Fallback
-      setEnvelopeId(`ds-env-${Math.floor(Math.random() * 9000000)}`);
-      setNdaStatus('envelope_created');
+      setNdaStatus('unsigned');
+      setNdaError(err?.message || 'Could not reach the NDA service. Please try again.');
+      if (onTriggerNotification) {
+        onTriggerNotification("NDA Request Failed", err?.message || 'Could not reach the NDA service. Please try again.', "alert");
+      }
     }
   };
 
@@ -112,7 +130,7 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
         localStorage.setItem('trader_os_nda_signed', 'true');
       } catch (e) {}
       if (onTriggerNotification) {
-        onTriggerNotification("NDA Fully Executed ✓", "DocuSign Envelope verified. Institutional portfolio pools unlocked.", "success");
+        onTriggerNotification("NDA Signature Recorded ✓", "Institutional portfolio pools unlocked for this preview.", "success");
       }
     }, 1500);
   };
@@ -183,6 +201,11 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
 
         {ndaStatus === 'unsigned' && (
           <form onSubmit={handleCreateNDAEnvelope} className="space-y-4.5 text-left">
+            {ndaError && (
+              <div className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-xl text-rose-300 text-xs">
+                {ndaError}
+              </div>
+            )}
             <div className="bg-slate-900/40 border border-slate-900 rounded-xl p-4.5 space-y-3.5">
               <h4 className="text-[10px] uppercase font-mono tracking-widest font-bold text-slate-400 pb-1.5 border-b border-slate-900">Legal Agreement Preview</h4>
               <div className="text-[10.5px] text-slate-500 leading-relaxed font-mono h-24 overflow-y-auto pr-1">
@@ -259,19 +282,25 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
         {ndaStatus === 'sending' && (
           <div className="py-12 flex flex-col items-center space-y-4">
             <div className="w-8 h-8 border-3 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
-            <p className="text-[11px] font-mono text-indigo-400">Communicating with DocuSign Enterprise Webhook API...</p>
+            <p className="text-[11px] font-mono text-indigo-400">Submitting NDA request...</p>
           </div>
         )}
 
         {ndaStatus === 'envelope_created' && (
           <div className="p-6 bg-indigo-950/20 border border-indigo-900/30 rounded-2xl text-center space-y-4 text-left">
             <div className="space-y-1">
-              <span className="text-[9px] uppercase font-mono bg-indigo-500/15 border border-indigo-500/25 text-indigo-350 px-2 py-0.5 rounded-full inline-block">Envelope Dispatched</span>
+              <span className="text-[9px] uppercase font-mono bg-indigo-500/15 border border-indigo-500/25 text-indigo-350 px-2 py-0.5 rounded-full inline-block">
+                {ndaSimulated ? 'Envelope Recorded (Simulated)' : 'Envelope Dispatched'}
+              </span>
               <h4 className="text-sm font-bold text-white uppercase font-mono">Mutual NDA Ready for Electronic Signature</h4>
-              <p className="text-xxs text-indigo-300 font-mono">DocuSign Envelope Token: <span className="text-white font-semibold">{envelopeId || 'ds-81923-a128'}</span></p>
+              <p className="text-xxs text-indigo-300 font-mono">Envelope Reference: <span className="text-white font-semibold">{envelopeId}</span></p>
             </div>
-            <p className="text-xs text-slate-400 leading-normal">Your formal legal agreement envelope has been compiled. Sign visually below to instantly unlock the Live Traction dashboards.</p>
-            
+            {ndaSimulated ? (
+              <p className="text-xs text-amber-300/90 leading-normal">No real e-signature provider is connected yet, so no legal envelope was actually dispatched to your inbox. Continue below to unlock this preview.</p>
+            ) : (
+              <p className="text-xs text-slate-400 leading-normal">Your formal legal agreement envelope has been compiled. Sign visually below to instantly unlock the Live Traction dashboards.</p>
+            )}
+
             <button
               type="button"
               onClick={handleSimulatedSign}
@@ -285,7 +314,7 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
         {ndaStatus === 'signing' && (
           <div className="py-12 flex flex-col items-center space-y-4">
             <div className="w-8 h-8 border-3 border-emerald-500 border-t-transparent rounded-full animate-spin"></div>
-            <p className="text-[11px] font-mono text-emerald-400 animate-pulse">Affixing signature tokens & executing PDF certificate closure...</p>
+            <p className="text-[11px] font-mono text-emerald-400 animate-pulse">Recording signature...</p>
           </div>
         )}
 

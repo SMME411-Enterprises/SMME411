@@ -22,14 +22,33 @@ export async function getOrCreateOwnBusiness(userId, seed = {}) {
   }
   if (existing) return existing;
 
+  // Every call site above passes no seed at all, so without this the
+  // business name and industry the trader actually entered at sign-up
+  // (AuthModal.tsx -> AuthContext.register(), stored in Supabase Auth
+  // user_metadata) was silently discarded in favour of these generic
+  // placeholders. Falls back to them only if metadata lookup fails or the
+  // account has none (e.g. Google OAuth sign-in, or pre-existing users).
+  let metaSeed = {};
+  try {
+    if (typeof supabase?.auth?.admin?.getUserById === 'function') {
+      const { data: userData, error: userErr } = await supabase.auth.admin.getUserById(userId);
+      if (!userErr && userData?.user?.user_metadata) {
+        const meta = userData.user.user_metadata;
+        metaSeed = { businessName: meta.business_name, industry: meta.industry };
+      }
+    }
+  } catch (err) {
+    logWarn('[BusinessOwnership] Could not look up sign-up metadata for new business seed:', err.message);
+  }
+
   const { data: created, error: createErr } = await supabase
     .from('businesses')
     .insert({
       user_id: userId,
-      business_name: seed.businessName || 'My New Business',
+      business_name: seed.businessName || metaSeed.businessName || 'My New Business',
       business_type: 'spaza',
       location: seed.location || 'South Africa',
-      industry: seed.industry || 'Retail & FMCG',
+      industry: seed.industry || metaSeed.industry || 'Retail & FMCG',
       onboarding_stage: 'profile'
     })
     .select()

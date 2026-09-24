@@ -13,7 +13,8 @@ interface AuthContextType {
   // src/components/admin/BackendAccessGuard.tsx. This used to accept a
   // client-chosen role and self-assign it locally with no server check at
   // all, including 'admin'.
-  register: (name: string, email: string, password: string, businessName?: string) => Promise<{ success: boolean; error?: string }>;
+  register: (name: string, email: string, password: string, businessName?: string, industry?: string) => Promise<{ success: boolean; error?: string }>;
+  resetPassword: (email: string) => Promise<{ success: boolean; error?: string }>;
   logout: () => Promise<void>;
   isLoading: boolean;
   error: string | null;
@@ -65,10 +66,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     })();
 
     if (typeof supabase?.auth?.onAuthStateChange === 'function') {
+      // This used to only ever clear `user` (the sign-out case). A session
+      // *appearing* here -- completing the Google OAuth redirect, clicking a
+      // magic-link/email-confirmation link, or another tab signing in --
+      // was silently ignored, so the app's own `user` state never reflected
+      // those real, successful sign-ins.
       const { data: listener } = supabase.auth.onAuthStateChange((_event: string, session: any) => {
-        if (!session?.user) {
+        const authUser = session?.user;
+        if (!authUser) {
           setUser(null);
+          return;
         }
+        resolveUser(authUser)
+          .then((resolved) => {
+            if (!cancelled) setUser(resolved);
+          })
+          .catch((err) => {
+            console.warn('Failed to resolve user after auth state change', err);
+          });
       });
       return () => {
         cancelled = true;
@@ -114,7 +129,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     name: string,
     email: string,
     password: string,
-    businessName?: string
+    businessName?: string,
+    industry?: string
   ): Promise<{ success: boolean; error?: string }> => {
     setIsLoading(true);
     setError(null);
@@ -129,7 +145,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         email,
         password,
         options: {
-          data: { full_name: name, business_name: businessName }
+          data: { full_name: name, business_name: businessName, industry }
         }
       });
 
@@ -157,6 +173,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const resetPassword = async (email: string): Promise<{ success: boolean; error?: string }> => {
+    try {
+      if (typeof supabase?.auth?.resetPasswordForEmail !== 'function') {
+        const msg = 'Password reset requires a configured Supabase project.';
+        return { success: false, error: msg };
+      }
+      const redirectTo = typeof window !== 'undefined' ? `${window.location.origin}/reset-password` : undefined;
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
+      if (resetError) {
+        return { success: false, error: resetError.message };
+      }
+      return { success: true };
+    } catch (err: any) {
+      return { success: false, error: err?.message || 'Password reset failed' };
+    }
+  };
+
   const logout = async () => {
     try {
       if (typeof supabase?.auth?.signOut === 'function') {
@@ -169,7 +202,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, login, register, logout, isLoading, error }}>
+    <AuthContext.Provider value={{ user, login, register, resetPassword, logout, isLoading, error }}>
       {children}
     </AuthContext.Provider>
   );

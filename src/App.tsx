@@ -47,6 +47,7 @@ const WhatsAppOS = lazyWithRetry(() => import('./components/dashboard/WhatsAppOS
 const AboutPage = lazyWithRetry(() => import('./components/about/AboutPage'));
 const VerifyPage = lazyWithRetry(() => import('./components/verification/VerifyPage'));
 const VerifyCertificatePage = lazyWithRetry(() => import('./app/verify/certificate/[id]/page'));
+const ResetPasswordPage = lazyWithRetry(() => import('./components/auth/ResetPasswordPage').then(m => ({ default: m.ResetPasswordPage })));
 const PublicBusinessProfile = lazyWithRetry(() => import('./components/public/PublicBusinessProfile'));
 const EnvironmentConfig = lazyWithRetry(() => import('./components/admin/EnvironmentConfig'));
 const AutomationDashboard = lazyWithRetry(() => import('./components/admin/AutomationDashboard').then(m => ({ default: m.AutomationDashboard })));
@@ -154,6 +155,7 @@ export default function App() {
                 <Route path="/verify" element={<VerifyPage />} />
                 <Route path="/verify/:id" element={<VerifyPage />} />
                 <Route path="/verify/certificate/:id" element={<VerifyCertificatePage />} />
+                <Route path="/reset-password" element={<ResetPasswordPage />} />
                 <Route path="/verify/u/:uuid" element={<VerifyCertificatePage />} />
                 <Route path="/business/:id" element={<PublicBusinessProfile />} />
                 <Route path="/funder/*" element={<FunderHub />} />

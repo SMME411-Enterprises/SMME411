@@ -23,26 +23,19 @@ export function GoogleOAuthButton({
 
   const handleGoogleSignIn = async () => {
     setLoading(true);
-    
+
     try {
       if (!isSupabaseConfigured) {
-        // Provide friendly demonstration in preview / local environment
-        console.warn('Google OAuth requested, but Supabase environment variables (VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY) are not yet configured.');
-        const mockUser = {
-          id: 'mock-google-user',
-          email: 'founder@smme411.co.za',
-          user_metadata: {
-            full_name: 'Demo Founder',
-            avatar_url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150'
-          }
-        };
-        if (onSuccess) {
-          onSuccess(mockUser);
-        }
+        // This used to fabricate a fake "Demo Founder" user and report
+        // success, which handed the rest of the app a session that didn't
+        // exist. Report the real problem instead.
+        const msg = 'Google sign-in requires a configured Supabase project.';
+        console.warn(msg);
+        if (onError) onError(msg);
         return;
       }
-      
-      const { data, error } = await supabase.auth.signInWithOAuth({
+
+      const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
           redirectTo: `${window.location.origin}${redirectTo}`,
@@ -57,12 +50,13 @@ export function GoogleOAuthButton({
         throw error;
       }
 
-      // The redirect happens automatically
-      if (onSuccess && data) {
-        // Get user after redirect
-        const { data: { user } } = await supabase.auth.getUser();
-        onSuccess(user);
-      }
+      // signInWithOAuth navigates the browser away to Google's consent
+      // screen immediately; no session exists yet at this point, so there
+      // is nothing real to report success with here. The actual sign-in
+      // completes after the redirect back to `redirectTo`, which
+      // AuthContext's onAuthStateChange listener picks up once Supabase
+      // establishes the session -- calling onSuccess() here used to fire
+      // it prematurely with a null user, right before the page unloaded.
     } catch (error) {
       console.error('Google OAuth error:', error);
       const message = error instanceof Error ? error.message : 'Google sign-in failed. Please try again.';

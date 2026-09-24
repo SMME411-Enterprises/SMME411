@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   X,
   Lock,
@@ -42,7 +42,7 @@ export default function AuthModal({
   onAuthenticated,
   triggerNotification
 }: AuthModalProps) {
-  const { login, register } = useAuth();
+  const { login, register, resetPassword } = useAuth();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -52,7 +52,41 @@ export default function AuthModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
+  // There was previously no way to recover a forgotten password at all.
+  // Kept local to this component rather than added to the `authMode` prop
+  // so every existing caller of AuthModal keeps working unchanged.
+  const [showForgotPassword, setShowForgotPassword] = useState(false);
+  const [resetSent, setResetSent] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      setShowForgotPassword(false);
+      setResetSent(false);
+      setFormError(null);
+    }
+  }, [isOpen]);
+
   if (!isOpen) return null;
+
+  const handleForgotPasswordSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormError(null);
+    if (!email) {
+      setFormError('Please enter your email address.');
+      return;
+    }
+    setIsSubmitting(true);
+    try {
+      const result = await resetPassword(email);
+      if (!result.success) {
+        setFormError(result.error || 'Could not send reset email.');
+        return;
+      }
+      setResetSent(true);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -67,7 +101,7 @@ export default function AuthModal({
     try {
       const result = authMode === 'login'
         ? await login(email, password)
-        : await register(ownerName || email, email, password, spazaName || undefined);
+        : await register(ownerName || email, email, password, spazaName || undefined, industry);
 
       if (!result.success) {
         setFormError(result.error || (authMode === 'login' ? 'Login failed.' : 'Registration failed.'));
@@ -106,7 +140,7 @@ export default function AuthModal({
           <div>
             <h3 className="text-base font-black text-white flex items-center gap-1.5">
               <Lock className="w-4 h-4 text-blue-500" />
-              {authMode === 'login' ? 'Log In' : 'Create Your Account'}
+              {showForgotPassword ? 'Reset Password' : authMode === 'login' ? 'Log In' : 'Create Your Account'}
             </h3>
             <p className="text-[10px] text-slate-400 font-medium">SMME411 Trader OS</p>
           </div>
@@ -125,6 +159,68 @@ export default function AuthModal({
           </div>
         )}
 
+        {showForgotPassword ? (
+          resetSent ? (
+            <div className="space-y-4 text-xs font-sans">
+              <div className="p-3.5 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-emerald-300">
+                If an account exists for <strong>{email}</strong>, a password reset link has been sent. Check your inbox.
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowForgotPassword(false);
+                  setResetSent(false);
+                  setFormError(null);
+                }}
+                className="w-full py-3 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs rounded-xl transition-all"
+              >
+                Back to Log In
+              </button>
+            </div>
+          ) : (
+            <form onSubmit={handleForgotPasswordSubmit} className="space-y-4 text-xs font-sans">
+              <p className="text-[10px] text-slate-400 leading-relaxed">
+                Enter the email address on your account and we'll send you a link to reset your password.
+              </p>
+              <div className="space-y-1">
+                <label className="font-extrabold text-slate-300 block" htmlFor="auth-input-reset-email">Email</label>
+                <div className="relative">
+                  <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                  <input
+                    type="email"
+                    required
+                    placeholder="eg. trader@spaza411.co.za"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    autoComplete="username"
+                    className="w-full bg-slate-950 border border-slate-850 px-9 py-2.5 rounded-xl text-white outline-none focus:border-slate-700"
+                    id="auth-input-reset-email"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="w-full py-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-550 text-white font-black text-xs rounded-xl shadow-lg shadow-blue-500/20 transition-all uppercase tracking-widest disabled:opacity-50"
+              >
+                {isSubmitting ? 'Sending...' : 'Send Reset Link'}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setShowForgotPassword(false);
+                  setFormError(null);
+                }}
+                className="w-full text-center text-slate-400 hover:text-white text-[10px] font-bold"
+              >
+                Back to Log In
+              </button>
+            </form>
+          )
+        ) : (
+        <>
         {/* Auth form input fields */}
         <form onSubmit={handleSubmit} className="space-y-4 text-xs font-sans">
 
@@ -163,6 +259,18 @@ export default function AuthModal({
                 id="auth-input-password"
               />
             </div>
+            {authMode === 'login' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setShowForgotPassword(true);
+                  setFormError(null);
+                }}
+                className="text-blue-400 hover:underline text-[10px] font-bold"
+              >
+                Forgot password?
+              </button>
+            )}
           </div>
 
           {authMode === 'signup' && (
@@ -266,6 +374,8 @@ export default function AuthModal({
             <span>Already have an account? <button onClick={() => setAuthMode('login')} className="text-blue-400 font-extrabold hover:underline font-bold">Log in</button></span>
           )}
         </div>
+        </>
+        )}
       </div>
     </div>
   );

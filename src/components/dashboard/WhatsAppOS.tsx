@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import BackButton from '../ui/BackButton';
 import { Send, User, Check, CheckCheck, Phone, Video, Search, MessageSquare, AlertCircle, RefreshCw, SendHorizontal, Zap, FileText, Package, Landmark, ArrowRight, Eye, Sparkles, ArrowLeft, X, Command } from 'lucide-react';
 import { BusinessInfo, SaleItem } from '../../types';
-import { WHATSAPP_COMMANDS, WHATSAPP_JOURNEYS } from '../../lib/whatsapp/full-interface';
+import { WHATSAPP_COMMANDS } from '../../lib/whatsapp/full-interface';
 
 interface Message {
   sender: 'user' | 'gemini' | 'system';
@@ -92,6 +92,7 @@ export default function WhatsAppOS({
     setMessages(prev => [...prev, userMessage]);
     setInputValue('');
     setIsAiTyping(true);
+    onAddMessageAction?.(textToSend);
 
     try {
       const response = await fetch('/api/chat', {
@@ -118,7 +119,7 @@ export default function WhatsAppOS({
     } catch (err) {
       // High fidelity fallback response
       setTimeout(() => {
-        let replyText = `Thanks for sharing. Let's look at your Gulethu Spaza stats! Since your Trust DNA level is ${businessInfo.trustScore}%, we should immediately focus on stabilizing ledger consistency.`;
+        let replyText = `Thanks for sharing. Let's look at your ${businessInfo.name} stats! Since your Trust DNA level is ${businessInfo.trustScore}%, we should immediately focus on stabilizing ledger consistency.`;
         const low = textToSend.toLowerCase();
 
         if (low.includes('cipc') || low.includes('register')) {
@@ -166,14 +167,22 @@ export default function WhatsAppOS({
     handleSend(formatted);
   };
 
-  // Safe renderer to convert WhatsApp asterisks/formatting back to bold/italic for a gorgeous look
+  // Safe renderer to convert WhatsApp asterisks/formatting back to bold/italic for a gorgeous look.
+  // Handles both WhatsApp's own single-asterisk *bold* convention and
+  // standard **bold** markdown (what Gemini and the canned fallback
+  // replies both actually use) -- matching only the single-star pattern
+  // used to consume one asterisk from each side of a **double** pair,
+  // leaving a stray literal "*" visible before and after every bolded
+  // heading in the chat bubble.
   const renderFormattedWhatsAppText = (text: string) => {
     return text.split('\n').map((line, idx) => {
-      // Find things between asterisks like *Receipt No:* or *R275*
-      const parts = line.split(/(\*[^*]+\*)/g);
+      const parts = line.split(/(\*\*[^*]+\*\*|\*[^*]+\*|_[^_]+_)/g);
       return (
         <div key={idx} className="min-h-[14px]">
           {parts.map((part, pIdx) => {
+            if (part.startsWith('**') && part.endsWith('**') && part.length > 3) {
+              return <strong key={pIdx} className="font-extrabold text-white">{part.slice(2, -2)}</strong>;
+            }
             if (part.startsWith('*') && part.endsWith('*')) {
               return <strong key={pIdx} className="font-extrabold text-white">{part.slice(1, -1)}</strong>;
             }

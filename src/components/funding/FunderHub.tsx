@@ -40,6 +40,25 @@ interface FunderHubProps {
   showChrome?: boolean;
 }
 
+// "Seed Ledger Pipelines" (below) writes real, fictional businesses and
+// funding_applications rows via automatedApplicationProcessor -- genuine
+// Supabase inserts indistinguishable from a real applicant's data, mixed
+// into the same shared pipeline every funder on the platform sees. Unlike
+// the rest of this Hub it had no environment guard at all, unlike the
+// equivalent CIPC/SARS simulation gating in
+// backend/routes/trust/verification.js. import.meta.env.PROD isn't
+// statically analyzable the normal way here without risking a parse error
+// under ts-jest for any file that ends up importing this one, so this
+// mirrors the same guarded indirection already used for the same purpose
+// in src/lib/revenue/PaymentGateways.ts.
+const isProductionEnv = (() => {
+  try {
+    return (new Function('return import.meta.env.PROD'))();
+  } catch (e) {
+    return false;
+  }
+})();
+
 export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHubProps) {
   const navigate = useNavigate();
   // Global Funder Active State
@@ -185,6 +204,12 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
 
   // Seed simulated businesses as funding opportunities if queue empty
   const handleSeedOpportunities = async () => {
+    if (isProductionEnv) {
+      if (onTriggerNotification) {
+        onTriggerNotification('Seeding demo pipeline data is disabled in production.', 'warning');
+      }
+      return;
+    }
     const opportunities = [
       { id: 'b-khayelitsha-coop', name: 'Khayelitsha Farmers Bakery', owner: 'Lulama Siso', location: 'Khayelitsha, Western Cape', registered: true, trustScore: 78, bankAccountOpened: true, established: '2020', monthlyRevenue: 42000, permitStatus: 'approved', coursesFinished: 2 },
       { id: 'b-alex-tuckshop', name: 'Alex Spaza Wholesaler Hub', owner: 'Mogomotsi Mokone', location: 'Alexandra, Gauteng', registered: true, trustScore: 68, bankAccountOpened: true, established: '2022', monthlyRevenue: 28050, permitStatus: 'pending', coursesFinished: 1 },
@@ -379,12 +404,21 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
   };
 
   const simulateDefaultPayment = async (applicationId: string) => {
+    // Overwrites a REAL loan's remaining balance and due date with fixed
+    // fake values to demo the overdue-default UI -- this must never be
+    // reachable in production, the same as Seed Ledger Pipelines above.
+    if (isProductionEnv) {
+      if (onTriggerNotification) {
+        onTriggerNotification('Simulating loan defaults is disabled in production.', 'warning');
+      }
+      return;
+    }
     // Simulates an SMME missing their prompt repayment timeline
     await supabase
       .from('funding_applications')
       .update({
         status: 'disbursed',
-        totalRemaining: 24000, 
+        totalRemaining: 24000,
         nextPaymentDate: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString().split('T')[0] // 5 days overdue
       })
       .eq('id', applicationId);
@@ -479,13 +513,16 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
             </span>
           )}
           
-          <button 
-            onClick={handleSeedOpportunities}
-            className="flex items-center gap-1.5 bg-slate-950 hover:bg-slate-900 text-blue-400 hover:text-blue-300 font-mono border border-slate-800 hover:border-slate-700 px-3 py-1.5 rounded-xl text-xxs transition-all cursor-pointer"
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-            Seed Ledger Pipelines
-          </button>
+          {!isProductionEnv && (
+            <button
+              onClick={handleSeedOpportunities}
+              className="flex items-center gap-1.5 bg-slate-950 hover:bg-slate-900 text-blue-400 hover:text-blue-300 font-mono border border-slate-800 hover:border-slate-700 px-3 py-1.5 rounded-xl text-xxs transition-all cursor-pointer"
+              title="Development/demo only -- writes simulated records to the shared database"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              Seed Demo Pipeline (Dev Only)
+            </button>
+          )}
         </div>
       </div>
 
@@ -1038,7 +1075,9 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                       <div>
                         <h4 className="text-slate-300 font-bold text-xs uppercase tracking-wide">No pending applications found in region</h4>
                         <p className="text-xxs text-slate-500 max-w-md mx-auto mt-1 leading-relaxed">
-                          Your criteria parameters match no outstanding SMME capital pipelines. Use the seed button on the top right to instantiate mock applications!
+                          {isProductionEnv
+                            ? 'Your criteria parameters match no outstanding SMME capital pipelines. Try widening your filters.'
+                            : 'Your criteria parameters match no outstanding SMME capital pipelines. Use the "Seed Demo Pipeline" button on the top right to instantiate sample applications for testing.'}
                         </p>
                       </div>
                     </div>
@@ -1195,7 +1234,16 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                                     <button
                                       type="button"
                                       id="btn-academy-simulation-toggle"
+                                      disabled={isProductionEnv}
+                                      title={isProductionEnv ? 'Development/demo only -- overwrites this applicant\'s real academy record' : undefined}
                                       onClick={async () => {
+                                        // Overwrites the REAL applicant business's real
+                                        // coursesFinished count in the shared businesses
+                                        // table -- the same class of issue as Seed Ledger
+                                        // Pipelines and simulateDefaultPayment above, just
+                                        // reached from inside the review modal instead of
+                                        // the header toolbar.
+                                        if (isProductionEnv) return;
                                         const targetCompleted = coursesFinished >= 2 ? 1 : 2;
                                         try {
                                           await supabase.from('businesses').update({ coursesFinished: targetCompleted }).eq('id', reviewApplication.businessId);
@@ -1397,12 +1445,13 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                                           {isOverdue ? '⚠️ Overdue default' : '✅ Compliant current'}
                                         </span>
                                         
-                                        {!isOverdue && (
+                                        {!isOverdue && !isProductionEnv && (
                                           <button
                                             onClick={() => simulateDefaultPayment(loan.id)}
                                             className="text-[9px] font-bold text-slate-500 hover:text-rose-400 transition-colors"
+                                            title="Development/demo only -- overwrites this loan's real balance and due date"
                                           >
-                                            [Simulate Due Delay]
+                                            [Simulate Due Delay (Dev Only)]
                                           </button>
                                         )}
                                       </div>

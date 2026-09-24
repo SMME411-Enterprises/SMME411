@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { 
+import { jsPDF } from 'jspdf';
+import {
   Users, 
   Send, 
   Database, 
@@ -118,14 +119,18 @@ interface MockStakeholderLead {
   };
 }
 
+// Starter example contacts so a first-time user can see how the CRM board works before
+// adding their own. These are illustrative placeholders, not real pre-existing outreach
+// relationships -- none use a real company's actual name or domain, matching the
+// "@example-domain.co.za" convention used for manually-added leads below.
 const INITIAL_LEADS: MockStakeholderLead[] = [
-  { id: 1, name: "Thabo's Spaza Shop", type: 'smme', email: 'thabo@spazawa.co.za', whatsapp: '+27768813401', location: 'Soweto, Ward 12', status: 'lead', lead_score: 88, consent: true, notes: 'Spaza category high turnover. Needs sugar & maize deals.' },
-  { id: 2, name: "Tiger Brands Sales Co", type: 'supplier', email: 'b2b.support@tigerbrands.com', whatsapp: '+27118404000', location: 'Bryanston HQ', status: 'nurturing', lead_score: 95, consent: true, notes: 'Analyzing bulk flour logistics pipeline.' },
-  { id: 3, name: "Naledi Mabaso (Captain candidate)", type: 'captain', email: 'naledi.m@growthmail.net', whatsapp: '+27824159981', location: 'Soweto East, Block C', status: 'negotiation', lead_score: 74, consent: true, notes: 'Community organizer. Owns local delivery vehicle.' },
-  { id: 4, name: "Soweto Angel Syndicate", type: 'investor', email: 'investment@sowetoangels.org', whatsapp: '+27725912440', location: 'Sandton Gateway', status: 'lead', lead_score: 65, consent: true, notes: 'Focuses on financial inclusion infrastructure.' },
-  { id: 5, name: "TymeBank South Africa", type: 'partner', email: 'strategic.partners@tymebank.co.za', whatsapp: '+27835112222', location: 'Rosebank Office', status: 'active', lead_score: 98, consent: true, notes: 'Integrating API for instant merchant bank registration.', manualSent: { channel: 'Email', sentAt: '2026-06-07 10:14', version: 'v1.4 Corporate Partner Manual' } },
-  { id: 6, name: "Lerato Beauty Salon", type: 'smme', email: 'leratokosmetik@gmail.com', whatsapp: '+27715201147', location: 'Mofolo North', status: 'lead', lead_score: 42, consent: true, notes: 'Low volume but high engagement.' },
-  { id: 7, name: "Dumisani Wholesale Distribution", type: 'supplier', email: 'dumi.sales@dumiwholesale.co.za', whatsapp: '+27814402213', location: 'Soweto West Ward', status: 'lead', lead_score: 82, consent: false, notes: 'Opted out of cold outreach, requires manual captain referral.' }
+  { id: 1, name: "Thabo's Spaza Shop", type: 'smme', email: 'thabo@example-spaza.co.za', whatsapp: '+27768813401', location: 'Soweto, Ward 12', status: 'lead', lead_score: 88, consent: true, notes: 'Spaza category high turnover. Needs sugar & maize deals.' },
+  { id: 2, name: "Example Wholesale Foods Co", type: 'supplier', email: 'b2b.sales@example-wholesale.co.za', whatsapp: '+27118404000', location: 'Bryanston HQ', status: 'nurturing', lead_score: 95, consent: true, notes: 'Analyzing bulk flour logistics pipeline.' },
+  { id: 3, name: "Naledi Mabaso (Captain candidate)", type: 'captain', email: 'naledi.m@example-growthmail.net', whatsapp: '+27824159981', location: 'Soweto East, Block C', status: 'negotiation', lead_score: 74, consent: true, notes: 'Community organizer. Owns local delivery vehicle.' },
+  { id: 4, name: "Example Angel Investor Syndicate", type: 'investor', email: 'investment@example-angels.org', whatsapp: '+27725912440', location: 'Sandton Gateway', status: 'lead', lead_score: 65, consent: true, notes: 'Focuses on financial inclusion infrastructure.' },
+  { id: 5, name: "Example Partner Bank SA", type: 'partner', email: 'strategic.partners@example-bank.co.za', whatsapp: '+27835112222', location: 'Rosebank Office', status: 'active', lead_score: 98, consent: true, notes: 'Integrating API for instant merchant bank registration.', manualSent: { channel: 'Email', sentAt: '2026-06-07 10:14', version: 'v1.4 Corporate Partner Manual' } },
+  { id: 6, name: "Lerato Beauty Salon", type: 'smme', email: 'leratokosmetik@example.co.za', whatsapp: '+27715201147', location: 'Mofolo North', status: 'lead', lead_score: 42, consent: true, notes: 'Low volume but high engagement.' },
+  { id: 7, name: "Example Wholesale Distribution", type: 'supplier', email: 'dumi.sales@example-distribution.co.za', whatsapp: '+27814402213', location: 'Soweto West Ward', status: 'lead', lead_score: 82, consent: false, notes: 'Opted out of cold outreach, requires manual captain referral.' }
 ];
 
 const PLAYBOOKS = {
@@ -291,16 +296,16 @@ export default function StakeholderOutreach({ businessInfo, triggerNotification 
     const stamp = new Date().toLocaleTimeString();
     setLogs(prev => [
       ...prev,
-      `[${stamp}] 📤 [Auto-Trigger]: Compiled PDF Onboarding Manual: ${versionText}`,
+      `[${stamp}] 📤 [Simulated]: Compiled PDF Onboarding Manual: ${versionText}`,
       `[${stamp}] 🛠️ Mapped variables: COMPANY_NAME="${lead.name}", OWNER="${businessInfo?.owner || 'Director'}", CONTACT="${lead.whatsapp || lead.email}"`,
-      `[${stamp}] 📲 [${channel} Link Dispatch]: Dispatched Welcome Packet & Playbook manual payload to ${lead.name} securely.`
+      `[${stamp}] 📲 [${channel} Link Dispatch — Simulated]: No live ${channel} or email integration is connected yet, so nothing was actually sent to ${lead.name}. Marked as sent in the local pipeline only.`
     ]);
 
     if (triggerNotification) {
       triggerNotification(
-        "User Manual Sent! ✈️",
-        `Sent ${versionText} Welcoming Packet to "${lead.name}" via ${channel}.`,
-        "success"
+        "Marked as Sent (Simulated) ✈️",
+        `${versionText} was logged as sent to "${lead.name}" via ${channel} in this local demo -- no real message was transmitted.`,
+        "info"
       );
     }
   };
@@ -422,7 +427,7 @@ export default function StakeholderOutreach({ businessInfo, triggerNotification 
           } else if (mockType === 'investor') {
             outputLogs.push(`[${timestamp}] 📧 [Email Outbound] Sent Monthly Performance Update with PDF chart links to ${ml.name}.`);
           } else if (mockType === 'partner') {
-            outputLogs.push(`[${timestamp}] 📧 [Email Outbound] Sent co-branded TymeBank integration calendar to ${ml.name}.`);
+            outputLogs.push(`[${timestamp}] 📧 [Email Outbound] Sent co-branded banking-partner integration calendar to ${ml.name}.`);
           }
         });
       } else {
@@ -519,40 +524,99 @@ export default function StakeholderOutreach({ businessInfo, triggerNotification 
 
       setLogs(prev => [
         ...prev,
-        ...matchLeads.map(ml => `[${timestamp}] ❌ [POPIA Compliance Block]: Mapped ${ml.name} (${ml.whatsapp}). Executed opt-out trigger. set communication_consent (consent_given=FALSE). opt_out_reason: "${optOutReason}"`),
-        `[${timestamp}] 🗑️ [Queue Purge]: Automatically deleted all future scheduled messages for matching stakeholders inside outreach_queue.`,
-        `[${timestamp}] 📤 [POPIA Confirmation Sent]: Sent SMS payload: "You've been successfully unsubscribed. Reply START to reactivate."`
+        ...matchLeads.map(ml => `[${timestamp}] ❌ [POPIA Compliance Block]: Marked ${ml.name} (${ml.whatsapp}) as opted out in this local workspace. opt_out_reason: "${optOutReason}"`),
+        `[${timestamp}] 🗑️ [Simulated]: No real SMS/WhatsApp/email integration is connected yet, so no confirmation message was actually sent to ${matchLeads.length} matching ${matchLeads.length === 1 ? 'contact' : 'contacts'}.`
       ]);
 
       if (triggerNotification) {
         triggerNotification(
-          "POPIA Opt-Out Synchronized",
-          `Unsubscribed ${matchLeads.length} matching entities under standard South African data privacy guidelines.`,
+          "Opt-Out Recorded Locally",
+          `Marked ${matchLeads.length} matching ${matchLeads.length === 1 ? 'contact' : 'contacts'} as opted out in this workspace. No confirmation message was sent (no messaging integration is connected).`,
           "success"
         );
       }
     } else {
-      // Fallback: Opt out the first active lead as dummy simulator
-      const firstActive = leads.find(l => l.consent);
-      if (firstActive) {
-        setLeads(prev => prev.map(l => l.id === firstActive.id ? { ...l, consent: false, status: 'opt_out' } : l));
-        setLogs(prev => [
-          ...prev,
-          `[${timestamp}] ❌ [POPIA Compliance Block]: Unmatched input. Simulated fallback action on "${firstActive.name}" (${firstActive.whatsapp}) instead.`,
-          `[${timestamp}] 🗑️ [Queue Purge]: Deleted 4 pending scheduled reminders inside outreach_queue.`,
-          `[${timestamp}] 📤 [Confirmation Payload]: SMS sent: "You've been successfully unsubscribed."`
-        ]);
-        if (triggerNotification) {
-          triggerNotification("Simulated Opt-Out Completed", `Opted-out fallback client: ${firstActive.name}`, "info");
-        }
-      } else {
-        setLogs(prev => [
-          ...prev,
-          `[${timestamp}] 🛑 Unsubscribe action failed: No active stakeholders found to opt-out.`
-        ]);
+      setLogs(prev => [
+        ...prev,
+        `[${timestamp}] 🛑 No stakeholder matched "${optOutQuery}" by name, phone, or email. No lead was opted out.`
+      ]);
+      if (triggerNotification) {
+        triggerNotification("No Match Found", `No stakeholder matched "${optOutQuery}". Nothing was opted out.`, "alert");
       }
     }
     setOptOutQuery('');
+  };
+
+  const handleDownloadPlaybookPdf = (bookKey: keyof typeof PLAYBOOKS) => {
+    const book = PLAYBOOKS[bookKey];
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    const marginX = 18;
+    const pageWidth = 210;
+    const textWidth = pageWidth - marginX * 2;
+    let y = 22;
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(16);
+    doc.text(book.title, marginX, y);
+    y += 8;
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(10);
+    doc.setTextColor(90, 90, 90);
+    const subtitleLines = doc.splitTextToSize(book.subtitle, textWidth);
+    doc.text(subtitleLines, marginX, y);
+    y += subtitleLines.length * 5 + 2;
+
+    doc.setFontSize(9);
+    doc.text(`Target audience: ${book.target}`, marginX, y);
+    y += 8;
+
+    doc.setDrawColor(200, 200, 200);
+    doc.line(marginX, y, pageWidth - marginX, y);
+    y += 8;
+
+    doc.setTextColor(20, 20, 20);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(11);
+    doc.text('Checklist', marginX, y);
+    y += 6;
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9.5);
+    book.checklist.forEach((item) => {
+      const lines = doc.splitTextToSize(`• ${item}`, textWidth);
+      if (y > 275) { doc.addPage(); y = 20; }
+      doc.text(lines, marginX, y);
+      y += lines.length * 5 + 1.5;
+    });
+
+    y += 4;
+    if (y > 270) { doc.addPage(); y = 20; }
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(11);
+    doc.text('Full Manual', marginX, y);
+    y += 7;
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9);
+    // Strip markdown syntax (headers, bold markers) for plain-text PDF rendering.
+    const plainText = book.markdown
+      .replace(/^#{1,6}\s*/gm, '')
+      .replace(/\*\*(.+?)\*\*/g, '$1')
+      .replace(/`(.+?)`/g, '$1');
+
+    plainText.split('\n\n').forEach((paragraph) => {
+      const lines = doc.splitTextToSize(paragraph.trim(), textWidth);
+      if (y + lines.length * 5 > 285) { doc.addPage(); y = 20; }
+      doc.text(lines, marginX, y);
+      y += lines.length * 5 + 4;
+    });
+
+    doc.save(`smme411-${bookKey}-onboarding-manual.pdf`);
+
+    if (triggerNotification) {
+      triggerNotification('Playbook Downloaded 📥', `${book.title} saved as a PDF.`, 'success');
+    }
   };
 
   return (
@@ -566,25 +630,25 @@ export default function StakeholderOutreach({ businessInfo, triggerNotification 
               COMMUNICATIONS HUB
             </span>
             <span className="text-[10px] text-indigo-400 font-mono tracking-widest font-black uppercase bg-indigo-500/10 px-2.5 py-0.5 rounded-full border border-indigo-500/20 flex items-center gap-1">
-              <Zap className="w-3.5 h-3.5" /> Autonomous Engine Active
+              <Zap className="w-3.5 h-3.5" /> Local Workspace
             </span>
           </div>
           <h2 className="text-xl font-extrabold text-white flex items-center gap-2">
-            Automated Stakeholder Outreach Ecosystem 
+            Stakeholder Outreach Board
           </h2>
           <p className="text-secondary text-xs text-slate-400 max-w-2xl leading-relaxed">
-            Nurture leads, onboard SMMEs, recruit Zone Captains, update investors, and pitch partners without lifting a finger. Built using <b>Agency-in-a-BOX</b>, <b>Supabase</b> relational queuing, and <b>Make.com</b> webhooks.
+            Organize leads for SMMEs, suppliers, Zone Captains, investors, and partners, generate onboarding manuals, and track outreach consent -- all in this local workspace. The <b>Agency-in-a-BOX</b>, <b>Make.com</b>, and cron-daemon panels below are an illustrative preview of the planned backend automation and do not send real messages yet.
           </p>
         </div>
 
         <div className="self-stretch md:self-auto bg-slate-950/60 p-3.5 rounded-xl border border-slate-800 shrink-0 text-left md:text-right font-mono flex items-center justify-between md:flex-col gap-1">
           <div>
-            <span className="text-slate-500 text-[9px] uppercase font-black block">SYSTEM RUN COMPLIANCE</span>
+            <span className="text-slate-500 text-[9px] uppercase font-black block">CONSENT TRACKING</span>
             <span className="text-xs font-bold text-emerald-400 flex items-center gap-1.5 justify-end">
-              <CheckCircle className="w-4 h-4" /> 100% POPIA Compliant
+              <CheckCircle className="w-4 h-4" /> {leads.filter(l => l.consent).length}/{leads.length} Opted In
             </span>
           </div>
-          <p className="text-slate-500 text-[8px] mt-1 hidden md:block">Active SA Ward Databases Linked</p>
+          <p className="text-slate-500 text-[8px] mt-1 hidden md:block">Tracked locally per POPIA opt-out requests</p>
         </div>
       </div>
 
@@ -605,9 +669,11 @@ export default function StakeholderOutreach({ businessInfo, triggerNotification 
         </div>
 
         <div className="bg-slate-950 border border-slate-850 p-4 rounded-xl">
-          <span className="text-[8px] uppercase tracking-wider font-mono text-slate-500">Pending Drips Mapped</span>
-          <span className="text-xl font-extrabold text-purple-300 mt-0.5 block">14 Sequences</span>
-          <span className="text-[9px] text-purple-400 font-mono block mt-1">🕒 Scheduled via Make</span>
+          <span className="text-[8px] uppercase tracking-wider font-mono text-slate-500">In Nurture Pipeline</span>
+          <span className="text-xl font-extrabold text-purple-300 mt-0.5 block">
+            {leads.filter(l => l.status === 'nurturing' || l.status === 'negotiation').length} Leads
+          </span>
+          <span className="text-[9px] text-purple-400 font-mono block mt-1">🕒 In Nurturing or Custom Terms stage</span>
         </div>
 
         <div className="bg-slate-950 border border-slate-850 p-4 rounded-xl">
@@ -615,7 +681,7 @@ export default function StakeholderOutreach({ businessInfo, triggerNotification 
           <span className="text-xl font-extrabold text-amber-300 mt-0.5 block">
             {leads.filter(l => !l.consent).length} Blocked
           </span>
-          <span className="text-[9px] text-emerald-400 font-sans block mt-1">✓ Real-time trigger sync</span>
+          <span className="text-[9px] text-emerald-400 font-sans block mt-1">✓ Tracked in this workspace</span>
         </div>
       </div>
 
@@ -965,15 +1031,7 @@ export default function StakeholderOutreach({ businessInfo, triggerNotification 
               <div className="flex gap-2 shrink-0">
                 <button
                   type="button"
-                  onClick={() => {
-                    if (triggerNotification) {
-                      triggerNotification(
-                        "Downloading Manual... 📥",
-                        `Offline PDF rendering initialized for ${PLAYBOOKS[selectedManualType].title}.`,
-                        "success"
-                      );
-                    }
-                  }}
+                  onClick={() => handleDownloadPlaybookPdf(selectedManualType)}
                   className="px-3.5 py-1.5 bg-slate-900 hover:bg-slate-850 border border-slate-800 text-slate-300 text-xxs font-mono font-black uppercase rounded-lg transition-all flex items-center gap-1 cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" /> PDF Playbook

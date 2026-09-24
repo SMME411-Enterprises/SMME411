@@ -266,8 +266,7 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
   };
 
   const getCourseTitle = (courseId: string) => {
-    const flatList = [...courses.spaza, ...courses.smallBusiness, ...courses.shared];
-    return flatList.find(c => c.id === courseId)?.title || 'SMME Course';
+    return allCourses.find(c => c.id === courseId)?.title || 'SMME Course';
   };
 
   // Automatically update the user's personal business courses complete counter when studying
@@ -295,8 +294,9 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
   };
 
   // Combine courses into lists
+  const allCourses = [...courses.spaza, ...courses.smallBusiness, ...courses.shared];
   const currentTrackCourses = businessType === 'spaza' ? courses.spaza : courses.smallBusiness;
-  
+
   // Recommendations are 1 primary course from your track, plus 1 popular shared course
   const recommendedCourses = [
     currentTrackCourses[0],
@@ -311,8 +311,7 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
   const learningCourses = enrollments
     .filter(e => e.progress < 100)
     .map(e => {
-      const all = [...courses.spaza, ...courses.smallBusiness, ...courses.shared];
-      const match = all.find(c => c.id === e.id);
+      const match = allCourses.find(c => c.id === e.id);
       return match ? { ...match, progress: e.progress } : null;
     })
     .filter(Boolean) as (Course & { progress: number })[];
@@ -320,11 +319,14 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
   // Completed certificates (progress === 100)
   const completedCourses = enrollments
     .filter(e => e.progress === 100)
-    .map(e => {
-      const all = [...courses.spaza, ...courses.smallBusiness, ...courses.shared];
-      return all.find(c => c.id === e.id);
-    })
+    .map(e => allCourses.find(c => c.id === e.id))
     .filter(Boolean) as Course[];
+
+  // Real completion rate for this learner, derived from their own
+  // enrollment history rather than an invented platform-wide figure.
+  const completionRate = enrollments.length > 0
+    ? Math.round((completedCourses.length / enrollments.length) * 100)
+    : 0;
 
   // -------------------------------------------------------------
   // BOUNTY BREAKDOWN DYNAMIC STATE MUTATORS & CALCS
@@ -458,8 +460,8 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
 
           if (triggerNotification) {
             triggerNotification(
-              "SEFA Ledger Sync Complete! 🏦", 
-              `Disbursed R${totalDisbursed} directly to SMME Standard Bank & Nedbank Kasi Wallets.`, 
+              "Sandbox Sync Complete",
+              `R${totalDisbursed} recorded in this local sandbox ledger. This is a simulation -- no real bank transfer has occurred.`,
               "success"
             );
           }
@@ -747,27 +749,27 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
             <div className="lg:col-span-3 space-y-6">
               
               <div className="bg-slate-950 border border-slate-850 rounded-2xl p-5 space-y-4 shadow-xl">
-                <h3 className="text-xxs text-slate-500 block uppercase font-mono tracking-widest font-black">ACADEMY METRIC SCORECARD</h3>
-                
+                <h3 className="text-xxs text-slate-500 block uppercase font-mono tracking-widest font-black">YOUR ACADEMY SCORECARD</h3>
+
                 <div className="space-y-4">
                   <div className="border-b border-slate-900 pb-3">
-                    <span className="text-xl font-black text-white tracking-tight block">15,234</span>
-                    <span className="text-[9px] text-slate-400 font-medium">Entrepreneurs Trained</span>
+                    <span className="text-xl font-black text-white tracking-tight block">{completedCourses.length}</span>
+                    <span className="text-[9px] text-slate-400 font-medium">Courses Completed</span>
                   </div>
 
                   <div className="border-b border-slate-900 pb-3">
-                    <span className="text-xl font-black text-sky-400 tracking-tight block">47 Course Units</span>
-                    <span className="text-[9px] text-slate-400 font-medium">Available across 4 channels</span>
+                    <span className="text-xl font-black text-sky-400 tracking-tight block">{allCourses.length} Course Units</span>
+                    <span className="text-[9px] text-slate-400 font-medium">Available across Spaza, Growth & Shared tracks</span>
                   </div>
 
                   <div className="border-b border-slate-900 pb-3">
-                    <span className="text-xl font-black text-purple-400 tracking-tight block">89% Rank</span>
-                    <span className="text-[9px] text-slate-400 font-medium">Completion success frequency</span>
+                    <span className="text-xl font-black text-purple-400 tracking-tight block">{learningCourses.length}</span>
+                    <span className="text-[9px] text-slate-400 font-medium">Courses In Progress</span>
                   </div>
 
                   <div>
-                    <span className="text-xl font-black text-emerald-400 tracking-tight block">R 2.4M</span>
-                    <span className="text-[9px] text-slate-400 font-medium">Funding Secured by active Graduates</span>
+                    <span className="text-xl font-black text-emerald-400 tracking-tight block">{completionRate}%</span>
+                    <span className="text-[9px] text-slate-400 font-medium">Your completion rate</span>
                   </div>
                 </div>
               </div>
@@ -790,6 +792,17 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
       {/* RENDER BOUNTY BREAKDOWN TAB */}
       {activeSection === 'bounty' && (
         <div className="space-y-6 animate-fade-in" id="bounty-breakdown-section">
+
+          {/* SANDBOX DISCLAIMER -- this roster and its "sync" action are a local,
+              browser-only simulation of how the SEFA bounty program would work.
+              No backend or bank integration is wired up: nothing here reflects
+              real businesses, and no real funds are ever moved. */}
+          <div className="p-3.5 bg-amber-950/20 border border-amber-600/30 rounded-2xl flex items-start gap-2.5">
+            <Info className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+            <p className="text-[10px] text-amber-200/90 leading-relaxed">
+              <strong className="text-amber-300 font-bold">Sandbox preview.</strong> This roster and its "sync" action run entirely in your browser to demonstrate how the SEFA bounty program will work. No real businesses are represented and no real funds are disbursed.
+            </p>
+          </div>
 
           {/* DYNAMIC METRIC KPI SCORECARD */}
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -1141,7 +1154,7 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
                                 (s.academyBountyStatus === 'synced' ? 350 : 0) +
                                 (s.whatsappBountyStatus === 'pending_sync' ? 350 : 0) + 
                                 (s.academyBountyStatus === 'pending_sync' ? 350 : 0)
-                              } Earnes / R700 Max
+                              } Earned / R700 Max
                             </span>
                           </div>
                         </div>
@@ -1159,8 +1172,8 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
               <div className="flex items-center gap-2 border-b border-slate-900 pb-2.5">
                 <History className="w-4 h-4 text-emerald-400 animate-pulse" />
                 <div>
-                  <h3 className="text-xs font-black text-white">Dynamic Sync Audit Logs</h3>
-                  <p className="text-[9px] text-slate-500 font-medium">Real-time ledger entries from SEFA API</p>
+                  <h3 className="text-xs font-black text-white">Sandbox Sync Audit Logs</h3>
+                  <p className="text-[9px] text-slate-500 font-medium">Simulated ledger entries, stored locally in this browser only</p>
                 </div>
               </div>
 

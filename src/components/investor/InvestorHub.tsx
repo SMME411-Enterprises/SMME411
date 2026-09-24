@@ -42,8 +42,10 @@ import {
   Filter,
   CheckCircle,
   Clock,
-  BriefcaseIcon
+  BriefcaseIcon,
+  Info
 } from 'lucide-react';
+import { jsPDF } from 'jspdf';
 import { CohortMetrics } from './CohortMetrics';
 
 export interface InvestorHubProps {
@@ -160,17 +162,84 @@ export function InvestorHub({ onTriggerNotification, onNavigateToTab }: Investor
 
   const roiResults = getRoiMetrics();
 
+  // Builds and downloads a real PDF from the figures currently shown on
+  // screen. It used to just fire a success toast with no file ever
+  // generated -- this generates one, clearly watermarked as illustrative
+  // sample data since none of this portfolio's figures are backed by a
+  // live database yet (see the disclaimer banner below).
   const handleExportPortfolioReport = () => {
+    const doc = new jsPDF();
+
+    doc.setFillColor(15, 23, 42);
+    doc.rect(0, 0, 210, 297, 'F');
+
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(20);
+    doc.text('SMME411 Portfolio Trust, Impact & ROI Summary', 20, 30);
+
+    doc.setFontSize(9);
+    doc.setTextColor(251, 191, 36);
+    doc.text('ILLUSTRATIVE SAMPLE DATA -- not yet backed by live portfolio figures', 20, 38);
+
+    doc.setFontSize(9);
+    doc.setTextColor(148, 163, 184);
+    doc.text(`Generated: ${new Date().toLocaleDateString('en-ZA', { year: 'numeric', month: 'long', day: 'numeric' })}`, 20, 46);
+
+    let y = 62;
+    doc.setFontSize(13);
+    doc.setTextColor(255, 255, 255);
+    doc.text('Impact Metrics', 20, y);
+    y += 8;
+    IMPACT_METRICS.forEach(m => {
+      doc.setFontSize(10);
+      doc.setTextColor(148, 163, 184);
+      doc.text(m.label, 25, y);
+      doc.setTextColor(255, 255, 255);
+      doc.text(String(m.val), 130, y);
+      y += 8;
+    });
+
+    y += 6;
+    doc.setFontSize(13);
+    doc.setTextColor(255, 255, 255);
+    doc.text('Funding Readiness Pipeline', 20, y);
+    y += 8;
+    FUNDING_READINESS_STAGES.forEach(s => {
+      doc.setFontSize(10);
+      doc.setTextColor(148, 163, 184);
+      doc.text(`${s.stage} (${s.count} businesses)`, 25, y);
+      doc.setTextColor(255, 255, 255);
+      doc.text(s.totalValue, 155, y);
+      y += 8;
+    });
+
+    doc.setFontSize(8);
+    doc.setTextColor(100, 116, 139);
+    doc.text('SMME411 South Africa Operating System -- Investor Hub Preview Export', 20, 285);
+
+    doc.save(`smme411-investor-portfolio-summary-${Date.now()}.pdf`);
+
     if (onTriggerNotification) {
       onTriggerNotification(
-        "Report Compiled ✓", 
-        "Institutional Portfolio Trust & Impact Summary PDF generated successfully.", 
+        "Report Downloaded ✓",
+        "Illustrative Portfolio Trust & Impact Summary PDF saved to your device.",
         "success"
       );
     }
   };
 
   const currentRegionalData = REGIONAL_GROWTH_DATA[selectedRegion] || REGIONAL_GROWTH_DATA['all'];
+  const latestRegionalPoint = currentRegionalData[currentRegionalData.length - 1];
+  const previousRegionalPoint = currentRegionalData[currentRegionalData.length - 2];
+
+  // Derived from the selected region's own series, rather than a figure
+  // fixed to the "All Townships" dataset regardless of which region is picked.
+  const outperformanceAlphaPercent = (
+    ((latestRegionalPoint.verifiedRevenue - latestRegionalPoint.baselineRevenue) / latestRegionalPoint.baselineRevenue) * 100
+  ).toFixed(1);
+  const monthlyGrowthRatePercent = previousRegionalPoint
+    ? (((latestRegionalPoint.verifiedRevenue - previousRegionalPoint.verifiedRevenue) / previousRegionalPoint.verifiedRevenue) * 100).toFixed(1)
+    : '0.0';
 
   return (
     <div className="space-y-6 text-left" id="investor-hub-master-container">
@@ -183,8 +252,8 @@ export function InvestorHub({ onTriggerNotification, onNavigateToTab }: Investor
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
           <div className="space-y-2 max-w-2xl">
             <div className="flex items-center gap-2">
-              <span className="text-[9px] uppercase tracking-widest font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 rounded-full inline-flex items-center gap-1 font-extrabold">
-                <ShieldCheck className="w-3 h-3 text-emerald-400" /> Auditable Institutional Investor Hub
+              <span className="text-[9px] uppercase tracking-widest font-mono text-indigo-300 bg-indigo-500/10 border border-indigo-500/20 px-2.5 py-0.5 rounded-full inline-flex items-center gap-1 font-extrabold">
+                <ShieldCheck className="w-3 h-3 text-indigo-300" /> Institutional Investor Hub
               </span>
               <span className="text-[9px] uppercase font-mono text-indigo-300 bg-indigo-500/10 border border-indigo-500/20 px-2.5 py-0.5 rounded-full font-bold">
                 South African Township Capital Engine
@@ -196,7 +265,7 @@ export function InvestorHub({ onTriggerNotification, onNavigateToTab }: Investor
             </h1>
 
             <p className="text-xs text-slate-300 leading-relaxed font-sans">
-              Aggregated real-time trust scoring, regional revenue growth telemetry, and funding readiness tracking across 1,200+ verified informal township micro-enterprises.
+              Illustrative trust scoring, regional revenue growth telemetry, and funding readiness tracking across a sample of 1,200+ modeled township micro-enterprises.
             </p>
           </div>
 
@@ -245,6 +314,18 @@ export function InvestorHub({ onTriggerNotification, onNavigateToTab }: Investor
             );
           })}
         </div>
+      </div>
+
+      {/* SAMPLE DATA DISCLAIMER -- every figure in this hub (regional revenue
+          trends, trust tier distribution, funding pipeline, impact/ESG
+          metrics, and the merchant directory) is a modeled illustration.
+          None of it is queried from the live businesses/funding tables yet,
+          so it must not be presented as an audited or real-time feed. */}
+      <div className="p-3.5 bg-amber-950/20 border border-amber-600/30 rounded-2xl flex items-start gap-2.5">
+        <Info className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+        <p className="text-[10px] text-amber-200/90 leading-relaxed">
+          <strong className="text-amber-300 font-bold">Illustrative sample data.</strong> The figures across this hub model what a live institutional portfolio view will show once connected to real trust, revenue, and funding records. They are not yet sourced from an audited live feed.
+        </p>
       </div>
 
       {/* OVERVIEW TAB */}
@@ -330,15 +411,15 @@ export function InvestorHub({ onTriggerNotification, onNavigateToTab }: Investor
               <div className="grid grid-cols-3 gap-3 pt-2 text-center text-mono font-mono text-xxs border-t border-slate-900">
                 <div className="bg-slate-900/60 p-2.5 rounded-xl border border-slate-850">
                   <span className="text-slate-500 block">Outperformance Alpha</span>
-                  <span className="text-emerald-400 font-bold text-xs">+100.7% vs Baseline</span>
+                  <span className="text-emerald-400 font-bold text-xs">+{outperformanceAlphaPercent}% vs Baseline</span>
                 </div>
                 <div className="bg-slate-900/60 p-2.5 rounded-xl border border-slate-850">
                   <span className="text-slate-500 block">Active Verified SMMEs</span>
-                  <span className="text-white font-bold text-xs">{currentRegionalData[currentRegionalData.length - 1].activeSmmes} Enterprises</span>
+                  <span className="text-white font-bold text-xs">{latestRegionalPoint.activeSmmes} Enterprises</span>
                 </div>
                 <div className="bg-slate-900/60 p-2.5 rounded-xl border border-slate-850">
                   <span className="text-slate-500 block">Avg Trust Rating</span>
-                  <span className="text-indigo-400 font-bold text-xs">{currentRegionalData[currentRegionalData.length - 1].avgTrustScore} / 100</span>
+                  <span className="text-indigo-400 font-bold text-xs">{latestRegionalPoint.avgTrustScore} / 100</span>
                 </div>
               </div>
             </div>
@@ -486,18 +567,20 @@ export function InvestorHub({ onTriggerNotification, onNavigateToTab }: Investor
               <div className="p-3 bg-slate-900/60 rounded-xl border border-slate-850 font-mono text-xs">
                 <span className="text-slate-400 block text-[10px] uppercase font-bold">Active Underwritten SMMEs</span>
                 <span className="text-emerald-400 font-bold block mt-1">
-                  {currentRegionalData[currentRegionalData.length - 1].activeSmmes} Enterprises
+                  {latestRegionalPoint.activeSmmes} Enterprises
                 </span>
               </div>
               <div className="p-3 bg-slate-900/60 rounded-xl border border-slate-850 font-mono text-xs">
                 <span className="text-slate-400 block text-[10px] uppercase font-bold">Weighted Trust Score</span>
                 <span className="text-indigo-400 font-bold block mt-1">
-                  {currentRegionalData[currentRegionalData.length - 1].avgTrustScore} / 100
+                  {latestRegionalPoint.avgTrustScore} / 100
                 </span>
               </div>
               <div className="p-3 bg-slate-900/60 rounded-xl border border-slate-850 font-mono text-xs">
                 <span className="text-slate-400 block text-[10px] uppercase font-bold">Monthly Growth Rate</span>
-                <span className="text-amber-400 font-bold block mt-1">+14.2% MoM</span>
+                <span className="text-amber-400 font-bold block mt-1">
+                  {Number(monthlyGrowthRatePercent) >= 0 ? '+' : ''}{monthlyGrowthRatePercent}% MoM
+                </span>
               </div>
             </div>
           </div>
@@ -517,7 +600,7 @@ export function InvestorHub({ onTriggerNotification, onNavigateToTab }: Investor
               </div>
 
               <span className="text-xs font-mono font-bold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-3 py-1 rounded-xl">
-                100% CIPC & Bank Statement Audited
+                Illustrative Sample Composition
               </span>
             </div>
 

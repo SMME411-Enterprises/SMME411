@@ -28,6 +28,7 @@ import {
   Activity
 } from 'lucide-react';
 import { BusinessInfo } from '../../types';
+import { api } from '../../lib/api/APIClient';
 
 interface EcosystemPortsHubProps {
   businessInfo?: BusinessInfo;
@@ -41,11 +42,17 @@ interface PortDescriptor {
   title: string;
   provider: string;
   description: string;
+  // 'connected': backed by real, working internal API endpoints.
+  // 'pending': a real backend module exists but the specific external
+  //   registry/bank cross-check this port describes isn't live yet.
+  // 'available': no backend service exists for this port yet.
   status: 'connected' | 'available' | 'pending';
+  detail: string;
   icon: React.ReactNode;
-  latencyMs: number;
-  uptime: string;
-  endpoint: string;
+  // The real internal API path backing this port, if one exists -- these
+  // used to be fabricated `https://api.smme411.biz/v1/...` URLs that were
+  // never real endpoints anywhere in this codebase.
+  apiPath?: string;
   badgeText?: string;
   targetTab?: string;
 }
@@ -58,10 +65,9 @@ const PORTS_CATALOG: PortDescriptor[] = [
     provider: 'Local Government (City of JHB / CPT / eThekwini)',
     description: 'Direct API pipeline for informal trading bays, municipal zoning approvals, and health inspection certificates.',
     status: 'connected',
+    detail: 'Live -- backed by real municipal licence application and compliance-status endpoints.',
     icon: <MapPin className="w-5 h-5 text-amber-400" />,
-    latencyMs: 14,
-    uptime: '99.9%',
-    endpoint: 'https://api.smme411.biz/v1/gov/municipality',
+    apiPath: '/municipal/municipalities',
     badgeText: 'Gov Compliance',
     targetTab: 'municipality'
   },
@@ -71,11 +77,10 @@ const PORTS_CATALOG: PortDescriptor[] = [
     title: 'SEFA & SEDA Micro-Capital Direct Match Port',
     provider: 'Department of Small Business Development (DSBD)',
     description: 'Pre-qualified capital grant matching & 80% equipment transfer subsidy underwritten by verified POS ledger density.',
-    status: 'connected',
+    status: 'pending',
+    detail: 'Funding applications are real; live SEFA/SEDA pre-qualification matching against DSBD is not yet integrated.',
     icon: <Coins className="w-5 h-5 text-emerald-400" />,
-    latencyMs: 18,
-    uptime: '100%',
-    endpoint: 'https://api.smme411.biz/v1/dfi/sefa-match',
+    apiPath: '/funding/apply',
     badgeText: 'Capital Grant',
     targetTab: 'funding'
   },
@@ -85,11 +90,10 @@ const PORTS_CATALOG: PortDescriptor[] = [
     title: 'CIPC Enterprise & SARS Tax PIN Sync Port',
     provider: 'Companies and Intellectual Property Commission & SARS',
     description: 'Real-time company registry verification, director identification, and instant Tax Clearance PIN validation.',
-    status: 'connected',
+    status: 'pending',
+    detail: 'Submission & format validation is real; no live CIPC/SARS registry cross-check is configured yet.',
     icon: <ShieldCheck className="w-5 h-5 text-cyan-400" />,
-    latencyMs: 9,
-    uptime: '99.98%',
-    endpoint: 'https://api.smme411.biz/v1/compliance/cipc-sars',
+    apiPath: '/verify/manual',
     badgeText: 'Instant Audit',
     targetTab: 'compliance'
   },
@@ -99,11 +103,10 @@ const PORTS_CATALOG: PortDescriptor[] = [
     title: 'TymeBank & Kazang Merchant Ledger Port',
     provider: 'TymeBank & Lesaka Technologies',
     description: 'Instant settlement of merchant card swipes, Kazang airtime/electricity VAS sales, and cashbook sync.',
-    status: 'connected',
+    status: 'pending',
+    detail: 'Kazang VAS has a real (sandboxed) integration; TymeBank settlement is not yet integrated.',
     icon: <Store className="w-5 h-5 text-indigo-400" />,
-    latencyMs: 11,
-    uptime: '99.99%',
-    endpoint: 'https://api.smme411.biz/v1/banking/tymebank-kazang',
+    apiPath: '/kazang',
     badgeText: 'Banking & VAS',
     targetTab: 'pos'
   },
@@ -113,11 +116,9 @@ const PORTS_CATALOG: PortDescriptor[] = [
     title: 'Zone Captain Agency & B2B Distribution Port',
     provider: 'Township Economic Development Agency (TEDA)',
     description: 'Connects local spazas with field zone captains, bulk FMCG restock groups, and localized logistics.',
-    status: 'connected',
+    status: 'available',
+    detail: 'Not yet built -- no backend service exists for this port.',
     icon: <Handshake className="w-5 h-5 text-purple-400" />,
-    latencyMs: 22,
-    uptime: '99.8%',
-    endpoint: 'https://api.smme411.biz/v1/supply/zone-captains',
     badgeText: 'B2B Wholesale',
     targetTab: 'partners'
   },
@@ -128,14 +129,14 @@ const PORTS_CATALOG: PortDescriptor[] = [
     provider: 'Venture Kasi & SA SMME Fund',
     description: 'Cryptographic proof-of-trade data room sharing for seed funding, NDAs, and impact fund cohort selection.',
     status: 'available',
+    detail: 'Not yet built -- see the Investor Hub for the current illustrative preview.',
     icon: <Briefcase className="w-5 h-5 text-rose-400" />,
-    latencyMs: 25,
-    uptime: '99.7%',
-    endpoint: 'https://api.smme411.biz/v1/investor/pitch-cohorts',
     badgeText: 'Data Room',
     targetTab: 'investor'
   }
 ];
+
+const CONNECTED_PORTS_COUNT = PORTS_CATALOG.filter(p => p.status === 'connected').length;
 
 export function EcosystemPortsHub({
   businessInfo,
@@ -145,22 +146,7 @@ export function EcosystemPortsHub({
   const [activeCategory, setActiveCategory] = useState<string>('all');
   const [selectedPortId, setSelectedPortId] = useState<string>('port-sefa');
   const [simulatingApi, setSimulatingApi] = useState(false);
-  const [apiLogs, setApiLogs] = useState<Array<{ timestamp: string; method: string; url: string; status: number; duration: number; response: any }>>([
-    {
-      timestamp: new Date().toLocaleTimeString(),
-      method: 'GET',
-      url: 'https://api.smme411.biz/v1/dfi/sefa-match?trust_score=785',
-      status: 200,
-      duration: 18,
-      response: {
-        status: 'PRE_APPROVED',
-        matchAmount: 250000,
-        grantTier: 'Level 4 Elite',
-        interestRatePct: 4.5,
-        sedaEquipmentSubsidyEligible: true
-      }
-    }
-  ]);
+  const [apiLogs, setApiLogs] = useState<Array<{ timestamp: string; method: string; url: string; status: number; duration: number; response: any; real: boolean }>>([]);
 
   const filteredPorts = activeCategory === 'all'
     ? PORTS_CATALOG
@@ -168,33 +154,74 @@ export function EcosystemPortsHub({
 
   const selectedPort = PORTS_CATALOG.find(p => p.id === selectedPortId) || PORTS_CATALOG[0];
 
-  const handleTestPing = (port: PortDescriptor) => {
+  // Only the municipality port has a real, public, safe-to-call GET endpoint
+  // behind it today -- every other port either needs business-scoped auth
+  // it doesn't have in this generic "ping" context, or has no backend at
+  // all yet. Rather than fake a uniform success response for all of them
+  // (the previous behavior: a fabricated crypto signature and
+  // "LIVE_TELEMETRY_SYNCED" status on every click, for every port), this
+  // makes a real call where one is safely possible and otherwise runs a
+  // clearly-labeled sandbox simulation.
+  const handleTestPing = async (port: PortDescriptor) => {
     setSimulatingApi(true);
-    triggerNotification("Testing Port Connection 📡", `Sending HTTP GET request to ${port.title}...`, "info");
+    triggerNotification("Testing Port Connection 📡", `Checking ${port.title}...`, "info");
 
+    const startedAt = Date.now();
+
+    if (port.id === 'port-municipality') {
+      try {
+        const data = await api.get<{ success: boolean; municipalities: any[] }>('/municipal/municipalities');
+        const duration = Date.now() - startedAt;
+        setApiLogs(prev => [{
+          timestamp: new Date().toLocaleTimeString(),
+          method: 'GET',
+          url: '/api' + port.apiPath,
+          status: 200,
+          duration,
+          response: { success: data.success, municipalitiesReturned: data.municipalities?.length ?? 0 },
+          real: true
+        }, ...prev.slice(0, 4)]);
+        setSimulatingApi(false);
+        triggerNotification("Port Ping Successful ✅", `Real response from ${port.provider} in ${duration}ms (HTTP 200 OK)`, "success");
+      } catch (err: any) {
+        const duration = Date.now() - startedAt;
+        setApiLogs(prev => [{
+          timestamp: new Date().toLocaleTimeString(),
+          method: 'GET',
+          url: '/api' + port.apiPath,
+          status: 0,
+          duration,
+          response: { success: false, error: err?.message || 'Request failed' },
+          real: true
+        }, ...prev.slice(0, 4)]);
+        setSimulatingApi(false);
+        triggerNotification("Port Ping Failed", `Could not reach ${port.provider}: ${err?.message || 'request failed'}`, "alert");
+      }
+      return;
+    }
+
+    // Sandbox simulation for every other port: no live registry/bank
+    // integration exists for them yet, so no real network call is made.
     setTimeout(() => {
-      const isSuccess = true;
       const duration = Math.floor(Math.random() * 15) + 8;
       const newLog = {
         timestamp: new Date().toLocaleTimeString(),
-        method: 'POST',
-        url: port.endpoint + '/test-ping',
+        method: 'GET',
+        url: port.apiPath ? '/api' + port.apiPath : '(no backend endpoint yet)',
         status: 200,
         duration,
         response: {
-          success: true,
+          simulated: true,
           portId: port.id,
           provider: port.provider,
-          latencyMs: duration,
-          integritySignature: 'sha256:' + Math.random().toString(36).substring(2, 12),
-          payloadStatus: 'LIVE_TELEMETRY_SYNCED',
-          timestamp: new Date().toISOString()
-        }
+          note: port.detail
+        },
+        real: false
       };
 
       setApiLogs(prev => [newLog, ...prev.slice(0, 4)]);
       setSimulatingApi(false);
-      triggerNotification("Port Ping Successful ✅", `Connected to ${port.provider} in ${duration}ms (HTTP 200 OK)`, "success");
+      triggerNotification("Sandbox Ping Simulated", `${port.provider} has no live integration yet -- this is a simulated response, not a real network call.`, "info");
     }, 600);
   };
 
@@ -211,7 +238,7 @@ export function EcosystemPortsHub({
                 <Globe className="w-3.5 h-3.5 text-blue-400" /> Integrated National Ports Network
               </span>
               <span className="px-3 py-1 bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 rounded-full text-[10px] font-mono font-bold uppercase flex items-center gap-1">
-                <CheckCircle2 className="w-3 h-3" /> 6 Active Ports Live
+                <CheckCircle2 className="w-3 h-3" /> {CONNECTED_PORTS_COUNT} of {PORTS_CATALOG.length} Ports Live
               </span>
             </div>
 
@@ -220,23 +247,23 @@ export function EcosystemPortsHub({
               Ecosystem Integration Ports
             </h1>
             <p className="text-xs text-slate-300 leading-relaxed font-sans">
-              Central connection hub bridging South African small businesses with local municipalities, development finance institutions (SEFA/SEDA), merchant banking rails, and wholesale distribution networks.
+              Connection hub bridging South African small businesses with local municipalities, development finance institutions (SEFA/SEDA), merchant banking rails, and wholesale distribution networks. Each port below shows its real, current integration status.
             </p>
           </div>
 
           {/* Quick Metrics */}
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 w-full lg:w-auto shrink-0 font-mono">
             <div className="bg-slate-950/80 border border-slate-800 p-3 rounded-2xl space-y-0.5">
-              <span className="text-[9px] text-slate-400 font-bold uppercase">Avg Latency</span>
+              <span className="text-[9px] text-slate-400 font-bold uppercase">Live Ports</span>
               <div className="flex items-center gap-1 text-emerald-400 font-black text-base">
-                <Zap className="w-4 h-4" /> 12.4 ms
+                <Zap className="w-4 h-4" /> {CONNECTED_PORTS_COUNT} / {PORTS_CATALOG.length}
               </div>
             </div>
 
             <div className="bg-slate-950/80 border border-slate-800 p-3 rounded-2xl space-y-0.5">
-              <span className="text-[9px] text-slate-400 font-bold uppercase">Uptime Rate</span>
+              <span className="text-[9px] text-slate-400 font-bold uppercase">In Development</span>
               <div className="flex items-center gap-1 text-blue-400 font-black text-base">
-                <Server className="w-4 h-4" /> 99.95%
+                <Server className="w-4 h-4" /> {PORTS_CATALOG.length - CONNECTED_PORTS_COUNT} / {PORTS_CATALOG.length}
               </div>
             </div>
 
@@ -277,7 +304,11 @@ export function EcosystemPortsHub({
 
         <button
           type="button"
-          onClick={() => triggerNotification("Refreshing Port Connections...", "All 6 ecosystem APIs pinged & confirmed active.", "info")}
+          onClick={() => triggerNotification(
+            "Port Status Refreshed",
+            `${CONNECTED_PORTS_COUNT} of ${PORTS_CATALOG.length} ports have a real, live backend today; the rest are still in development.`,
+            "info"
+          )}
           className="text-slate-400 hover:text-white p-2 rounded-xl bg-slate-900 border border-slate-800 transition cursor-pointer text-xs flex items-center gap-1.5 font-mono"
         >
           <RefreshCw className="w-3.5 h-3.5" />
@@ -306,8 +337,16 @@ export function EcosystemPortsHub({
                 </div>
 
                 <div className="flex flex-col items-end gap-1">
-                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[9px] font-mono font-bold uppercase flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
+                  <span className={`px-2.5 py-0.5 rounded-full border text-[9px] font-mono font-bold uppercase flex items-center gap-1 ${
+                    port.status === 'connected'
+                      ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400'
+                      : port.status === 'pending'
+                        ? 'bg-amber-500/15 border-amber-500/30 text-amber-400'
+                        : 'bg-slate-800 border-slate-700 text-slate-400'
+                  }`}>
+                    <span className={`w-1.5 h-1.5 rounded-full ${
+                      port.status === 'connected' ? 'bg-emerald-400 animate-ping' : port.status === 'pending' ? 'bg-amber-400' : 'bg-slate-500'
+                    }`} />
                     {port.status}
                   </span>
 
@@ -330,16 +369,13 @@ export function EcosystemPortsHub({
                 </p>
               </div>
 
-              {/* Endpoint & Stats */}
-              <div className="bg-slate-950 p-2.5 rounded-xl border border-slate-850/80 space-y-1 font-mono text-[10px]">
-                <div className="flex justify-between text-slate-400">
-                  <span>Endpoint URL:</span>
-                  <span className="text-slate-200 truncate max-w-[170px]">{port.endpoint}</span>
+              {/* Endpoint & Status Detail */}
+              <div className="bg-slate-950 p-2.5 rounded-xl border border-slate-850/80 space-y-1.5 font-mono text-[10px]">
+                <div className="flex justify-between text-slate-400 gap-3">
+                  <span className="shrink-0">API Path:</span>
+                  <span className="text-slate-200 truncate max-w-[170px]">{port.apiPath ? `/api${port.apiPath}` : 'Not yet provisioned'}</span>
                 </div>
-                <div className="flex justify-between text-slate-400">
-                  <span>Ping Latency / Uptime:</span>
-                  <span className="text-emerald-400 font-bold">{port.latencyMs}ms • {port.uptime}</span>
-                </div>
+                <p className="text-slate-400 leading-relaxed font-sans normal-case">{port.detail}</p>
               </div>
 
               {/* Actions */}
@@ -417,11 +453,14 @@ export function EcosystemPortsHub({
           <div className="flex items-center justify-between text-slate-400 border-b border-slate-850 pb-2 text-[10px]">
             <span className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block animate-pulse" />
-              <span>LIVE ECOSYSTEM WEBHOOK TELEMETRY LOGS</span>
+              <span>ECOSYSTEM PORT TEST LOGS</span>
             </span>
             <span>REST API v1.4 • POPIA SECURE</span>
           </div>
 
+          {apiLogs.length === 0 ? (
+            <p className="text-slate-500 text-[11px] py-4 text-center">No port tests run yet. Click "Execute Port Test Request" to try one.</p>
+          ) : (
           <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
             {apiLogs.map((log, idx) => (
               <div key={idx} className="bg-slate-900/90 border border-slate-800 rounded-xl p-3 space-y-1.5">
@@ -431,9 +470,14 @@ export function EcosystemPortsHub({
                       {log.method}
                     </span>
                     <span className="text-slate-300 font-bold">{log.url}</span>
+                    <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${log.real ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-700/60 text-slate-300'}`}>
+                      {log.real ? 'Live' : 'Simulated'}
+                    </span>
                   </div>
                   <div className="flex items-center gap-2 text-[10px]">
-                    <span className="text-emerald-400 font-bold">HTTP {log.status} OK</span>
+                    <span className={`font-bold ${log.status >= 200 && log.status < 300 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                      {log.status > 0 ? `HTTP ${log.status}` : 'Request Failed'}
+                    </span>
                     <span className="text-slate-400">({log.duration}ms)</span>
                     <span className="text-slate-500">{log.timestamp}</span>
                   </div>
@@ -445,6 +489,7 @@ export function EcosystemPortsHub({
               </div>
             ))}
           </div>
+          )}
         </div>
       </div>
     </div>

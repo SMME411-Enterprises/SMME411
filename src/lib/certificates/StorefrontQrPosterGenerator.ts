@@ -1,4 +1,5 @@
 import { jsPDF } from 'jspdf';
+import QRCode from 'qrcode';
 
 export interface QrPosterParams {
   businessName: string;
@@ -13,13 +14,13 @@ export interface QrPosterParams {
 /**
  * Helper to render the storefront poster onto a high-res canvas (1200 x 1600 px).
  */
-function drawStorefrontPosterToCanvas({
+async function drawStorefrontPosterToCanvas({
   businessName,
   certificateNumber,
   trustLevel = 'ELITE',
   verifyUrl,
   issueDate,
-}: Omit<QrPosterParams, 'onNotification' | 'format'>): HTMLCanvasElement | null {
+}: Omit<QrPosterParams, 'onNotification' | 'format'>): Promise<HTMLCanvasElement | null> {
   const canonicalUrl = verifyUrl || `https://smme411.biz/verify/certificate/${certificateNumber}`;
   
   // Create high-res canvas (1200 x 1600 px) for crisp printing on storefront windows
@@ -102,88 +103,32 @@ function drawStorefrontPosterToCanvas({
   ctx.roundRect(qrCardX, qrCardY, qrCardSize, qrCardSize, 32);
   ctx.fill();
 
-  // Draw Crisp QR Code Matrix inside White Card
+  // Draw a real, scannable QR code (via the `qrcode` library) inside the white card --
+  // this poster is meant to be printed and scanned by real customers in-store, so it
+  // must encode the actual verification URL rather than a decorative pattern.
   const qrSize = 460;
   const qrX = canvas.width / 2 - qrSize / 2;
   const qrY = qrCardY + 40;
 
-  const modules = 29;
-  const moduleSize = qrSize / modules;
-
-  const drawFinder = (r: number, c: number) => {
-    ctx.fillStyle = '#0f172a';
-    ctx.fillRect(qrX + c * moduleSize, qrY + r * moduleSize, 7 * moduleSize, 7 * moduleSize);
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(qrX + (c + 1) * moduleSize, qrY + (r + 1) * moduleSize, 5 * moduleSize, 5 * moduleSize);
-    ctx.fillStyle = '#0f172a';
-    ctx.fillRect(qrX + (c + 2) * moduleSize, qrY + (r + 2) * moduleSize, 3 * moduleSize, 3 * moduleSize);
-  };
-
-  drawFinder(0, 0);
-  drawFinder(0, modules - 7);
-  drawFinder(modules - 7, 0);
-
-  const drawAlignment = (r: number, c: number) => {
-    ctx.fillStyle = '#0f172a';
-    ctx.fillRect(qrX + c * moduleSize, qrY + r * moduleSize, 5 * moduleSize, 5 * moduleSize);
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(qrX + (c + 1) * moduleSize, qrY + (r + 1) * moduleSize, 3 * moduleSize, 3 * moduleSize);
-    ctx.fillStyle = '#0f172a';
-    ctx.fillRect(qrX + (c + 2) * moduleSize, qrY + (r + 2) * moduleSize, 1 * moduleSize, 1 * moduleSize);
-  };
-  drawAlignment(20, 20);
-
-  let seed = 0;
-  for (let i = 0; i < canonicalUrl.length; i++) {
-    seed = (seed << 5) - seed + canonicalUrl.charCodeAt(i);
-    seed |= 0;
-  }
-
-  const pseudoRandom = (r: number, c: number) => {
-    const val = Math.sin(r * 12.9898 + c * 78.233 + seed) * 43758.5453;
-    return val - Math.floor(val) > 0.45;
-  };
-
-  ctx.fillStyle = '#0f172a';
-  for (let r = 0; r < modules; r++) {
-    for (let c = 0; c < modules; c++) {
-      if (r < 8 && c < 8) continue;
-      if (r < 8 && c >= modules - 8) continue;
-      if (r >= modules - 8 && c < 8) continue;
-      if (r >= 18 && r <= 22 && c >= 18 && c <= 22) continue;
-      if (r >= 11 && r <= 17 && c >= 11 && c <= 17) continue;
-
-      if (r === 6 || c === 6) {
-        if ((r + c) % 2 === 0) {
-          ctx.fillRect(qrX + c * moduleSize, qrY + r * moduleSize, moduleSize, moduleSize);
-        }
-        continue;
-      }
-
-      if (pseudoRandom(r, c)) {
-        ctx.fillRect(qrX + c * moduleSize, qrY + r * moduleSize, moduleSize, moduleSize);
-      }
+  const qrDataUrl = await QRCode.toDataURL(canonicalUrl, {
+    width: qrSize,
+    margin: 0,
+    errorCorrectionLevel: 'H',
+    color: {
+      dark: '#0f172a',
+      light: '#ffffff'
     }
-  }
+  });
 
-  // Center Badge Overlay inside QR Code
-  const logoBoxSize = 90;
-  const logoBoxX = canvas.width / 2 - logoBoxSize / 2;
-  const logoBoxY = qrY + (modules * moduleSize) / 2 - logoBoxSize / 2;
-
-  ctx.fillStyle = '#0f172a';
-  ctx.beginPath();
-  ctx.roundRect(logoBoxX, logoBoxY, logoBoxSize, logoBoxSize, 16);
-  ctx.fill();
-
-  ctx.strokeStyle = '#f59e0b';
-  ctx.lineWidth = 3;
-  ctx.strokeRect(logoBoxX, logoBoxY, logoBoxSize, logoBoxSize);
-
-  ctx.fillStyle = '#f59e0b';
-  ctx.font = 'bold 22px monospace';
-  ctx.textAlign = 'center';
-  ctx.fillText('411', canvas.width / 2, logoBoxY + 52);
+  await new Promise<void>((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      ctx.drawImage(img, qrX, qrY, qrSize, qrSize);
+      resolve();
+    };
+    img.onerror = reject;
+    img.src = qrDataUrl;
+  });
 
   // 6. Scanning Instructions
   ctx.fillStyle = '#ffffff';
@@ -217,7 +162,7 @@ function drawStorefrontPosterToCanvas({
 
   ctx.fillStyle = '#64748b';
   ctx.font = '16px monospace';
-  ctx.fillText(`Issued: ${issueDate || '2026-07-15'}  •  Security Hash: SHA-256: 8f4e9a...7c01`, canvas.width / 2, 1450);
+  ctx.fillText(`Issued: ${issueDate || 'Not on record'}  •  Certificate: ${certificateNumber}`, canvas.width / 2, 1450);
 
   return canvas;
 }
@@ -226,7 +171,7 @@ function drawStorefrontPosterToCanvas({
  * Generates and downloads a high-resolution PDF Storefront Window Poster
  * containing the business name, compliance seals, and a scannable QR code.
  */
-export function generateAndDownloadStorefrontQrPosterPdf({
+export async function generateAndDownloadStorefrontQrPosterPdf({
   businessName,
   certificateNumber,
   trustLevel = 'ELITE',
@@ -235,7 +180,7 @@ export function generateAndDownloadStorefrontQrPosterPdf({
   onNotification
 }: QrPosterParams) {
   try {
-    const canvas = drawStorefrontPosterToCanvas({ businessName, certificateNumber, trustLevel, verifyUrl, issueDate });
+    const canvas = await drawStorefrontPosterToCanvas({ businessName, certificateNumber, trustLevel, verifyUrl, issueDate });
     if (!canvas) throw new Error('Could not render canvas');
 
     const safeName = (businessName || 'SMME').replace(/[^a-zA-Z0-9]/g, '_');
@@ -266,7 +211,7 @@ export function generateAndDownloadStorefrontQrPosterPdf({
 /**
  * Generates and triggers download of a high-resolution Storefront Window Poster (PDF or PNG)
  */
-export function generateAndDownloadStorefrontQrPoster({
+export async function generateAndDownloadStorefrontQrPoster({
   businessName,
   certificateNumber,
   trustLevel = 'ELITE',
@@ -287,7 +232,7 @@ export function generateAndDownloadStorefrontQrPoster({
   }
 
   try {
-    const canvas = drawStorefrontPosterToCanvas({ businessName, certificateNumber, trustLevel, verifyUrl, issueDate });
+    const canvas = await drawStorefrontPosterToCanvas({ businessName, certificateNumber, trustLevel, verifyUrl, issueDate });
     if (!canvas) throw new Error('Could not render canvas');
 
     const dataUrl = canvas.toDataURL('image/png');

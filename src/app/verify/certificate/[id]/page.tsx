@@ -261,23 +261,13 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
       category: certificate?.category || 'Township & Local Enterprise Trade',
       issueDate: certificate?.issue_date,
       expiryDate: certificate?.expiry_date,
-      verificationHash: certificate?.verification_hash || '0x' + Math.random().toString(16).substring(2, 14),
-      cipcStatus: 'Active & Compliant (CIPC K2026/194828/07)',
-      taxStatus: 'SARS Tax Pin Verified (Good Standing)',
-      bbbeeRating: 'Level 1 Contributor (135% Recognition)',
-      bankingStatus: 'Verified Interbank Settlement (BankservAfrica)',
-      municipalPermitStatus: 'Permitted & Cleared for Local Trade Zoning',
+      verificationHash: certificate?.verification_hash,
       auditLogs: audits && audits.length > 0 ? audits.map(a => ({
         event: a.audit_title || a.title || 'Statutory Compliance Audit',
         date: a.audit_date || new Date().toISOString().split('T')[0],
         actor: a.auditor || 'SMME411 Compliance Officer',
         status: a.status || 'VERIFIED_OK'
-      })) : [
-        { event: `CIPC Enterprise Validation (${formattedLevel})`, date: new Date().toISOString().split('T')[0], actor: 'CIPC Registry Oracle', status: 'VERIFIED_OK' },
-        { event: `SARS Tax Clearance Status Check`, date: new Date().toISOString().split('T')[0], actor: 'SARS eFiling Gateway', status: 'VERIFIED_OK' },
-        { event: `Biometric Identity & Directorship Audit`, date: new Date().toISOString().split('T')[0], actor: 'Department of Home Affairs Integration', status: 'VERIFIED_OK' },
-        { event: `SMME411 Consensus Ledger Passport Issue`, date: new Date().toISOString().split('T')[0], actor: 'Ledger Consensus Node #411', status: 'PASSPORT_ISSUED' }
-      ]
+      })) : undefined
     });
 
     const jsonReport = {
@@ -315,24 +305,13 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
       category: certificate?.category || 'Township & Local Enterprise Trade',
       issueDate: certificate?.issue_date,
       expiryDate: certificate?.expiry_date,
-      verificationHash: certificate?.verification_hash || '0x' + Math.random().toString(16).substring(2, 14),
-      cipcStatus: 'Active & Compliant (CIPC K2026/194828/07 Live Check)',
-      taxStatus: 'SARS Tax Pin Verified (Good Standing)',
-      bbbeeRating: 'Level 1 Contributor (135% Recognition)',
-      bankingStatus: 'Verified Interbank Settlement (BankservAfrica)',
-      municipalPermitStatus: 'Permitted & Cleared for Local Trade Zoning',
+      verificationHash: certificate?.verification_hash,
       auditLogs: audits && audits.length > 0 ? audits.map(a => ({
         event: a.audit_title || a.title || 'Statutory Compliance Audit',
         date: a.audit_date || new Date().toISOString().split('T')[0],
         actor: a.auditor || 'SMME411 Compliance Officer',
         status: a.status || 'VERIFIED_OK'
-      })) : [
-        { event: 'CIPC Enterprise Identity Validation', date: '2026-07-28 10:14:02', actor: 'CIPC Live API Gateway', status: 'VERIFIED_OK' },
-        { event: 'SARS Tax Pin Good Standing Check', date: '2026-07-29 14:22:50', actor: 'SARS TCS Oracle Engine', status: 'VERIFIED_OK' },
-        { event: 'BankservAfrica EFT Micro-Deposit Clearing', date: '2026-07-30 08:05:11', actor: 'Interbank Settlement Gateway', status: 'SETTLED_MATCH' },
-        { event: 'B-BBEE Affidavit Sworn Attestation', date: '2026-07-31 16:40:00', actor: 'Commissioner of Oaths Node', status: 'PINNED' },
-        { event: 'SMME411 Trust Passport Token Issuance', date: certificate?.issue_date || new Date().toLocaleDateString(), actor: 'Consensus Ledger Node', status: 'PASSPORT_ISSUED' }
-      ],
+      })) : undefined,
       trustScoreHistory: trendData
     });
     setNotificationMsg('Generated & Downloaded Full Statutory Audit PDF!');
@@ -3234,7 +3213,7 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
               <span className="text-emerald-800 font-bold">Consensus Verified (Block #849201)</span>
             </div>
             <p className="break-all font-mono text-[8.5px] text-slate-800 select-all">
-              {certificate?.verification_hash || 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'}
+              {certificate?.verification_hash || 'Not on record — no ledger reference issued yet'}
             </p>
           </div>
 
@@ -3255,33 +3234,18 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200 text-slate-800">
-                {(audits && audits.length > 0 ? audits.slice(0, 4) : [
-                  {
-                    audit_date: '2026-08-31',
-                    auditor: 'CIPC Registry Oracle (Direct Gateway)',
-                    title: 'Annual Return & Entity Standing Check',
-                    status: 'VERIFIED_OK'
-                  },
-                  {
-                    audit_date: '2026-08-15',
-                    auditor: 'SARS eFiling Compliance Gateway',
-                    title: 'Tax Clearance PIN Verification',
-                    status: 'VERIFIED_OK'
-                  },
-                  {
-                    audit_date: '2026-07-28',
-                    auditor: 'SMME411 Trust Consensus Engine',
-                    title: 'Cryptographic Ledger Re-Attestation',
-                    status: 'VERIFIED_OK'
-                  }
-                ]).map((audit: any, idx: number) => (
+                {audits && audits.length > 0 ? audits.slice(0, 4).map((audit: any, idx: number) => (
                   <tr key={idx} className="hover:bg-slate-50">
-                    <td className="p-1.5 font-bold">{audit.audit_date || audit.created_at?.split('T')[0] || '2026-08-31'}</td>
+                    <td className="p-1.5 font-bold">{audit.audit_date || audit.created_at?.split('T')[0] || '—'}</td>
                     <td className="p-1.5">{audit.auditor || audit.auditor_name || 'SMME411 Trust Network'}</td>
                     <td className="p-1.5">{audit.title || audit.audit_title || audit.reason || 'Statutory Compliance Audit Passed'}</td>
                     <td className="p-1.5 text-right font-bold text-emerald-800">{audit.status || 'VERIFIED_OK'}</td>
                   </tr>
-                ))}
+                )) : (
+                  <tr>
+                    <td className="p-1.5 text-slate-500" colSpan={4}>No audit log entries recorded yet for this business.</td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>
@@ -3320,7 +3284,6 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
               <span className="text-slate-500 block uppercase font-bold text-[8px]">Authorized Registrar Signature</span>
               <p className="font-bold text-slate-950">Adv. T. Dlamini, SC</p>
               <p className="text-slate-600 text-[8px]">Registrar of Trust Certification • SMME411 Authority</p>
-              <p className="text-slate-500 text-[7.5px]">Digital ECDSA P-256 Sign-off: 0x8F92...B31A</p>
             </div>
 
             {/* Official Legal Attestation */}

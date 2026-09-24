@@ -62,11 +62,7 @@ export function IntegratedCertificate({ certificate, onNavigateToTab }: Integrat
     certificate.complianceStatus || 'Compliant'
   );
   const [currentAuditTrail, setCurrentAuditTrail] = useState<Array<{ event: string; date: string; actor: string; status: string }>>(
-    certificate.auditTrail || [
-      { event: 'Registry Synchronization', date: '2026-07-10 09:15', actor: 'CIPC System API', status: 'Success' },
-      { event: 'Tax Compliance Alignment', date: '2026-07-11 11:32', actor: 'SARS Gateway Sync', status: 'Verified' },
-      { event: 'SMME411 Trust Seal Issued', date: certificate.issuedAt || '2026-07-12 14:00', actor: 'Consensus Oracle', status: 'Completed' }
-    ]
+    certificate.auditTrail && certificate.auditTrail.length > 0 ? certificate.auditTrail : []
   );
   const [heartbeatResult, setHeartbeatResult] = useState<HeartbeatCheckResult | null>(null);
 
@@ -100,17 +96,10 @@ export function IntegratedCertificate({ certificate, onNavigateToTab }: Integrat
     }
   };
 
-  // Helper to generate a stable, beautiful pseudo-hash based on the certificate ID for cryptographic flavor
-  const verificationHash = useMemo(() => {
-    let hash = 0;
-    const str = certificate.id + certificate.businessName;
-    for (let i = 0; i < str.length; i++) {
-      hash = (hash << 5) - hash + str.charCodeAt(i);
-      hash |= 0;
-    }
-    const hex = Math.abs(hash).toString(16).padStart(8, '0');
-    return `SHA-256: f4b1${hex}7c0e...e89d`;
-  }, [certificate.id, certificate.businessName]);
+  // Ledger reference shown on the certificate -- the certificate's own id is the
+  // real, stable identifier; this is not a cryptographic hash and must not be
+  // labeled as one.
+  const verificationHash = useMemo(() => `Ledger Ref: ${certificate.id}`, [certificate.id]);
 
   // DYNAMIC STYLING FOR COMPLIANCE BADGE
   const complianceStyle = useMemo(() => {
@@ -338,6 +327,12 @@ export function IntegratedCertificate({ certificate, onNavigateToTab }: Integrat
       doc.setTextColor(100, 116, 139);
 
       let currentY = 206;
+      if (auditTrail.length === 0) {
+        doc.setTextColor(100, 116, 139);
+        doc.setFont('helvetica', 'normal');
+        doc.text('No audit checkpoints recorded yet for this certificate.', 25, currentY);
+        currentY += 14;
+      }
       auditTrail.forEach((item, idx) => {
         doc.setTextColor(15, 23, 42);
         doc.setFont('helvetica', 'bold');
@@ -355,9 +350,9 @@ export function IntegratedCertificate({ certificate, onNavigateToTab }: Integrat
       doc.setFont('helvetica', 'italic');
       doc.setFontSize(9);
       doc.setTextColor(148, 163, 184);
-      doc.text('This record is cryptographically tied to the live CIPC & SARS database registries.', 20, 258);
+      doc.text('This record reflects the compliance checkpoints logged for this certificate as of generation time.', 20, 258);
       doc.text(`Live Verification URL: ${verifyUrl}`, 20, 263);
-      doc.text(`Verification Security Signature: ${verificationHash}`, 20, 268);
+      doc.text(verificationHash, 20, 268);
 
       doc.save(`smme411-verification-certificate-${certificate.id}.pdf`);
       
@@ -690,6 +685,11 @@ export function IntegratedCertificate({ certificate, onNavigateToTab }: Integrat
 
           {isAuditExpanded && (
             <div className="space-y-3 text-xxs font-sans animate-fade-in pt-3 mt-1">
+              {auditTrail.length === 0 && (
+                <p className="text-slate-500 text-[10px] font-sans py-1">
+                  No audit checkpoints recorded yet for this certificate.
+                </p>
+              )}
               {auditTrail.map((item, index) => {
                 const isSuccess = item.status.toLowerCase().includes('success') || item.status.toLowerCase().includes('verified') || item.status.toLowerCase().includes('complete');
                 return (

@@ -344,74 +344,14 @@ export default function VerifyPage() {
   const [isDigitalAuditsExpanded, setIsDigitalAuditsExpanded] = useState(false);
 
   useEffect(() => {
-    if (result) {
-      setComplianceDocs([
-        {
-          id: 'doc-sars',
-          name: 'SARS Tax Clearance Pin',
-          type: 'sars',
-          fileName: `sars_tax_clearance_${result.businessName.toLowerCase().replace(/\s+/g, '_')}.pdf`,
-          fileSize: '245 KB',
-          uploadDate: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toLocaleDateString(),
-          status: 'VERIFIED',
-          issuer: 'South African Revenue Service (SARS)'
-        },
-        {
-          id: 'doc-bbbee',
-          name: 'B-BBEE Sworn Affidavit (Level 1 SMME)',
-          type: 'bbbee',
-          fileName: `bbbee_affidavit_${result.businessName.toLowerCase().replace(/\s+/g, '_')}.pdf`,
-          fileSize: '412 KB',
-          uploadDate: new Date(Date.now() - 45 * 24 * 60 * 60 * 1000).toLocaleDateString(),
-          status: 'VERIFIED',
-          issuer: 'SANAS Accredited Commissioner'
-        },
-        {
-          id: 'doc-cipc',
-          name: 'CIPC Enterprise Disclosure Document',
-          type: 'cipc',
-          fileName: `cipc_disclosure_cor39_${result.businessName.toLowerCase().replace(/\s+/g, '_')}.pdf`,
-          fileSize: '1.2 MB',
-          uploadDate: new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toLocaleDateString(),
-          status: 'VERIFIED',
-          issuer: 'Companies and Intellectual Property Commission (CIPC)'
-        }
-      ]);
-
-      setDigitalAudits([
-        {
-          id: 'da-1',
-          timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000).toLocaleString('en-ZA'),
-          auditor: 'SARS Tax PIN Service Gateway',
-          outcome: 'COMPLIANT - active tax clearance pin verified',
-          status: 'success'
-        },
-        {
-          id: 'da-2',
-          timestamp: new Date(Date.now() - 24 * 60 * 60 * 1000).toLocaleString('en-ZA'),
-          auditor: 'CIPC Active Registry Matcher',
-          outcome: 'COMPLIANT - active registration COR14.3 confirmed',
-          status: 'success'
-        },
-        {
-          id: 'da-3',
-          timestamp: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toLocaleString('en-ZA'),
-          auditor: 'Smile ID National KYC Service',
-          outcome: 'PASSED - 3D Liveness check matches ID photo',
-          status: 'success'
-        },
-        {
-          id: 'da-4',
-          timestamp: new Date(Date.now() - 12 * 24 * 60 * 60 * 1000).toLocaleString('en-ZA'),
-          auditor: 'SMME411 Smart Engine validator',
-          outcome: 'PASSED - Shield Score recalculated (+35 points)',
-          status: 'success'
-        }
-      ]);
-    } else {
-      setComplianceDocs([]);
-      setDigitalAudits([]);
-    }
+    // Compliance documents and digital audits are only ever real when a trader
+    // actually uploads a document (see uploadDocFile below) or a genuine audit
+    // event is recorded server-side -- there is no backend store of pre-existing
+    // documents to fetch here, so a fresh lookup starts empty rather than showing
+    // fabricated "already verified" records for a business that never submitted
+    // anything.
+    setComplianceDocs([]);
+    setDigitalAudits([]);
   }, [result]);
 
   const uploadDocFile = (file: File) => {

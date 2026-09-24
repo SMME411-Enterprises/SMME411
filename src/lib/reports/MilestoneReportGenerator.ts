@@ -477,7 +477,7 @@ export class MilestoneReportGenerator {
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(grayColor[0], grayColor[1], grayColor[2]);
     doc.text('Autonomous Zone Captain Auditing Agency', 125, y + 10);
-    doc.text(`Security Hash: sha256-${data.verificationHash.substring(0, 16)}...`, 125, y + 14);
+    doc.text(`Ledger Reference: ${data.verificationHash.substring(0, 24)}`, 125, y + 14);
 
     // Copyright
     doc.setFontSize(7.5);

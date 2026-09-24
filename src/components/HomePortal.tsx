@@ -2148,7 +2148,7 @@ export default function HomePortal({
 
       {localActiveTab === 'trust_centre' && (
         <div className="animate-slide-up w-full">
-          <TrustCentre />
+          <TrustCentre businessId={businessInfo.id} />
         </div>
       )}
 

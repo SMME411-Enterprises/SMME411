@@ -44,6 +44,7 @@ import { GranularTrustScore } from './GranularTrustScore';
 import { VerificationCentre } from '../verification/VerificationCentre';
 import { CertificatesWidget } from '../dashboard/widgets/CertificatesWidget';
 import { RenewalWorkflow } from '../verification/RenewalWorkflow';
+import { BankAccountLinkModal } from '../banking/BankAccountLinkModal';
 
 const TrustGrowthD3Dashboard = React.lazy(() => import('./TrustGrowthD3Dashboard'));
 
@@ -141,7 +142,11 @@ const AnimatedTrustScore = ({ value }: { value: number }) => {
   return <>{count}</>;
 };
 
-export function TrustCentre() {
+interface TrustCentreProps {
+  businessId?: string;
+}
+
+export function TrustCentre({ businessId = 'b-gugulethu-trader' }: TrustCentreProps) {
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<TrustCentreData | null>(null);
   const [expandedTimeline, setExpandedTimeline] = useState(true);
@@ -152,79 +157,9 @@ export function TrustCentre() {
   // Renew Now Workflow states
   const [isRenewing, setIsRenewing] = useState(false);
   const [isExpeditedRenewal, setIsExpeditedRenewal] = useState(false);
-  const [renewStep, setRenewStep] = useState(1);
-  const [renewProgress, setRenewProgress] = useState(0);
-  const [renewLogs, setRenewLogs] = useState<string[]>([]);
-  const [renewComplete, setRenewComplete] = useState(false);
 
-  const handleStartRenewal = () => {
-    setRenewStep(1);
-    setRenewProgress(0);
-    setRenewLogs(['[SYSTEM] Initiating digital certificate renewal...']);
-    setRenewComplete(false);
-    
-    // Step 1: CIPC Check
-    setTimeout(() => {
-      setRenewProgress(25);
-      setRenewLogs(prev => [
-        ...prev,
-        '📡 Connecting to CIPC Government Registry...',
-        '🔍 Verifying active status for SMME CIPC registration...',
-        '✓ CIPC active registration status verified successfully.'
-      ]);
-      setRenewStep(2);
-    }, 1200);
-
-    // Step 2: SARS Check
-    setTimeout(() => {
-      setRenewProgress(60);
-      setRenewLogs(prev => [
-        ...prev,
-        '📡 Routing compliance pin verification to SARS gateway...',
-        '🔍 Auditing tax clearance certificates...',
-        '✓ SARS compliance verification check completed successfully.'
-      ]);
-      setRenewStep(3);
-    }, 2800);
-
-    // Step 3: Signature Check
-    setTimeout(() => {
-      setRenewProgress(90);
-      setRenewLogs(prev => [
-        ...prev,
-        '🔑 Securing digital certificate metadata...',
-        '✍️ Signing SHA-256 verification hash...',
-        '⚙️ Saving ledger entries with zero-fee micro-merchant waiver...'
-      ]);
-      setRenewStep(4);
-    }, 4500);
-
-    // Step 4: Finalize
-    setTimeout(() => {
-      setRenewProgress(100);
-      setRenewLogs(prev => [
-        ...prev,
-        '✓ Digital certificate updated successfully!',
-        '🎉 Certificate renewal process completed!'
-      ]);
-      setRenewComplete(true);
-      
-      // Update result state in-place to extend expiresAt by exactly 1 year!
-      setData(prev => {
-        if (!prev) return null;
-        const originalExpiry = new Date(prev.certificationStatus.expiresAt || new Date());
-        const newExpiry = new Date(originalExpiry);
-        newExpiry.setFullYear(newExpiry.getFullYear() + 1);
-        return {
-          ...prev,
-          certificationStatus: {
-            ...prev.certificationStatus,
-            expiresAt: newExpiry.toISOString()
-          }
-        };
-      });
-    }, 6000);
-  };
+  // Which pending-step verification flow (identity/CIPC, SARS, bank) is open
+  const [verifyStep, setVerifyStep] = useState<string | null>(null);
 
   useEffect(() => {
     fetchTrustCentre();
@@ -571,7 +506,6 @@ export function TrustCentre() {
                                 onClick={() => {
                                   setIsExpeditedRenewal(false);
                                   setIsRenewing(true);
-                                  handleStartRenewal();
                                 }}
                                 className={`flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-mono font-bold px-3 py-1.5 rounded-lg text-[10px] transition-all whitespace-nowrap text-center cursor-pointer flex items-center justify-center gap-1 shadow-lg ${
                                   isUrgent ? 'animate-pulse ring-2 ring-emerald-400 shadow-[0_0_15px_rgba(16,185,129,0.75)] border border-emerald-300 font-extrabold scale-105' : 'shadow-emerald-950/20'
@@ -662,6 +596,11 @@ export function TrustCentre() {
                           <Button
                             variant="outline"
                             size="sm"
+                            onClick={() => {
+                              if (['identity', 'business', 'sars', 'bank'].includes(step.step)) {
+                                setVerifyStep(step.step);
+                              }
+                            }}
                             className="h-7 text-[10px] font-bold text-blue-400 hover:text-blue-300 hover:bg-blue-500/10 border-blue-900/50 px-3 py-1"
                           >
                             {step.action || 'Verify'}
@@ -784,6 +723,58 @@ export function TrustCentre() {
           }
         }}
       />
+
+      {/* Pending-step verification modals (Identity/CIPC BizPortal & SARS) */}
+      {(verifyStep === 'identity' || verifyStep === 'business') && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 backdrop-blur-sm p-4">
+          <div className="w-full max-w-lg relative">
+            <button
+              type="button"
+              onClick={() => setVerifyStep(null)}
+              className="absolute -top-3 -right-3 z-10 w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 flex items-center justify-center cursor-pointer transition-colors"
+            >
+              <X className="w-4 h-4" />
+            </button>
+            <IdentityVerification
+              businessId={businessId}
+              onVerified={() => {
+                setVerifyStep(null);
+                fetchTrustCentre();
+              }}
+            />
+          </div>
+        </div>
+      )}
+
+      {verifyStep === 'sars' && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 backdrop-blur-sm p-4">
+          <div className="w-full max-w-lg relative">
+            <button
+              type="button"
+              onClick={() => setVerifyStep(null)}
+              className="absolute -top-3 -right-3 z-10 w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 flex items-center justify-center cursor-pointer transition-colors"
+            >
+              <X className="w-4 h-4" />
+            </button>
+            <SARSVerification
+              businessId={businessId}
+              onVerified={() => {
+                setVerifyStep(null);
+                fetchTrustCentre();
+              }}
+            />
+          </div>
+        </div>
+      )}
+
+      {verifyStep === 'bank' && (
+        <BankAccountLinkModal
+          businessId={businessId}
+          isOpen={true}
+          onClose={() => setVerifyStep(null)}
+          onVerified={() => fetchTrustCentre()}
+        />
+      )}
     </div>
   );
 }

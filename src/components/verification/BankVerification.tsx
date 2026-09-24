@@ -137,8 +137,12 @@ export function BankVerification({ businessId, onSuccess, onClose }: BankVerific
       setError('Please provide the account holder name.');
       return;
     }
-    if (!formData.accountNumber.trim() || formData.accountNumber.length < 7) {
-      setError('Account number must be at least 7 digits.');
+    if (!/^\d{6,11}$/.test(formData.accountNumber.trim())) {
+      setError('Account number must be 6-11 digits, numbers only.');
+      return;
+    }
+    if (formData.branchCode.trim() && !/^\d{6}$/.test(formData.branchCode.trim())) {
+      setError('Branch code must be exactly 6 digits.');
       return;
     }
 
@@ -241,8 +245,16 @@ export function BankVerification({ businessId, onSuccess, onClose }: BankVerific
       setError('Please enter the account holder name before uploading a statement.');
       return;
     }
-    if (!formData.accountNumber.trim() || formData.accountNumber.length < 7) {
-      setError('Please enter a valid account number (7+ digits) before uploading a statement.');
+    if (!/^\d{6,11}$/.test(formData.accountNumber.trim())) {
+      setError('Please enter a valid account number (6-11 digits, numbers only) before uploading a statement.');
+      return;
+    }
+    if (formData.branchCode.trim() && !/^\d{6}$/.test(formData.branchCode.trim())) {
+      setError('Branch code must be exactly 6 digits.');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setError('Bank statement exceeds the 5MB size limit. Please upload a smaller file.');
       return;
     }
     setError(null);
@@ -493,8 +505,10 @@ export function BankVerification({ businessId, onSuccess, onClose }: BankVerific
                       <label className="text-slate-400 font-bold uppercase tracking-wider text-[10px] font-mono">Account Number</label>
                       <input
                         type="text"
+                        inputMode="numeric"
+                        maxLength={11}
                         value={formData.accountNumber}
-                        onChange={(e) => setFormData(prev => ({ ...prev, accountNumber: e.target.value }))}
+                        onChange={(e) => setFormData(prev => ({ ...prev, accountNumber: e.target.value.replace(/\D/g, '') }))}
                         placeholder="South African Account No"
                         className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-3 text-white focus:outline-none focus:ring-1 focus:ring-indigo-500 font-mono text-xs"
                       />
@@ -505,8 +519,10 @@ export function BankVerification({ businessId, onSuccess, onClose }: BankVerific
                     <label className="text-slate-400 font-bold uppercase tracking-wider text-[10px] font-mono">Branch Code (Optional)</label>
                     <input
                       type="text"
+                      inputMode="numeric"
+                      maxLength={6}
                       value={formData.branchCode}
-                      onChange={(e) => setFormData(prev => ({ ...prev, branchCode: e.target.value }))}
+                      onChange={(e) => setFormData(prev => ({ ...prev, branchCode: e.target.value.replace(/\D/g, '') }))}
                       placeholder="e.g. 250655"
                       className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-3 text-white focus:outline-none focus:ring-1 focus:ring-indigo-500 font-mono text-xs"
                     />
@@ -555,6 +571,34 @@ export function BankVerification({ businessId, onSuccess, onClose }: BankVerific
                         value={formData.accountHolderName}
                         onChange={(e) => setFormData(prev => ({ ...prev, accountHolderName: e.target.value }))}
                         placeholder="e.g. Gugulethu Traders"
+                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-3 text-white focus:outline-none text-xs focus:ring-1 focus:ring-indigo-500 font-mono"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <label className="text-slate-400 font-bold uppercase tracking-wider text-[10px] font-mono">Account Number</label>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={11}
+                        value={formData.accountNumber}
+                        onChange={(e) => setFormData(prev => ({ ...prev, accountNumber: e.target.value.replace(/\D/g, '') }))}
+                        placeholder="South African Account No"
+                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-3 text-white focus:outline-none text-xs focus:ring-1 focus:ring-indigo-500 font-mono"
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="text-slate-400 font-bold uppercase tracking-wider text-[10px] font-mono">Branch Code (Optional)</label>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={6}
+                        value={formData.branchCode}
+                        onChange={(e) => setFormData(prev => ({ ...prev, branchCode: e.target.value.replace(/\D/g, '') }))}
+                        placeholder="e.g. 250655"
                         className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-3 text-white focus:outline-none text-xs focus:ring-1 focus:ring-indigo-500 font-mono"
                       />
                     </div>
@@ -791,7 +835,7 @@ export function BankVerification({ businessId, onSuccess, onClose }: BankVerific
 
           <div className="bg-slate-900 border border-slate-800/80 rounded-3xl p-6 shadow-xl space-y-4">
             <h4 className="text-xs font-bold font-mono uppercase tracking-wider text-slate-400 flex items-center gap-2">
-              <Shield className="w-4 h-4 text-emerald-400" /> why verify your bank account?
+              <Shield className="w-4 h-4 text-emerald-400" /> Why Verify Your Bank Account?
             </h4>
             <ul className="space-y-2.5 text-[10px] text-slate-400 font-mono leading-relaxed">
               <li className="flex items-start gap-2">

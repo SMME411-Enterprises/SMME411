@@ -3,6 +3,7 @@ import { Router } from 'express';
 import { logInfo, logError } from '../../src/lib/logger.js';
 import { restore } from '../../src/lib/db/softDelete.js';
 import { requireAdminRole } from '../middleware/adminAuth.js';
+import { isValidProviderKey } from '../shared.js';
 
 const router = Router();
 
@@ -51,6 +52,81 @@ router.get('/health', (req, res) => {
       errorRate: 0.12,
       queueLength: 2
     }
+  });
+});
+
+// GET /api/command-centre/integrations/status -- reports which external
+// integrations actually have live credentials configured on this
+// deployment, rather than the static "everything is connected" list
+// IntegrationsTab.tsx/IntegrationCard.tsx used to hardcode client-side
+// (including a Connect/Disconnect toggle that only flipped local UI state
+// after a fake delay and never called any backend).
+router.get('/integrations/status', (req, res) => {
+  const whatsappMeta = isValidProviderKey(process.env.WHATSAPP_API_TOKEN) && isValidProviderKey(process.env.WHATSAPP_PHONE_NUMBER_ID);
+  const whatsappWhatChimp = isValidProviderKey(process.env.WHATCHIMP_API_KEY) && isValidProviderKey(process.env.WHATCHIMP_PHONE_NUMBER_ID);
+  const payfast = isValidProviderKey(process.env.PAYFAST_MERCHANT_ID) && isValidProviderKey(process.env.PAYFAST_PASSPHRASE);
+  const ozow = isValidProviderKey(process.env.OZOW_PRIVATE_KEY);
+  const storage = isValidProviderKey(process.env.SUPABASE_URL) && isValidProviderKey(process.env.SUPABASE_ANON_KEY);
+  const automationMake = isValidProviderKey(process.env.MAKE_WEBHOOK_SECRET);
+  const automationN8n = isValidProviderKey(process.env.N8N_WEBHOOK_URL);
+  const slack = isValidProviderKey(process.env.SLACK_WEBHOOK_URL);
+
+  res.json({
+    success: true,
+    integrations: [
+      {
+        id: 'whatsapp',
+        name: 'WhatsApp Business API (Meta Cloud)',
+        status: (whatsappMeta || whatsappWhatChimp) ? 'connected' : 'not_configured',
+        description: 'Real-time two-way communication, OTP verification, and bot interactions',
+        detail: whatsappMeta ? 'Live via Meta Cloud API' : whatsappWhatChimp ? 'Live via WhatChimp' : 'Set WHATSAPP_API_TOKEN + WHATSAPP_PHONE_NUMBER_ID (or WHATCHIMP_API_KEY + WHATCHIMP_PHONE_NUMBER_ID)'
+      },
+      {
+        id: 'calendar',
+        name: 'Google Workspace Calendar',
+        status: 'not_implemented',
+        description: 'Synchronize merchant field audits, director meetings, and renewal events',
+        detail: 'No calendar sync integration exists in this codebase yet'
+      },
+      {
+        id: 'drive',
+        name: 'Supabase Storage',
+        status: storage ? 'connected' : 'not_configured',
+        description: 'Encrypted document vault for CIPC, B-BBEE, and tax clearance certificates',
+        detail: storage ? 'Live via Supabase Storage' : 'Set SUPABASE_URL + SUPABASE_ANON_KEY'
+      },
+      {
+        id: 'kazang',
+        name: 'Kazang VAS Gateway',
+        status: 'sandbox',
+        description: 'Airtime, prepaid electricity, and bill payments for spaza merchants',
+        detail: 'No live Kazang gateway credentials are configured; VAS purchases are simulated'
+      },
+      {
+        id: 'payments',
+        name: 'PayFast / Ozow / Yoco API',
+        status: (payfast || ozow) ? 'connected' : 'not_configured',
+        description: 'South African card, instant EFT, and voucher payment processing',
+        detail: [payfast && 'PayFast', ozow && 'Ozow'].filter(Boolean).join(' + ')
+          || 'Set PAYFAST_MERCHANT_ID + PAYFAST_PASSPHRASE or OZOW_PRIVATE_KEY (Yoco is not integrated)'
+      },
+      {
+        id: 'slack',
+        name: 'Slack Webhooks',
+        status: slack ? 'connected' : 'available',
+        description: 'Real-time server exceptions and high-priority fraud alerts',
+        detail: slack ? 'Live -- critical error alerts route to Slack' : 'Set SLACK_WEBHOOK_URL to enable (Discord is not integrated)'
+      },
+      {
+        id: 'zapier',
+        name: 'Zapier / Make.com / n8n Pipelines',
+        status: (automationMake || automationN8n) ? 'connected' : 'available',
+        description: 'Automated CRM sync, lead enrichment, and email newsletters',
+        detail: (automationMake || automationN8n)
+          ? [automationMake && 'inbound Make.com webhook', automationN8n && 'outbound n8n trigger'].filter(Boolean).join(' + ') + ' configured'
+          : 'Set MAKE_WEBHOOK_SECRET (inbound) or N8N_WEBHOOK_URL (outbound) to enable'
+      }
+    ]
   });
 });
 

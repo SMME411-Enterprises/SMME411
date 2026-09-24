@@ -14,6 +14,7 @@ const profileRoleByUserId: Record<string, string> = {
 };
 
 jest.mock('../../../backend/shared.js', () => ({
+  ...jest.requireActual('../../../backend/shared.js'),
   supabase: {
     auth: {
       getUser: jest.fn().mockImplementation(async (token: string) => {
@@ -115,5 +116,41 @@ describe('Command Centre backend routes require a verified admin session', () =>
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
     expect(Array.isArray(res.body.automations)).toBe(true);
+  });
+
+  test('Integrations status reflects real config presence rather than a hardcoded "connected" list', async () => {
+    const originalToken = process.env.WHATSAPP_API_TOKEN;
+    const originalPhoneId = process.env.WHATSAPP_PHONE_NUMBER_ID;
+    delete process.env.WHATSAPP_API_TOKEN;
+    delete process.env.WHATSAPP_PHONE_NUMBER_ID;
+    delete process.env.WHATCHIMP_API_KEY;
+    delete process.env.WHATCHIMP_PHONE_NUMBER_ID;
+
+    try {
+      const res = await request(app)
+        .get('/api/command-centre/integrations/status')
+        .set('Authorization', 'Bearer valid_admin_token');
+
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(Array.isArray(res.body.integrations)).toBe(true);
+
+      const whatsapp = res.body.integrations.find((i: any) => i.id === 'whatsapp');
+      expect(whatsapp.status).toBe('not_configured');
+
+      const kazang = res.body.integrations.find((i: any) => i.id === 'kazang');
+      expect(kazang.status).toBe('sandbox');
+
+      const calendar = res.body.integrations.find((i: any) => i.id === 'calendar');
+      expect(calendar.status).toBe('not_implemented');
+    } finally {
+      if (originalToken !== undefined) process.env.WHATSAPP_API_TOKEN = originalToken;
+      if (originalPhoneId !== undefined) process.env.WHATSAPP_PHONE_NUMBER_ID = originalPhoneId;
+    }
+  });
+
+  test('Integrations status endpoint requires an admin session', async () => {
+    const res = await request(app).get('/api/command-centre/integrations/status');
+    expect(res.status).toBe(401);
   });
 });

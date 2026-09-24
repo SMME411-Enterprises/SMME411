@@ -1,7 +1,7 @@
 // backend/routes/trust/verification.js
 import { Router } from 'express';
 import crypto from 'crypto';
-import { supabase } from '../../shared.js';
+import { supabase, isValidProviderKey } from '../../shared.js';
 import { TrustStackService } from '../../../src/lib/trust/trust-stack-service.js';
 import { logInfo, logWarn, logError } from '../../../src/lib/logger.js';
 import { requireAuthenticatedUser } from '../../middleware/adminAuth.js';
@@ -1192,31 +1192,6 @@ router.post('/verify/identity', async (req, res) => {
     });
   }
 });
-
-function isValidProviderKey(key) {
-  if (!key || typeof key !== 'string') return false;
-  const trimmed = key.trim();
-  if (trimmed.length <= 8) return false;
-  const lower = trimmed.toLowerCase();
-  const invalidTokens = [
-    'placeholder',
-    'test',
-    'mock',
-    'dummy',
-    'your_',
-    'sample',
-    'xxxx',
-    '123456',
-    'api_key',
-    'secret',
-    'undefined',
-    'null'
-  ];
-  for (const token of invalidTokens) {
-    if (lower.includes(token)) return false;
-  }
-  return true;
-}
 
 // Real/Simulated Smile Identity Biometric Selfie-Matching endpoint!
 router.post('/verify/smile-identity', async (req, res) => {

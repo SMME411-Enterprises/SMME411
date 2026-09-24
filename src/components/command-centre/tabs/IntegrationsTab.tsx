@@ -1,18 +1,44 @@
-import React from 'react';
-import { IntegrationCard } from '@/components/command-centre/IntegrationCard';
+import React, { useEffect, useState } from 'react';
+import { Loader2 } from 'lucide-react';
+import { IntegrationCard, IntegrationItem } from '@/components/command-centre/IntegrationCard';
 import { CustomizationPanel } from '@/components/command-centre/CustomizationPanel';
 import { DataExport } from '@/components/command-centre/DataExport';
+import { api } from '@/lib/api/APIClient';
+
+const INTEGRATION_ICONS: Record<string, string> = {
+  whatsapp: '📱',
+  calendar: '📅',
+  drive: '📁',
+  kazang: '⚡',
+  payments: '💳',
+  slack: '💬',
+  zapier: '🔄'
+};
 
 export function IntegrationsTab({ project }: { project: string }) {
-  const integrations = [
-    { id: 'whatsapp', name: 'WhatsApp Business API (Meta Cloud)', status: 'connected', icon: '📱', description: 'Real-time two-way communication, OTP verification, and bot interactions' },
-    { id: 'calendar', name: 'Google Workspace Calendar', status: 'connected', icon: '📅', description: 'Synchronize merchant field audits, director meetings, and renewal events' },
-    { id: 'drive', name: 'Google Cloud & Supabase Storage', status: 'connected', icon: '📁', description: 'Encrypted document vault for CIPC, B-BBEE, and tax clearance certificates' },
-    { id: 'kazang', name: 'Kazang VAS Gateway', status: 'connected', icon: '⚡', description: 'Airtime, prepaid electricity, and bill payments for spaza merchants' },
-    { id: 'payments', name: 'PayFast / Ozow / Yoco API', status: 'connected', icon: '💳', description: 'South African card, instant EFT, and voucher payment processing' },
-    { id: 'slack', name: 'Slack & Discord Webhooks', status: 'available', icon: '💬', description: 'Real-time server exceptions and high-priority fraud alerts' },
-    { id: 'zapier', name: 'Zapier / Make.com Pipelines', status: 'available', icon: '🔄', description: 'Automated CRM sync, lead enrichment, and email newsletters' }
-  ];
+  const [integrations, setIntegrations] = useState<IntegrationItem[] | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function fetchStatus() {
+      setLoading(true);
+      setError(null);
+      try {
+        const result = await api.get<{ success: boolean; integrations: any[] }>('/command-centre/integrations/status');
+        if (!cancelled && result.success) {
+          setIntegrations(result.integrations.map(i => ({ ...i, icon: INTEGRATION_ICONS[i.id] || '🔗' })));
+        }
+      } catch (err) {
+        if (!cancelled) setError('Could not reach the backend to check live integration status.');
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+    fetchStatus();
+    return () => { cancelled = true; };
+  }, []);
 
   return (
     <div className="space-y-6">
@@ -25,11 +51,20 @@ export function IntegrationsTab({ project }: { project: string }) {
       {/* Connected Systems */}
       <div>
         <h3 className="font-bold text-sm text-slate-900 dark:text-white mb-3">Active Integration Pipelines</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {integrations.map(integration => (
-            <IntegrationCard key={integration.id} integration={integration} />
-          ))}
-        </div>
+        {loading ? (
+          <div className="flex items-center gap-2 text-xs text-slate-500 p-6">
+            <Loader2 className="w-4 h-4 animate-spin" />
+            Checking live integration status...
+          </div>
+        ) : error ? (
+          <p className="text-xs text-rose-600 dark:text-rose-400 p-4">{error}</p>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {(integrations || []).map(integration => (
+              <IntegrationCard key={integration.id} integration={integration} />
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Customization Panel */}

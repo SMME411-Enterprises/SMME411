@@ -8,6 +8,7 @@ import crypto from 'crypto';
 const vi = jest;
 
 vi.mock('../../backend/shared.js', () => ({
+  ...jest.requireActual('../../backend/shared.js'),
   supabase: {
     auth: {
       getUser: vi.fn().mockImplementation(async (token: string) => {

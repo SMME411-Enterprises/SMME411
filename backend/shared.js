@@ -309,6 +309,35 @@ function createSafeSupabaseClient(realSupabase) {
 
 export const supabase = createSafeSupabaseClient(rawSupabase);
 
+// Shared across any route that needs to tell a real, live-provider API key
+// apart from an unset/placeholder one (e.g. ".env.example" boilerplate left
+// in place, or a short dummy value) before claiming an integration is
+// actually configured.
+export function isValidProviderKey(key) {
+  if (!key || typeof key !== 'string') return false;
+  const trimmed = key.trim();
+  if (trimmed.length <= 8) return false;
+  const lower = trimmed.toLowerCase();
+  const invalidTokens = [
+    'placeholder',
+    'test',
+    'mock',
+    'dummy',
+    'your_',
+    'sample',
+    'xxxx',
+    '123456',
+    'api_key',
+    'secret',
+    'undefined',
+    'null'
+  ];
+  for (const token of invalidTokens) {
+    if (lower.includes(token)) return false;
+  }
+  return true;
+}
+
 // DB connection pool
 export const pool = new Pool({
   connectionString: process.env.DATABASE_URL || undefined,

@@ -9,6 +9,7 @@ import { verificationRoutes } from '../../../backend/routes/verification.js';
 // requireAuthenticatedUser) -- mock supabase.auth.getUser so requests
 // carrying a valid bearer token can reach the route handlers being tested.
 jest.mock('../../../backend/shared.js', () => ({
+  ...jest.requireActual('../../../backend/shared.js'),
   pool: {
     query: jest.fn().mockResolvedValue({ rows: [] })
   },

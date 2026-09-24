@@ -5,6 +5,7 @@ global.TextEncoder = TextEncoder;
 global.TextDecoder = TextDecoder as any;
 
 jest.mock('../../backend/shared.js', () => ({
+  ...jest.requireActual('../../backend/shared.js'),
   supabase: {
     from: jest.fn().mockImplementation(() => ({
       insert: jest.fn().mockResolvedValue({ error: null })

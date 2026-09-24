@@ -19,6 +19,7 @@ mockChain.maybeSingle = jest.fn().mockResolvedValue({
 mockChain.select = jest.fn().mockImplementation(() => mockChain);
 
 jest.mock('../../../backend/shared.js', () => ({
+  ...jest.requireActual('../../../backend/shared.js'),
   supabase: {
     from: jest.fn().mockImplementation(() => ({
       select: () => mockChain,

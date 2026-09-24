@@ -12,6 +12,7 @@ import { trustRoutes } from '../../../backend/routes/trust.js';
 const TEST_BUSINESS = { id: 'b-gugulethu-trader', user_id: 'trust-test-user-1', business_name: 'Test Business' };
 
 jest.mock('../../../backend/shared.js', () => ({
+  ...jest.requireActual('../../../backend/shared.js'),
   pool: {
     query: jest.fn().mockResolvedValue({ rows: [] })
   },

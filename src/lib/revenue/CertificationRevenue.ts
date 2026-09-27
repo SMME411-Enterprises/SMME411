@@ -10,7 +10,23 @@ export interface PurchaseResult {
   amount: number;
   agencyCommission: number;
   message?: string;
+  simulated?: boolean;
 }
+
+// No real payment gateway confirmation (Payfast/Ozow webhook, or otherwise) is
+// wired into this purchase flow -- PaymentGatewayService can build a redirect
+// URL, but nothing here waits for a verified payment before granting a
+// certificate. Refusing paid purchases in production, rather than silently
+// treating every purchase as paid, closes a free-certification / fake-agency
+// -commission exploit: anyone could otherwise get a paid certificate (and
+// have an agency credited a real commission) without paying anything.
+const isProductionEnv = (() => {
+  try {
+    return (new Function('return import.meta.env.PROD'))();
+  } catch (e) {
+    return false;
+  }
+})();
 
 export interface CertificationRevenueReport {
   totalActive: number;
@@ -27,10 +43,20 @@ export interface CertificationRevenueReport {
 
 export class CertificationRevenue {
   
-  private async processPayment(businessId: string, amount: number): Promise<boolean> {
-    // Simulated payment clearance. Returns true.
-    console.log(`[Payment] Processed payment of R${amount} for business ${businessId}`);
-    return true;
+  private async processPayment(businessId: string, amount: number): Promise<{ success: boolean; simulated: boolean; message?: string }> {
+    if (amount <= 0) {
+      // Nothing to charge (free-tier discount/waiver) -- no gateway involved.
+      return { success: true, simulated: false };
+    }
+    if (isProductionEnv) {
+      return {
+        success: false,
+        simulated: false,
+        message: 'Online certificate payment is not available yet. Please contact support to complete this upgrade.'
+      };
+    }
+    console.log(`[SIMULATED PAYMENT] No real gateway confirmation is wired up yet -- treating R${amount} charge for business ${businessId} as paid for this preview.`);
+    return { success: true, simulated: true };
   }
 
   private async payAgencyCommission(agencyId: string, commission: number) {
@@ -103,19 +129,30 @@ export class CertificationRevenue {
       }
     }
     
-    // Process payment
-    await this.processPayment(businessId, amount);
-    
+    // Process payment -- only proceed to issue a certificate or credit an
+    // agency commission once this actually succeeds (a no-op for free
+    // upgrades, or a genuinely confirmed/simulated charge; never a paid
+    // upgrade nobody actually paid for).
+    const paymentResult = await this.processPayment(businessId, amount);
+    if (!paymentResult.success) {
+      return {
+        success: false,
+        amount,
+        agencyCommission: 0,
+        message: paymentResult.message || 'Payment could not be processed.'
+      };
+    }
+
     // Calculate commissions
     let agencyCommission = 0;
     if (agencyId) {
       agencyCommission = amount * 0.20; // 20% agency commission
       await this.payAgencyCommission(agencyId, agencyCommission);
     }
-    
+
     // Issue certificate
     const certificate = await certificateEngine.issueCertificate(businessId, level);
-    
+
     // Record revenue
     await this.recordRevenue({
       businessId,
@@ -125,12 +162,13 @@ export class CertificationRevenue {
       agencyId,
       agencyCommission
     });
-    
+
     return {
       success: true,
       certificate,
       amount,
-      agencyCommission
+      agencyCommission,
+      simulated: paymentResult.simulated
     };
   }
   

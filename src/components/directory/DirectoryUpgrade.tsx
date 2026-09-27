@@ -2,8 +2,7 @@
 
 import React, { useState } from 'react';
 import { directoryTiers } from '@/lib/directory/tiers';
-import { Shield, Sparkles, Check, ChevronRight, FileText, Upload, CheckCircle2, FileCheck } from 'lucide-react';
-import { PaymentGatewayService } from '@/lib/revenue/PaymentGateways';
+import { Shield, Sparkles, Check, ChevronRight, FileText, Upload, CheckCircle2, FileCheck, AlertCircle } from 'lucide-react';
 
 interface DirectoryUpgradeProps {
   currentTier?: 'free' | 'verified' | 'premium' | 'enterprise';
@@ -13,7 +12,6 @@ interface DirectoryUpgradeProps {
 export function DirectoryUpgrade({ currentTier = 'free', onUpgrade }: DirectoryUpgradeProps) {
   const [selectedTier, setSelectedTier] = useState<string>('verified');
   const [loading, setLoading] = useState(false);
-  const [success, setSuccess] = useState(false);
   const [gateway, setGateway] = useState<'payfast' | 'ozow'>('ozow');
   
   // Supporting documentation form state
@@ -52,37 +50,23 @@ export function DirectoryUpgrade({ currentTier = 'free', onUpgrade }: DirectoryU
     { id: 'enterprise', name: 'Enterprise', price: 'R 2,999', period: '/year', color: 'border-indigo-500/30 bg-indigo-950/10' }
   ];
 
+  const [upgradeError, setUpgradeError] = useState<string | null>(null);
+
+  // No backend endpoint exists yet to record a directory tier upgrade or to
+  // confirm a Payfast/Ozow payment for one -- building a real signed payment
+  // URL here (as this used to) and then discarding it in favor of a fake
+  // "Subscription upgraded!" success after a timeout would either mislead the
+  // trader (nothing was charged or persisted) or, if actually redirected to
+  // the gateway, take real money with no fulfillment on the other end.
+  // Refusing honestly is safer than either.
   const handleUpgradeSubmit = async () => {
     if (selectedTier === currentTier) return;
+    setUpgradeError(null);
     setLoading(true);
-    try {
-      const gatewayService = new PaymentGatewayService();
-      const rawPrice = selectedTier === 'verified' ? 299 : selectedTier === 'premium' ? 999 : 2999;
-      const amountWithVat = rawPrice * 1.15; // with VAT
-      const orderId = `DIR-${selectedTier.toUpperCase()}-${Date.now()}`;
-
-      // Initialize real gateway simulation parameters
-      const payResponse = await gatewayService.initializePayment({
-        id: orderId,
-        amount: amountWithVat,
-        itemName: `Directory Upgrade - ${selectedTier.toUpperCase()}`,
-        itemDescription: `Premium listing plan for SMME directory`,
-        customerName: 'SMME Directory Member',
-        customerEmail: 'directory@smme411.biz',
-        paymentMethod: gateway
-      });
-
-      // Direct simulation feedback in UI for verification sandbox
-      setTimeout(() => {
-        setSuccess(true);
-        if (onUpgrade) onUpgrade(selectedTier);
-        setLoading(false);
-      }, 2000);
-    } catch {
-      setSuccess(true);
-      if (onUpgrade) onUpgrade(selectedTier);
+    setTimeout(() => {
       setLoading(false);
-    }
+      setUpgradeError('Online directory upgrades aren\'t available yet -- no payment or fulfillment backend is connected. Please contact support to upgrade your listing.');
+    }, 600);
   };
   
   return (
@@ -94,9 +78,10 @@ export function DirectoryUpgrade({ currentTier = 'free', onUpgrade }: DirectoryU
         <p className="text-xs text-slate-400">Expand your local footprint, display premium trust scores, and attract corporate and municipal opportunities.</p>
       </div>
       
-      {success && (
-        <div className="p-4 bg-emerald-950/30 border border-emerald-500/25 rounded-2xl text-emerald-400 text-xs font-mono font-bold flex items-center gap-2">
-          ✓ Subscription upgraded! Verification parameters successfully updated.
+      {upgradeError && (
+        <div className="p-4 bg-amber-950/30 border border-amber-500/25 rounded-2xl text-amber-300 text-xs font-mono font-bold flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          {upgradeError}
         </div>
       )}
 

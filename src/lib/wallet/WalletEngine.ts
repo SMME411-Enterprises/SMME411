@@ -130,10 +130,43 @@ export class WalletEngine {
   }
 
   /**
-   * Refuels the wallet with simulated external payment verification redirection URLs
+   * Refuels the wallet. This balance gates real fulfillment elsewhere (POS
+   * checkout, wholesale purchase order settlement to real suppliers -- see
+   * CoreCommerceDashboard's walletEngine.debit() calls), so an "online
+   * gateway" deposit must not credit the balance before a real payment is
+   * actually confirmed. This previously credited the balance immediately
+   * and only *afterward* built a Payfast/Ozow redirect URL it never even
+   * navigated to -- anyone could "deposit" any amount for free and spend it
+   * on real stock orders. `cash`/`eft` stay self-attested and credit
+   * immediately, same as a trader logging cash already in their till on any
+   * point-of-sale system; there's no gateway claim to be honest about there.
    */
-  public async deposit(amount: number, method: 'eft' | 'payfast' | 'ozow' | 'cash'): Promise<{ transaction: WalletTransaction; paymentUrl?: string }> {
+  public async deposit(amount: number, method: 'eft' | 'payfast' | 'ozow' | 'cash'): Promise<{ transaction: WalletTransaction; paymentUrl?: string; pending?: boolean; message?: string }> {
     const wallet = await this.getWallet();
+    const isOnlineGateway = method === 'payfast' || method === 'ozow';
+
+    if (isOnlineGateway) {
+      // No backend endpoint exists yet to receive a Payfast/Ozow webhook and
+      // credit this wallet on confirmed payment, so refuse rather than take
+      // credit for a payment nobody has actually verified.
+      const transaction: WalletTransaction = {
+        id: `WTX-${Math.floor(100 + Math.random() * 900)}-DEP`,
+        walletId: wallet.id,
+        type: 'deposit',
+        amount,
+        status: 'failed',
+        description: `Refuel Deposit via ${method.toUpperCase()} (not available)`,
+        reference: `${method.toUpperCase()}-REF-${Math.floor(1000 + Math.random() * 9000)}`,
+        paymentMethod: method,
+        createdAt: new Date().toISOString()
+      };
+      return {
+        transaction,
+        pending: true,
+        message: `Online ${method === 'ozow' ? 'Ozow' : 'Payfast'} wallet top-ups aren't available yet -- no payment confirmation is connected. Please use a Cash or EFT deposit instead.`
+      };
+    }
+
     const newBalance = wallet.balance + amount;
 
     // Update wallet balance
@@ -164,31 +197,7 @@ export class WalletEngine {
 
     this.refreshPerspectives();
 
-    // Standard redirect simulation links
-    let paymentUrl: string | undefined;
-    if (method === 'ozow') {
-      paymentUrl = `https://pay.ozow.com/pay/instant-eft-simulation?amount=${amount}&ref=${transaction.reference}`;
-    } else if (method === 'payfast') {
-      try {
-        const { PaymentGatewayService } = await import('../revenue/PaymentGateways');
-        const gateway = new PaymentGatewayService();
-        const response = await gateway.initializePayment({
-          id: transaction.reference,
-          amount,
-          itemName: 'SMME411_Deposit',
-          itemDescription: `Refuel Deposit via PAYFAST`,
-          customerName: 'SMME Trader',
-          customerEmail: 'trader@smme411.biz',
-          paymentMethod: 'payfast'
-        });
-        paymentUrl = response.paymentUrl;
-      } catch (err) {
-        // Fallback to standard sandbox if any error
-        paymentUrl = `https://sandbox.payfast.co.za/eng/process?merchant_id=10000100&amount=${amount}&item_name=SMME411_Deposit`;
-      }
-    }
-
-    return { transaction, paymentUrl };
+    return { transaction };
   }
 
   /**

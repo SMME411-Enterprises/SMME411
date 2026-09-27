@@ -499,6 +499,8 @@ export default function ComplianceTracker({
       if (res.success) {
         if (res.amount === 0) {
           setSuccessMessage(`Congratulations! Successfully upgraded to SMME411 ${level.toUpperCase()} Business Certification. Processed for FREE under your ${businessTier === 'tier3' ? 'SMME Enterprise (Tier 3)' : 'Growth Scale (Tier 2)'} membership plan.`);
+        } else if (res.simulated) {
+          setSuccessMessage(`Upgraded to SMME411 ${level.toUpperCase()} Business Certification for this preview. No real payment gateway is connected yet, so the R${res.amount} annual fee was not actually charged.`);
         } else {
           setSuccessMessage(`Congratulations! Successfully upgraded to SMME411 ${level.toUpperCase()} Business Certification. Annual fee of R${res.amount} processed.`);
         }

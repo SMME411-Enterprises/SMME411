@@ -32,7 +32,7 @@ export function WalletDashboard({ triggerNotification, onNavigateToTab }: Wallet
 
   // Form factors
   const [depositAmount, setDepositAmount] = useState<number>(250);
-  const [selectedMethod, setSelectedMethod] = useState<'eft' | 'payfast' | 'ozow' | 'cash'>('ozow');
+  const [selectedMethod, setSelectedMethod] = useState<'eft' | 'payfast' | 'ozow' | 'cash'>('cash');
 
   // Hard cash reconciliation form
   const [reconcileExpected, setReconcileExpected] = useState<number>(1480);
@@ -71,27 +71,21 @@ export function WalletDashboard({ triggerNotification, onNavigateToTab }: Wallet
     }
 
     try {
-      const { transaction, paymentUrl } = await walletEngine.deposit(depositAmount, selectedMethod);
-      
+      const { transaction, pending, message } = await walletEngine.deposit(depositAmount, selectedMethod);
+
+      if (pending) {
+        if (triggerNotification) {
+          triggerNotification("Deposit Not Available", message || 'This deposit method is not available yet.', "alert");
+        }
+        return;
+      }
+
       if (triggerNotification) {
         triggerNotification(
-          "Deposit Successful! 💸", 
+          "Deposit Successful! 💸",
           `Processed R${depositAmount.toFixed(2)} topup. reference: ${transaction.reference}`,
           "success"
         );
-      }
-
-      // If simulated redirection exist (Ozow / Payfast), emulate safe modal dialog
-      if (paymentUrl) {
-        setTimeout(() => {
-          if (triggerNotification) {
-            triggerNotification(
-              "Redirecting to secure gateway...",
-              `Secure sandbox callback: ${selectedMethod.toUpperCase()} initiated.`,
-              "info"
-            );
-          }
-        }, 1200);
       }
 
       setDepositAmount(250);
@@ -245,10 +239,10 @@ export function WalletDashboard({ triggerNotification, onNavigateToTab }: Wallet
                   onChange={(e: any) => setSelectedMethod(e.target.value)}
                   className="bg-slate-950 border border-slate-855 rounded-xl p-2.5 w-full cursor-pointer text-slate-300 font-bold"
                 >
-                  <option value="ozow">💸 Ozow (Instant EFT Gateway)</option>
-                  <option value="payfast">💳 PayFast Standard Sandbox</option>
-                  <option value="eft">🏦 Bank Transfer Clearing (EFT)</option>
                   <option value="cash">💵 Cash Deposit (Reconcile)</option>
+                  <option value="eft">🏦 Bank Transfer Clearing (EFT)</option>
+                  <option value="ozow">💸 Ozow (Instant EFT Gateway) -- Not Available Yet</option>
+                  <option value="payfast">💳 PayFast -- Not Available Yet</option>
                 </select>
               </div>
             </div>

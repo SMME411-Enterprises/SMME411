@@ -39,15 +39,21 @@ function verifyPayfastSignature(params) {
 
 // In-memory cache for default demo sponsors and fallbacks
 let localSponsorCache = [
-  { id: 'sp-demo', name: 'Your business here — R299/month', url: '#', logoText: 'CTA', logoBg: 'bg-amber-600', expiryDate: '2030-12-31', durationDays: 365, feePaid: 299 },
+  { id: 'sp-demo', name: 'Your business here — R299/month', url: '#', logoText: 'CTA', logoBg: 'bg-amber-600', expiryDate: '2030-12-31', durationDays: 365, feePaid: 299, payment_confirmed: true },
 ];
 
 const isSupabaseConfigured = process.env.SUPABASE_URL && !process.env.SUPABASE_URL.includes('placeholder');
 
 router.get('/sponsors', async (req, res) => {
   try {
+    // A sponsor listing is only shown once its Payfast ITN webhook has
+    // actually confirmed payment (see the /payments/payfast-itn handler
+    // below); otherwise anyone submitting the form gets free, live ad
+    // placement whether or not they ever pay.
+    const confirmedCache = localSponsorCache.filter(item => item.payment_confirmed === true);
+
     if (!isSupabaseConfigured) {
-      return res.json({ success: true, sponsors: localSponsorCache });
+      return res.json({ success: true, sponsors: confirmedCache });
     }
 
     let data = null;
@@ -55,8 +61,9 @@ router.get('/sponsors', async (req, res) => {
       const result = await supabase
         .from('sponsor_listings')
         .select('*')
+        .eq('payment_confirmed', true)
         .order('created_at', { ascending: false });
-      
+
       if (result.error) {
         logInfo('[Sponsors API] Database query did not complete, using local fallback records.');
       } else {
@@ -67,7 +74,7 @@ router.get('/sponsors', async (req, res) => {
     }
 
     if (!data || data.length === 0) {
-      return res.json({ success: true, sponsors: localSponsorCache });
+      return res.json({ success: true, sponsors: confirmedCache });
     }
 
     const mapped = data.map(item => ({
@@ -83,7 +90,7 @@ router.get('/sponsors', async (req, res) => {
 
     // Merge and deduplicate
     const combined = [...mapped];
-    localSponsorCache.forEach(cacheItem => {
+    confirmedCache.forEach(cacheItem => {
       if (!combined.some(item => item.id === cacheItem.id)) {
         combined.push(cacheItem);
       }
@@ -92,7 +99,7 @@ router.get('/sponsors', async (req, res) => {
     res.json({ success: true, sponsors: combined });
   } catch (err) {
     logInfo('[Sponsors API] Handled fallback successfully:', err.message);
-    res.json({ success: true, sponsors: localSponsorCache });
+    res.json({ success: true, sponsors: localSponsorCache.filter(item => item.payment_confirmed === true) });
   }
 });
 
@@ -112,7 +119,8 @@ router.post('/sponsors', async (req, res) => {
       logo_bg: logoBg || 'bg-indigo-600',
       expiry_date: expiryDate,
       duration_days: Number(durationDays || 30),
-      fee_paid: Number(feePaid || 299)
+      fee_paid: Number(feePaid || 299),
+      payment_confirmed: false
     };
 
     if (isSupabaseConfigured) {
@@ -137,7 +145,8 @@ router.post('/sponsors', async (req, res) => {
       logoBg: newSponsor.logo_bg,
       expiryDate: newSponsor.expiry_date,
       durationDays: newSponsor.duration_days,
-      feePaid: newSponsor.fee_paid
+      feePaid: newSponsor.fee_paid,
+      payment_confirmed: false
     };
     
     // Avoid duplicates in memory cache

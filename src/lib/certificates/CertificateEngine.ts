@@ -45,13 +45,22 @@ export interface CertificationReadiness {
 }
 
 export class CertificateEngine {
-  
+
+  // Defaults to the frontend (anon/authenticated) Supabase client so every
+  // existing caller keeps working unchanged. The backend certificate
+  // issuance route (backend/routes/certificates.js) instantiates this with
+  // the service-role client instead, so the exact same requirement-checking
+  // and issuance logic runs there with elevated write privileges -- there
+  // is only one implementation of "what counts as certified," never a
+  // duplicated/divergent server-side copy.
+  constructor(private db: any = supabase) {}
+
   private async getBusiness(businessId: string): Promise<any> {
-    const { data, error } = await supabase
+    const { data, error } = await this.db
       .from('businesses')
       .eq('id', businessId)
       .single();
-    
+
     if (error || !data) {
       // Fallback or throw
       throw new Error(`Business not found: ${businessId}`);
@@ -60,12 +69,13 @@ export class CertificateEngine {
   }
 
   generateVerificationHash(businessId: string, level: CertificationLevel): string {
-    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-    let rand = '';
-    for (let i = 0; i < 12; i++) {
-      rand += chars.charAt(Math.floor(Math.random() * chars.length));
-    }
-    return `SMME411-${level.toUpperCase()}-${businessId.substring(2, 6)}-${rand}`;
+    // A cryptographically random token, not Math.random() -- this hash is
+    // the public proof string anyone can use to look up and trust a
+    // certificate, so it must not be practically guessable/enumerable.
+    const token = typeof crypto !== 'undefined' && crypto.randomUUID
+      ? crypto.randomUUID().replace(/-/g, '').toUpperCase()
+      : Array.from({ length: 24 }, () => Math.floor(Math.random() * 16).toString(16)).join('').toUpperCase();
+    return `SMME411-${level.toUpperCase()}-${businessId.substring(2, 6)}-${token.substring(0, 16)}`;
   }
 
   private generateQRCode(url: string): string {
@@ -78,9 +88,59 @@ export class CertificateEngine {
     return `#certificate-pdf-${business.id}-${level}`;
   }
 
+  // The real `certifications`/`badges` tables (supabase/migrations/006_
+  // certifications.sql) use snake_case columns (business_id, issue_date,
+  // verification_hash, qr_code_url, pdf_url, badge_type, issued_at,
+  // embed_code). issueCertificate/verifyCertificate previously inserted and
+  // read the camelCase Certificate/Badge shape directly -- PostgREST rejects
+  // an insert/update containing any unrecognized column for the whole
+  // request, so against a real configured Supabase project this insert has
+  // always failed outright (silently, since the result was never checked),
+  // while appearing to "succeed" against the schema-less local offline mock.
+  // These map at the DB boundary so the rest of the app can keep using the
+  // camelCase Certificate/Badge shape.
+  private toCertificationRow(cert: Certificate): Record<string, any> {
+    return {
+      id: cert.id,
+      business_id: cert.businessId,
+      level: cert.level,
+      issue_date: cert.issueDate,
+      expiry_date: cert.expiryDate,
+      verification_hash: cert.verificationHash,
+      status: cert.status,
+      qr_code_url: cert.qrCodeUrl,
+      pdf_url: cert.pdfUrl
+    };
+  }
+
+  private fromCertificationRow(row: any): Certificate {
+    return {
+      id: row.id,
+      businessId: row.business_id || row.businessId,
+      level: row.level,
+      issueDate: row.issue_date || row.issueDate,
+      expiryDate: row.expiry_date || row.expiryDate,
+      verificationHash: row.verification_hash || row.verificationHash,
+      status: row.status,
+      qrCodeUrl: row.qr_code_url || row.qrCodeUrl,
+      pdfUrl: row.pdf_url || row.pdfUrl
+    };
+  }
+
+  private toBadgeRow(badge: Badge): Record<string, any> {
+    return {
+      id: badge.id,
+      business_id: badge.businessId,
+      badge_type: badge.badgeType,
+      status: badge.status,
+      issued_at: badge.issuedAt,
+      embed_code: badge.embedCode
+    };
+  }
+
   private async updatePublicProfile(businessId: string, level: CertificationLevel) {
     // Upgrades the business's certification_level field
-    await supabase
+    await this.db
       .from('businesses')
       .eq('id', businessId)
       .update({ certification_level: level });
@@ -98,7 +158,7 @@ export class CertificateEngine {
       read: false
     };
     
-    await supabase.from('notifications').insert(notification);
+    await this.db.from('notifications').insert(notification);
   }
 
   public async checkRequirement(businessId: string, req: string): Promise<boolean> {
@@ -224,14 +284,17 @@ export class CertificateEngine {
       pdfUrl
     };
     
-    await supabase.from('certifications').insert(certificate);
-    
+    const { error: insertCertError } = await this.db.from('certifications').insert(this.toCertificationRow(certificate));
+    if (insertCertError) {
+      throw new Error(`Failed to persist certificate: ${insertCertError.message}`);
+    }
+
     // Update public profile
     await this.updatePublicProfile(businessId, level);
-    
+
     // Notify business
     await this.sendCertificateNotification(business, certificate);
-    
+
     // Also insert automatic badge for them
     const badgePayload: Badge = {
       id: `badge-${Date.now()}`,
@@ -241,33 +304,33 @@ export class CertificateEngine {
       issuedAt: new Date().toISOString(),
       embedCode: `<iframe src="https://ais-pre-u6kuxxhcmg4dvpuhqs6af6-768924482935.europe-west2.run.app/badge/${businessId}" title="SMME411 Verified Business" width="220" height="180" style="border:none;"></iframe>`
     };
-    await supabase.from('badges').insert(badgePayload);
+    await this.db.from('badges').insert(this.toBadgeRow(badgePayload));
 
     return certificate;
   }
   
   async verifyCertificate(verificationHash: string): Promise<VerificationResult> {
-    const { data } = await supabase
+    const { data } = await this.db
       .from('certifications')
       .eq('verification_hash', verificationHash);
-    
+
     if (!data || data.length === 0) {
       return { valid: false, message: 'Certificate not found' };
     }
-    
-    const cert = data[0];
-    
+
+    const cert = this.fromCertificationRow(data[0]);
+
     if (cert.status !== 'active') {
       return { valid: false, message: `Certificate is ${cert.status}` };
     }
-    
+
     if (new Date(cert.expiryDate) < new Date()) {
       return { valid: false, message: 'Certificate has expired' };
     }
-    
+
     const business = await this.getBusiness(cert.businessId);
     const levelDef = certificationLevels.find(l => l.level === cert.level);
-    
+
     return {
       valid: true,
       businessName: business.name || business.business_name || 'Gugulethu Spaza Traders',

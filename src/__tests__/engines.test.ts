@@ -104,7 +104,25 @@ jest.mock('../lib/api/APIClient', () => {
           calculatedAt: new Date()
         }
       }),
-      post: jest.fn().mockResolvedValue({ success: true })
+      // Certificate issuance now happens through the backend's real
+      // Payfast-integrated route (backend/routes/certificates.js) instead
+      // of a direct client-side CertificateEngine call -- mock the same
+      // shape it actually returns for the free MEMBER tier.
+      post: jest.fn().mockImplementation(async (endpoint: string) => {
+        if (endpoint === '/certificates/issue') {
+          return {
+            success: true,
+            certificate: {
+              id: 'cert-test-mock-1',
+              businessId: 'test-biz-id',
+              level: 'member',
+              verificationHash: 'SMME411-MEMBER-test-MOCKHASH',
+              expiryDate: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString()
+            }
+          };
+        }
+        return { success: true };
+      })
     }
   };
 });

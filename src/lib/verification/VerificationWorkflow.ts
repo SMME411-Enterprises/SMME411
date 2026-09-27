@@ -1,8 +1,8 @@
 // src/lib/verification/VerificationWorkflow.ts
 
 import { supabase } from '../db/supabase';
-import { certificateEngine } from '../certificates/CertificateEngine';
-import { CertificationLevel } from '../certificates/CertificationLevels';
+import { certificationLevels, CertificationLevel } from '../certificates/CertificationLevels';
+import { api } from '../api/APIClient';
 
 export enum VerificationTier {
   BRONZE = 'bronze',     // Self-declared information
@@ -143,8 +143,25 @@ export class VerificationWorkflow {
       await this.updateTrustScore(businessId, stepData.points, `Verification: ${stepData.name}`);
     }
     
-    // Issue certificate for this tier
-    await certificateEngine.issueCertificate(businessId, this.getCertificateLevel(step));
+    // Issue a certificate for this tier -- but only when it's actually
+    // free. This used to call CertificateEngine directly client-side for
+    // EVERY tier including SILVER/GOLD/PLATINUM (mapped to the paid
+    // VERIFIED/TRUSTED/ELITE certification levels), which granted a real
+    // R149-R999 paid certificate for free the moment a verification step
+    // completed, with no payment anywhere in the flow. Paid levels must go
+    // through the real Payfast purchase flow (CertificationRevenue /
+    // backend/routes/certificates.js) instead; this only auto-issues the
+    // free MEMBER tier via the backend, which independently re-verifies
+    // requirements server-side.
+    const level = this.getCertificateLevel(step);
+    const levelDef = certificationLevels.find(l => l.level === level);
+    if (levelDef && levelDef.price <= 0) {
+      try {
+        await api.post('/certificates/issue', { level });
+      } catch (err) {
+        console.warn('[VerificationWorkflow] Could not auto-issue certificate:', err);
+      }
+    }
   }
 
   private async updateTrustScore(businessId: string, points: number, reason: string): Promise<void> {

@@ -3,7 +3,6 @@ import { supabase } from '../db/supabase';
 import { businessDNAEngine } from '../dna/BusinessDNA';
 import { api } from '../api/APIClient';
 import type { TrustScoreResult } from '../trust/TrustScoreEngine';
-import { certificateEngine } from '../certificates/CertificateEngine';
 import { CertificationLevel } from '../certificates/CertificationLevels';
 import { businessPassportService } from '../passport/BusinessPassport';
 import { getDirectoryService } from '../directory/directory-service';
@@ -115,23 +114,26 @@ export class AutomatedJourneyEngine {
 
       // STEP 4: Digital Certificate Earned
       updateStep('4_certificate', 'running');
-      let certificate;
+      // Certificate issuance runs entirely server-side now (backend/routes/
+      // certificates.js), which re-verifies MEMBER-tier requirements against
+      // the caller's own business before issuing anything. This used to
+      // fall back to inserting fake "met: true" rows into
+      // certification_requirements to force a pass when the real check
+      // failed -- that table is no longer even consulted by the issuance
+      // logic (see CertificateEngine.checkRequirement), so a real failure
+      // here means the business genuinely doesn't qualify for MEMBER yet,
+      // and the journey step is marked failed rather than faked.
       try {
-        // Attempt to issue a starter verified certificate if they pass, or force-issue Member level
-        certificate = await certificateEngine.issueCertificate(businessId, CertificationLevel.MEMBER);
+        const { certificate } = await api.post<{ success: boolean; certificate: { id: string; level: string; verificationHash: string; expiryDate: string } }>(
+          '/certificates/issue',
+          { level: CertificationLevel.MEMBER }
+        );
+        await EventTracker.trackCertificateEarned(businessId, { level: CertificationLevel.MEMBER, certId: certificate.id });
+        updateStep('4_certificate', 'completed', { level: certificate.level, hash: certificate.verificationHash, expiry: certificate.expiryDate });
       } catch (certError: any) {
-        // Fallback: update requirements override to bypass so the automated flow completes seamlessly
-        console.warn("[Journey Engine] Requirements not met, overriding for automated demo", certError);
-        await supabase.from('certification_requirements').insert([
-          { business_id: businessId, requirement: 'Registered account', met: true },
-          { business_id: businessId, requirement: 'Business profile completed', met: true },
-          { business_id: businessId, requirement: 'Contact details verified', met: true }
-        ]);
-        certificate = await certificateEngine.issueCertificate(businessId, CertificationLevel.MEMBER);
+        console.warn('[Journey Engine] Could not issue MEMBER certificate:', certError);
+        updateStep('4_certificate', 'failed', undefined, certError?.message || 'Could not issue certificate');
       }
-      
-      await EventTracker.trackCertificateEarned(businessId, { level: CertificationLevel.MEMBER, certId: certificate.id });
-      updateStep('4_certificate', 'completed', { level: certificate.level, hash: certificate.verificationHash, expiry: certificate.expiryDate });
 
       // STEP 5: Business Passport Compiled
       updateStep('5_passport', 'running');

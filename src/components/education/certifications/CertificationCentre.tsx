@@ -86,10 +86,9 @@ export function CertificationCentre({
 
   const fetchOwnedCertifications = async () => {
     try {
-      // Query the mock database certifications table
       const { data } = await supabase
         .from('certifications')
-        .eq('businessId', businessId);
+        .eq('business_id', businessId);
 
       if (data && data.length > 0) {
         const levels = data.map((c: any) => c.level);

@@ -494,20 +494,25 @@ export default function ComplianceTracker({
     setErrorMessage(null);
     setSuccessMessage(null);
     try {
-      const bId = businessInfo.id || 'b-gugulethu-trader';
-      const res = await certificationRevenue.processCertificatePurchase(bId, level, undefined, businessTier);
-      if (res.success) {
-        if (res.amount === 0) {
-          setSuccessMessage(`Congratulations! Successfully upgraded to SMME411 ${level.toUpperCase()} Business Certification. Processed for FREE under your ${businessTier === 'tier3' ? 'SMME Enterprise (Tier 3)' : 'Growth Scale (Tier 2)'} membership plan.`);
-        } else if (res.simulated) {
-          setSuccessMessage(`Upgraded to SMME411 ${level.toUpperCase()} Business Certification for this preview. No real payment gateway is connected yet, so the R${res.amount} annual fee was not actually charged.`);
-        } else {
-          setSuccessMessage(`Congratulations! Successfully upgraded to SMME411 ${level.toUpperCase()} Business Certification. Annual fee of R${res.amount} processed.`);
-        }
-        await loadCertData();
-      } else {
+      // The backend resolves the caller's own business from their auth
+      // token -- businessInfo.id is only used for the pre-flight readiness
+      // display, never trusted for the actual issuance/payment.
+      const res = await certificationRevenue.processCertificatePurchase(level);
+      if (!res.success) {
         setErrorMessage(res.message || 'Upgrade failed. Please make sure requirements are checked.');
+        return;
       }
+
+      if (res.redirectUrl) {
+        // Paid tier: hand off to the real Payfast payment page. The
+        // certificate is only actually issued once Payfast's signed ITN
+        // webhook confirms payment -- nothing is granted here yet.
+        window.location.href = res.redirectUrl;
+        return;
+      }
+
+      setSuccessMessage(`Congratulations! Successfully upgraded to SMME411 ${level.toUpperCase()} Business Certification.`);
+      await loadCertData();
     } catch (err: any) {
       setErrorMessage(err.message || 'Transaction could not be completed.');
     } finally {
@@ -1740,23 +1745,15 @@ export default function ComplianceTracker({
                 const isCurrent = readRecord?.current || (activeCertificate && activeCertificate.level === l.level);
                 const isAvailable = readRecord?.available ?? false;
                 
-                let displayPrice = l.price;
-                let discountText = "";
-                if (businessTier === 'tier3') {
-                  if (l.price > 0) {
-                    displayPrice = 0;
-                    discountText = "FREE with Tier 3";
-                  }
-                } else if (businessTier === 'tier2') {
-                  if (l.level === 'verified') {
-                    displayPrice = 0;
-                    discountText = "FREE with Tier 2";
-                  } else if (l.level === 'trusted') {
-                    displayPrice = Math.floor(l.price * 0.5);
-                    discountText = "50% OFF with Tier 2";
-                  }
-                }
-                
+                // No subscription-tier discount is applied here anymore --
+                // there is no real server-side subscription-tier record to
+                // verify one against, and the backend always charges the
+                // full listed price (see CertificationRevenue.ts), so
+                // showing a discounted price the payment step won't
+                // actually honor would just be a new fake-success bug.
+                const displayPrice = l.price;
+                const discountText = "";
+
                 // Color mapping for cards
                 const borderColors: Record<string, string> = {
                   blue: 'border-blue-500/20 bg-blue-950/5 hover:border-blue-500/40',

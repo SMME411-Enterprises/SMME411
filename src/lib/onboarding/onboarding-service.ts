@@ -2,8 +2,9 @@
 import { supabase } from '../db/supabase';
 import { businessPassportService } from '../passport/BusinessPassport';
 import { TrustStackService } from '../trust/trust-stack-service';
-import { certificateEngine } from '../certificates/CertificateEngine';
+import { CertificateEngine } from '../certificates/CertificateEngine';
 import { CertificationLevel } from '../certificates/CertificationLevels';
+import { createServerSupabaseClient } from '../supabase/serverClient';
 import { getDirectoryService } from '../directory/directory-service';
 import { getBusinessIntelligenceEngine } from '../intelligence/business-intelligence-engine';
 
@@ -13,6 +14,7 @@ import { getBusinessIntelligenceEngine } from '../intelligence/business-intellig
 // both construct a privileged (service-role) Supabase client anyway, and a
 // relative fetch('/api/...') has no base URL to resolve against from Node.
 const trustStackService = new TrustStackService();
+const certificateEngine = new CertificateEngine(createServerSupabaseClient());
 
 interface OnboardingStep {
   id: string;
@@ -193,11 +195,12 @@ export class OnboardingService {
     try {
       await certificateEngine.issueCertificate(businessId, CertificationLevel.MEMBER);
     } catch (e) {
-      try {
-        await supabase.rpc('generate_certificate', { p_business_id: businessId, p_level: 'MEMBER' });
-      } catch (rpcErr) {
-        // ignore
-      }
+      // MEMBER-level requirements weren't met yet -- no certificate issued.
+      // (Previously fell back to supabase.rpc('generate_certificate', ...),
+      // a Postgres function that has never existed in any migration, so
+      // that fallback always failed too; removed rather than kept as dead
+      // code that looked like a real second path.)
+      console.warn(`[Onboarding] Could not auto-issue MEMBER certificate for ${businessId}:`, (e as Error).message);
     }
   }
   

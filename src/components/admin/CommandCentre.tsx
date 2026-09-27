@@ -74,6 +74,19 @@ interface CommandCentreProps {
   triggerNotification?: (title: string, msg: string, type?: 'success' | 'alert' | 'info') => void;
 }
 
+// The "one-click deploy" pipeline below has no real CI/build/hosting/Make.com
+// integration behind it -- it always played out a scripted sequence of log
+// lines and then claimed a real production release, even to internal admins
+// who might act on that false confidence. Refusing in production and
+// clearly labeling every log/toast as simulated in dev/demo closes that gap.
+const isProductionEnv = (() => {
+  try {
+    return (new Function('return import.meta.env.PROD'))();
+  } catch (e) {
+    return false;
+  }
+})();
+
 export function CommandCentre({ userId = 'admin1', triggerNotification: propTriggerNotification }: CommandCentreProps) {
   const triggerNotification = propTriggerNotification || ((title: string, msg: string, type?: 'success' | 'alert' | 'info') => {
     window.dispatchEvent(new CustomEvent('toast_notification', {
@@ -567,6 +580,13 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
     }, 300);
   };
 
+  // NOTE: there is no real backend cron/daemon runner behind these tasks --
+  // this dashboard only ever displayed static seed logs. "Running" one here
+  // (especially dt-2/dt-3, which claim real commission payouts and bank
+  // ledger syncs) previously always logged and toasted an unconditional
+  // "completed successfully", which would mislead an admin into believing
+  // real money moved or a real sync happened. Label it as what it actually
+  // is: a manual log entry, not a real execution.
   const handleRunDaemon = (taskId: string) => {
     setDaemonTasks(prev => prev.map(t => {
       if (t.id === taskId) {
@@ -575,9 +595,8 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
           ...t,
           lastRun: new Date().toISOString().replace('T', ' ').substring(0, 19),
           logs: [
-            `[${timestamp}] [Manual Command Line Invoke] Triggered daemon force-execution by administrator.`,
-            `[${timestamp}] Spawning daemon execution frame. Mapped processes locked successfully.`,
-            `[${timestamp}] Task completed. Succeeded in 1.1s.`,
+            `[${timestamp}] [Manual Command Line Invoke] Administrator requested force-execution.`,
+            `[${timestamp}] [SIMULATED] No real backend daemon/cron runner is connected -- no actual work was performed.`,
             ...t.logs
           ]
         };
@@ -588,9 +607,9 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
     const task = daemonTasks.find(t => t.id === taskId);
     if (triggerNotification && task) {
       triggerNotification(
-        "Daemon Executed ✓",
-        `Durable worker: "${task.name}" completed successfully.`,
-        "success"
+        "Daemon Run Simulated",
+        `"${task.name}" has no real backend runner connected -- nothing was actually executed.`,
+        "info"
       );
     }
   };
@@ -878,23 +897,33 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
 
     setDeployingAll(true);
     if (triggerNotification) {
-      triggerNotification("Provisioning Micro-agents 🤖", "Starting batch cluster rollouts over the serverless infrastructure...", "info");
+      triggerNotification("Updating Agent Status 🤖", "No real serverless compute API is connected -- this only updates the status shown here.", "info");
     }
 
     setTimeout(() => {
       setAgents(prev => prev.map(a => ({ ...a, status: 'running', uptime: 100 })));
       setDeployingAll(false);
       if (triggerNotification) {
-        triggerNotification("Micro-agents Deployed successfully", "All 4 operational AI matchmakers are currently active and tracking requests.", "success");
+        triggerNotification("Agent Status Updated", "Marked as active in this dashboard -- no real compute infrastructure was actually provisioned.", "info");
       }
     }, 1500);
   };
 
-  // One-Click Pipeline deployment execution
+  // One-Click Pipeline deployment execution -- NOTE: no real CI test
+  // runner, build system, hosting platform, or Make.com API is connected
+  // here. This has always been a scripted log sequence, never an actual
+  // deploy, so it must never claim a real release happened.
   const runOneClickDeployment = async () => {
     if (!access?.canDeploy) {
       if (triggerNotification) {
         triggerNotification("Unauthorized Role 🔒", `Requires DIRECTOR or ADMIN permissions to execute build systems pipelines on Vercel/Render`, "alert");
+      }
+      return;
+    }
+
+    if (isProductionEnv) {
+      if (triggerNotification) {
+        triggerNotification("Deploy Pipeline Not Connected", "No real CI/build/hosting pipeline is wired up for this deployment yet -- nothing was deployed.", "alert");
       }
       return;
     }
@@ -904,27 +933,28 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
     setPipelineLogs([]);
 
     const steps = [
-      { num: 1, text: "🔍 Linting and executing 24 Mocha/Jest unit tests..." },
-      { num: 2, text: "📦 Translating system modules. Calling: npm run build..." },
-      { num: 3, text: `🌐 Routing assets to the system repository cluster (${deploymentEnvironment})...` },
-      { num: 4, text: "⚡ Syncing Make.com active webhook scenarios..." },
-      { num: 5, text: `🔥 Smoke tests approved. Rolling traffic live to edge servers.` }
+      { num: 1, text: "🔍 [SIMULATED] Would lint and execute 24 Mocha/Jest unit tests..." },
+      { num: 2, text: "📦 [SIMULATED] Would translate system modules via npm run build..." },
+      { num: 3, text: `🌐 [SIMULATED] Would route assets to the system repository cluster (${deploymentEnvironment})...` },
+      { num: 4, text: "⚡ [SIMULATED] Would sync Make.com active webhook scenarios..." },
+      { num: 5, text: `🔥 [SIMULATED] No real hosting platform is connected -- traffic was NOT actually rolled to edge servers.` }
     ];
 
     for (let i = 0; i < steps.length; i++) {
-      setPipelineLogs(prev => [...prev, `[SYSTEM LOG] ${steps[i].text}`]);
+      setPipelineLogs(prev => [...prev, `[SIMULATED] ${steps[i].text}`]);
       await new Promise(resolve => setTimeout(resolve, 1400));
       setActivePipelineStep(i + 2);
     }
 
-    // Deployment is complete!
+    // No real deployment happened -- this is recorded as a simulated dry run,
+    // not a real production release.
     const newVersion = `1.2.${deploymentHistory.length + 1}`;
     setDeploymentHistory(prev => [
       {
         id: `dep-${Date.now()}`,
         version: newVersion,
         date: new Date().toISOString().replace('T', ' ').substring(0, 16),
-        status: 'success',
+        status: 'simulated',
         deployedBy: currentUser?.name || 'Coach Thokozani'
       },
       ...prev
@@ -934,7 +964,7 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
     setActivePipelineStep(0);
 
     if (triggerNotification) {
-      triggerNotification("Production Release Complete! 🚀", `Successfully deployed version ${newVersion} to live clusters.`, "success");
+      triggerNotification("Deploy Pipeline Simulated", `No real CI/build/hosting pipeline is connected -- version ${newVersion} was NOT actually deployed anywhere.`, "info");
     }
   };
 
@@ -947,10 +977,16 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
       return;
     }
 
-    const logs = await deploymentEngine.oneClickDeployMakeScenarios();
-    setPipelineLogs(prev => [...prev, ...logs]);
-    if (triggerNotification) {
-      triggerNotification("Make.com Scenarios Synchronized", "6 inbound routing templates successfully configured on the Make flow chart.", "success");
+    try {
+      const logs = await deploymentEngine.oneClickDeployMakeScenarios();
+      setPipelineLogs(prev => [...prev, ...logs]);
+      if (triggerNotification) {
+        triggerNotification("Make.com Sync Simulated", "No real Make.com API connection is configured -- nothing was actually synced.", "info");
+      }
+    } catch (err: any) {
+      if (triggerNotification) {
+        triggerNotification("Make.com Sync Unavailable", err.message || "No real Make.com API connection is configured.", "alert");
+      }
     }
   };
 
@@ -1924,9 +1960,9 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
                     </div>
 
                     <span className={`px-1.5 py-0.5 rounded text-[8px] font-bold uppercase ${
-                      dh.status === 'success' ? 'bg-emerald-500/10 text-emerald-400' : 'bg-rose-500/10 text-rose-400'
+                      dh.status === 'success' ? 'bg-emerald-500/10 text-emerald-400' : dh.status === 'simulated' ? 'bg-amber-500/10 text-amber-400' : 'bg-rose-500/10 text-rose-400'
                     }`}>
-                      {dh.status}
+                      {dh.status === 'simulated' ? 'simulated -- no real deploy' : dh.status}
                     </span>
                   </div>
                 ))}

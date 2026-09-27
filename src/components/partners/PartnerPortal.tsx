@@ -134,8 +134,9 @@ export function PartnerPortal() {
         revenue: newBizRevenue
       });
 
-      // Reset form & notify
-      setReferralSuccess(`Successfully referred "${newBizName}"! Business inserted to verified ledger.`);
+      // Reset form & notify -- this business is not verified yet, and no
+      // commission accrues until it's actually confirmed onboarded.
+      setReferralSuccess(`Referral for "${newBizName}" submitted for verification. Commission is only earned once this business is confirmed onboarded.`);
       setNewBizName('');
       setNewBizOwner('');
       setNewBizRevenue(12000);

@@ -2,7 +2,6 @@
 import React, { useState, useEffect } from 'react';
 import { Award, ShieldCheck, CheckCircle2, ShoppingBag, Coins, CreditCard, Lock, Sparkles } from 'lucide-react';
 import { supabase } from '../../../lib/db/supabase';
-import { CertificateRenderer } from '../certificates/CertificateRenderer';
 
 interface Certification {
   id: string;

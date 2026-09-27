@@ -79,17 +79,17 @@ export class BusinessVerificationEngine {
   }
 
   async verifyBusinessPhoto(id: string): Promise<{ verified: boolean; photoUrl?: string }> {
-    return {
-      verified: true,
-      photoUrl: "https://images.unsplash.com/photo-1542838132-92c53300491e?w=500&auto=format&fit=crop"
-    };
+    // No storefront photo upload pipeline is wired up yet -- there is no
+    // real evidence to check, so this can never honestly report verified
+    // (previously always returned true with a stock Unsplash photo).
+    return { verified: false };
   }
 
   async verifyUtilityBill(id: string): Promise<{ verified: boolean; billUrl?: string }> {
-    return {
-      verified: true,
-      billUrl: `https://municipality.gov.za/bills/${id}.pdf`
-    };
+    // No utility bill upload/OCR pipeline is wired up yet -- there is no
+    // real evidence to check, so this can never honestly report verified
+    // (previously always returned true with a fabricated municipality URL).
+    return { verified: false };
   }
 
   async calculateVerifiedComponents(businessId: string, sources: VerificationSource[]): Promise<any> {

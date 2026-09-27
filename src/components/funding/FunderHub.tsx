@@ -353,14 +353,20 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
 
     try {
       if (reviewDecision.approved) {
-        await automatedApplicationProcessor.processApplication(reviewApplication.id, {
+        const result = await automatedApplicationProcessor.processApplication(reviewApplication.id, {
           approved: true,
           approvedAmount: reviewDecision.approvedAmount,
           approvedRate: reviewDecision.approvedRate,
           approvedTerm: reviewDecision.approvedTerm
         });
         if (onTriggerNotification) {
-          onTriggerNotification(`Application approved. Underwritten capital of R ${reviewDecision.approvedAmount.toLocaleString()} disbursed to ${reviewApplication.businessName}.`, 'success');
+          if (result.disbursed && result.simulated) {
+            onTriggerNotification(`Application approved. R ${reviewDecision.approvedAmount.toLocaleString()} disbursement to ${reviewApplication.businessName} SIMULATED -- no real bank rail is connected, so no actual funds moved.`, 'success');
+          } else if (result.disbursed) {
+            onTriggerNotification(`Application approved. R ${reviewDecision.approvedAmount.toLocaleString()} disbursed to ${reviewApplication.businessName}.`, 'success');
+          } else {
+            onTriggerNotification(`Application approved for ${reviewApplication.businessName}, but disbursement could not proceed: ${result.disbursementError || 'no bank rail configured'}. It remains awaiting manual/offline disbursement.`, 'warning');
+          }
         }
       } else {
         await automatedApplicationProcessor.processApplication(reviewApplication.id, {

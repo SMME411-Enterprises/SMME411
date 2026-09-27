@@ -135,20 +135,17 @@ export class POSEngine {
       await inventoryEngine.recordSale(item.productId, item.quantity);
     }
 
-    // 2. Mock payment clears depending on the method
-    if (paymentMethod === 'cash') {
-      transaction.paymentStatus = 'completed';
-      transaction.completedAt = new Date().toISOString();
-    } else if (paymentMethod === 'wallet' || paymentMethod === 'mobile') {
-      // Completed live via digital integration API
-      transaction.paymentStatus = 'completed';
-      transaction.completedAt = new Date().toISOString();
-    } else if (paymentMethod === 'card') {
-      // Simulate Yoco Speedpoint / merchant system approvals
-      transaction.paymentStatus = 'completed';
-      transaction.completedAt = new Date().toISOString();
+    // 2. Settlement status depends on the method. Cash, wallet (balance
+    // already checked by the caller), card and mobile/EFT all settle on a
+    // channel outside this app (the trader's hand, their own physical
+    // Speedpoint terminal, or an external EFT/QR app) at the moment the
+    // trader records the sale here, so 'completed' reflects something that
+    // genuinely already happened. Informal supplier credit is the one
+    // exception: no payment has actually been received yet -- it's an IOU --
+    // so marking it 'completed' would fabricate revenue that hasn't come in.
+    if (paymentMethod === 'credit') {
+      transaction.paymentStatus = 'pending';
     } else {
-      // Lay-by or Supplier credit agreements
       transaction.paymentStatus = 'completed';
       transaction.completedAt = new Date().toISOString();
     }
@@ -158,9 +155,12 @@ export class POSEngine {
     txs.unshift(transaction);
     await this.saveTransactions(txs);
 
-    // 4. Update the user's trust index score slightly inside the general metrics
-    const currentScore = parseInt(localStorage.getItem('smme411_trust_score') || '420');
-    localStorage.setItem('smme411_trust_score', (currentScore + 3).toString());
+    // 4. Only a genuinely completed (paid) sale should nudge the trust index
+    // -- an outstanding credit sale hasn't been paid yet and must not.
+    if (transaction.paymentStatus === 'completed') {
+      const currentScore = parseInt(localStorage.getItem('smme411_trust_score') || '420');
+      localStorage.setItem('smme411_trust_score', (currentScore + 3).toString());
+    }
 
     return transaction;
   }

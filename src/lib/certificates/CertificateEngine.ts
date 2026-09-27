@@ -104,18 +104,13 @@ export class CertificateEngine {
   public async checkRequirement(businessId: string, req: string): Promise<boolean> {
     try {
       const business = await this.getBusiness(businessId);
-      
-      // Let's see if there is an override in certification_requirements table
-      const { data: overridenReqs } = await supabase
-        .from('certification_requirements')
-        .eq('business_id', businessId)
-        .eq('requirement', req);
-      
-      if (overridenReqs && overridenReqs.length > 0) {
-        if (overridenReqs[0].met) {
-          return true;
-        }
-      }
+
+      // NOTE: certification_requirements was previously consulted here as a
+      // client-writable "override" that short-circuited every real check
+      // below to true (including "Trust Score > 800"). Any authenticated
+      // trader could upsert a row into that table directly and self-certify
+      // any requirement, so it must never be trusted as a source of truth --
+      // every requirement below is evaluated only against real business data.
 
       const normalizedReq = req.toLowerCase();
       const scaledScore = (business.trustScore || 0) * 10;
@@ -128,7 +123,7 @@ export class CertificateEngine {
         return !!(business.name && business.owner && business.location);
       }
       if (normalizedReq.includes('contact details verified')) {
-        return !!(business.id); // For simulation, active businesses satisfy this
+        return !!(business.location && String(business.location).trim().length > 3);
       }
 
       // Part 2: Verified requirements
@@ -161,14 +156,23 @@ export class CertificateEngine {
         return scaledScore > 800;
       }
       if (normalizedReq.includes('verified dna complete')) {
-        // Can be true or fall back to high score checked
-        return scaledScore >= 750;
+        // Requires the same identity + registration + bank verification that
+        // feed the DNA trust component to actually be true for this business,
+        // rather than a score-based proxy weaker than the sibling
+        // "Trust Score > 800" requirement above.
+        return !!(
+          business.owner &&
+          (business.registered || (business.cipcNumber && business.cipcNumber !== 'None')) &&
+          business.bankAccountOpened
+        );
       }
       if (normalizedReq.includes('growth metrics')) {
         return (business.monthlyRevenue || 0) > 15000;
       }
       if (normalizedReq.includes('customer references')) {
-        return true; 
+        // No real customer reference/testimonial collection is wired up yet,
+        // so this can never honestly be satisfied by fabricating a pass.
+        return false;
       }
       if (normalizedReq.includes('12+ months active')) {
         return Number(business.established || 2021) <= 2024;

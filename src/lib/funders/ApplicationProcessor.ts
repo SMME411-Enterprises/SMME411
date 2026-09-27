@@ -2,6 +2,21 @@
 import { supabase } from '../db/supabase';
 import { FunderTier, FunderProfile, FunderApplication, funderTierPricing, RepaymentScheduleItem } from './FunderTypes';
 
+// No real bank disbursement rail (EFT/RTC payment initiation) is wired up
+// yet -- disburseLoan can only simulate a payout. Refusing in production
+// rather than silently marking a loan "disbursed" (and permanently
+// inflating business.fundingReceived / funder.totalDisbursed, numbers
+// investor dashboards trust) closes a fake-money exploit: a funder
+// approving a loan must never look like real capital actually moved when
+// nothing left any bank account.
+const isProductionEnv = (() => {
+  try {
+    return (new Function('return import.meta.env.PROD'))();
+  } catch (e) {
+    return false;
+  }
+})();
+
 class AutomatedApplicationProcessor {
   
   async getFunder(funderId: string): Promise<FunderProfile | null> {
@@ -74,7 +89,7 @@ class AutomatedApplicationProcessor {
       approvedTerm?: number;
       rejectionReason?: string;
     }
-  ): Promise<void> {
+  ): Promise<{ disbursed: boolean; simulated?: boolean; disbursementError?: string }> {
     const { data: appData } = await supabase.from('funding_applications').eq('id', applicationId).single();
     if (!appData) throw new Error('Application not found');
     
@@ -100,38 +115,28 @@ class AutomatedApplicationProcessor {
         })
         .eq('id', applicationId);
       
-      // Update business details if needed / Notify in system
-      if (business) {
-        const currentFunding = Number(business.fundingReceived || 0);
-        await supabase
-          .from('businesses')
-          .update({
-            fundingReceived: currentFunding + approvedAmount
-          })
-          .eq('id', business.id);
-      }
-
+      // NOTE: business.fundingReceived and funder.totalDisbursed are NOT
+      // updated here -- approval is only an underwriting decision, not money
+      // actually moving. Those numbers only change inside disburseLoan,
+      // which is the one place real (or honestly-simulated) money movement
+      // happens, and which refuses to run at all in production until a real
+      // bank rail exists.
       if (funder) {
         funder.applicationsApproved = (funder.applicationsApproved || 0) + 1;
-        funder.totalDisbursed = (funder.totalDisbursed || 0) + approvedAmount;
         await this.saveFunder(funder);
-        
-        // Success Fee tracking
-        const feeRate = funderTierPricing[funder.tier]?.successFee || 0.01;
-        const totalFee = approvedAmount * feeRate;
-        await supabase.from('funder_transactions').insert({
-          id: `tx-${Date.now()}`,
-          funderId: funder.id,
-          amount: totalFee,
-          type: 'success_fee',
-          description: `Success fee for R ${approvedAmount.toLocaleString()} loan approved for ${application.businessName}`,
-          createdAt: new Date().toISOString()
-        });
       }
 
-      // Auto-disburse immediately for smooth end-to-end interactive demo flow
-      await this.disburseLoan(applicationId);
-      
+      // Attempt disbursement immediately for a smooth demo flow -- this is a
+      // best-effort call: disburseLoan itself refuses to run in production
+      // (no real bank rail configured), leaving the application at
+      // 'approved' rather than falsely marked 'disbursed'.
+      const disbursement = await this.disburseLoan(applicationId);
+      return {
+        disbursed: disbursement.success,
+        simulated: disbursement.simulated,
+        disbursementError: disbursement.error
+      };
+
     } else {
       await supabase
         .from('funding_applications')
@@ -143,14 +148,26 @@ class AutomatedApplicationProcessor {
           }
         })
         .eq('id', applicationId);
+      return { disbursed: false };
     }
   }
 
-  async disburseLoan(applicationId: string): Promise<{ success: boolean; error?: string }> {
+  async disburseLoan(applicationId: string): Promise<{ success: boolean; error?: string; simulated?: boolean }> {
     const { data: appData } = await supabase.from('funding_applications').eq('id', applicationId).single();
     if (!appData) return { success: false, error: 'Application not found' };
 
     const application = appData as FunderApplication;
+
+    if (application.status === 'disbursed') {
+      return { success: true, simulated: true };
+    }
+
+    if (isProductionEnv) {
+      return {
+        success: false,
+        error: 'Real bank disbursement is not connected yet for this deployment. The application remains approved and awaiting manual/offline disbursement.'
+      };
+    }
 
     // Create repayment schedule based on approved params or default
     const decision = application.funderDecision;
@@ -187,11 +204,41 @@ class AutomatedApplicationProcessor {
         status: 'disbursed',
         repaymentSchedule: schedule,
         nextPaymentDate: schedule[0].dueDate,
-        totalRemaining: totalRepay
+        totalRemaining: totalRepay,
+        disbursementSimulated: true
       })
       .eq('id', applicationId);
 
-    return { success: true };
+    // Only now, at the point a (simulated, non-production) payout actually
+    // happens, do funding totals investor dashboards trust get updated --
+    // never at mere approval.
+    const { data: business } = await supabase.from('businesses').eq('id', application.businessId).single();
+    if (business) {
+      const currentFunding = Number(business.fundingReceived || 0);
+      await supabase
+        .from('businesses')
+        .update({ fundingReceived: currentFunding + approvedAmount })
+        .eq('id', business.id);
+    }
+
+    const funder = await this.getFunder(application.funderId);
+    if (funder) {
+      funder.totalDisbursed = (funder.totalDisbursed || 0) + approvedAmount;
+      await this.saveFunder(funder);
+
+      const feeRate = funderTierPricing[funder.tier]?.successFee || 0.01;
+      const totalFee = approvedAmount * feeRate;
+      await supabase.from('funder_transactions').insert({
+        id: `tx-${Date.now()}`,
+        funderId: funder.id,
+        amount: totalFee,
+        type: 'success_fee',
+        description: `Success fee for R ${approvedAmount.toLocaleString()} loan (simulated disbursement) for ${application.businessName}`,
+        createdAt: new Date().toISOString()
+      });
+    }
+
+    return { success: true, simulated: true };
   }
 }
 

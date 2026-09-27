@@ -16,6 +16,7 @@ import { BusinessQRCardModal } from './BusinessQRCardModal';
 import { WebShareButton } from '../common/WebShareButton';
 import { AnimatedTrustScore } from '../trust/AnimatedTrustScore';
 import { getBusinessProfileUrl } from '../../lib/qr/qrUtility';
+import { supabase } from '../../lib/db/supabase';
 
 interface PublicBusinessProfileProps {
   businessId?: string;
@@ -59,12 +60,29 @@ export default function PublicBusinessProfile({
     fetchProfileData();
   }, [finalBusinessId]);
 
-  const handleRequestIntroduction = () => {
+  const handleRequestIntroduction = async () => {
     setIntroRequested(true);
+    // No real integration notifies SEFA/Nedbank or any other funder --
+    // record the request so an ops team can actually follow up, rather than
+    // claiming partners were "alerted" when nothing was sent anywhere.
+    try {
+      await supabase.from('notifications').insert({
+        id: `intro-request-${Date.now()}`,
+        businessId: finalBusinessId,
+        title: 'Capital Introduction Requested',
+        description: `Business ${finalBusinessId} requested a capital introduction from their public profile. No funder has been contacted yet -- this requires manual follow-up.`,
+        type: 'info',
+        timestamp: new Date().toISOString(),
+        read: false
+      });
+    } catch (e) {
+      console.error('Failed to record introduction request:', e);
+    }
+    const message = "Introduction request recorded. Our team will review your profile and reach out to matching funding partners -- no partner has been contacted automatically yet.";
     if (triggerNotification) {
-      triggerNotification("Capital introduction requested! 🚀 Sefa and Nedbank partners alerted.", "success");
+      triggerNotification(message, "success");
     } else {
-      alert("Introduction request sent successfully! Partners have been alerted.");
+      alert(message);
     }
   };
 

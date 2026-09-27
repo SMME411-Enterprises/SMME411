@@ -515,32 +515,13 @@ export default function ComplianceTracker({
     }
   };
 
-  const handleRequirementCheckOverride = async (req: string) => {
-    // Let's toggle requirement status in the db to make it extremely interactive!
-    const bId = businessInfo.id || 'b-gugulethu-trader';
-    try {
-      const { data } = await supabase
-        .from('certification_requirements')
-        .eq('business_id', bId)
-        .eq('requirement', req);
-      
-      const isCurrentlyMet = data && data.length > 0 && data[0].met;
-      
-      await supabase
-        .from('certification_requirements')
-        .upsert({
-          id: data && data.length > 0 ? data[0].id : `req-override-${Date.now()}-${Math.floor(Math.random()*1000)}`,
-          business_id: bId,
-          requirement: req,
-          met: !isCurrentlyMet,
-          met_at: !isCurrentlyMet ? new Date().toISOString() : null
-        });
-        
-      await loadCertData();
-    } catch (e) {
-      console.error(e);
-    }
-  };
+  // NOTE: this used to let a trader click a lock icon and self-certify any
+  // requirement (including "Trust Score > 800") via a direct, unauthenticated
+  // Supabase upsert into certification_requirements -- CertificateEngine no
+  // longer even reads that table, but the write itself was the exploit, so
+  // the toggle has been removed entirely. Requirements can only become "met"
+  // through real actions elsewhere in the app (registering, verifying a bank
+  // account, building trust score, etc).
 
   // CIPC form state
   const [cipcForm, setCipcForm] = useState({
@@ -1824,19 +1805,17 @@ export default function ComplianceTracker({
                             const isMet = readRecord?.requirementsMet?.find(rm => rm.requirement === req)?.met ?? false;
                             return (
                               <div key={req} className="flex items-start gap-1.5 leading-tight group">
-                                <button
-                                  type="button"
-                                  onClick={() => handleRequirementCheckOverride(req)}
+                                <span
                                   className="shrink-0 mt-0.5"
-                                  title="Click to manually verify/toggle this prerequisite state"
+                                  title={isMet ? 'Requirement met' : 'Not yet met -- complete this elsewhere in the app'}
                                 >
                                   {isMet ? (
                                     <Check className="w-3 h-3 text-emerald-400" />
                                   ) : (
-                                    <Lock className="w-3 h-3 text-slate-600 group-hover:text-amber-500 transition-colors" />
+                                    <Lock className="w-3 h-3 text-slate-600" />
                                   )}
-                                </button>
-                                <span className={`text-[10px] font-sans ${isMet ? 'text-slate-300' : 'text-slate-500 hover:text-slate-400 cursor-help'}`}>
+                                </span>
+                                <span className={`text-[10px] font-sans ${isMet ? 'text-slate-300' : 'text-slate-500'}`}>
                                   {req}
                                 </span>
                               </div>

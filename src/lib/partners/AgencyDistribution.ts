@@ -189,11 +189,17 @@ export class AgencyDistributionNetwork {
     const partner = await this.getPartner(partnerId);
     const referrals = await this.getCompletedReferrals(partnerId);
     let totalCommission = 0;
-    
-    for (const referral of referrals) {
-      // Commission on active onboarding status
+
+    // Only referrals that have actually progressed past self-submission
+    // (verified as onboarded, or gone on to receive funding) earn commission
+    // -- a merely 'pending' or 'rejected' referral is an unverified claim a
+    // partner typed into a form, not a real onboarded business, and must
+    // never pay out on its own.
+    const verifiedReferrals = referrals.filter(r => r.status === 'onboarded' || r.status === 'funded');
+
+    for (const referral of verifiedReferrals) {
       totalCommission += referral.commission;
-      
+
       // Bonus commission for funded businesses from refer logs
       try {
         const { data: business } = await supabase

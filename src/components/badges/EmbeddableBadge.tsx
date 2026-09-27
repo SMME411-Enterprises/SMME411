@@ -12,22 +12,31 @@ interface EmbeddableBadgeProps {
 }
 
 export function EmbeddableBadge({ businessId, size = 'medium', initialLevel = CertificationLevel.MEMBER }: EmbeddableBadgeProps) {
+  // The badge previously let anyone click through to ANY tier (including
+  // Elite) and copy/share an embed code and social posts claiming that
+  // grade, completely independent of the business's real certification_level.
+  // earnedLevel tracks what was actually certified; selectedLevel is
+  // clamped so a business can never generate a badge for a tier it hasn't
+  // actually earned.
+  const [earnedLevel, setEarnedLevel] = useState<CertificationLevel>(CertificationLevel.MEMBER);
   const [selectedLevel, setSelectedLevel] = useState<CertificationLevel>(initialLevel);
   const [copied, setCopied] = useState(false);
   const [businessName, setBusinessName] = useState('Gugulethu Spaza Traders');
-  
+
+  const levelRank = (level: CertificationLevel) => certificationLevels.findIndex(l => l.level === level);
+
   useEffect(() => {
     async function loadBusiness() {
       const { data } = await supabase.from('businesses').select('*').eq('id', businessId).single();
       if (data) {
         setBusinessName(data.name || data.business_name || 'Gugulethu Spaza Traders');
-        if (data.certification_level) {
-          setSelectedLevel(data.certification_level as CertificationLevel);
-        }
+        const real = (data.certification_level as CertificationLevel) || CertificationLevel.MEMBER;
+        setEarnedLevel(real);
+        setSelectedLevel(prev => (levelRank(prev) > levelRank(real) ? real : prev));
       }
     }
     loadBusiness();
-    
+
     // Listen for db updates to stay in sync
     const handleDbUpdate = () => {
       loadBusiness();
@@ -122,23 +131,31 @@ export function EmbeddableBadge({ businessId, size = 'medium', initialLevel = Ce
         <div className="col-span-1 md:col-span-8 space-y-4">
           <div>
             <h4 className="text-sm font-semibold text-slate-200 flex items-center gap-1.5">
-              <Sparkles className="w-4 h-4 text-indigo-400" /> Choose Badge Grade
+              <Sparkles className="w-4 h-4 text-indigo-400" /> Badge Grade
             </h4>
             <div className="flex flex-wrap gap-2 mt-2">
-              {certificationLevels.map((l) => (
-                <button
-                  key={l.level}
-                  onClick={() => setSelectedLevel(l.level)}
-                  className={`px-3 py-1.5 rounded-lg text-xxs transition-all font-mono border ${
-                    selectedLevel === l.level
-                      ? 'bg-indigo-600/25 border-indigo-500 text-white shadow-md'
-                      : 'bg-slate-900 border-slate-850 hover:bg-slate-850 text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  {l.name}
-                </button>
-              ))}
+              {certificationLevels.map((l) => {
+                const earned = levelRank(l.level) <= levelRank(earnedLevel);
+                return (
+                  <button
+                    key={l.level}
+                    disabled={!earned}
+                    onClick={() => earned && setSelectedLevel(l.level)}
+                    title={earned ? undefined : `Not yet earned -- requires ${l.name} certification`}
+                    className={`px-3 py-1.5 rounded-lg text-xxs transition-all font-mono border ${
+                      !earned
+                        ? 'bg-slate-950 border-slate-900 text-slate-700 cursor-not-allowed'
+                        : selectedLevel === l.level
+                        ? 'bg-indigo-600/25 border-indigo-500 text-white shadow-md'
+                        : 'bg-slate-900 border-slate-850 hover:bg-slate-850 text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    {l.name}
+                  </button>
+                );
+              })}
             </div>
+            <p className="text-[9px] font-mono text-slate-600 mt-1.5">Only certification tiers this business has actually earned can be selected.</p>
           </div>
 
           <div className="space-y-1.5">

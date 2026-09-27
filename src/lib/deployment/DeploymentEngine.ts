@@ -2,6 +2,22 @@
  * Command Centre One-Click Deployment System
  */
 
+// No real deploy pipeline (CI test runner, build system, hosting platform
+// API, DB migration runner, or agent orchestration API) is wired up here --
+// every step below always reported a canned "success" string to whichever
+// admin clicked "Deploy", regardless of whether anything real happened.
+// That's misleading even for internal tooling: an admin could believe a
+// real deployment/rollback/migration occurred when nothing did. Refusing in
+// production and clearly labeling every result as simulated in dev/demo
+// closes that gap without needing an actual CI/CD integration built here.
+const isProductionEnv = (() => {
+  try {
+    return (new Function('return import.meta.env.PROD'))();
+  } catch (e) {
+    return false;
+  }
+})();
+
 export interface DeploymentStepResult {
   step: string;
   status: 'success' | 'failed';
@@ -56,32 +72,37 @@ export class DeploymentEngine {
   }
 
   public async runTests(): Promise<string> {
-    return 'All 24 unit & integration test suites passed successfully.';
+    if (isProductionEnv) throw new Error('No real CI test runner is connected -- cannot confirm tests actually passed.');
+    return '[SIMULATED] No real CI test runner is connected -- this does not reflect an actual test run.';
   }
 
   public async buildApp(): Promise<string> {
-    return 'Webpack assets compiled successfully. Bundle size: 1.4 MB.';
+    if (isProductionEnv) throw new Error('No real build pipeline is connected -- cannot confirm a build actually ran.');
+    return '[SIMULATED] No real build pipeline is connected -- this does not reflect an actual build.';
   }
 
   public async deployToPlatform(environment: 'staging' | 'production'): Promise<string> {
-    return `Successfully deployed to Vercel/CloudRun (${environment}). Target live URL initialized.`;
+    if (isProductionEnv) throw new Error('No real hosting platform API is connected -- nothing was deployed.');
+    return `[SIMULATED] No real hosting platform API is connected -- ${environment} was NOT actually deployed to.`;
   }
 
   public async runMigrations(): Promise<string> {
-    return 'Drizzle DB schema synchronized successfully. 12 tables mapped.';
+    if (isProductionEnv) throw new Error('No real DB migration runner is connected -- no schema changes were applied.');
+    return '[SIMULATED] No real DB migration runner is connected -- no schema changes were actually applied.';
   }
 
   public async deployAgents(): Promise<void> {
-    // In actual system code: makes requests to live platform deployment APIs
-    console.log("[SIMULATION] Deploying AI agents to serverless compute stack...");
+    if (isProductionEnv) throw new Error('No real agent orchestration API is connected -- no agents were deployed.');
+    console.log("[SIMULATED] No real serverless compute API is connected -- no agents were actually deployed.");
   }
 
   public async healthCheck(): Promise<string> {
-    return 'Heartbeat live. Port 3000 online.';
+    if (isProductionEnv) throw new Error('No real health check endpoint is connected.');
+    return '[SIMULATED] No real health check endpoint is connected -- this does not reflect actual server status.';
   }
 
   public async rollback(environment: 'staging' | 'production'): Promise<void> {
-    console.warn(`[SIMULATION] Rolling back deployment on ${environment}`);
+    console.warn(`[SIMULATED] No real hosting platform API is connected -- ${environment} was NOT actually rolled back.`);
   }
 
   public async fullDeploy(environment: 'staging' | 'production'): Promise<DeploymentResult> {
@@ -118,12 +139,16 @@ export class DeploymentEngine {
       'COMPLIANCE_ASSISTANT',
       'STOCK_ORDER_PROCESSOR'
     ];
-    
+
+    if (isProductionEnv) {
+      throw new Error('No real Make.com API connection is configured -- cannot sync webhook scenarios.');
+    }
+
     const logs: string[] = [];
-    logs.push(`[${new Date().toLocaleTimeString()}] Triggering Make.com active hooks sync...`);
-    
+    logs.push(`[${new Date().toLocaleTimeString()}] [SIMULATED] No real Make.com API connection is configured -- the following are NOT actually synced:`);
+
     for (const scenario of scenarios) {
-      logs.push(`SUCCESS: Synced Make.com webhook target: ${scenario}`);
+      logs.push(`[SIMULATED] Would sync Make.com webhook target: ${scenario}`);
     }
 
     return logs;

@@ -161,18 +161,36 @@ describe('Real App Server Integration Smoke Test', () => {
       expect(signedRes.body).toHaveProperty('success', true);
     });
 
-    test('POST /api/kazang/webhook should accept transaction updates', async () => {
-      const res = await request(app)
-        .post('/api/kazang/webhook')
-        .send({
-          transaction_id: 'kt-smoke-123',
-          status: 'success',
-          amount: 100,
-          customer_cell: '0821234567'
-        });
+    test('POST /api/kazang/webhook should enforce HMAC signature verification', async () => {
+      const secret = 'smoke_test_kazang_secret_456';
+      process.env.KAZANG_WEBHOOK_SECRET = secret;
 
-      expect(res.status).toBe(200);
-      expect(res.body).toHaveProperty('success', true);
+      const body = {
+        transaction_id: 'kt-smoke-123',
+        status: 'success',
+        amount: 100,
+        customer_cell: '0821234567'
+      };
+
+      // Unsigned request should be rejected
+      const unsignedRes = await request(app)
+        .post('/api/kazang/webhook')
+        .send(body);
+
+      expect(unsignedRes.status).toBe(401);
+      expect(unsignedRes.body.success).toBe(false);
+
+      // Valid signed request should pass
+      const payload = JSON.stringify(body);
+      const signature = crypto.createHmac('sha256', secret).update(payload).digest('hex');
+
+      const signedRes = await request(app)
+        .post('/api/kazang/webhook')
+        .set('x-kazang-signature', signature)
+        .send(body);
+
+      expect(signedRes.status).toBe(200);
+      expect(signedRes.body).toHaveProperty('success', true);
     });
   });
 

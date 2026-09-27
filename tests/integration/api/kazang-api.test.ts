@@ -61,20 +61,40 @@ describe('Kazang Payment Gateway API Integration', () => {
   });
 
   test('POST /api/kazang/webhook should process transaction status callback and update wallet', async () => {
+    process.env.KAZANG_WEBHOOK_SECRET = 'kazang_api_test_secret';
+    const body = {
+      transaction_id: 'kt-test-123',
+      status: 'success',
+      customer_cell: '0825550192',
+      customer_network: 'MTN',
+      kazang_ref: 'KZG-123456',
+      amount: 100.00
+    };
+    const crypto = await import('crypto');
+    const signature = crypto.createHmac('sha256', process.env.KAZANG_WEBHOOK_SECRET).update(JSON.stringify(body)).digest('hex');
+
+    const res = await request(app)
+      .post('/api/kazang/webhook')
+      .set('x-kazang-signature', signature)
+      .send(body)
+      .expect(200);
+
+    expect(res.body.success).toBe(true);
+    expect(res.body.message).toContain('processed');
+  });
+
+  test('POST /api/kazang/webhook should reject an unsigned request', async () => {
+    process.env.KAZANG_WEBHOOK_SECRET = 'kazang_api_test_secret';
     const res = await request(app)
       .post('/api/kazang/webhook')
       .send({
         transaction_id: 'kt-test-123',
         status: 'success',
-        customer_cell: '0825550192',
-        customer_network: 'MTN',
-        kazang_ref: 'KZG-123456',
         amount: 100.00
       })
-      .expect(200);
+      .expect(401);
 
-    expect(res.body.success).toBe(true);
-    expect(res.body.message).toContain('processed');
+    expect(res.body.success).toBe(false);
   });
 
   test('POST /api/kazang/webhook should return 400 if transaction_id is missing', async () => {

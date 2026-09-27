@@ -1,8 +1,50 @@
 // backend/routes/kazang.js
 import { Router } from 'express';
+import crypto from 'crypto';
 import { supabase } from '../shared.js';
 
 const router = Router();
+
+const isProductionEnv = process.env.NODE_ENV === 'production';
+
+// No real Kazang gateway is integrated anywhere in this codebase -- GET /pay
+// below renders a self-contained mock terminal that manufactures its own
+// "kazang_ref" and redirects to /success with no signature at all, so that
+// unauthenticated GET carries no proof any money changed hands. In
+// production, only a genuinely HMAC-signed POST /webhook (see below) may
+// complete a transaction and credit a wallet/trust score; GET /success
+// there only displays whatever state the webhook already reached.
+//
+// Matches the fail-closed pattern already established for Make.com/WhatsApp
+// webhooks: always require a configured secret (not just in production),
+// and use a constant-time compare rather than a plaintext !==.
+function verifyKazangSignature(req) {
+  const secret = process.env.KAZANG_WEBHOOK_SECRET;
+  const signature = req.headers['x-kazang-signature'] || req.body?.signature;
+  if (!secret) {
+    return { ok: false, status: 503, error: 'Kazang webhook verification is not configured' };
+  }
+  if (!signature) {
+    return { ok: false, status: 401, error: 'Unauthorized: Missing Kazang webhook signature' };
+  }
+
+  const rawBody = typeof req.body === 'string' ? req.body : JSON.stringify({ ...req.body, signature: undefined });
+  const expectedHash = crypto.createHmac('sha256', secret).update(rawBody).digest('hex');
+  const expectedSignature = `sha256=${expectedHash}`;
+
+  const safeCompare = (a, b) => {
+    if (!a || !b) return false;
+    const bufA = Buffer.from(a);
+    const bufB = Buffer.from(b);
+    if (bufA.length !== bufB.length) return false;
+    return crypto.timingSafeEqual(bufA, bufB);
+  };
+
+  if (!safeCompare(signature, expectedHash) && !safeCompare(signature, expectedSignature)) {
+    return { ok: false, status: 403, error: 'Forbidden: Invalid Kazang webhook signature' };
+  }
+  return { ok: true };
+}
 
 // Shared by /success and /webhook, which used to independently re-implement this
 // (with two different hardcoded fallback balances, 1450.50 vs 0). Also guards
@@ -161,6 +203,10 @@ async function completeKazangTransaction(id, { customerCell, customerNetwork, ka
 // 1. GET /pay - Renders the mock Kazang mobile payment terminal interface
 router.get('/pay', (req, res) => {
   const { id, amount, desc, success, cancel } = req.query;
+
+  if (isProductionEnv) {
+    return res.status(503).send('Kazang VAS payment is not configured for production yet.');
+  }
 
   // Render a high-fidelity mock Kazang Terminal
   const html = `
@@ -350,7 +396,10 @@ router.get('/pay', (req, res) => {
   res.send(html);
 });
 
-// 2. GET /success - Process completed transaction, award rewards, update wallets, summary and daily summaries
+// 2. GET /success - Browser return page after the (mock) terminal flow.
+// In production this is an unauthenticated GET with no signature, so it must
+// never itself complete a transaction -- only a verified POST /webhook can.
+// It just reports whatever state the transaction is already in.
 router.get('/success', async (req, res) => {
   const { id, cell, network, kazang_ref } = req.query;
 
@@ -358,6 +407,35 @@ router.get('/success', async (req, res) => {
     return res.status(400).send('Missing transaction ID');
   }
 
+  if (isProductionEnv) {
+    // No signature accompanies this browser redirect, so it must never
+    // itself complete/credit a transaction in production -- only report
+    // whatever state a verified POST /webhook already reached.
+    try {
+      const { data: tx } = await supabase.from('kazang_transactions').select('*').eq('id', id).maybeSingle();
+
+      if (tx?.status === 'completed') {
+        const { data: wallet } = await supabase.from('kazang_wallets').select('balance').eq('business_id', tx.business_id).maybeSingle();
+        return res.send(renderKazangReceipt({
+          kazangRef: tx.kazang_ref || kazang_ref,
+          cell: tx.customer_cell || cell,
+          network: tx.customer_network || network,
+          amount: Number(tx.amount || 0),
+          commission: Number(tx.commission || 0),
+          newBalance: Number(wallet?.balance || 0),
+          pending: false
+        }));
+      }
+
+      return res.send(renderKazangReceipt({ kazangRef: kazang_ref, cell, network, pending: true }));
+    } catch (error) {
+      console.error('Success handler internal error:', error);
+      return res.status(500).send(`Success handler error: ${error.message}`);
+    }
+  }
+
+  // Non-production: keep the existing simulated end-to-end demo flow, since
+  // no real Kazang server exists anywhere to ever POST the webhook below.
   try {
     const { businessId, amount, commission, newBalance, nextScore, kazangRef } =
       await completeKazangTransaction(id, { customerCell: cell, customerNetwork: network, kazangRef: kazang_ref });
@@ -375,8 +453,71 @@ router.get('/success', async (req, res) => {
       });
     }
 
-    // Render receipt template with automatic countdown redirect back to SMME411
-    const receiptHtml = `
+    res.send(renderKazangReceipt({ kazangRef, cell, network, amount, commission, newBalance, nextScore, pending: false }));
+  } catch (error) {
+    console.error('Success handler internal error:', error);
+    res.status(500).send(`Success handler error: ${error.message}`);
+  }
+});
+
+// Shared receipt template for GET /success, in both its "already confirmed"
+// and "awaiting confirmation" (production, pre-webhook) states.
+function renderKazangReceipt({ kazangRef, cell, network, amount, commission, newBalance, nextScore, pending }) {
+  const body = pending
+    ? `
+    <div class="mx-auto w-16 h-16 bg-amber-500/10 text-amber-400 border border-amber-500/30 rounded-full flex items-center justify-center font-bold text-3xl shadow-lg shadow-amber-500/5">
+      ⏳
+    </div>
+    <div class="space-y-1">
+      <h2 class="text-xl font-extrabold text-white">Awaiting Confirmation</h2>
+      <p class="text-xs text-slate-450">We're waiting on Kazang's payment confirmation. Your commission and wallet balance will update automatically once it lands.</p>
+    </div>
+    <div class="bg-slate-950 border border-slate-850 p-4 rounded-2xl text-left space-y-3 font-mono text-xs">
+      <div class="flex justify-between">
+        <span class="text-slate-450">TERMINAL REF:</span>
+        <span class="text-slate-200 font-bold">${kazangRef || 'PENDING'}</span>
+      </div>
+      <div class="flex justify-between">
+        <span class="text-slate-450">RECIPIENT:</span>
+        <span class="text-slate-200">${cell || 'N/A'} (${network || 'N/A'})</span>
+      </div>
+    </div>`
+    : `
+    <div class="mx-auto w-16 h-16 bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 rounded-full flex items-center justify-center font-bold text-3xl shadow-lg shadow-emerald-500/5">
+      ✓
+    </div>
+    <div class="space-y-1">
+      <h2 class="text-xl font-extrabold text-white">Transaction Successful</h2>
+      <p class="text-xs text-slate-450">Commission has been credited to your Spaza Wallet</p>
+    </div>
+    <div class="bg-slate-950 border border-slate-850 p-4 rounded-2xl text-left space-y-3 font-mono text-xs">
+      <div class="flex justify-between">
+        <span class="text-slate-450">TERMINAL REF:</span>
+        <span class="text-slate-200 font-bold">${kazangRef || 'KZG-99238'}</span>
+      </div>
+      <div class="flex justify-between">
+        <span class="text-slate-450">RECIPIENT:</span>
+        <span class="text-slate-200">${cell || '0825550192'} (${network || 'MTN'})</span>
+      </div>
+      <div class="flex justify-between border-t border-slate-900 pt-2 text-slate-300">
+        <span>TRANSACTION VALUE:</span>
+        <span class="font-bold">R ${Number(amount || 0).toFixed(2)}</span>
+      </div>
+      <div class="flex justify-between text-emerald-400 font-bold">
+        <span>COMMISSION EARNED (5%):</span>
+        <span>+R ${Number(commission || 0).toFixed(2)}</span>
+      </div>
+      <div class="flex justify-between border-t border-slate-900 pt-2 text-indigo-400 font-bold">
+        <span>NEW WALLET BALANCE:</span>
+        <span>R ${Number(newBalance || 0).toFixed(2)}</span>
+      </div>
+      <div class="flex justify-between text-yellow-500 font-bold">
+        <span>TRUST SCORE BOOSTER:</span>
+        <span>+5 Points (New: ${nextScore != null ? nextScore : 'unchanged'})</span>
+      </div>
+    </div>`;
+
+  return `
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -388,59 +529,16 @@ router.get('/success', async (req, res) => {
 </head>
 <body class="bg-slate-950 text-white min-h-screen flex items-center justify-center p-4">
   <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-6 text-center">
-    
-    <!-- Big Animated Checkmark -->
-    <div class="mx-auto w-16 h-16 bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 rounded-full flex items-center justify-center font-bold text-3xl shadow-lg shadow-emerald-500/5">
-      ✓
-    </div>
-
-    <!-- Titles -->
-    <div class="space-y-1">
-      <h2 class="text-xl font-extrabold text-white">Transaction Successful</h2>
-      <p class="text-xs text-slate-450">Commission has been credited to your Spaza Wallet</p>
-    </div>
-
-    <!-- Receipt Details -->
-    <div class="bg-slate-950 border border-slate-850 p-4 rounded-2xl text-left space-y-3 font-mono text-xs">
-      <div class="flex justify-between">
-        <span class="text-slate-450">TERMINAL REF:</span>
-        <span class="text-slate-200 font-bold">${kazangRef || kazang_ref || 'KZG-99238'}</span>
-      </div>
-      <div class="flex justify-between">
-        <span class="text-slate-450">RECIPIENT:</span>
-        <span class="text-slate-200">${cell || '0825550192'} (${network || 'MTN'})</span>
-      </div>
-      <div class="flex justify-between border-t border-slate-900 pt-2 text-slate-300">
-        <span>TRANSACTION VALUE:</span>
-        <span class="font-bold">R ${amount.toFixed(2)}</span>
-      </div>
-      <div class="flex justify-between text-emerald-400 font-bold">
-        <span>COMMISSION EARNED (5%):</span>
-        <span>+R ${commission.toFixed(2)}</span>
-      </div>
-      <div class="flex justify-between border-t border-slate-900 pt-2 text-indigo-400 font-bold">
-        <span>NEW WALLET BALANCE:</span>
-        <span>R ${newBalance.toFixed(2)}</span>
-      </div>
-      <div class="flex justify-between text-yellow-500 font-bold">
-        <span>TRUST SCORE BOOSTER:</span>
-        <span>+5 Points (New: ${nextScore != null ? nextScore : 'unchanged'})</span>
-      </div>
-    </div>
-
-    <!-- Auto-redirect warning -->
+    ${body}
     <div class="space-y-4">
       <p class="text-[10px] font-mono text-slate-500">
         Auto-redirecting back to SMME411 OS Workspace in <span id="counter" class="text-indigo-400 font-black">5</span> seconds...
       </p>
-      
       <a href="/" class="block w-full bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] text-white text-xs font-bold uppercase py-3 rounded-xl tracking-wider transition-all shadow-lg shadow-indigo-600/10 cursor-pointer">
         Return to SMME411 Workspace
       </a>
     </div>
-
   </div>
-
   <script>
     let secondsLeft = 5;
     const timer = setInterval(() => {
@@ -454,13 +552,8 @@ router.get('/success', async (req, res) => {
   </script>
 </body>
 </html>
-    `;
-    res.send(receiptHtml);
-  } catch (error) {
-    console.error('Success handler internal error:', error);
-    res.status(500).send(`Success handler error: ${error.message}`);
-  }
-});
+  `;
+}
 
 // 3. GET /cancel - Cancel transaction and display error
 router.get('/cancel', async (req, res) => {
@@ -536,10 +629,16 @@ router.get('/cancel', async (req, res) => {
 
 // 4. POST /webhook - Receives server-to-server notifications of transaction status changes
 router.post('/webhook', async (req, res) => {
-  const { transaction_id, status, customer_cell, customer_network, kazang_ref, amount, client_reference, signature } = req.body;
+  const { transaction_id, status, customer_cell, customer_network, kazang_ref, amount, client_reference } = req.body;
 
   if (!transaction_id) {
     return res.status(400).json({ success: false, error: 'Missing transaction_id' });
+  }
+
+  const verification = verifyKazangSignature(req);
+  if (!verification.ok) {
+    console.warn(`[Kazang Webhook] Rejected: ${verification.error}`);
+    return res.status(verification.status).json({ success: false, error: verification.error });
   }
 
   try {

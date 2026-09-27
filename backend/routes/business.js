@@ -309,13 +309,21 @@ router.get('/ledger', async (req, res) => {
   });
 });
 
-// POST /ledger
-router.post('/ledger', async (req, res) => {
-  const { businessId = 'b-gugulethu-trader', amount, type = 'SALE', description = 'Transaction Log', category = 'General', payment_method = 'CASH', date } = req.body;
+// POST /ledger -- requires auth and always writes to the caller's own
+// business, resolved server-side via getOrCreateOwnBusiness. This used to
+// take `businessId` straight from the client body with no auth at all, so
+// anyone could log a ledger entry (and the trust-score bump it grants) for
+// any business id they chose, or repeatedly self-award points on their own
+// by just posting a bigger `amount`.
+router.post('/ledger', requireAuthenticatedUser, async (req, res) => {
+  const { amount, type = 'SALE', description = 'Transaction Log', category = 'General', payment_method = 'CASH', date } = req.body;
 
   if (!amount) {
     return res.status(400).json({ success: false, error: 'Transaction amount is required' });
   }
+
+  const own = await getOrCreateOwnBusiness(req.user.id);
+  const businessId = own.id;
 
   const newEntry = {
     id: `ledg-${Date.now()}`,
@@ -351,14 +359,15 @@ router.post('/ledger', async (req, res) => {
 
   res.json({
     success: true,
-    message: 'Double-entry ledger transaction verified & recorded',
+    message: 'Ledger transaction recorded',
     entry: newEntry,
     trustScoreBonus: newEntry.trust_points_gained
   });
 });
 
-// POST /register
-router.post('/register', async (req, res) => {
+// POST /register -- requires auth so business creation is tied to a real
+// account rather than anonymous requests being able to flood the store.
+router.post('/register', requireAuthenticatedUser, async (req, res) => {
   const { name, owner_name, email, phone, sector, province, registration_number } = req.body;
   if (!name) {
     return res.status(400).json({ success: false, error: 'Business name is required' });
@@ -369,7 +378,7 @@ router.post('/register', async (req, res) => {
     id: newId,
     name,
     business_name: `${name} (Pty) Ltd`,
-    registration_number: registration_number || `2026/${Math.floor(100000 + Math.random() * 900000)}/07`,
+    registration_number: registration_number || null,
     location: `${province || 'Gauteng'}, South Africa`,
     city: 'Johannesburg',
     province: province || 'Gauteng',

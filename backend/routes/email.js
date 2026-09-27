@@ -2,6 +2,7 @@
 import { Router } from 'express';
 import { EmailService, emailQueue } from '../config/email.js';
 import { emailTemplates } from '../config/email-templates.js';
+import { requireAdminRole } from '../middleware/adminAuth.js';
 
 const router = Router();
 const emailService = new EmailService();
@@ -23,8 +24,13 @@ router.get('/stats', (req, res) => {
   }
 });
 
-// POST /api/email/clear-logs: Reset log lists
-router.post('/clear-logs', (req, res) => {
+// clear-logs, send-test, and enqueue can trigger a real SMTP send (or wipe
+// service logs) -- previously reachable with no authentication at all, so
+// anyone could relay email to arbitrary recipients through the platform's
+// real domain, or clear its logs. This is admin/dev tooling for testing
+// templates and delivery, not a trader-facing feature, so it's gated to
+// admins rather than any authenticated user.
+router.post('/clear-logs', requireAdminRole, (req, res) => {
   try {
     emailService.clearLogs();
     res.json({
@@ -85,7 +91,7 @@ router.get('/preview-template/:templateName', (req, res) => {
 });
 
 // POST /api/email/send-test: Trigger real SMTP or simulated delivery
-router.post('/send-test', async (req, res) => {
+router.post('/send-test', requireAdminRole, async (req, res) => {
   const { to, subject, templateName, isMarketing } = req.body;
   
   if (!to || !subject || !templateName) {
@@ -161,7 +167,7 @@ router.post('/send-test', async (req, res) => {
 });
 
 // POST /api/email/enqueue: Enqueue an email to test rate limits & retry queue
-router.post('/enqueue', async (req, res) => {
+router.post('/enqueue', requireAdminRole, async (req, res) => {
   const { to, subject, templateName, isMarketing } = req.body;
   
   if (!to || !subject || !templateName) {

@@ -113,6 +113,15 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
     rejectionReason: 'Does not satisfy our target SMME risk margin criteria.'
   });
 
+  // Real disbursement workflow: an approved application first gets a real,
+  // bank-compatible batch file generated (downloaded, and recorded as
+  // pending_confirmation); only once a real bank reference is entered here
+  // does the ledger actually change and the application become 'disbursed'.
+  const [disbursingApp, setDisbursingApp] = useState<FunderApplication | null>(null);
+  const [pendingDisbursementId, setPendingDisbursementId] = useState<string | null>(null);
+  const [bankReferenceInput, setBankReferenceInput] = useState('');
+  const [disbursementBusy, setDisbursementBusy] = useState(false);
+
   // Pricing plans reference list
   const pricingPlans = [
     { 
@@ -353,20 +362,14 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
 
     try {
       if (reviewDecision.approved) {
-        const result = await automatedApplicationProcessor.processApplication(reviewApplication.id, {
+        await automatedApplicationProcessor.processApplication(reviewApplication.id, {
           approved: true,
           approvedAmount: reviewDecision.approvedAmount,
           approvedRate: reviewDecision.approvedRate,
           approvedTerm: reviewDecision.approvedTerm
         });
         if (onTriggerNotification) {
-          if (result.disbursed && result.simulated) {
-            onTriggerNotification(`Application approved. R ${reviewDecision.approvedAmount.toLocaleString()} disbursement to ${reviewApplication.businessName} SIMULATED -- no real bank rail is connected, so no actual funds moved.`, 'success');
-          } else if (result.disbursed) {
-            onTriggerNotification(`Application approved. R ${reviewDecision.approvedAmount.toLocaleString()} disbursed to ${reviewApplication.businessName}.`, 'success');
-          } else {
-            onTriggerNotification(`Application approved for ${reviewApplication.businessName}, but disbursement could not proceed: ${result.disbursementError || 'no bank rail configured'}. It remains awaiting manual/offline disbursement.`, 'warning');
-          }
+          onTriggerNotification(`Application approved for ${reviewApplication.businessName}. Generate a disbursement batch from the pipeline to actually pay it out.`, 'success');
         }
       } else {
         await automatedApplicationProcessor.processApplication(reviewApplication.id, {
@@ -381,6 +384,54 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
       loadDatabase();
     } catch (err: any) {
       if (onTriggerNotification) onTriggerNotification(`Error: ${err.message}`, 'error');
+    }
+  };
+
+  // Generates and downloads the real bulk-EFT batch file for an approved
+  // application. Nothing is credited yet -- that only happens once the
+  // real bank reference from actually running this batch is entered below.
+  const handleGenerateBatch = async (app: FunderApplication) => {
+    setDisbursementBusy(true);
+    try {
+      const { blob, disbursementId, filename } = await automatedApplicationProcessor.requestDisbursementBatch(app.id);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+
+      setDisbursingApp(app);
+      setPendingDisbursementId(disbursementId);
+      setBankReferenceInput('');
+      if (onTriggerNotification) {
+        onTriggerNotification(`Batch file downloaded for ${app.businessName}. Run it through your bank, then confirm below with the real reference it gives back.`, 'info');
+      }
+    } catch (err: any) {
+      if (onTriggerNotification) onTriggerNotification(`Could not generate disbursement batch: ${err.message}`, 'error');
+    } finally {
+      setDisbursementBusy(false);
+    }
+  };
+
+  const handleConfirmDisbursement = async () => {
+    if (!pendingDisbursementId || !bankReferenceInput.trim()) return;
+    setDisbursementBusy(true);
+    try {
+      const result = await automatedApplicationProcessor.confirmDisbursement(pendingDisbursementId, bankReferenceInput.trim());
+      if (result.success) {
+        if (onTriggerNotification) {
+          onTriggerNotification(`Disbursement confirmed for ${disbursingApp?.businessName}: R${(result.amount || 0).toLocaleString()} recorded as paid (bank ref: ${bankReferenceInput.trim()}).`, 'success');
+        }
+        setDisbursingApp(null);
+        setPendingDisbursementId(null);
+        setBankReferenceInput('');
+        loadDatabase();
+      } else if (onTriggerNotification) {
+        onTriggerNotification(`Could not confirm disbursement: ${result.error}`, 'error');
+      }
+    } finally {
+      setDisbursementBusy(false);
     }
   };
 
@@ -1154,18 +1205,69 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                                 </span>
                               </td>
                               <td className="py-3.5 px-4 text-right">
-                                <button
-                                  onClick={() => handleOpenReview(app)}
-                                  className="bg-blue-600 hover:bg-blue-500 active:scale-95 text-white text-[10px] font-black px-3 py-1.5 rounded-lg transition-all cursor-pointer inline-flex items-center gap-1 uppercase"
-                                >
-                                  Process Underwrite
-                                  <ArrowRight className="w-3 h-3" />
-                                </button>
+                                {app.status === 'approved' ? (
+                                  <button
+                                    onClick={() => handleGenerateBatch(app)}
+                                    disabled={disbursementBusy}
+                                    className="bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-[10px] font-black px-3 py-1.5 rounded-lg transition-all cursor-pointer inline-flex items-center gap-1 uppercase disabled:opacity-50"
+                                  >
+                                    Generate Disbursement Batch
+                                    <ArrowRight className="w-3 h-3" />
+                                  </button>
+                                ) : (
+                                  <button
+                                    onClick={() => handleOpenReview(app)}
+                                    className="bg-blue-600 hover:bg-blue-500 active:scale-95 text-white text-[10px] font-black px-3 py-1.5 rounded-lg transition-all cursor-pointer inline-flex items-center gap-1 uppercase"
+                                  >
+                                    Process Underwrite
+                                    <ArrowRight className="w-3 h-3" />
+                                  </button>
+                                )}
                               </td>
                             </tr>
                           ))}
                         </tbody>
                       </table>
+                    </div>
+                  )}
+
+                  {/* REAL DISBURSEMENT CONFIRMATION PANEL -- appears after a
+                      batch file has been generated and downloaded; nothing
+                      is credited until a real bank reference is entered
+                      here. */}
+                  {disbursingApp && (
+                    <div className="bg-slate-950 border border-emerald-500/30 rounded-2xl p-5 space-y-3 animate-fade-in">
+                      <div className="flex items-center justify-between">
+                        <h4 className="font-black text-white uppercase tracking-wider text-xs flex items-center gap-2">
+                          <Activity className="w-4 h-4 text-emerald-400" />
+                          Confirm Real Disbursement: {disbursingApp.businessName}
+                        </h4>
+                        <button
+                          onClick={() => { setDisbursingApp(null); setPendingDisbursementId(null); }}
+                          className="text-slate-500 hover:text-white font-mono text-xs cursor-pointer"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                      <p className="text-[10px] text-slate-400 leading-relaxed">
+                        A bulk-EFT batch CSV was downloaded for R {disbursingApp.amount.toLocaleString()}. Run it through your bank's bulk payment portal, then enter the real reference number your bank gives back -- only then does this actually mark the loan disbursed and update funding totals.
+                      </p>
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          value={bankReferenceInput}
+                          onChange={(e) => setBankReferenceInput(e.target.value)}
+                          placeholder="Real bank confirmation reference (e.g. FNB-EFT-88213421)"
+                          className="flex-1 bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-[11px] font-mono text-white focus:outline-none focus:border-emerald-500"
+                        />
+                        <button
+                          onClick={handleConfirmDisbursement}
+                          disabled={disbursementBusy || !bankReferenceInput.trim()}
+                          className="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-[10px] font-black px-4 py-2 rounded-lg transition-all cursor-pointer uppercase shrink-0"
+                        >
+                          Confirm Disbursed
+                        </button>
+                      </div>
                     </div>
                   )}
 

@@ -103,6 +103,7 @@ import { municipalRoutes } from './routes/municipal.js';
 import { impactRoutes } from './routes/impact.js';
 import { analyticsRoutes } from './routes/analytics.js';
 import { fundingRoutes } from './routes/funding.js';
+import { disbursementRoutes } from './routes/disbursements.js';
 import { referralRoutes } from './routes/referrals.js';
 import { coachRoutes } from './routes/coach.js';
 
@@ -217,6 +218,7 @@ app.use('/api/municipal', municipalRoutes);
 app.use('/api/impact', impactRoutes);
 app.use('/api/analytics', analyticsRoutes);
 app.use('/api/funding', fundingRoutes);
+app.use('/api/funding/disbursements', disbursementRoutes);
 app.use('/api/referrals', referralRoutes);
 app.use('/api/coach', coachRoutes);
 app.use('/api/command-centre', commandCentreRoutes);

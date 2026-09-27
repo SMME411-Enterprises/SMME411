@@ -20,7 +20,7 @@ export function BankAccountStatus({ businessId }: BankAccountStatusProps) {
     setLoading(true);
     try {
       // Direct load from client-side supabase sim to make it reactive instantly!
-      const { data: list } = await supabase.from('bank_accounts').eq('business_id', businessId);
+      const { data: list } = await supabase.from('bank_accounts').select('*').eq('business_id', businessId);
       if (list && Array.isArray(list) && list.length > 0) {
         setAccounts(list);
       } else {

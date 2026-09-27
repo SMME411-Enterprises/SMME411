@@ -74,7 +74,7 @@ export const verificationSteps: VerificationStep[] = [
 export class VerificationWorkflow {
   
   private async getBusiness(businessId: string): Promise<any> {
-    const { data } = await supabase.from('businesses').eq('id', businessId).single();
+    const { data } = await supabase.from('businesses').select('*').eq('id', businessId).single();
     
     // Normalized check for fields the model expects:
     const base = data || {

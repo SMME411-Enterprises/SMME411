@@ -111,6 +111,7 @@ export class CertificationRevenue {
   async getRevenueReport(): Promise<CertificationRevenueReport> {
     const { data } = await supabase
       .from('certifications')
+      .select('*')
       .eq('status', 'active');
 
     if (!data) {

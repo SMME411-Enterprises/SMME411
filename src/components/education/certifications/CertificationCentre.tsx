@@ -88,6 +88,7 @@ export function CertificationCentre({
     try {
       const { data } = await supabase
         .from('certifications')
+        .select('*')
         .eq('business_id', businessId);
 
       if (data && data.length > 0) {

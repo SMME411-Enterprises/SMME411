@@ -33,11 +33,11 @@ export interface IndustryBenchmark {
 export class BenchmarkingEngine {
   
   async getBusiness(businessId: string): Promise<BusinessInfo> {
-    const { data } = await supabase.from('businesses').eq('id', businessId).single();
+    const { data } = await supabase.from('businesses').select('*').eq('id', businessId).single();
     if (data) return data;
-    
+
     // Fallback if empty or specifically ID not matched
-    const all = await supabase.from('businesses');
+    const all = await supabase.from('businesses').select('*');
     if (all.data && all.data.length > 0) {
       return all.data[0];
     }

@@ -24,6 +24,7 @@ export class BusinessDNAEngine {
     try {
       const { data, error } = await supabase
         .from('businesses')
+        .select('*')
         .eq('id', businessId)
         .single();
       if (error || !data) return {};

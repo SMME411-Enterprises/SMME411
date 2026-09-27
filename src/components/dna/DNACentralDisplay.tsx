@@ -28,6 +28,7 @@ export function DNACentralDisplay({ businessId }: DNACentralDisplayProps) {
       // Retrieve the business's basic attributes from Supabase
       const { data: business } = await supabase
         .from('businesses')
+        .select('*')
         .eq('id', businessId)
         .maybeSingle();
 

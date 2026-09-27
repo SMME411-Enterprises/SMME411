@@ -107,7 +107,7 @@ function fromApplicationRow(row: any): FunderApplication {
 class AutomatedApplicationProcessor {
 
   async getFunder(funderId: string): Promise<FunderProfile | null> {
-    const { data } = await supabase.from('funder_profiles').eq('id', funderId).single();
+    const { data } = await supabase.from('funder_profiles').select('*').eq('id', funderId).single();
     return data ? fromFunderProfileRow(data) : null;
   }
 
@@ -118,7 +118,7 @@ class AutomatedApplicationProcessor {
 
   async submitApplication(businessId: string, funderId: string, amount: number): Promise<FunderApplication> {
     // Fetch business snapshot details safely
-    const { data: business } = await supabase.from('businesses').eq('id', businessId).single();
+    const { data: business } = await supabase.from('businesses').select('*').eq('id', businessId).single();
     const funder = await this.getFunder(funderId);
 
     const bName = business?.name || 'Gugulethu Spaza Traders';
@@ -177,7 +177,7 @@ class AutomatedApplicationProcessor {
       rejectionReason?: string;
     }
   ): Promise<{ decided: boolean }> {
-    const { data: appRow } = await supabase.from('funding_applications').eq('id', applicationId).single();
+    const { data: appRow } = await supabase.from('funding_applications').select('*').eq('id', applicationId).single();
     if (!appRow) throw new Error('Application not found');
 
     const application = fromApplicationRow(appRow);

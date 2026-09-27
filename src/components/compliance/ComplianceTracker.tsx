@@ -454,6 +454,7 @@ export default function ComplianceTracker({
       
       const { data } = await supabase
         .from('certifications')
+        .select('*')
         .eq('business_id', bId)
         .eq('status', 'active');
       if (data && data.length > 0) {

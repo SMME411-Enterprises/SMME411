@@ -56,8 +56,15 @@ export class CertificateEngine {
   constructor(private db: any = supabase) {}
 
   private async getBusiness(businessId: string): Promise<any> {
+    // .eq()/.single() only exist on the filter builder returned by
+    // .select()/.update()/.insert()/.delete() -- calling .eq() straight off
+    // .from() (as this used to) has no such method on the real
+    // @supabase/supabase-js client and throws immediately, silently working
+    // only against the schema-less local mock. Same fix applied to every
+    // other .from(x).eq(...) call in this file.
     const { data, error } = await this.db
       .from('businesses')
+      .select('*')
       .eq('id', businessId)
       .single();
 
@@ -142,8 +149,8 @@ export class CertificateEngine {
     // Upgrades the business's certification_level field
     await this.db
       .from('businesses')
-      .eq('id', businessId)
-      .update({ certification_level: level });
+      .update({ certification_level: level })
+      .eq('id', businessId);
   }
 
   private async sendCertificateNotification(business: any, certificate: Certificate) {
@@ -312,6 +319,7 @@ export class CertificateEngine {
   async verifyCertificate(verificationHash: string): Promise<VerificationResult> {
     const { data } = await this.db
       .from('certifications')
+      .select('*')
       .eq('verification_hash', verificationHash);
 
     if (!data || data.length === 0) {

@@ -109,9 +109,9 @@ export class EventStore {
     const state = await this.replayEvents(aggregateId);
     if (state && typeof state.trustScore === 'number') {
       try {
-        await supabase.from('businesses').eq('id', aggregateId).update({
+        await supabase.from('businesses').update({
           trustScore: state.trustScore
-        });
+        }).eq('id', aggregateId);
       } catch (err) {
         console.warn('Could not update business state from event stream:', err);
       }

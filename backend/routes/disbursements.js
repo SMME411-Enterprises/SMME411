@@ -264,6 +264,20 @@ router.post('/:id/confirm', async (req, res) => {
       }
     }
 
+    // Real cross-vertical link: if this business was originally brought in
+    // through a verified agency referral, its referral now legitimately
+    // graduates to 'funded' (unlocking the 1% funding-bonus commission) --
+    // computed from this real disbursement, not a guess.
+    try {
+      await supabase
+        .from('partner_referrals')
+        .update({ status: 'funded', updated_at: new Date().toISOString() })
+        .eq('business_id', disbursement.business_id)
+        .eq('status', 'onboarded');
+    } catch (linkErr) {
+      logWarn('[Disbursements] Could not update partner_referrals to funded:', linkErr.message);
+    }
+
     logInfo(`[Disbursements] Confirmed disbursement ${id} for application ${application.id} (bank ref: ${bankReference})`);
     res.json({ success: true, applicationStatus: 'disbursed', amount: approvedAmount });
   } catch (err) {

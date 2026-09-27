@@ -3,10 +3,11 @@
 import React, { useState, useEffect } from 'react';
 import { BusinessCard } from './BusinessCard';
 import { supabase } from '../../lib/db/supabase';
-import { 
-  agencyDistributionNetwork, 
-  AgencyPartner, 
-  PartnerReferral 
+import {
+  agencyDistributionNetwork,
+  AgencyPartner,
+  PartnerReferral,
+  CommissionSummary
 } from '../../lib/partners/AgencyDistribution';
 import { 
   Building, 
@@ -67,6 +68,20 @@ export function PartnerPortal() {
   const [isTestingWebhook, setIsTestingWebhook] = useState(false);
   const [activePartnerTab, setActivePartnerTab] = useState<'pipeline' | 'integrations'>('pipeline');
 
+  // Admin-gated referral verification/rejection (only an admin can confirm
+  // a real, independently-registered business corresponds to a pending
+  // referral -- there's no fabricated business creation here anymore).
+  const [verifyBusinessId, setVerifyBusinessId] = useState('');
+  const [rejectReason, setRejectReason] = useState('');
+  const [referralActionBusy, setReferralActionBusy] = useState(false);
+  const [actionError, setActionError] = useState('');
+
+  // Real bank-batch commission payout, same pattern as loan disbursement.
+  const [commissionSummary, setCommissionSummary] = useState<CommissionSummary | null>(null);
+  const [pendingPayoutId, setPendingPayoutId] = useState<string | null>(null);
+  const [bankReferenceInput, setBankReferenceInput] = useState('');
+  const [payoutBusy, setPayoutBusy] = useState(false);
+
   useEffect(() => {
     loadData();
     // listening for general DB updates to update referral stats dynamically
@@ -90,9 +105,14 @@ export function PartnerPortal() {
         const refs = await agencyDistributionNetwork.getCompletedReferrals(activePartner.id);
         const commissionTotal = await agencyDistributionNetwork.calculateCommission(activePartner.id);
         
-        setPartnerWebhookUrl(activePartner.webhookUrl || `https://api.${activePartner.type}.gov.za/v1/webhook`);
-        setPartnerApiKey(activePartner.apiKey || `sk_partner_${activePartner.id}_91k2s`);
+        setPartnerWebhookUrl(activePartner.webhookUrl || '');
+        setPartnerApiKey(activePartner.apiKey || '');
         setReferrals(refs);
+        try {
+          setCommissionSummary(await agencyDistributionNetwork.getCommissionSummary(activePartner.id));
+        } catch (e) {
+          setCommissionSummary(null);
+        }
         if (refs.length > 0) {
           setSelectedReferralId(prev => {
             const exists = refs.some(r => r.id === prev);
@@ -156,9 +176,8 @@ export function PartnerPortal() {
     if (!newPartnerName.trim() || !newPartnerContact.trim()) return;
 
     try {
-      const pId = `partner-${newPartnerType}-${Date.now().toString().slice(-4)}`;
-      const pObj: AgencyPartner = {
-        id: pId,
+      setActionError('');
+      const newPartner = await agencyDistributionNetwork.onboardPartner({
         name: newPartnerName,
         type: newPartnerType,
         region: newPartnerRegion,
@@ -166,25 +185,86 @@ export function PartnerPortal() {
         email: newPartnerEmail || `info@${newPartnerType}-capetown.gov.za`,
         phone: newPartnerPhone || '+27 21 555 ' + Math.floor(Math.random() * 9000 + 1000),
         commission: newPartnerType === 'seda' ? 350 : 500,
-        monthlyMinimum: 8,
-        canOnboard: true,
-        canViewReports: true,
-        canRefer: true,
-        status: 'active',
-        joinedAt: new Date(),
-        lastActive: new Date()
-      };
-
-      await agencyDistributionNetwork.onboardPartner(pObj);
-      setSelectedPartnerId(pId);
+        monthlyMinimum: 8
+      });
+      setSelectedPartnerId(newPartner.id);
       setIsAddingPartner(false);
       setNewPartnerName('');
       setNewPartnerContact('');
       setNewPartnerEmail('');
       setNewPartnerPhone('');
       await loadData();
-    } catch (e) {
+    } catch (e: any) {
       console.error('Partner addition error:', e);
+      setActionError(e?.message || 'Could not onboard partner. This action requires admin privileges.');
+    }
+  };
+
+  const handleVerifyReferral = async (referralId: string) => {
+    if (!verifyBusinessId.trim()) return;
+    setReferralActionBusy(true);
+    setActionError('');
+    try {
+      await agencyDistributionNetwork.verifyReferral(referralId, verifyBusinessId.trim());
+      setVerifyBusinessId('');
+      await loadData();
+    } catch (e: any) {
+      setActionError(e?.message || 'Could not verify referral. This action requires admin privileges.');
+    } finally {
+      setReferralActionBusy(false);
+    }
+  };
+
+  const handleRejectReferral = async (referralId: string) => {
+    setReferralActionBusy(true);
+    setActionError('');
+    try {
+      await agencyDistributionNetwork.rejectReferral(referralId, rejectReason.trim() || 'Not a real/verifiable business');
+      setRejectReason('');
+      await loadData();
+    } catch (e: any) {
+      setActionError(e?.message || 'Could not reject referral. This action requires admin privileges.');
+    } finally {
+      setReferralActionBusy(false);
+    }
+  };
+
+  const handleGeneratePayoutBatch = async () => {
+    setPayoutBusy(true);
+    setActionError('');
+    try {
+      const { blob, payoutId, filename } = await agencyDistributionNetwork.requestCommissionPayoutBatch(selectedPartnerId);
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+      setPendingPayoutId(payoutId);
+    } catch (e: any) {
+      setActionError(e?.message || 'Could not generate commission payout batch.');
+    } finally {
+      setPayoutBusy(false);
+    }
+  };
+
+  const handleConfirmPayout = async () => {
+    if (!pendingPayoutId || !bankReferenceInput.trim()) return;
+    setPayoutBusy(true);
+    setActionError('');
+    try {
+      const result = await agencyDistributionNetwork.confirmCommissionPayout(pendingPayoutId, bankReferenceInput.trim());
+      if (result.success) {
+        setPendingPayoutId(null);
+        setBankReferenceInput('');
+        await loadData();
+      } else {
+        setActionError(result.error || 'Could not confirm payout.');
+      }
+    } finally {
+      setPayoutBusy(false);
     }
   };
 
@@ -335,6 +415,49 @@ export function PartnerPortal() {
         </form>
       )}
 
+      {actionError && (
+        <div className="bg-red-950/40 border border-red-900/40 p-3 rounded-xl text-red-400 text-xxs font-mono flex items-start gap-2 animate-fade-in">
+          <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+          <span>{actionError}</span>
+        </div>
+      )}
+
+      {pendingPayoutId && (
+        <div className="bg-slate-950/80 border border-amber-900/30 p-5 rounded-2xl space-y-3 animate-fade-in">
+          <div className="flex items-center justify-between">
+            <h3 className="text-xs font-mono font-black uppercase text-amber-400">
+              Confirm Real Commission Payout
+            </h3>
+            <button
+              type="button"
+              onClick={() => { setPendingPayoutId(null); setBankReferenceInput(''); }}
+              className="text-slate-500 hover:text-white text-xxs font-mono"
+            >
+              Cancel
+            </button>
+          </div>
+          <p className="text-[10.5px] text-slate-400 leading-relaxed">
+            A bulk-EFT batch CSV was downloaded. Run it through your bank's bulk payment portal, then enter the real reference number your bank gives back -- only then does this mark the commission as paid.
+          </p>
+          <div className="flex gap-2">
+            <input
+              type="text"
+              placeholder="Real bank confirmation reference"
+              value={bankReferenceInput}
+              onChange={(e) => setBankReferenceInput(e.target.value)}
+              className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-slate-200 text-xxs font-mono focus:outline-none focus:border-amber-500"
+            />
+            <button
+              onClick={handleConfirmPayout}
+              disabled={payoutBusy || !bankReferenceInput.trim()}
+              className="bg-amber-600 hover:bg-amber-500 disabled:bg-slate-800 text-white text-xxs font-mono font-bold uppercase tracking-wider px-4 rounded-xl shrink-0 cursor-pointer"
+            >
+              Confirm Paid
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* METRIC SCORECARDS GRID */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {/* STAT 1: TOTAL REFERRALS */}
@@ -371,8 +494,17 @@ export function PartnerPortal() {
           <p className="text-slate-400 text-xxs font-mono font-bold uppercase tracking-wider">Comm. Earned</p>
           <p className="text-2xl font-black text-amber-400 mt-1.5">R {stats.commissionEarned.toLocaleString()}</p>
           <div className="flex items-center gap-1.5 mt-2.5 text-slate-500 text-xxs">
-            <span>Includes 1% Fund Bonus</span>
+            <span>R {(commissionSummary?.unpaidCommission ?? 0).toLocaleString()} unpaid</span>
           </div>
+          {(commissionSummary?.unpaidCommission ?? 0) > 0 && (
+            <button
+              onClick={handleGeneratePayoutBatch}
+              disabled={payoutBusy}
+              className="mt-2 w-full bg-amber-600 hover:bg-amber-500 disabled:bg-slate-800 text-white text-[9px] font-mono font-bold uppercase tracking-wider py-1.5 rounded-lg cursor-pointer"
+            >
+              {payoutBusy ? 'Generating...' : 'Generate Payout Batch'}
+            </button>
+          )}
         </div>
 
         {/* STAT 4: MONTHLY TARGET */}
@@ -630,7 +762,7 @@ export function PartnerPortal() {
                           <td className="py-2.5 px-2 text-slate-200 flex items-center gap-1.5">
                             <Building className={`w-3.5 h-3.5 shrink-0 ${selectedReferralId === item.id ? 'text-indigo-400' : 'text-slate-500'}`} />
                             <span className="font-extrabold truncate max-w-[130px]">{item.businessName}</span>
-                            <span className="text-[9px] text-slate-500 font-mono">({item.businessId})</span>
+                            <span className="text-[9px] text-slate-500 font-mono">({item.businessId || 'unverified'})</span>
                           </td>
                           <td className="py-2.5 px-2 text-slate-400 font-mono">
                             {item.referredAt.toLocaleDateString()}
@@ -663,13 +795,57 @@ export function PartnerPortal() {
               if (!selectedRefObj) return null;
 
               const matchedBiz = businesses.find(b => b.id === selectedRefObj.businessId);
-              const cardEmployees = matchedBiz?.employees ?? 3;
-              const cardOwner = matchedBiz?.owner ?? 'SMME Partner';
-              const cardLocation = matchedBiz?.location ?? 'Khayelitsha, WC, ZA';
-              const cardRevenue = matchedBiz?.monthlyRevenue ?? 12500;
-              const cardTrust = matchedBiz?.trustScore ?? (selectedRefObj.status === 'funded' ? 82 : (selectedRefObj.status === 'onboarded' ? 66 : 45));
+              const cardEmployees = matchedBiz?.employee_count ?? selectedRefObj.submittedEmployees ?? 3;
+              const cardOwner = selectedRefObj.submittedOwnerName ?? 'SMME Partner';
+              const cardLocation = matchedBiz?.location ?? selectedRefObj.submittedLocation ?? 'Khayelitsha, WC, ZA';
+              const cardRevenue = matchedBiz?.monthly_turnover ?? selectedRefObj.submittedRevenue ?? 12500;
+              const cardTrust = matchedBiz?.trust_score ?? (selectedRefObj.status === 'funded' ? 82 : (selectedRefObj.status === 'onboarded' ? 66 : 45));
 
               return (
+                <>
+                {selectedRefObj.status === 'pending' && (
+                  <div className="bg-slate-900/60 border border-amber-900/30 p-4 rounded-xl space-y-3 mt-4 text-left" id="referral-verify-panel">
+                    <div className="flex items-center gap-1.5 text-xxs text-amber-400 font-extrabold uppercase">
+                      <AlertCircle className="w-3.5 h-3.5" />
+                      <span>Admin: Verify or Reject This Referral</span>
+                    </div>
+                    <p className="text-[10px] text-slate-500 leading-relaxed">
+                      No business is created automatically. Link a real, already-registered business ID once it signs up on the platform to confirm this referral -- commission only accrues once linked.
+                    </p>
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        placeholder="Real business ID (from its own signup)"
+                        value={verifyBusinessId}
+                        onChange={(e) => setVerifyBusinessId(e.target.value)}
+                        className="w-full bg-slate-950 border border-slate-850 rounded-lg px-3 py-1.5 text-slate-200 text-xxs font-mono focus:outline-none focus:border-amber-500"
+                      />
+                      <button
+                        onClick={() => handleVerifyReferral(selectedRefObj.id)}
+                        disabled={referralActionBusy || !verifyBusinessId.trim()}
+                        className="bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-800 text-white text-xxs font-mono font-bold uppercase px-3 rounded-lg shrink-0 cursor-pointer"
+                      >
+                        Verify
+                      </button>
+                    </div>
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        placeholder="Rejection reason (optional)"
+                        value={rejectReason}
+                        onChange={(e) => setRejectReason(e.target.value)}
+                        className="w-full bg-slate-950 border border-slate-850 rounded-lg px-3 py-1.5 text-slate-200 text-xxs font-mono focus:outline-none focus:border-amber-500"
+                      />
+                      <button
+                        onClick={() => handleRejectReferral(selectedRefObj.id)}
+                        disabled={referralActionBusy}
+                        className="bg-red-700 hover:bg-red-600 disabled:bg-slate-800 text-white text-xxs font-mono font-bold uppercase px-3 rounded-lg shrink-0 cursor-pointer"
+                      >
+                        Reject
+                      </button>
+                    </div>
+                  </div>
+                )}
                 <div className="bg-slate-900/40 border border-slate-850 p-4.5 rounded-2xl space-y-3 mt-4 animate-fade-in text-left" id="passport-preview-pane">
                   <div className="flex items-center gap-1.5 text-xs text-indigo-400 font-extrabold uppercase">
                     <span className="w-2 h-2 rounded-full bg-indigo-500 animate-pulse" />
@@ -704,11 +880,12 @@ export function PartnerPortal() {
                         revenue={cardRevenue}
                         status={selectedRefObj.status}
                         trustScore={cardTrust}
-                        businessId={selectedRefObj.businessId}
+                        businessId={selectedRefObj.businessId ?? undefined}
                       />
                     </div>
                   </div>
                 </div>
+                </>
               );
             })()}
 
@@ -770,19 +947,20 @@ export function PartnerPortal() {
                     className="w-full bg-slate-950 font-mono text-xxs text-indigo-300 border border-slate-850 rounded-lg px-3 py-1.5 focus:outline-none"
                   />
                   <button
-                    onClick={() => {
-                      const newKey = `sk_partner_${selectedPartnerId}_${Math.random().toString(36).substring(2, 10)}`;
-                      setPartnerApiKey(newKey);
-                      setWebhookLogs(prev => [
-                        ...prev,
-                        `🔑 [API Key Update] New secure token regenerated: ${newKey.slice(0, 15)}...`
-                      ]);
-                      if (activePartnerObj) {
-                        activePartnerObj.apiKey = newKey;
+                    onClick={async () => {
+                      try {
+                        const newKey = await agencyDistributionNetwork.regenerateApiKey(selectedPartnerId);
+                        setPartnerApiKey(newKey);
+                        setWebhookLogs(prev => [
+                          ...prev,
+                          `🔑 [API Key Update] New secure token regenerated: ${newKey.slice(0, 15)}...`
+                        ]);
+                        window.dispatchEvent(new CustomEvent('toast_notification', {
+                          detail: { title: "API Token Regenerated", desc: "SLA key updated for API routing.", type: "success" }
+                        }));
+                      } catch (e: any) {
+                        setActionError(e?.message || 'Could not regenerate API key. This action requires admin privileges.');
                       }
-                      window.dispatchEvent(new CustomEvent('toast_notification', {
-                        detail: { title: "API Token Regenerated", desc: "SLA key updated for API routing.", type: "success" }
-                      }));
                     }}
                     className="bg-indigo-600 hover:bg-indigo-500 text-white text-xxs font-mono font-bold uppercase tracking-wider px-3.5 rounded-lg flex items-center gap-1 transition-all shrink-0 active:scale-95 cursor-pointer"
                   >
@@ -808,17 +986,19 @@ export function PartnerPortal() {
                     className="w-full bg-slate-950 font-mono text-xxs text-slate-300 border border-slate-850 rounded-lg px-3 py-1.5 focus:outline-none focus:border-indigo-600"
                   />
                   <button
-                    onClick={() => {
-                      setWebhookLogs(prev => [
-                        ...prev,
-                        `💾 [Config Saved] Webhook delivery target updated to: ${partnerWebhookUrl}`
-                      ]);
-                      if (activePartnerObj) {
-                        activePartnerObj.webhookUrl = partnerWebhookUrl;
+                    onClick={async () => {
+                      try {
+                        await agencyDistributionNetwork.updatePartner(selectedPartnerId, { webhookUrl: partnerWebhookUrl });
+                        setWebhookLogs(prev => [
+                          ...prev,
+                          `💾 [Config Saved] Webhook delivery target updated to: ${partnerWebhookUrl}`
+                        ]);
+                        window.dispatchEvent(new CustomEvent('toast_notification', {
+                          detail: { title: "Webhook Config Saved", desc: "Target delivery URI successfully saved.", type: "success" }
+                        }));
+                      } catch (e: any) {
+                        setActionError(e?.message || 'Could not save webhook URL. This action requires admin privileges.');
                       }
-                      window.dispatchEvent(new CustomEvent('toast_notification', {
-                        detail: { title: "Webhook Config Saved", desc: "Target delivery URI successfully saved.", type: "success" }
-                      }));
                     }}
                     className="bg-emerald-600 hover:bg-emerald-500 text-white text-xxs font-mono font-bold uppercase tracking-wider px-4 rounded-lg flex items-center gap-1 transition-all shrink-0 active:scale-95 cursor-pointer"
                   >
@@ -835,30 +1015,28 @@ export function PartnerPortal() {
                 <button
                   onClick={async () => {
                     setIsTestingWebhook(true);
-                    setWebhookLogs(prev => [...prev, `📡 [POST Request] Sending ping to ${partnerWebhookUrl}...`]);
-                    
-                    setTimeout(() => {
-                      const demoPayload = {
-                        event: "on_partnership_audit",
-                        timestamp: new Date().toISOString(),
-                        partner_id: selectedPartnerId,
-                        referred_stats: {
-                          total_referrals: referrals.length,
-                          verified_onboarded: stats.activeBusinesses,
-                          commission_accumulated_zar: stats.commissionEarned
-                        }
-                      };
-                      
-                      setWebhookLogs(prev => [
-                        ...prev,
-                        `⚡ [Payload Dispatch]: ${JSON.stringify(demoPayload, null, 2)}`,
-                        `🟢 [Webhook Response]: 200 OK (Processed successfully in 124ms)`
-                      ]);
+                    setWebhookLogs(prev => [...prev, `📡 [POST Request] Sending real ping to ${partnerWebhookUrl}...`]);
+
+                    try {
+                      const result = await agencyDistributionNetwork.testWebhook(selectedPartnerId);
+                      if (result.success) {
+                        setWebhookLogs(prev => [
+                          ...prev,
+                          `🟢 [Webhook Response]: ${result.httpStatus} ${result.ok ? 'OK' : ''} (${result.latencyMs}ms)`
+                        ]);
+                        window.dispatchEvent(new CustomEvent('toast_notification', {
+                          detail: { title: "Test Webhook Sent", desc: `Received real HTTP ${result.httpStatus} in ${result.latencyMs}ms.`, type: result.ok ? "success" : "warning" }
+                        }));
+                      } else {
+                        setWebhookLogs(prev => [...prev, `🔴 [Webhook Failed]: ${result.error}`]);
+                        setActionError(result.error || 'Webhook test failed.');
+                      }
+                    } catch (e: any) {
+                      setWebhookLogs(prev => [...prev, `🔴 [Webhook Failed]: ${e?.message}`]);
+                      setActionError(e?.message || 'Could not run webhook test. This action requires admin privileges.');
+                    } finally {
                       setIsTestingWebhook(false);
-                      window.dispatchEvent(new CustomEvent('toast_notification', {
-                        detail: { title: "Test Webhook Success", desc: "Dispatched payload. Received 200 OK.", type: "success" }
-                      }));
-                    }, 1200);
+                    }
                   }}
                   disabled={isTestingWebhook}
                   className="bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-800 text-white font-extrabold uppercase text-[9px] font-mono py-1 px-3.5 rounded-lg shadow-lg transition-all cursor-pointer"

@@ -1,0 +1,580 @@
+// backend/routes/partners.js
+//
+// Real agency/partner referral + commission rail, replacing the previous
+// AgencyDistributionNetwork behaviour of: self-seeding hardcoded demo
+// partners/referrals into whatever table it found (a real table now that
+// 409_agency_partners_and_referrals.sql exists, meaning that seeding would
+// otherwise plant fake production data); instantly creating a brand-new,
+// unverified `businesses` row straight from a partner's form submission
+// (which could never have worked anyway -- businesses.user_id is NOT
+// NULL, and a referral has no real signed-up owner yet); and paying
+// commission with no real payout rail.
+//
+// Design, mirroring backend/routes/disbursements.js:
+// - A referral starts as unverified metadata on partner_referrals (no
+//   business_id). It only becomes 'onboarded' when an admin confirms a
+//   real, independently-registered business (its own signup, its own
+//   user_id) actually corresponds to it -- POST /referrals/:id/verify
+//   takes a real businessId, never fabricates one.
+// - Commission accrues only for 'onboarded'/'funded' referrals, computed
+//   from the partner's own admin-controlled commission rate (never
+//   trusting whatever a client wrote into a referral's `commission`
+//   column at submission time).
+// - Payout uses the same bank-batch-CSV + confirmed-bank-reference pattern
+//   as loan disbursement: no live payout API exists, so "real" means a
+//   real bulk-EFT batch file for a human to execute, credited only once a
+//   real bank reference comes back.
+// - Partner directory management (onboarding a new partner, rotating its
+//   API key, changing its webhook URL, testing that webhook) is
+//   admin-gated: there is no real partner-user identity mapping in this
+//   schema (agency_partners has no user_id/auth linkage), same known,
+//   separate gap already documented for funder_profiles in 408.
+
+import { Router } from 'express';
+import crypto from 'crypto';
+import dns from 'dns';
+import { supabase } from '../shared.js';
+import { requireAdminRole, requireAuthenticatedUser } from '../middleware/adminAuth.js';
+import { logInfo, logWarn, logError } from '../../src/lib/logger.js';
+
+const router = Router();
+
+function toPartnerJson(row) {
+  return {
+    id: row.id,
+    name: row.name,
+    type: row.type,
+    region: row.region,
+    contactPerson: row.contact_person,
+    email: row.email,
+    phone: row.phone,
+    apiKey: row.api_key,
+    webhookUrl: row.webhook_url,
+    commission: Number(row.commission) || 0,
+    monthlyMinimum: Number(row.monthly_minimum) || 0,
+    canOnboard: !!row.can_onboard,
+    canViewReports: !!row.can_view_reports,
+    canRefer: !!row.can_refer,
+    status: row.status,
+    bankAccountNumber: row.bank_account_number,
+    bankName: row.bank_name,
+    bankBranchCode: row.bank_branch_code,
+    joinedAt: row.joined_at,
+    lastActive: row.last_active
+  };
+}
+
+function toReferralJson(row) {
+  return {
+    id: row.id,
+    partnerId: row.partner_id,
+    businessId: row.business_id,
+    businessName: row.business_id ? undefined : row.submitted_business_name,
+    submittedBusinessName: row.submitted_business_name,
+    submittedOwnerName: row.submitted_owner_name,
+    submittedLocation: row.submitted_location,
+    submittedEmployees: row.submitted_employees,
+    submittedRevenue: row.submitted_revenue !== null ? Number(row.submitted_revenue) : null,
+    status: row.status,
+    commission: Number(row.commission) || 0,
+    rejectionReason: row.rejection_reason,
+    verifiedAt: row.verified_at,
+    commissionPayoutId: row.commission_payout_id,
+    referredAt: row.referred_at
+  };
+}
+
+function csvEscape(value) {
+  const str = String(value ?? '');
+  if (/[",\n]/.test(str)) return `"${str.replace(/"/g, '""')}"`;
+  return str;
+}
+
+function buildBatchCsv(rows) {
+  const header = ['Beneficiary Name', 'Bank Name', 'Account Number', 'Branch Code', 'Account Type', 'Amount', 'Payment Reference'];
+  const lines = [header.join(',')];
+  for (const row of rows) {
+    lines.push([
+      csvEscape(row.beneficiaryName),
+      csvEscape(row.bankName),
+      csvEscape(row.accountNumber),
+      csvEscape(row.branchCode),
+      csvEscape('Current/Cheque'),
+      csvEscape(row.amount.toFixed(2)),
+      csvEscape(row.reference)
+    ].join(','));
+  }
+  return lines.join('\r\n') + '\r\n';
+}
+
+const PRIVATE_HOST_PATTERN = /^(localhost|127\.|0\.|10\.|169\.254\.|192\.168\.|::1$|\[::1\])/i;
+function isPrivateIp(ip) {
+  if (!ip) return true;
+  if (PRIVATE_HOST_PATTERN.test(ip)) return true;
+  const m172 = ip.match(/^172\.(\d+)\./);
+  if (m172 && Number(m172[1]) >= 16 && Number(m172[1]) <= 31) return true;
+  return false;
+}
+
+// Best-effort SSRF guard for the outbound webhook test below: only allow
+// http(s) to a hostname that doesn't resolve to a private/loopback/
+// link-local address. Not exhaustive (DNS can still change between check
+// and fetch), but stops the obvious cases of pinging internal infra from
+// a partner-supplied URL.
+async function isUnsafeWebhookUrl(urlString) {
+  let parsed;
+  try {
+    parsed = new URL(urlString);
+  } catch {
+    return true;
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return true;
+  if (PRIVATE_HOST_PATTERN.test(parsed.hostname)) return true;
+  try {
+    const { address } = await dns.promises.lookup(parsed.hostname);
+    if (isPrivateIp(address)) return true;
+  } catch {
+    return true;
+  }
+  return false;
+}
+
+// ---- Partner directory ----
+
+router.get('/', requireAuthenticatedUser, async (req, res) => {
+  try {
+    const { data, error } = await supabase.from('agency_partners').select('*').order('joined_at', { ascending: true });
+    if (error) throw error;
+    res.json({ success: true, partners: (data || []).map(toPartnerJson) });
+  } catch (err) {
+    logError('[Partners] GET / failed:', err.message);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.get('/:partnerId', requireAuthenticatedUser, async (req, res) => {
+  try {
+    const { data, error } = await supabase.from('agency_partners').select('*').eq('id', req.params.partnerId).maybeSingle();
+    if (error) throw error;
+    if (!data) return res.status(404).json({ success: false, error: 'Partner not found' });
+    res.json({ success: true, partner: toPartnerJson(data) });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/', requireAdminRole, async (req, res) => {
+  try {
+    const body = req.body || {};
+    if (!body.name || !body.type || !body.contactPerson) {
+      return res.status(400).json({ success: false, error: 'name, type and contactPerson are required' });
+    }
+    const id = `partner-${body.type}-${Date.now().toString().slice(-6)}`;
+    const apiKey = `sk_partner_${crypto.randomUUID().replace(/-/g, '')}`;
+
+    const row = {
+      id,
+      name: body.name,
+      type: body.type,
+      region: body.region || null,
+      contact_person: body.contactPerson,
+      email: body.email || null,
+      phone: body.phone || null,
+      api_key: apiKey,
+      webhook_url: body.webhookUrl || null,
+      commission: Number(body.commission) || 0,
+      monthly_minimum: Number(body.monthlyMinimum) || 0,
+      can_onboard: body.canOnboard !== false,
+      can_view_reports: body.canViewReports !== false,
+      can_refer: body.canRefer !== false,
+      status: 'active',
+      joined_at: new Date().toISOString(),
+      last_active: new Date().toISOString()
+    };
+
+    const { data, error } = await supabase.from('agency_partners').insert(row).select('*').single();
+    if (error) throw error;
+
+    logInfo(`[Partners] Onboarded new agency partner ${id} (${body.name}) by admin ${req.adminUser.id}`);
+    res.json({ success: true, partner: toPartnerJson(data) });
+  } catch (err) {
+    logError('[Partners] POST / failed:', err.message);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.patch('/:partnerId', requireAdminRole, async (req, res) => {
+  try {
+    const body = req.body || {};
+    const updates = { updated_at: new Date().toISOString() };
+    if (body.webhookUrl !== undefined) updates.webhook_url = body.webhookUrl;
+    if (body.bankAccountNumber !== undefined) updates.bank_account_number = body.bankAccountNumber;
+    if (body.bankName !== undefined) updates.bank_name = body.bankName;
+    if (body.bankBranchCode !== undefined) updates.bank_branch_code = body.bankBranchCode;
+    if (body.status !== undefined) updates.status = body.status;
+
+    const { data, error } = await supabase
+      .from('agency_partners')
+      .update(updates)
+      .eq('id', req.params.partnerId)
+      .select('*')
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) return res.status(404).json({ success: false, error: 'Partner not found' });
+    res.json({ success: true, partner: toPartnerJson(data) });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/:partnerId/regenerate-key', requireAdminRole, async (req, res) => {
+  try {
+    const apiKey = `sk_partner_${crypto.randomUUID().replace(/-/g, '')}`;
+    const { data, error } = await supabase
+      .from('agency_partners')
+      .update({ api_key: apiKey, updated_at: new Date().toISOString() })
+      .eq('id', req.params.partnerId)
+      .select('*')
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) return res.status(404).json({ success: false, error: 'Partner not found' });
+    logInfo(`[Partners] API key regenerated for ${req.params.partnerId} by admin ${req.adminUser.id}`);
+    res.json({ success: true, apiKey: data.api_key });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// Real outbound webhook test -- actually POSTs a test payload to the
+// partner's configured URL and reports the real HTTP status/latency,
+// replacing the previous client-side setTimeout that fabricated a
+// "200 OK" without ever calling fetch.
+router.post('/:partnerId/webhook-test', requireAdminRole, async (req, res) => {
+  try {
+    const { data: partner, error } = await supabase.from('agency_partners').select('*').eq('id', req.params.partnerId).maybeSingle();
+    if (error) throw error;
+    if (!partner) return res.status(404).json({ success: false, error: 'Partner not found' });
+    if (!partner.webhook_url) return res.status(400).json({ success: false, error: 'This partner has no webhook URL configured' });
+
+    if (await isUnsafeWebhookUrl(partner.webhook_url)) {
+      return res.status(400).json({ success: false, error: 'Webhook URL is not a valid public http(s) address' });
+    }
+
+    const payload = {
+      event: 'on_partnership_audit',
+      timestamp: new Date().toISOString(),
+      partnerId: partner.id
+    };
+
+    const startedAt = Date.now();
+    try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 8000);
+      const response = await fetch(partner.webhook_url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: controller.signal
+      });
+      clearTimeout(timeout);
+      const latencyMs = Date.now() - startedAt;
+      res.json({ success: true, httpStatus: response.status, ok: response.ok, latencyMs, payload });
+    } catch (fetchErr) {
+      res.json({ success: false, error: `Webhook request failed: ${fetchErr.message}`, latencyMs: Date.now() - startedAt });
+    }
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ---- Referrals ----
+
+router.get('/:partnerId/referrals', requireAuthenticatedUser, async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from('partner_referrals')
+      .select('*')
+      .eq('partner_id', req.params.partnerId)
+      .order('referred_at', { ascending: false });
+    if (error) throw error;
+    res.json({ success: true, referrals: (data || []).map(toReferralJson) });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/:partnerId/referrals', requireAuthenticatedUser, async (req, res) => {
+  try {
+    const { partnerId } = req.params;
+    const body = req.body || {};
+    if (!body.name) {
+      return res.status(400).json({ success: false, error: 'Business name is required' });
+    }
+
+    const { data: partner, error: partnerErr } = await supabase.from('agency_partners').select('*').eq('id', partnerId).maybeSingle();
+    if (partnerErr) throw partnerErr;
+    if (!partner) return res.status(404).json({ success: false, error: 'Partner not found' });
+
+    const id = `ref-${crypto.randomUUID()}`;
+    const row = {
+      id,
+      partner_id: partnerId,
+      business_id: null,
+      submitted_business_name: body.name,
+      submitted_owner_name: body.ownerName || null,
+      submitted_location: body.location || null,
+      submitted_employees: body.employees !== undefined ? Number(body.employees) : null,
+      submitted_revenue: body.revenue !== undefined ? Number(body.revenue) : null,
+      status: 'pending',
+      commission: Number(partner.commission) || 0,
+      submitted_by: req.user.id
+    };
+
+    const { data, error } = await supabase.from('partner_referrals').insert(row).select('*').single();
+    if (error) throw error;
+
+    logInfo(`[Partners] New referral ${id} submitted for partner ${partnerId} by user ${req.user.id} -- unverified, pending admin confirmation.`);
+    res.json({ success: true, referral: toReferralJson(data) });
+  } catch (err) {
+    logError('[Partners] POST /:partnerId/referrals failed:', err.message);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// Confirms a real, independently-registered business (its own signup, its
+// own user_id) corresponds to a pending referral. Never fabricates a
+// business -- refuses if the given businessId doesn't already exist.
+router.post('/referrals/:referralId/verify', requireAdminRole, async (req, res) => {
+  try {
+    const { businessId } = req.body || {};
+    if (!businessId) {
+      return res.status(400).json({ success: false, error: 'A real businessId is required to verify a referral' });
+    }
+
+    const { data: referral, error: refErr } = await supabase.from('partner_referrals').select('*').eq('id', req.params.referralId).maybeSingle();
+    if (refErr) throw refErr;
+    if (!referral) return res.status(404).json({ success: false, error: 'Referral not found' });
+    if (referral.status !== 'pending') {
+      return res.status(400).json({ success: false, error: `Referral is '${referral.status}', cannot verify` });
+    }
+
+    const { data: business, error: bizErr } = await supabase.from('businesses').select('id, user_id').eq('id', businessId).maybeSingle();
+    if (bizErr) throw bizErr;
+    if (!business || !business.user_id) {
+      return res.status(404).json({ success: false, error: 'No real, owned business found with that ID -- cannot verify against a business that does not exist' });
+    }
+
+    const { data, error } = await supabase
+      .from('partner_referrals')
+      .update({
+        business_id: businessId,
+        status: 'onboarded',
+        verified_by: req.adminUser.id,
+        verified_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', req.params.referralId)
+      .select('*')
+      .single();
+    if (error) throw error;
+
+    logInfo(`[Partners] Referral ${req.params.referralId} verified and linked to real business ${businessId} by admin ${req.adminUser.id}`);
+    res.json({ success: true, referral: toReferralJson(data) });
+  } catch (err) {
+    logError('[Partners] /verify failed:', err.message);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/referrals/:referralId/reject', requireAdminRole, async (req, res) => {
+  try {
+    const { reason } = req.body || {};
+    const { data: referral, error: refErr } = await supabase.from('partner_referrals').select('*').eq('id', req.params.referralId).maybeSingle();
+    if (refErr) throw refErr;
+    if (!referral) return res.status(404).json({ success: false, error: 'Referral not found' });
+    if (referral.status !== 'pending') {
+      return res.status(400).json({ success: false, error: `Referral is '${referral.status}', cannot reject` });
+    }
+
+    const { data, error } = await supabase
+      .from('partner_referrals')
+      .update({ status: 'rejected', rejection_reason: reason || null, updated_at: new Date().toISOString() })
+      .eq('id', req.params.referralId)
+      .select('*')
+      .single();
+    if (error) throw error;
+
+    res.json({ success: true, referral: toReferralJson(data) });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ---- Commission ----
+
+router.get('/:partnerId/commission', requireAuthenticatedUser, async (req, res) => {
+  try {
+    const { partnerId } = req.params;
+    const { data: partner, error: partnerErr } = await supabase.from('agency_partners').select('*').eq('id', partnerId).maybeSingle();
+    if (partnerErr) throw partnerErr;
+    if (!partner) return res.status(404).json({ success: false, error: 'Partner not found' });
+
+    const { data: referrals, error: refErr } = await supabase.from('partner_referrals').select('*').eq('partner_id', partnerId);
+    if (refErr) throw refErr;
+
+    // Only referrals that progressed past self-submission (verified as
+    // onboarded, or gone on to receive funding) earn commission, and the
+    // rate always comes from the partner's own admin-controlled record --
+    // never from whatever a client wrote into a referral row at
+    // submission time.
+    const verified = (referrals || []).filter(r => r.status === 'onboarded' || r.status === 'funded');
+    let unpaidTotal = 0;
+    let lifetimeTotal = 0;
+    for (const r of verified) {
+      let amount = Number(partner.commission) || 0;
+      if (r.status === 'funded' && r.business_id) {
+        const { data: business } = await supabase.from('businesses').select('funding_received').eq('id', r.business_id).maybeSingle();
+        const funded = Number(business?.funding_received) || 0;
+        amount += funded * 0.01;
+      }
+      lifetimeTotal += amount;
+      if (!r.commission_payout_id) unpaidTotal += amount;
+    }
+
+    res.json({
+      success: true,
+      partnerId,
+      referralsCount: (referrals || []).length,
+      verifiedCount: verified.length,
+      lifetimeCommission: Math.round(lifetimeTotal * 100) / 100,
+      unpaidCommission: Math.round(unpaidTotal * 100) / 100
+    });
+  } catch (err) {
+    logError('[Partners] GET /commission failed:', err.message);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/:partnerId/commission/generate-batch', requireAdminRole, async (req, res) => {
+  try {
+    const { partnerId } = req.params;
+    const { data: partner, error: partnerErr } = await supabase.from('agency_partners').select('*').eq('id', partnerId).maybeSingle();
+    if (partnerErr) throw partnerErr;
+    if (!partner) return res.status(404).json({ success: false, error: 'Partner not found' });
+
+    if (!partner.bank_account_number || !partner.bank_name) {
+      return res.status(400).json({
+        success: false,
+        error: 'This partner has no verified bank account on file -- cannot generate a real commission payout batch until one is added.'
+      });
+    }
+
+    const { data: referrals, error: refErr } = await supabase
+      .from('partner_referrals')
+      .select('*')
+      .eq('partner_id', partnerId)
+      .in('status', ['onboarded', 'funded'])
+      .is('commission_payout_id', null);
+    if (refErr) throw refErr;
+
+    if (!referrals || referrals.length === 0) {
+      return res.status(400).json({ success: false, error: 'No unpaid, verified commission owed to this partner' });
+    }
+
+    let totalAmount = 0;
+    const referralIds = [];
+    for (const r of referrals) {
+      let amount = Number(partner.commission) || 0;
+      if (r.status === 'funded' && r.business_id) {
+        const { data: business } = await supabase.from('businesses').select('funding_received').eq('id', r.business_id).maybeSingle();
+        amount += (Number(business?.funding_received) || 0) * 0.01;
+      }
+      totalAmount += amount;
+      referralIds.push(r.id);
+    }
+    totalAmount = Math.round(totalAmount * 100) / 100;
+
+    const payoutId = `commpayout-${Date.now()}-${Math.floor(Math.random() * 1000000)}`;
+    const batchReference = `SMME411-COMM-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${payoutId.slice(-6)}`;
+
+    const csv = buildBatchCsv([{
+      beneficiaryName: partner.name,
+      bankName: partner.bank_name,
+      accountNumber: partner.bank_account_number,
+      branchCode: partner.bank_branch_code || '',
+      amount: totalAmount,
+      reference: batchReference
+    }]);
+
+    const { error: insertErr } = await supabase.from('agency_commission_payouts').insert({
+      id: payoutId,
+      partner_id: partnerId,
+      amount: totalAmount,
+      referral_ids: referralIds,
+      beneficiary_name: partner.name,
+      beneficiary_bank: partner.bank_name,
+      beneficiary_account_number: partner.bank_account_number,
+      beneficiary_branch_code: partner.bank_branch_code || null,
+      batch_reference: batchReference,
+      status: 'pending_confirmation'
+    });
+    if (insertErr) throw insertErr;
+
+    logInfo(`[Partners] Generated commission batch ${batchReference} for partner ${partnerId} covering ${referralIds.length} referrals (R${totalAmount})`);
+
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader('Content-Disposition', `attachment; filename="${batchReference}.csv"`);
+    res.setHeader('X-Payout-Id', payoutId);
+    res.status(200).send(csv);
+  } catch (err) {
+    logError('[Partners] /commission/generate-batch failed:', err.message);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/commission-payouts/:payoutId/confirm', requireAdminRole, async (req, res) => {
+  try {
+    const { bankReference } = req.body || {};
+    if (!bankReference || !String(bankReference).trim()) {
+      return res.status(400).json({ success: false, error: 'A real bank confirmation reference is required to confirm this payout.' });
+    }
+
+    const { data: payout, error: fetchErr } = await supabase.from('agency_commission_payouts').select('*').eq('id', req.params.payoutId).maybeSingle();
+    if (fetchErr) throw fetchErr;
+    if (!payout) return res.status(404).json({ success: false, error: 'Payout not found' });
+    if (payout.status === 'confirmed') return res.json({ success: true, alreadyConfirmed: true });
+    if (payout.status !== 'pending_confirmation') {
+      return res.status(400).json({ success: false, error: `Payout is '${payout.status}', cannot confirm` });
+    }
+
+    await supabase.from('agency_commission_payouts').update({
+      status: 'confirmed',
+      bank_confirmation_reference: bankReference,
+      confirmed_by: req.adminUser.id,
+      confirmed_at: new Date().toISOString()
+    }).eq('id', payout.id);
+
+    await supabase.from('partner_referrals').update({
+      commission_payout_id: payout.id,
+      updated_at: new Date().toISOString()
+    }).in('id', payout.referral_ids || []);
+
+    logInfo(`[Partners] Confirmed commission payout ${payout.id} for partner ${payout.partner_id} (bank ref: ${bankReference})`);
+    res.json({ success: true, amount: Number(payout.amount) });
+  } catch (err) {
+    logError('[Partners] /commission-payouts/:id/confirm failed:', err.message);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.get('/commission-payouts/:payoutId', requireAdminRole, async (req, res) => {
+  try {
+    const { data: payout } = await supabase.from('agency_commission_payouts').select('*').eq('id', req.params.payoutId).maybeSingle();
+    if (!payout) return res.status(404).json({ success: false, error: 'Payout not found' });
+    res.json({ success: true, payout });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+export { router as partnerRoutes };

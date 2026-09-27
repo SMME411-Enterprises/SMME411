@@ -1,11 +1,12 @@
 import { safeStorage as localStorage } from '../safeStorage';
 
 /**
- * POS Engine - Integrates product basket pricing calculations (15% ZAR VAT), 
+ * POS Engine - Integrates product basket pricing calculations (15% ZAR VAT),
  * handles smart payment routing, and constructs real-time daily reports.
  */
 
 import { inventoryEngine } from './InventoryEngine';
+import { api } from '../api/APIClient';
 
 export interface TransactionItem {
   productId: string;
@@ -21,8 +22,9 @@ export interface Transaction {
   subtotal: number;
   tax: number; // 15% VAT
   total: number;
-  paymentMethod: 'cash' | 'card' | 'mobile' | 'wallet' | 'credit';
+  paymentMethod: 'cash' | 'card' | 'mobile' | 'wallet' | 'credit' | 'gateway_link';
   paymentStatus: 'pending' | 'completed' | 'failed' | 'refunded';
+  gatewayPaymentId?: string;
   customerId?: string;
   customerName?: string;
   createdAt: string;
@@ -107,8 +109,8 @@ export class POSEngine {
    * Submits a POS transaction, reserves stock & decrements inventory counts.
    */
   public async createTransaction(
-    items: TransactionItem[], 
-    paymentMethod: 'cash' | 'card' | 'mobile' | 'wallet' | 'credit',
+    items: TransactionItem[],
+    paymentMethod: 'cash' | 'card' | 'mobile' | 'wallet' | 'credit' | 'gateway_link',
     customerName?: string
   ): Promise<Transaction> {
     if (items.length === 0) throw new Error('Transaction basket cannot be empty.');
@@ -143,7 +145,12 @@ export class POSEngine {
     // genuinely already happened. Informal supplier credit is the one
     // exception: no payment has actually been received yet -- it's an IOU --
     // so marking it 'completed' would fabricate revenue that hasn't come in.
-    if (paymentMethod === 'credit') {
+    // 'gateway_link' is the other exception, for the opposite reason: THIS
+    // app is the payment channel (a real Payfast pay-by-link/QR checkout,
+    // see initiateGatewayPayment below), so there is no external channel to
+    // defer to -- it stays 'pending' until Payfast's own signed webhook
+    // confirms the money actually arrived.
+    if (paymentMethod === 'credit' || paymentMethod === 'gateway_link') {
       transaction.paymentStatus = 'pending';
     } else {
       transaction.paymentStatus = 'completed';
@@ -166,6 +173,73 @@ export class POSEngine {
   }
 
   /**
+   * Starts a real Payfast pay-by-link/QR checkout for a 'gateway_link'
+   * transaction that was just created (still 'pending'). Returns a
+   * redirect URL the trader can show as a QR code or open directly on the
+   * customer's device.
+   */
+  public async initiateGatewayPayment(localTransactionId: string, amount: number): Promise<{ redirectUrl: string; paymentId: string }> {
+    const res = await api.post<{ success: boolean; redirectUrl: string; paymentId: string; error?: string }>(
+      '/pos-gateway/initiate',
+      { amount, localTransactionId }
+    );
+    if (!res.success) {
+      throw new Error(res.error || 'Could not initiate gateway payment');
+    }
+
+    const txs = await this.getTransactions();
+    const tx = txs.find(t => t.id === localTransactionId);
+    if (tx) {
+      tx.gatewayPaymentId = res.paymentId;
+      await this.saveTransactions(txs);
+    }
+
+    return { redirectUrl: res.redirectUrl, paymentId: res.paymentId };
+  }
+
+  /**
+   * Polls the real, webhook-confirmed status of a 'gateway_link'
+   * transaction and reconciles the local ledger once Payfast actually
+   * confirms the payment -- only then does the completed timestamp get set
+   * and the trust index nudged, mirroring createTransaction's own rule that
+   * only a genuinely completed sale may do that.
+   */
+  public async refreshGatewayPaymentStatus(localTransactionId: string): Promise<Transaction['paymentStatus']> {
+    const res = await api.get<{ success: boolean; status: 'pending' | 'completed' | 'failed' | 'cancelled'; error?: string }>(
+      `/pos-gateway/status/${localTransactionId}`
+    );
+    if (!res.success) {
+      return 'pending';
+    }
+
+    if (res.status === 'completed') {
+      const txs = await this.getTransactions();
+      const tx = txs.find(t => t.id === localTransactionId);
+      if (tx && tx.paymentStatus !== 'completed') {
+        tx.paymentStatus = 'completed';
+        tx.completedAt = new Date().toISOString();
+        await this.saveTransactions(txs);
+
+        const currentScore = parseInt(localStorage.getItem('smme411_trust_score') || '420');
+        localStorage.setItem('smme411_trust_score', (currentScore + 3).toString());
+      }
+      return 'completed';
+    }
+
+    if (res.status === 'failed' || res.status === 'cancelled') {
+      const txs = await this.getTransactions();
+      const tx = txs.find(t => t.id === localTransactionId);
+      if (tx && tx.paymentStatus === 'pending') {
+        tx.paymentStatus = 'failed';
+        await this.saveTransactions(txs);
+      }
+      return 'failed';
+    }
+
+    return 'pending';
+  }
+
+  /**
    * Generates POS Reports with graphs data and averages
    */
   public async getDailySales(): Promise<DailySalesReport> {
@@ -183,7 +257,7 @@ export class POSEngine {
 
     // Count top-selling items
     const productCounters: Record<string, { qty: number; rev: number }> = {};
-    const methodCounters: Record<string, number> = { cash: 0, card: 0, mobile: 0, wallet: 0, credit: 0 };
+    const methodCounters: Record<string, number> = { cash: 0, card: 0, mobile: 0, wallet: 0, credit: 0, gateway_link: 0 };
 
     for (const tx of todayTxs) {
       methodCounters[tx.paymentMethod] = (methodCounters[tx.paymentMethod] || 0) + tx.total;

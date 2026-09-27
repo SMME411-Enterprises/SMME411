@@ -34,6 +34,17 @@ import { posEngine, Transaction, TransactionItem, DailySalesReport } from '../..
 import { procurementEngine } from '../../lib/commerce/ProcurementEngine';
 import { walletEngine } from '../../lib/wallet/WalletEngine';
 import { safeStorage as localStorage } from '../../lib/safeStorage';
+import { useQRCode } from '../../lib/qr/useQRCode';
+
+// Renders the real Payfast redirect URL as a scannable QR code, reusing the
+// same QR generator as the rest of the app (src/lib/qr/qrUtility.ts).
+function GatewayPaymentQR({ redirectUrl }: { redirectUrl: string }) {
+  const { qrDataUrl, loading } = useQRCode(redirectUrl, { width: 220 });
+  if (loading || !qrDataUrl) {
+    return <div className="w-[220px] h-[220px] mx-auto bg-slate-950 rounded-xl animate-pulse" />;
+  }
+  return <img src={qrDataUrl} alt="Scan to pay" className="w-[220px] h-[220px] mx-auto rounded-xl bg-white p-2" />;
+}
 
 interface CoreCommerceDashboardProps {
   triggerNotification?: (title: string, msg: string, type: 'success' | 'alert' | 'info') => void;
@@ -53,7 +64,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
   // POS State
   const [posCart, setPosCart] = useState<Record<string, number>>({});
   const [customerName, setCustomerName] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState<'cash' | 'card' | 'mobile' | 'wallet' | 'credit'>('cash');
+  const [paymentMethod, setPaymentMethod] = useState<'cash' | 'card' | 'mobile' | 'wallet' | 'credit' | 'gateway_link'>('cash');
   const [posSearchSearch, setPosSearchSearch] = useState('');
   const [cashTendered, setCashTendered] = useState<number | ''>('');
   const [showReceiptModal, setShowReceiptModal] = useState(false);
@@ -69,6 +80,18 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
     changeDue?: number;
     timestamp: string;
   } | null>(null);
+
+  // Real Payfast pay-by-link/QR checkout for traders with no card machine
+  // of their own -- unlike every other payment method here, THIS app is the
+  // payment channel, so the sale stays 'pending' until a real webhook
+  // confirms the money actually arrived (see POSEngine.initiateGatewayPayment).
+  const [gatewayCheckout, setGatewayCheckout] = useState<{
+    transactionId: string;
+    redirectUrl: string;
+    amount: number;
+  } | null>(null);
+  const [gatewayStatus, setGatewayStatus] = useState<'pending' | 'completed' | 'failed'>('pending');
+  const [gatewayChecking, setGatewayChecking] = useState(false);
 
   const handleSimulateScan = () => {
     if (inventory.length === 0) return;
@@ -219,6 +242,20 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
       // Record standard POS
       const txRecord = await posEngine.createTransaction(itemsToSubmit, paymentMethod, customerName);
 
+      if (paymentMethod === 'gateway_link') {
+        // Stays 'pending' -- show the real payment link/QR instead of a
+        // receipt, and don't reset the cart or bump inventory-driven UI
+        // state until the customer has actually paid.
+        const { redirectUrl } = await posEngine.initiateGatewayPayment(txRecord.id, finalPrice);
+        setGatewayCheckout({ transactionId: txRecord.id, redirectUrl, amount: finalPrice });
+        setGatewayStatus('pending');
+        setPosCart({});
+        setCustomerName('');
+        setCashTendered('');
+        await loadCommerceData();
+        return;
+      }
+
       const tenderVal = typeof cashTendered === 'number' ? cashTendered : finalPrice;
       const changeVal = tenderVal > finalPrice ? tenderVal - finalPrice : 0;
 
@@ -253,6 +290,27 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
       await loadCommerceData();
     } catch (err: any) {
       if (triggerNotification) triggerNotification("POS Checkout Error", err.message, "alert");
+    }
+  };
+
+  const handleCheckGatewayPayment = async () => {
+    if (!gatewayCheckout) return;
+    setGatewayChecking(true);
+    try {
+      const status = await posEngine.refreshGatewayPaymentStatus(gatewayCheckout.transactionId);
+      setGatewayStatus(status === 'completed' || status === 'failed' ? status : 'pending');
+      if (status === 'completed') {
+        if (triggerNotification) {
+          triggerNotification("Payment Confirmed! 🎉", `R${gatewayCheckout.amount.toFixed(2)} received via real-time Payfast link.`, "success");
+        }
+        await loadCommerceData();
+      } else if (status === 'failed') {
+        if (triggerNotification) triggerNotification("Payment Not Received", "This payment link was not completed.", "alert");
+      }
+    } catch (err: any) {
+      if (triggerNotification) triggerNotification("Status Check Failed", err.message, "alert");
+    } finally {
+      setGatewayChecking(false);
     }
   };
 
@@ -691,9 +749,18 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
                     <option value="wallet">📈 SMME411 Digital Wallet Gateway</option>
                     <option value="card">💳 Mobile Card Terminal (Yoco/Speedpoint)</option>
                     <option value="mobile">📲 Instant QR Scan-to-Pay EFT</option>
+                    <option value="gateway_link">🔗 No Card Machine? Real Payment Link (Payfast)</option>
                     <option value="credit">🤝 Informal Supplier Book Credit</option>
                   </select>
                 </div>
+
+                {paymentMethod === 'gateway_link' && (
+                  <div className="pt-1 border-t border-slate-850 animate-fade-in">
+                    <p className="text-[9px] text-slate-400 leading-relaxed">
+                      Generates a real Payfast payment link/QR for the customer to pay directly -- the sale stays pending until Payfast confirms the payment actually arrived.
+                    </p>
+                  </div>
+                )}
 
                 {paymentMethod === 'cash' && (
                   <div className="space-y-1.5 pt-1 border-t border-slate-850 animate-fade-in">
@@ -1207,6 +1274,57 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
 
           </div>
 
+        </div>
+      )}
+
+      {/* REAL PAYFAST PAY-BY-LINK/QR CHECKOUT MODAL */}
+      {gatewayCheckout && (
+        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4 animate-fade-in font-mono">
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 max-w-sm w-full shadow-2xl space-y-4 relative text-xs text-center">
+            <button
+              onClick={() => setGatewayCheckout(null)}
+              className="absolute top-4 right-4 text-slate-400 hover:text-white p-1 rounded-xl transition cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <h3 className="text-base font-black text-white uppercase tracking-wider pt-1">
+              {gatewayStatus === 'completed' ? 'Payment Confirmed' : 'Waiting for Real Payment'}
+            </h3>
+            <p className="text-[10px] text-slate-400">R {gatewayCheckout.amount.toFixed(2)} via Payfast</p>
+
+            {gatewayStatus === 'completed' ? (
+              <div className="py-6 space-y-2">
+                <CheckCircle2 className="w-10 h-10 text-emerald-400 mx-auto" />
+                <p className="text-emerald-400 font-bold">Payment received and confirmed.</p>
+              </div>
+            ) : (
+              <>
+                <GatewayPaymentQR redirectUrl={gatewayCheckout.redirectUrl} />
+                <p className="text-[10px] text-slate-400 leading-relaxed">
+                  Show this QR to the customer, or open the link directly on their device. This stays pending until Payfast's own webhook confirms the money arrived -- no one can mark it paid from here.
+                </p>
+                <a
+                  href={gatewayCheckout.redirectUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block text-indigo-400 underline text-[10px] break-all"
+                >
+                  {gatewayCheckout.redirectUrl}
+                </a>
+                <button
+                  onClick={handleCheckGatewayPayment}
+                  disabled={gatewayChecking}
+                  className="w-full bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-800 text-white py-2.5 px-4 rounded-xl font-extrabold uppercase font-mono tracking-wider text-xxs cursor-pointer"
+                >
+                  {gatewayChecking ? 'Checking...' : 'Check Payment Status'}
+                </button>
+                {gatewayStatus === 'failed' && (
+                  <p className="text-red-400 text-[10px]">Not paid yet -- ask the customer to complete the link, then check again.</p>
+                )}
+              </>
+            )}
+          </div>
         </div>
       )}
 

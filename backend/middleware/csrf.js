@@ -100,7 +100,8 @@ export function csrfMiddleware(req, res, next) {
     req.path === '/api/make/webhook' ||
     req.path === '/api/webhooks/make/webhook' ||
     req.path === '/api/kazang/webhook' ||
-    req.path === '/api/certificates/payfast-itn';
+    req.path === '/api/certificates/payfast-itn' ||
+    req.path === '/api/pos-gateway/payfast-itn';
 
   if (isExplicitSignedWebhookReceiver) {
     return next();

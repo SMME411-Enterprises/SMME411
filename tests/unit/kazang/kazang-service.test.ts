@@ -124,12 +124,12 @@ describe('Kazang Service Unit Tests', () => {
       expect(wallet.business_id).toBe('b-test');
     });
 
-    test('should create and return default wallet when none exists', async () => {
+    test('should create and return a zero-balance default wallet when none exists', async () => {
       mockSingle.mockResolvedValueOnce({ data: null, error: { message: 'No row found' } });
 
       const wallet = await getMerchantWallet('b-test');
-      expect(wallet.balance).toBe(1450.50);
-      expect(wallet.pending_balance).toBe(250.00);
+      expect(wallet.balance).toBe(0);
+      expect(wallet.pending_balance).toBe(0);
       expect(mockInsert).toHaveBeenCalled();
     });
   });

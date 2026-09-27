@@ -1,7 +1,7 @@
 // src/components/spaza/WalletBalance.tsx
 import React, { useState, useEffect } from 'react';
 import { Wallet, RefreshCw, Terminal, CheckCircle2, AlertCircle, Link } from 'lucide-react';
-import { getMerchantWallet, linkMerchantTerminal } from '../../lib/kazang/kazang.service';
+import { getMerchantWallet, linkMerchantTerminal, getMerchantLink } from '../../lib/kazang/kazang.service';
 
 interface WalletBalanceProps {
   businessId: string;
@@ -19,11 +19,12 @@ export function WalletBalance({
   const [lastSync, setLastSync] = useState<string>('');
   const [isLoading, setIsLoading] = useState<boolean>(false);
   
-  // Terminal Linking States
-  const [merchantCode, setMerchantCode] = useState<string>('KZG-90234');
-  const [terminalId, setTerminalId] = useState<string>('TML-9923');
+  // Terminal Linking States -- start empty/unlinked until a real
+  // kazang_merchants row says otherwise (see fetchWallet below).
+  const [merchantCode, setMerchantCode] = useState<string>('');
+  const [terminalId, setTerminalId] = useState<string>('');
   const [terminalType, setTerminalType] = useState<'vas' | 'card' | 'both'>('both');
-  const [isLinked, setIsLinked] = useState<boolean>(true);
+  const [isLinked, setIsLinked] = useState<boolean>(false);
   const [showLinkForm, setShowLinkForm] = useState<boolean>(false);
 
   const fetchWallet = async () => {
@@ -33,6 +34,16 @@ export function WalletBalance({
       setBalance(Number(wallet.balance));
       setPendingBalance(Number(wallet.pending_balance || 0));
       setLastSync(new Date(wallet.last_sync_at).toLocaleTimeString());
+
+      const link = await getMerchantLink(businessId);
+      if (link) {
+        setMerchantCode(link.merchant_code);
+        setTerminalId(link.terminal_id);
+        setTerminalType(link.terminal_type);
+        setIsLinked(true);
+      } else {
+        setIsLinked(false);
+      }
     } catch (error) {
       console.error(error);
     } finally {
@@ -48,7 +59,7 @@ export function WalletBalance({
     await fetchWallet();
     if (onRefreshTrigger) onRefreshTrigger();
     if (triggerNotification) {
-      triggerNotification("Wallet Balance Synchronized", "Successfully pulled real-time balance from Kazang Ledger Hub", "success");
+      triggerNotification("Wallet Balance Refreshed", "Reloaded your latest recorded balance from the SMME411 ledger", "success");
     }
   };
 
@@ -86,7 +97,7 @@ export function WalletBalance({
           onClick={handleSync}
           disabled={isLoading}
           className="text-slate-400 hover:text-white p-1.5 rounded-lg bg-slate-900 border border-slate-800 transition-all hover:scale-105 active:scale-95 disabled:opacity-50"
-          title="Sync with Kazang API"
+          title="Refresh wallet balance"
           id="btn-sync-wallet"
         >
           <RefreshCw className={`w-3 h-3 ${isLoading ? 'animate-spin text-indigo-400' : ''}`} />

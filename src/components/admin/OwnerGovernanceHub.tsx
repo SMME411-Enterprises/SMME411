@@ -225,7 +225,7 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
       refreshData();
       notify(
         'Stakeholder Onboarded Successfully 👑',
-        `Registered ${created.name} (${created.organization}) with role "${created.roleTitle}". Full access provisioned.`,
+        `Registered ${created.name} (${created.organization}) with role "${created.roleTitle}" in this browser's local record -- no backend account exists yet.`,
         'success'
       );
     } catch (err: any) {
@@ -299,7 +299,7 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
     if (success) {
       notify(
         'Stakeholder Access Revoked 🚫',
-        `Successfully removed ${removingStakeholder.name} (${removingStakeholder.organization}) from system operations.`,
+        `Removed ${removingStakeholder.name} (${removingStakeholder.organization}) from this browser's local record only -- no backend account was affected.`,
         'alert'
       );
     } else {
@@ -355,7 +355,7 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
     refreshData();
     notify(
       'Feature Flag Updated 🎛️',
-      `Module "${key}" is now ${enabled ? 'ENABLED' : 'DISABLED'} platform-wide.`,
+      `Module "${key}" is now ${enabled ? 'ENABLED' : 'DISABLED'} in this browser's local settings only -- no backend enforces this platform-wide.`,
       'info'
     );
   };
@@ -451,7 +451,11 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
               Platform Stakeholder Governance & System Control
             </h1>
             <p className="text-xs sm:text-sm text-slate-300 max-w-3xl leading-relaxed">
-              Unrestricted executive suite for the Owner to onboard, configure, audit, or remove any stakeholder across the ecosystem, calibrate platform fees and KYC engines, and govern system-wide operations in real-time.
+              Executive suite for the Owner to onboard, configure, audit, or remove any stakeholder across the ecosystem, and calibrate platform fees, KYC engines and feature flags.
+            </p>
+            <p className="text-[10.5px] text-amber-300/90 bg-amber-950/30 border border-amber-500/20 rounded-lg px-3 py-2 max-w-3xl leading-relaxed flex items-start gap-1.5">
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+              <span>No backend for stakeholder records or these system settings exists yet -- everything here (onboarding, suspension, removal, feature flags, system mode) is saved to this browser only and has no real effect on any other session, user, or device. Treat this as a design preview, not a live control plane.</span>
             </p>
           </div>
 
@@ -480,7 +484,7 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
                 refreshData();
                 notify(
                   newMode === 'emergency_lock' ? '🚨 Emergency System Lock Engaged' : 'System Production Mode Resumed ✓',
-                  newMode === 'emergency_lock' ? 'All public transactional endpoints frozen.' : 'Normal trading operations active.',
+                  newMode === 'emergency_lock' ? 'Local display mode only -- no backend enforces this, so transactions elsewhere are NOT actually blocked.' : 'Local display mode restored to production.',
                   newMode === 'emergency_lock' ? 'alert' : 'success'
                 );
               }}

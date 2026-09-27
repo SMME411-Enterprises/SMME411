@@ -838,22 +838,22 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
       }
     } else if (action === 'backup') {
       if (triggerNotification) {
-        triggerNotification("Database Snapshot Live 💾", "Secure cloud snapshot created. Synced with local repository", "success");
+        triggerNotification("Database Snapshot [SIMULATED] 💾", "No real backup service is connected -- no snapshot was actually created.", "info");
       }
       setSystemHealth(prev => ({
         ...prev,
         recentActivity: [
-          { id: `act-${Date.now()}`, type: 'backup', title: 'Manual database ledger backup triggered by administrator', timeAgo: 'Just now', status: 'success' },
+          { id: `act-${Date.now()}`, type: 'backup', title: '[SIMULATED] Manual database ledger backup requested by administrator -- no real backup service connected', timeAgo: 'Just now', status: 'success' },
           ...prev.recentActivity
         ]
       }));
     } else if (action === 'cache') {
       if (triggerNotification) {
-        triggerNotification("Cache purge complete 🧹", "Purged 42 MB from edge CDN nodes", "info");
+        triggerNotification("Cache Purge [SIMULATED] 🧹", "No real CDN/cache service is connected -- nothing was actually purged.", "info");
       }
     } else if (action === 'restart') {
       if (triggerNotification) {
-        triggerNotification("Services Rebooted 🔄", "All serverless functions, PM2 runtimes, and webhook brokers refreshed", "success");
+        triggerNotification("Service Restart [SIMULATED] 🔄", "No real process manager is connected -- no services were actually restarted.", "info");
       }
     }
   };

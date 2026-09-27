@@ -191,15 +191,15 @@ export function BusinessQRCardModal({
                 </div>
 
                 <div className="space-y-1 text-[9px] font-mono text-slate-300">
-                  <p className="flex items-center justify-center gap-1 text-emerald-400">
-                    <CheckCircle className="w-3 h-3" /> CIPC Registration Verified
-                  </p>
-                  <p className="flex items-center justify-center gap-1 text-emerald-400">
-                    <CheckCircle className="w-3 h-3" /> SARS Active Tax Pin Status
-                  </p>
-                  <p className="flex items-center justify-center gap-1 text-emerald-400">
-                    <CheckCircle className="w-3 h-3" /> Bank Account & POPIA Authenticated
-                  </p>
+                  {[
+                    { key: 'cipc', verified: businessData.verifiedSources?.cipc, label: 'CIPC Registration', pending: 'CIPC Registration Not Yet Verified', verifiedLabel: 'CIPC Registration Verified' },
+                    { key: 'sars', verified: businessData.verifiedSources?.sars, label: 'SARS Tax Pin', pending: 'SARS Tax Status Not Yet Verified', verifiedLabel: 'SARS Active Tax Pin Status' },
+                    { key: 'bank', verified: businessData.verifiedSources?.bank, label: 'Bank Account', pending: 'Bank Account Not Yet Verified', verifiedLabel: 'Bank Account & POPIA Authenticated' }
+                  ].map(item => (
+                    <p key={item.key} className={`flex items-center justify-center gap-1 ${item.verified ? 'text-emerald-400' : 'text-slate-500'}`}>
+                      <CheckCircle className="w-3 h-3" /> {item.verified ? item.verifiedLabel : item.pending}
+                    </p>
+                  ))}
                 </div>
 
                 <div className="pb-2">

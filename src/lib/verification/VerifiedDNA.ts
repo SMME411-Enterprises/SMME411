@@ -32,17 +32,22 @@ export class BusinessVerificationEngine {
     if (business) {
       return business;
     }
-    // Reliable seed fallback
+    // Demo/offline fallback for display purposes only (same convention used
+    // elsewhere in the app, e.g. MasterDashboard's "Gugulethu" persona) --
+    // but deliberately WITHOUT any CIPC/tax/bank number. Previously this
+    // filled in valid-looking values, which verifyCIPC/verifySARS/
+    // verifyBankAccount's length checks then passed, making a business that
+    // doesn't even exist in the real database come back as fully
+    // government/bank verified -- indistinguishable from a genuinely
+    // verified business. Leaving these fields empty lets the real
+    // verification checks below honestly report 'pending' for a business
+    // with no real record.
     return {
       id: businessId,
       name: "Gugulethu Spaza Traders",
       owner: "Thokozani Nkwanyana",
       location: "Gugulethu, Cape Town, ZA",
-      registered: true,
-      cipcNumber: "2021/493821/07",
-      registrationNumber: "2021/493821/07",
-      taxNumber: "9183748291",
-      bankAccount: "62828374921",
+      registered: false,
       phone: "+27834921011",
       email: "thoko@spaza411.co.za",
       address: "Soweto Zone 1, House 992",

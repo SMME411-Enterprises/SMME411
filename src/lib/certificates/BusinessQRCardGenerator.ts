@@ -11,6 +11,16 @@ export interface BusinessQRCardData {
   cipcNumber?: string;
   trustScore?: number;
   businessId: string;
+  // Real per-source verification status (src/lib/verification/VerifiedDNA.ts).
+  // Every field defaults to false/unverified when omitted -- this card is a
+  // real, downloadable/printable document, so it must never claim a
+  // compliance status that wasn't actually confirmed.
+  verifiedSources?: {
+    cipc?: boolean;
+    sars?: boolean;
+    bank?: boolean;
+    siteVisit?: boolean;
+  };
 }
 
 /**
@@ -151,13 +161,18 @@ export async function generateAndDownloadBusinessQRCardPDF(data: BusinessQRCardD
   doc.setTextColor(203, 213, 225);
   doc.text('Official South African SMME Ecosystem Passport', 45, 18, { align: 'center' });
 
-  // Verification Badges & Checklist
+  // Verification Badges & Checklist -- each line reflects the real
+  // per-source verification status, never an unconditional claim.
+  const sources = data.verifiedSources || {};
+  const badgeLine = (verified: boolean | undefined, verifiedLabel: string, pendingLabel: string, y: number) => {
+    doc.setTextColor(verified ? 52 : 100, verified ? 211 : 116, verified ? 153 : 139);
+    doc.text(`${verified ? '✓' : '○'} ${verified ? verifiedLabel : pendingLabel}`, 45, y, { align: 'center' });
+  };
   doc.setFontSize(5.5);
-  doc.setTextColor(148, 163, 184);
-  doc.text('✓ Verified CIPC Commercial Registration', 45, 25, { align: 'center' });
-  doc.text('✓ Authenticated SARS Tax Pin Status', 45, 29.5, { align: 'center' });
-  doc.text('✓ Bank Account & POPIA Compliance Matched', 45, 34, { align: 'center' });
-  doc.text('✓ Zone Captain Physical Site Verified', 45, 38.5, { align: 'center' });
+  badgeLine(sources.cipc, 'Verified CIPC Commercial Registration', 'CIPC Registration Not Yet Verified', 25);
+  badgeLine(sources.sars, 'Authenticated SARS Tax Pin Status', 'SARS Tax Status Not Yet Verified', 29.5);
+  badgeLine(sources.bank, 'Bank Account & POPIA Compliance Matched', 'Bank Account Not Yet Verified', 34);
+  badgeLine(sources.siteVisit, 'Zone Captain Physical Site Verified', 'Physical Site Not Yet Verified', 38.5);
 
   // Footer URL
   doc.setFont('helvetica', 'bold');

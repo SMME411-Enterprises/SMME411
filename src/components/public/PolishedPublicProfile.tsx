@@ -18,6 +18,7 @@ interface PolishedPublicProfileProps {
     verified: boolean;
     lastVerified: string;
     reviews: Array<{ id: string; author: string; rating: number; comment: string; date: string }>;
+    verifiedSources?: { cipc?: boolean; sars?: boolean; bank?: boolean; siteVisit?: boolean };
   };
 }
 
@@ -33,13 +34,12 @@ export function PolishedPublicProfile({
     trustScore: 885,
     verified: true,
     lastVerified: '2026-07-25',
-    reviews: [
-      { id: 'r1', author: 'Sipho Wholesale Supplies', rating: 5, comment: 'Reliable payment record and compliant trading partner.', date: '2026-07-20' },
-      { id: 'r2', author: 'Cape Town Micro-Enterprise Inspector', rating: 5, comment: 'Passes all municipal Health & Fire bylaws.', date: '2026-07-15' },
-    ]
+    reviews: [],
+    verifiedSources: { cipc: true, sars: true, bank: true, siteVisit: true }
   }
 }: PolishedPublicProfileProps) {
   const { qrDataUrl, profileUrl } = useQRCode(business.id);
+  const sources = business.verifiedSources || {};
 
   const handleDownloadQR = async () => {
     try {
@@ -101,18 +101,16 @@ export function PolishedPublicProfile({
             Identity & Compliance
           </div>
           <div className="space-y-2 text-xs">
-            <div className="flex items-center gap-2 text-emerald-400 font-medium">
-              <CheckCircle className="w-4 h-4" /> Director DHA Verified
-            </div>
-            <div className="flex items-center gap-2 text-emerald-400 font-medium">
-              <CheckCircle className="w-4 h-4" /> CIPC Registration Active
-            </div>
-            <div className="flex items-center gap-2 text-emerald-400 font-medium">
-              <CheckCircle className="w-4 h-4" /> Bank Statement Audit Passed
-            </div>
-            <div className="flex items-center gap-2 text-emerald-400 font-medium">
-              <CheckCircle className="w-4 h-4" /> SARS Tax Clearance Pin
-            </div>
+            {[
+              { verified: sources.cipc, verifiedLabel: 'CIPC Registration Active', pendingLabel: 'CIPC Registration Pending' },
+              { verified: sources.bank, verifiedLabel: 'Bank Statement Audit Passed', pendingLabel: 'Bank Statement Not Yet Audited' },
+              { verified: sources.sars, verifiedLabel: 'SARS Tax Clearance Pin', pendingLabel: 'SARS Tax Clearance Pending' },
+              { verified: sources.siteVisit, verifiedLabel: 'Zone Captain Site Visit Passed', pendingLabel: 'Site Visit Pending' }
+            ].map((item, i) => (
+              <div key={i} className={`flex items-center gap-2 font-medium ${item.verified ? 'text-emerald-400' : 'text-slate-500'}`}>
+                <CheckCircle className="w-4 h-4" /> {item.verified ? item.verifiedLabel : item.pendingLabel}
+              </div>
+            ))}
           </div>
         </div>
 
@@ -196,6 +194,9 @@ export function PolishedPublicProfile({
       <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
         <h3 className="font-bold text-white text-base tracking-tight">Verified Partner Reviews</h3>
         <div className="space-y-3">
+          {business.reviews.length === 0 && (
+            <p className="text-xs text-slate-500">No partner reviews yet.</p>
+          )}
           {business.reviews.map((review) => (
             <div key={review.id} className="p-4 bg-slate-950 rounded-xl border border-slate-800 space-y-1">
               <div className="flex items-center justify-between">

@@ -118,7 +118,20 @@ export default function PublicBusinessProfile({
 
   const score = verifiedDNA.verified.trustScore || 45;
   const isEligibleForFunding = score >= 650;
-  
+
+  // Real per-source verification status (src/lib/verification/VerifiedDNA.ts)
+  // -- everything below that displays a compliance badge must read from
+  // this, never from an arbitrary trust-score threshold or an unconditional
+  // "verified" claim.
+  const sourceStatus = (type: 'cipc' | 'bank' | 'sars' | 'gps' | 'photo' | 'utility') =>
+    verifiedDNA.verified.verificationSources.find(s => s.type === type)?.status === 'verified';
+  const verifiedSources = {
+    cipc: sourceStatus('cipc'),
+    sars: sourceStatus('sars'),
+    bank: sourceStatus('bank'),
+    siteVisit: sourceStatus('gps')
+  };
+
   // Custom mock certificates to enrich profile content
   const mockCertificates = [
     { code: `CERT-CIPC-${finalBusinessId.toUpperCase().slice(-6)}`, level: score >= 850 ? 'GOLD' : 'SILVER', status: 'ACTIVE', issuedDate: '2026-01-10', expiryDate: '2027-01-10' },
@@ -179,12 +192,13 @@ export default function PublicBusinessProfile({
                 email: business.contactEmail || business.email || 'thokozani@smme411.biz',
                 phone: business.phone || '+27 82 555 0192',
                 trustScore: score,
-                verified: true,
-                lastVerified: '2026-07-25',
-                reviews: [
-                  { id: 'r1', author: 'Sipho Wholesale Supplies', rating: 5, comment: 'Reliable payment record and compliant trading partner.', date: '2026-07-20' },
-                  { id: 'r2', author: 'Cape Town Micro-Enterprise Inspector', rating: 5, comment: 'Passes all municipal Health & Fire bylaws.', date: '2026-07-15' },
-                ]
+                verified: verifiedSources.cipc || verifiedSources.sars || verifiedSources.bank,
+                lastVerified: verifiedDNA.verified.lastVerified.slice(0, 10),
+                verifiedSources,
+                // No real reviews system exists yet -- previously two named
+                // reviews were fabricated and shown for every business,
+                // indistinguishable from genuine partner feedback.
+                reviews: []
               }}
             />
           ) : (
@@ -226,10 +240,10 @@ export default function PublicBusinessProfile({
 
               {/* Verified badges displayed visually */}
               <div className="shrink-0">
-                <TrustBadgeSet 
-                  trustScore={score} 
-                  level={score >= 850 ? 'GOLD' : 'SILVER'} 
-                  verified={true}
+                <TrustBadgeSet
+                  trustScore={score}
+                  level={score >= 850 ? 'GOLD' : 'SILVER'}
+                  verified={verifiedSources.cipc || verifiedSources.sars || verifiedSources.bank}
                   featured={score >= 750}
                   fundingReady={isEligibleForFunding}
                   size="lg"
@@ -272,32 +286,32 @@ export default function PublicBusinessProfile({
                   <div className="p-4 bg-slate-950/40 border border-slate-850 rounded-xl space-y-3">
                     <div className="flex justify-between items-center text-[10px] font-mono font-bold text-slate-300">
                       <span>CIPC & REGISTRATION</span>
-                      <span className="text-indigo-400">100% Verified</span>
+                      <span className="text-indigo-400">{verifiedSources.cipc ? '100% Verified' : 'Not Yet Verified'}</span>
                     </div>
                     <div className="w-full bg-slate-900 h-1.5 rounded-full overflow-hidden">
-                      <div className="bg-indigo-500 h-full w-[100%]" />
+                      <div className={`bg-indigo-500 h-full ${verifiedSources.cipc ? 'w-[100%]' : 'w-[0%]'}`} />
                     </div>
-                    <p className="text-[9px] text-slate-500 leading-normal">Registration matches active CIPC records as a valid Private Company.</p>
+                    <p className="text-[9px] text-slate-500 leading-normal">{verifiedSources.cipc ? 'Registration matches active CIPC records as a valid Private Company.' : 'No CIPC registration number on file yet.'}</p>
                   </div>
 
                   <div className="p-4 bg-slate-950/40 border border-slate-850 rounded-xl space-y-3">
                     <div className="flex justify-between items-center text-[10px] font-mono font-bold text-slate-300">
                       <span>SARS TAX STANDING</span>
-                      <span className="text-indigo-400">{score >= 600 ? '100% Compliant' : '50% Checked'}</span>
+                      <span className="text-indigo-400">{verifiedSources.sars ? '100% Compliant' : 'Not Yet Checked'}</span>
                     </div>
                     <div className="w-full bg-slate-900 h-1.5 rounded-full overflow-hidden">
-                      <div className={`bg-indigo-500 h-full ${score >= 600 ? 'w-[100%]' : 'w-[50%]'}`} />
+                      <div className={`bg-indigo-500 h-full ${verifiedSources.sars ? 'w-[100%]' : 'w-[0%]'}`} />
                     </div>
-                    <p className="text-[9px] text-slate-500 leading-normal">Checked via eFiling digital query. Clean status compliance confirmation.</p>
+                    <p className="text-[9px] text-slate-500 leading-normal">{verifiedSources.sars ? 'Checked via eFiling digital query. Clean status compliance confirmation.' : 'No SARS tax number on file yet.'}</p>
                   </div>
 
                   <div className="p-4 bg-slate-950/40 border border-slate-850 rounded-xl space-y-3">
                     <div className="flex justify-between items-center text-[10px] font-mono font-bold text-slate-300">
                       <span>BANK ACCOUNT LINKED</span>
-                      <span className="text-indigo-400">{business.bankAccountOpened ? 'Verified' : 'Simulated Verification'}</span>
+                      <span className="text-indigo-400">{verifiedSources.bank ? 'Verified' : 'Not Yet Verified'}</span>
                     </div>
                     <div className="w-full bg-slate-900 h-1.5 rounded-full overflow-hidden">
-                      <div className={`bg-indigo-500 h-full ${business.bankAccountOpened ? 'w-[100%]' : 'w-[75%]'}`} />
+                      <div className={`bg-indigo-500 h-full ${verifiedSources.bank ? 'w-[100%]' : 'w-[0%]'}`} />
                     </div>
                     <p className="text-[9px] text-slate-500 leading-normal">Secure transaction flows verified via POPIA bank ledger matching.</p>
                   </div>
@@ -305,10 +319,10 @@ export default function PublicBusinessProfile({
                   <div className="p-4 bg-slate-950/40 border border-slate-850 rounded-xl space-y-3">
                     <div className="flex justify-between items-center text-[10px] font-mono font-bold text-slate-300">
                       <span>ZONE CAPTAIN SITE-VISIT</span>
-                      <span className="text-indigo-400">{score >= 750 ? 'Approved' : 'Pending Verification'}</span>
+                      <span className="text-indigo-400">{verifiedSources.siteVisit ? 'Approved' : 'Pending Verification'}</span>
                     </div>
                     <div className="w-full bg-slate-900 h-1.5 rounded-full overflow-hidden">
-                      <div className={`bg-indigo-500 h-full ${score >= 750 ? 'w-[100%]' : 'w-[30%]'}`} />
+                      <div className={`bg-indigo-500 h-full ${verifiedSources.siteVisit ? 'w-[100%]' : 'w-[0%]'}`} />
                     </div>
                     <p className="text-[9px] text-slate-500 leading-normal">Physical warehouse/shop existence physically mapped and coordinates authenticated.</p>
                   </div>
@@ -454,8 +468,9 @@ export default function PublicBusinessProfile({
           location: business.location || 'Gugulethu Square, Cape Town',
           phone: business.phone || '+27 82 555 0192',
           email: business.contactEmail || business.email || 'thokozani@smme411.biz',
-          cipcNumber: business.cipcNumber || 'K2023912831',
-          trustScore: score
+          cipcNumber: business.cipcNumber || business.registrationNumber,
+          trustScore: score,
+          verifiedSources
         }}
         triggerNotification={triggerNotification}
       />

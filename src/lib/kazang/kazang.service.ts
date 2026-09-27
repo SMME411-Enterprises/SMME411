@@ -217,7 +217,16 @@ export async function handleKazangSuccess(params: KazangSuccessResponse, busines
 }
 
 /**
- * Links a physical or virtual Kazang merchant terminal to SMME411
+ * Links a physical or virtual Kazang merchant terminal to SMME411.
+ *
+ * No real Kazang merchant-verification API is called here -- this is
+ * self-service registration, the same "known gap" posture used elsewhere
+ * in this codebase (e.g. funder_profiles/agency_partners) where no real
+ * identity/relationship verification exists yet. It previously fabricated
+ * a fake-looking `api_key_hash` (implying a real credential was verified
+ * and hashed) and silently credited a starting demo balance of R1000 --
+ * both removed: a merchant record with no real hash on file, and a wallet
+ * that starts at zero like any other new account.
  */
 export async function linkMerchantTerminal(
   businessId: string,
@@ -229,16 +238,16 @@ export async function linkMerchantTerminal(
     throw new Error('Validation failed: businessId, merchantCode, and terminalId are required to link a terminal');
   }
 
-  logInfo('Linking physical Kazang merchant terminal', { businessId, merchantCode, terminalId });
+  logInfo('Registering Kazang merchant terminal (self-service, unverified against Kazang)', { businessId, merchantCode, terminalId });
 
   const existingMerchant = {
     business_id: businessId,
     merchant_code: merchantCode,
-    api_key_hash: 'sha255_simulated_' + merchantCode,
+    api_key_hash: null,
     terminal_id: terminalId,
     terminal_type: terminalType,
     is_active: true,
-    metadata: { registered_by: 'SMME411 OS Web' },
+    metadata: { registered_by: 'SMME411 OS Web', verified_with_kazang: false },
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString()
   };
@@ -253,7 +262,8 @@ export async function linkMerchantTerminal(
     throw new Error(`Failed to link Kazang merchant: ${error.message}`);
   }
 
-  // Initialize empty wallet for business if not exists
+  // Initialize wallet for business if not exists -- starts at zero, like
+  // any new account; no money exists until a real sale earns commission.
   const { data: wallet } = await supabase
     .from('kazang_wallets')
     .select('*')
@@ -263,7 +273,7 @@ export async function linkMerchantTerminal(
   if (!wallet) {
     const { error: insertWalletError } = await supabase.from('kazang_wallets').insert({
       business_id: businessId,
-      balance: 1000.00, // starting demo balance
+      balance: 0.00,
       pending_balance: 0.00,
       last_sync_at: new Date().toISOString(),
       created_at: new Date().toISOString(),
@@ -275,6 +285,22 @@ export async function linkMerchantTerminal(
   }
 
   return data;
+}
+
+/**
+ * Looks up the real merchant terminal link record for a business, if any
+ * -- used so the UI shows "Terminal Connected" only when a real
+ * kazang_merchants row actually exists, never as an assumed default.
+ */
+export async function getMerchantLink(businessId: string): Promise<any | null> {
+  if (!businessId) return null;
+  const { data } = await supabase
+    .from('kazang_merchants')
+    .select('*')
+    .eq('business_id', businessId)
+    .eq('is_active', true)
+    .maybeSingle();
+  return data || null;
 }
 
 /**
@@ -292,11 +318,12 @@ export async function getMerchantWallet(businessId: string): Promise<any> {
     .single();
 
   if (error || !data) {
-    // Automatically create a default wallet for demo flow
+    // A wallet that has never sold anything starts at zero -- not a
+    // fabricated non-zero balance a merchant never actually earned.
     const defaultWallet = {
       business_id: businessId,
-      balance: 1450.50,
-      pending_balance: 250.00,
+      balance: 0.00,
+      pending_balance: 0.00,
       last_sync_at: new Date().toISOString(),
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString()
@@ -368,24 +395,41 @@ export async function sellVAS(
     throw new Error(`Failed to update wallet ledger balance during sales debit`);
   }
 
-  // 4. Auto-complete the transaction for immediate feedback in client simulation
-  const kazangRef = `KZG-${Math.floor(100000 + Math.random() * 900000)}`;
-  const mtnNetworks = ['MTN', 'Vodacom', 'Cell C', 'Telkom', 'Eskom', 'Multichoice'];
-  const network = details?.network || mtnNetworks[Math.floor(Math.random() * mtnNetworks.length)];
+  // 4. Only auto-complete in simulation mode (no KAZANG_API_KEY configured),
+  // where there is no real gateway to wait on and this function itself is
+  // the entire "transaction". When a real API key is configured,
+  // createKazangTransaction above actually contacted Kazang's live gateway
+  // -- completion must wait for its real, signed webhook callback
+  // (backend/routes/kazang.js POST /webhook), never assumed here.
+  const hasRealApiKey = typeof process !== 'undefined' && !!process.env.KAZANG_API_KEY;
+  if (!hasRealApiKey) {
+    const kazangRef = `KZG-${Math.floor(100000 + Math.random() * 900000)}`;
+    const mtnNetworks = ['MTN', 'Vodacom', 'Cell C', 'Telkom', 'Eskom', 'Multichoice'];
+    const network = details?.network || mtnNetworks[Math.floor(Math.random() * mtnNetworks.length)];
 
-  await handleKazangSuccess({
-    id: response.ID,
-    cell: customerCell,
-    network: network,
-    kazang_ref: kazangRef
-  }, businessId);
+    await handleKazangSuccess({
+      id: response.ID,
+      cell: customerCell,
+      network: network,
+      kazang_ref: kazangRef
+    }, businessId);
+
+    return {
+      success: true,
+      transactionId: response.ID,
+      kazangRef,
+      clientReference: clientRef,
+      commissionEarned: Number((amount * 0.05).toFixed(2)),
+      newBalance
+    };
+  }
 
   return {
     success: true,
+    pending: true,
     transactionId: response.ID,
-    kazangRef,
+    paymentUrl: response.url,
     clientReference: clientRef,
-    commissionEarned: Number((amount * 0.05).toFixed(2)),
     newBalance
   };
 }

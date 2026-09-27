@@ -428,15 +428,20 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
     }
   };
 
-  // Settle PO using wallet
+  // Settle PO using wallet -- this only records that YOU paid; it does not
+  // and cannot confirm the wholesaler actually shipped anything (no real
+  // supplier API is integrated here). Stock is only added once a separate,
+  // explicit "Confirm Delivery" action attests the goods physically
+  // arrived -- previously this restocked inventory in the same tick as
+  // payment, fabricating a delivery that hadn't happened yet.
   const handlePayPurchaseOrder = async (poId: string, total: number, supplierName: string) => {
     try {
       const walletObj = await walletEngine.getWallet();
       if (walletObj.balance < total) {
         if (triggerNotification) {
           triggerNotification(
-            "Insufficient Balance", 
-            `Cannot authorize R${total.toFixed(2)} payout. Standard wallet balance: R${walletObj.balance.toFixed(2)}. Top up first.`, 
+            "Insufficient Balance",
+            `Cannot authorize R${total.toFixed(2)} payout. Standard wallet balance: R${walletObj.balance.toFixed(2)}. Top up first.`,
             "alert"
           );
         }
@@ -447,28 +452,45 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
       // Debit wallet
       await walletEngine.debit(total, `Wholesale purchase settlement for PO: ${poId} to ${supplierName}`);
 
-      // Restock the items inside inventory
+      // Mark paid & awaiting delivery -- NOT delivered, and no restock yet.
       const currentOrders = await inventoryEngine.getPurchaseOrders();
       const posCopy = currentOrders.map(it => {
         if (it.id === poId) {
-          return { ...it, status: 'delivered' as const, actualDelivery: new Date().toISOString().split('T')[0] };
+          return { ...it, status: 'shipped' as const };
         }
         return it;
       });
-
-      // Commit to storage
       localStorage.setItem('smme411_local_purchase_orders_v1', JSON.stringify(posCopy));
 
-      // Actually update physical stock count of each item
+      if (triggerNotification) {
+        triggerNotification("Wholesale Payment Sent 🚛", `R${total.toFixed(2)} paid via digital wallet. Confirm delivery once the stock physically arrives to update inventory.`, "success");
+      }
+      await loadCommerceData();
+    } catch (err: any) {
+      console.error(err);
+    }
+  };
+
+  // Trader attests the goods physically arrived -- only this restocks
+  // inventory, since there's no real supplier delivery-tracking API to
+  // confirm it any other way.
+  const handleConfirmDelivery = async (poId: string) => {
+    try {
+      const currentOrders = await inventoryEngine.getPurchaseOrders();
       const order = currentOrders.find(it => it.id === poId);
-      if (order) {
-        for (const item of order.items) {
-          await inventoryEngine.recordRestock(item.productId, item.quantity);
-        }
+      if (!order || order.status !== 'shipped') return;
+
+      for (const item of order.items) {
+        await inventoryEngine.recordRestock(item.productId, item.quantity);
       }
 
+      const posCopy = currentOrders.map(it =>
+        it.id === poId ? { ...it, status: 'delivered' as const, actualDelivery: new Date().toISOString().split('T')[0] } : it
+      );
+      localStorage.setItem('smme411_local_purchase_orders_v1', JSON.stringify(posCopy));
+
       if (triggerNotification) {
-        triggerNotification("Wholesale Paid & Replenished 🚛", `R${total.toFixed(2)} pay cleared via digital wallet. New stock injected.`, "success");
+        triggerNotification("Delivery Confirmed 📦", "Stock levels updated with the received items.", "success");
       }
       await loadCommerceData();
     } catch (err: any) {
@@ -1122,7 +1144,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
                   Request Multi-Supplier Quotes
                 </h3>
                 <p className="text-xxs text-slate-450 mt-1 font-sans">
-                  Query real-time stock quotes from regional Cash & Carries to evaluate quantity wholesale discounts.
+                  Estimated pricing based on this item's cost price and typical bulk-discount tiers -- not a live quote from any wholesaler.
                 </p>
               </div>
 
@@ -1160,7 +1182,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
                 {quotingLoading ? (
                   <div className="text-center py-6 text-slate-500 text-xxs flex items-center justify-center gap-1">
                     <RefreshCw className="w-4 h-4 animate-spin text-teal-400" />
-                    Fetching regional rate sheets...
+                    Calculating estimated pricing tiers...
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-3 font-mono text-xxs">
@@ -1213,7 +1235,8 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
                     </div>
                   ) : (
                     purchaseOrders.map(po => {
-                      const pending = po.status !== 'delivered';
+                      const canPay = po.status !== 'shipped' && po.status !== 'delivered' && po.status !== 'cancelled';
+                      const awaitingDelivery = po.status === 'shipped';
 
                       return (
                         <div key={po.id} className="pt-3 block space-y-2">
@@ -1224,7 +1247,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
                             </div>
 
                             <span className={`px-1.5 py-0.5 rounded text-[8px] font-bold uppercase ${
-                              po.status === 'delivered' ? 'bg-emerald-500/10 text-emerald-400' : 'bg-indigo-500/10 text-indigo-400 font-bold'
+                              po.status === 'delivered' ? 'bg-emerald-500/10 text-emerald-400' : po.status === 'shipped' ? 'bg-amber-500/10 text-amber-400 font-bold' : 'bg-indigo-500/10 text-indigo-400 font-bold'
                             }`}>
                               {po.status}
                             </span>
@@ -1241,12 +1264,20 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
 
                           <div className="flex justify-between items-center text-[10px]">
                             <span className="text-slate-400">Total Purchase: <strong className="text-white font-bold font-mono text-xs">R {po.totalAmount.toLocaleString()}</strong></span>
-                            {pending && (
-                              <button 
+                            {canPay && (
+                              <button
                                 onClick={() => handlePayPurchaseOrder(po.id, po.totalAmount, po.supplierName)}
                                 className="bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold px-2.5 py-1 rounded-md text-[9px] uppercase font-mono cursor-pointer"
                               >
                                 Clear Pay
+                              </button>
+                            )}
+                            {awaitingDelivery && (
+                              <button
+                                onClick={() => handleConfirmDelivery(po.id)}
+                                className="bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold px-2.5 py-1 rounded-md text-[9px] uppercase font-mono cursor-pointer"
+                              >
+                                Confirm Delivery
                               </button>
                             )}
                           </div>

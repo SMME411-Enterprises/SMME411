@@ -270,33 +270,20 @@ router.post('/payfast-itn', async (req, res) => {
       timestamp: new Date().toISOString()
     });
 
-    // Best-effort: agency_partners/agency_commissions are a pre-existing gap
-    // (see migration 407's notes) -- neither table exists in this schema
-    // yet, and backend/shared.js's supabase proxy falls back to an
-    // in-memory mock rather than throwing, so this never blocks certificate
-    // issuance above. No live caller currently passes a real agencyId.
+    // purchase.agency_id/agency_commission are informational only here.
+    // This used to also try to live-credit an "agency_partners" row and
+    // insert into a nonexistent "agency_commissions" table -- both dead
+    // code paths that predated 409_agency_partners_and_referrals.sql (which
+    // now creates a *real* agency_partners table with its own `commission`
+    // column meaning something different: a partner's admin-set per-referral
+    // rate, not a running balance). Mutating it from here would have both
+    // used the wrong column semantics and trusted a client-supplied agencyId
+    // with no verified relationship to this sale. Real agency commission
+    // now only ever flows through backend/routes/partners.js, which
+    // computes it from a verified partner_referrals row -- this purchase
+    // flow does not attempt to duplicate that.
     if (purchase.agency_id && purchase.agency_commission) {
-      const { data: agency } = await supabase.from('agency_partners').select('*').eq('id', purchase.agency_id).maybeSingle();
-      if (agency) {
-        const currentEarnings = Number(agency.earnings || 0);
-        const currentCommission = Number(agency.commission || 0);
-        await supabase.from('agency_partners').update({
-          earnings: currentEarnings + Number(purchase.agency_commission),
-          commission: currentCommission + Number(purchase.agency_commission)
-        }).eq('id', purchase.agency_id);
-
-        await supabase.from('agency_commissions').insert({
-          id: `agency-comm-${Date.now()}`,
-          agencyId: purchase.agency_id,
-          businessId: purchase.business_id,
-          amount: purchase.agency_commission,
-          type: 'commission',
-          status: 'approved',
-          reference: 'Comm: Ref Centric',
-          timestamp: new Date().toISOString()
-        });
-        logInfo(`[Certificates ITN] Credited R${purchase.agency_commission} commission to agency ${purchase.agency_id}.`);
-      }
+      logInfo(`[Certificates ITN] Purchase ${m_payment_id} references agency ${purchase.agency_id} (R${purchase.agency_commission}) -- recorded for audit only; no live commission system is wired to certificate purchases.`);
     }
 
     res.status(200).send('OK');

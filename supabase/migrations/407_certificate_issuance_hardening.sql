@@ -38,16 +38,16 @@
 --    the ITN handler writes on a confirmed payment has never actually
 --    persisted anywhere real. Creating a real table for it.
 --
--- NOTE: agency_partners/agency_commissions (referenced by the ITN handler's
--- best-effort agency-commission crediting, and by src/lib/partners/
--- AgencyDistribution.ts's separate, larger referral-partner system) also do
--- not exist as real tables anywhere in this schema. That is a pre-existing
--- gap in a different vertical (the referral/agency network) and is out of
--- scope here -- the ITN handler's commission step already degrades safely
--- (backend/shared.js's supabase proxy falls back to an in-memory mock
--- rather than throwing), and no live caller currently passes a real
--- agencyId into a certificate purchase, so this stays inert rather than
--- silently wrong.
+-- NOTE (historical): this migration originally left a note here that
+-- agency_partners/agency_commissions didn't exist yet, and that the ITN
+-- handler's best-effort agency-commission crediting therefore stayed inert.
+-- 409_agency_partners_and_referrals.sql has since created a real
+-- agency_partners table for the separate, properly-designed referral/agency
+-- network (src/lib/partners/AgencyDistribution.ts, backend/routes/
+-- partners.js) -- backend/routes/certificates.js's ITN handler no longer
+-- attempts to write to it (that dead code used the wrong column semantics
+-- and trusted an unverified client-supplied agencyId); see that file's
+-- comments.
 
 ALTER TABLE businesses
   ADD COLUMN IF NOT EXISTS certification_level TEXT;

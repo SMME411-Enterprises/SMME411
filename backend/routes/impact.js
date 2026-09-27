@@ -11,15 +11,29 @@ import { requireAdminRole } from '../middleware/adminAuth.js';
 const router = Router();
 const impactReportGenerator = new ImpactReportGenerator();
 
-// Every route here was fully unauthenticated and live. The four POST
+// GET /investor-evidence and GET /report are read-only aggregate stats --
+// their real, legitimate audience is investors viewing InvestorDashboard.tsx
+// (src/components/investor/InvestorDashboard.tsx), not platform admins, so
+// they're registered before the admin gate below and stay public. No PII is
+// exposed: investor_impact_summary is aggregate counts/sums only.
+router.get('/investor-evidence', async (req, res) => {
+  try {
+    const evidence = await impactWarehouse.getInvestorEvidence();
+    res.json({ success: true, ...evidence });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// Every route below was fully unauthenticated and live. The four POST
 // routes write directly into the real investor-evidence fact tables
 // (fact_business_registrations etc.) with zero access control -- anyone
 // could inject arbitrary funding/job/compliance events to inflate the
 // numbers shown to real investors, and recordFunding also silently
 // flips a business to registered/banked when the caller supplies
-// status: 'approved'. There's no legitimate current caller (no frontend
-// references any of these routes), so gating the whole router to admins
-// rather than leaving an exploitable data-injection path open.
+// status: 'approved'. There's no legitimate current caller for these
+// writes, so gating them to admins rather than leaving an exploitable
+// data-injection path open.
 router.use(requireAdminRole);
 
 router.post('/registration', async (req, res) => {
@@ -69,15 +83,6 @@ router.post('/compliance', async (req, res) => {
     }
     await impactWarehouse.recordComplianceCompleted(businessId, complianceType);
     res.json({ success: true });
-  } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
-  }
-});
-
-router.get('/investor-evidence', async (req, res) => {
-  try {
-    const evidence = await impactWarehouse.getInvestorEvidence();
-    res.json({ success: true, ...evidence });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }

@@ -62,10 +62,11 @@ export class ImpactWarehouse {
     });
   }
 
-  async recordFunding(businessId: string, funderId: string, amount: number, status: string): Promise<void> {
+  async recordFunding(businessId: string, funderId: string | null, amount: number, status: string, investorCommitmentId?: string): Promise<void> {
     await supabase.from('fact_business_funding').insert({
       business_id: businessId,
       funder_id: funderId,
+      investor_commitment_id: investorCommitmentId || null,
       application_date: new Date().toISOString().split('T')[0],
       approval_date: status === 'approved' ? new Date().toISOString().split('T')[0] : null,
       amount,

@@ -29,6 +29,7 @@
 import { Router } from 'express';
 import { supabase } from '../shared.js';
 import { requireAdminRole } from '../middleware/adminAuth.js';
+import { impactWarehouse } from '../../src/lib/warehouse/ImpactWarehouse.ts';
 import { logInfo, logWarn, logError } from '../../src/lib/logger.js';
 
 const router = Router();
@@ -262,6 +263,16 @@ router.post('/:id/confirm', async (req, res) => {
           description: `Success fee for R${approvedAmount.toLocaleString()} loan disbursed (bank ref: ${bankReference})`
         });
       }
+    }
+
+    // Real cross-vertical link: a confirmed disbursement is a real capital
+    // inflow, so it counts toward the same investor-facing traction numbers
+    // (GET /api/impact/investor-evidence) that a confirmed investor
+    // commitment does -- both flow through the one real ledger.
+    try {
+      await impactWarehouse.recordFunding(disbursement.business_id, application.funder_id || null, approvedAmount, 'approved');
+    } catch (warehouseErr) {
+      logWarn('[Disbursements] Could not record impact-warehouse funding event:', warehouseErr.message);
     }
 
     // Real cross-vertical link: if this business was originally brought in

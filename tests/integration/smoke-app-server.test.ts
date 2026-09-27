@@ -72,11 +72,18 @@ describe('Real App Server Integration Smoke Test', () => {
   });
 
   describe('1. Server Health & Basic Boot Check', () => {
-    test('GET /api/health should boot and return 200 OK with server status', async () => {
+    test('GET /api/health should boot and return 200 OK with real server status', async () => {
+      // /health now performs a real DB connectivity check (backend/routes/
+      // health.js) instead of returning a fixed 'healthy' -- this test
+      // doesn't mock `pool`, so the result legitimately depends on whether
+      // a real Postgres connection is reachable in this environment; what
+      // matters here is that the server boots and reports its real state.
       const res = await request(app).get('/api/health');
       expect(res.status).toBe(200);
-      expect(res.body).toHaveProperty('status', 'healthy');
+      expect(['healthy', 'degraded']).toContain(res.body.status);
+      expect(res.body).toHaveProperty('database');
       expect(res.body).toHaveProperty('timestamp');
+      expect(res.body).toHaveProperty('errorReporting');
     });
 
     test('GET /api/banking/accounts should return simulated accounts array', async () => {

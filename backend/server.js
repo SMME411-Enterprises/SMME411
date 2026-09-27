@@ -106,6 +106,7 @@ import { fundingRoutes } from './routes/funding.js';
 import { disbursementRoutes } from './routes/disbursements.js';
 import { referralRoutes } from './routes/referrals.js';
 import { coachRoutes } from './routes/coach.js';
+import { captureException } from './lib/sentry.js';
 
 const app = express();
 app.set('trust proxy', 1);
@@ -245,6 +246,32 @@ app.use((err, req, res, next) => {
     });
   }
   return next(err);
+});
+
+// Catch-all error handler -- previously there was no generic error-handling
+// middleware at all, so an error thrown (not caught by a route's own
+// try/catch) fell through to Express's built-in default handler: a bare
+// stack trace sent to the client and nothing captured anywhere structured,
+// let alone reported to Sentry. Every unexpected route error now gets a
+// real captured event and a consistent JSON response.
+app.use((err, req, res, next) => {
+  captureException(err, { path: req.path, method: req.method }).catch(() => {});
+  const status = err.status || err.statusCode || 500;
+  res.status(status).json({
+    success: false,
+    error: process.env.NODE_ENV === 'production' ? 'Internal server error' : err.message
+  });
+});
+
+// Previously nothing caught process-level failures either -- an unhandled
+// promise rejection or a genuinely uncaught synchronous exception outside
+// any request context (a timer callback, a background job) would only ever
+// hit stderr, invisible to any real monitoring.
+process.on('unhandledRejection', (reason) => {
+  captureException(reason instanceof Error ? reason : new Error(String(reason)), { context: 'unhandledRejection' }).catch(() => {});
+});
+process.on('uncaughtException', (err) => {
+  captureException(err, { context: 'uncaughtException' }).catch(() => {});
 });
 
 // Serve frontend index.html/static files

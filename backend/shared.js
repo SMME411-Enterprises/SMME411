@@ -3,9 +3,58 @@ import { createServerSupabaseClient } from '../src/lib/supabase/serverClient';
 import pg from 'pg';
 import { GoogleGenAI } from '@google/genai';
 import fs from 'fs';
-import { logInfo } from '../src/lib/logger.js';
+import { logInfo, logWarn } from '../src/lib/logger.js';
+import { captureException } from './lib/sentry.js';
 
 const { Pool } = pg;
+
+// Whether a real (non-placeholder) Supabase project is actually configured
+// in this environment -- used to decide whether a mock-DB fallback is an
+// expected, intentional offline/demo state (nothing to alert on) or a real
+// production incident (a configured project that's failing) worth sending
+// to Sentry.
+const hasRealSupabaseProject = !!(
+  process.env.SUPABASE_URL &&
+  !process.env.SUPABASE_URL.includes('placeholder') &&
+  process.env.SUPABASE_SERVICE_ROLE_KEY &&
+  !process.env.SUPABASE_SERVICE_ROLE_KEY.includes('placeholder')
+);
+
+// Tracked so GET /api/health and /api/health/monitor can surface this --
+// every fallback means a route just silently read/wrote the in-memory mock
+// instead of the real database while still reporting success to its caller.
+const mockFallbackStats = {
+  count: 0,
+  lastTable: null,
+  lastReason: null,
+  lastAt: null
+};
+
+export function getMockFallbackStats() {
+  return { ...mockFallbackStats };
+}
+
+function recordMockFallback(tableName, reason, errorForReporting) {
+  mockFallbackStats.count += 1;
+  mockFallbackStats.lastTable = tableName;
+  mockFallbackStats.lastReason = reason;
+  mockFallbackStats.lastAt = new Date().toISOString();
+
+  logWarn(`[Supabase Proxy] Falling back to in-memory mock for table "${tableName}": ${reason}`, {
+    table: tableName,
+    fallbackCount: mockFallbackStats.count
+  });
+
+  if (hasRealSupabaseProject) {
+    // A real project is configured but this query still failed -- that's
+    // a genuine anomaly (network issue, RLS misconfiguration, schema
+    // drift), not an expected offline-demo condition.
+    captureException(errorForReporting || new Error(`Supabase query on "${tableName}" failed: ${reason}`), {
+      context: 'supabase-mock-fallback',
+      table: tableName
+    }).catch(() => {});
+  }
+}
 
 // Securely read API Key
 export let geminiApiKey = process.env.GEMINI_API_KEY || '';
@@ -280,14 +329,14 @@ function createSafeSupabaseClient(realSupabase) {
               return realQuery.then(
                 (res) => {
                   if (res.error) {
-                    console.log(`[Supabase Proxy] Using local mock fallback for table: ${tableName}`);
+                    recordMockFallback(tableName, res.error.message || 'query error', new Error(res.error.message || 'Supabase query error'));
                     const mockRes = executeMockQuery(chain);
                     return onfulfilled({ data: mockRes, error: null });
                   }
                   return onfulfilled(res);
                 },
                 async (err) => {
-                  console.log(`[Supabase Proxy] Connection offline for table: ${tableName}. Using local mock fallback...`);
+                  recordMockFallback(tableName, `connection offline: ${err.message}`, err);
                   try {
                     const mockRes = executeMockQuery(chain);
                     return onfulfilled({ data: mockRes, error: null });

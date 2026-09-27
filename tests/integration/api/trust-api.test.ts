@@ -71,16 +71,17 @@ describe('Trust Scoring API Integration', () => {
     expect(trustRoutes).toBeDefined();
   });
 
-  test('GET /api/health should confirm active routes including trust and verification', async () => {
+  test('GET /api/health should report a real, DB-checked status', async () => {
+    // /health no longer reports fixed, fabricated per-route booleans --
+    // it performs a real DB connectivity check (pool.query is mocked to
+    // succeed above), so this asserts on what's actually real now.
     const res = await request(app)
       .get('/api/health')
       .expect('Content-Type', /json/)
       .expect(200);
 
     expect(res.body.status).toBe('healthy');
-    expect(res.body.routes).toBeDefined();
-    expect(res.body.routes.trust).toBe(true);
-    expect(res.body.routes.verification).toBe(true);
+    expect(res.body.database).toBe('healthy');
   });
 
   test('GET /api/trust/score/:businessId should return trust score details from server app', async () => {

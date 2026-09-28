@@ -21,6 +21,7 @@ import {
 
 import { aiAdvisorHub, AdvisorType, AdvisorResponse } from '../../lib/ai/AIAdvisorHub';
 import { supabase } from '../../lib/db/supabase';
+import { api, APIError } from '../../lib/api/APIClient';
 import { ExecutiveBusinessBriefing } from '../agents/ExecutiveBusinessBriefing';
 import { KnowledgeHub } from '../knowledge/KnowledgeHub';
 import { AgentOrchestratorPanel } from '../agents/AgentOrchestratorPanel';
@@ -173,20 +174,21 @@ export function AIAdvisorDashboard({ triggerNotification, onNavigateToTab, defau
     setChatLoading(true);
 
     try {
-      const response = await fetch('/api/advisor/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          messages: updated,
-          advisorType: selectedType,
-          mode: chatMode
-        })
+      // Real backend call via the shared API client so the Supabase auth
+      // bearer token and CSRF token are actually attached -- a bare fetch()
+      // here previously omitted both, so backend/routes/ai.js's
+      // requireAuthenticatedUser guard rejected every request with a 401
+      // and this panel silently fell back to the "offline" message on
+      // every single message, regardless of whether Gemini was configured.
+      const data = await api.post<{ success: boolean; text?: string; sources?: any; model?: string; latencyMs?: number }>('/advisor/chat', {
+        messages: updated,
+        advisorType: selectedType,
+        mode: chatMode
       });
-      const data = await response.json();
       if (data.success && data.text) {
-        await saveChatMessage([...updated, { 
-          role: 'assistant' as const, 
-          content: data.text, 
+        await saveChatMessage([...updated, {
+          role: 'assistant' as const,
+          content: data.text,
           sources: data.sources,
           model: data.model,
           latencyMs: data.latencyMs
@@ -196,7 +198,10 @@ export function AIAdvisorDashboard({ triggerNotification, onNavigateToTab, defau
       }
     } catch (err) {
       console.error("Advisor chat error:", err);
-      await saveChatMessage([...updated, { role: 'assistant' as const, content: "Apologies, I hit a slight connection glitch. Let's try that again." }]);
+      const message = err instanceof APIError && err.status === 401
+        ? "You need to be signed in to chat with your AI Coach. Please log in and try again."
+        : "Apologies, I hit a slight connection glitch. Let's try that again.";
+      await saveChatMessage([...updated, { role: 'assistant' as const, content: message }]);
     } finally {
       setChatLoading(false);
     }
@@ -400,7 +405,7 @@ export function AIAdvisorDashboard({ triggerNotification, onNavigateToTab, defau
           {loading ? (
             <div className="py-24 text-center font-mono text-xxs space-y-2">
               <RefreshCw className="w-5 h-5 text-indigo-400 animate-spin mx-auto" />
-              <span className="text-slate-500 uppercase">Consulting AI Knowledge engines...</span>
+              <span className="text-slate-500 uppercase">Calculating your checklist...</span>
             </div>
           ) : (
             <div className="space-y-6">
@@ -418,16 +423,16 @@ export function AIAdvisorDashboard({ triggerNotification, onNavigateToTab, defau
                 </div>
 
                 <div className="flex flex-col items-end gap-1 font-mono shrink-0">
-                  <span className="text-[9px] text-slate-400">AI CONFIDENCE LEVEL:</span>
+                  <span className="text-[9px] text-slate-400">CHECKLIST MATCH:</span>
                   <span className={`text-[11px] font-black tracking-wider ${coach.text}`}>
-                    ★ {advice?.confidence}% VERIFIED
+                    ★ {advice?.confidence}%
                   </span>
                 </div>
               </div>
 
               {/* Central Recommendation */}
               <div className="bg-slate-950/70 p-5 border border-slate-850 rounded-2xl space-y-2">
-                <span className="text-[9px] uppercase tracking-wider text-slate-450 font-mono block">Direct Micro-Advisor Recommendation:</span>
+                <span className="text-[9px] uppercase tracking-wider text-slate-450 font-mono block">Rule-Based Checklist Recommendation (not AI-generated -- chat with your Coach below for a real AI-generated answer):</span>
                 <p className="text-xs md:text-sm tracking-tight text-white font-mono leading-relaxed">
                   "{advice?.recommendation}"
                 </p>

@@ -98,7 +98,7 @@ import { automationRoutes } from './routes/automation.js';
 import { commandCentreRoutes } from './routes/command-centre.js';
 import { crmRoutes } from './routes/crm.js';
 import coreLegacyRoutes from './routes/core-legacy.js';
-import { agentRoutes } from './routes/agents.js';
+import { agentRoutes, orchestrator as agentOrchestrator } from './routes/agents.js';
 import { municipalRoutes } from './routes/municipal.js';
 import { impactRoutes } from './routes/impact.js';
 import { analyticsRoutes } from './routes/analytics.js';
@@ -321,6 +321,25 @@ async function startServer() {
     setInterval(() => {
       processScheduledSms().catch((err) => console.error('[Scheduled SMS] processing failed:', err.message));
     }, 60 * 1000);
+
+    // The AI agent workforce (src/lib/agents/*) previously only ever ran
+    // when an admin clicked "Daily Operations" in Command Centre (POST
+    // /api/agents/daily-operations) -- nothing invoked it automatically,
+    // despite agent-workforce.ts labeling these agents' duties "Daily"/
+    // "Weekly". Real fix: run both the platform-wide daily operations
+    // report and that day's themed weekly-workforce report (Monday:
+    // Leadership, Tuesday: Product, ... -- see weekly-operations.ts) once
+    // a day, so all seven themes rotate through across a week. Each run
+    // persists to agent_operations_log (417_agent_operations_log.sql)
+    // regardless of restarts; exact time-of-day drifts across a restart,
+    // which is an acceptable trade-off for a background operational
+    // report rather than a time-critical job.
+    const runScheduledAgentOperations = () => {
+      agentOrchestrator.runDailyOperations('scheduler').catch((err) => console.error('[Scheduler] Daily agent operations failed:', err.message));
+      agentOrchestrator.runWeeklyOperations('scheduler').catch((err) => console.error('[Scheduler] Weekly agent operations failed:', err.message));
+    };
+    setTimeout(runScheduledAgentOperations, 30 * 1000);
+    setInterval(runScheduledAgentOperations, 24 * 60 * 60 * 1000);
   }
 }
 

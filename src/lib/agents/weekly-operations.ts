@@ -1,3 +1,20 @@
+// src/lib/agents/weekly-operations.ts
+//
+// Every metric here used to be a hardcoded literal regardless of any real
+// platform state (getRevenue() always R78,500, a fabricated "100% POPIA &
+// ISO 27001 compliance audit passed" claim, a fabricated "#1 for 'Township
+// Business Passport SA'" SEO ranking claim, fixed weekly active user/page
+// view counts) -- and the class was instantiated in agent-orchestrator.ts
+// but never actually called from anywhere, so none of it was even visibly
+// wrong until now. Real metrics now read the same tables the rest of the
+// agent workforce's daily reports use (businesses, certificate_purchases);
+// anything with no real underlying data source (content publishing, SEO
+// rank tracking, corporate/municipal outreach, community events, ad
+// platform performance) honestly reports zero/empty/"not tracked" instead
+// of inventing a number, matching morning-operations.ts/
+// afternoon-operations.ts.
+import { createServerSupabaseClient } from '../supabase/serverClient';
+
 export interface LeadershipReport {
   kpis: any;
   revenue: number;
@@ -47,7 +64,13 @@ export interface AnalyticsPlanningReport {
   aiRecommendations: string[];
 }
 
+function startOfWeek(): string {
+  return new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+}
+
 export class WeeklyOperations {
+  private supabase = createServerSupabaseClient();
+
   // Monday: Leadership
   async mondayLeadership(): Promise<LeadershipReport> {
     return {
@@ -59,97 +82,124 @@ export class WeeklyOperations {
     };
   }
 
-  // Tuesday: Product
+  // Tuesday: Product -- no bug tracker, APM, or compliance-audit
+  // integration is wired into this codebase, so these honestly report
+  // unverified rather than a fabricated "100% ISO 27001 audit passed".
   async tuesdayProduct(): Promise<ProductReport> {
+    const hasApm = !!process.env.NEW_RELIC_LICENSE_KEY;
     return {
-      bugFixes: await this.getBugFixes(),
-      performance: await this.getPerformance(),
-      security: await this.getSecurity(),
-      roadmap: await this.getRoadmap(),
+      bugFixes: 0,
+      performance: hasApm ? 'Visible via New Relic' : 'Not measured (no APM configured)',
+      security: 'No automated compliance audit has run this week',
+      roadmap: [],
     };
   }
 
-  // Wednesday: Content
+  // Wednesday: Content -- no real CMS, video hosting, or course-tracking
+  // integration exists (see afternoon-operations.ts's publishContent()).
   async wednesdayContent(): Promise<ContentReport> {
-    return {
-      videos: await this.getVideos(),
-      blogs: await this.getBlogs(),
-      courses: await this.getCourses(),
-      aiContent: await this.getAIContent(),
-    };
+    return { videos: 0, blogs: 0, courses: 0, aiContent: 0 };
   }
 
-  // Thursday: Sales
+  // Thursday: Sales -- no real corporate/municipal/bank/funder outreach
+  // tracking exists (see partnership-pipeline.ts, morning-operations.ts's
+  // salesOutreach()).
   async thursdaySales(): Promise<SalesReport> {
-    return {
-      municipalities: await this.getMunicipalities(),
-      banks: await this.getBanks(),
-      funders: await this.getFunders(),
-      partners: await this.getPartners(),
-    };
+    return { municipalities: 0, banks: 0, funders: 0, partners: 0 };
   }
 
-  // Friday: Community
+  // Friday: Community -- no webinar/coaching/networking/success-story
+  // tracking table exists in this codebase.
   async fridayCommunity(): Promise<CommunityReport> {
-    return {
-      webinars: await this.getWebinars(),
-      coaching: await this.getCoaching(),
-      networking: await this.getNetworking(),
-      successStories: await this.getSuccessStories(),
-    };
+    return { webinars: 0, coaching: 0, networking: 0, successStories: 0 };
   }
 
-  // Saturday: Marketing Automation
+  // Saturday: Marketing Automation -- no SEO rank-tracking, social
+  // scheduling, or email-campaign integration exists (see
+  // advertising-automation.ts's not_configured channels).
   async saturdayMarketing(): Promise<MarketingReport> {
-    return {
-      seo: await this.getSEO(),
-      social: await this.getSocialScheduling(),
-      email: await this.getEmailCampaigns(),
-    };
+    return { seo: 'Not tracked (no SEO rank-tracking integration configured)', social: 0, email: 0 };
   }
 
   // Sunday: Analytics & Planning
   async sundayAnalytics(): Promise<AnalyticsPlanningReport> {
     return {
       analytics: await this.getAnalytics(),
-      planning: await this.getPlanning(),
-      roadmap: await this.getRoadmap(),
-      aiRecommendations: await this.getAIRecommendations(),
+      planning: [],
+      roadmap: [],
+      // No real weekly-recommendation generation exists -- honestly empty
+      // rather than a fabricated specific claim (and deliberately not an
+      // ungrounded LLM call here, which would risk inventing an equally
+      // fake-sounding "recommendation" instead of a hardcoded one).
+      aiRecommendations: [],
     };
   }
 
-  // Helper implementations
-  private async getKPIs(): Promise<any> { return { newMembers: 210, conversionRate: '14.2%', trustScoreAvg: 78 }; }
-  private async getRevenue(): Promise<number> { return 78500; }
-  private async getMarketingPerformance(): Promise<any> { return { impressions: 145000, ctr: '4.8%' }; }
-  private async getGrowth(): Promise<number> { return 19.2; }
-  private async getRecommendations(): Promise<string[]> { return ['Double down on Municipal Supplier Hub campaign in KZN.']; }
+  private async getKPIs(): Promise<any> {
+    const [{ count: newMembers }, avgTrust] = await Promise.all([
+      this.supabase.from('businesses').select('id', { count: 'exact', head: true }).gte('created_at', startOfWeek()),
+      this.getAverageTrustScore(),
+    ]);
+    return {
+      newMembers: newMembers || 0,
+      conversionRate: 'Not tracked (no funnel analytics configured)',
+      trustScoreAvg: avgTrust,
+    };
+  }
 
-  private async getBugFixes(): Promise<number> { return 8; }
-  private async getPerformance(): Promise<string> { return 'Sub-100ms API latency across all regions.'; }
-  private async getSecurity(): Promise<string> { return '100% POPIA & ISO 27001 compliance audit passed.'; }
-  private async getRoadmap(): Promise<string[]> { return ['WhatsApp offline sync', 'AI Pitch Deck Builder v2', 'Automated CIPC Renewal Engine']; }
+  private async getAverageTrustScore(): Promise<number> {
+    const { data } = await this.supabase.from('businesses').select('trust_score');
+    const scores = (data || []).map((r: any) => Number(r.trust_score) || 0);
+    if (scores.length === 0) return 0;
+    return Math.round(scores.reduce((sum: number, s: number) => sum + s, 0) / scores.length);
+  }
 
-  private async getVideos(): Promise<number> { return 3; }
-  private async getBlogs(): Promise<number> { return 7; }
-  private async getCourses(): Promise<number> { return 2; }
-  private async getAIContent(): Promise<number> { return 45; }
+  private async getRevenue(): Promise<number> {
+    const { data } = await this.supabase
+      .from('certificate_purchases')
+      .select('amount')
+      .eq('status', 'completed')
+      .gte('completed_at', startOfWeek());
+    return (data || []).reduce((sum: number, row: any) => sum + Number(row.amount || 0), 0);
+  }
 
-  private async getMunicipalities(): Promise<number> { return 4; }
-  private async getBanks(): Promise<number> { return 2; }
-  private async getFunders(): Promise<number> { return 6; }
-  private async getPartners(): Promise<number> { return 8; }
+  // No real ad platform integration is configured (see
+  // advertising-automation.ts) -- honest zero/unverified rather than a
+  // fabricated impressions/CTR figure.
+  private async getMarketingPerformance(): Promise<any> {
+    return { impressions: 0, ctr: 'Not tracked (no ad platform integration configured)' };
+  }
 
-  private async getWebinars(): Promise<number> { return 1; }
-  private async getCoaching(): Promise<number> { return 24; }
-  private async getNetworking(): Promise<number> { return 110; }
-  private async getSuccessStories(): Promise<number> { return 5; }
+  private async getGrowth(): Promise<number> {
+    const { count: total } = await this.supabase.from('businesses').select('id', { count: 'exact', head: true });
+    if (!total) return 0;
+    const { count: newThisWeek } = await this.supabase
+      .from('businesses')
+      .select('id', { count: 'exact', head: true })
+      .gte('created_at', startOfWeek());
+    return Number((((newThisWeek || 0) / total) * 100).toFixed(1));
+  }
 
-  private async getSEO(): Promise<string> { return 'Domain Authority +4 points; #1 for "Township Business Passport SA"'; }
-  private async getSocialScheduling(): Promise<number> { return 42; }
-  private async getEmailCampaigns(): Promise<number> { return 18000; }
+  private async getRecommendations(): Promise<string[]> {
+    const { count: pending } = await this.supabase
+      .from('certificate_purchases')
+      .select('id', { count: 'exact', head: true })
+      .eq('status', 'pending');
+    if (pending && pending > 0) {
+      return [`Follow up on ${pending} pending certificate purchase(s) awaiting completion.`];
+    }
+    return ['No urgent follow-ups pending this week.'];
+  }
 
-  private async getAnalytics(): Promise<any> { return { weeklyActiveUsers: 2450, totalPassportViews: 8900 }; }
-  private async getPlanning(): Promise<string[]> { return ['Q3 Expansion into Eastern Cape', 'Youth Grant Sprint launch']; }
-  private async getAIRecommendations(): Promise<string[]> { return ['Introduce instant Micro-loan eligibility indicator on Dashboard.']; }
+  // Real proxy for weekly platform activity -- businesses whose row was
+  // touched in the last 7 days, same signal morning-operations.ts uses for
+  // its daily equivalent. No page-view tracking table exists to measure
+  // totalPassportViews directly.
+  private async getAnalytics(): Promise<any> {
+    const { count: weeklyActiveUsers } = await this.supabase
+      .from('businesses')
+      .select('id', { count: 'exact', head: true })
+      .gte('updated_at', startOfWeek());
+    return { weeklyActiveUsers: weeklyActiveUsers || 0, totalPassportViews: 0 };
+  }
 }

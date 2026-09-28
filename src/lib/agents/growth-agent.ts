@@ -1,6 +1,21 @@
 // src/lib/agents/growth-agent.ts
+//
+// scanOpportunities() used to also call scanGrants/scanTenders/
+// scanCompetitions/scanSupplierPromotions/scanRetailOpportunities, each of
+// which returned a single hardcoded fake listing regardless of businessId
+// -- a fixed "Gauteng Township Economy Grant" (R25,000), a fixed municipal
+// tender, a competition naming a real company ("SAB KickStart SMME
+// Innovation Challenge"), and fake supplier/retail deals attributed to a
+// real VAS partner ("Kazang Wholesalers"/"Kazang Connect") -- shown
+// identically to every business with fake deadlines, reachable live via
+// POST /api/agents/request (funding_help/general_coaching intents). This
+// also constructed a Gemini client that was never actually called anywhere
+// in the class. No real grants/tenders/competitions/supplier-deals table
+// exists in this codebase to back any of that, so scanOpportunities() now
+// only returns scanFunding()'s result -- the one real, trust-score-driven
+// signal -- rather than inventing named offers, the same honest-empty
+// pattern used for advertising-automation.ts and partnership-pipeline.ts.
 import { createServerSupabaseClient } from '../supabase/serverClient';
-import { GoogleGenAI } from '@google/genai';
 
 export interface Opportunity {
   type: 'funding' | 'grant' | 'tender' | 'competition' | 'supplier' | 'retail';
@@ -16,39 +31,15 @@ export interface Opportunity {
 
 export class GrowthAgent {
   private supabase: any;
-  private gemini: any;
 
   constructor() {
     this.supabase = createServerSupabaseClient();
-
-    const apiKey = process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY || 'placeholder-api-key';
-    this.gemini = new GoogleGenAI({ apiKey });
   }
 
   // Scan for opportunities daily
   async scanOpportunities(businessId: string): Promise<Opportunity[]> {
     const business = await this.getBusiness(businessId);
-    const opportunities: Opportunity[] = [];
-
-    // Funding opportunities
-    opportunities.push(...await this.scanFunding(business));
-
-    // Grant opportunities
-    opportunities.push(...await this.scanGrants(business));
-
-    // Tender opportunities
-    opportunities.push(...await this.scanTenders(business));
-
-    // Competition opportunities
-    opportunities.push(...await this.scanCompetitions(business));
-
-    // Supplier promotions
-    opportunities.push(...await this.scanSupplierPromotions(business));
-
-    // Retail opportunities
-    opportunities.push(...await this.scanRetailOpportunities(business));
-
-    // Rank by relevance
+    const opportunities = await this.scanFunding(business);
     return this.rankOpportunities(opportunities, business);
   }
 
@@ -64,10 +55,6 @@ export class GrowthAgent {
     } catch {
       return empty;
     }
-  }
-
-  private matchScore(program: any, _business: any): number {
-    return program.matchScore || 0.85;
   }
 
   // Real eligibility computed from the business's actual trust score,
@@ -99,83 +86,6 @@ export class GrowthAgent {
       action: `Apply now -- ${tier.rate}`,
       link: '/funding',
     }];
-  }
-
-  private async scanGrants(_business: any): Promise<Opportunity[]> {
-    const grants = [
-      { name: 'Gauteng Township Economy Grant', provider: 'Gauteng DED', amount: 25000, deadline: '2026-08-30', link: '/funding/grants/gauteng' }
-    ];
-
-    return grants.map(g => ({
-      type: 'grant',
-      name: g.name,
-      provider: g.provider,
-      amount: g.amount,
-      matchScore: 0.9,
-      deadline: g.deadline,
-      action: 'Learn more',
-      link: g.link,
-    }));
-  }
-
-  private async scanTenders(_business: any): Promise<Opportunity[]> {
-    const tenders = [
-      { name: 'Johannesburg School Feeding Spaza Supply', provider: 'City of JHB', value: 85000, deadline: '2026-08-10', link: '/tenders/jhb-feeding' }
-    ];
-
-    return tenders.map(t => ({
-      type: 'tender',
-      name: t.name,
-      provider: t.provider,
-      value: t.value,
-      matchScore: 0.85,
-      deadline: t.deadline,
-      action: 'View tender',
-      link: t.link,
-    }));
-  }
-
-  private async scanCompetitions(_business: any): Promise<Opportunity[]> {
-    return [
-      {
-        type: 'competition',
-        name: 'SAB KickStart SMME Innovation Challenge',
-        provider: 'SAB Foundation',
-        amount: 100000,
-        matchScore: 0.82,
-        deadline: '2026-08-25',
-        action: 'Enter pitch',
-        link: '/competitions/sab-kickstart'
-      }
-    ];
-  }
-
-  private async scanSupplierPromotions(_business: any): Promise<Opportunity[]> {
-    return [
-      {
-        type: 'supplier',
-        name: 'Bulk White Maize Meal Co-op Discount (15% Off)',
-        provider: 'Kazang Wholesalers',
-        amount: '15% Discount',
-        matchScore: 0.95,
-        deadline: '2026-07-31',
-        action: 'Order stock',
-        link: '/coop/bulk-maize'
-      }
-    ];
-  }
-
-  private async scanRetailOpportunities(_business: any): Promise<Opportunity[]> {
-    return [
-      {
-        type: 'retail',
-        name: 'Local Spaza Digital POS Terminal Placement',
-        provider: 'Kazang Connect',
-        matchScore: 0.89,
-        action: 'Request device',
-        link: '/pos/request'
-      }
-    ];
   }
 
   private rankOpportunities(opportunities: Opportunity[], _business: any): Opportunity[] {

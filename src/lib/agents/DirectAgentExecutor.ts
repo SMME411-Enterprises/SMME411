@@ -1,6 +1,7 @@
 // src/lib/agents/DirectAgentExecutor.ts
 
 import { GoogleGenAI } from '@google/genai';
+import { createServerSupabaseClient } from '../supabase/serverClient';
 // Safely load Node-specific modules in a browser-compatible way
 const req = typeof require !== 'undefined' ? require : undefined;
 const fs = req ? req('fs') : null;
@@ -115,17 +116,33 @@ export class DirectAgentExecutor {
     }
   }
 
+  // Used to return the same fake company ("Gugulethu Traders Pty Ltd"),
+  // rating (88), and CIPC/SARS/compliance flags for every business
+  // regardless of businessId -- a real Gemini call fed entirely fake
+  // context. Querying the real businesses row instead.
   private async getBusinessData(businessId: string): Promise<any> {
-    // Simple fetch template for context
-    return {
-      businessId,
-      name: businessId === 'b-gugulethu-trader' ? 'Gugulethu Traders Pty Ltd' : 'SMME Business Partner',
-      trustedRating: 88,
-      isRegisteredCIPC: true,
-      incorporationDate: '2024-03-12',
-      registeredSARS: true,
-      hasComplianceBadge: true
-    };
+    const empty = { businessId, name: 'Unknown business', trustedRating: 0, isRegisteredCIPC: false, incorporationDate: null, registeredSARS: false, hasComplianceBadge: false };
+    try {
+      const supabase = createServerSupabaseClient();
+      const { data } = await supabase
+        .from('businesses')
+        .select('business_name, trust_score, cipc_active, sars_active, created_at')
+        .eq('id', businessId)
+        .single();
+      if (!data) return empty;
+      return {
+        businessId,
+        name: data.business_name || empty.name,
+        // Same 0-1000 -> 0-100 scale success-agent.ts's health.components.trust uses.
+        trustedRating: Math.max(0, Math.min(100, Math.round((Number(data.trust_score) || 0) / 10))),
+        isRegisteredCIPC: !!data.cipc_active,
+        incorporationDate: data.created_at || null,
+        registeredSARS: !!data.sars_active,
+        hasComplianceBadge: !!(data.cipc_active && data.sars_active),
+      };
+    } catch {
+      return empty;
+    }
   }
   
   private getDefaultPrompt(agentName: string): string {

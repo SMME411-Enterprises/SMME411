@@ -17,6 +17,8 @@ function makeChain() {
     eq: () => chain,
     gte: () => chain,
     order: () => chain,
+    limit: () => Promise.resolve({ data: [], error: null }),
+    insert: () => Promise.resolve({ data: null, error: null }),
     then: (resolve: any) => resolve({ data: [], error: null, count: 0 }),
   };
   return chain;
@@ -77,5 +79,44 @@ describe('Real daily-operations report (backend/routes/agents.js POST /daily-ope
     expect(res.body.certificates).toBe(0);
     // The fabricated incident no longer appears.
     expect(res.body.issues).toEqual([]);
+  });
+});
+
+describe('Real weekly-operations report (backend/routes/agents.js POST /weekly-operations)', () => {
+  // WeeklyOperations previously sat instantiated but never called anywhere
+  // -- every one of its metrics was a hardcoded literal (a fake R78,500
+  // weekly revenue, a fake "100% ISO 27001 compliance audit passed" claim).
+  // This just verifies the route is real, admin-gated, and returns
+  // today's themed report shape rather than throwing or 404ing.
+  test('rejects a non-admin request', async () => {
+    await request(app).post('/api/agents/weekly-operations').expect(401);
+  });
+
+  test('returns a real themed weekly report for an admin', async () => {
+    const res = await request(app)
+      .post('/api/agents/weekly-operations')
+      .set('Authorization', 'Bearer valid_admin_token')
+      .send({})
+      .expect(200);
+
+    expect(res.body.success).toBe(true);
+    expect(['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']).toContain(res.body.day);
+    expect(res.body.report).toBeDefined();
+  });
+});
+
+describe('Real agent operations log (backend/routes/agents.js GET /operations-log)', () => {
+  test('rejects a non-admin request', async () => {
+    await request(app).get('/api/agents/operations-log').expect(401);
+  });
+
+  test('returns the (empty, mocked) real log for an admin', async () => {
+    const res = await request(app)
+      .get('/api/agents/operations-log')
+      .set('Authorization', 'Bearer valid_admin_token')
+      .expect(200);
+
+    expect(res.body.success).toBe(true);
+    expect(Array.isArray(res.body.log)).toBe(true);
   });
 });

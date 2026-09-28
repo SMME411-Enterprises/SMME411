@@ -14,6 +14,7 @@ import { AgentOrchestrator } from '../../src/lib/agents/agent-orchestrator';
 import { KnowledgeLoader } from '../../src/lib/agents/knowledge-loader';
 import { requireAuthenticatedUser, requireAdminRole } from '../middleware/adminAuth.js';
 import { getOrCreateOwnBusiness } from '../lib/business-ownership.js';
+import { supabase } from '../shared.js';
 
 const router = Router();
 const orchestrator = new AgentOrchestrator();
@@ -93,6 +94,36 @@ router.post('/agents/daily-operations', requireAdminRole, async (_req, res) => {
   }
 });
 
+// Runs today's themed weekly-workforce report (Monday: Leadership, ...
+// Sunday: Analytics & Planning) -- admin only, mirrors daily-operations.
+router.post('/agents/weekly-operations', requireAdminRole, async (_req, res) => {
+  try {
+    const result = await orchestrator.runWeeklyOperations('admin');
+    res.json({ success: true, ...result });
+  } catch (err) {
+    console.error('[Agents Route] runWeeklyOperations failed:', err);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// Real history of every scheduled and admin-triggered agent workforce run
+// -- see supabase/migrations/417_agent_operations_log.sql. Admin only.
+router.get('/agents/operations-log', requireAdminRole, async (req, res) => {
+  try {
+    const limit = Math.min(Number(req.query.limit) || 20, 100);
+    const { data, error } = await supabase
+      .from('agent_operations_log')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(limit);
+    if (error) throw error;
+    res.json({ success: true, log: data || [] });
+  } catch (err) {
+    console.error('[Agents Route] operations-log fetch failed:', err);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 router.get('/agents/knowledge/:agentName', async (req, res) => {
   try {
     const knowledge = await knowledgeLoader.loadAgentKnowledge(req.params.agentName);
@@ -103,4 +134,4 @@ router.get('/agents/knowledge/:agentName', async (req, res) => {
   }
 });
 
-export { router as agentRoutes };
+export { router as agentRoutes, orchestrator };

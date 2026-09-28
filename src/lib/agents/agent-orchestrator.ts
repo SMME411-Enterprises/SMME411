@@ -17,6 +17,18 @@ import { OnboardingFlow } from '../customer-success/onboarding-flow';
 import { SupportAutomation } from '../customer-success/support-automation';
 import { MONTHLY_TARGETS, REVENUE_STREAMS } from '../kpis/monthly-targets';
 import { DailyKPIDashboard } from '../kpis/daily-dashboard';
+import { createServerSupabaseClient } from '../supabase/serverClient';
+import { AlertSystem } from '../alerts';
+
+const WEEKLY_DAY_HANDLERS = [
+  { day: 'sunday', run: (ops: WeeklyOperations) => ops.sundayAnalytics() },
+  { day: 'monday', run: (ops: WeeklyOperations) => ops.mondayLeadership() },
+  { day: 'tuesday', run: (ops: WeeklyOperations) => ops.tuesdayProduct() },
+  { day: 'wednesday', run: (ops: WeeklyOperations) => ops.wednesdayContent() },
+  { day: 'thursday', run: (ops: WeeklyOperations) => ops.thursdaySales() },
+  { day: 'friday', run: (ops: WeeklyOperations) => ops.fridayCommunity() },
+  { day: 'saturday', run: (ops: WeeklyOperations) => ops.saturdayMarketing() },
+] as const;
 
 export interface Action {
   id?: string;
@@ -82,6 +94,9 @@ export class AgentOrchestrator {
     '17:00': ['ceo.prepareExecutiveReport'],
   };
 
+  private supabase = createServerSupabaseClient();
+  private alertSystem = new AlertSystem();
+
   private morningOps = new MorningOperations();
   private afternoonOps = new AfternoonOperations();
   private weeklyOps = new WeeklyOperations();
@@ -102,7 +117,11 @@ export class AgentOrchestrator {
     this.contextManager = new AgentContext();
   }
 
-  async runDailyOperations(): Promise<OperationsDailySummary> {
+  // triggeredBy defaults to 'admin' so the existing admin-click route
+  // (backend/routes/agents.js's POST /agents/daily-operations) doesn't
+  // need to change; the new scheduler (backend/server.js) passes
+  // 'scheduler' explicitly.
+  async runDailyOperations(triggeredBy: 'scheduler' | 'admin' = 'admin'): Promise<OperationsDailySummary> {
     const results: any[] = [];
     let tasksRunCount = 0;
 
@@ -124,7 +143,7 @@ export class AgentOrchestrator {
     // that fired even when ceoDash returned a real (if zero) value, and
     // activeUsers was a hardcoded 480 with no attempt to read anything
     // real at all.
-    return {
+    const summary: OperationsDailySummary = {
       date: new Date().toISOString(),
       revenue: ceoDash.revenue,
       registrations: ceoDash.newUsers,
@@ -135,6 +154,47 @@ export class AgentOrchestrator {
       recommendations: afternoonExec.recommendations || [],
       tasksRun: tasksRunCount,
     };
+
+    await this.logOperationsRun('daily', null, summary, summary.issues.length, triggeredBy);
+    if (summary.issues.length > 0) {
+      await this.alertSystem.sendAlert('high', `Daily operations report surfaced ${summary.issues.length} issue(s)`, { issues: summary.issues });
+    }
+
+    return summary;
+  }
+
+  // Runs today's themed weekly-workforce report (Monday: Leadership,
+  // Tuesday: Product, ... Sunday: Analytics & Planning) -- see
+  // weekly-operations.ts. WeeklyOperations previously sat unused
+  // (instantiated in this class but never called), so none of its duties
+  // had ever actually run.
+  async runWeeklyOperations(triggeredBy: 'scheduler' | 'admin' = 'admin'): Promise<{ day: string; report: any }> {
+    const handler = WEEKLY_DAY_HANDLERS[new Date().getDay()];
+    const report = await handler.run(this.weeklyOps);
+
+    await this.logOperationsRun('weekly', handler.day, report, 0, triggeredBy);
+
+    return { day: handler.day, report };
+  }
+
+  private async logOperationsRun(
+    runType: 'daily' | 'weekly',
+    weeklyDay: string | null,
+    summary: any,
+    issuesCount: number,
+    triggeredBy: 'scheduler' | 'admin'
+  ): Promise<void> {
+    try {
+      await this.supabase.from('agent_operations_log').insert({
+        run_type: runType,
+        weekly_day: weeklyDay,
+        summary,
+        issues_count: issuesCount,
+        triggered_by: triggeredBy,
+      });
+    } catch (err) {
+      console.warn('[AgentOrchestrator] Failed to persist operations log entry:', (err as Error).message);
+    }
   }
 
   private async executeWorkforceTask(task: string, timeSlot: string): Promise<any> {

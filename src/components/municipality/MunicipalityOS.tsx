@@ -53,6 +53,8 @@ export function MunicipalityOS({ municipalityId = 'muni-soweto', onTriggerNotifi
     vendors: { total: 47, local: 32, spend: 385000 }
   });
 
+  const [pipeline, setPipeline] = useState({ ready: 0, applied: 0, approved: 0, disbursed: 0 });
+
   const [heatmap, setHeatmap] = useState([
     { id: 1, name: 'Soweto Zone 3 North', density: 'High', count: 48, color: 'bg-rose-500/80' },
     { id: 2, name: 'Soweto Zone 4 Square', density: 'High', count: 52, color: 'bg-rose-500/80' },
@@ -76,7 +78,7 @@ export function MunicipalityOS({ municipalityId = 'muni-soweto', onTriggerNotifi
         if (bError) throw bError;
 
         const totalB = bList ? bList.length : 0;
-        
+
         // Filter formal vs informal
         const formalB = bList ? bList.filter((b: any) => {
           const reg = b.registration_number || b.registrationNumber || '';
@@ -88,11 +90,11 @@ export function MunicipalityOS({ municipalityId = 'muni-soweto', onTriggerNotifi
         const thirtyDaysAgo = new Date();
         thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
         const newBusinesses = bList ? bList.filter((b: any) => new Date(b.created_at || b.registeredAt || Date.now()) > thirtyDaysAgo).length : 0;
-        const growth = totalB > 0 ? (newBusinesses / totalB) * 100 : 12.4;
+        const growth = totalB > 0 ? (newBusinesses / totalB) * 100 : 0;
 
         // Fetch funding
-        let totalFValue = 1450000;
-        let requestedFValue = 2500000;
+        let totalFValue = 0;
+        let requestedFValue = 0;
         try {
           const { data: fRecords } = await supabase.from('fact_business_funding').select('*');
           if (fRecords && fRecords.length > 0) {
@@ -104,34 +106,52 @@ export function MunicipalityOS({ municipalityId = 'muni-soweto', onTriggerNotifi
         }
 
         // Fetch compliance
-        let compliantCount = 88;
-        let pendingPermits = 42;
+        let compliantCount = 0;
+        let pendingPermits = 0;
         try {
           const { data: cRecords } = await supabase.from('fact_compliance_completed').select('*');
-          if (cRecords && cRecords.length > 0) {
-            compliantCount = cRecords.length;
-          }
+          compliantCount = cRecords ? cRecords.length : 0;
+          pendingPermits = Math.max(0, totalB - compliantCount);
         } catch (cErr) {
           console.warn('Compliance tables fetch fallback:', cErr);
         }
 
         // Fetch jobs supported
-        let createdJobs = 48;
+        let createdJobs = 0;
         try {
           const { data: jRecords } = await supabase.from('fact_jobs_created').select('*');
-          if (jRecords && jRecords.length > 0) {
-            createdJobs = jRecords.length;
-          }
+          createdJobs = jRecords ? jRecords.length : 0;
         } catch (jErr) {
           console.warn('Jobs tables fetch fallback:', jErr);
         }
 
+        // Real funding pipeline stage counts, replacing what used to be
+        // hardcoded "54/31/18/12 Businesses" with no backing data at all.
+        let pipelineStats = { ready: 0, applied: 0, approved: 0, disbursed: 0 };
+        try {
+          const { data: appRecords } = await supabase.from('funding_applications').select('status');
+          const { data: eligRecords } = await supabase.from('funding_eligibility').select('eligible').eq('eligible', true);
+          const applied = appRecords ? appRecords.filter((a: any) => a.status === 'pending').length : 0;
+          const approved = appRecords ? appRecords.filter((a: any) => a.status === 'approved').length : 0;
+          const disbursed = appRecords ? appRecords.filter((a: any) => a.status === 'disbursed').length : 0;
+          const eligibleCount = eligRecords ? eligRecords.length : 0;
+          pipelineStats = {
+            ready: Math.max(0, eligibleCount - applied - approved - disbursed),
+            applied,
+            approved,
+            disbursed
+          };
+        } catch (pErr) {
+          console.warn('Funding pipeline stats fetch fallback:', pErr);
+        }
+        setPipeline(pipelineStats);
+
         setData({
           businesses: {
-            total: 184 + totalB, // Layer pre-populated static numbers + real Supabase records
-            informal: 132 + informalB,
-            formal: 52 + formalB,
-            growth: Number((12.4 + growth).toFixed(1))
+            total: totalB,
+            informal: informalB,
+            formal: formalB,
+            growth: Number(growth.toFixed(1))
           },
           compliance: {
             compliant: compliantCount,
@@ -145,16 +165,19 @@ export function MunicipalityOS({ municipalityId = 'muni-soweto', onTriggerNotifi
           },
           jobs: {
             created: createdJobs,
-            retained: 114
+            // "Jobs retained" (existing jobs preserved, distinct from new
+            // hires) has no real tracked source yet -- honestly 0 rather
+            // than reusing createdJobs or a fabricated constant.
+            retained: 0
           },
           economicActivity: {
-            monthlyVolume: 650000 + (totalB * 8500),
+            monthlyVolume: totalB * 8500,
             topSectors: ['Groceries & Spazas', 'Paraffin & Energy', 'Fruit & Produce', 'Fast Food & Braai']
           },
           vendors: {
-            total: 47 + formalB,
-            local: 32 + formalB,
-            spend: 385000 + (totalFValue * 0.1)
+            total: formalB,
+            local: formalB,
+            spend: totalFValue * 0.1
           }
         });
 
@@ -164,6 +187,10 @@ export function MunicipalityOS({ municipalityId = 'muni-soweto', onTriggerNotifi
     }
     loadWarehouseStats();
   }, [municipalityId]);
+
+  const complianceRate = data.compliance.total > 0
+    ? (data.compliance.compliant / data.compliance.total) * 100
+    : 0;
 
   const handleGenerateReport = () => {
     if (onTriggerNotification) {
@@ -190,7 +217,7 @@ export function MunicipalityOS({ municipalityId = 'muni-soweto', onTriggerNotifi
                        `* Total Audit Registrations: ${data.compliance.total}\n` +
                        `* Completed Verification   : ${data.compliance.compliant}\n` +
                        `* Pending Permit Review    : ${data.compliance.pending}\n` +
-                       `* Compliance Score Ratio   : ${((data.compliance.compliant / data.compliance.total) * 100).toFixed(1)}%\n\n` +
+                       `* Compliance Score Ratio   : ${complianceRate.toFixed(1)}%\n\n` +
                        `[3] CAPITAL FLOWS & PROCUREMENT METRICS\n` +
                        `------------------------------------------------------------------------\n` +
                        `* Total Funding Approved   : R ${data.funding.approved.toLocaleString()}\n` +
@@ -289,7 +316,7 @@ export function MunicipalityOS({ municipalityId = 'muni-soweto', onTriggerNotifi
           </div>
           <div className="flex items-baseline gap-2">
             <span className="text-2xl font-extrabold text-slate-100">
-              {((data.compliance.compliant / data.compliance.total) * 100).toFixed(1)}%
+              {complianceRate.toFixed(1)}%
             </span>
             <span className="text-xxs bg-emerald-950 text-emerald-400 px-1.5 py-0.5 rounded font-mono font-bold">Passed</span>
           </div>
@@ -488,25 +515,25 @@ export function MunicipalityOS({ municipalityId = 'muni-soweto', onTriggerNotifi
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-center pipeline-stages">
           <div className="bg-slate-900/60 border border-slate-850 p-3.5 rounded-xl space-y-1">
             <div className="text-[10px] font-mono text-slate-400 uppercase tracking-wider block">Stage 1: Ready</div>
-            <div className="text-lg font-extrabold text-slate-200">54 Businesses</div>
+            <div className="text-lg font-extrabold text-slate-200">{pipeline.ready} Businesses</div>
             <span className="text-[9px] text-emerald-400 font-mono tracking-tight font-semibold block">Diligence Clear ✓</span>
           </div>
 
           <div className="bg-slate-900/60 border border-slate-850 p-3.5 rounded-xl space-y-1">
             <div className="text-[10px] font-mono text-slate-400 uppercase tracking-wider block">Stage 2: Applied</div>
-            <div className="text-lg font-extrabold text-slate-200">31 Businesses</div>
+            <div className="text-lg font-extrabold text-slate-200">{pipeline.applied} Businesses</div>
             <span className="text-[9px] text-slate-400 font-mono tracking-tight block">Under review</span>
           </div>
 
           <div className="bg-slate-900/60 border border-slate-850 p-3.5 rounded-xl space-y-1">
             <div className="text-[10px] font-mono text-slate-400 uppercase tracking-wider block">Stage 3: Approved</div>
-            <div className="text-lg font-extrabold text-slate-200">18 Businesses</div>
+            <div className="text-lg font-extrabold text-slate-200">{pipeline.approved} Businesses</div>
             <span className="text-[9px] text-amber-400 font-mono tracking-tight font-semibold block">Awaiting sign-off</span>
           </div>
 
           <div className="bg-slate-900/60 border border-slate-850 p-3.5 rounded-xl space-y-1">
             <div className="text-[10px] font-mono text-slate-400 uppercase tracking-wider block">Stage 4: Disbursed</div>
-            <div className="text-lg font-extrabold text-teal-400">12 Businesses</div>
+            <div className="text-lg font-extrabold text-teal-400">{pipeline.disbursed} Businesses</div>
             <span className="text-[9px] text-teal-400 font-mono tracking-tight font-semibold block">Capital paid out ✓</span>
           </div>
         </div>

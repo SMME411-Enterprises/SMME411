@@ -422,6 +422,49 @@ router.post('/register', requireFieldAgentRole, async (req, res) => {
   });
 });
 
+// POST /success-stories -- lets an authenticated business owner publish a
+// real success story for their own business (see
+// supabase/migrations/418_success_stories.sql). src/components/stories/
+// PublicSuccessStories.tsx used to only save submissions to localStorage
+// while telling the submitter it was "now live on the SMME411 platform" --
+// it never was, since nothing else could ever read that browser's
+// localStorage. This actually persists it, visible to every visitor.
+router.post('/success-stories', requireAuthenticatedUser, async (req, res) => {
+  const { storyType, title, description, founderName, beforeScore, afterScore, employeeCount, fundingAmount, challenges, assistanceReceived, statusText } = req.body || {};
+  if (!title || !description) {
+    return res.status(400).json({ success: false, error: 'title and description are required' });
+  }
+
+  const own = await getOrCreateOwnBusiness(req.user.id);
+
+  try {
+    const { data, error } = await supabase
+      .from('success_stories')
+      .insert({
+        business_id: own.id,
+        story_type: storyType || 'milestone',
+        title,
+        description,
+        founder_name: founderName || null,
+        before_score: beforeScore ?? null,
+        after_score: afterScore ?? null,
+        employee_count: employeeCount ?? null,
+        funding_amount: fundingAmount || null,
+        challenges: challenges || null,
+        assistance_received: assistanceReceived || null,
+        status_text: statusText || 'Active',
+      })
+      .select()
+      .single();
+
+    if (error) throw error;
+    res.json({ success: true, story: data });
+  } catch (err) {
+    logWarn('[Business] success-stories insert failed:', err.message);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 // GET /health-check/:id -- derives every field from this specific business's
 // own record instead of returning the same static literals (and silently
 // falling back to the demo business's data) for whichever id is requested.

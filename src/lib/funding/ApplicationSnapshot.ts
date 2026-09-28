@@ -101,38 +101,63 @@ export class FundingApplicationService {
     };
   }
 
+  // Used to read data.registered/data.trustScore/data.bankAccountOpened/
+  // data.permitStatus/data.monthlyRevenue/data.established -- none of
+  // which are real columns on `businesses` (see 001_initial_schema.sql:
+  // the real columns are cipc_active, sars_active, trust_score,
+  // created_at, ...). Every one of those reads was always undefined, so
+  // every application was evaluated against the SAME synthetic fallback
+  // snapshot (trustScore 45, complianceScore 15) regardless of the
+  // business's actual real state. Reading the real columns instead.
   private async getBusinessState(businessId: string) {
+    const empty = {
+      trustScore: 45,
+      complianceScore: 15,
+      monthlyRevenue: 0,
+      businessAge: 0,
+      registrationStatus: 'unregistered',
+      taxCompliant: false
+    };
+
     const { data } = await supabase
       .from('businesses')
       .select('*')
       .eq('id', businessId)
       .single();
 
-    if (!data) {
-      return {
-        trustScore: 45,
-        complianceScore: 15,
-        monthlyRevenue: 15000,
-        businessAge: 3,
-        registrationStatus: 'unregistered',
-        taxCompliant: false
-      };
-    }
+    if (!data) return empty;
 
-    // Derived fields matching BusinessPassport definitions
-    const isReg = data.registered || false;
+    const { data: bankAccounts } = await supabase
+      .from('bank_accounts')
+      .select('verification_status')
+      .eq('business_id', businessId);
+    const hasVerifiedBank = (bankAccounts || []).some((a: any) => a.verification_status === 'verified');
+
+    const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+    const { data: transactions } = await supabase
+      .from('financial_transactions')
+      .select('amount, transaction_type')
+      .eq('business_id', businessId)
+      .gte('transaction_date', thirtyDaysAgo);
+    const monthlyRevenue = (transactions || [])
+      .filter((t: any) => t.transaction_type === 'credit' || t.transaction_type === 'deposit')
+      .reduce((sum: number, t: any) => sum + Math.abs(Number(t.amount) || 0), 0);
+
+    const isReg = !!data.cipc_active;
     let comp = 15;
     if (isReg) comp += 35;
-    if (data.bankAccountOpened) comp += 25;
-    if (data.permitStatus === 'approved') comp += 25;
+    if (hasVerifiedBank) comp += 25;
+    if (data.id_verified) comp += 25;
+
+    const createdYear = data.created_at ? new Date(data.created_at).getFullYear() : new Date().getFullYear();
 
     return {
-      trustScore: Number(data.trustScore || 45),
+      trustScore: Number(data.trust_score) || 0,
       complianceScore: comp,
-      monthlyRevenue: Number(data.monthlyRevenue || 15000),
-      businessAge: Number(new Date().getFullYear()) - Number(data.established || '2021'),
+      monthlyRevenue,
+      businessAge: Math.max(0, new Date().getFullYear() - createdYear),
       registrationStatus: isReg ? 'registered' : 'unregistered',
-      taxCompliant: isReg
+      taxCompliant: !!data.sars_active
     };
   }
 }

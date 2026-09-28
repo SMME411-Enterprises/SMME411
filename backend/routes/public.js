@@ -157,4 +157,49 @@ router.get('/verify/:hash', async (req, res) => {
   }
 });
 
+// GET /api/public/success-stories -- real, published success stories (see
+// supabase/migrations/418_success_stories.sql). PublicSuccessStories.tsx
+// used to hardcode 3 fake stories naming real companies (Nedbank, Tiger
+// Brands) with fabricated named founders and fake audio testimonials.
+router.get('/success-stories', async (req, res) => {
+  try {
+    const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 20));
+    const { data, error } = await supabase
+      .from('success_stories')
+      .select('*, businesses(business_name, province, sector)')
+      .eq('is_published', true)
+      .order('created_at', { ascending: false })
+      .limit(limit);
+
+    if (error) {
+      logWarn('[Public] /success-stories query failed:', error.message);
+      return res.json({ success: true, stories: [] });
+    }
+
+    const stories = (data || []).map((row) => ({
+      id: row.id,
+      storyType: row.story_type,
+      title: row.title,
+      description: row.description,
+      businessName: row.businesses?.business_name || 'A verified SMME411 business',
+      founderName: row.founder_name,
+      province: row.businesses?.province || null,
+      sector: row.businesses?.sector || null,
+      beforeScore: row.before_score,
+      afterScore: row.after_score,
+      employeeCount: row.employee_count,
+      fundingAmount: row.funding_amount,
+      challenges: row.challenges,
+      assistanceReceived: row.assistance_received,
+      statusText: row.status_text,
+      createdAt: row.created_at,
+    }));
+
+    res.json({ success: true, stories });
+  } catch (err) {
+    logWarn('[Public] /success-stories failed:', err.message);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 export { router as publicRoutes };

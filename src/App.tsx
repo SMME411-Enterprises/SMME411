@@ -163,7 +163,7 @@ export default function App() {
                 <Route path="/funder/*" element={<FunderHub />} />
                 <Route path="/municipality/*" element={<MunicipalityOS />} />
                 <Route path="/agency" element={<AgencyPortal />} />
-                <Route path="/agency/*" element={<AgencyPortal />} />
+                <Route path="/agency/:agencyId" element={<AgencyPortal />} />
                 <Route
                   path="/agent/*"
                   element={

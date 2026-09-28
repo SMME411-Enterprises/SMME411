@@ -15,8 +15,8 @@ import {
   FileText,
   Lock
 } from 'lucide-react';
-import { CertificateRenewalSystem } from '../../lib/certificates/renewal-system';
-import { EliteHeartbeatService } from '../../lib/certificates/EliteHeartbeatService';
+import { certificationRevenue } from '../../lib/revenue/CertificationRevenue';
+import { CertificationLevel } from '../../lib/certificates/CertificationLevels';
 
 export interface RenewalWorkflowProps {
   isOpen: boolean;
@@ -160,74 +160,71 @@ export function RenewalWorkflow({
     setLogs((prev) => [...prev, `[${time}] ${msg}`]);
   };
 
+  const resolveLevel = (): CertificationLevel | null => {
+    const normalized = (certificate.level || certificate.trustLevel || '').toLowerCase();
+    return Object.values(CertificationLevel).find((lvl) => lvl === normalized) || null;
+  };
+
   const runVerificationFlow = async () => {
     if (isVerifying || isCompleted) return;
     setIsVerifying(true);
 
-    const renewalSystem = new CertificateRenewalSystem();
-    const updatedStatuses: ('pending' | 'running' | 'completed' | 'failed')[] = ['pending', 'pending', 'pending', 'pending'];
-
-    for (let i = 0; i < VERIFICATION_STEPS.length; i++) {
-      setCurrentStepIndex(i);
-      updatedStatuses[i] = 'running';
-      setStepStatuses([...updatedStatuses]);
-
-      const step = VERIFICATION_STEPS[i];
-      addLog(`▶ [STEP ${i + 1}/4] Starting ${step.title}...`);
-      
-      // Simulate sub-step checks
-      for (const check of step.checks) {
-        await new Promise((res) => setTimeout(res, 350));
-        addLog(`  ↳ ${check}: ✅ PASSED`);
-      }
-
-      await new Promise((res) => setTimeout(res, 250));
-      updatedStatuses[i] = 'completed';
-      setStepStatuses([...updatedStatuses]);
-      addLog(`✔ [STEP ${i + 1}/4] ${step.title} fully verified by ${step.authority}.`);
+    const level = resolveLevel();
+    if (!level) {
+      addLog(`✗ FAILED: "${certificate.level || certificate.trustLevel || 'unknown'}" is not a recognized certification level.`);
+      setIsVerifying(false);
+      return;
     }
 
-    // Process completion and calculate +1 Year Expiry
-    const calculatedExpiry = calculateExtendedExpiry();
-    setNewExpiryDate(calculatedExpiry);
+    // The four steps below represent the real requirement set for this
+    // level (see CertificationLevels.ts) -- the backend re-verifies them
+    // as a single atomic check, so all four move together once the real
+    // result comes back rather than fabricating independent per-check
+    // timings and pass/fail results the client has no way to actually know.
+    const updatedStatuses: ('pending' | 'running' | 'completed' | 'failed')[] = ['running', 'running', 'running', 'running'];
+    setCurrentStepIndex(0);
+    setStepStatuses([...updatedStatuses]);
+    addLog(`▶ Re-verifying ${VERIFICATION_STEPS.length} statutory requirement groups for ${certificate.businessName}...`);
 
-    // Call backend / renewal system engine
-    try {
-      await renewalSystem.renewCertificate(certificate.id, {
-        renewed_for_days: 365,
-        new_expiry: calculatedExpiry,
-        verified_by: 'SMME411 Automated Compliance Oracle'
-      });
-    } catch (err) {
-      // Graceful fallback
+    const result = await certificationRevenue.processCertificatePurchase(level);
+
+    if (!result.success) {
+      setStepStatuses(['failed', 'failed', 'failed', 'failed']);
+      addLog(`✗ FAILED: ${result.message || 'Requirements were not met -- renewal could not be completed.'}`);
+      setIsVerifying(false);
+      return;
     }
 
-    // Trigger 24-hour heartbeat check if ELITE tier
-    if ((certificate.level || certificate.trustLevel || '').toLowerCase() === 'elite') {
-      EliteHeartbeatService.performHeartbeat(certificate.id, 'elite', true);
-      addLog(`[ELITE] Executed 24-Hour Heartbeat query — SARS & CIPC verified.`);
+    if (result.redirectUrl) {
+      addLog('➜ Payment required to complete this renewal -- redirecting to secure checkout...');
+      window.location.href = result.redirectUrl;
+      return;
     }
 
-    // Create new audit trail entry
+    // Issued for real, with a real new expiry date -- not a client-computed
+    // estimate.
+    const newExpiry = result.certificate?.expiryDate || calculateExtendedExpiry();
+    setNewExpiryDate(newExpiry);
+    setStepStatuses(['completed', 'completed', 'completed', 'completed']);
+    addLog(`✔ All requirement groups re-verified and certificate re-issued.`);
+
     const newAuditEntry = {
       event: 'Annual Compliance Certificate Renewal',
       date: new Date().toLocaleString('en-ZA', { dateStyle: 'short', timeStyle: 'short' }),
-      actor: 'SMME411 Compliance Oracle',
+      actor: 'SMME411 Certification Service',
       status: '1-Year Expiry Extension Granted'
     };
-
     const existingTrail = certificate.auditTrail || [];
     const updatedTrail = [newAuditEntry, ...existingTrail];
 
     setIsVerifying(false);
     setIsCompleted(true);
-    addLog(`🎉 SUCCESS: Certificate expiry updated to ${calculatedExpiry} (+1 Year).`);
+    addLog(`🎉 SUCCESS: Certificate expiry updated to ${newExpiry}.`);
 
-    // Callback notification
     if (onRenewalSuccess) {
       onRenewalSuccess({
-        id: certificate.id,
-        expiryDate: calculatedExpiry,
+        id: result.certificate?.id || certificate.id,
+        expiryDate: newExpiry,
         complianceStatus: 'Compliant',
         overallAuditStatus: 'Fully Compliant',
         auditTrail: updatedTrail

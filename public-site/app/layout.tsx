@@ -1,9 +1,43 @@
 import './globals.css';
 import { ReactNode } from 'react';
+import { Metadata } from 'next';
+
+const SITE_URL = 'https://www.smme411.co.za';
+
+export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: 'SMME411 - South African Small Business Operating System',
+    template: '%s | SMME411',
+  },
+  description: 'SMME411 helps South African SMMEs become fundable, compliant, and scalable through a verified digital Trust Score, a public business directory, and certificate verification.',
+  applicationName: 'SMME411',
+  keywords: ['South African SMME', 'spaza shop compliance', 'CIPC registration', 'SARS tax compliance', 'small business funding South Africa', 'trust score', 'business directory South Africa'],
+  robots: { index: true, follow: true },
+};
+
+const organizationJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  name: 'SMME411',
+  url: SITE_URL,
+  description: 'A compliance and trust-scoring platform for South African small, medium, and micro enterprises (SMMEs).',
+  areaServed: {
+    '@type': 'Country',
+    name: 'South Africa',
+  },
+};
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className="dark">
+      <head>
+        <script
+          type="application/ld+json"
+          // eslint-disable-next-line react/no-danger
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
+        />
+      </head>
       <body className="min-h-screen flex flex-col bg-slate-950 text-slate-100 antialiased font-sans">
         {/* Navigation Header */}
         <header className="sticky top-0 z-50 w-full border-b border-slate-900 bg-slate-950/80 backdrop-blur-md">

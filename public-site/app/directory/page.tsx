@@ -19,8 +19,26 @@ export default async function DirectoryPage({
 
   const { listings, total } = await getDirectoryListings({ q: q || undefined, province: province || undefined, limit: 50 });
 
+  const itemListJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    itemListElement: listings.map((item, idx) => ({
+      '@type': 'ListItem',
+      position: idx + 1,
+      url: `https://www.smme411.co.za/business/${item.slug}`,
+      name: item.title,
+    })),
+  };
+
   return (
     <div className="py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-10">
+      {listings.length > 0 && (
+        <script
+          type="application/ld+json"
+          // eslint-disable-next-line react/no-danger
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListJsonLd) }}
+        />
+      )}
 
       {/* Header */}
       <div className="space-y-3 border-b border-slate-900 pb-8">

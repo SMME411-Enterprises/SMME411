@@ -3,6 +3,7 @@ import { Metadata } from 'next';
 export const metadata: Metadata = {
   title: 'SMME411 Insights - Knowledge Hub for South African Small Business',
   description: 'Learn how to boost your business compliance, increase your Trust Score, and qualify for enterprise funding programs.',
+  alternates: { canonical: 'https://www.smme411.co.za/blog' },
 };
 
 const blogPosts = [

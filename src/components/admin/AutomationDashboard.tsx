@@ -89,6 +89,7 @@ export function AutomationDashboard() {
     type: string;
     content: string;
   } | null>(null);
+  const [triggerError, setTriggerError] = useState<string | null>(null);
 
   // Global scheduler switch
   const [isSystemSchedulerActive, setIsSystemSchedulerActive] = useState(true);
@@ -174,6 +175,7 @@ export function AutomationDashboard() {
   const handleTriggerScenarioRaw = async (scenarioKey: string) => {
     setActiveTrigger(scenarioKey);
     setGeneratedOutput(null);
+    setTriggerError(null);
 
     // Call the server API endpoint
     try {
@@ -229,19 +231,16 @@ export function AutomationDashboard() {
         }, 1200);
 
       } else {
-        throw new Error('Server webhooks returned non-200');
+        throw new Error(`Server webhook returned ${response.status}`);
       }
     } catch (e) {
-      setTimeout(() => {
-        // Fallback simulation in sandbox if server is resetting
-        setStats(prev => ({ ...prev, contentGenerated: prev.contentGenerated + 1 }));
-        setGeneratedOutput({
-          title: `Generated: ${scenarioKey.toUpperCase()}`,
-          type: scenarioKey,
-          content: `Vetted template generated under active client dataset: "Onboarding SMME411 as Township FinTech Platform. Goals matches driving user conversions, trust score multipliers, and capital disbursements in South Africa."`
-        });
-        setActiveTrigger(null);
-      }, 1000);
+      // Previously this fell back to fabricating a successful "Generated
+      // Output" card and bumping the stats counters on ANY real failure
+      // (server down, network error, non-200 response) -- telling the
+      // admin the automation ran when it never did. Surface the real
+      // failure instead.
+      setTriggerError(e instanceof Error ? e.message : 'The automation webhook could not be reached.');
+      setActiveTrigger(null);
     }
   };
 
@@ -275,10 +274,14 @@ export function AutomationDashboard() {
       const resJson = await response.json();
       setTestResult(resJson);
     } catch (exp) {
+      // Previously this claimed 'simulation_success' / "Route configured
+      // successfully" on ANY failure (network error, non-JSON response,
+      // server down) -- telling the admin the webhook worked when the real
+      // request never even got a response. Surface the real failure.
       setTestResult({
-        status: 'simulation_success',
-        receivedPayload: testPayloadText,
-        advice: 'Simulated preview returned ok. Route configured successfully.'
+        success: false,
+        status: 'request_failed',
+        error: exp instanceof Error ? exp.message : 'The webhook request could not be completed.'
       });
     } finally {
       setIsTestingWebhook(false);
@@ -778,6 +781,15 @@ export function AutomationDashboard() {
                   <span>Target Agency: SMME411</span>
                   <span>Vetted OK ✓</span>
                 </div>
+              </div>
+            )}
+
+            {triggerError && (
+              <div className="bg-rose-950/20 border border-rose-500/30 rounded-2xl p-5 space-y-1.5">
+                <span className="text-[10px] font-black uppercase text-rose-400 tracking-wider font-mono block">
+                  Automation Webhook Failed
+                </span>
+                <p className="text-[11px] text-rose-200 font-mono">{triggerError}</p>
               </div>
             )}
           </div>

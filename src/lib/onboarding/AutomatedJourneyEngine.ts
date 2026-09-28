@@ -123,11 +123,13 @@ export class AutomatedJourneyEngine {
       // logic (see CertificateEngine.checkRequirement), so a real failure
       // here means the business genuinely doesn't qualify for MEMBER yet,
       // and the journey step is marked failed rather than faked.
+      let certificateIssued = false;
       try {
         const { certificate } = await api.post<{ success: boolean; certificate: { id: string; level: string; verificationHash: string; expiryDate: string } }>(
           '/certificates/issue',
           { level: CertificationLevel.MEMBER }
         );
+        certificateIssued = true;
         await EventTracker.trackCertificateEarned(businessId, { level: CertificationLevel.MEMBER, certId: certificate.id });
         updateStep('4_certificate', 'completed', { level: certificate.level, hash: certificate.verificationHash, expiry: certificate.expiryDate });
       } catch (certError: any) {
@@ -141,21 +143,29 @@ export class AutomatedJourneyEngine {
       await EventTracker.track(businessId, 'passport_compiled', 'Business Passport Compiled', 'compliance', { version: passport.version });
       updateStep('5_passport', 'completed', { version: passport.version, lastUpdated: passport.updatedAt });
 
-      // STEP 6: Public Directory Listing Published
+      // STEP 6: Public Directory Listing Published -- isVerified only when
+      // step 4 actually issued a real certificate (CertificateEngine
+      // re-verifies requirements server-side before issuing); previously
+      // this claimed isVerified: true unconditionally regardless of
+      // whether certification succeeded.
       updateStep('6_directory', 'running');
       const directoryService = getDirectoryService();
+      const listingDescription = certificateIssued
+        ? `Verified entry for ${business.business_name}. Registered and certified on SMME411.`
+        : `Directory entry for ${business.business_name}. Registered on SMME411; certification pending.`;
       let listing = await directoryService.getListing(businessId);
       if (!listing) {
         listing = await directoryService.createListing(businessId, {
           listingTitle: business.business_name,
-          listingDescription: `Official verified entry for ${business.business_name}. Registered on SMME411.`,
+          listingDescription,
           isPublished: true,
-          isVerified: true
+          isVerified: certificateIssued
         });
       } else {
         listing = await directoryService.updateListing(businessId, {
+          listingDescription,
           isPublished: true,
-          isVerified: true
+          isVerified: certificateIssued
         });
       }
       await EventTracker.track(businessId, 'directory_published', 'Public Directory Published', 'growth', { listingId: listing.id });

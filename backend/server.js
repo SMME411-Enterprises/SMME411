@@ -109,6 +109,7 @@ import { posGatewayRoutes } from './routes/pos-gateway.js';
 import { investorCommitmentRoutes } from './routes/investor-commitments.js';
 import { referralRoutes } from './routes/referrals.js';
 import { coachRoutes } from './routes/coach.js';
+import { publicRoutes } from './routes/public.js';
 import { captureException } from './lib/sentry.js';
 
 const app = express();
@@ -220,6 +221,7 @@ app.use('/api/business', businessRoutes);
 app.use('/api/automation', automationRoutes);
 app.use('/api/municipal', municipalRoutes);
 app.use('/api/impact', impactRoutes);
+app.use('/api/public', publicRoutes);
 app.use('/api/analytics', analyticsRoutes);
 app.use('/api/funding', fundingRoutes);
 app.use('/api/funding/disbursements', disbursementRoutes);

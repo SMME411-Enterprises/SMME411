@@ -71,71 +71,16 @@ export interface DirectorySearchResult {
 
 export class DirectoryService {
   /**
-   * Helper to ensure database table is seeded with demo listings.
+   * No-op kept so every existing call site below stays valid. This used to
+   * silently insert 4 fabricated "VERIFIED" businesses (fake trust scores,
+   * fake phone numbers, fake view counts) into business_directory the
+   * moment the table was empty -- meaning a fresh deployment's "public
+   * directory" would present entirely made-up businesses as real, verified
+   * listings on the very first read. An empty directory is a real, honest
+   * state; it doesn't need to be filled with fiction.
    */
   private async ensureSeeded(): Promise<void> {
-    const { data } = await supabase.from('business_directory').select('*');
-    if (!data || data.length === 0) {
-      // Seed default listings linked to active simulated businesses
-      const { data: businesses } = await supabase.from('businesses').select('*');
-      const seedListings: any[] = [];
-      
-      const defaultBiz = businesses || [
-        { id: 'biz-1', business_name: 'Soweto Tech Solutions', owner: 'Thabo Khumalo', trustScore: 820, location: 'Soweto, GP' },
-        { id: 'biz-2', business_name: 'Khayelitsha Organic Farms', owner: 'Naledi Ndlovu', trustScore: 780, location: 'Khayelitsha, WC' },
-        { id: 'biz-3', business_name: 'Alexandra Fashion Hub', owner: 'Lerato Serobe', trustScore: 490, location: 'Alexandra, GP' },
-        { id: 'biz-4', business_name: 'Thembisa Auto Mechanics', owner: 'Sipho Zulu', trustScore: 920, location: 'Thembisa, GP' },
-      ];
-
-      defaultBiz.forEach((biz: any, idx: number) => {
-        const title = biz.name || biz.business_name || biz.businessName || `Business ${idx + 1}`;
-        const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-        
-        seedListings.push({
-          id: `listing-${idx + 1}`,
-          business_id: biz.id,
-          listing_title: title,
-          listing_description: `Leading ${biz.industry || 'service provider'} proudly based in South Africa. Offering high-quality solutions, exceptional service, and certified local expertise. Conforming to full POPIA standards and fully verified in terms of local registration and operations.`,
-          tagline: `Premium ${biz.industry || 'Business'} in South Africa`,
-          cover_image_url: ``,
-          logo_url: ``,
-          public_email: `contact@${slug}.co.za`,
-          public_phone: `+27 11 555 ${1000 + idx}`,
-          website_url: `https://www.${slug}.co.za`,
-          social_links: { linkedin: `https://linkedin.com/company/${slug}` },
-          industry: biz.industry || 'Technology',
-          sub_industry: 'Consulting',
-          business_type: 'Private Company',
-          year_established: biz.established ? parseInt(biz.established) : 2021,
-          employee_count: 8,
-          address: biz.address || '45 Vilakazi Street',
-          city: biz.location?.split(',')[0] || 'Soweto',
-          province: biz.location?.split(',')[1]?.trim() || 'Gauteng',
-          postal_code: '1804',
-          coordinates: { lat: -26.2583, lng: 27.8542 },
-          trust_score: biz.trustScore || biz.trust_score || 750,
-          trust_level: (biz.trustScore || 750) >= 850 ? 'GOLD' : (biz.trustScore || 750) >= 600 ? 'SILVER' : 'BRONZE',
-          verification_status: 'VERIFIED',
-          is_published: true,
-          is_featured: idx % 2 === 0,
-          is_verified: true,
-          visibility: 'PUBLIC',
-          view_count: 120 + (idx * 45),
-          categories: idx % 2 === 0 ? ['Technology', 'Professional Services'] : ['Agriculture', 'Food & Beverage'],
-          tags: ['black-owned', 'smme', 'funding-ready'],
-          services: ['Consultancy', 'Custom Implementations', 'Delivery Logistics'],
-          operating_hours: { mon_fri: { open: '08:00', close: '17:00' } },
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-          published_at: new Date().toISOString(),
-          slug: slug
-        });
-      });
-
-      for (const listing of seedListings) {
-        await supabase.from('business_directory').insert(listing);
-      }
-    }
+    return;
   }
 
   async getListing(businessId: string): Promise<DirectoryListing | null> {

@@ -36,7 +36,7 @@ export default function AboutPage() {
           <h2 className="text-sm font-bold text-slate-200 uppercase tracking-wider text-emerald-400">Our Sovereign Solution</h2>
           <ul className="space-y-3.5 text-slate-400 font-sans text-[11px] list-disc pl-4 leading-relaxed">
             <li>
-              <strong>Active Government Integrations:</strong> Real-time API validations link merchant profiles directly to the CIPC and SARS.
+              <strong>Structured Compliance Verification:</strong> A guided CIPC registration and SARS tax-compliance verification workflow for merchant profiles.
             </li>
             <li>
               <strong>National Trust Graph:</strong> A distributed data network map tracking geographic operability, supplier relationships, and micro-transaction velocities.

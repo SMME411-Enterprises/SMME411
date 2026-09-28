@@ -70,28 +70,25 @@ export default function BlogPage() {
 
             <div className="flex justify-between items-center border-t border-slate-900 pt-4 mt-6 text-[10px]">
               <span className="text-slate-500">{post.date}</span>
-              <span className="text-emerald-400 font-black cursor-pointer group-hover:underline">Read Article →</span>
+              <span className="text-slate-600 font-bold">Coming soon</span>
             </div>
           </article>
         ))}
       </div>
 
-      {/* Subscription banner */}
+      {/* CTA banner -- links to the real onboarding flow rather than a
+          non-functional subscribe form with no backend behind it. */}
       <div className="bg-slate-950 border border-slate-900 p-8 rounded-3xl text-center max-w-3xl mx-auto space-y-4">
-        <h3 className="text-base font-bold text-slate-200 font-mono">Join the SMME411 Compliance Circular</h3>
+        <h3 className="text-base font-bold text-slate-200 font-mono">Stay Ahead of Compliance Deadlines</h3>
         <p className="text-xs text-slate-400 max-w-lg mx-auto font-sans">
-          Receive direct WhatsApp notifications containing regional municipality tenders, grant cycles, and legal updates matching your business sector.
+          Onboard your business on SMME411 to track your compliance status and Trust Score in one place.
         </p>
-        <div className="flex flex-col sm:flex-row gap-3 justify-center max-w-md mx-auto pt-2">
-          <input 
-            type="text" 
-            placeholder="Your WhatsApp Phone Number" 
-            className="bg-slate-900 border border-slate-800 px-4 py-2 text-xs rounded-xl text-slate-300 focus:outline-none focus:border-emerald-500 font-mono w-full sm:w-64"
-          />
-          <button className="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold text-xs rounded-xl transition-all font-mono whitespace-nowrap cursor-pointer">
-            Subscribe Now
-          </button>
-        </div>
+        <a
+          href="/dashboard"
+          className="inline-block px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold text-xs rounded-xl transition-all font-mono whitespace-nowrap"
+        >
+          Open Merchant Portal
+        </a>
       </div>
 
     </div>

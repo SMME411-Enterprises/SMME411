@@ -64,13 +64,11 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
     'Construction & Trades'
   ];
 
-  // AI Agent & Data State
+  // AI Agent & Data State -- aiAgencyLog used to seed 3 "already completed"
+  // claims on mount, before any user had run a single campaign. It now
+  // starts empty and only ever records what this session actually ran.
   const [agencyInABox] = useState(() => new AgencyInABox());
-  const [aiAgencyLog, setAiAgencyLog] = useState<string[]>([
-    "🤖 [AgencyInABox Agent] Initialized automated social campaign engine for SMME Awards.",
-    "📲 [AgencyInABox Agent] Auto-drafted LinkedIn & Twitter media blasts for regional award winners.",
-    "📰 [AgencyInABox Agent] Created SEO press release & blog post draft with South African GEO tags."
-  ]);
+  const [aiAgencyLog, setAiAgencyLog] = useState<string[]>([]);
   const [isAiGenerating, setIsAiGenerating] = useState<boolean>(false);
   const [generatedAiArticle, setGeneratedAiArticle] = useState<string>('');
 
@@ -124,10 +122,10 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
       });
 
       setAiAgencyLog(prev => [
-        `✨ [AgencyInABox] Campaign auto-generated for ${winnerName}:`,
+        `✨ [AgencyInABox] Campaign generated for ${winnerName}:`,
         `  • LinkedIn: "${snippets.linkedin?.slice(0, 80) || ''}..."`,
         `  • Twitter: "${snippets.twitter?.slice(0, 70) || ''}..."`,
-        `  • WhatsApp: Broadcast template synced for 15,000+ township networks`,
+        `  • WhatsApp template drafted (no real broadcast list exists to send it to yet)`,
         ...prev
       ]);
 

@@ -48,7 +48,7 @@ export const KNOWLEDGE_ARTICLES: KnowledgeArticle[] = [
       overview: 'The D3 Trust Score Growth Analytics Dashboard utilizes D3.js vector animation technology to map your business creditworthiness over time. Rather than presenting a static credit number, the engine charts historical progression, highlighting monthly milestones (such as bank statement parsing and POS integration) and instantaneous compliance spikes (+70 to +140 pts) triggered by CIPC annual return submissions and SARS Tax Compliance Pin verifications.',
       keySteps: [
         'Navigate to Trust System > "Trust Growth (D3 Analytics)" tab or visit /trust-growth.',
-        'Select your enterprise profile (e.g., Gugulethu Spaza Traders, Dube Grocery Mart, Khayelitsha Tech Hub).',
+        'Select your enterprise profile from the dropdown.',
         'Review the D3 area curve showing score growth trajectory over 6m, 12m, or All-Time windows.',
         'Click purple glowing Compliance Spike nodes to inspect specific high-impact events (+120 pts for CIPC filing or +110 pts for SARS Tax Pin).',
         'Use the "Simulate Compliance Spike" button to test how upcoming compliance actions directly boost your creditworthiness score live on the graph.',

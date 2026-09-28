@@ -5,11 +5,11 @@ import { requireAdminRole } from '../middleware/adminAuth.js';
 
 const router = Router();
 
-// This whole router is a self-contained in-memory simulation -- there is
-// no real automation engine behind it (src/lib/automation/automation-engine.ts,
-// the only real client for this, has zero importers anywhere in the app),
-// and it was previously fully unauthenticated. Gating it to admins rather
-// than leaving a live, exploitable (if currently inert) endpoint open.
+// This whole router is a self-contained in-memory simulation -- there was
+// no real automation engine behind it (src/lib/automation/automation-engine.ts
+// had zero importers anywhere in the app and has since been deleted), and
+// it was previously fully unauthenticated. Gating it to admins rather than
+// leaving a live, exploitable (if currently inert) endpoint open.
 router.use(requireAdminRole);
 
 // In-memory automation registry -- seeded with illustrative example

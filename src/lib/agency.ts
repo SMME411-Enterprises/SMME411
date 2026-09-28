@@ -114,35 +114,77 @@ ${topic} is an essential part of running a successful business in South Africa.
 `;
   }
 
+  // Used to return the exact same hardcoded title/excerpt/keyPoints for
+  // every call regardless of rawMarkdown -- a fixed "Unlocking South
+  // African Township Business Growth" article summary, whatever content
+  // was actually passed in. Now calls Gemini for real (same server-side/
+  // fetch-proxy/fallback structure as generateBlogPost above), and the
+  // fallback derives its excerpt/keyPoints from the actual rawMarkdown
+  // instead of an unrelated canned blurb.
   async optimizeSEO(rawMarkdown: string): Promise<SEOResults> {
-    console.log('[AgencyInABox] Optimizing raw content for SEO & GEO tags...');
+    const html = `<div>${rawMarkdown.replace(/\n\n/g, '</p><p>').replace(/\n/g, '<br />')}</div>`;
+
+    if (typeof window === 'undefined' && typeof process !== 'undefined' && process.env && process.env.GEMINI_API_KEY) {
+      try {
+        const { GoogleGenAI } = await import('@google/genai');
+        const ai = new GoogleGenAI({
+          apiKey: process.env.GEMINI_API_KEY,
+          httpOptions: { headers: { 'User-Agent': 'aistudio-build' } }
+        });
+
+        const prompt = `Given this blog post content, produce SEO metadata as strict JSON with keys: title (string), excerpt (string, max 160 chars), keyPoints (array of 3 strings), imagePrompt (string describing a relevant illustration). Content:\n\n${rawMarkdown}`;
+        const response = await ai.models.generateContent({
+          model: 'gemini-2.5-flash',
+          contents: prompt,
+          config: { temperature: 0.5, responseMimeType: 'application/json' }
+        });
+
+        if (response?.text) {
+          const parsed = JSON.parse(response.text.replace(/```json\s*/i, '').replace(/```\s*$/, '').trim());
+          return { title: parsed.title, html, excerpt: parsed.excerpt, keyPoints: parsed.keyPoints || [], imagePrompt: parsed.imagePrompt || '' };
+        }
+      } catch (err) {
+        console.error('Direct server-side Gemini SEO optimization failed:', err);
+      }
+    }
+
+    return this.generateFallbackSEO(rawMarkdown, html);
+  }
+
+  private generateFallbackSEO(rawMarkdown: string, html: string): SEOResults {
+    const firstLine = rawMarkdown.split('\n').find(l => l.trim().length > 0) || 'SMME411 Article';
+    const title = firstLine.replace(/^#+\s*/, '').slice(0, 100);
+    const excerpt = rawMarkdown.replace(/[#*\n]/g, ' ').trim().slice(0, 160);
+    // Real bullet/numbered list lines from the actual content, if any --
+    // not a fabricated set of key points unrelated to what was written.
+    const keyPoints = rawMarkdown
+      .split('\n')
+      .filter(l => /^\s*([-*]|\d+\.)\s+/.test(l))
+      .map(l => l.replace(/^\s*([-*]|\d+\.)\s+/, '').trim())
+      .filter(Boolean)
+      .slice(0, 5);
     return {
-      title: "Unlocking South African Township Business Growth: A Definitive Compliance Blueprint",
-      html: `<h1>Unlocking South African Township Business Growth: A Definitive Compliance Blueprint</h1><p>${rawMarkdown.replace(/\n\n/g, '</p><p>').replace(/\n/g, '<br />')}</p>`,
-      excerpt: "Learn how modern general ledgers, digital compliance passports, and cooperative bulk-buying channels are changing the financial landscape for Spaza traders.",
-      keyPoints: [
-        "Dynamic general ledger tracking enables SMME trust score calculation.",
-        "CIPC and SARS tax validation unlock local municipal permit compliance.",
-        "Connecting systems like Hubspot CRM and Freshbooks drives enterprise automation."
-      ],
-      imagePrompt: "Minimalist corporate workspace, flat vectors representing South African township trading, digital ledger on a smartphone, soft cyan and slate twilight background, high resolution 4k"
+      title,
+      html: `<h1>${title}</h1>${html}`,
+      excerpt,
+      keyPoints,
+      imagePrompt: ''
     };
   }
 
-  async generateImages(params: ImageParams): Promise<string[]> {
-    console.log(`[AgencyInABox] Generating ${params.count} responsive illustration assets...`);
-    return [
-      "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=600&q=80",
-      "https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=600&q=80",
-      "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=600&q=80"
-    ];
+  // No real image-generation integration is configured (Gemini's text
+  // model can't generate images, and no separate Imagen/DALL-E credentials
+  // exist anywhere in this codebase) -- this used to return the same 3
+  // fixed stock photo URLs regardless of the requested prompt, misrepresented
+  // as generated illustration assets. Honest empty until a real integration exists.
+  async generateImages(_params: ImageParams): Promise<string[]> {
+    return [];
   }
 
   async generateSocialSnippets(params: SocialParams): Promise<Record<string, string>> {
-    console.log(`[AgencyInABox] Framing active social outreach templates for "${params.title}"...`);
     return {
       twitter: `🚀 New Resource: ${params.title}! Discover how digital trust scores and integrations are fueling small enterprise growth. Click here to read: ${params.url} #SMME411 #TownshipEconomy #BEE`,
-      linkedin: `📈 Transforming micro-enterprise scalability requires structured operations. In our latest piece, "${params.title}", we break down how CIPC validation and automated workflows (including Hubspot and Freshbooks) can turn local spazas into bankable investments. Read the full blueprint: ${params.url} #BusinessStrategy #Fintech`,
+      linkedin: `📈 Transforming micro-enterprise scalability requires structured operations. In our latest piece, "${params.title}", we break down how CIPC validation and automated workflows can turn local spazas into bankable investments. Read the full blueprint: ${params.url} #BusinessStrategy #Fintech`,
       whatsapp: `*SMME411 Alert* 💡\nWe've just released a game-changing guide: *${params.title}*\n\nLearn how to:\n${params.keyPoints.map(p => `• ${p}`).join('\n')}\n\nRead now on your portal: ${params.url}`
     };
   }

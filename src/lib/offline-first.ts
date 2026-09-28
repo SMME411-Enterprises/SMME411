@@ -1,5 +1,6 @@
 // src/lib/offline-first.ts
 import { safeStorage as localStorage } from './safeStorage';
+import { supabase } from './db/supabase';
 
 export interface OfflineQueueItem {
   id: string;
@@ -667,13 +668,53 @@ class OfflineFirstEngine {
           text: `order ${item.data.product || item.data.item || 'Maize'} ${item.data.qty || 10}`
         })
       }).catch(() => {});
-      
+
       if (response && response.ok) {
         await fetch('/api/whatsapp/webhook', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ from: '+27763243136', text: 'Yes' })
         }).catch(() => {});
+      }
+    }
+
+    if (item.action === 'score') {
+      // Field-agent registrations have no per-agent auth session yet (a
+      // known, separate gap -- see backend/routes/business.js's own note on
+      // funder identity), so this inserts the same real business row that
+      // backend/routes/business.js's authenticated /register endpoint would
+      // create, going straight to the configured Supabase client -- exactly
+      // the pattern OnboardingFlow.ts and FunderHub.tsx already use for
+      // other channels with no per-user backend session. Previously this
+      // branch didn't exist at all: syncNow() would report the registration
+      // "Reconciled & Ledger Verified" while the business was never created
+      // anywhere.
+      const businessId = `b-agent-${Date.now()}-${Math.floor(Math.random() * 1000000)}`;
+      const { error } = await supabase.from('businesses').insert({
+        id: businessId,
+        name: item.data?.businessName || 'New Merchant',
+        business_name: item.data?.businessName || 'New Merchant',
+        owner_name: item.data?.ownerName || 'Business Owner',
+        phone: item.data?.phone || '+27 82 000 0000',
+        location: item.data?.area || 'South Africa',
+        city: item.data?.area || 'South Africa',
+        province: 'Gauteng',
+        industry: 'General Services',
+        sector: 'General',
+        trust_score: 0,
+        trust_level: 'UNRANKED',
+        revenue_monthly: 0,
+        employee_count: 1,
+        is_verified: false,
+        created_at: new Date().toISOString()
+      });
+
+      if (error) {
+        throw {
+          code: 'ERR_REGISTRATION_INSERT_FAILED',
+          message: error.message || 'Could not save the business registration record.',
+          failedAtStep: 3
+        };
       }
     }
 

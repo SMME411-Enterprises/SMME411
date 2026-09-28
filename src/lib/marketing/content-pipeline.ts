@@ -84,15 +84,21 @@ export class ContentPipeline {
   private async generateBusinessTip(): Promise<string> {
     return 'Tip: Separate business expenses from personal bank accounts to instantly raise your credit readiness.';
   }
+  // Content *ideas* below are legitimate template copy (headlines, CTAs --
+  // no claim about specific real data), same as CRM's INITIAL_TEMPLATES.
+  // These two used to name a specific real-sounding person/business and a
+  // specific real-sounding funding total that were never real -- a
+  // fabricated success story and a fabricated platform statistic
+  // presented as fact, not generic template copy.
   private async generateSuccessStory(): Promise<string> {
-    return 'Spotlight: Sibusiso from Soweto secured R150k purchase order funding after verifying his Business Passport.';
+    return 'Spotlight: real SMME success stories go here once a verified business opts in to share theirs -- see /business/{slug} on the public directory for real, live examples.';
   }
 
   private async generateFounderArticle(): Promise<string> { return 'Unlocking Township Enterprise Growth Through Verified Digital Identities'; }
   private async generateAIAdvice(): Promise<string> { return 'How AI automates tax compliance and invoicing for micro-enterprises'; }
   private async generateGrantUpdate(): Promise<string> { return 'SEFA Micro-finance & NYDA Youth Fund round applications opening next week'; }
-  private async generateFundingUpdate(): Promise<string> { return 'Over R2.5M in grants disbursed across verified SMMEs in Q2'; }
-  private async generateBusinessSpotlight(): Promise<string> { return 'KasiFresh Logistics: Scaling local fresh produce delivery with SMME OS'; }
+  private async generateFundingUpdate(): Promise<string> { return 'Check the live funding-unlocked total on the SMME411 homepage -- it updates in real time as loans and investor commitments are confirmed.'; }
+  private async generateBusinessSpotlight(): Promise<string> { return 'Business spotlight: feature a real, verified business from the public directory here once one opts in.'; }
   private async generateCertificateShowcase(): Promise<string> { return 'Official Digital Certificate Verification System preview'; }
   private async generatePassportSpotlight(): Promise<string> { return 'Share your Business Passport with 1-click NFC and QR codes'; }
 

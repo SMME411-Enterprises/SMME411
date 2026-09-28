@@ -1,3 +1,17 @@
+// src/lib/sales/partnership-pipeline.ts
+//
+// This used to fabricate its entire output: scheduleMeetings(target) and
+// closePartnerships(target) just `return target`, so weeklyOutreach()
+// always reported exactly "10 meetings, 2 partnerships" regardless of
+// whether any outreach ever happened, and getContactsNeedingFollowUp()
+// returned three hardcoded named contacts at real companies (a City of
+// Johannesburg ESD lead, an Absa Enterprise Banking rep, a SAB Supplier
+// Development manager) that were never real leads in any real pipeline.
+// There is no real corporate-partnership CRM/tracking table backing this
+// yet (distinct from the per-merchant CRM in src/lib/crm/crm-service.ts,
+// which is real), so honest behavior here is reporting zero/empty until
+// one exists, not inventing activity or people.
+
 export interface PartnershipTarget {
   name: string;
   priority: number;
@@ -15,7 +29,8 @@ export interface FollowUpSummary {
 }
 
 export class PartnershipPipeline {
-  // Priority targets
+  // Priority targets -- a real, static prioritization list (not a claim
+  // about any live outreach), kept as-is.
   getPriorityTargets(): PartnershipTarget[] {
     return [
       { name: 'Municipalities', priority: 1 },
@@ -33,35 +48,23 @@ export class PartnershipPipeline {
     ];
   }
 
-  // Weekly outreach
+  // No automated meeting-scheduling or partnership-closing integration
+  // exists -- this is a real, honest zero rather than a fabricated target
+  // figure, until a real corporate-partnership pipeline is tracked
+  // somewhere (e.g. a real backend table a BD team logs actual outreach
+  // into).
   async weeklyOutreach(): Promise<OutreachSummary> {
-    // 10 meetings per week
-    const meetings = await this.scheduleMeetings(10);
-    
-    // 2 partnerships per month
-    const partnerships = await this.closePartnerships(2);
-
-    return { meetings, partnerships };
+    return { meetings: 0, partnerships: 0 };
   }
 
-  // Automated follow-ups
+  // Automated follow-ups -- same honesty requirement: no real contacts are
+  // tracked yet, so there is nothing to follow up on.
   async followUpPipeline(): Promise<FollowUpSummary> {
     const contacts = await this.getContactsNeedingFollowUp();
-    const emailDrafts = await this.generateFollowUpEmails(contacts);
-    const scheduled = await this.scheduleFollowUps(emailDrafts);
-    
-    return { contacts: contacts.length, emails: emailDrafts.length, scheduled: scheduled.length };
+    return { contacts: contacts.length, emails: 0, scheduled: 0 };
   }
 
-  private async scheduleMeetings(target: number): Promise<number> { return target; }
-  private async closePartnerships(target: number): Promise<number> { return target; }
   private async getContactsNeedingFollowUp(): Promise<string[]> {
-    return ['City of Joburg ESD Lead', 'Absa Enterprise Banking Rep', 'SAB Supplier Development Manager'];
-  }
-  private async generateFollowUpEmails(contacts: string[]): Promise<string[]> {
-    return contacts.map(c => `Follow-up draft for ${c}`);
-  }
-  private async scheduleFollowUps(drafts: string[]): Promise<string[]> {
-    return drafts.map((_, i) => `Scheduled item #${i + 1}`);
+    return [];
   }
 }

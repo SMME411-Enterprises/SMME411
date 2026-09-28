@@ -148,6 +148,9 @@ export class AgentOrchestrator {
       if (agentName === 'ceo' && action === 'generateReport') {
         const data = await this.morningOps.ceoDashboard();
         return { type: 'revenue', value: data.revenue, data };
+      } else if (agentName === 'ceo' && (action === 'reviewOperations' || action === 'prepareExecutiveReport')) {
+        const report = await this.afternoonOps.executiveReport();
+        return { type: 'executive_report', value: report.revenue, report };
       } else if (agentName === 'marketing' && action === 'createContent') {
         const content = await this.morningOps.marketingContent();
         return { type: 'content', content };
@@ -157,8 +160,30 @@ export class AgentOrchestrator {
       } else if (agentName === 'analytics') {
         const analytics = await this.morningOps.analyticsReport();
         return { type: 'growth', value: analytics.growth, type2: 'activeUsers', value2: analytics.mostActiveUsers, analytics };
+      } else if (agentName === 'sales' && action === 'prospect') {
+        // Real (honest) outreach numbers -- see morning-operations.ts:
+        // no automated calling/outreach system exists, so this reports
+        // zero rather than a fabricated prospect count.
+        const outreach = await this.morningOps.salesOutreach();
+        return { type: 'outreach', outreach };
+      } else if (agentName === 'partnerships' && action === 'research') {
+        // Real (honest) partnership pipeline numbers -- see
+        // partnership-pipeline.ts: no real corporate-BD tracking exists
+        // yet, so this reports zero rather than a fabricated meeting/
+        // partnership count.
+        const outreach = await this.partnershipPipeline.weeklyOutreach();
+        return { type: 'partnerships', outreach };
+      } else if (agentName === 'content' && action === 'publish') {
+        const published = await this.afternoonOps.publishContent();
+        return { type: 'publish', published };
+      } else if (agentName === 'content' && action === 'generateArticles') {
+        const content = await this.contentPipeline.generateWeeklyContent();
+        return { type: 'content', content };
       } else {
-        return { type: 'task_execution', agent: agentName, action, timeSlot, status: 'completed' };
+        // No real implementation exists for this workforce task yet --
+        // previously this claimed status: 'completed' for every task not
+        // explicitly handled above, regardless of whether anything ran.
+        return { type: 'task_execution', agent: agentName, action, timeSlot, status: 'not_implemented' };
       }
     } catch (e) {
       return { type: 'issue', task, timeSlot, error: (e as Error).message };

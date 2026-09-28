@@ -1,3 +1,13 @@
+// src/lib/marketing/advertising-automation.ts
+//
+// runCampaigns() used to claim to have "run" real Facebook/Google/WhatsApp/
+// LinkedIn/Radio ad campaigns and return entirely hardcoded impression/
+// click/conversion/cost numbers -- no ad-platform API integration exists
+// anywhere in this codebase (no Facebook Ads / Google Ads credentials or
+// client), so those numbers described campaigns that never ran. Honest
+// behavior is reporting that no campaign actually executed, not inventing
+// performance metrics real budget decisions could get made against.
+
 export interface BudgetAllocation {
   facebook: number;
   google: number;
@@ -13,6 +23,7 @@ export interface ChannelCampaignResult {
   clicks: number;
   conversions: number;
   cost: number;
+  status: 'not_configured';
 }
 
 export interface CampaignResults {
@@ -24,7 +35,8 @@ export interface CampaignResults {
 }
 
 export class AdvertisingAutomation {
-  // Budget allocation
+  // A recommended starting split -- planning guidance, not a claim that
+  // any budget has actually been spent.
   async allocateBudget(): Promise<BudgetAllocation> {
     return {
       facebook: 40,
@@ -36,48 +48,26 @@ export class AdvertisingAutomation {
     };
   }
 
-  // Campaign management
+  // No ad-platform API integration exists yet, so no campaign actually
+  // runs -- every channel honestly reports zero activity instead of a
+  // fabricated performance number.
   async runCampaigns(): Promise<CampaignResults> {
-    const campaigns = await Promise.all([
-      this.runFacebookCampaign(),
-      this.runGoogleCampaign(),
-      this.runWhatsAppCampaign(),
-      this.runLinkedInCampaign(),
-      this.runRadioCampaign(),
-    ]);
-
-    const totalImpressions = campaigns.reduce((sum, c) => sum + c.impressions, 0);
-    const totalClicks = campaigns.reduce((sum, c) => sum + c.clicks, 0);
-    const totalConversions = campaigns.reduce((sum, c) => sum + c.conversions, 0);
+    const channels = ['Facebook', 'Google', 'WhatsApp', 'LinkedIn', 'Radio'];
+    const campaigns: ChannelCampaignResult[] = channels.map((channel) => ({
+      channel,
+      impressions: 0,
+      clicks: 0,
+      conversions: 0,
+      cost: 0,
+      status: 'not_configured',
+    }));
 
     return {
       campaigns,
-      totalImpressions,
-      totalClicks,
-      totalConversions,
-      costPerAcquisition: this.calculateCPA(campaigns),
+      totalImpressions: 0,
+      totalClicks: 0,
+      totalConversions: 0,
+      costPerAcquisition: 0,
     };
-  }
-
-  private async runFacebookCampaign(): Promise<ChannelCampaignResult> {
-    return { channel: 'Facebook', impressions: 45000, clicks: 1800, conversions: 210, cost: 4000 };
-  }
-  private async runGoogleCampaign(): Promise<ChannelCampaignResult> {
-    return { channel: 'Google', impressions: 22000, clicks: 1400, conversions: 160, cost: 2500 };
-  }
-  private async runWhatsAppCampaign(): Promise<ChannelCampaignResult> {
-    return { channel: 'WhatsApp', impressions: 38000, clicks: 3100, conversions: 380, cost: 2000 };
-  }
-  private async runLinkedInCampaign(): Promise<ChannelCampaignResult> {
-    return { channel: 'LinkedIn', impressions: 8500, clicks: 420, conversions: 45, cost: 1000 };
-  }
-  private async runRadioCampaign(): Promise<ChannelCampaignResult> {
-    return { channel: 'Radio', impressions: 60000, clicks: 800, conversions: 90, cost: 500 };
-  }
-
-  private calculateCPA(campaigns: ChannelCampaignResult[]): number {
-    const totalCost = campaigns.reduce((sum, c) => sum + c.cost, 0);
-    const totalConversions = campaigns.reduce((sum, c) => sum + c.conversions, 0);
-    return totalConversions > 0 ? parseFloat((totalCost / totalConversions).toFixed(2)) : 0;
   }
 }

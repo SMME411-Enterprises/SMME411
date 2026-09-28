@@ -103,12 +103,12 @@ export class AutomatedJourneyEngine {
         `/trust/score/${encodeURIComponent(businessId)}`
       );
 
-      // Update business trust score in DB if needed
-      await supabase
-        .from('businesses')
-        .update({ trustScore: trustScoreResult.overall })
-        .eq('id', businessId);
-
+      // Note: businesses.trust_score/trustScore are protected by a DB
+      // trigger (see 404_protect_trust_score.sql) that silently reverts any
+      // write not made with the service-role connection, so a client-side
+      // "cache" update here would be a guaranteed no-op -- this step just
+      // reports the score value GET /trust/score/:businessId already
+      // returned, rather than re-writing it from the client.
       await EventTracker.trackTrustScoreImproved(businessId, { score: trustScoreResult.overall });
       updateStep('3_trust', 'completed', { score: trustScoreResult.overall, tier: trustScoreResult.level });
 
@@ -173,31 +173,47 @@ export class AutomatedJourneyEngine {
         status: 'pending',
         created_at: new Date().toISOString()
       };
-      await supabase.from('supplier_invitations').insert([invitationPayload]);
+      const { error: supplierErr } = await supabase.from('supplier_invitations').insert([invitationPayload]);
+      if (supplierErr) {
+        throw new Error(`Could not create supplier invitation: ${supplierErr.message || supplierErr}`);
+      }
       await EventTracker.trackSupplierAdded(businessId, { supplier: 'Kasi Buying Consortium' });
       updateStep('7_supplier', 'completed', { supplier: 'Kasi Buying Consortium', discount: '18% bulk rate' });
 
-      // STEP 8: Funding Eligibility Evaluated
+      // STEP 8: Funding Eligibility Evaluated -- gated on the real trust
+      // score just returned (same >=40 "eligible" bar business.js's own
+      // /health-check/:id route uses for "Eligible for Micro-Debt & SEDA
+      // Enterprise Grants"), rather than unconditionally telling every
+      // business it pre-qualifies for two named government/NGO programs.
       updateStep('8_funding', 'running');
-      const eligibleAmount = Math.min(100000, Math.round((trustScoreResult.overall / 100) * 50000));
+      const isEligible = trustScoreResult.overall >= 40;
+      const eligibleAmount = isEligible ? Math.min(100000, Math.round((trustScoreResult.overall / 100) * 50000)) : 0;
       const fundingEvaluation = {
         business_id: businessId,
-        eligible: true,
+        eligible: isEligible,
         max_limit: eligibleAmount,
-        programs: ['Ubuntu Township Growth Grant', 'SEFA Micro-Credit Scheme'],
+        programs: isEligible ? ['Ubuntu Township Growth Grant', 'SEFA Micro-Credit Scheme'] : [],
         evaluated_at: new Date().toISOString()
       };
-      await supabase.from('funding_eligibility').insert([fundingEvaluation]);
-      await EventTracker.trackFundingApplied(businessId, { amount: eligibleAmount, program: 'SEFA Micro-Credit' });
-      updateStep('8_funding', 'completed', { maxLimit: eligibleAmount, programs: fundingEvaluation.programs });
+      const { error: fundingErr } = await supabase.from('funding_eligibility').insert([fundingEvaluation]);
+      if (fundingErr) {
+        throw new Error(`Could not record funding eligibility evaluation: ${fundingErr.message || fundingErr}`);
+      }
+      if (isEligible) {
+        await EventTracker.trackFundingApplied(businessId, { amount: eligibleAmount, program: 'SEFA Micro-Credit' });
+      }
+      updateStep('8_funding', 'completed', { eligible: isEligible, maxLimit: eligibleAmount, programs: fundingEvaluation.programs });
 
       // STEP 9: Investor Visibility Elevated
       updateStep('9_investor', 'running');
-      await supabase
+      const { error: investorErr } = await supabase
         .from('businesses')
         .update({ investor_visible: true, visible_in_matching: true })
         .eq('id', businessId);
-      
+      if (investorErr) {
+        throw new Error(`Could not update investor visibility: ${investorErr.message || investorErr}`);
+      }
+
       await EventTracker.track(businessId, 'investor_visibility_granted', 'Investor Visibility Activated', 'funding', { visible: true });
       updateStep('9_investor', 'completed', { visibility: 'Active', network: 'SABEC South Africa Local Funding Grid' });
 
@@ -205,7 +221,7 @@ export class AutomatedJourneyEngine {
       updateStep('10_renewal', 'running');
       const renewalDate = new Date();
       renewalDate.setDate(renewalDate.getDate() + 365);
-      
+
       const reminder = {
         id: `reminder-${Date.now()}`,
         business_id: businessId,
@@ -214,7 +230,10 @@ export class AutomatedJourneyEngine {
         status: 'scheduled',
         created_at: new Date().toISOString()
       };
-      await supabase.from('renewal_reminders').insert([reminder]);
+      const { error: reminderErr } = await supabase.from('renewal_reminders').insert([reminder]);
+      if (reminderErr) {
+        throw new Error(`Could not schedule renewal reminder: ${reminderErr.message || reminderErr}`);
+      }
       await EventTracker.track(businessId, 'renewal_reminders_scheduled', 'Renewal Reminders Scheduled', 'compliance', { dueDate: reminder.due_date });
       updateStep('10_renewal', 'completed', { nextRenewal: renewalDate.toDateString(), automatedReminders: 'SMS/WhatsApp active' });
 

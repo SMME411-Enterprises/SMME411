@@ -4,7 +4,8 @@ import { useAuth } from '../../lib/AuthContext';
 import { ObsidianHub } from '../obsidian/ObsidianHub';
 import { ShieldCheck, Lock, Unlock, ShieldAlert, Sparkles, AlertCircle, Layers, CheckCircle } from 'lucide-react';
 import { WhiteLabelPlatform, WhiteLabelConfig } from '../../lib/white-label/white-label-platform';
-import { LAUNCH_CHECKLIST } from '../../lib/launch-readiness';
+import { api } from '../../lib/api/APIClient';
+import type { LaunchChecklistGroup } from '../../lib/launch-readiness';
 
 export function ObsidianAdminHub() {
   const { user } = useAuth();
@@ -153,10 +154,22 @@ export function ObsidianAdminHub() {
               Verify platform release checks across security, database backup routines, rate limiters, and performance metrics.
             </p>
             <div className="pt-2">
-              <button 
-                onClick={() => {
-                  const categories = Object.keys(LAUNCH_CHECKLIST);
-                  alert(`✅ Launch Readiness System Status:\n${categories.map(c => `• ${c.toUpperCase()}: ${LAUNCH_CHECKLIST[c].status === 'ready' ? 'READY' : 'IN PROGRESS'}`).join('\n')}`);
+              <button
+                onClick={async () => {
+                  try {
+                    const res = await api.get<{ success: boolean; checklist: Record<string, LaunchChecklistGroup> }>('/command-centre/launch-readiness');
+                    const categories = Object.keys(res.checklist);
+                    const lines = categories.map((c) => {
+                      const group = res.checklist[c];
+                      const label = group.status === 'ready' ? 'READY' : 'IN PROGRESS';
+                      if (group.status === 'ready') return `• ${c.toUpperCase()}: ${label}`;
+                      const missing = group.items.filter((i) => !i.verified).map((i) => i.name).join(', ');
+                      return `• ${c.toUpperCase()}: ${label} -- missing: ${missing}`;
+                    });
+                    alert(`🚀 Launch Readiness System Status (real, server-checked):\n${lines.join('\n')}`);
+                  } catch (err: any) {
+                    alert(`Could not load launch readiness checklist: ${err?.message || 'Unknown error'}`);
+                  }
                 }}
                 className="bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition-all cursor-pointer"
               >

@@ -4,6 +4,7 @@ import { logInfo, logError } from '../../src/lib/logger.js';
 import { restore } from '../../src/lib/db/softDelete.js';
 import { requireAdminRole } from '../middleware/adminAuth.js';
 import { isValidProviderKey } from '../shared.js';
+import { getLaunchChecklist } from '../../src/lib/launch-readiness.ts';
 
 const router = Router();
 
@@ -225,6 +226,21 @@ router.post('/restore/:table/:id', async (req, res) => {
     res.json({ success: true });
   } catch (err) {
     logError(err, { context: 'command-centre restore' });
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// GET /api/command-centre/launch-readiness -- real checklist computed
+// server-side, where the env vars it checks actually live (see
+// src/lib/launch-readiness.ts for why this can't run client-side).
+// Previously ObsidianAdminHub.tsx imported this computation directly into
+// the browser bundle, where most of the checks it made could never
+// actually see the real values.
+router.get('/launch-readiness', async (_req, res) => {
+  try {
+    res.json({ success: true, checklist: getLaunchChecklist() });
+  } catch (err) {
+    logError(err, { context: 'command-centre launch-readiness' });
     res.status(500).json({ success: false, error: err.message });
   }
 });

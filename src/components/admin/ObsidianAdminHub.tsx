@@ -3,9 +3,9 @@ import React, { useState } from 'react';
 import { useAuth } from '../../lib/AuthContext';
 import { ObsidianHub } from '../obsidian/ObsidianHub';
 import { ShieldCheck, Lock, Unlock, ShieldAlert, Sparkles, AlertCircle, Layers, CheckCircle } from 'lucide-react';
-import { WhiteLabelPlatform, WhiteLabelConfig } from '../../lib/white-label/white-label-platform';
 import { api } from '../../lib/api/APIClient';
 import type { LaunchChecklistGroup } from '../../lib/launch-readiness';
+import type { Instance } from '../../lib/white-label/white-label-platform';
 
 export function ObsidianAdminHub() {
   const { user } = useAuth();
@@ -130,14 +130,21 @@ export function ObsidianAdminHub() {
               <Layers className="w-4 h-4 text-emerald-600" /> White-Label Enterprise Deployer
             </h3>
             <p className="text-xs text-slate-500 leading-relaxed">
-              Provision customized enterprise portal instances for bank sponsors (e.g. Nedbank, Absa) using the unified white-label platform engine.
+              Provision a customized enterprise portal instance for an enterprise sponsor using the white-label platform engine. Creates a real record -- not a demo.
             </p>
             <div className="pt-2">
-              <button 
+              <button
                 onClick={async () => {
-                  const wl = new WhiteLabelPlatform();
-                  const inst = await wl.createInstance({ name: 'Nedbank Enterprise Portal', brand: 'Nedbank' });
-                  alert(`✅ White-label instance provisioned!\nInstance ID: ${inst.id}\nDomain: ${inst.domain}`);
+                  const name = window.prompt('Enterprise portal name (e.g. "Acme Bank SMME Portal"):');
+                  if (!name) return;
+                  const brand = window.prompt('Sponsor brand name:');
+                  if (!brand) return;
+                  try {
+                    const res = await api.post<{ success: boolean; instance: Instance }>('/command-centre/white-label/instances', { name, brand });
+                    alert(`✅ White-label instance provisioned!\nInstance ID: ${res.instance.id}\nDomain: ${res.instance.domain || '(not set)'}`);
+                  } catch (err: any) {
+                    alert(`Could not provision instance: ${err?.message || 'Unknown error'}`);
+                  }
                 }}
                 className="bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition-all shadow-sm cursor-pointer"
               >

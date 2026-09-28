@@ -5,6 +5,9 @@ import { restore } from '../../src/lib/db/softDelete.js';
 import { requireAdminRole } from '../middleware/adminAuth.js';
 import { isValidProviderKey } from '../shared.js';
 import { getLaunchChecklist } from '../../src/lib/launch-readiness.ts';
+import { WhiteLabelPlatform } from '../../src/lib/white-label/white-label-platform.ts';
+
+const whiteLabelPlatform = new WhiteLabelPlatform();
 
 const router = Router();
 
@@ -241,6 +244,38 @@ router.get('/launch-readiness', async (_req, res) => {
     res.json({ success: true, checklist: getLaunchChecklist() });
   } catch (err) {
     logError(err, { context: 'command-centre launch-readiness' });
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// White-label enterprise tenant provisioning -- see
+// src/lib/white-label/white-label-platform.ts and
+// supabase/migrations/416_white_label_instances.sql for why this now
+// persists a real row instead of returning a throwaway in-memory object
+// naming a hardcoded bank regardless of what was requested.
+router.post('/white-label/instances', async (req, res) => {
+  const { name, brand, brandColor, logo, domain, features, pricing } = req.body || {};
+  if (!name || !brand) {
+    return res.status(400).json({ success: false, error: 'name and brand are required' });
+  }
+  try {
+    const instance = await whiteLabelPlatform.createInstance({
+      name, brand, brandColor, logo, domain, features, pricing,
+      createdBy: req.adminUser.id,
+    });
+    res.json({ success: true, instance });
+  } catch (err) {
+    logError(err, { context: 'command-centre white-label createInstance' });
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.get('/white-label/instances', async (_req, res) => {
+  try {
+    const instances = await whiteLabelPlatform.listInstances();
+    res.json({ success: true, instances });
+  } catch (err) {
+    logError(err, { context: 'command-centre white-label listInstances' });
     res.status(500).json({ success: false, error: err.message });
   }
 });

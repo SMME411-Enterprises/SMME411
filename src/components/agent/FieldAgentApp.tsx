@@ -112,7 +112,17 @@ import {
   Pie
 } from 'recharts';
 
-export function FieldAgentApp({ onTriggerNotification }: { onTriggerNotification?: (msg: string, type: 'success' | 'info' | 'alert') => void }) {
+export function FieldAgentApp({
+  onTriggerNotification,
+  agentName = 'Field Agent',
+  agentEmail,
+  onLogout
+}: {
+  onTriggerNotification?: (msg: string, type: 'success' | 'info' | 'alert') => void;
+  agentName?: string;
+  agentEmail?: string;
+  onLogout?: () => void;
+}) {
   const navigate = useNavigate();
   const [activeSegment, setActiveSegment] = useState<'visits' | 'onboard' | 'nfc-audit' | 'performance' | 'training' | 'sync'>('visits');
   
@@ -452,11 +462,7 @@ export function FieldAgentApp({ onTriggerNotification }: { onTriggerNotification
   const [sosCountdown, setSosCountdown] = useState<number | null>(null);
   const [isSosActive, setIsSosActive] = useState(false);
 
-  // Biometric security simulation states
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [isFingerprintScanning, setIsFingerprintScanning] = useState(false);
-  const [biometricFeedback, setBiometricFeedback] = useState("Place registered finger on scanner to proceed");
-  
+
   // Registration state
   const [ownerName, setOwnerName] = useState('');
   const [businessName, setBusinessName] = useState('');
@@ -1039,28 +1045,6 @@ export function FieldAgentApp({ onTriggerNotification }: { onTriggerNotification
   }, [heartbeatState]);
 
 
-  const handleBiometricAuth = () => {
-    setIsFingerprintScanning(true);
-    setBiometricFeedback("Scanning biometric print minutiae... 30%");
-    
-    const t1 = window.setTimeout(() => {
-      setBiometricFeedback("Cross-matching with cryptographic keyring... 75%");
-      const t2 = window.setTimeout(() => {
-        setBiometricFeedback("Access granted! Officer Gugulethu identity verified... 100%");
-        const t3 = window.setTimeout(() => {
-          setIsFingerprintScanning(false);
-          setIsAuthenticated(true);
-          if (onTriggerNotification) {
-            onTriggerNotification("Biometric Identity Approved. Welcome, Officer!", "success");
-          }
-        }, 600);
-        biometricTimeoutsRef.current.push(t3);
-      }, 700);
-      biometricTimeoutsRef.current.push(t2);
-    }, 700);
-    biometricTimeoutsRef.current.push(t1);
-  };
-
   // Hardware NFC badge scanning handler
   const handleStartNfcScan = () => {
     setNfcState('scanning');
@@ -1261,7 +1245,6 @@ export function FieldAgentApp({ onTriggerNotification }: { onTriggerNotification
   const sosIntervalRef = React.useRef<any>(null);
   const dictationIntervalRef = React.useRef<any>(null);
   const nfcTimeoutsRef = React.useRef<any[]>([]);
-  const biometricTimeoutsRef = React.useRef<any[]>([]);
 
   // Cleanup all active timers on unmount
   React.useEffect(() => {
@@ -1271,7 +1254,6 @@ export function FieldAgentApp({ onTriggerNotification }: { onTriggerNotification
       if (sosIntervalRef.current) clearInterval(sosIntervalRef.current);
       if (dictationIntervalRef.current) clearInterval(dictationIntervalRef.current);
       nfcTimeoutsRef.current.forEach(id => clearTimeout(id));
-      biometricTimeoutsRef.current.forEach(id => clearTimeout(id));
     };
   }, []);
 
@@ -1545,85 +1527,35 @@ export function FieldAgentApp({ onTriggerNotification }: { onTriggerNotification
     }, 1000);
   };
 
-  if (!isAuthenticated) {
-    return (
-      <div className="field-agent-app bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden shadow-2xl p-6">
-        {/* Biometric Gate Header */}
-        <div className="text-center py-6 space-y-3">
-          <div className="inline-flex items-center justify-center bg-slate-950 border border-slate-800 rounded-2xl p-3 shadow-inner">
-            <Lock className="w-8 h-8 text-emerald-400 animate-pulse" />
-          </div>
-          <div className="space-y-1">
-            <h3 className="text-lg font-mono font-bold text-slate-100 uppercase tracking-wider">
-              Secure Officer Gateway
-            </h3>
-            <p className="text-xs text-slate-400 max-w-sm mx-auto">
-              South African SMME Hub Field Ambassador Node requires local identity validation to unlock regional database caching.
-            </p>
-          </div>
-        </div>
-
-        {/* Biometric Scanner Interactive Board */}
-        <div className="bg-slate-950 border border-slate-800 rounded-2xl p-6 flex flex-col items-center justify-center space-y-6">
-          <div className="relative flex items-center justify-center">
-            {/* Concentric rotating border rings for scanning simulation */}
-            <div className={`absolute w-28 h-28 rounded-full border-2 border-dashed ${
-              isFingerprintScanning 
-                ? 'border-emerald-400 animate-spin' 
-                : 'border-slate-800'
-            }`}></div>
-            <div className={`absolute w-24 h-24 rounded-full border border-double ${
-              isFingerprintScanning 
-                ? 'border-emerald-500 animate-pulse' 
-                : 'border-slate-850'
-            }`}></div>
-            <button
-              onClick={handleBiometricAuth}
-              disabled={isFingerprintScanning}
-              className={`relative z-10 w-20 h-20 rounded-full flex items-center justify-center shadow-lg transition-all ${
-                isFingerprintScanning 
-                  ? 'bg-emerald-950 border-2 border-emerald-400 text-emerald-400 scale-95' 
-                  : 'bg-slate-900 border border-slate-800 text-slate-350 hover:text-emerald-400 hover:border-emerald-500/50 hover:bg-slate-850 active:scale-95'
-              }`}
-            >
-              <Fingerprint className={`w-10 h-10 ${isFingerprintScanning ? 'animate-pulse' : ''}`} />
-            </button>
-          </div>
-
-          <div className="text-center space-y-2">
-            <p className={`text-xs font-mono min-h-[2.5rem] flex items-center justify-center px-4 ${
-              isFingerprintScanning ? 'text-emerald-400 font-bold animate-pulse' : 'text-slate-400'
-            }`}>
-              {biometricFeedback}
-            </p>
-            {!isFingerprintScanning && (
-              <button
-                onClick={handleBiometricAuth}
-                className="px-4 py-2 bg-emerald-600/10 hover:bg-emerald-600/20 border border-emerald-500/20 hover:border-emerald-500/50 text-emerald-300 font-mono text-[11px] rounded-lg transition-colors"
-              >
-                Authenticate with Fingerprint
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Footer info lock lines to look clean and professional */}
-        <div className="mt-6 flex items-center justify-between text-[11px] text-slate-500 font-mono">
-          <span className="flex items-center gap-1">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
-            Biometric Enclave Active
-          </span>
-          <span>Bounty ID: 411-AMB</span>
-        </div>
-      </div>
-    );
-  }
+  // Real identity gate now happens one level up, in
+  // FieldAgentAccessGuard.tsx (real Supabase Auth + profiles.role check)
+  // before this component even mounts. This used to be a second,
+  // in-component "Secure Officer Gateway" that any visitor could pass by
+  // clicking a fingerprint icon -- a setTimeout chain that always granted
+  // access ("Access granted! Officer Gugulethu identity verified... 100%")
+  // regardless of who clicked it, with no real check of any kind.
 
   return (
     <div className="field-agent-app bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden shadow-2xl max-w-7xl mx-auto">
       {/* Back and Close buttons */}
       <div className="flex justify-between items-center w-full p-4 border-b border-slate-950 bg-slate-950/65">
         <BackButton showClose showHome id="agent-back-btn" />
+        {onLogout && (
+          <div className="flex items-center gap-3">
+            <div className="text-right">
+              <span className="block text-[10px] font-mono font-bold text-slate-200 leading-tight">{agentName}</span>
+              {agentEmail && <span className="block text-[9px] font-mono text-slate-500 leading-tight">{agentEmail}</span>}
+            </div>
+            <button
+              type="button"
+              onClick={onLogout}
+              className="px-3 py-1.5 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300 hover:text-rose-200 text-[10px] font-mono font-bold rounded-lg transition-all cursor-pointer"
+              id="agent-logout-btn"
+            >
+              Sign Out
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Header */}
@@ -1634,18 +1566,17 @@ export function FieldAgentApp({ onTriggerNotification }: { onTriggerNotification
               <span className="text-[10px] uppercase font-mono tracking-widest text-emerald-100 bg-emerald-800/50 px-2 py-1 rounded">
                 Field Officer Mode
               </span>
-              {/* Option to re-lock terminal for simple testing */}
+              {/* Resets the daily shift checklist and signs out of the real session */}
               <button
                 onClick={() => {
-                  setIsAuthenticated(false);
-                  setBiometricFeedback("Place registered finger on scanner to proceed");
                   setShiftStarted(false);
                   setChecklist({ brandedGear: false, tabletCharge: false, printedManuals: false });
                   if (onTriggerNotification) {
-                    onTriggerNotification("Terminal locked and daily shift checklist reset.", "info");
+                    onTriggerNotification("Daily shift checklist reset.", "info");
                   }
+                  onLogout?.();
                 }}
-                title="Lock Terminal"
+                title="Reset Shift & Lock Terminal"
                 className="text-emerald-200 hover:text-white transition-colors"
               >
                 <Lock className="w-3.5 h-3.5" />
@@ -1951,9 +1882,9 @@ export function FieldAgentApp({ onTriggerNotification }: { onTriggerNotification
         {/* Performance Dashboard */}
         {activeSegment === 'performance' && (
           <Suspense fallback={<LazyModuleFallback name="Performance Analytics Dashboard" />}>
-            <PerformanceDashboard 
-              territory={area} 
-              agentName="Officer Gugulethu"
+            <PerformanceDashboard
+              territory={area}
+              agentName={agentName}
               onTriggerNotification={onTriggerNotification}
             />
           </Suspense>

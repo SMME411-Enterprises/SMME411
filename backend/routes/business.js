@@ -6,7 +6,7 @@ import path from 'path';
 import { logInfo, logWarn } from '../../src/lib/logger.js';
 import { calculateRanking, getRankingTier } from '../../src/lib/directory/ranking-engine.js';
 import { businessHealthEngine } from '../../src/lib/health/BusinessHealthEngine.js';
-import { requireAuthenticatedUser } from '../middleware/adminAuth.js';
+import { requireAuthenticatedUser, requireFieldAgentRole } from '../middleware/adminAuth.js';
 import { getOrCreateOwnBusiness } from '../lib/business-ownership.js';
 
 const router = Router();
@@ -365,9 +365,16 @@ router.post('/ledger', requireAuthenticatedUser, async (req, res) => {
   });
 });
 
-// POST /register -- requires auth so business creation is tied to a real
-// account rather than anonymous requests being able to flood the store.
-router.post('/register', requireAuthenticatedUser, async (req, res) => {
+// POST /register -- creates a business record on behalf of SOMEONE ELSE
+// (the new trader has no account of their own yet), so this is gated to
+// field agents/admins rather than any signed-in user -- otherwise any
+// trader could call this to spam-create arbitrary phantom businesses
+// unrelated to their own account. Runs through the service-role client
+// (backend/shared.js), which is what makes this legal at all: businesses'
+// real RLS insert policy (402_fix_business_ownership.sql) requires
+// auth.uid() = user_id, which a field agent registering someone else's
+// business can never satisfy directly from the client.
+router.post('/register', requireFieldAgentRole, async (req, res) => {
   const { name, owner_name, email, phone, sector, province, registration_number } = req.body;
   if (!name) {
     return res.status(400).json({ success: false, error: 'Business name is required' });
@@ -382,16 +389,17 @@ router.post('/register', requireAuthenticatedUser, async (req, res) => {
     location: `${province || 'Gauteng'}, South Africa`,
     city: 'Johannesburg',
     province: province || 'Gauteng',
-    trust_score: 650,
-    trust_level: 'BRONZE',
+    trust_score: 0,
+    trust_level: 'UNRANKED',
     industry: sector || 'General Services',
     sector: sector || 'General',
     owner_name: owner_name || 'Business Owner',
     phone: phone || '+27 82 000 0000',
     email: email || 'contact@smme.co.za',
-    revenue_monthly: 15000,
-    employee_count: 2,
+    revenue_monthly: 0,
+    employee_count: 1,
     is_verified: false,
+    onboarded_by_agent_id: req.agentUser.id,
     created_at: new Date().toISOString()
   };
 

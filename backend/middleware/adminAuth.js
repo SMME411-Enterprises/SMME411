@@ -45,6 +45,47 @@ export async function requireAdminRole(req, res, next) {
   }
 }
 
+// Same shape as requireAdminRole, but for field agents onboarding OTHER
+// people's businesses (src/components/agent/FieldAgentApp.tsx) -- a
+// distinct real role (profiles.role = 'agent', see
+// 414_field_agent_role.sql), not full admin access. Admins may also act as
+// agents, since they already have broader access than this role grants.
+export async function requireFieldAgentRole(req, res, next) {
+  const authHeader = req.headers['authorization'];
+  const token = authHeader && authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : null;
+
+  if (!token) {
+    return res.status(401).json({ success: false, error: 'Unauthorized: missing bearer token' });
+  }
+
+  try {
+    const { data: userData, error: userError } = await supabase.auth.getUser(token);
+    if (userError || !userData?.user) {
+      return res.status(401).json({ success: false, error: 'Unauthorized: invalid or expired session' });
+    }
+
+    const { data: profile, error: profileError } = await supabase
+      .from('profiles')
+      .select('role')
+      .eq('id', userData.user.id)
+      .maybeSingle();
+
+    if (profileError) {
+      logWarn('[Agent Auth] Failed to look up profile role:', profileError.message);
+    }
+
+    if (!profile || (profile.role !== 'agent' && profile.role !== 'admin')) {
+      return res.status(403).json({ success: false, error: 'Forbidden: field agent role required' });
+    }
+
+    req.agentUser = { id: userData.user.id, email: userData.user.email, role: profile.role };
+    return next();
+  } catch (err) {
+    logWarn('[Agent Auth] Verification failed:', err.message);
+    return res.status(401).json({ success: false, error: 'Unauthorized: session verification failed' });
+  }
+}
+
 // Lighter-weight than requireAdminRole: any signed-in Supabase user passes,
 // no role check. Used by routes that act on the caller's own data (e.g. a
 // trader managing their own business record) rather than admin surfaces.

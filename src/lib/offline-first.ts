@@ -1,6 +1,6 @@
 // src/lib/offline-first.ts
 import { safeStorage as localStorage } from './safeStorage';
-import { supabase } from './db/supabase';
+import { api, APIError } from './api/APIClient';
 
 export interface OfflineQueueItem {
   id: string;
@@ -679,40 +679,30 @@ class OfflineFirstEngine {
     }
 
     if (item.action === 'score') {
-      // Field-agent registrations have no per-agent auth session yet (a
-      // known, separate gap -- see backend/routes/business.js's own note on
-      // funder identity), so this inserts the same real business row that
-      // backend/routes/business.js's authenticated /register endpoint would
-      // create, going straight to the configured Supabase client -- exactly
-      // the pattern OnboardingFlow.ts and FunderHub.tsx already use for
-      // other channels with no per-user backend session. Previously this
-      // branch didn't exist at all: syncNow() would report the registration
-      // "Reconciled & Ledger Verified" while the business was never created
-      // anywhere.
-      const businessId = `b-agent-${Date.now()}-${Math.floor(Math.random() * 1000000)}`;
-      const { error } = await supabase.from('businesses').insert({
-        id: businessId,
-        name: item.data?.businessName || 'New Merchant',
-        business_name: item.data?.businessName || 'New Merchant',
-        owner_name: item.data?.ownerName || 'Business Owner',
-        phone: item.data?.phone || '+27 82 000 0000',
-        location: item.data?.area || 'South Africa',
-        city: item.data?.area || 'South Africa',
-        province: 'Gauteng',
-        industry: 'General Services',
-        sector: 'General',
-        trust_score: 0,
-        trust_level: 'UNRANKED',
-        revenue_monthly: 0,
-        employee_count: 1,
-        is_verified: false,
-        created_at: new Date().toISOString()
-      });
-
-      if (error) {
+      // Field agents now have a real auth session (see
+      // FieldAgentAccessGuard.tsx / profiles.role = 'agent',
+      // 414_field_agent_role.sql), so this calls the real, role-gated
+      // backend/routes/business.js POST /register endpoint via the shared
+      // api client (which attaches the caller's real bearer token) instead
+      // of writing to Supabase directly -- a direct client-side insert can
+      // never satisfy businesses' real RLS insert policy (auth.uid() =
+      // user_id) when the agent isn't the business owner, and the backend
+      // route already resolves through the service-role connection.
+      // Previously this branch didn't exist at all: syncNow() would report
+      // the registration "Reconciled & Ledger Verified" while the business
+      // was never created anywhere.
+      try {
+        await api.post('/business/register', {
+          name: item.data?.businessName || 'New Merchant',
+          owner_name: item.data?.ownerName || 'Business Owner',
+          phone: item.data?.phone,
+          province: item.data?.area
+        });
+      } catch (err: any) {
         throw {
-          code: 'ERR_REGISTRATION_INSERT_FAILED',
-          message: error.message || 'Could not save the business registration record.',
+          code: err instanceof APIError && err.status === 403 ? 'ERR_AGENT_ROLE_REQUIRED' : 'ERR_REGISTRATION_FAILED',
+          message: err?.message || 'Could not save the business registration record.',
+          nonRetryable: err instanceof APIError && (err.status === 401 || err.status === 403),
           failedAtStep: 3
         };
       }

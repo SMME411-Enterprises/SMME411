@@ -10,6 +10,7 @@ import { OfflineStatusBanner } from './components/common/OfflineStatusBanner';
 import { SuperAppOffline, superAppOffline } from './lib/offline/super-app-offline';
 import { registerAgentActions } from './lib/agents/AgentActions';
 import { platformOrchestrator } from './lib/platform-orchestrator';
+import type { FieldAgentSession } from './components/agent/FieldAgentAccessGuard';
 
 // Directly import core HomePortal to prevent dynamic import chunk failure on root route
 import HomePortal from './components/HomePortal';
@@ -43,6 +44,7 @@ const FunderHub = lazyWithRetry(() => import('./components/funding/FunderHub').t
 const MunicipalityOS = lazyWithRetry(() => import('./components/municipality/MunicipalityOS').then(m => ({ default: m.MunicipalityOS })));
 const AgencyPortal = lazyWithRetry(() => import('./components/agency/AgencyPortal').then(m => ({ default: m.AgencyPortal })));
 const FieldAgentApp = lazyWithRetry(() => import('./components/agent/FieldAgentApp').then(m => ({ default: m.FieldAgentApp })));
+const FieldAgentAccessGuard = lazyWithRetry(() => import('./components/agent/FieldAgentAccessGuard').then(m => ({ default: m.FieldAgentAccessGuard })));
 const WhatsAppOS = lazyWithRetry(() => import('./components/dashboard/WhatsAppOS'));
 const AboutPage = lazyWithRetry(() => import('./components/about/AboutPage'));
 const VerifyPage = lazyWithRetry(() => import('./components/verification/VerifyPage'));
@@ -162,7 +164,16 @@ export default function App() {
                 <Route path="/municipality/*" element={<MunicipalityOS />} />
                 <Route path="/agency" element={<AgencyPortal />} />
                 <Route path="/agency/*" element={<AgencyPortal />} />
-                <Route path="/agent/*" element={<FieldAgentApp />} />
+                <Route
+                  path="/agent/*"
+                  element={
+                    <FieldAgentAccessGuard>
+                      {(session: FieldAgentSession, onLogout: () => void) => (
+                        <FieldAgentApp agentName={session.fullName} agentEmail={session.email} onLogout={onLogout} />
+                      )}
+                    </FieldAgentAccessGuard>
+                  }
+                />
                 <Route path="/whatsapp/*" element={<WhatsAppOS />} />
                 <Route path="/whatchimp/*" element={<WhatChimpIntegrationDashboard />} />
                 <Route

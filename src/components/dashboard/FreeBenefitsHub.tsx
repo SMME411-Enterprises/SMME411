@@ -36,7 +36,6 @@ interface FreeBenefitsHubProps {
   onNavigateToTab?: (tab: any) => void;
   isOnboarded?: boolean;
   onStartOnboarding?: () => void;
-  onSimulateOnboard?: () => void;
 }
 
 export type StakeholderType = 'smme' | 'supplier' | 'captain' | 'investor' | 'partner';
@@ -509,8 +508,7 @@ export function FreeBenefitsHub({
   triggerNotification, 
   onNavigateToTab,
   isOnboarded = false,
-  onStartOnboarding,
-  onSimulateOnboard
+  onStartOnboarding
 }: FreeBenefitsHubProps) {
   const [selectedType, setSelectedType] = useState<StakeholderType>('smme');
   const [searchQuery, setSearchQuery] = useState('');
@@ -598,14 +596,6 @@ export function FreeBenefitsHub({
           >
             <Sparkles className="w-4 h-4" />
             Complete 15-Min Onboarding
-          </button>
-          
-          <button
-            onClick={onSimulateOnboard}
-            className="w-full sm:w-auto px-6 py-3 bg-slate-950 border border-slate-800 hover:bg-slate-850 text-emerald-400 font-extrabold uppercase tracking-wider text-xs font-mono rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer"
-          >
-            <Gift className="w-4 h-4" />
-            Quick-Onboard (Demo)
           </button>
         </div>
       </div>

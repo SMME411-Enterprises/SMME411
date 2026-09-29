@@ -2320,17 +2320,12 @@ export default function HomePortal({
 
       {localActiveTab === 'benefits' && (
         <div className="animate-slide-up w-full">
-          <FreeBenefitsHub 
+          <FreeBenefitsHub
             businessInfo={businessInfo}
             triggerNotification={triggerNotification}
             onNavigateToTab={setActiveTab}
             isOnboarded={isOnboarded}
             onStartOnboarding={() => setIsOnboardingOpen(true)}
-            onSimulateOnboard={() => {
-              setIsOnboarded(true);
-              localStorage.setItem('smme411_onboarded', 'true');
-              triggerNotification("Demo Auto-Onboard ✔", "Bypassed gate and initialized Free Benefits Hub.", "success");
-            }}
           />
         </div>
       )}

@@ -580,9 +580,25 @@ export function OnboardingWizard() {
                 onChange: (id, val) => handleInputChange(id, val)
               }
             ]}
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault();
-              alert(`✅ Business "${formData.businessName}" registered!`);
+              // Used to just alert() a fake success with zero backend
+              // call, no matter what -- a user picking this tab (it sits
+              // right next to the real wizard) could believe they'd
+              // registered when nothing was ever saved. Routes through the
+              // same real persistence (POST /onboarding/complete) the main
+              // wizard's steps use.
+              if (!user || !businessId) {
+                setNotification('Please sign in first to register your business.');
+                return;
+              }
+              await markStepComplete('profile', {
+                businessName: formData.businessName,
+                sector: formData.sector,
+                ownerName: formData.ownerName,
+              });
+              setNotification(`Business "${formData.businessName}" saved.`);
+              setMode('wizard');
             }}
           />
         </Card>
@@ -798,15 +814,20 @@ export function OnboardingWizard() {
                       <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-2xl p-4 space-y-2">
                         <div className="flex items-center justify-between">
                           <span className="text-xs font-bold font-mono text-emerald-400 flex items-center gap-1.5">
-                            <CheckCircle2 className="w-4 h-4" /> CIPC Verified Active
+                            <CheckCircle2 className="w-4 h-4" /> CIPC Format Verified
                           </span>
                           <span className="text-[10px] font-mono bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full">
                             +40 Trust Points
                           </span>
                         </div>
                         <p className="text-xs text-slate-300">
-                          Verified status: <strong className="text-white">IN BUSINESS / ACTIVE</strong> for registration number {formData.cipcNumber}.
+                          Registration number {formData.cipcNumber} passed format validation.
                         </p>
+                        {cipcResult.auditLogs?.some((l: string) => l.includes('SIMULATION MODE')) && (
+                          <p className="text-[11px] text-amber-400 bg-amber-500/10 border border-amber-500/20 rounded-lg px-2.5 py-1.5">
+                            ⚠️ No live CIPC registry is connected on this deployment -- this confirms the number's format only, not your actual live registration status with CIPC.
+                          </p>
+                        )}
                       </div>
                     )}
                   </div>
@@ -860,15 +881,20 @@ export function OnboardingWizard() {
                       <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-2xl p-4 space-y-2">
                         <div className="flex items-center justify-between">
                           <span className="text-xs font-bold font-mono text-emerald-400 flex items-center gap-1.5">
-                            <CheckCircle2 className="w-4 h-4" /> SARS Tax PIN Active
+                            <CheckCircle2 className="w-4 h-4" /> SARS PIN Format Verified
                           </span>
                           <span className="text-[10px] font-mono bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full">
                             +35 Trust Points
                           </span>
                         </div>
                         <p className="text-xs text-slate-300">
-                          Status: <strong className="text-white">GOOD STANDING / PIN ACTIVE</strong>. Tax Reference PIN recorded on file.
+                          Tax Reference PIN recorded on file and passed format validation.
                         </p>
+                        {sarsResult.auditLogs?.some((l: string) => l.includes('SIMULATION MODE')) && (
+                          <p className="text-[11px] text-amber-400 bg-amber-500/10 border border-amber-500/20 rounded-lg px-2.5 py-1.5">
+                            ⚠️ No live SARS eFiling connection is configured on this deployment -- this confirms the PIN's format only, not your actual live tax compliance status.
+                          </p>
+                        )}
                       </div>
                     )}
                   </div>
@@ -1041,27 +1067,43 @@ export function OnboardingWizard() {
                           <p className="text-xs text-slate-400 font-mono">{formData.sector} • {formData.province}</p>
                         </div>
                         <div className="text-right">
-                          <span className="text-3xl font-black text-emerald-400">785</span>
-                          <span className="text-xs font-mono text-slate-400 block">SILVER TIER</span>
+                          <span className="text-3xl font-black text-emerald-400">
+                            {[cipcResult?.success, sarsResult?.success, idResult?.success, bankResult?.success].filter(Boolean).length}/4
+                          </span>
+                          <span className="text-xs font-mono text-slate-400 block">STEPS VERIFIED</span>
                         </div>
                       </div>
 
+                      {/* Used to hardcode all 4 cards "Verified Active" /
+                          "Good Standing" / "DHA Verified" / "Standard Bank"
+                          regardless of whether the user had actually
+                          completed (or even attempted) each step -- now
+                          reflects the real verification result state this
+                          wizard already tracks. */}
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 text-center">
                         <div className="bg-slate-900/80 p-3 rounded-2xl border border-slate-800">
                           <span className="text-[10px] text-slate-400 font-mono block">CIPC Standing</span>
-                          <span className="text-xs font-bold text-emerald-400">Verified Active</span>
+                          <span className={`text-xs font-bold ${cipcResult?.success ? 'text-emerald-400' : 'text-slate-500'}`}>
+                            {cipcResult?.success ? 'Verified Active' : 'Not Yet Verified'}
+                          </span>
                         </div>
                         <div className="bg-slate-900/80 p-3 rounded-2xl border border-slate-800">
                           <span className="text-[10px] text-slate-400 font-mono block">SARS Tax Status</span>
-                          <span className="text-xs font-bold text-emerald-400">Good Standing</span>
+                          <span className={`text-xs font-bold ${sarsResult?.success ? 'text-emerald-400' : 'text-slate-500'}`}>
+                            {sarsResult?.success ? 'Good Standing' : 'Not Yet Verified'}
+                          </span>
                         </div>
                         <div className="bg-slate-900/80 p-3 rounded-2xl border border-slate-800">
                           <span className="text-[10px] text-slate-400 font-mono block">Owner Identity</span>
-                          <span className="text-xs font-bold text-emerald-400">DHA Verified</span>
+                          <span className={`text-xs font-bold ${idResult?.success ? 'text-emerald-400' : 'text-slate-500'}`}>
+                            {idResult?.success ? 'Verified' : 'Not Yet Verified'}
+                          </span>
                         </div>
                         <div className="bg-slate-900/80 p-3 rounded-2xl border border-slate-800">
                           <span className="text-[10px] text-slate-400 font-mono block">Bank Linked</span>
-                          <span className="text-xs font-bold text-emerald-400">Standard Bank</span>
+                          <span className={`text-xs font-bold ${bankResult?.success ? 'text-emerald-400' : 'text-slate-500'}`}>
+                            {bankResult?.success ? (formData.bankName || 'Linked') : 'Not Yet Linked'}
+                          </span>
                         </div>
                       </div>
                     </div>

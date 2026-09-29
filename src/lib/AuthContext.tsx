@@ -25,7 +25,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 async function resolveUser(authUser: { id: string; email?: string | null }): Promise<User> {
   const { data: profile } = await supabase
     .from('profiles')
-    .select('role, full_name, business_name')
+    .select('role, full_name, business_name, phone')
     .eq('id', authUser.id)
     .maybeSingle();
 
@@ -34,7 +34,8 @@ async function resolveUser(authUser: { id: string; email?: string | null }): Pro
     email: authUser.email || '',
     name: profile?.full_name || authUser.email || 'Trader',
     role: (profile?.role as User['role']) || 'trader',
-    businessName: profile?.business_name || undefined
+    businessName: profile?.business_name || undefined,
+    phone: profile?.phone || undefined
   };
 }
 

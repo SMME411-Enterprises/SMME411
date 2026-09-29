@@ -32,6 +32,56 @@ router.get('/business', async (req, res) => {
   }
 });
 
+// PUT /api/onboarding/profile - update the caller's own business profile
+// fields and their own profiles.phone (the WhatsApp lookup number used by
+// getBusinessByPhone in src/lib/whatsapp/message-processor.ts). Previously
+// there was no endpoint for this at all: HomePortal.tsx's "Configure SMME
+// Profile" panel only updated local React state via setBusinessInfo, so
+// none of owner/business name/CIPC/industry/employees/phone ever reached
+// the database, and profiles.phone in particular had no writer anywhere in
+// the app -- meaning the WhatsApp business lookup could never match a real
+// user's number.
+router.put('/profile', async (req, res) => {
+  const { fullName, businessName, employees, cipcNumber, industry, businessType, phone } = req.body || {};
+
+  let businessId;
+  try {
+    const business = await getOrCreateOwnBusiness(req.user.id);
+    businessId = business.id;
+  } catch (err) {
+    logError(err, { context: 'onboarding profile update business lookup' });
+    return res.status(500).json({ success: false, message: err.message });
+  }
+
+  const bizUpdate = {};
+  if (typeof businessName === 'string' && businessName.trim()) bizUpdate.business_name = businessName.trim();
+  if (typeof cipcNumber === 'string') bizUpdate.registration_number = cipcNumber.trim() || null;
+  if (typeof industry === 'string' && industry.trim()) bizUpdate.industry = industry.trim();
+  if (typeof businessType === 'string' && businessType.trim()) bizUpdate.business_type = businessType.trim();
+  if (Number.isFinite(Number(employees)) && Number(employees) > 0) bizUpdate.employee_count = Math.floor(Number(employees));
+
+  const profileUpdate = {};
+  if (typeof fullName === 'string' && fullName.trim()) profileUpdate.full_name = fullName.trim();
+  if (typeof phone === 'string') profileUpdate.phone = phone.trim() || null;
+
+  try {
+    if (Object.keys(bizUpdate).length > 0) {
+      bizUpdate.updated_at = new Date().toISOString();
+      const { error } = await supabase.from('businesses').update(bizUpdate).eq('id', businessId);
+      if (error) throw error;
+    }
+    if (Object.keys(profileUpdate).length > 0) {
+      profileUpdate.updated_at = new Date().toISOString();
+      const { error } = await supabase.from('profiles').update(profileUpdate).eq('id', req.user.id);
+      if (error) throw error;
+    }
+    res.json({ success: true });
+  } catch (err) {
+    logError(err, { context: 'onboarding profile update' });
+    res.status(500).json({ success: false, message: err.message || 'Failed to save profile' });
+  }
+});
+
 // GET /api/onboarding/steps
 router.get('/steps', async (req, res) => {
   let businessId;

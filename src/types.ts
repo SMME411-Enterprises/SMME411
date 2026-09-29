@@ -16,6 +16,7 @@ export interface User {
   email: string;
   role: UserRole;
   businessName?: string;
+  phone?: string;
 }
 
 export interface BusinessInfo {

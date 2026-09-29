@@ -440,6 +440,15 @@ export default function HomePortal({
   const [editedCipc, setEditedCipc] = useState(businessInfo.cipcNumber || '');
   const [editedIndustry, setEditedIndustry] = useState(businessInfo.industry || 'Retail & FMCG');
   const [editedBusinessType, setEditedBusinessType] = useState(businessInfo.businessType || 'Spaza Shop');
+  const [editedPhone, setEditedPhone] = useState(user?.phone || '');
+  const [savingProfile, setSavingProfile] = useState(false);
+
+  // profiles.phone had no writer anywhere in the app before this -- keep
+  // the field in sync if the signed-in user changes or their stored phone
+  // loads after this component has already mounted.
+  useEffect(() => {
+    setEditedPhone(user?.phone || '');
+  }, [user?.phone]);
   const [forceUnlockAll, setForceUnlockAll] = useState(true); // Default true for frictionless reviewer evaluation
 
   const INDUSTRIES_LIST = [
@@ -472,22 +481,50 @@ export default function HomePortal({
     "Professional Security & Cleaning": ["Commercial Office Cleaners", "Neighbourhood Watch Patrol Group", "CCTV Installer Partner", "Key Cutting & Locksmith Shop", "Residential Deep Cleaners", "Community Security Stewards"]
   };
 
-  const handleSaveProfile = () => {
-    setBusinessInfo(prev => ({
-      ...prev,
-      owner: editedOwner,
-      name: editedBusinessName,
-      employees: editedEmployees,
-      cipcNumber: editedCipc,
-      industry: editedIndustry,
-      businessType: editedBusinessType
-    }));
-    setIsEditingProfile(false);
-    triggerNotification(
-      "Profile Settings Updated ✓", 
-      `Saved workspace characteristics for: ${editedBusinessName}. Fully integrated with compliance workflows.`, 
-      "success"
-    );
+  // This used to only call setBusinessInfo (pure local React state) and
+  // then claim "Saved... Fully integrated with compliance workflows" --
+  // nothing was ever written to the database, so a page refresh silently
+  // discarded every edit, and profiles.phone (a real, writable column with
+  // no UI anywhere populating it) stayed empty forever, which meant the
+  // WhatsApp business lookup (getBusinessByPhone in
+  // src/lib/whatsapp/message-processor.ts) could never match a real user.
+  // This now actually persists via PUT /api/onboarding/profile.
+  const handleSaveProfile = async () => {
+    setSavingProfile(true);
+    try {
+      await api.put('/onboarding/profile', {
+        fullName: editedOwner,
+        businessName: editedBusinessName,
+        employees: editedEmployees,
+        cipcNumber: editedCipc,
+        industry: editedIndustry,
+        businessType: editedBusinessType,
+        phone: editedPhone
+      });
+      setBusinessInfo(prev => ({
+        ...prev,
+        owner: editedOwner,
+        name: editedBusinessName,
+        employees: editedEmployees,
+        cipcNumber: editedCipc,
+        industry: editedIndustry,
+        businessType: editedBusinessType
+      }));
+      setIsEditingProfile(false);
+      triggerNotification(
+        "Profile Saved",
+        `Saved workspace characteristics for: ${editedBusinessName}.`,
+        "success"
+      );
+    } catch (err) {
+      triggerNotification(
+        "Save Failed",
+        "Could not save your profile. Please try again.",
+        "alert"
+      );
+    } finally {
+      setSavingProfile(false);
+    }
   };
 
   // Calculator formulas
@@ -1290,6 +1327,18 @@ export default function HomePortal({
                 </select>
               </div>
 
+              <div className="space-y-1">
+                <label className="text-slate-400 font-mono">WhatsApp Phone Number:</label>
+                <input
+                  type="tel"
+                  placeholder="e.g. 0821234567"
+                  value={editedPhone}
+                  onChange={(e) => setEditedPhone(e.target.value)}
+                  className="w-full bg-slate-900 border border-slate-800 focus:border-blue-500 rounded-lg p-2 text-slate-200 outline-none text-xxs"
+                />
+                <p className="text-slate-600 text-[9px]">Used to match your WhatsApp messages to this business.</p>
+              </div>
+
             </div>
 
             <div className="flex justify-end gap-2 pt-2 border-t border-slate-950">
@@ -1303,9 +1352,10 @@ export default function HomePortal({
               <button
                 type="button"
                 onClick={handleSaveProfile}
-                className="px-4 py-1.5 bg-blue-600 hover:bg-blue-500 text-white font-extrabold rounded-lg transition-all flex items-center gap-1 font-mono"
+                disabled={savingProfile}
+                className="px-4 py-1.5 bg-blue-600 hover:bg-blue-500 disabled:opacity-60 text-white font-extrabold rounded-lg transition-all flex items-center gap-1 font-mono"
               >
-                <Save className="w-3.5 h-3.5" /> Save SMME Details
+                <Save className="w-3.5 h-3.5" /> {savingProfile ? 'Saving...' : 'Save SMME Details'}
               </button>
             </div>
           </div>

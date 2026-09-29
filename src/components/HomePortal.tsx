@@ -2134,22 +2134,28 @@ export default function HomePortal({
             businessInfo={businessInfo}
             contracts={contracts}
             businessTier={businessTier}
-            onCIPCRegister={(cipcNumber, sars, uif, coida) => {
+            onCIPCRegister={(cipcNumber, sars, uif, coida, newTrustScore) => {
+              // Prefer the real post-verification score the backend
+              // returned (ComplianceTracker's handleCIPCSubmit now makes a
+              // real /verification/verify/manual call) over guessing a
+              // flat +35 -- that guess used to be the only signal, back
+              // when this callback fired from a fully client-side fake
+              // registration with no backend call at all.
               setBusinessInfo(prev => ({
                 ...prev,
                 cipcNumber,
                 registered: true,
                 stage: 'registered',
-                trustScore: Math.min(990, prev.trustScore + 35)
+                trustScore: typeof newTrustScore === 'number' ? newTrustScore : Math.min(990, prev.trustScore + 35)
               }));
               triggerNotification("CIPC Verified ✓", `CIPC Reg Pty ${cipcNumber} added. SAR TAX record matching active.`, "success");
             }}
-            onBankAccountOpen={(bankName, accountNum) => {
+            onBankAccountOpen={(bankName, accountNum, newTrustScore) => {
               setBusinessInfo(prev => ({
                 ...prev,
                 bankAccountOpened: true,
                 stage: 'banked',
-                trustScore: Math.min(990, prev.trustScore + 50)
+                trustScore: typeof newTrustScore === 'number' ? newTrustScore : Math.min(990, prev.trustScore + 50)
               }));
               triggerNotification("Bank Integration Active ✓", `No-fee business portal registered at ${bankName}`, "success");
             }}

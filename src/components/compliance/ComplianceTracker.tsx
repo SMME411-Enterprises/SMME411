@@ -17,8 +17,11 @@ import EffortlessCompliance from './EffortlessCompliance';
 interface ComplianceTrackerProps {
   businessInfo: BusinessInfo;
   contracts: SLAContract[];
-  onCIPCRegister: (cipcNumber: string, sarsNum?: string, uifNum?: string, coidaNum?: string) => void;
-  onBankAccountOpen: (bankName: string, accountNum: string) => void;
+  // newTrustScore, when present, is the real post-verification score
+  // returned by the backend (trustService.verifyElement's pointsResult.
+  // newScore) -- callers should prefer it over guessing their own delta.
+  onCIPCRegister: (cipcNumber: string, sarsNum?: string, uifNum?: string, coidaNum?: string, newTrustScore?: number) => void;
+  onBankAccountOpen: (bankName: string, accountNum: string, newTrustScore?: number) => void;
   onApplyPermit: () => void;
   onSaveSLA: (contract: any) => void;
   onDeleteSLA: (id: string) => void;
@@ -589,7 +592,14 @@ export default function ComplianceTracker({
       );
 
       if (cipcRes?.success) {
-        onCIPCRegister(cipcForm.registrationNumber.trim(), sarsRes?.success ? cipcForm.sarsTaxNumber.trim() : undefined);
+        const realNewScore = (sarsRes?.success ? sarsRes.pointsResult?.newScore : undefined) ?? cipcRes.pointsResult?.newScore;
+        onCIPCRegister(
+          cipcForm.registrationNumber.trim(),
+          sarsRes?.success ? cipcForm.sarsTaxNumber.trim() : undefined,
+          undefined,
+          undefined,
+          typeof realNewScore === 'number' ? realNewScore : undefined
+        );
         setCipcVerifyResult({
           success: true,
           simulated,
@@ -622,7 +632,12 @@ export default function ComplianceTracker({
       });
 
       if (res?.success) {
-        onBankAccountOpen(bankForm.bankName.trim(), bankForm.accountNumber.trim());
+        const realNewScore = res.pointsResult?.newScore;
+        onBankAccountOpen(
+          bankForm.bankName.trim(),
+          bankForm.accountNumber.trim(),
+          typeof realNewScore === 'number' ? realNewScore : undefined
+        );
         setBankVerifyResult({ success: true, message: res?.message || 'Bank account recorded.' });
       } else {
         setBankVerifyResult({ success: false, message: res?.error || 'Verification failed.' });

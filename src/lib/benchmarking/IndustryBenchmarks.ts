@@ -40,12 +40,45 @@ export class BenchmarkingEngine {
   // instead: the caller (BenchmarkRoute) already resolves a real
   // businessId for the signed-in user, so a miss here is a real error, not
   // something to paper over with someone else's data.
+  //
+  // Also used to just `return data` here -- the raw `businesses` row,
+  // which is snake_case (business_name, trust_score, cipc_active,
+  // monthly_turnover, employee_count, ...) -- against a BusinessInfo
+  // return type this whole file reads as camelCase (business.trustScore,
+  // business.monthlyRevenue, business.registered, business.employees).
+  // Before the /benchmark routing fix (BenchmarkRoute.tsx), businessId was
+  // always undefined, so this lookup always missed and fell through to the
+  // fabricated fallback -- meaning this mismatch, though already present,
+  // was never actually reachable. With a real businessId now reaching this
+  // query, it would resolve and silently read undefined for every real
+  // field, producing NaN/undefined benchmarks. Mapped to the real columns,
+  // the same mapping HomePortal.tsx uses for its own real-business load.
   async getBusiness(businessId: string): Promise<BusinessInfo> {
     const { data, error } = await supabase.from('businesses').select('*').eq('id', businessId).single();
     if (error || !data) {
       throw new Error('Business not found for benchmarking.');
     }
-    return data;
+    return {
+      id: data.id,
+      name: data.business_name || 'Registered Business',
+      owner: 'Business Owner',
+      location: data.location || 'South Africa',
+      registered: !!data.cipc_active,
+      cipcNumber: data.registration_number || 'None',
+      beeLevel: data.bbbee_level ? `Level ${data.bbbee_level}` : 'None',
+      vatRegistered: !!data.vat_number,
+      established: data.created_at ? String(new Date(data.created_at).getFullYear()) : 'Unknown',
+      employees: Number(data.employee_count) || 1,
+      trustScore: Number(data.trust_score) || 0,
+      stage: data.cipc_active ? 'registered' : 'informal',
+      bankAccountOpened: false,
+      monthlyRevenue: Number(data.monthly_turnover) || 0,
+      hasSLA: false,
+      permitStatus: 'none',
+      industry: data.industry,
+      businessType: data.business_type,
+      sarsNumber: data.sars_number
+    };
   }
 
   async getPeerGroup(business: BusinessInfo): Promise<BusinessInfo[]> {

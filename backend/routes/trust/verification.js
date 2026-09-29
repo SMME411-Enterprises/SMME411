@@ -538,27 +538,30 @@ router.post('/verify/manual', async (req, res) => {
     auditLogs.push(`Compliance status upgraded! [DONE]`);
 
     // Try to update Supabase
+    //
+    // Used to also set registered/cipcActive/registrationNumber/sarsActive/
+    // sarsNumber/idVerified/idNumber (camelCase, plus a "registered" column
+    // that has never existed) alongside the real snake_case columns in the
+    // same update call. PostgREST rejects an UPDATE payload containing any
+    // unknown column for the whole request (the exact bug documented and
+    // fixed for onboarding.js in 402_fix_business_ownership.sql), so this
+    // update always failed silently -- dbSuccess was always false, and
+    // every "verified" CIPC/SARS/ID submission through this endpoint never
+    // actually persisted to businesses, however honest the audit log looked.
     let dbSuccess = false;
     try {
       const updatePayload = {};
       if (type === 'CIPC') {
-        updatePayload.registered = true;
         updatePayload.cipc_active = true;
-        updatePayload.cipcActive = true;
         updatePayload.registration_number = value;
-        updatePayload.registrationNumber = value;
       } else if (type === 'SARS') {
         updatePayload.sars_active = true;
-        updatePayload.sarsActive = true;
-        updatePayload.sarsNumber = value;
         updatePayload.sars_number = value;
       } else if (type === 'ID') {
         updatePayload.id_verified = true;
-        updatePayload.idVerified = true;
         updatePayload.id_number = value;
-        updatePayload.idNumber = value;
       }
-      
+
       const { data, error } = await supabase
         .from('businesses')
         .update({

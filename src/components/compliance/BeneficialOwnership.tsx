@@ -56,7 +56,7 @@ export function BeneficialOwnership({ businessId }: BeneficialOwnershipProps) {
   const [declarationStatus, setDeclarationStatus] = useState({
     requiresDeclaration: true,
     deadline: '',
-    status: 'not_started' as 'not_started' | 'owners_required' | 'ready' | 'filed'
+    status: 'not_started' as 'not_started' | 'owners_required' | 'ready' | 'declared'
   });
 
   useEffect(() => {
@@ -97,9 +97,9 @@ export function BeneficialOwnership({ businessId }: BeneficialOwnershipProps) {
       const currentYear = new Date().getFullYear();
       const deadlineStr = new Date(currentYear, 5, 30).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' }); // End of June
 
-      let statusVal: 'not_started' | 'owners_required' | 'ready' | 'filed' = 'not_started';
-      if (latestDec && latestDec.status === 'filed') {
-        statusVal = 'filed';
+      let statusVal: 'not_started' | 'owners_required' | 'ready' | 'declared' = 'not_started';
+      if (latestDec && (latestDec.status === 'declared' || latestDec.status === 'filed')) {
+        statusVal = 'declared';
       } else if (currentOwners.length > 0) {
         statusVal = 'ready';
       } else {
@@ -274,17 +274,18 @@ export function BeneficialOwnership({ businessId }: BeneficialOwnershipProps) {
       
       if (decErr) throw decErr;
 
-      // Simulate CIPC filing package generation
-      const cipcRef = `BO-CIPC-${Math.floor(10000000 + Math.random() * 90000000)}`;
-      
-      // Update declaration record with simulated status and reference
+      // Used to fabricate a fake `BO-CIPC-########` reference and mark the
+      // declaration 'filed' + claim "submitted to CIPC successfully" --
+      // SMME411 has no real CIPC filing integration, so nothing was ever
+      // actually filed with CIPC. This only records the declaration on
+      // SMME411 itself (status: 'declared', a real value in this table's
+      // check constraint -- see 015_beneficial_ownership.sql), and is
+      // honest that the owner still needs to file it with CIPC themselves.
       const decId = decRecord && decRecord.length > 0 ? decRecord[0].id : `dec-${Date.now()}`;
       await supabase
         .from('beneficial_declarations')
         .update({
-          status: 'filed',
-          cipc_reference: cipcRef,
-          filed_date: new Date().toISOString().split('T')[0],
+          status: 'declared',
           register_url: '#securities-register-pdf'
         })
         .eq('id', decId);
@@ -293,13 +294,13 @@ export function BeneficialOwnership({ businessId }: BeneficialOwnershipProps) {
       await supabase.from('notifications').insert({
         business_id: businessId,
         title: '📋 Beneficial Ownership Declared',
-        content: `Your annual beneficial ownership registry filing contains ${owners.length} owners. CIPC Reference: ${cipcRef}`,
+        content: `Your beneficial ownership registry now lists ${owners.length} owner(s), recorded on SMME411. This has not been filed with CIPC -- file it yourself at bizportal.gov.za.`,
         status: 'unread',
-        action_type: 'beneficial_declaration_filed',
+        action_type: 'beneficial_declaration_recorded',
         created_at: new Date().toISOString()
       });
 
-      alert('✅ Beneficial Ownership Declaration submitted to CIPC successfully!\n\nCIPC Reference: ' + cipcRef);
+      alert('✅ Beneficial Ownership Declaration recorded on SMME411.\n\nThis has not been filed with CIPC -- you still need to file it yourself at bizportal.gov.za.');
       await fetchData();
     } catch (err) {
       console.error('Error submitting declaration:', err);
@@ -350,14 +351,14 @@ export function BeneficialOwnership({ businessId }: BeneficialOwnershipProps) {
         </div>
         
         <div className={`px-3 py-1 rounded-full text-xxs font-extrabold uppercase tracking-widest flex items-center gap-1.5 border ${
-          declarationStatus.status === 'filed' 
-            ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' 
+          declarationStatus.status === 'declared'
+            ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
             : 'bg-amber-500/10 text-amber-400 border-amber-500/20'
         }`}>
-          {declarationStatus.status === 'filed' ? (
+          {declarationStatus.status === 'declared' ? (
             <>
               <CheckCircle className="w-3.5 h-3.5 text-emerald-400" />
-              Filed to CIPC
+              Declared on SMME411
             </>
           ) : (
             <>
@@ -538,19 +539,19 @@ export function BeneficialOwnership({ businessId }: BeneficialOwnershipProps) {
               <CheckCircle className="w-5 h-5" />
             </div>
             <div>
-              <h4 className="text-xs font-extrabold text-white uppercase tracking-wider">Declaration Active & Filed</h4>
-              <p className="text-[10px] text-slate-400">Successfully lodged with the Companies and Intellectual Property Commission (CIPC)</p>
+              <h4 className="text-xs font-extrabold text-white uppercase tracking-wider">Declaration Recorded on SMME411</h4>
+              <p className="text-[10px] text-slate-400">Not yet filed with CIPC -- file this yourself at bizportal.gov.za</p>
             </div>
           </div>
-          
+
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 bg-slate-900 border border-slate-800 p-4 rounded-xl text-xxs">
             <div>
               <span className="text-slate-500 block uppercase font-mono">CIPC Reference</span>
-              <strong className="text-blue-400 font-bold font-mono">{declaration.cipc_reference || 'Pending'}</strong>
+              <strong className="text-blue-400 font-bold font-mono">Not filed with CIPC</strong>
             </div>
             <div>
-              <span className="text-slate-500 block uppercase font-mono">Lodge Date</span>
-              <strong className="text-slate-300 font-bold">{declaration.filed_date || 'Just now'}</strong>
+              <span className="text-slate-500 block uppercase font-mono">Declared Date</span>
+              <strong className="text-slate-300 font-bold">{declaration.declaration_date || 'Just now'}</strong>
             </div>
             <div>
               <span className="text-slate-500 block uppercase font-mono">Declaration Year</span>

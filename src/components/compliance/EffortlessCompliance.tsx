@@ -58,9 +58,6 @@ export default function EffortlessCompliance({
   
   // Dashboard overall status
   const [complianceScore, setComplianceScore] = useState<number>(78);
-  const [activeHandshakeLog, setActiveHandshakeLog] = useState<string[]>([]);
-  const [isHandshaking, setIsHandshaking] = useState<boolean>(false);
-  const [handshakeRegulator, setHandshakeRegulator] = useState<'SARS' | 'CIPC' | 'LABOUR' | 'ALL'>('ALL');
   
   // AI assistant states
   const [chatInput, setChatInput] = useState<string>('');
@@ -72,27 +69,28 @@ export default function EffortlessCompliance({
   ]);
   const [aiTyping, setAiTyping] = useState<boolean>(false);
 
-  // Zero-platform integration automatic settings
-  const [autoSyncEnabled, setAutoSyncEnabled] = useState<boolean>(true);
-  const [apiConnections, setApiConnections] = useState({
-    sars: 'connected',
-    cipc: 'connected',
-    labour: 'connected',
-    homeAffairs: 'connected'
-  });
-
-  // Dynamic South African Filing obligations (10+ types)
+  // Dynamic South African Filing obligations (10+ types) -- deadlines,
+  // frequencies and penalties below are real, general facts about SA
+  // regulatory requirements (public knowledge, not specific to any one
+  // business). The per-item STATUS used to be hardcoded 'filed'/
+  // 'accepted'/'in_progress' with invented amounts due (R1,450, R5,820)
+  // and a `verifiedOnline: true` flag, for every business regardless of
+  // reality -- SMME411 has no live SARS/CIPC/Labour connection to actually
+  // know this. Only the two items with a real signal on businessInfo
+  // (CIPC registration, municipal permit) start anything other than
+  // 'not_started'; everything else is an honest self-tracked checklist
+  // (see handleAction below), not a real filing status.
   const [obligations, setObligations] = useState<FilingObligation[]>([
-    { id: 'fol-1', name: 'CIPC Annual Return & CO-OP Vetting', agency: 'CIPC', frequency: '30 business days post anniversary', deadline: 'August 12, 2026', penalty: 'R150 - R4,000 late fees', status: businessInfo.registered ? 'accepted' : 'not_started', verifiedOnline: true },
-    { id: 'fol-2', name: 'CIPC Beneficial Ownership Filing', agency: 'CIPC', frequency: 'With Annual Return', deadline: 'August 12, 2026', penalty: 'Deregistration or up to 10% turnover fine', status: 'not_started', verifiedOnline: true },
-    { id: 'fol-3', name: 'SARS EMP201 (PAYE, UIF, SDL payroll)', agency: 'SARS', frequency: 'Monthly (by 7th)', deadline: 'July 7, 2026', penalty: '10% late-filing penalty + daily interest', status: 'filed', amountDue: 'R1,450', verifiedOnline: true },
-    { id: 'fol-4', name: 'SARS VAT201 Return', agency: 'SARS', frequency: 'Bi-monthly (by 25th)', deadline: 'July 25, 2026', penalty: '10% penalty + interest on balance due', status: 'in_progress', amountDue: 'R5,820', verifiedOnline: true },
+    { id: 'fol-1', name: 'CIPC Annual Return & CO-OP Vetting', agency: 'CIPC', frequency: '30 business days post anniversary', deadline: 'August 12, 2026', penalty: 'R150 - R4,000 late fees', status: businessInfo.registered ? 'accepted' : 'not_started' },
+    { id: 'fol-2', name: 'CIPC Beneficial Ownership Filing', agency: 'CIPC', frequency: 'With Annual Return', deadline: 'August 12, 2026', penalty: 'Deregistration or up to 10% turnover fine', status: 'not_started' },
+    { id: 'fol-3', name: 'SARS EMP201 (PAYE, UIF, SDL payroll)', agency: 'SARS', frequency: 'Monthly (by 7th)', deadline: 'July 7, 2026', penalty: '10% late-filing penalty + daily interest', status: 'not_started' },
+    { id: 'fol-4', name: 'SARS VAT201 Return', agency: 'SARS', frequency: 'Bi-monthly (by 25th)', deadline: 'July 25, 2026', penalty: '10% penalty + interest on balance due', status: 'not_started' },
     { id: 'fol-5', name: 'SARS ITR14 Company Income Tax', agency: 'SARS', frequency: 'Within 12 months post fin-year end', deadline: 'February 28, 2027', penalty: 'R250 to R16,000 per outstanding month', status: 'not_started' },
     { id: 'fol-6', name: 'SARS IRP6 Provisional Tax (1st Period)', agency: 'SARS', frequency: 'Bi-annually (August)', deadline: 'August 31, 2026', penalty: '20% underestimation penalty + interest', status: 'not_started' },
     { id: 'fol-7', name: 'SARS IRP6 Provisional Tax (2nd Period)', agency: 'SARS', frequency: 'Bi-annually (February)', deadline: 'February 28, 2027', penalty: '20% penalty + monthly interest', status: 'not_started' },
-    { id: 'fol-8', name: 'UIF Declaration & Labour Return', agency: 'LABOUR', frequency: 'Monthly (by 7th)', deadline: 'July 7, 2026', penalty: 'Loss of payroll protection status', status: 'accepted', verifiedOnline: true },
+    { id: 'fol-8', name: 'UIF Declaration & Labour Return', agency: 'LABOUR', frequency: 'Monthly (by 7th)', deadline: 'July 7, 2026', penalty: 'Loss of payroll protection status', status: 'not_started' },
     { id: 'fol-9', name: 'COIDA Compensation Fund Return', agency: 'LABOUR', frequency: 'Annually (May)', deadline: 'May 31, 2027', penalty: 'Employer personally liable for workplace injuries', status: 'not_started' },
-    { id: 'fol-10', name: 'Municipal Operating Permit Renewal', agency: 'MUNICIPALITY', frequency: 'Perpetual / Annual ward check', deadline: 'December 15, 2026', penalty: 'Trading suspension or R2,000 zoning fine', status: businessInfo.permitStatus === 'approved' ? 'accepted' : 'not_started', verifiedOnline: true },
+    { id: 'fol-10', name: 'Municipal Operating Permit Renewal', agency: 'MUNICIPALITY', frequency: 'Perpetual / Annual ward check', deadline: 'December 15, 2026', penalty: 'Trading suspension or R2,000 zoning fine', status: businessInfo.permitStatus === 'approved' ? 'accepted' : 'not_started' },
     { id: 'fol-11', name: 'Department of Labour Equity Compliance', agency: 'LABOUR', frequency: 'Annually (October)', deadline: 'October 1, 2026', penalty: 'Up to R1.5M fine under employment acts', status: 'not_started' }
   ]);
 
@@ -117,6 +115,11 @@ export default function EffortlessCompliance({
     setComplianceScore(calculated);
   }, [obligations]);
 
+  // Used to claim each click actually sent a real filing to the agency
+  // ("Filing sent to {agency} Gatekeeper gateway", "{agency} accepted
+  // return. Receipt generated.") -- no filing is ever transmitted
+  // anywhere; SMME411 has no live SARS/CIPC/Labour connection. This is a
+  // self-reported checklist only, now labeled as such.
   const handleAction = (id: string, currentStatus: string) => {
     const ob = obligations.find(o => o.id === id);
     if (!ob) return;
@@ -124,70 +127,18 @@ export default function EffortlessCompliance({
     let nextStatus: 'not_started' | 'in_progress' | 'filed' | 'accepted' | 'late' = 'in_progress';
     if (currentStatus === 'not_started') {
       nextStatus = 'in_progress';
-      triggerNotification("Filing Started ✓", `Created draft workspace for ${ob.name}`, "info");
+      triggerNotification("Marked In Progress", `${ob.name} marked as in progress (self-reported -- not filed anywhere).`, "info");
     } else if (currentStatus === 'in_progress') {
       nextStatus = 'filed';
-      triggerNotification("Filing Submitted ✓", `Filing sent to ${ob.agency} Gatekeeper gateway`, "success");
+      triggerNotification("Marked as Filed", `${ob.name} marked as filed (self-reported). This has not been confirmed with ${ob.agency}.`, "success");
     } else if (currentStatus === 'filed') {
       nextStatus = 'accepted';
-      triggerNotification("Filing Confirmed ✓", `${ob.agency} accepted return. Receipt generated.`, "success");
+      triggerNotification("Marked as Accepted", `${ob.name} marked as accepted (self-reported). SMME411 has not verified this with ${ob.agency}.`, "success");
     } else {
       nextStatus = 'not_started';
     }
 
-    setObligations(prev => prev.map(o => o.id === id ? { ...o, status: nextStatus, verifiedOnline: nextStatus === 'accepted' ? true : o.verifiedOnline } : o));
-  };
-
-  const handleSimulateHandshake = (regulator: 'SARS' | 'CIPC' | 'LABOUR' | 'ALL') => {
-    setIsHandshaking(true);
-    setHandshakeRegulator(regulator);
-    setActiveHandshakeLog([]);
-    
-    const sarsLogs = [
-      "⚡ Initializing gatekeeper handshake: SARS eFiling REST-API...",
-      "🔑 Attesting corporate credentials via secure certificate vault...",
-      "📡 Authenticating tax practitioner reference number (PR-004128)...",
-      "🔍 Querying active income tax registry for: " + (businessInfo.sarsNumber || "9381048209"),
-      "📈 Fetching recent VAT201 filing periods: June 2026...",
-      "✅ Connected! SARS tax status returned: COMPLIANT. Tax Clearance Certificate (TCC) active."
-    ];
-
-    const cipcLogs = [
-      "⚡ Connecting to CIPC Core database gateway (Bizportal Proxy)...",
-      "🔐 Attesting private identity key with National Treasury database...",
-      "🔍 Auditing enterprise registration status: " + (businessInfo.cipcNumber || "2026/104928/07"),
-      "👥 Inspecting current director registry & beneficial ownership logs...",
-      "✅ Connected! Entity confirmed IN BUSINESS. Annual returns current. Level 1 BBBEE rating valid."
-    ];
-
-    const labourLogs = [
-      "⚡ Handshake: Dept of Labour Compensation Fund and UIF Gateway...",
-      "👥 Fetching payroll records for " + businessInfo.name + "...",
-      "📊 Aggregating active employee UIF contributions...",
-      "✅ Connected! COIDA status checked: Fully protected. Work cover active."
-    ];
-
-    let sourceLogs: string[] = [];
-    if (regulator === 'SARS') sourceLogs = sarsLogs;
-    else if (regulator === 'CIPC') sourceLogs = cipcLogs;
-    else if (regulator === 'LABOUR') sourceLogs = labourLogs;
-    else sourceLogs = [...cipcLogs, ...sarsLogs, ...labourLogs];
-
-    let currentIdx = 0;
-    const interval = setInterval(() => {
-      if (currentIdx < sourceLogs.length) {
-        setActiveHandshakeLog(prev => [...prev, sourceLogs[currentIdx]]);
-        currentIdx++;
-      } else {
-        clearInterval(interval);
-        setIsHandshaking(false);
-        triggerNotification(
-          "Regulator Audit Sync Complete ✓", 
-          `Synchronized ${regulator === 'ALL' ? 'all regulatory dashboards' : regulator + ' registries'} automatically.`, 
-          "success"
-        );
-      }
-    }, 700);
+    setObligations(prev => prev.map(o => o.id === id ? { ...o, status: nextStatus } : o));
   };
 
   const PRESET_QUESTIONS = [
@@ -242,13 +193,16 @@ export default function EffortlessCompliance({
           }
         });
 
-        // Determine if there is an actionable document mentioned in the AI output
-        let docToGenerate = "SMME411 Integrated Sworn Affidavit";
+        // Determine if there is an actionable document mentioned in the AI output.
+        // These titles used to include "Sworn Affidavit" / "Affidavit" -- the
+        // generated PDF is an unofficial self-reported draft, not a sworn
+        // statement, so the titles no longer claim that.
+        let docToGenerate = "Enterprise Status Summary";
         const lowercaseText = text.toLowerCase();
         if (lowercaseText.includes('beneficial') || lowercaseText.includes('ownership')) {
-          docToGenerate = "CIPC Beneficial Ownership declaration";
+          docToGenerate = "CIPC Beneficial Ownership declaration (draft)";
         } else if (lowercaseText.includes('provisional') || lowercaseText.includes('irp6') || lowercaseText.includes('tax')) {
-          docToGenerate = "SARS Tax Compliance Affidavit";
+          docToGenerate = "SARS Tax Compliance Summary (draft)";
         } else if (lowercaseText.includes('permit') || lowercaseText.includes('by-law') || lowercaseText.includes('municipal')) {
           docToGenerate = "Municipal Bylaw Compliance Checklist";
         } else if (lowercaseText.includes('sla') || lowercaseText.includes('service level')) {
@@ -291,9 +245,9 @@ export default function EffortlessCompliance({
           "First Provisional Period (IRP6.1): Due by August 31 (6 months into the financial year). You must estimate 50% of your total expected annual taxable income.",
           "Second Provisional Period (IRP6.2): Due by February 28 (financial year-end). You must estimate 100% of your actual taxable income.",
           "Penalties for underestimation (Section 20 of SARS Acts): Up to 20% penalty on the tax shortfall if your estimate falls below 80% of actual taxable profits.",
-          "Filing can be done directly from the SMME411 SARS Gatekeeper sandbox using the pre-calculated financial ledgers."
+          "SMME411 does not file this for you -- track your own submission status on the filing calendar above once you've filed directly with SARS eFiling."
         ];
-        docToGenerate = "SARS Tax Compliance Affidavit";
+        docToGenerate = "SARS Tax Compliance Summary (draft)";
       } else if (normalizedQ.includes('beneficial') || normalizedQ.includes('owner')) {
         aiText = "Yes, CIPC strictly mandates Beneficial Ownership (BO) registry declarations. Following the General Laws Amendment Act (anti-money laundering codes), even 100% owner-operated sole proprietary private companies must submit this file alongside their annual return. Failure to declare beneficial owner information results in automatic holds on your CIPC profile and penalties.";
         listItems = [
@@ -312,13 +266,12 @@ export default function EffortlessCompliance({
         ];
         docToGenerate = "Municipal Bylaw Compliance Checklist";
       } else {
-        aiText = "Understood. The regulatory framework in South Africa (SARS, CIPC, Department of Labour) is heavily structured. I have verified your profile and compiled the exact regulatory checklist matching your SMME type:";
+        aiText = "I don't have a specific answer pre-loaded for that question, but here's the general South African filing framework you're working within (SARS, CIPC, Department of Labour):";
         listItems = [
-          "Company Status: Level 1 B-BBEE, fully private entity status in South Africa.",
-          "Filing Alignment: SARS income tax active, with integrated EMP201 monthly handshakes.",
-          "Safe Harbor standing: All trading activity logs are held in encrypted af-south-1 local servers (POPIA-compliant)."
+          "Use the Automated Filing Calendar above to track your own SARS, CIPC and Labour deadlines -- statuses there are self-reported, not confirmed with any agency.",
+          "For a specific question, try one of the preset topics below or ask again with more detail.",
         ];
-        docToGenerate = "SMME411 Integrated Sworn Affidavit";
+        docToGenerate = "";
       }
 
       setChatMessages(prev => [...prev, {
@@ -331,6 +284,17 @@ export default function EffortlessCompliance({
     }, 1000);
   };
 
+  // This used to generate a "SWORN STATEMENT" claiming an under-oath legal
+  // declaration, an unconditional "LEVEL 1 (100% Black Owned / EME)" BBBEE
+  // claim regardless of actual ownership, a fake owner/CIPC/SARS fallback
+  // ("Thokozani Nkwanyana", "K2026/104928/07", "9482103859") when real data
+  // was missing, a fabricated `SHA256-SMME411-SECURE-...` signature hash
+  // (Math.random, not a real digital signature), and a fake "VERIFIED /
+  // COMPLIANT" official seal graphic -- none of which SMME411 can actually
+  // attest to. This is now an honest, unofficial DRAFT summary: real fields
+  // only, blanks left for the owner to fill in, and no fabricated
+  // legal/cryptographic claims. Same treatment as ComplianceTracker.tsx's
+  // affidavit/certificate generators.
   const handleGeneratePDF = (docName: string) => {
     try {
       const doc = new jsPDF({
@@ -351,23 +315,23 @@ export default function EffortlessCompliance({
       doc.setTextColor(255, 255, 255);
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(14);
-      doc.text('SMME411 SMART COMPLIANCE SYSTEM', 20, 21);
+      doc.text('SMME411 COMPLIANCE HUB', 20, 21);
       doc.setFontSize(8.5);
       doc.setFont('helvetica', 'normal');
-      doc.text('AUTOMATED SOUTH AFRICAN REGULATORY DOCUMENTATION GENERATOR', 20, 27);
+      doc.text('UNOFFICIAL DRAFT -- REVIEW BEFORE USING OR SIGNING', 20, 27);
       doc.text('DOCUMENT TITLE: ' + docName.toUpperCase(), 20, 32);
 
       // Content
       doc.setTextColor(15, 23, 42);
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(12);
-      doc.text('ENTERPRISE STATUS REPORT & COMPLIANCE SWORN STATEMENT', 15, 55);
+      doc.text('ENTERPRISE STATUS SUMMARY (SELF-REPORTED)', 15, 55);
       doc.setDrawColor(226, 232, 240);
       doc.line(15, 58, 195, 58);
 
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(10);
-      
+
       let y = 68;
       const drawField = (label: string, value: string) => {
         doc.setFont('helvetica', 'bold');
@@ -377,16 +341,17 @@ export default function EffortlessCompliance({
         y += 8;
       };
 
+      const BLANK = '_________________________ (complete before signing)';
       drawField('Enterprise Registered Name:', businessInfo.name);
-      drawField('Owner / Deponent Name:', businessInfo.owner || 'Thokozani Nkwanyana');
-      drawField('CIPC Number:', businessInfo.cipcNumber || 'K2026/104928/07');
-      drawField('SARS Tax Reference:', businessInfo.sarsNumber || '9482103859');
+      drawField('Owner Name:', businessInfo.owner || BLANK);
+      drawField('CIPC Number:', businessInfo.cipcNumber || BLANK);
+      drawField('SARS Tax Reference:', businessInfo.sarsNumber || BLANK);
       drawField('Enterprise Tier Status:', businessTier.toUpperCase());
-      drawField('South African BBBEE Contribution:', 'LEVEL 1 (100% Black Owned / EME)');
+      drawField('B-BBEE Contribution Level:', BLANK + ' [state actual ownership -- not tracked by SMME411]');
 
       y += 4;
       doc.setFont('helvetica', 'bold');
-      doc.text('LEGAL DECLARATION & STATUTORY ATTESTATION', 15, y);
+      doc.text('IMPORTANT NOTICE', 15, y);
       doc.line(15, y + 3, 195, y + 3);
       y += 11;
 
@@ -394,46 +359,18 @@ export default function EffortlessCompliance({
       doc.setFontSize(9);
       doc.setTextColor(71, 85, 105);
 
-      const declarationText = `I, the undersigned owner, hereby declare under oath that the enterprise details compiled above represent a true and complete reflection of our South African small business operations. We certify that the sales cash ledgers have been recorded without fraud, all municipal bylaws have been observed, and this document constitutes a valid sworn statement for credit scoring and public procurement parameters.`;
-      const splitText = doc.splitTextToSize(declarationText, 178);
+      const noticeText = `This document is a self-reported summary compiled from information you provided to SMME411. It is not an official government record, not independently verified against SARS, CIPC or any other regulator, and does not constitute a sworn statement or affidavit. Any figures or statuses above should be confirmed against your own records before being relied upon, submitted, or signed before a Commissioner of Oaths.`;
+      const splitText = doc.splitTextToSize(noticeText, 178);
       doc.text(splitText, 15, y);
-      y += 24;
-
-      const poipaiText = `POPIA Compliance Statement: In accordance with South African Act 4 of 2013 (POPIA), all details in this affidavit are held on high-security, sovereign servers residing inside the Republic of South Africa and are only exposed to vetted, authorized financial matching institutions.`;
-      const splitPoipai = doc.splitTextToSize(poipaiText, 178);
-      doc.text(splitPoipai, 15, y);
-      y += 24;
-
-      // Draw elegant digital signature box
-      doc.setDrawColor(99, 102, 241);
-      doc.setFillColor(243, 244, 246);
-      doc.rect(15, y, 180, 25, 'FD');
-      
-      doc.setFontSize(7.5);
-      doc.setTextColor(99, 102, 241);
-      doc.setFont('helvetica', 'bold');
-      doc.text('SMME411 COMPLIANCE CRYPTOGRAPHIC STAMP & DIGITAL VERIFICATION', 20, y + 7);
-      doc.setFont('helvetica', 'normal');
-      doc.setTextColor(100, 116, 139);
-      doc.text(`Document Signature Hash: SHA256-SMME411-SECURE-${Math.random().toString(36).substring(2, 10).toUpperCase()}`, 20, y + 13);
-      doc.text(`Verified Timestamp: ${new Date().toLocaleString('en-ZA')}`, 20, y + 19);
-
-      // Official Stamp Circle
-      doc.setDrawColor(99, 102, 241);
-      doc.circle(172, y + 12, 9);
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(6);
-      doc.setTextColor(99, 102, 241);
-      doc.text('VERIFIED', 172, y + 11, { align: 'center' });
-      doc.text('COMPLIANT', 172, y + 14, { align: 'center' });
+      y += 28;
 
       // Footer
       doc.setTextColor(148, 163, 184);
       doc.setFontSize(7);
-      doc.text(`Generated by SMME411 Compliance Hub. Secured with regional af-south-1 data sovereignty regulations.`, 15, 278);
+      doc.text(`Generated by SMME411 Compliance Hub on ${new Date().toLocaleString('en-ZA')}. Unofficial draft -- not independently verified.`, 15, 278);
 
       doc.save(`SMME411_Compliance_${docName.replace(/\s+/g, '_')}.pdf`);
-      triggerNotification("Document Generated ✓", `Successfully downloaded ${docName} PDF`, "success");
+      triggerNotification("Document Generated", `Downloaded ${docName} draft PDF -- unofficial, review before use`, "success");
     } catch (e) {
       console.error(e);
       triggerNotification("PDF Generation Error", "Unable to compile PDF statement", "alert");
@@ -499,14 +436,14 @@ export default function EffortlessCompliance({
                 {complianceScore >= 85 ? "Excellent Standing" : complianceScore >= 70 ? "Active Compliance" : "Action Required"}
               </span>
               <p className="text-xxs text-slate-400 leading-normal max-w-[170px]">
-                Your enterprise is well ahead of average township traders. 2 filings require immediate actions.
+                {obligations.filter(o => o.status === 'not_started').length} of {obligations.length} filings are marked not started on this self-tracked checklist.
               </p>
             </div>
           </div>
 
           <div className="pt-3 border-t border-slate-900 flex justify-between items-center text-[10px] font-mono text-slate-500 z-10">
-            <span>Last automated scan</span>
-            <span className="text-slate-300">Today, 14:27 SAST</span>
+            <span>Score basis</span>
+            <span className="text-slate-300">Self-reported checklist</span>
           </div>
         </div>
 
@@ -546,72 +483,65 @@ export default function EffortlessCompliance({
               <div className="space-y-0.5">
                 <h4 className="text-xxs font-bold text-slate-200">Prepare SARS VAT201 Period</h4>
                 <p className="text-[10px] text-slate-400 leading-tight">Filing window closes July 25, 2026. Avoid immediate 10% penalty.</p>
-                <button 
-                  onClick={() => handleSimulateHandshake('SARS')}
+                <button
+                  onClick={() => handleAskQuestion("Tell me about Provisional Tax (IRP6)")}
                   className="text-[9px] text-indigo-400 font-mono font-bold hover:underline pt-1 flex items-center gap-0.5"
                 >
-                  Verify SARS Standing <ChevronRight className="w-2.5 h-2.5" />
+                  Ask Finnie for assistance <ChevronRight className="w-2.5 h-2.5" />
                 </button>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Zero-Platform Regulator Connections */}
+        {/* Regulator Connection Status -- honest: SMME411 has no live SARS/CIPC/
+            Labour API integration. These badges reflect only what businessInfo
+            already records (e.g. CIPC registration confirmed elsewhere), not a
+            real-time connection to any government system. */}
         <div className="bg-slate-950 p-6 rounded-2xl border border-slate-800/80 flex flex-col justify-between">
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5">
                 <Server className="w-4 h-4 text-indigo-400" />
-                <h3 className="text-xs font-extrabold text-slate-200 uppercase tracking-wider font-mono">Zero-Platform Gateway</h3>
+                <h3 className="text-xs font-extrabold text-slate-200 uppercase tracking-wider font-mono">Regulator Status</h3>
               </div>
-              <label className="relative inline-flex items-center cursor-pointer select-none">
-                <input 
-                  type="checkbox" 
-                  checked={autoSyncEnabled} 
-                  onChange={(e) => setAutoSyncEnabled(e.target.checked)}
-                  className="sr-only peer" 
-                />
-                <div className="w-7 h-4 bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-slate-300 after:border-slate-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-indigo-600"></div>
-                <span className="ml-1.5 text-[9px] font-mono text-slate-500">Auto</span>
-              </label>
             </div>
 
             <p className="text-xxs text-slate-400 leading-relaxed">
-              We connect directly to SARS eFiling and CIPC databases via encrypted REST-API bridges. Live background auditing handles compliance scanning automatically.
+              SMME411 does not have a live connection to SARS eFiling or CIPC BizPortal. Statuses below reflect information you or CIPC verification have provided; filings are tracked manually below.
             </p>
 
             <div className="space-y-1.5 text-xxs font-mono">
               <div className="flex justify-between items-center bg-slate-900/60 p-1.5 px-2.5 rounded-lg border border-slate-800/60">
-                <span className="text-slate-400">SARS Gatekeeper Connector</span>
-                <span className="text-emerald-400 font-bold flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span>
-                  CONNECTED
+                <span className="text-slate-400">SARS Registration</span>
+                <span className={`font-bold flex items-center gap-1 ${businessInfo.sars_active ? 'text-emerald-400' : 'text-slate-500'}`}>
+                  <span className={`w-1.5 h-1.5 rounded-full ${businessInfo.sars_active ? 'bg-emerald-500' : 'bg-slate-600'}`}></span>
+                  {businessInfo.sars_active ? 'ACTIVE' : 'UNVERIFIED'}
                 </span>
               </div>
               <div className="flex justify-between items-center bg-slate-900/60 p-1.5 px-2.5 rounded-lg border border-slate-800/60">
-                <span className="text-slate-400">CIPC Bizportal Gateway</span>
-                <span className="text-emerald-400 font-bold flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span>
-                  CONNECTED
+                <span className="text-slate-400">CIPC Registration</span>
+                <span className={`font-bold flex items-center gap-1 ${businessInfo.cipc_verified || businessInfo.registered ? 'text-emerald-400' : 'text-slate-500'}`}>
+                  <span className={`w-1.5 h-1.5 rounded-full ${businessInfo.cipc_verified || businessInfo.registered ? 'bg-emerald-500' : 'bg-slate-600'}`}></span>
+                  {businessInfo.cipc_verified || businessInfo.registered ? 'VERIFIED' : 'UNVERIFIED'}
                 </span>
               </div>
               <div className="flex justify-between items-center bg-slate-900/60 p-1.5 px-2.5 rounded-lg border border-slate-800/60">
-                <span className="text-slate-400">UIF/COIDA Labour Bridge</span>
-                <span className="text-emerald-400 font-bold flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span>
-                  CONNECTED
+                <span className="text-slate-400">UIF/COIDA Labour</span>
+                <span className="text-slate-500 font-bold flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-slate-600"></span>
+                  NOT CONNECTED
                 </span>
               </div>
             </div>
           </div>
 
           <div className="pt-4 border-t border-slate-900 flex gap-2">
-            <button 
-              onClick={() => handleSimulateHandshake('ALL')}
+            <button
+              onClick={() => handleAskQuestion("What happens if I miss CIPC returns?")}
               className="w-full text-center bg-indigo-600/10 hover:bg-indigo-600/20 border border-indigo-500/20 py-1.5 rounded-xl text-xxs font-mono font-bold text-indigo-400 transition-colors cursor-pointer"
             >
-              🚀 Audit Global Standings
+              Ask Finnie About Your Standing
             </button>
           </div>
         </div>

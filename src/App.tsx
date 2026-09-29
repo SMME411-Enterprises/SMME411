@@ -120,22 +120,20 @@ export default function App() {
                 <Route path="/partners" element={<HomePortal activeTabOverride="partners" />} />
                 <Route path="/briefing" element={<HomePortal activeTabOverride="executive_briefing" />} />
                 <Route path="/knowledge" element={<HomePortal activeTabOverride="knowledge_hub" />} />
-                 <Route
-                   path="/agents"
-                   element={
-                     <BackendAccessGuard activeComponent="command-centre">
-                       <CommandCentre />
-                     </BackendAccessGuard>
-                   }
-                 />
-                 <Route
-                   path="/orchestrator"
-                   element={
-                     <BackendAccessGuard activeComponent="command-centre">
-                       <CommandCentre />
-                     </BackendAccessGuard>
-                   }
-                 />
+                 {/* /agents and /orchestrator used to alias the internal
+                     admin Command Centre (Dashboard/Strategy/AI
+                     Predictions/Tasks/Team/... -- no "agents" tab
+                     anywhere), gated behind BackendAccessGuard. A trader
+                     following either link landed on an unrelated ops
+                     dashboard they likely couldn't even access. The real
+                     AI agent workforce panel (intents, daily
+                     orchestration, micro-agents, knowledge -- backed by
+                     the real AgentOrchestrator/weekly-operations
+                     endpoints) already exists as a normal, ungated
+                     HomePortal tab; both routes now open it directly,
+                     the same way /knowledge, /community etc. do. */}
+                 <Route path="/agents" element={<HomePortal activeTabOverride="agents" />} />
+                 <Route path="/orchestrator" element={<HomePortal activeTabOverride="agents" />} />
                  <Route
                    path="/admin/agents"
                    element={

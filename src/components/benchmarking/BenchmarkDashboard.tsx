@@ -6,19 +6,17 @@ import {
   IndustryBenchmark, 
   BenchmarkData 
 } from '../../lib/benchmarking/IndustryBenchmarks';
-import { 
-  TrendingUp, 
-  Coins, 
-  Scale, 
-  Landmark, 
-  Package, 
-  Users, 
+import {
+  TrendingUp,
+  Coins,
+  Scale,
   Award,
   ChevronRight,
   ShieldCheck,
   AlertCircle,
   HelpCircle,
-  Sparkles
+  Sparkles,
+  Info
 } from 'lucide-react';
 
 export function BenchmarkDashboard({ businessId }: { businessId: string }) {
@@ -46,37 +44,33 @@ export function BenchmarkDashboard({ businessId }: { businessId: string }) {
     return () => window.removeEventListener('db_updated', fetchBenchmarks);
   }, [businessId]);
 
+  // fundingReadiness, inventoryTurnover, and customerRetention used to be
+  // shown here too, each backed by a fully synthetic peer array (see the
+  // old getPeerGroup() in IndustryBenchmarks.ts). SMME411 has no real data
+  // source for funding readiness, stock turnover, or customer retention for
+  // any business, so rather than compute real peer stats for two metrics
+  // and keep fabricating the other three, those three are removed. Only
+  // metrics backed by real businesses.* columns (trust_score,
+  // monthly_turnover, cipc_active) remain.
   const metrics = [
-    { key: 'trustScore', label: 'Trust Score', icon: Award, color: 'text-indigo-400 bg-indigo-500/10 border-indigo-500/25', target: 'Funding Ready: 72+', unit: '%' },
-    { key: 'monthlyRevenue', label: 'Monthly Revenue', icon: Coins, color: 'text-yellow-400 bg-yellow-500/10 border-yellow-500/25', target: 'Top 25%: R25k+', unit: 'R' },
-    { key: 'complianceScore', label: 'Compliance Level', icon: Scale, color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/25', target: '100% Complete', unit: '%' },
-    { key: 'fundingReadiness', label: 'Funding Readiness', icon: Landmark, color: 'text-purple-400 bg-purple-500/10 border-purple-500/25', target: '72%+', unit: '%' },
-    { key: 'inventoryTurnover', label: 'Stock Turnover', icon: Package, color: 'text-blue-400 bg-blue-500/10 border-blue-500/25', target: '4.5x / month', unit: 'x' },
-    { key: 'customerRetention', label: 'Customer Retention', icon: Users, color: 'text-pink-400 bg-pink-500/10 border-pink-500/25', target: '70%+', unit: '%' }
+    { key: 'trustScore', label: 'Trust Score', icon: Award, color: 'text-indigo-400 bg-indigo-500/10 border-indigo-500/25', target: 'Top 25% of peers', unit: '%' },
+    { key: 'monthlyRevenue', label: 'Monthly Revenue', icon: Coins, color: 'text-yellow-400 bg-yellow-500/10 border-yellow-500/25', target: 'Top 25% of peers', unit: 'R' },
+    { key: 'complianceScore', label: 'Compliance Level', icon: Scale, color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/25', target: '100% Complete', unit: '%' }
   ];
 
   const handleImproveActionClick = (key: string) => {
     switch(key) {
       case 'trustScore':
-        setImprovementAction("To improve your Trust Score: Log daily ledger transactions consistently, keep low stock alerts checked, and sign off peer wholesaler SLAs.");
+        setImprovementAction("To improve your Trust Score: keep completing real actions on your dashboard (CIPC registration, bank account linking, consistent activity) -- see the Trust Centre for what's contributing to your score.");
         break;
       case 'monthlyRevenue':
-        setImprovementAction("To improve Monthly Revenue: Use WhatsApp OS broadcast tools to notify regular buyers of restocking, and implement cross-selling combos.");
+        setImprovementAction("To improve Monthly Revenue: log your sales consistently so your recorded turnover reflects your real trading activity.");
         break;
       case 'complianceScore':
-        setImprovementAction("To complete Compliance: Engage Nassau municipal permit pipeline and complete free online CIPC registration Wizard.");
-        break;
-      case 'fundingReadiness':
-        setImprovementAction("To raise Funding Readiness: Build a 3-month proof-of-work digital ledger, establish a dedicated business wallet, and reach trust level.");
-        break;
-      case 'inventoryTurnover':
-        setImprovementAction("To optimize Inventory Stock: Clear slow-moving categories, procure micro-orders frequently via collaborative bulk logistics, and reduce shelf-wait.");
-        break;
-      case 'customerRetention':
-        setImprovementAction("To guarantee Customer Retention: Initiate loyalty multipliers via WhatsApp receipt vouchers and stock core essentials consistently.");
+        setImprovementAction("To complete Compliance: register with CIPC if you haven't yet -- see the Compliance tab for the current status of your filings.");
         break;
       default:
-        setImprovementAction("Follow Coach Thokozani's system directives to optimize active parameters.");
+        setImprovementAction("See the relevant workspace tab for actions that affect this metric.");
     }
   };
 
@@ -105,7 +99,7 @@ export function BenchmarkDashboard({ businessId }: { businessId: string }) {
             <h2 className="text-lg font-black text-white tracking-tight">Kasi Business Benchmarking</h2>
           </div>
           <p className="text-xs text-slate-400 font-sans leading-relaxed">
-            Your real business metrics compared against a modeled peer group for your industry and size -- not live data from other specific businesses.
+            Your real business metrics compared against {benchmarks?.peerGroupSize ?? 0} other real registered businesses in the {benchmarks?.industry || 'same'} industry.
           </p>
         </div>
 
@@ -120,6 +114,15 @@ export function BenchmarkDashboard({ businessId }: { businessId: string }) {
           </div>
         )}
       </div>
+
+      {benchmarks?.insufficientData && (
+        <div className="p-3 bg-amber-500/5 border border-amber-500/15 rounded-xl flex items-start gap-2.5">
+          <Info className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+          <p className="text-[11px] text-amber-200/90 leading-relaxed font-sans">
+            Only {benchmarks.peerGroupSize} other {benchmarks.peerGroupSize === 1 ? 'business is' : 'businesses are'} registered in this industry so far, so these comparisons are low-confidence. They'll get more accurate as more businesses join SMME411.
+          </p>
+        </div>
+      )}
 
       {/* BENCHMARK GRID METRICS */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -293,14 +296,14 @@ export function BenchmarkDashboard({ businessId }: { businessId: string }) {
                 <div className="p-3 bg-rose-500/5 border border-rose-500/10 rounded-lg flex items-start gap-2.5">
                   <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
                   <p className="text-[10px] text-rose-200/90 leading-relaxed font-sans">
-                    Warning: You reside **{Math.round(activeBenchmarkData.gap).toLocaleString()}{activeMetricObj.unit === '%' ? '%' : ''}** below the regional top 25% target milestone. This reduces credit eligibility on SEFA loan pools.
+                    You're **{Math.round(activeBenchmarkData.gap).toLocaleString()}{activeMetricObj.unit === '%' ? '%' : ''}** below the top 25% of peer businesses in your industry for this metric.
                   </p>
                 </div>
               ) : (
                 <div className="p-3 bg-emerald-500/5 border border-emerald-500/10 rounded-lg flex items-start gap-2.5">
                   <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
                   <p className="text-[10px] text-emerald-300 leading-relaxed font-sans">
-                    Outstanding status! You are performing in the regional **Top 25%** for this benchmark. This is verified on security micro-affidavits.
+                    You're performing in the **Top 25%** of peer businesses in your industry for this metric.
                   </p>
                 </div>
               )}
@@ -336,7 +339,7 @@ export function BenchmarkDashboard({ businessId }: { businessId: string }) {
       {benchmarks && (
         <div className="text-center">
           <span className="text-[9.5px] text-slate-500 font-mono">
-            Analyzed dynamically from a sample of **{benchmarks.peerGroupSize}** peer Spazas located within the Gugulethu/Khayelitsha Cape Flats grid.
+            Computed from {benchmarks.peerGroupSize} other real registered {benchmarks.industry} {benchmarks.peerGroupSize === 1 ? 'business' : 'businesses'} on SMME411.
           </span>
         </div>
       )}

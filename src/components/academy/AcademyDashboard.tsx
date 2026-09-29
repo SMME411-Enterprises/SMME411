@@ -398,19 +398,24 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
     }
 
     setIsSyncing(true);
-    setSyncFeedback("🔍 Querying wholesale electronic invoices & POS records...");
+    // Used to claim real external calls happening here -- "Connecting to
+    // municipal permit registrations & CIPC API...", "Uploading
+    // cryptographic training records to SEFA Ledger..." -- while nothing in
+    // this function ever contacts CIPC, a municipality, or SEFA. This is a
+    // local sandbox ledger only (see the honest disclaimer already shown
+    // once the sync completes below); the intermediate steps now say so too.
+    setSyncFeedback("🔍 Reviewing eligible bounty entries in this sandbox roster...");
 
-    // Simulate high-tech sync steps
     setTimeout(() => {
-      setSyncFeedback("📡 Connecting to municipal permit registrations & CIPC API...");
+      setSyncFeedback("📋 Grouping entries into a sandbox batch...");
       setTimeout(() => {
-        setSyncFeedback("🛡️ Uploading cryptographic training records to SEFA Ledger...");
+        setSyncFeedback("🧾 Recording sandbox bounty ledger entries (no real payment)...");
         setTimeout(() => {
           // Commit Sync
           const newLogs: SyncLog[] = [];
           const updatedSpazas = spazas.map(s => {
             const nextSpaza = { ...s };
-            const batchNum = `SEFA-BATCH-${Math.floor(100+Math.random()*900)}${String.fromCharCode(65 + Math.floor(Math.random()*26))}`;
+            const batchNum = `SANDBOX-BATCH-${Math.floor(100+Math.random()*900)}${String.fromCharCode(65 + Math.floor(Math.random()*26))}`;
             
             if (s.whatsappBountyStatus === 'pending_sync') {
               nextSpaza.whatsappBountyStatus = 'synced';
@@ -419,10 +424,10 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
                 timestamp: new Date().toLocaleString(),
                 spazaName: s.name,
                 owner: s.owner,
-                bountyType: "SEFA WhatsApp Integration (R350)",
+                bountyType: "WhatsApp Integration Bounty (R350)",
                 batchId: batchNum,
                 amount: 350,
-                status: 'cleared'
+                status: 'pending'
               });
             }
 
@@ -436,7 +441,7 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
                 bountyType: "SMME Academy Training Certification (R350)",
                 batchId: batchNum,
                 amount: 350,
-                status: 'cleared'
+                status: 'pending'
               });
             }
 
@@ -1212,6 +1217,9 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
                         </span>
                       </div>
 
+                      <div className="text-[7.5px] text-amber-500 font-mono font-bold uppercase">
+                        Sandbox record -- no real payment sent
+                      </div>
                       <div className="flex items-center justify-between text-[9px] font-mono leading-none border-t border-slate-900 pt-2">
                         <span className="text-slate-500">BATCH: {log.batchId}</span>
                         <span className="text-emerald-400 font-extrabold text-xs">

@@ -123,7 +123,7 @@ export function VerificationPipeline() {
       if (data.success) {
         await fetchStatus();
         setSelectedFiles([]);
-        alert('✅ Documents submitted successfully! Our multi-layered AI verification pipeline is now extracting metadata and cross-validating standing details.');
+        alert('✅ Documents submitted successfully! They\'re queued for manual review -- SMME411 has no automated document extraction, so this has not yet been verified against your actual CIPC/SARS/bank records.');
       } else {
         alert('❌ Submission failed: ' + data.error);
       }
@@ -181,7 +181,7 @@ export function VerificationPipeline() {
     const labels = {
       pending: 'Pending',
       processing: 'Processing',
-      review: 'AI Manual Review',
+      review: 'Manual Review',
       verified: 'Verified ✓',
       rejected: 'Rejected ✗',
       expired: 'Expired'
@@ -204,7 +204,7 @@ export function VerificationPipeline() {
     return (
       <div className="flex flex-col items-center justify-center min-h-[400px] bg-slate-950 text-slate-100 p-8 rounded-2xl border border-slate-900">
         <Loader2 className="w-8 h-8 animate-spin text-indigo-400" />
-        <span className="mt-4 text-xs font-mono text-slate-400 uppercase tracking-widest">Running Compliance Handshake...</span>
+        <span className="mt-4 text-xs font-mono text-slate-400 uppercase tracking-widest">Loading your verification status...</span>
       </div>
     );
   }
@@ -221,7 +221,7 @@ export function VerificationPipeline() {
               Document Verification Pipeline
             </h1>
             <p className="text-xxs text-slate-400 mt-1 uppercase tracking-wide">
-              Multi-Layered AI Document Extraction & Public Cross-Validation
+              Document Upload & Manual Compliance Review
             </p>
           </div>
           <Button onClick={fetchStatus} size="sm" variant="outline" className="border-slate-800 text-slate-300 font-mono text-xxs">
@@ -256,7 +256,7 @@ export function VerificationPipeline() {
         </div>
 
         {module === 'bank_statement' ? (
-          <BankStatementUpload businessId="b-gugulethu-trader" onVerificationComplete={fetchStatus} />
+          <BankStatementUpload onVerificationComplete={fetchStatus} />
         ) : (
           <>
         {/* Summary Stats */}

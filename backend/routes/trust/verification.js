@@ -5,6 +5,7 @@ import { supabase, isValidProviderKey } from '../../shared.js';
 import { TrustStackService } from '../../../src/lib/trust/trust-stack-service.js';
 import { logInfo, logWarn, logError } from '../../../src/lib/logger.js';
 import { requireAuthenticatedUser } from '../../middleware/adminAuth.js';
+import { getOrCreateOwnBusiness } from '../../lib/business-ownership.js';
 
 const router = Router();
 const trustService = new TrustStackService();
@@ -25,282 +26,198 @@ const trustService = new TrustStackService();
 // matches one of ITS OWN routes, which would silently reject unrelated
 // requests (e.g. a public payments webhook, or a business.js route) before
 // Express ever got a chance to try the router that actually owns that path.
-router.use(['/status', '/submit', '/logs', '/bank-statement', '/verify', '/banking'], requireAuthenticatedUser);
+router.use(['/status', '/submit', '/bank-statement', '/verify', '/banking'], requireAuthenticatedUser);
 
 const isLive = process.env.NODE_ENV === 'production';
 
 // In-memory bank accounts store if DB isn't present
 if (!global.bankAccounts) global.bankAccounts = {};
 
-// In-memory verification requests storage
-if (!global.verificationRequests) {
-  global.verificationRequests = [
-    {
-      id: 'req-cipc-001',
-      business_id: 'b-gugulethu-trader',
-      verification_type: 'cipc',
-      status: 'verified',
-      document_urls: ['/documents/CIPC_COR14.3_Gugulethu.pdf'],
-      extracted_data: {
-        company_name: 'Gugulethu Spaza Traders (Pty) Ltd',
-        registration_number: '2023/485938/07',
-        directors: ['Thokozani Nkwanyana'],
-        cipc_status: 'IN BUSINESS / ACTIVE'
-      },
-      extracted_confidence: 98,
-      created_at: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(),
-      verified_at: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString()
-    },
-    {
-      id: 'req-sars-002',
-      business_id: 'b-gugulethu-trader',
-      verification_type: 'sars',
-      status: 'verified',
-      document_urls: ['/documents/SARS_TaxClearance_2026.pdf'],
-      extracted_data: {
-        tax_number: '9847291048',
-        compliance_status: 'GOOD STANDING / PIN ACTIVE',
-        tax_pin: '98A73B902C'
-      },
-      extracted_confidence: 96,
-      created_at: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString(),
-      verified_at: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString()
-    }
-  ];
-}
-
-if (!global.verifiedDocuments) {
-  global.verifiedDocuments = [
-    {
-      id: 'doc-cipc-001',
-      business_id: 'b-gugulethu-trader',
-      document_type: 'cipc',
-      document_number: '2023/485938/07',
-      document_url: '/documents/CIPC_COR14.3_Gugulethu.pdf',
-      verified_at: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(),
-      expires_at: new Date(Date.now() + 335 * 24 * 60 * 60 * 1000).toISOString(),
-      security_seal: 'CIPC-SEAL-ZA-9921',
-      qr_code: 'SMME411-CIPC-VERIFIED-2023/485938/07'
-    }
-  ];
-}
-
-if (!global.bankStatementRecords) {
-  global.bankStatementRecords = {};
-}
-
-// ─── ENDPOINTS FOR VERIFICATION PIPELINE & BANK STATEMENTS ─────────
+// Real per-business verification pipeline. Used to be entirely
+// in-memory fake data (global.verificationRequests/verifiedDocuments/
+// bankStatementRecords) hardcoded to a single business
+// ('b-gugulethu-trader') with fabricated CIPC/SARS/ID/bank "extracted"
+// data (a fake company, fake tax/ID numbers, a fake security seal and QR
+// code) -- every real signed-in user saw and could "verify" the exact
+// same fake records, regardless of who they were or what they uploaded.
+// SMME411 has no real OCR/document-AI extraction anywhere, so uploads can
+// only ever honestly be queued for manual review, not instantly marked
+// "verified" with invented extracted fields. The real tables this now
+// uses (verification_requests, verified_documents, verification_logs)
+// already existed (035_verification_pipeline.sql) but were never
+// actually read from or written to.
 
 // GET /status & /verification/status
-router.get('/status', (req, res) => {
-  const businessId = req.query.businessId || 'b-gugulethu-trader';
-  const requests = (global.verificationRequests || []).filter(r => !r.business_id || r.business_id === businessId);
-  const docs = (global.verifiedDocuments || []).filter(d => !d.business_id || d.business_id === businessId);
+router.get('/status', async (req, res) => {
+  try {
+    const business = await getOrCreateOwnBusiness(req.user.id);
+    const { data: requests, error: reqErr } = await supabase
+      .from('verification_requests')
+      .select('*')
+      .eq('business_id', business.id)
+      .order('created_at', { ascending: false });
+    if (reqErr) throw reqErr;
 
-  const summary = {
-    total: requests.length,
-    pending: requests.filter(r => r.status === 'pending').length,
-    processing: requests.filter(r => r.status === 'processing').length,
-    verified: requests.filter(r => r.status === 'verified').length,
-    rejected: requests.filter(r => r.status === 'rejected').length
-  };
+    const { data: docs, error: docErr } = await supabase
+      .from('verified_documents')
+      .select('*')
+      .eq('business_id', business.id)
+      .order('created_at', { ascending: false });
+    if (docErr) throw docErr;
 
-  res.json({
-    success: true,
-    requests,
-    verifiedDocuments: docs,
-    summary
-  });
+    const reqList = requests || [];
+    const summary = {
+      total: reqList.length,
+      pending: reqList.filter(r => r.status === 'pending').length,
+      processing: reqList.filter(r => r.status === 'processing').length,
+      verified: reqList.filter(r => r.status === 'verified').length,
+      rejected: reqList.filter(r => r.status === 'rejected').length
+    };
+
+    res.json({ success: true, requests: reqList, verifiedDocuments: docs || [], summary });
+  } catch (err) {
+    logError(err, { context: 'verification status' });
+    res.status(500).json({ success: false, error: err.message });
+  }
 });
 
 // POST /submit & /verification/submit
 router.post('/submit', async (req, res) => {
-  const { verificationType, documentUrls, businessId = 'b-gugulethu-trader' } = req.body;
-  if (!verificationType || !documentUrls || documentUrls.length === 0) {
-    return res.status(400).json({ success: false, error: 'Missing verificationType or documentUrls' });
-  }
-
-  const reqId = `req-${verificationType}-${Date.now()}`;
-  const docId = `doc-${verificationType}-${Date.now()}`;
-
-  const sampleExtracted = {
-    cipc: { company_name: 'Gugulethu Spaza Traders', registration_number: '2023/485938/07', cipc_status: 'IN BUSINESS / ACTIVE' },
-    sars: { tax_number: '9847291048', tax_pin: '98A73B902C', compliance_status: 'GOOD STANDING / PIN ACTIVE' },
-    identity: { id_number: '8804125089083', full_name: 'Thokozani Nkwanyana', status: 'VERIFIED_DHA' },
-    bank: { bank_name: 'Standard Bank', account_number: '1018293849', account_holder: 'Gugulethu Spaza Traders' },
-    address: { address: '1423 NY 1, Gugulethu, Cape Town', document_type: 'MUNICIPAL_UTILITY_INVOICE' }
-  };
-
-  const newRequest = {
-    id: reqId,
-    business_id: businessId,
-    verification_type: verificationType,
-    status: 'verified',
-    document_urls: documentUrls,
-    extracted_data: sampleExtracted[verificationType] || { document_name: documentUrls[0] },
-    extracted_confidence: 97,
-    created_at: new Date().toISOString(),
-    verified_at: new Date().toISOString()
-  };
-
-  const newDoc = {
-    id: docId,
-    business_id: businessId,
-    document_type: verificationType,
-    document_number: sampleExtracted[verificationType]?.registration_number || sampleExtracted[verificationType]?.tax_number || sampleExtracted[verificationType]?.id_number || `REF-${Math.floor(Math.random()*1000000)}`,
-    document_url: documentUrls[0],
-    verified_at: new Date().toISOString(),
-    expires_at: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
-    security_seal: `SEAL-${verificationType.toUpperCase()}-ZA-${Math.floor(Math.random()*9000+1000)}`,
-    qr_code: `SMME411-VERIFIED-${verificationType.toUpperCase()}-${Date.now()}`
-  };
-
-  if (!global.verificationRequests) global.verificationRequests = [];
-  if (!global.verifiedDocuments) global.verifiedDocuments = [];
-
-  global.verificationRequests.unshift(newRequest);
-  global.verifiedDocuments.unshift(newDoc);
-
-  await saveVerificationLog('DOCUMENT_SUBMITTED', 'pending', 'verified', `Verification document submitted for ${verificationType}`, { businessId, reqId, docId });
-
-  res.json({
-    success: true,
-    message: 'Document successfully submitted and verified',
-    request: newRequest,
-    document: newDoc
-  });
-});
-
-// GET /logs & /verification/logs
-router.get('/logs', (req, res) => {
-  const logs = global.fallbackLogs || [
-    {
-      id: 'log-001',
-      request_id: 'req-cipc-001',
-      action: 'CIPC_LOOKUP_SUCCESS',
-      status_before: 'pending',
-      status_after: 'verified',
-      message: 'CIPC Verified successfully with active enterprise standing',
-      metadata: { businessId: 'b-gugulethu-trader', ip_address: '127.0.0.1' },
-      created_at: new Date(Date.now() - 3600000).toISOString()
+  try {
+    const { verificationType, documentUrls } = req.body;
+    if (!verificationType || !documentUrls || documentUrls.length === 0) {
+      return res.status(400).json({ success: false, error: 'Missing verificationType or documentUrls' });
     }
-  ];
-  res.json({ success: true, logs });
+
+    const business = await getOrCreateOwnBusiness(req.user.id);
+
+    const { data: newRequest, error } = await supabase
+      .from('verification_requests')
+      .insert({
+        business_id: business.id,
+        verification_type: verificationType,
+        document_urls: documentUrls,
+        status: 'pending',
+        verification_method: 'human_review',
+        extracted_confidence: 0
+      })
+      .select()
+      .single();
+    if (error) throw error;
+
+    await saveVerificationLog('DOCUMENT_SUBMITTED', 'pending', 'pending', `${verificationType} document submitted, queued for manual review`, { requestId: newRequest.id, businessId: business.id });
+
+    res.json({
+      success: true,
+      message: 'Document received and queued for manual review. No automated extraction is performed -- this has not yet been confirmed against your actual CIPC/SARS/bank records.',
+      request: newRequest
+    });
+  } catch (err) {
+    logError(err, { context: 'verification submit' });
+    res.status(500).json({ success: false, error: err.message });
+  }
 });
 
-// GET /bank-statement/status & /verification/bank-statement/status
-router.get('/bank-statement/status', (req, res) => {
-  const businessId = req.query.businessId || req.headers['x-business-id'] || 'b-gugulethu-trader';
-  if (!global.bankStatementRecords) global.bankStatementRecords = {};
+// GET /logs is intentionally NOT defined here. backend/routes/trust/
+// scoring.js already defines a real, correctly-scoped
+// `router.get('/verification/logs', ...)` (joining verification_logs to
+// verification_requests.business_id) that responds at this exact path --
+// this router is mounted at '/api/verification' (via the
+// backend/routes/verification.js shim) BEFORE trustRoutes' bare '/api'
+// mount reaches scoring.js's router, so a `/logs` route defined here would
+// shadow scoring.js's real implementation for every request rather than
+// complementing it.
 
-  if (!global.bankStatementRecords[businessId]) {
-    global.bankStatementRecords[businessId] = [
-      {
-        id: 'stmt-001',
-        bank_name: 'Standard Bank South Africa',
-        account_number_last4: '4892',
-        account_holder_name: 'Gugulethu Spaza Traders',
-        statement_period: 'Jan 2026 - Mar 2026',
-        monthly_turnovers: [22400, 26800, 24300],
-        avg_monthly_turnover: 24500,
-        transaction_count: 184,
-        account_type: 'business',
-        ai_confidence: 98,
-        fraud_score: 0,
-        fraud_indicators: [],
-        name_match: true,
-        name_match_score: 0.98,
-        status: 'verified',
-        verified_at: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(),
-        created_at: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
-      }
-    ];
+// GET /bank-statement/status & /verification/bank-statement/status --
+// bank statement uploads are tracked as verification_requests rows
+// (verification_type: 'bank', metadata.module: 'bank_statement') rather
+// than a separate ad hoc table.
+router.get('/bank-statement/status', async (req, res) => {
+  try {
+    const business = await getOrCreateOwnBusiness(req.user.id);
+    const { data, error } = await supabase
+      .from('verification_requests')
+      .select('*')
+      .eq('business_id', business.id)
+      .eq('verification_type', 'bank')
+      .contains('metadata', { module: 'bank_statement' })
+      .order('created_at', { ascending: false });
+    if (error) throw error;
+    res.json({ success: true, status: data || [] });
+  } catch (err) {
+    logError(err, { context: 'bank statement status' });
+    res.status(500).json({ success: false, error: err.message });
   }
-
-  res.json({
-    success: true,
-    status: global.bankStatementRecords[businessId]
-  });
 });
 
 // POST /bank-statement/upload & /verification/bank-statement/upload
 router.post('/bank-statement/upload', async (req, res) => {
-  const businessId = req.body.businessId || req.headers['x-business-id'] || 'b-gugulethu-trader';
-  const { fileName = 'Bank_Statement.pdf' } = req.body;
+  try {
+    const { fileName = 'Bank_Statement.pdf', documentUrl } = req.body;
+    const business = await getOrCreateOwnBusiness(req.user.id);
 
-  const newRecord = {
-    id: `stmt-${Date.now()}`,
-    bank_name: fileName.toLowerCase().includes('absa') ? 'ABSA Bank' : fileName.toLowerCase().includes('fnb') ? 'First National Bank' : fileName.toLowerCase().includes('capitec') ? 'Capitec Bank' : 'Standard Bank South Africa',
-    account_number_last4: String(Math.floor(1000 + Math.random() * 9000)),
-    account_holder_name: 'Gugulethu Spaza Traders',
-    statement_period: 'Jan 2026 - Mar 2026',
-    monthly_turnovers: [23500, 28100, 25900],
-    avg_monthly_turnover: 25833,
-    transaction_count: 196,
-    account_type: 'business',
-    ai_confidence: 97,
-    fraud_score: 0,
-    fraud_indicators: [],
-    name_match: true,
-    name_match_score: 0.96,
-    status: 'verified',
-    verified_at: new Date().toISOString(),
-    created_at: new Date().toISOString()
-  };
+    const { data: newRecord, error } = await supabase
+      .from('verification_requests')
+      .insert({
+        business_id: business.id,
+        verification_type: 'bank',
+        document_urls: documentUrl ? [documentUrl] : [],
+        status: 'pending',
+        verification_method: 'human_review',
+        extracted_confidence: 0,
+        metadata: { module: 'bank_statement', fileName }
+      })
+      .select()
+      .single();
+    if (error) throw error;
 
-  if (!global.bankStatementRecords) global.bankStatementRecords = {};
-  if (!global.bankStatementRecords[businessId]) global.bankStatementRecords[businessId] = [];
-  global.bankStatementRecords[businessId].unshift(newRecord);
+    await saveVerificationLog('BANK_STATEMENT_SUBMITTED', 'pending', 'pending', `Bank statement ${fileName} submitted, queued for manual review`, { requestId: newRecord.id, businessId: business.id });
 
-  await saveVerificationLog('BANK_STATEMENT_AI_VERIFIED', 'pending', 'verified', `AI parsed bank statement ${fileName} successfully.`, { businessId, recordId: newRecord.id });
-
-  res.json({
-    success: true,
-    message: 'Bank statement verified successfully by AI pipeline',
-    trustPoints: 35,
-    status: 'verified',
-    nameMatch: true,
-    verificationId: newRecord.id,
-    data: newRecord
-  });
+    res.json({
+      success: true,
+      message: 'Bank statement received and queued for manual review. No automated parsing was performed -- this has not yet been confirmed against your actual bank records.',
+      status: 'pending',
+      data: newRecord
+    });
+  } catch (err) {
+    logError(err, { context: 'bank statement upload' });
+    res.status(500).json({ success: false, error: err.message });
+  }
 });
 
-// Helper to record verification logs securely
+// Helper to record verification logs securely.
+//
+// Used to invent both `id` and `request_id` via Math.random().toString(36)
+// when no real one was supplied -- neither is a valid UUID, and
+// verification_logs.request_id is a NOT NULL foreign key to
+// verification_requests(id), so every insert without a real request_id
+// (i.e. every call site in this file except the ones that pass
+// metadata.requestId) has always failed here, silently, and only ever
+// landed in the process-local global.fallbackLogs array -- which nothing
+// reads anymore (scoring.js's real GET /verification/logs queries
+// verification_logs directly). Left as a real insert for the callers that
+// do have a real request_id (see /submit, /bank-statement/upload); other
+// callers here log standalone CIPC/SARS/bank events with no
+// verification_requests row to attach to, and are unaffected -- they
+// never had anywhere valid to persist to.
 async function saveVerificationLog(action, statusBefore, statusAfter, message, metadata = {}) {
-  const logEntry = {
-    id: Math.random().toString(36).substring(2, 11),
-    request_id: metadata.requestId || Math.random().toString(36).substring(2, 11),
-    action,
-    status_before: statusBefore,
-    status_after: statusAfter,
-    message,
-    metadata: {
-      ...metadata,
-      ip_address: '127.0.0.1',
-      user_agent: 'SMME411 Verification Service'
-    },
-    created_at: new Date().toISOString()
-  };
+  if (!metadata.requestId) return;
 
   try {
-    if (!global.fallbackLogs) global.fallbackLogs = [];
-    global.fallbackLogs.unshift(logEntry);
-
     const { error } = await supabase
       .from('verification_logs')
       .insert({
-        id: logEntry.id,
-        request_id: logEntry.request_id,
+        request_id: metadata.requestId,
         action,
         status_before: statusBefore,
         status_after: statusAfter,
         message,
-        metadata: logEntry.metadata,
-        created_at: logEntry.created_at
+        metadata: { ...metadata, user_agent: 'SMME411 Verification Service' },
+        created_at: new Date().toISOString()
       });
-    if (error) logWarn('Could not insert log in Supabase, stored locally:', error.message);
+    if (error) logWarn('Could not insert verification log:', error.message);
   } catch (err) {
-    // logWarn('Offline logging mode active.');
+    logWarn('Verification log insert failed:', err.message);
   }
 }
 

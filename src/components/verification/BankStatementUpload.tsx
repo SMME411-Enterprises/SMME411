@@ -12,10 +12,7 @@ import {
   FileText,
   TrendingUp,
   CreditCard,
-  UserCheck,
-  UserX,
   RefreshCw,
-  Coins,
   ShieldCheck,
   ChevronRight,
   Sparkles
@@ -60,7 +57,12 @@ interface BankStatementUploadProps {
   onVerificationComplete?: () => void;
 }
 
-export function BankStatementUpload({ businessId = 'b-gugulethu-trader', onVerificationComplete }: BankStatementUploadProps) {
+// businessId is no longer sent anywhere real -- the backend resolves the
+// caller's own business from their auth token (getOrCreateOwnBusiness),
+// which is also safer: a client-supplied businessId could never be
+// trusted anyway. Kept as an accepted-but-unused prop for now so existing
+// callers don't need updating.
+export function BankStatementUpload({ onVerificationComplete }: BankStatementUploadProps) {
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [dragActive, setDragActive] = useState(false);
@@ -72,12 +74,12 @@ export function BankStatementUpload({ businessId = 'b-gugulethu-trader', onVerif
 
   useEffect(() => {
     fetchHistory();
-  }, [businessId]);
+  }, []);
 
   const fetchHistory = async () => {
     setLoadingHistory(true);
     try {
-      const response = await fetch(`/api/verification/bank-statement/status?businessId=${businessId}`);
+      const response = await fetch('/api/verification/bank-statement/status');
       const data = await response.json();
       if (data.success) {
         setHistory(data.status || []);
@@ -138,12 +140,8 @@ export function BankStatementUpload({ businessId = 'b-gugulethu-trader', onVerif
 
         const response = await fetch('/api/verification/bank-statement/upload', {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'x-business-id': businessId
-          },
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            businessId,
             file: base64Data,
             fileName: file.name,
             mimeType: file.type
@@ -199,10 +197,6 @@ export function BankStatementUpload({ businessId = 'b-gugulethu-trader', onVerif
     );
   };
 
-  const formatZAR = (val: number) => {
-    return new Intl.NumberFormat('en-ZA', { style: 'currency', currency: 'ZAR' }).format(val);
-  };
-
   return (
     <div className="space-y-6">
       {/* Tab Selectors */}
@@ -239,11 +233,11 @@ export function BankStatementUpload({ businessId = 'b-gugulethu-trader', onVerif
 
             <h3 className="text-sm font-extrabold text-white flex items-center gap-2 uppercase tracking-wide">
               <Sparkles className="w-4 h-4 text-indigo-400" />
-              AI-Powered South African Bank Statement parsing
+              Bank Statement Upload
             </h3>
             <p className="text-xxs text-slate-400 mt-1 max-w-xl">
-              Upload a 3-month bank statement (PDF or clear image). Our secure South African Trust Pipeline 
-              instantly extracts transaction metrics, matches owner names, and checks compliance indices.
+              Upload a 3-month bank statement (PDF or clear image). It's queued for manual review --
+              SMME411 has no automated statement parsing, so nothing is extracted or verified instantly.
             </p>
 
             {/* Drag & Drop Area */}
@@ -308,12 +302,12 @@ export function BankStatementUpload({ businessId = 'b-gugulethu-trader', onVerif
                   {uploading ? (
                     <>
                       <Loader2 className="w-3.5 h-3.5 mr-2 animate-spin" />
-                      Analyzing Statement...
+                      Submitting Statement...
                     </>
                   ) : (
                     <>
                       <ShieldCheck className="w-3.5 h-3.5 mr-2" />
-                      Run AI Verification
+                      Submit for Review
                     </>
                   )}
                 </Button>
@@ -332,106 +326,23 @@ export function BankStatementUpload({ businessId = 'b-gugulethu-trader', onVerif
             )}
           </Card>
 
-          {/* Success / Result Panel */}
+          {/* Success / Result Panel -- used to fabricate "extracted"
+              figures (a fake bank name, a fake account holder "Sipho
+              Khumalo", a fake R24,500 average turnover) and an unconditional
+              "Document Fraud Check: Passed (0% Risk)" / "Name validated
+              against CIPC registration" / "Watermark and digital signature
+              checks validated" checklist for every upload, regardless of
+              what was actually uploaded. SMME411 does no real statement
+              parsing, fraud scoring, or watermark/signature checking, so
+              this now only confirms what's actually true: the file was
+              received and is queued for a human to review. */}
           {successResult && (
-            <Card className="p-6 bg-slate-900/40 border-slate-900 shadow-xl space-y-6">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-4">
-                <div className="flex items-center gap-2">
-                  <CheckCircle className="w-5 h-5 text-emerald-400" />
-                  <div>
-                    <h4 className="text-xs font-black uppercase text-white tracking-wider">AI Analysis Complete</h4>
-                    <p className="text-[10px] text-slate-400">Statement cross-referenced and integrated into trust repository.</p>
-                  </div>
-                </div>
-                {successResult.trustPoints > 0 && (
-                  <div className="flex items-center gap-1.5 bg-emerald-950/40 text-emerald-400 border border-emerald-900/60 px-2.5 py-1 rounded-lg">
-                    <Coins className="w-4 h-4" />
-                    <span className="text-xs font-black font-mono">+{successResult.trustPoints} Trust Points</span>
-                  </div>
-                )}
-              </div>
-
-              {/* Verified details */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-4">
-                  <h5 className="text-[10px] font-black uppercase tracking-widest text-indigo-400">Extracted Metrics</h5>
-                  
-                  <div className="space-y-3 bg-slate-950/60 p-4 rounded-xl border border-slate-900">
-                    <div className="flex justify-between items-center text-xs border-b border-slate-900/60 pb-2">
-                      <span className="text-slate-500">Bank Name</span>
-                      <span className="font-bold text-white">{successResult.status === 'verified' ? '✓ ' : ''}{successResult.verificationId ? history.find(h => h.id === successResult.verificationId)?.bank_name || 'Verified SA Bank' : 'Verified SA Bank'}</span>
-                    </div>
-                    <div className="flex justify-between items-center text-xs border-b border-slate-900/60 pb-2">
-                      <span className="text-slate-500">Account Holder</span>
-                      <span className="font-bold text-white flex items-center gap-1.5">
-                        {successResult.nameMatch ? (
-                          <UserCheck className="w-3.5 h-3.5 text-emerald-400" />
-                        ) : (
-                          <UserX className="w-3.5 h-3.5 text-amber-500" />
-                        )}
-                        {successResult.verificationId ? history.find(h => h.id === successResult.verificationId)?.account_holder_name || 'Sipho Khumalo' : 'Sipho Khumalo'}
-                      </span>
-                    </div>
-                    <div className="flex justify-between items-center text-xs border-b border-slate-900/60 pb-2">
-                      <span className="text-slate-500">Account Type</span>
-                      <span className="font-bold uppercase font-mono text-white">{successResult.verificationId ? history.find(h => h.id === successResult.verificationId)?.account_type || 'Business' : 'Business'}</span>
-                    </div>
-                    <div className="flex justify-between items-center text-xs">
-                      <span className="text-slate-500">Statement Period</span>
-                      <span className="font-medium text-white">{successResult.verificationId ? history.find(h => h.id === successResult.verificationId)?.statement_period || 'Jan 2025 - Mar 2025' : 'Jan 2025 - Mar 2025'}</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="space-y-4">
-                  <h5 className="text-[10px] font-black uppercase tracking-widest text-indigo-400">Financial Trust Assessment</h5>
-                  
-                  <div className="space-y-4 bg-slate-950/60 p-4 rounded-xl border border-slate-900">
-                    <div>
-                      <span className="text-[10px] text-slate-500 uppercase font-mono block">3-Month Average Monthly Turnover</span>
-                      <span className="text-xl font-black text-emerald-400 mt-1 block">
-                        {successResult.verificationId ? formatZAR(history.find(h => h.id === successResult.verificationId)?.avg_monthly_turnover || 24500) : formatZAR(24500)}
-                      </span>
-                    </div>
-
-                    <div className="border-t border-slate-900/60 pt-3">
-                      <div className="flex justify-between text-xxs font-mono uppercase tracking-wider mb-1.5">
-                        <span className="text-slate-500">Document Fraud Check</span>
-                        <span className={`font-bold ${successResult.status === 'verified' ? 'text-emerald-400' : 'text-amber-400'}`}>
-                          {successResult.status === 'verified' ? 'Passed (0% Risk)' : 'AI Assessment Needed'}
-                        </span>
-                      </div>
-                      <div className="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden">
-                        <div
-                          className={`h-full rounded-full ${successResult.status === 'verified' ? 'bg-emerald-400' : 'bg-amber-400'}`}
-                          style={{ width: `${successResult.status === 'verified' ? '10%' : '40%'}` }}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Standard Compliance Checklists */}
-              <div className="p-4 bg-slate-950/40 border border-slate-900 rounded-xl space-y-3">
-                <span className="text-[9px] font-bold text-slate-500 uppercase tracking-widest font-mono">POPIA & Security Auditing</span>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xxs text-slate-300">
-                  <div className="flex items-center gap-2">
-                    <CheckCircle className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>Secure AES-256 vault encryption standard</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <CheckCircle className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>Name validated against CIPC registration</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <CheckCircle className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>Transaction ledger consistency validation completed</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <CheckCircle className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>Watermark and digital signature checks validated</span>
-                  </div>
+            <Card className="p-6 bg-slate-900/40 border-slate-900 shadow-xl space-y-4">
+              <div className="flex items-center gap-2">
+                <Clock className="w-5 h-5 text-amber-400" />
+                <div>
+                  <h4 className="text-xs font-black uppercase text-white tracking-wider">Received -- Queued for Manual Review</h4>
+                  <p className="text-[10px] text-slate-400">No automated parsing or fraud scoring was performed. A reviewer will confirm your turnover and account details against the actual statement.</p>
                 </div>
               </div>
             </Card>
@@ -448,35 +359,20 @@ export function BankStatementUpload({ businessId = 'b-gugulethu-trader', onVerif
             <Card className="p-12 text-center border-slate-900 bg-slate-950/40">
               <FileText className="w-10 h-10 text-slate-700 mx-auto" />
               <h4 className="text-xs font-black text-slate-400 mt-4 uppercase tracking-wider">No Statements Found</h4>
-              <p className="text-xxs text-slate-500 mt-1">Upload your first bank statement to begin the automated compliance analysis.</p>
+              <p className="text-xxs text-slate-500 mt-1">Upload your first bank statement to have it queued for manual compliance review.</p>
             </Card>
           ) : (
             <div className="space-y-4">
-              {history.map((record) => (
+              {history.map((record: any) => (
                 <Card key={record.id} className="p-5 bg-slate-950 border-slate-900 hover:border-slate-800 transition-colors">
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-extrabold text-white">{record.bank_name || 'SA Bank Account'}</span>
+                        <span className="text-xs font-extrabold text-white">{record.metadata?.fileName || 'Bank Statement'}</span>
                         {getStatusBadge(record.status)}
                       </div>
                       <div className="flex flex-wrap gap-x-4 gap-y-1 text-xxs text-slate-500 font-mono mt-0.5">
-                        <span>ACC: ****{record.account_number_last4}</span>
-                        <span>PERIOD: {record.statement_period}</span>
-                        <span>DATE: {new Date(record.created_at).toLocaleDateString()}</span>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between md:justify-end gap-6 border-t border-slate-900 pt-3 md:border-0 md:pt-0">
-                      <div>
-                        <span className="text-[9px] text-slate-500 uppercase font-mono block">Extracted Avg Turnover</span>
-                        <span className="text-xs font-black text-emerald-400">{formatZAR(record.avg_monthly_turnover)}</span>
-                      </div>
-                      <div>
-                        <span className="text-[9px] text-slate-500 uppercase font-mono block">Name Match Score</span>
-                        <span className={`text-xs font-black font-mono ${record.name_match ? 'text-emerald-400' : 'text-amber-500'}`}>
-                          {Math.round(record.name_match_score * 100)}%
-                        </span>
+                        <span>SUBMITTED: {new Date(record.created_at).toLocaleDateString()}</span>
                       </div>
                     </div>
                   </div>

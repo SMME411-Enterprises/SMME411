@@ -33,6 +33,7 @@ import {
 } from 'lucide-react';
 import { BusinessInfo, BusinessStage } from '../types';
 import { useAuth } from '../lib/AuthContext';
+import { api } from '../lib/api/APIClient';
 
 import { SEOHead } from './seo/SEOHead';
 import { UpgradePrompt } from './tiers/UpgradePrompt';
@@ -275,7 +276,59 @@ export default function HomePortal({
   // Resolved values (prop or local fallback)
   const businessInfo = propBusinessInfo || localBusinessInfo;
   const setBusinessInfo = propSetBusinessInfo || setLocalBusinessInfo;
-  
+
+  // localBusinessInfo/salesList/inventoryList/contracts above are demo
+  // content for an anonymous marketing visitor -- HomePortal is rendered
+  // with no props at every real route (see src/App.tsx, e.g. `<Route
+  // path="/" element={<HomePortal />} />`), so without this effect every
+  // signed-in real user, after a real signup and a real onboarding that
+  // actually persisted their business, landed on this exact same fake
+  // "Sipho Zulu / Zulu Kasi Spaza" demo business with fake sales/inventory/
+  // SLA contracts and a hardcoded trust score of 750, regardless of their
+  // own real (near-empty) business record. Loads the real signed-in user's
+  // business (GET /onboarding/business, the same real getOrCreateOwnBusiness
+  // every other real route uses) and replaces the demo state with it.
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    api.get<{ success: boolean; business: any }>('/onboarding/business')
+      .then((res) => {
+        if (cancelled || !res?.business) return;
+        const b = res.business;
+        setLocalBusinessInfo({
+          id: b.id,
+          owner: user.name || user.email || '',
+          name: b.business_name || 'My Business',
+          employees: Number(b.employee_count) || 1,
+          cipcNumber: b.registration_number || '',
+          industry: b.industry || 'Retail & FMCG',
+          businessType: b.business_type || 'Spaza Shop',
+          location: b.location || '',
+          registered: !!b.cipc_active,
+          beeLevel: b.bbbee_level ? `Level ${b.bbbee_level} B-BBEE` : 'Not yet registered',
+          vatRegistered: !!b.vat_number,
+          established: b.created_at || '',
+          trustScore: Number(b.trust_score) || 0,
+          stage: (b.cipc_active ? 'registered' : 'informal') as BusinessStage,
+          bankAccountOpened: false,
+          monthlyRevenue: Number(b.monthly_turnover) || 0,
+          hasSLA: false,
+          permitStatus: 'none',
+          coursesFinished: 0,
+        });
+        // A real, freshly-onboarded business has no real sales/inventory/
+        // SLA history yet -- honestly empty rather than the demo seed data.
+        setSalesList([]);
+        setInventoryList([]);
+        setContracts([]);
+      })
+      .catch(() => {
+        // No real business yet (still mid-onboarding) or the request
+        // failed -- leave the demo fallback in place rather than crash.
+      });
+    return () => { cancelled = true; };
+  }, [user]);
+
   const [localActiveTab, setLocalActiveTab] = useState<string>((activeTabOverride as any) || 'home');
   const [celebration, setCelebration] = useState<{ type: string; title: string; description: string } | null>(null);
 
@@ -2005,7 +2058,7 @@ export default function HomePortal({
 
       {localActiveTab === 'kazang' && (
         <div className="animate-slide-up w-full text-white">
-          <SpazaDashboard businessId="b-gugulethu-trader" />
+          <SpazaDashboard businessId={businessInfo.id || 'b-gugulethu-trader'} />
         </div>
       )}
 
@@ -2017,23 +2070,39 @@ export default function HomePortal({
               businessInfo={businessInfo}
               salesList={salesList}
               inventoryList={inventoryList}
-              onLogSale={(item, qty, price, type) => {
-                const newSale: SaleItem = {
-                  id: `s-${Date.now()}`,
-                  item,
-                  quantity: qty,
-                  price,
-                  cost: Number((price * 0.85).toFixed(2)), // standard cost calculation
-                  time: 'Just now',
-                  type,
-                  date: new Date().toISOString().split('T')[0]
-                };
-                setSalesList(prev => [newSale, ...prev]);
-                setBusinessInfo(prev => ({
-                  ...prev,
-                  trustScore: Math.min(990, prev.trustScore + 6)
-                }));
-                triggerNotification("Sale Logged ✓", `Successfully logged sale of ${qty}x ${item} (R ${price * qty})`, "success");
+              onLogSale={async (item, qty, price, type) => {
+                // Used to only ever touch local React state and bump
+                // trustScore by a client-invented +6 -- no backend call at
+                // all, so the "sale" and the trust-score gain both vanished
+                // on refresh and were never subject to the real server-side
+                // scoring in backend/routes/business.js's POST /ledger.
+                try {
+                  const res = await api.post<{ success: boolean; entry: any; trustScoreBonus: number }>('/business/ledger', {
+                    amount: price * qty,
+                    type: 'SALE',
+                    description: `${qty}x ${item}`,
+                    category: 'General',
+                    payment_method: type,
+                  });
+                  const newSale: SaleItem = {
+                    id: res.entry.id,
+                    item,
+                    quantity: qty,
+                    price,
+                    cost: Number((price * 0.85).toFixed(2)),
+                    time: 'Just now',
+                    type,
+                    date: new Date().toISOString().split('T')[0]
+                  };
+                  setSalesList(prev => [newSale, ...prev]);
+                  setBusinessInfo(prev => ({
+                    ...prev,
+                    trustScore: Math.min(990, prev.trustScore + (res.trustScoreBonus || 0))
+                  }));
+                  triggerNotification("Sale Logged ✓", `Successfully logged sale of ${qty}x ${item} (R ${price * qty})`, "success");
+                } catch (err: any) {
+                  triggerNotification("Could Not Log Sale", err?.message || 'Please try again.', "alert");
+                }
               }}
               onDeleteSale={(id, item, qty) => {
                 setSalesList(prev => prev.filter(x => x.id !== id));
@@ -2210,8 +2279,8 @@ export default function HomePortal({
 
       {(localActiveTab === 'executive_briefing' || localActiveTab === 'briefing') && (
         <div className="animate-slide-up w-full space-y-6">
-          <ExecutiveBusinessBriefing 
-            businessId="biz-soweto-001"
+          <ExecutiveBusinessBriefing
+            businessId={businessInfo.id || 'biz-soweto-001'}
             onActionClick={(task) => triggerNotification && triggerNotification("Task Actioned", task, "success")}
           />
         </div>
@@ -2219,15 +2288,15 @@ export default function HomePortal({
 
       {(localActiveTab === 'knowledge_hub' || localActiveTab === 'knowledge') && (
         <div className="animate-slide-up w-full bg-slate-900 border border-slate-800 p-6 rounded-3xl">
-          <KnowledgeHub businessId="biz-soweto-001" />
+          <KnowledgeHub businessId={businessInfo.id || 'biz-soweto-001'} />
         </div>
       )}
 
       {(localActiveTab === 'agent_orchestrator' || localActiveTab === 'agents') && (
         <div className="animate-slide-up w-full space-y-6">
-          <AgentOrchestratorPanel 
-            businessId="biz-soweto-001"
-            userId="usr-soweto-001"
+          <AgentOrchestratorPanel
+            businessId={businessInfo.id || 'biz-soweto-001'}
+            userId={user?.id || 'usr-soweto-001'}
             triggerNotification={triggerNotification}
           />
         </div>
@@ -2341,9 +2410,9 @@ export default function HomePortal({
       {(localActiveTab === 'banking' || localActiveTab === 'banking/connect' || localActiveTab === 'bank_connect') && (
         <div className="animate-slide-up w-full">
           <BankConnectWorkspace
-            businessId={businessInfo.cipcNumber || 'b-gugulethu-trader'}
-            businessName={businessInfo.name || 'Gugulethu Spaza Traders'}
-            trustScore={businessInfo.trustScore || 685}
+            businessId={businessInfo.id || 'b-gugulethu-trader'}
+            businessName={businessInfo.name || 'My Business'}
+            trustScore={businessInfo.trustScore ?? 0}
             onNavigateTab={setActiveTab}
             triggerNotification={triggerNotification}
           />
@@ -2408,7 +2477,7 @@ export default function HomePortal({
         isOpen={showHomeQRCardModal}
         onClose={() => setShowHomeQRCardModal(false)}
         businessData={{
-          businessId: 'b-gugulethu-trader',
+          businessId: businessInfo.id || 'b-gugulethu-trader',
           businessName: businessInfo.name,
           ownerName: businessInfo.owner,
           sector: businessInfo.industry || businessInfo.businessType,

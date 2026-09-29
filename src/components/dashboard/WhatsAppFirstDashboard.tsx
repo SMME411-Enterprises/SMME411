@@ -63,20 +63,33 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
   const [campaignMethod, setCampaignMethod] = useState<'payfast' | 'ozow'>('ozow');
   const [customClientName, setCustomClientName] = useState('Soweto Fresh Food Vendor');
   const [campaignAmount, setCampaignAmount] = useState('850');
-  const [broadcastLog, setBroadcastLog] = useState<Array<{ id: string; time: string; templateName: string; count: number; status: string; gateway: string; revenue: number }>>([
-    { id: 'BC-928', time: '2026-06-11 11:24 AM', templateName: 'Bulk Flour Pooling Notice', count: 124, status: 'DELIVERED', gateway: 'Ozow (EFT)', revenue: 105400 },
-    { id: 'BC-929', time: '2026-06-12 10:15 AM', templateName: 'CIPC Annual Filing Fee Direct Alert', count: 85, status: 'DELIVERED', gateway: 'PayFast (Card)', revenue: 38250 }
-  ]);
+  // Used to start pre-seeded with two "DELIVERED" campaigns and real-looking
+  // revenue (R105,400 / R38,250) that never happened -- this whole panel is
+  // a simulator (no real WhatsApp Business API send or payment collection
+  // is wired here), so starting it with fabricated history misrepresented
+  // past results. Honest empty until the person actually runs the
+  // simulator themselves.
+  const [broadcastLog, setBroadcastLog] = useState<Array<{ id: string; time: string; templateName: string; count: number; status: string; gateway: string; revenue: number }>>([]);
   const [isBroadcasting, setIsBroadcasting] = useState(false);
   const [activeGatewayUrl, setActiveGatewayUrl] = useState<string | null>(null);
   const [activeGatewayRequest, setActiveGatewayRequest] = useState<any | null>(null);
   const [simulatedGatewayShown, setSimulatedGatewayShown] = useState(false);
 
-  // Read-only dashboard states
-  const [trustScore, setTrustScore] = useState(45);
+  // Read-only dashboard states -- used to always start from these hardcoded
+  // demo numbers (45 / R4,200) regardless of the real businessInfo this
+  // component is passed, and never read that prop at all. Real users with
+  // a real (possibly zero) trust score or revenue saw someone else's demo
+  // figures instead of their own.
+  const [trustScore, setTrustScore] = useState<number>(businessInfo?.trustScore ?? 45);
   const [salesLogged, setSalesLogged] = useState(16);
-  const [revenueTotal, setRevenueTotal] = useState(4200);
+  const [revenueTotal, setRevenueTotal] = useState<number>(businessInfo?.monthlyRevenue ?? 4200);
   const [downloadSuccess, setDownloadSuccess] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!businessInfo) return;
+    if (typeof businessInfo.trustScore === 'number') setTrustScore(businessInfo.trustScore);
+    if (typeof businessInfo.monthlyRevenue === 'number') setRevenueTotal(businessInfo.monthlyRevenue);
+  }, [businessInfo?.trustScore, businessInfo?.monthlyRevenue]);
 
   // Fixed transactions list
   const [transactions, setTransactions] = useState<Transaction[]>([
@@ -214,17 +227,26 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
     setInputText(command);
   };
 
+  // This whole panel is a simulator -- no real WhatsApp Business API send
+  // is wired here, and no payment is actually collected. This used to
+  // mark every run 'DELIVERED' with a "revenue" figure computed as if that
+  // amount had actually been charged to real recipients, and log a fake
+  // 'campaign_dispatched' event into the real, shared eventStream (used
+  // elsewhere for real business intelligence) -- polluting real
+  // infrastructure with invented delivery/revenue numbers. Now honestly
+  // labeled SIMULATED throughout and no longer writes to the real event
+  // stream.
   const handleDispatchCampaign = () => {
     setIsBroadcasting(true);
     if (triggerNotification) {
-      triggerNotification("Campaign Processing", `Initializing automated WhatsApp dispatch sequence...`, "info");
+      triggerNotification("Campaign Processing", `Initializing WhatsApp dispatch simulation...`, "info");
     }
 
     setTimeout(() => {
       setIsBroadcasting(false);
       const randId = `BC-${Math.floor(930 + Math.random() * 70)}`;
       const nowStr = new Date().toLocaleString([], { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
-      
+
       let tplName = 'Bulk Maize Co-Op Pooling';
       let targetCount = 120;
       let costValue = Number(campaignAmount) || 850;
@@ -245,14 +267,15 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
         time: nowStr,
         templateName: tplName,
         count: targetCount,
-        status: 'DELIVERED',
+        status: 'SIMULATED',
         gateway: campaignMethod === 'payfast' ? 'PayFast (EFT/Card)' : 'Ozow (Instant EFT)',
         revenue: costValue * targetCount
       };
 
       setBroadcastLog(prev => [freshLog, ...prev]);
 
-      // Automatically mock a sandbox payment link targeting this campaign execution!
+      // Sandbox payment link preview for this simulated campaign -- no
+      // real charge is created and no recipient is actually paying.
       const finalMerchantReference = `REF-${Math.floor(100000 + Math.random() * 900000)}`;
       const securePayRequest = {
         id: finalMerchantReference,
@@ -265,31 +288,18 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
       };
 
       setActiveGatewayRequest(securePayRequest);
-      
-      const simulatedUrl = campaignMethod === 'payfast' 
+
+      const simulatedUrl = campaignMethod === 'payfast'
         ? `${pfBaseUrl}?merchant_id=${pfMerchantId}&merchant_key=${pfMerchantKey}&amount=${costValue}&item_name=${encodeURIComponent(tplName)}&m_payment_id=${finalMerchantReference}`
         : `https://pay.ozow.com/SMM-411-EFT?amount=${costValue}&transactionReference=${finalMerchantReference}&isTest=true`;
-      
-      setActiveGatewayUrl(simulatedUrl);
 
-      // Log into eventStream for Automation Hub connection!
-      try {
-        import('../../lib/events/AllEvents').then(({ eventStream, AllEvents }) => {
-          eventStream.record('campaign_dispatched', 'b-gugulethu-trader', {
-            campaignId: randId,
-            template: tplName,
-            deliveredCount: targetCount,
-            method: campaignMethod,
-            totalPotentialValueZar: costValue * targetCount
-          });
-        });
-      } catch (err) {}
+      setActiveGatewayUrl(simulatedUrl);
 
       if (triggerNotification) {
         triggerNotification(
-          "📢 Broadcast Successfully Completed", 
-          `Sent "${tplName}" to ${targetCount} active SMME wallets via ${campaignMethod.toUpperCase()}! Sandbox checkout URL generated.`, 
-          "success"
+          "📢 Simulated Broadcast Complete",
+          `Simulation only -- no real WhatsApp message was sent and no payment was collected. Preview: "${tplName}" to ${targetCount} SMME wallets via ${campaignMethod.toUpperCase()}.`,
+          "info"
         );
       }
     }, 1500);
@@ -697,7 +707,7 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
             {/* CAMPAIGN LISTINGS HISTORY */}
             <div className="space-y-2 pt-1">
               <div className="flex items-center justify-between">
-                <span className="text-[8px] text-slate-500 font-extrabold uppercase font-mono tracking-widest">Recent Broadcast Dispatches</span>
+                <span className="text-[8px] text-slate-500 font-extrabold uppercase font-mono tracking-widest">Simulated Broadcast Dispatches</span>
                 <button 
                   onClick={handleClearBroadcastLogs}
                   className="text-[8px] text-slate-500 hover:text-rose-400 font-mono font-bold uppercase transition-colors"
@@ -725,7 +735,7 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
                         </div>
                       </div>
                       <div className="text-right">
-                        <span className="text-indigo-400 font-bold block">R {log.revenue.toLocaleString()}</span>
+                        <span className="text-indigo-400 font-bold block">R {log.revenue.toLocaleString()} <span className="text-slate-600 font-normal">(simulated)</span></span>
                         <span className="text-[7.5px] bg-slate-900 border border-slate-850 text-slate-400 px-1 py-0.5 rounded uppercase font-bold tracking-wider mt-0.5 inline-block">
                           {log.gateway}
                         </span>

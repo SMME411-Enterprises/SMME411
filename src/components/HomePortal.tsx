@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { 
   Building2, 
   TrendingUp, 
@@ -206,6 +207,7 @@ export default function HomePortal({
 }: Partial<HomePortalProps> = {}) {
 
   const { user } = useAuth();
+  const navigate = useNavigate();
 
   // Local state fallbacks
   const [localBusinessInfo, setLocalBusinessInfo] = useState<BusinessInfo>({
@@ -1099,14 +1101,14 @@ export default function HomePortal({
         <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-slate-900/60 border border-slate-800 rounded-xl">
           <div className="flex flex-wrap gap-2.5">
             {user?.role === 'admin' && (
-              <a 
-                href="/admin/env"
+              <button
+                onClick={() => navigate('/admin/env')}
                 className="px-4 py-2 bg-indigo-950 border border-indigo-800 hover:bg-indigo-900 text-indigo-300 font-extrabold text-[11px] rounded-xl shadow-lg transition-all flex items-center justify-center gap-2"
                 id="open-env-config-btn"
               >
                 <Shield className="w-3.5 h-3.5 text-indigo-400" />
                 Environment Keys Vault
-              </a>
+              </button>
             )}
 
             <button 
@@ -1168,14 +1170,14 @@ export default function HomePortal({
 
           <div className="flex flex-col sm:flex-row gap-2.5 shrink-0 w-full md:w-auto">
             {user?.role === 'admin' && (
-              <a 
-                href="/admin/env"
+              <button
+                onClick={() => navigate('/admin/env')}
                 className="px-4 py-2.5 bg-indigo-950 border border-indigo-800 hover:bg-indigo-900 text-indigo-300 font-extrabold text-xs rounded-xl shadow-lg transition-all flex items-center justify-center gap-2"
                 id="open-env-config-btn"
               >
                 <Shield className="w-3.5 h-3.5 text-indigo-400" />
                 Environment Keys Vault
-              </a>
+              </button>
             )}
 
             <button 

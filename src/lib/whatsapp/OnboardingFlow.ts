@@ -73,39 +73,22 @@ export class OnboardingFlow {
         session.data.monthlySales = isNaN(amount) ? 8000 : amount;
         session.status = 'completed';
         session.step = 5;
-        
-        // Create business in database via supabase
-        const businessId = `b-wa-${Date.now()}`;
-        const newBusiness = {
-          id: businessId,
-          name: session.data.businessName || "New Merchant",
-          owner: "Thabo (WhatsApp Joiner)",
-          location: session.data.location || "Soweto, Johannesburg",
-          registered: false,
-          cipcNumber: "None",
-          beeLevel: "None",
-          vatRegistered: false,
-          established: new Date().getFullYear().toString(),
-          employees: 1,
-          trustScore: 40,
-          stage: "informal",
-          bankAccountOpened: false,
-          bankName: "None",
-          bankAccountNumber: "None",
-          permitStatus: "none",
-          monthlyRevenue: session.data.monthlySales || 8000,
-          hasSLA: false,
-          deleted_at: null,
-          referrals: 0,
-          localSpend: 0,
-          taxesPaid: 0,
-          fundingReceived: 0
-        };
 
-        await supabase.from('businesses').insert(newBusiness);
-
-        const initialScore = 40;
-        return `✅ *Account created successfully!*\n\n📊 *Your initial Trust Score: ${initialScore}/100*\n\n💡 *Immediate Next Steps:*\n• Log your first sale (\`sale 150\`) (+2 points)\n• Open a business wallet to collect client payments\n• Upload a photo of stock to expand buying pools\n\n_Type "help" to display all operational commands._`;
+        // Used to insert a `businesses` row directly from here with a
+        // manually-assigned non-UUID id, camelCase field names that don't
+        // match the real (snake_case) schema, and a hardcoded fake owner
+        // name ("Thabo (WhatsApp Joiner)") applied to every real signup --
+        // none of which ever actually worked, since `businesses.user_id` is
+        // NOT NULL with a foreign key to auth.users (001_initial_schema.sql)
+        // and a WhatsApp-only chat has no Supabase Auth session to supply
+        // one. The collected answers are already persisted in this
+        // session's `data` JSONB by saveSession() below (same real
+        // whatsapp_sessions table + "attach the real record once a real
+        // identity exists" pattern already used for partner referrals --
+        // see supabase/migrations/409_agency_partners_and_referrals.sql).
+        // A real `businesses` row only gets created once this person
+        // actually signs up (web/app) and a real user_id exists to own it.
+        return `✅ *Thanks! Your details are saved.*\n\n📝 *${session.data.businessName || 'Your business'}* is ready to go live. To create your real SMME411 account and start earning a verified Trust Score, finish signing up here:\n🔗 https://smme411.biz/onboarding\n\nUse this same WhatsApp number when you sign up so we can find these details again.\n\n_Type "help" to display all operational commands._`;
         
       default:
         return `👋 Hi! You are already fully onboarded.\nType "*help*" to see available commands.`;

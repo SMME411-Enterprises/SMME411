@@ -1,5 +1,11 @@
 // src/lib/whatsapp/message-processor.ts - SMME411 WhatsApp Business Logic & Intent Processor
 import { registerOptOut, removeOptOut, isOptedOut } from './whatchimp-client';
+import { createServerSupabaseClient } from '../supabase/serverClient';
+
+// This module only ever runs server-side (backend/routes/whatsapp.js's
+// WhatChimp webhook), so a privileged service-role client is safe here --
+// same pattern as ApplicationSnapshot.ts / onboarding-service.ts.
+const supabase = createServerSupabaseClient();
 
 export interface BusinessRecord {
   id: string;
@@ -8,12 +14,11 @@ export interface BusinessRecord {
   phone: string;
   industry: string;
   trustScore: number;
-  stage: 'informal' | 'formalizing' | 'established' | 'expansion';
+  stage: string;
   monthlyRevenue: number;
   cipcRegistered: boolean;
   sarsVerified: boolean;
   bbbeeLevel: string;
-  spatialPermit: boolean;
   consecutiveUnknownCount?: number;
 }
 
@@ -27,87 +32,137 @@ export interface HandoffTicket {
   priority: 'HIGH' | 'MEDIUM' | 'URGENT';
 }
 
-// In-memory runtime cache for demonstration / offline fallback
-const IN_MEMORY_BUSINESSES: Record<string, BusinessRecord> = {
-  '+27768883000': {
-    id: 'BIZ-SOWETO-001',
-    name: 'Zulu Kasi Spaza',
-    owner: 'Sipho Zulu',
-    phone: '+27768883000',
-    industry: 'Retail & FMCG',
-    trustScore: 785,
-    stage: 'formalizing',
-    monthlyRevenue: 28500,
-    cipcRegistered: true,
-    sarsVerified: true,
-    bbbeeLevel: 'Level 1 B-BBEE',
-    spatialPermit: true
-  },
-  '+27821234567': {
-    id: 'BIZ-GUGU-002',
-    name: 'Gugulethu Fresh Produce',
-    owner: 'Nandi Mokoena',
-    phone: '+27821234567',
-    industry: 'Agri & Food Services',
-    trustScore: 620,
-    stage: 'informal',
-    monthlyRevenue: 14200,
-    cipcRegistered: false,
-    sarsVerified: false,
-    bbbeeLevel: 'Level 1 B-BBEE',
-    spatialPermit: true
-  }
-};
-
 const HANDOFF_TICKETS: HandoffTicket[] = [];
 const UNKNOWN_COUNT_MAP: Record<string, number> = {};
 
+// Used to be two hardcoded fake businesses ("Zulu Kasi Spaza"/"Sipho Zulu",
+// "Gugulethu Fresh Produce"/"Nandi Mokoena") keyed by two literal phone
+// numbers, with fabricated trust scores/CIPC/SARS/B-BBEE status -- meaning
+// every real WhatsApp user got told "we couldn't find an active business"
+// (regardless of whether they actually had one) unless their phone happened
+// to match one of the two fakes, and those two fakes always showed
+// made-up compliance data. There is no phone column on `businesses` itself
+// (confirmed: no migration ever adds one) -- the only real link available
+// is profiles.phone (007_auth_profiles.sql) -> profiles.id ->
+// businesses.user_id. No UI currently writes profiles.phone (AuthModal.tsx
+// never collects a phone number at signup -- a known, separate gap this
+// function doesn't solve), so this honestly returns null for most real
+// users today rather than fabricate a match, until that profile field is
+// actually wired up somewhere.
 export async function getBusinessByPhone(from: string): Promise<BusinessRecord | null> {
-  const normalized = from.replace(/[^0-9+]/g, '');
-  
-  if (IN_MEMORY_BUSINESSES[normalized]) {
-    return IN_MEMORY_BUSINESSES[normalized];
-  }
+  const digits = from.replace(/[^0-9]/g, '');
+  if (!digits) return null;
 
-  // Also check without leading plus
-  const withoutPlus = normalized.replace(/^\+/, '');
-  for (const [key, biz] of Object.entries(IN_MEMORY_BUSINESSES)) {
-    if (key.replace(/^\+/, '') === withoutPlus) {
-      return biz;
-    }
-  }
+  try {
+    const { data: profiles, error: profileErr } = await supabase
+      .from('profiles')
+      .select('id, full_name, phone')
+      .not('phone', 'is', null);
 
-  return null;
+    if (profileErr || !profiles || profiles.length === 0) return null;
+
+    const matchedProfile = profiles.find((p: any) => {
+      const profileDigits = String(p.phone || '').replace(/[^0-9]/g, '');
+      return profileDigits.length >= 9 && (profileDigits.endsWith(digits) || digits.endsWith(profileDigits));
+    });
+    if (!matchedProfile) return null;
+
+    const { data: business, error: bizErr } = await supabase
+      .from('businesses')
+      .select('id, business_name, industry, trust_score, onboarding_stage, monthly_turnover, cipc_active, sars_active, bbbee_level')
+      .eq('user_id', matchedProfile.id)
+      .is('deleted_at', null)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (bizErr || !business) return null;
+
+    return {
+      id: business.id,
+      name: business.business_name || 'Registered Business',
+      owner: matchedProfile.full_name || 'Business Owner',
+      phone: from,
+      industry: business.industry || 'General Services',
+      trustScore: Number(business.trust_score) || 0,
+      stage: business.onboarding_stage || 'not_started',
+      monthlyRevenue: Number(business.monthly_turnover) || 0,
+      cipcRegistered: !!business.cipc_active,
+      sarsVerified: !!business.sars_active,
+      bbbeeLevel: business.bbbee_level ? `Level ${business.bbbee_level} B-BBEE` : 'Not Certified'
+    };
+  } catch (e) {
+    console.warn('[WhatsApp] getBusinessByPhone lookup failed:', (e as Error).message);
+    return null;
+  }
 }
 
 export async function getTrustScore(businessId: string): Promise<number> {
-  const biz = Object.values(IN_MEMORY_BUSINESSES).find(b => b.id === businessId);
-  return biz ? biz.trustScore : 650;
+  try {
+    const { data, error } = await supabase
+      .from('businesses')
+      .select('trust_score')
+      .eq('id', businessId)
+      .maybeSingle();
+    if (error || !data) return 0;
+    return Number(data.trust_score) || 0;
+  } catch (e) {
+    console.warn('[WhatsApp] getTrustScore lookup failed:', (e as Error).message);
+    return 0;
+  }
 }
 
 export async function checkFundingEligibility(businessId: string): Promise<{ eligible: boolean; maxAmount: number; requirements: string[] }> {
-  const biz = Object.values(IN_MEMORY_BUSINESSES).find(b => b.id === businessId);
-  if (!biz) {
+  try {
+    const { data: biz, error } = await supabase
+      .from('businesses')
+      .select('trust_score, monthly_turnover, cipc_active, sars_active')
+      .eq('id', businessId)
+      .maybeSingle();
+
+    if (error || !biz) {
+      return { eligible: false, maxAmount: 0, requirements: ['Business registration', 'Bank statement verification'] };
+    }
+
+    const trustScore = Number(biz.trust_score) || 0;
+    const monthlyRevenue = Number(biz.monthly_turnover) || 0;
+    const eligible = trustScore >= 700 && monthlyRevenue >= 15000;
+    const maxAmount = eligible ? Math.min(100000, Math.round(monthlyRevenue * 2.5)) : 0;
+    const requirements: string[] = [];
+
+    if (!biz.cipc_active) requirements.push('Complete CIPC Registration (+100 Trust Score)');
+    if (!biz.sars_active) requirements.push('Obtain SARS Tax Compliance PIN (+80 Trust Score)');
+    if (trustScore < 700) requirements.push(`Increase Trust Score by ${700 - trustScore} points`);
+
+    return { eligible, maxAmount, requirements };
+  } catch (e) {
+    console.warn('[WhatsApp] checkFundingEligibility lookup failed:', (e as Error).message);
     return { eligible: false, maxAmount: 0, requirements: ['Business registration', 'Bank statement verification'] };
   }
-
-  const eligible = biz.trustScore >= 700 && biz.monthlyRevenue >= 15000;
-  const maxAmount = eligible ? Math.min(100000, Math.round(biz.monthlyRevenue * 2.5)) : 0;
-  const requirements: string[] = [];
-  
-  if (!biz.cipcRegistered) requirements.push('Complete CIPC Registration (+100 Trust Score)');
-  if (!biz.sarsVerified) requirements.push('Obtain SARS Tax Compliance PIN (+80 Trust Score)');
-  if (biz.trustScore < 700) requirements.push(`Increase Trust Score by ${700 - biz.trustScore} points`);
-
-  return { eligible, maxAmount, requirements };
 }
 
 export async function getLatestCertificate(businessId: string): Promise<{ id: string; level: string; date: string } | null> {
-  return {
-    id: `CERT-${businessId.slice(-6)}-2026`,
-    level: 'Verified Gold Tier (B-BBEE Level 1 Compliant)',
-    date: '2026-08-01'
-  };
+  try {
+    const { data, error } = await supabase
+      .from('certificates')
+      .select('certificate_number, level, issue_date')
+      .eq('business_id', businessId)
+      .eq('status', 'active')
+      .order('issue_date', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (error || !data) return null;
+
+    return {
+      id: data.certificate_number,
+      level: data.level,
+      date: data.issue_date
+    };
+  } catch (e) {
+    console.warn('[WhatsApp] getLatestCertificate lookup failed:', (e as Error).message);
+    return null;
+  }
 }
 
 export function triggerAgentHandoff(from: string, reason: string, businessData?: any): HandoffTicket {
@@ -227,7 +282,7 @@ We couldn't find an active business account linked to ${normalizedPhone}.
 Register your enterprise in 2 minutes to unlock your Trust Score, SEFA micro-loans, and CIPC verification:
 🔗 https://smme411.biz/onboarding
 
-Already registered? Reply with your *Registered Business Name* to link your account.`,
+Already registered on the web or app? Add this WhatsApp number to your profile there to link your account.`,
       intent: 'unregistered'
     };
   }
@@ -277,10 +332,9 @@ Already registered? Reply with your *Registered Business Name* to link your acco
     case 'passport': {
       UNKNOWN_COUNT_MAP[normalizedPhone] = 0;
       return {
-        response: `🛡️ *Digital Business Passport Verified*\n\n` +
+        response: `🛡️ *Digital Business Passport*\n\n` +
           `Enterprise: *${business.name}*\n` +
-          `Passport ID: \`${business.id}\`\n` +
-          `Verification Status: *ACTIVE*\n\n` +
+          `Passport ID: \`${business.id}\`\n\n` +
           `View public shareable verification passport:\n` +
           `🔗 https://smme411.biz/passport/${business.id}`,
         intent
@@ -290,13 +344,21 @@ Already registered? Reply with your *Registered Business Name* to link your acco
     case 'certificate': {
       UNKNOWN_COUNT_MAP[normalizedPhone] = 0;
       const cert = await getLatestCertificate(business.id);
+      if (!cert) {
+        return {
+          response: `📜 *No Active Certificate Yet*\n\n` +
+            `*${business.name}* hasn't been issued a digital certificate yet. Complete your compliance verification to qualify:\n` +
+            `🔗 https://smme411.biz/verify`,
+          intent
+        };
+      }
       return {
         response: `📜 *Latest SMME411 Certificate*\n\n` +
-          `Certificate: *${cert?.level}*\n` +
-          `Issued: *${cert?.date}*\n` +
-          `Certificate Number: \`${cert?.id}\`\n\n` +
+          `Certificate: *${cert.level}*\n` +
+          `Issued: *${cert.date}*\n` +
+          `Certificate Number: \`${cert.id}\`\n\n` +
           `Download official PDF with cryptographic QR signature:\n` +
-          `🔗 https://smme411.biz/verify/certificate/${cert?.id}`,
+          `🔗 https://smme411.biz/verify/certificate/${cert.id}`,
         intent
       };
     }
@@ -307,8 +369,7 @@ Already registered? Reply with your *Registered Business Name* to link your acco
         response: `✅ *Verification Progress: ${business.name}*\n\n` +
           `• CIPC Registration: ${business.cipcRegistered ? '✅ Verified' : '❌ Pending'}\n` +
           `• SARS Compliance PIN: ${business.sarsVerified ? '✅ Active' : '❌ Pending'}\n` +
-          `• Municipal Spatial Permit: ${business.spatialPermit ? '✅ Logged' : '❌ Pending'}\n` +
-          `• B-BBEE Affidavit: ✅ ${business.bbbeeLevel}\n\n` +
+          `• B-BBEE Status: ${business.bbbeeLevel}\n\n` +
           `Complete pending items to boost Trust Score:\n` +
           `🔗 https://smme411.biz/verification`,
         intent

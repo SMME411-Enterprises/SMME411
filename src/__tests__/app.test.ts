@@ -219,8 +219,12 @@ describe('WhatsApp FSM Step-by-Step Onboarding', () => {
     expect(session.data.monthlySales).toBe(15000);
     expect(session.step).toBe(5);
     expect(session.status).toBe('completed');
-    expect(response4).toContain('Account created successfully');
-    expect(response4).toContain('initial Trust Score: 40');
+    // A WhatsApp-only chat has no Supabase Auth session, so this can only
+    // ever save the collected answers (in the session itself) and point the
+    // person to real signup -- it can't fabricate a completed account or an
+    // invented Trust Score with no real user_id to attach a business to.
+    expect(response4).toContain('smme411.biz/onboarding');
+    expect(response4).not.toContain('Account created successfully');
   });
 });
 

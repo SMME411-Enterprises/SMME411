@@ -175,19 +175,28 @@ export class OnboardingService {
     }
   }
   
+  // Used to write `.update({ trustScore: ... })` -- camelCase, not a real
+  // column (the real column is `trust_score`, snake_case -- see
+  // 402_fix_business_ownership.sql and every other real trust-score write
+  // in this codebase). Wrapped in a try/catch that silently swallowed the
+  // error, so the score this real TrustScoreEngine computation returned
+  // was NEVER actually persisted after onboarding -- every freshly
+  // onboarded business kept whatever trust_score it already had (usually
+  // 0), regardless of what got computed here. The RPC fallback
+  // ('calculate_trust_score') was also never defined in any migration, so
+  // that "fallback" always silently failed too.
   private async calculateTrustScore(businessId: string): Promise<void> {
     try {
       const scoreResult = await trustStackService.getTrustScore(businessId);
-      await supabase
+      const { error } = await supabase
         .from('businesses')
-        .update({ trustScore: scoreResult.overall })
+        .update({ trust_score: scoreResult.overall })
         .eq('id', businessId);
-    } catch (e) {
-      try {
-        await supabase.rpc('calculate_trust_score', { p_business_id: businessId });
-      } catch (rpcErr) {
-        // ignore
+      if (error) {
+        console.warn('[OnboardingService] Could not persist trust score:', error.message);
       }
+    } catch (e) {
+      console.warn('[OnboardingService] Trust score calculation failed:', (e as Error).message);
     }
   }
   

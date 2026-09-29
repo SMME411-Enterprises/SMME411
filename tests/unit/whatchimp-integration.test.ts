@@ -1,18 +1,58 @@
 // tests/unit/whatchimp-integration.test.ts - WhatChimp WhatsApp Integration Unit Tests
+//
+// message-processor.ts used to answer every lookup from two hardcoded fake
+// businesses ("Zulu Kasi Spaza"/"+27768883000", "Gugulethu Fresh Produce")
+// regardless of what was actually in the database. getBusinessByPhone now
+// does a real profiles.phone -> businesses.user_id lookup, so these tests
+// mock the Supabase client (same pattern as
+// tests/unit/funding/ApplicationSnapshot.test.ts) instead of relying on
+// that in-memory fake data.
 import { WHATCHIMP_TEMPLATES } from '../../src/lib/whatsapp/templates';
-import {
-  classifyIntent,
-  processWhatsAppMessage,
-  getTrustScore,
-  checkFundingEligibility,
-  getBusinessByPhone
-} from '../../src/lib/whatsapp/message-processor';
 import {
   sendWhatsAppMessage,
   registerOptOut,
   removeOptOut,
   isOptedOut
 } from '../../src/lib/whatsapp/whatchimp-client';
+
+function mockSupabase({ profiles, business, certificate }: { profiles?: any[]; business?: any; certificate?: any } = {}) {
+  jest.doMock('@supabase/supabase-js', () => ({
+    createClient: jest.fn().mockImplementation(() => ({
+      from: jest.fn().mockImplementation((table: string) => {
+        const resultFor = () => {
+          if (table === 'profiles') return { data: profiles ?? [], error: null };
+          if (table === 'businesses') return { data: business ?? null, error: null };
+          if (table === 'certificates') return { data: certificate ?? null, error: null };
+          return { data: null, error: null };
+        };
+        const builder: any = {
+          select: () => builder,
+          eq: () => builder,
+          not: () => builder,
+          is: () => builder,
+          order: () => builder,
+          limit: () => builder,
+          maybeSingle: async () => resultFor(),
+          then: (resolve: any) => resolve(resultFor()),
+        };
+        return builder;
+      }),
+    })),
+  }));
+}
+
+const REGISTERED_PROFILE = { id: 'user-1', full_name: 'Sipho Zulu', phone: '+27 76 888 3000' };
+const REGISTERED_BUSINESS = {
+  id: 'biz-1',
+  business_name: 'Zulu Kasi Spaza',
+  industry: 'Retail & FMCG',
+  trust_score: 785,
+  onboarding_stage: 'formalizing',
+  monthly_turnover: 28500,
+  cipc_active: true,
+  sars_active: true,
+  bbbee_level: 1
+};
 
 describe('WhatChimp WhatsApp Enterprise Integration', () => {
   describe('Phase 1: Meta Message Template Registry', () => {
@@ -43,7 +83,13 @@ describe('WhatChimp WhatsApp Enterprise Integration', () => {
   });
 
   describe('Phase 2 & 3: Intent Classification & Message Processor', () => {
-    it('should classify keywords into corresponding business intents', () => {
+    beforeEach(() => {
+      jest.resetModules();
+    });
+
+    it('should classify keywords into corresponding business intents', async () => {
+      mockSupabase();
+      const { classifyIntent } = await import('../../src/lib/whatsapp/message-processor');
       expect(classifyIntent('1')).toBe('trust_score');
       expect(classifyIntent('check my trust score')).toBe('trust_score');
       expect(classifyIntent('2')).toBe('funding');
@@ -58,27 +104,36 @@ describe('WhatChimp WhatsApp Enterprise Integration', () => {
       expect(classifyIntent('help')).toBe('help');
     });
 
-    it('should process trust score inquiry for registered business', async () => {
+    it('should process trust score inquiry for a real business found via profiles.phone -> businesses.user_id', async () => {
+      mockSupabase({ profiles: [REGISTERED_PROFILE], business: REGISTERED_BUSINESS });
+      const { processWhatsAppMessage } = await import('../../src/lib/whatsapp/message-processor');
       const result = await processWhatsAppMessage('+27768883000', 'trust score');
       expect(result.intent).toBe('trust_score');
       expect(result.response).toContain('Trust Score');
       expect(result.response).toContain('Zulu Kasi Spaza');
+      expect(result.response).toContain('785');
     });
 
     it('should process funding readiness inquiry', async () => {
+      mockSupabase({ profiles: [REGISTERED_PROFILE], business: REGISTERED_BUSINESS });
+      const { processWhatsAppMessage } = await import('../../src/lib/whatsapp/message-processor');
       const result = await processWhatsAppMessage('+27768883000', 'funding');
       expect(result.intent).toBe('funding');
       expect(result.response).toContain('Funding');
     });
 
     it('should trigger human advisor handoff and ticket creation', async () => {
+      mockSupabase({ profiles: [REGISTERED_PROFILE], business: REGISTERED_BUSINESS });
+      const { processWhatsAppMessage } = await import('../../src/lib/whatsapp/message-processor');
       const result = await processWhatsAppMessage('+27768883000', 'agent please');
       expect(result.intent).toBe('handoff');
       expect(result.handoffAlert).toBe(true);
       expect(result.response).toContain('Live Advisor Alerted');
     });
 
-    it('should prompt onboarding link for unregistered phone numbers', async () => {
+    it('should prompt onboarding link when no profile/business is linked to the phone', async () => {
+      mockSupabase({ profiles: [] });
+      const { processWhatsAppMessage } = await import('../../src/lib/whatsapp/message-processor');
       const result = await processWhatsAppMessage('+27990001111', 'hi');
       expect(result.intent).toBe('unregistered');
       expect(result.response).toContain('Welcome to SMME411');

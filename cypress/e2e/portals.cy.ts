@@ -61,37 +61,17 @@ describe('SMME411 Portals E2E tests', () => {
     cy.contains('Generate Full Economic Report').click();
   });
 
-  it('navigates to White-Label Agency Portal and tests interactive features', () => {
-    // Agency Portal is a routed portal (/agency), not an in-page tab
+  it('navigates to White-Label Agency Portal and shows an honest empty state with no partner ID', () => {
+    // AgencyPortal.tsx used to default to a fully fabricated agency
+    // ("Khanya Development Agency") and seed fake clients/leads (Dube
+    // Grocery Mart, Sive's Fruits Stall, referral code "KHANYASME411")
+    // regardless of who visited /agency with no ID at all -- this test
+    // used to assert on that fabricated data. It now reads the real
+    // agency_partners table for whatever ID is in the URL and, with none
+    // given, honestly says so instead of a fabricated brand and roster.
     visitApp('/agency');
 
-    // Check white-label badge is listed
     cy.get('.agency-portal').should('be.visible');
-    cy.contains('Powered by SMME411').should('be.visible');
-
-    // Look up SMME spaza traders in agency CRM search field
-    cy.get('input[placeholder="Search SMME..."]').type('Dube');
-    cy.get('.client-table').within(() => {
-      cy.contains('Dube Grocery Mart').should('be.visible');
-    });
-
-    // Clear search and find Sive fruits stall
-    cy.get('input[placeholder="Search SMME..."]').clear().type('Sive');
-    cy.get('.client-table').within(() => {
-      cy.contains("Sive's Fruits Stall").should('be.visible');
-    });
-
-    // Verify lead funnel contains registered lead counts
-    cy.get('.lead-funnel').within(() => {
-      cy.contains('New Leads').should('be.visible');
-      cy.contains('Contacted').should('be.visible');
-      cy.contains('Converted').should('be.visible');
-    });
-
-    // Test copy referral link interaction
-    cy.get('.referral-link-box').within(() => {
-      cy.get('code').should('include.text', 'KHANYASME411');
-      cy.get('button').click();
-    });
+    cy.contains('No agency partner ID provided').should('be.visible');
   });
 });

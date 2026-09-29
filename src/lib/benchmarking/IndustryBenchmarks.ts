@@ -32,34 +32,20 @@ export interface IndustryBenchmark {
 
 export class BenchmarkingEngine {
   
+  // Used to fall back to an arbitrary OTHER business in the table (or, with
+  // none, a fully fabricated "Gugulethu Spaza Traders" demo business) when
+  // the requested businessId wasn't found -- meaning a lookup failure could
+  // silently show one real user someone else's real business data, or
+  // invented data presented as if it were the caller's own. Honest failure
+  // instead: the caller (BenchmarkRoute) already resolves a real
+  // businessId for the signed-in user, so a miss here is a real error, not
+  // something to paper over with someone else's data.
   async getBusiness(businessId: string): Promise<BusinessInfo> {
-    const { data } = await supabase.from('businesses').select('*').eq('id', businessId).single();
-    if (data) return data;
-
-    // Fallback if empty or specifically ID not matched
-    const all = await supabase.from('businesses').select('*');
-    if (all.data && all.data.length > 0) {
-      return all.data[0];
+    const { data, error } = await supabase.from('businesses').select('*').eq('id', businessId).single();
+    if (error || !data) {
+      throw new Error('Business not found for benchmarking.');
     }
-    
-    // Extreme fallback
-    return {
-      name: "Gugulethu Spaza Traders",
-      owner: "Thokozani Nkwanyana",
-      location: "Gugulethu, Cape Town, ZA",
-      registered: false,
-      cipcNumber: "None",
-      beeLevel: "None",
-      vatRegistered: false,
-      established: "2021",
-      employees: 4,
-      trustScore: 45,
-      stage: "idea",
-      bankAccountOpened: false,
-      permitStatus: 'none',
-      monthlyRevenue: 15000,
-      hasSLA: false
-    };
+    return data;
   }
 
   async getPeerGroup(business: BusinessInfo): Promise<BusinessInfo[]> {

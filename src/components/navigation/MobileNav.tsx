@@ -59,7 +59,12 @@ export function MobileNav({ onNavigate, activeTab }: MobileNavProps) {
 
   const operationsItems: NavItem[] = [
     { label: 'Core Commerce & POS', icon: <Store className="w-4 h-4" />, href: '/commerce', tab: 'pos', description: 'Record cash & card sales' },
-    { label: 'Township Digital Wallet', icon: <Wallet className="w-4 h-4" />, href: '/wallet', tab: 'wallet', description: 'VAS vouchers & balance transfers' },
+    // 'wallet' is a real top-level route (/wallet -> WalletDashboard in
+    // App.tsx), not a HomePortal internal tab -- HomePortal has no 'wallet'
+    // case in its tab renderer, so setting tab: 'wallet' used to make
+    // handleItemClick call onNavigate('wallet') instead of falling through
+    // to navigate(item.href), leaving the content area blank.
+    { label: 'Township Digital Wallet', icon: <Wallet className="w-4 h-4" />, href: '/wallet', description: 'VAS vouchers & balance transfers' },
     { label: 'SME Training Academy', icon: <GraduationCap className="w-4 h-4" />, href: '/academy', tab: 'academy', description: 'Free compliance & financial courses' },
     { label: 'Field Agent OS', icon: <Building className="w-4 h-4" />, href: '/agent', description: 'On-site verification portal' },
   ];

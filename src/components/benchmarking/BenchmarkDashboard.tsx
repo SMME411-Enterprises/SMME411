@@ -105,7 +105,7 @@ export function BenchmarkDashboard({ businessId }: { businessId: string }) {
             <h2 className="text-lg font-black text-white tracking-tight">Kasi Business Benchmarking</h2>
           </div>
           <p className="text-xs text-slate-400 font-sans leading-relaxed">
-            Real-time peer analytics profiling your spaza benchmarks against similar local businesses.
+            Your real business metrics compared against a modeled peer group for your industry and size -- not live data from other specific businesses.
           </p>
         </div>
 

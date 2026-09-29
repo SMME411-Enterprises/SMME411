@@ -63,7 +63,7 @@ const CentralAPIGateway = lazyWithRetry(() => import('./components/dashboard/Cen
 const GlobalAssistant = lazyWithRetry(() => import('./components/GlobalAssistant'));
 const CoreCommerceDashboard = lazyWithRetry(() => import('./components/commerce/CoreCommerceDashboard').then(m => ({ default: m.CoreCommerceDashboard })));
 const WalletDashboard = lazyWithRetry(() => import('./components/wallet/WalletDashboard').then(m => ({ default: m.WalletDashboard })));
-const BenchmarkDashboard = lazyWithRetry(() => import('./components/benchmarking/BenchmarkDashboard').then(m => ({ default: m.BenchmarkDashboard })));
+const BenchmarkRoute = lazyWithRetry(() => import('./components/benchmarking/BenchmarkRoute').then(m => ({ default: m.BenchmarkRoute })));
 const BusinessSupportPage = lazyWithRetry(() => import('./components/support/BusinessSupportPage').then(m => ({ default: m.BusinessSupportPage })));
 const BusinessDirectory = lazyWithRetry(() => import('./components/public/BusinessDirectory').then(m => ({ default: m.BusinessDirectory })));
 const BackendAccessGuard = lazyWithRetry(() => import('./components/admin/BackendAccessGuard').then(m => ({ default: m.BackendAccessGuard })));
@@ -212,7 +212,7 @@ export default function App() {
                 <Route path="/assistant" element={<GlobalAssistant score={785} businessName="Gugulethu Spaza Traders" />} />
                 <Route path="/commerce" element={<CoreCommerceDashboard />} />
                 <Route path="/wallet" element={<WalletDashboard />} />
-                <Route path="/benchmark" element={<BenchmarkDashboard />} />
+                <Route path="/benchmark" element={<BenchmarkRoute />} />
                 <Route path="/trust-growth" element={<TrustGrowthD3Dashboard />} />
                 <Route path="/trust-analytics" element={<TrustGrowthD3Dashboard />} />
                 <Route path="/support" element={<BusinessSupportPage />} />

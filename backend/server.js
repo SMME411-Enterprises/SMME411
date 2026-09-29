@@ -96,6 +96,7 @@ import { smsRoutes, processScheduledSms } from './routes/sms.js';
 import { smmeRoutes } from './routes/smmes.js';
 import { automationRoutes } from './routes/automation.js';
 import { commandCentreRoutes } from './routes/command-centre.js';
+import { adminVerificationReviewRoutes } from './routes/admin/verification-review.js';
 import { crmRoutes } from './routes/crm.js';
 import coreLegacyRoutes from './routes/core-legacy.js';
 import { agentRoutes, orchestrator as agentOrchestrator } from './routes/agents.js';
@@ -231,6 +232,7 @@ app.use('/api/investor-commitments', investorCommitmentRoutes);
 app.use('/api/referrals', referralRoutes);
 app.use('/api/coach', coachRoutes);
 app.use('/api/command-centre', commandCentreRoutes);
+app.use('/api/admin/verification', adminVerificationReviewRoutes);
 app.use('/api/crm', crmRoutes);
 
 // Dedicated CSRF Token endpoint

@@ -14,6 +14,7 @@ import { DailyOperationsTab } from './tabs/DailyOperationsTab';
 import { IntegrationsTab } from './tabs/IntegrationsTab';
 import { SyncDiagnosticsTab } from './tabs/SyncDiagnosticsTab';
 import { OwnerGovernanceHub } from '../admin/OwnerGovernanceHub';
+import { VerificationReviewQueue } from '../admin/VerificationReviewQueue';
 import { AICopilotDrawer } from './AICopilotDrawer';
 import { Sparkles } from 'lucide-react';
 import BackButton from '@/components/ui/BackButton';
@@ -85,6 +86,7 @@ export function CommandCentre({ userId = 'admin1', triggerNotification }: Comman
             <Tab value="industry" icon="🏭">Industry Analytics</Tab>
             <Tab value="daily" icon="🌅">Daily Ops</Tab>
             <Tab value="integrations" icon="🔗">Integrations</Tab>
+            <Tab value="verification_queue" icon="📄">Verification Queue</Tab>
             <Tab value="governance" icon="👑">Owner Governance</Tab>
           </Tabs>
         </div>
@@ -102,6 +104,7 @@ export function CommandCentre({ userId = 'admin1', triggerNotification }: Comman
         {activeTab === 'industry' && <IndustryAnalyticsTab project={currentProject} />}
         {activeTab === 'daily' && <DailyOperationsTab project={currentProject} />}
         {activeTab === 'integrations' && <IntegrationsTab project={currentProject} />}
+        {activeTab === 'verification_queue' && <VerificationReviewQueue />}
       </main>
 
       {/* AI Executive Copilot Drawer */}

@@ -42,17 +42,20 @@ export async function generateFastGeminiResponse(
   temperature: number = 0.6
 ): Promise<{ text: string; model: string; latencyMs: number }> {
   const startTime = Date.now();
+  // Throwing here (rather than returning a friendly placeholder string) is
+  // deliberate: every caller of this function already wraps it in its own
+  // try/catch that produces an honest failure response, and a placeholder
+  // string returned as if it were real model output is indistinguishable
+  // from one -- callers that persist or auto-approve based on this result
+  // (e.g. VerificationPipeline.extractDataFromDocuments) would otherwise
+  // treat "AI is unavailable" the same as "AI confirmed this".
   const key = process.env.GEMINI_API_KEY;
   if (!key) {
-    return {
-      text: "⚡ Fast Assistant: Please configure GEMINI_API_KEY in Settings > Secrets to enable low-latency AI responses.",
-      model: 'gemini-3.1-flash-lite',
-      latencyMs: Date.now() - startTime
-    };
+    throw new Error('GEMINI_API_KEY is not configured');
   }
 
+  const ai = getAI();
   try {
-    const ai = getAI();
     const response = await ai.models.generateContent({
       model: 'gemini-3.1-flash-lite',
       contents: message,
@@ -69,26 +72,18 @@ export async function generateFastGeminiResponse(
     };
   } catch (error: any) {
     console.error('❌ Fast Gemini API Error (gemini-3.1-flash-lite):', error);
-    // Fallback to gemini-3.5-flash if needed
-    try {
-      const ai = getAI();
-      const fallback = await ai.models.generateContent({
-        model: 'gemini-3.5-flash',
-        contents: message,
-        config: { systemInstruction: systemPrompt, temperature }
-      });
-      return {
-        text: fallback.text || '',
-        model: 'gemini-3.5-flash',
-        latencyMs: Date.now() - startTime
-      };
-    } catch (fallbackError: any) {
-      return {
-        text: "⚡ Quick Assistant is temporarily busy. Please try your prompt again in a moment.",
-        model: 'gemini-3.1-flash-lite',
-        latencyMs: Date.now() - startTime
-      };
-    }
+    // Fallback to gemini-3.5-flash if needed; if this also fails, let it
+    // throw so the caller sees a real error instead of a fake response.
+    const fallback = await ai.models.generateContent({
+      model: 'gemini-3.5-flash',
+      contents: message,
+      config: { systemInstruction: systemPrompt, temperature }
+    });
+    return {
+      text: fallback.text || '',
+      model: 'gemini-3.5-flash',
+      latencyMs: Date.now() - startTime
+    };
   }
 }
 
@@ -104,15 +99,11 @@ export async function generateComplexGeminiResponse(
   const startTime = Date.now();
   const key = process.env.GEMINI_API_KEY;
   if (!key) {
-    return {
-      text: "🧠 Deep Reasoning Advisor: Please configure GEMINI_API_KEY in Settings > Secrets to enable complex AI analysis.",
-      model: 'gemini-3.1-pro-preview',
-      latencyMs: Date.now() - startTime
-    };
+    throw new Error('GEMINI_API_KEY is not configured');
   }
 
+  const ai = getAI();
   try {
-    const ai = getAI();
     const response = await ai.models.generateContent({
       model: 'gemini-3.1-pro-preview',
       contents: message,
@@ -129,26 +120,18 @@ export async function generateComplexGeminiResponse(
     };
   } catch (error: any) {
     console.error('❌ Complex Gemini API Error (gemini-3.1-pro-preview):', error);
-    // Graceful fallback to gemini-3.5-flash if pro preview is throttled
-    try {
-      const ai = getAI();
-      const fallback = await ai.models.generateContent({
-        model: 'gemini-3.5-flash',
-        contents: message,
-        config: { systemInstruction: systemPrompt, temperature }
-      });
-      return {
-        text: fallback.text || '',
-        model: 'gemini-3.5-flash (fallback)',
-        latencyMs: Date.now() - startTime
-      };
-    } catch (fallbackErr: any) {
-      return {
-        text: "🧠 Complex AI Analysis hit a temporary throttle. Please re-run your query in a few seconds.",
-        model: 'gemini-3.1-pro-preview',
-        latencyMs: Date.now() - startTime
-      };
-    }
+    // Graceful fallback to gemini-3.5-flash if pro preview is throttled; if
+    // this also fails, let it throw rather than returning a fake response.
+    const fallback = await ai.models.generateContent({
+      model: 'gemini-3.5-flash',
+      contents: message,
+      config: { systemInstruction: systemPrompt, temperature }
+    });
+    return {
+      text: fallback.text || '',
+      model: 'gemini-3.5-flash (fallback)',
+      latencyMs: Date.now() - startTime
+    };
   }
 }
 
@@ -162,11 +145,11 @@ export async function generateGeminiResponse(
 ): Promise<string> {
   const key = process.env.GEMINI_API_KEY;
   if (!key) {
-    return "I'm your AI Coach Thokozani. Please set up your GEMINI_API_KEY in the Settings > Secrets panel to enable full AI capabilities.";
+    throw new Error('GEMINI_API_KEY is not configured');
   }
-  
+
+  const ai = getAI();
   try {
-    const ai = getAI();
     const response = await ai.models.generateContent({
       model: 'gemini-3.6-flash',
       contents: message,
@@ -175,22 +158,18 @@ export async function generateGeminiResponse(
         temperature: temperature
       }
     });
-    
+
     return response.text || '';
   } catch (error: any) {
     console.error('❌ Gemini API Error (gemini-3.6-flash):', error);
-    // Fallback to gemini-3.1-flash-lite if gemini-3.6-flash is unavailable
-    try {
-      const ai = getAI();
-      const fallback = await ai.models.generateContent({
-        model: 'gemini-3.1-flash-lite',
-        contents: message,
-        config: { systemInstruction: systemPrompt, temperature }
-      });
-      return fallback.text || '';
-    } catch (fbErr: any) {
-      return "I'm having trouble connecting to my AI brain right now. Please try again in a moment. - Coach Thokozani";
-    }
+    // Fallback to gemini-3.1-flash-lite if gemini-3.6-flash is unavailable;
+    // if this also fails, let it throw rather than returning a fake reply.
+    const fallback = await ai.models.generateContent({
+      model: 'gemini-3.1-flash-lite',
+      contents: message,
+      config: { systemInstruction: systemPrompt, temperature }
+    });
+    return fallback.text || '';
   }
 }
 
@@ -201,10 +180,7 @@ export async function generateGroundedGeminiResponse(
 ): Promise<{ text: string; sources: Array<{ title: string; uri: string }> }> {
   const key = process.env.GEMINI_API_KEY;
   if (!key) {
-    return {
-      text: "I'm your AI Research & Fact-Checking Advisor. Please configure GEMINI_API_KEY in the Settings > Secrets panel to enable Google Search Grounding.",
-      sources: []
-    };
+    throw new Error('GEMINI_API_KEY is not configured');
   }
 
   try {
@@ -245,10 +221,7 @@ export async function generateGroundedGeminiResponse(
     return { text, sources: uniqueSources };
   } catch (error: any) {
     console.error('❌ Grounded Gemini API Error:', error);
-    return {
-      text: "I encountered an issue connecting to Google Search. Let's try that query again in a second.",
-      sources: []
-    };
+    throw error;
   }
 }
 

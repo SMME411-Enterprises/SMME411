@@ -114,38 +114,25 @@ export default function WhatsAppOS({
           time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
         }]);
       } else {
-        throw new Error('API failure');
+        const errBody = await response.json().catch(() => ({}));
+        throw new Error(errBody.error || 'API failure');
       }
-    } catch (err) {
-      // High fidelity fallback response
-      setTimeout(() => {
-        let replyText = `Thanks for sharing. Let's look at your ${businessInfo.name} stats! Since your Trust DNA level is ${businessInfo.trustScore}%, we should immediately focus on stabilizing ledger consistency.`;
-        const low = textToSend.toLowerCase();
+    } catch (err: any) {
+      // Previously this matched keywords in the user's message and returned
+      // one of several fabricated, specific answers (invented wallet
+      // balances, fuel savings, wholesale prices, "verified" SEFA grant
+      // eligibility) with no indication any of it was made up -- sent via
+      // the same 'gemini' sender as real AI replies. Show an honest
+      // unavailability message instead.
+      const replyText = err?.message?.includes('GEMINI_API_KEY')
+        ? "⚠️ Coach Thokozani's AI isn't configured for this deployment yet. Please try again later or contact support."
+        : "⚠️ Coach Thokozani is temporarily unavailable. Please check your connection and try again in a moment.";
 
-        if (low.includes('cipc') || low.includes('register')) {
-          replyText = `🇿🇦 **CIPC Incorporation Strategy**:\n\n1. Use the **Compliance Tracker** tab in the OS.\n2. Complete the automated CIPC Wizard.\n3. The application is completely free and automatically issues a B-BBEE level affidavit declaring you 100% locally-owned.\n\nThis will instantly boost your Trust Score by **+15%**!`;
-        } else if (low.includes('loan') || low.includes('credit') || low.includes('qualify') || low.includes('funding')) {
-          replyText = `💵 **Micro-Loan Assessment**:\n\n• **Current Trust Score**: ${businessInfo.trustScore}%\n• **Status**: ${businessInfo.trustScore >= 75 ? '🔥 High Readiness' : '⚠️ Formative Stage'}\n\n**Action Steps** to unlock loan pools:\n- Reach 15 sales records logged (operational velocity proof).\n- Complete banking credentials link. \n\nOur cooperative finance partner (SEFA) accepts this digital passport as a substitute for traditional collateral!`;
-        } else if (low.includes('bread') || low.includes('markup') || low.includes('price')) {
-          replyText = `🍞 **White Bread Economics**:\n\n• Average wholesale price per loaf: **R13.50**\n• Recommended retail markup: **25% - 33%**\n• Suggested retail listing: **R17.00 - R18.00**\n\n*Pro Tip*: Pair bread with essential butter/margarine listings on lower shelves to drive cart cross-selling!`;
-        } else if (low.includes('affidavit') || low.includes('bee')) {
-          replyText = `🛡️ **B-BBEE Level 1 Affidavit**:\n\nAll South African SMMEs with sub-R10M annual revenue are eligible for a Level 1 Rating. \n\n• **How to obtain**: Download our pre-filled legal template from the compliance wing, digital sign, and attach to your Passport to guarantee premier wholesale trader credentials!`;
-        } else if (low.includes('receipt') || low.includes('sales invoice') || low.includes('sales receipt')) {
-          replyText = `📋 **Sales Invoice Audit Verified**:\n\nOutstanding entry! Generating the formatted customer invoice provides high-velocity data proof. \n- **Customer**: ${receiptCustomer}\n- **Value Checked**: R${receiptTotal}\n\nThis confirms ledger consistency on NYDA/SEDA records. Added +5 points to your trust projection!`;
-        } else if (low.includes('cooperative') || low.includes('bulk procurement')) {
-          replyText = `📦 **Cooperative Bulk Booking Processed**:\n\nI have evaluated your collaborative bulk logistics request for Metro Wholesalers (R${bulkCooperativeValue}). By pooling space allocation with regular neighbors in the Gugulethu corridor, you successfully save an estimated **R185 in fuel logistics overheads**!`;
-        } else if (low.includes('sefa') || low.includes('turnover')) {
-          replyText = `🏛️ **SEFA Attestation Evaluation**:\n\nVerified credentials verified! Your trust scorecard of **${businessInfo.trustScore}%** with **${salesList.length} registered sales** logs matches the threshold for the SEFA Informal Trader Grant evaluation. Proceeding application with our digital audit trails.`;
-        } else if (low.includes('kazang') || low.includes('airtime') || low.includes('electricity') || low.includes('dstv') || low.includes('vas')) {
-          replyText = `⚡ **Kazang Spaza OS Integration**:\n\nYour physical/virtual Kazang merchant terminal is fully integrated!\n\n• **Smart Wallet Balance**: R1,450.50 ZAR\n• **Active Terminal**: TML-9923 (VAS & Card active)\n\n**To sell airtime/electricity, sync balances, or view transaction ledger commissions, go to the "Kazang Terminal" tab** under the Operations menu in your SMME411 Workspace!\n\nEvery approved VAS sale earns you 5% direct commission and awards **+5 Trust Score Points** automatically!`;
-        }
-
-        setMessages(prev => [...prev, {
-          sender: 'gemini',
-          text: replyText,
-          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-        }]);
-      }, 900);
+      setMessages(prev => [...prev, {
+        sender: 'gemini',
+        text: replyText,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      }]);
     } finally {
       setIsAiTyping(false);
     }

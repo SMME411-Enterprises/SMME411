@@ -163,20 +163,19 @@ export function BusinessSupportPage({
         const data = await res.json();
         setAssistantReply(data.reply);
       } else {
-        throw new Error('API failure');
+        const errBody = await res.json().catch(() => ({}));
+        throw new Error(errBody.error || 'API failure');
       }
-    } catch (_) {
-      // Fallback in case of server offline
-      setTimeout(() => {
-        let text = `Hey there! Coach Thokozani here. About "${interestInput}": It's actually very simple! 
-
-Your shop, ${businessName}, has a Trust Score of ${score || 45}/100. 
-
-Think of this like your school report card. When you write down every sale you make, and buy food in bulk with your neighbors, banks see that you're responsible and say: "Wow, they work hard! Let's give them a business loan." 
-
-Keep writing down those sales and your score will go up fast!`;
-        setAssistantReply(text);
-      }, 500);
+    } catch (err: any) {
+      // Previously this showed a fabricated, confident answer to the user's
+      // actual question whenever the request failed for any reason, with no
+      // way to tell it apart from a genuine AI reply. Show an honest
+      // unavailability message instead.
+      setAssistantReply(
+        err?.message?.includes('GEMINI_API_KEY')
+          ? "⚠️ Coach Thokozani's AI isn't configured for this deployment yet. Please try again later or contact support."
+          : "⚠️ Coach Thokozani is temporarily unavailable. Please check your connection and try again in a moment."
+      );
     } finally {
       setIsLoading(false);
       setInterestInput('');

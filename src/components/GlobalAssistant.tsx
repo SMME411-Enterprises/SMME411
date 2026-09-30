@@ -202,19 +202,21 @@ export default function GlobalAssistant({
           latencyMs: data.latencyMs
         });
       } else {
-        throw new Error('API failure');
+        const errBody = await res.json().catch(() => ({}));
+        throw new Error(errBody.error || 'API failure');
       }
-    } catch (_) {
-      // Fallback
-      setTimeout(() => {
-        let text = `Hello! Regarding your query on "${interestInput}", let's optimize your ${businessName} stats immediately. Keeping continuous ledger checkouts validates cash flows to unlock micro-loans and supplier pools.`;
-        if (activeAssistant === 'compliance') {
-          text = `🇿🇦 **SMME411 Compliance Guide**:\n\n• For your query on "${interestInput}": The central bylaw requires informal traders in Western Cape to map coordinates via land use guidelines.\n• Check the **Compliance Hub** to instantly query CIPC Registries!`;
-        } else if (activeAssistant === 'funding') {
-          text = `💳 **SMME Financing Guide**:\n\n• SEFA microfinance schemes require: 1. Business registration, 2. A linked transactional zero-fee card.\n• Keep logs above 15 records to pre-vet automatically!`;
-        }
-        setAssistantReply(text);
-      }, 800);
+    } catch (err: any) {
+      // Previously this showed a fabricated, confident-sounding answer to
+      // the user's actual question (with an artificial delay to mimic real
+      // AI latency) whenever the request failed for ANY reason -- missing
+      // API key, network error, rate limit -- with nothing to tell it apart
+      // from a genuine AI reply. Show an honest unavailability message
+      // instead.
+      setAssistantReply(
+        err?.message?.includes('GEMINI_API_KEY')
+          ? "⚠️ Coach Thokozani's AI isn't configured for this deployment yet. Please try again later or contact support."
+          : "⚠️ Coach Thokozani is temporarily unavailable. Please check your connection and try again in a moment."
+      );
     } finally {
       setIsLoading(false);
       setInterestInput('');

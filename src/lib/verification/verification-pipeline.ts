@@ -406,31 +406,32 @@ export class VerificationPipeline {
       const result = this.parseAIResponse(response);
 
       return {
-        data: result.extracted_data || {
-          registration_number: verificationType === 'cipc' ? 'K2026/194828/07' : undefined,
-          tax_number: verificationType === 'sars' ? '9283748209' : undefined,
-          id_number: verificationType === 'identity' ? '8207035129081' : undefined,
-          status: 'Active',
-          company_name: 'Registered Enterprise'
-        },
-        confidence: result.confidence_score || 90, // High-fidelity auto-extract default for smooth experience
-        analysis: result.analysis || { authenticity: 'Verified genuine watermarks', consistency: 'Valid checksum' },
+        data: result.extracted_data || { status: 'Unverified', note: 'AI did not return structured extraction data' },
+        // ?? (not ||) so a genuine 0 confidence_score from the AI -- or from
+        // the parseAIResponse fallback below -- isn't coerced back up.
+        confidence: result.confidence_score ?? 0,
+        analysis: result.analysis || { note: 'No analysis returned' },
         fraudIndicators: result.fraud_indicators || [],
-        fraudScore: result.fraud_score || 0
+        fraudScore: result.fraud_score ?? 0
       };
 
     } catch (error: any) {
-      console.error('AI extraction failed, returning realistic mock extraction:', error);
+      // Confidence 0 (not a fabricated high score) is deliberate: autoVerify()
+      // only fires above 85, and this path runs whenever the AI call is
+      // unavailable or fails for any reason (missing GEMINI_API_KEY, rate
+      // limit, network error). Previously this returned confidence: 90 with
+      // invented registration/tax/ID numbers and zero fraud indicators --
+      // meaning every document verification request (CIPC, SARS, identity,
+      // bank, address) silently auto-approved as "Active"/"Registered
+      // Enterprise" whenever the AI integration was down or misconfigured,
+      // regardless of what was actually uploaded. Failing closed here routes
+      // the request to manual review instead (see submitVerification below).
+      console.error('AI document extraction failed; routing to manual review:', error);
       return {
-        data: {
-          registration_number: verificationType === 'cipc' ? 'K2026/194828/07' : undefined,
-          tax_number: verificationType === 'sars' ? '9283748209' : undefined,
-          company_name: 'Registered Enterprise',
-          status: 'Active'
-        },
-        confidence: 90,
+        data: { status: 'Unverified', note: 'AI document extraction failed -- manual review required' },
+        confidence: 0,
         analysis: { error: error.message },
-        fraudIndicators: [],
+        fraudIndicators: ['AI extraction unavailable -- manual review required'],
         fraudScore: 0
       };
     }
@@ -443,19 +444,22 @@ export class VerificationPipeline {
       if (jsonMatch) {
         return JSON.parse(jsonMatch[0]);
       }
+      // The model didn't return the requested JSON shape at all -- this is
+      // not a genuine extraction, so it must not be confident enough to
+      // trigger autoVerify() (threshold: confidence > 85).
       return {
-        extracted_data: { raw: response },
-        confidence_score: 88,
-        analysis: { parsed: 'text' },
-        fraud_indicators: [],
+        extracted_data: { raw: response, note: 'AI response was not in the expected format' },
+        confidence_score: 0,
+        analysis: { parsed: 'text', note: 'Response did not contain valid JSON' },
+        fraud_indicators: ['AI response format invalid -- manual review required'],
         fraud_score: 0
       };
     } catch (error) {
       return {
         extracted_data: { error: 'Failed to parse' },
-        confidence_score: 85,
+        confidence_score: 0,
         analysis: { error: 'Parse failed' },
-        fraud_indicators: [],
+        fraud_indicators: ['AI response parse failure -- manual review required'],
         fraud_score: 0
       };
     }

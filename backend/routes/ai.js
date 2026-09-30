@@ -104,8 +104,10 @@ router.post('/chat', requireAuthenticatedUser, async (req, res) => {
   const { message, score, name, isIdeaValidation, ideaDetails, mode } = req.body;
   
   if (!process.env.GEMINI_API_KEY) {
-    return res.json({
-      reply: `Hello! I am your AI Coach. Trust Score: ${score || 0}/100. Please configure GEMINI_API_KEY in the Settings > Secrets panel for full AI capabilities.`
+    return res.status(503).json({
+      success: false,
+      configured: false,
+      error: 'AI Coach is not configured for this deployment (missing GEMINI_API_KEY).'
     });
   }
 
@@ -251,9 +253,10 @@ router.post('/advisor/chat', requireAuthenticatedUser, async (req, res) => {
   }
 
   if (!process.env.GEMINI_API_KEY) {
-    return res.json({
-      success: true,
-      text: "I'm your SMME Advisor. Please configure GEMINI_API_KEY in the Settings > Secrets panel for full capabilities."
+    return res.status(503).json({
+      success: false,
+      configured: false,
+      error: 'The SMME Advisor is not configured for this deployment (missing GEMINI_API_KEY).'
     });
   }
 

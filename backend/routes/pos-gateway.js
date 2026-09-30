@@ -40,6 +40,16 @@ function verifyPayfastSignature(params) {
   paramString = paramString.slice(0, -1);
 
   const passphrase = process.env.PAYFAST_PASSPHRASE || '';
+  // Without a passphrase, this "signature" is just an MD5 hash of the
+  // request's own params, which the sender (anyone POSTing to this public
+  // webhook) already controls -- no actual secret is involved, so anyone
+  // can compute a matching signature themselves. Payfast treats the
+  // passphrase as optional, but that only makes sense for sandbox testing;
+  // require one in production so this check actually proves the request
+  // came from Payfast.
+  if (process.env.NODE_ENV === 'production' && !passphrase) {
+    return false;
+  }
   if (passphrase) {
     paramString += `&passphrase=${encodeURIComponent(passphrase.trim()).replace(/%20/g, '+')}`;
   }
@@ -104,7 +114,15 @@ router.post('/payfast-itn', async (req, res) => {
     const payload = req.body || {};
     logInfo('[POS Gateway ITN] Received Payfast notification:', payload);
 
-    const expectedMerchantId = process.env.PAYFAST_MERCHANT_ID || '10000100';
+    const isProduction = process.env.NODE_ENV === 'production';
+    // '10000100' is Payfast's own public sandbox merchant ID -- only a safe
+    // default outside production. In production, a missing env var must
+    // fail closed rather than silently validate against the sandbox account.
+    const expectedMerchantId = process.env.PAYFAST_MERCHANT_ID || (isProduction ? '' : '10000100');
+    if (!expectedMerchantId) {
+      logError('[POS Gateway ITN] PAYFAST_MERCHANT_ID is not configured; rejecting notification.');
+      return res.status(503).send('Payment gateway not configured');
+    }
     if (payload.merchant_id && payload.merchant_id.toString() !== expectedMerchantId.toString()) {
       logWarn(`[POS Gateway ITN] Merchant ID mismatch! Expected ${expectedMerchantId}, got ${payload.merchant_id}`);
       return res.status(400).send('Merchant ID mismatch');
@@ -136,7 +154,15 @@ router.post('/payfast-itn', async (req, res) => {
       return res.status(200).send('OK');
     }
 
-    if (payment_status !== 'COMPLETE' && payment_status !== 'COMPLETE_STUB') {
+    // 'COMPLETE_STUB' used to also be accepted here as if it were a real
+    // Payfast confirmation, in every environment -- but nothing in this
+    // codebase (including PaymentGatewayService.simulateGatewayResponse,
+    // which only ever produces 'COMPLETE'/'FAILED') actually sends that
+    // value, so it had no legitimate caller at all. A crafted webhook POST
+    // with a valid signature and payment_status: 'COMPLETE_STUB' would
+    // silently mark a real POS sale as paid. Only Payfast's own 'COMPLETE'
+    // is accepted now.
+    if (payment_status !== 'COMPLETE') {
       await supabase.from('pos_gateway_payments').update({
         status: 'failed',
         gateway_reference: payload.pf_payment_id || null,

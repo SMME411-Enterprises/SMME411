@@ -409,22 +409,24 @@ router.post('/send-compliance', requireWhatsAppAdminOrAuth, async (req, res) => 
   const apiToken = process.env.WHATSAPP_API_TOKEN;
   const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID;
 
-  const auditLogEntry = {
-    business_id: businessId,
-    component: 'compliance',
-    points_added: 0,
-    new_score: trustScore,
-    reason: `Compliance certificate shared via WhatsApp Business API to ${phoneNumber}.`,
-    created_at: new Date()
+  // Logged once below, after the send attempt resolves, with a reason that
+  // reflects what actually happened -- this used to be written up front
+  // claiming "shared via WhatsApp Business API", producing a permanent
+  // audit record even when the send below failed or was never configured.
+  const logAuditEntry = async (reason) => {
+    try {
+      await supabase.from('trust_score_audit').insert({
+        business_id: businessId,
+        component: 'compliance',
+        points_added: 0,
+        new_score: trustScore,
+        reason,
+        created_at: new Date()
+      });
+    } catch (dbErr) {
+      logWarn('⚠️ Could not log WhatsApp share event to trust_score_audit:', dbErr.message);
+    }
   };
-
-  try {
-    await supabase
-      .from('trust_score_audit')
-      .insert(auditLogEntry);
-  } catch (dbErr) {
-    logWarn('⚠️ Could not log WhatsApp share event to trust_score_audit:', dbErr.message);
-  }
 
   if (apiToken && phoneNumberId) {
     try {
@@ -444,17 +446,19 @@ router.post('/send-compliance', requireWhatsAppAdminOrAuth, async (req, res) => 
 
       const data = await response.json();
       if (response.ok) {
-        return res.json({ 
-          success: true, 
+        await logAuditEntry(`Compliance certificate shared via WhatsApp Business API to ${phoneNumber}.`);
+        return res.json({
+          success: true,
           message: 'Compliance confirmation sent via WhatsApp Business API successfully!',
           messageText,
           simulated: false
         });
       } else {
         logError('WhatsApp Business API response error:', data);
-        return res.json({
-          success: true,
-          message: 'WhatsApp Business API credentials returned an API error, sent in Simulation Mode.',
+        await logAuditEntry(`Compliance certificate WhatsApp send to ${phoneNumber} was attempted but rejected by the WhatsApp Business API.`);
+        return res.status(502).json({
+          success: false,
+          error: 'WhatsApp Business API rejected the message; it was not delivered.',
           messageText,
           simulated: true,
           apiError: data
@@ -462,9 +466,10 @@ router.post('/send-compliance', requireWhatsAppAdminOrAuth, async (req, res) => 
       }
     } catch (err) {
       logError('WhatsApp Business API connection error:', err);
-      return res.json({
-        success: true,
-        message: 'WhatsApp Business API call failed, sent in Simulation Mode.',
+      await logAuditEntry(`Compliance certificate WhatsApp send to ${phoneNumber} was attempted but failed (connection error).`);
+      return res.status(502).json({
+        success: false,
+        error: 'WhatsApp Business API call failed; the message was not delivered.',
         messageText,
         simulated: true
       });
@@ -474,9 +479,10 @@ router.post('/send-compliance', requireWhatsAppAdminOrAuth, async (req, res) => 
     logInfo(`To: ${phoneNumber}`);
     logInfo(`Message:\n${messageText}`);
     logInfo('----------------------------------------');
-    return res.json({
-      success: true,
-      message: 'WhatsApp Business API is not fully configured. Message printed to system logs (Simulation Mode).',
+    await logAuditEntry(`Compliance certificate WhatsApp send to ${phoneNumber} was requested, but WhatsApp Business API is not configured -- no message was sent.`);
+    return res.status(503).json({
+      success: false,
+      error: 'WhatsApp Business API is not configured for this deployment; no message was sent.',
       messageText,
       simulated: true
     });

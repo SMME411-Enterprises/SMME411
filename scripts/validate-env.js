@@ -359,12 +359,12 @@ function validateEnvironment() {
     logSection('Final Status');
     
     if (hasErrors) {
-        logWarning('⚠️ Local Sandbox/Simulation Mode Active (Pre-validation check complete)');
-        console.log(`\n${colors.yellow}Some variables are missing or use example/placeholder values. The application is fully prepared to gracefully run in offline-first, local simulation mode.${colors.reset}`);
-        console.log(`\n${colors.cyan}To configure live production integrations later:${colors.reset}`);
+        logError('❌ Validation FAILED');
+        console.log(`\n${colors.red}Required environment variables are missing or invalid. Fix the items listed above before deploying.${colors.reset}`);
+        console.log(`\n${colors.cyan}To configure them:${colors.reset}`);
         console.log(`  cp .env.example .env.local`);
         console.log(`  # Edit .env.local with your real API and database credentials`);
-        return true;
+        return false;
     }
     
     if (hasWarnings) {

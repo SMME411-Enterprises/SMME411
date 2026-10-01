@@ -303,6 +303,26 @@ function createSafeSupabaseClient(realSupabase) {
               return this;
             },
             then(onfulfilled, onrejected) {
+              // No real project is configured at all (see
+              // hasRealSupabaseProject above) -- every query used to still
+              // attempt the real network call first and only fall back
+              // once that eventually timed out, paying a multi-second
+              // real DNS/connection-timeout tax (against the literal
+              // 'placeholder.supabase.co' host) on every single query in
+              // any offline/demo/CI environment, compounding into minutes
+              // of wasted waiting across a page that issues several
+              // queries. Going straight to the mock when there was never
+              // a real backend to try is the same outcome, immediately.
+              if (!hasRealSupabaseProject) {
+                recordMockFallback(tableName, 'no real Supabase project configured', null);
+                try {
+                  const mockRes = executeMockQuery(chain);
+                  return onfulfilled({ data: mockRes, error: null });
+                } catch (mockErr) {
+                  return onrejected ? onrejected(mockErr) : Promise.reject(mockErr);
+                }
+              }
+
               let realQuery = realSupabase.from(tableName);
               if (chain.operation === 'select') realQuery = realQuery.select();
               else if (chain.operation === 'insert') realQuery = realQuery.insert(chain.payload);

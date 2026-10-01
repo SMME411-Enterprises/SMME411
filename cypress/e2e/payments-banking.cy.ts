@@ -38,8 +38,11 @@ function loginAsTestTrader(email: string, password: string) {
 describe('POS / payments', () => {
   it('renders the POS workspace without requiring login', () => {
     visitApp('/pos');
-    cy.contains('POS', { timeout: 30000 }).should('be.visible');
-    cy.contains('Platform Modules Ecosystem').should('be.visible');
+    // Not 'POS' alone: the page also lists "Commerce & Stock POS" as a
+    // hidden <option> in a jump-to-module <select>, which cy.contains
+    // matches (as a substring) before the real heading and fails on
+    // visibility rather than finding the intended element.
+    cy.contains('Platform Modules Ecosystem', { timeout: 30000 }).should('be.visible');
   });
 
   const email = Cypress.env('E2E_TEST_EMAIL');

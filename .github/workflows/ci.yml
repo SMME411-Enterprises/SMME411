@@ -68,3 +68,11 @@ jobs:
         wait-on: 'http://localhost:3000'
         wait-on-timeout: 60
         browser: chrome
+
+    - name: Upload Cypress Screenshots on Failure
+      if: failure()
+      uses: actions/upload-artifact@v4
+      with:
+        name: cypress-screenshots
+        path: cypress/screenshots/
+        if-no-files-found: ignore

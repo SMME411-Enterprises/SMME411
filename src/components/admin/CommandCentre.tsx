@@ -33,7 +33,7 @@ import {
 } from 'lucide-react';
 
 import { CommandRole, ccAuth, CommandCentreAccess, CommandCentreUser } from '../../lib/auth/CommandCentreAuth';
-import { deploymentEngine, CloudAgent, DeploymentStepResult } from '../../lib/deployment/DeploymentEngine';
+import { deploymentEngine, DeploymentStepResult } from '../../lib/deployment/DeploymentEngine';
 import { PaymentVerification } from '../../lib/payments/payment-verification';
 import { WhatsAppVerification } from '../../lib/whatsapp/whatsapp-verification';
 import { EmailVerification } from '../../lib/email/email-verification';
@@ -280,10 +280,6 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
       "success"
     );
   };
-
-  // Agents
-  const [agents, setAgents] = useState<CloudAgent[]>([]);
-  const [deployingAll, setDeployingAll] = useState(false);
 
   // One-click deployment pipelines simulation states
   const [activePipelineStep, setActivePipelineStep] = useState<number>(0);
@@ -798,14 +794,6 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
     }
   };
 
-  useEffect(() => {
-    async function loadAgents() {
-      const list = await deploymentEngine.getAgents();
-      setAgents(list);
-    }
-    loadAgents();
-  }, []);
-
   // CPU and other monitoring metrics simulation loop
   useEffect(() => {
     const timer = setInterval(() => {
@@ -856,57 +844,6 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
         triggerNotification("Service Restart [SIMULATED] 🔄", "No real process manager is connected -- no services were actually restarted.", "info");
       }
     }
-  };
-
-  // Agent State Operations
-  const handleToggleAgent = (agentId: string, currentStatus: string) => {
-    if (!access?.canManageAgents) {
-      if (triggerNotification) {
-        triggerNotification("Permission Denied 🔒", `Your current role [${currentRoleName}] prevents agent telemetry modification.`, "alert");
-      }
-      return;
-    }
-
-    setAgents(prev => prev.map(agent => {
-      if (agent.id === agentId) {
-        const nextStatus = currentStatus === 'running' ? 'stopped' : 'running';
-        if (triggerNotification) {
-          triggerNotification(
-            `Agent ${nextStatus === 'running' ? 'Active' : 'Offline'}`,
-            `Telemetry status for "${agent.name}" adjusted successfully.`,
-            nextStatus === 'running' ? "success" : "info"
-          );
-        }
-        return {
-          ...agent,
-          status: nextStatus,
-          uptime: nextStatus === 'running' ? 100 : agent.uptime
-        };
-      }
-      return agent;
-    }));
-  };
-
-  const handleDeployAllAgents = async () => {
-    if (!access?.canManageAgents) {
-      if (triggerNotification) {
-        triggerNotification("Permission Denied 🔒", "Only Director/Admin roles can batch schedule all bots", "alert");
-      }
-      return;
-    }
-
-    setDeployingAll(true);
-    if (triggerNotification) {
-      triggerNotification("Updating Agent Status 🤖", "No real serverless compute API is connected -- this only updates the status shown here.", "info");
-    }
-
-    setTimeout(() => {
-      setAgents(prev => prev.map(a => ({ ...a, status: 'running', uptime: 100 })));
-      setDeployingAll(false);
-      if (triggerNotification) {
-        triggerNotification("Agent Status Updated", "Marked as active in this dashboard -- no real compute infrastructure was actually provisioned.", "info");
-      }
-    }, 1500);
   };
 
   // One-Click Pipeline deployment execution -- NOTE: no real CI test
@@ -1091,7 +1028,7 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
               onClick={() => setActiveTab('agents')} 
               className={`px-3 py-1.5 rounded-lg font-bold uppercase transition-all ${activeTab === 'agents' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'}`}
             >
-              Agents ({agents.length})
+              Agents
             </button>
             <button 
               onClick={() => setActiveTab('deploy')} 

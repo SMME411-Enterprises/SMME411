@@ -25,9 +25,9 @@ export function ActiveAgentsDashboard({
         <div className="space-y-1">
           <h2 className="text-sm font-black text-white uppercase tracking-wider font-mono flex items-center gap-1.5">
             <Zap className="w-4 h-4 text-amber-400 animate-bounce" />
-            Active serverless micro-agents
+            Planned micro-agents (status tracker)
           </h2>
-          <p className="text-xxs text-slate-400">These automated matcher routines coordinate business compliance filings, spaza supply orders and microloans matchmaking.</p>
+          <p className="text-xxs text-slate-400">No real serverless compute API, job queue, or metrics backend is connected yet -- this only tracks which of these planned automation routines are marked active, it does not deploy or monitor anything.</p>
         </div>
 
         <button 
@@ -71,23 +71,25 @@ export function ActiveAgentsDashboard({
               </div>
             </div>
 
-            {/* Metrics row */}
+            {/* Metrics row -- no real metrics backend is wired up for
+                these planned agents, so every field honestly reads "Not
+                monitored" rather than a number that implies live telemetry. */}
             <div className="grid grid-cols-4 gap-2 text-center p-3 bg-slate-950 border border-slate-850 rounded-2xl text-[9px] text-slate-400">
               <div>
                 <span className="block text-slate-500">Uptime</span>
-                <strong className="text-white font-bold">{agent.status === 'running' ? agent.uptime : 0}%</strong>
+                <strong className="text-slate-500 font-bold">Not monitored</strong>
               </div>
               <div>
                 <span className="block text-slate-500">Requests Today</span>
-                <strong className="text-white font-bold">{agent.status === 'running' ? agent.requestsToday : 0}</strong>
+                <strong className="text-slate-500 font-bold">Not monitored</strong>
               </div>
               <div>
                 <span className="block text-slate-500 font-sans">Avg Latency</span>
-                <strong className="text-white font-bold">{agent.status === 'running' ? agent.avgResponseTime : 0} ms</strong>
+                <strong className="text-slate-500 font-bold">Not monitored</strong>
               </div>
               <div>
                 <span className="block text-slate-500">Success Rate</span>
-                <strong className="text-emerald-400 font-bold">{agent.status === 'running' ? agent.successRate : 0}%</strong>
+                <strong className="text-slate-500 font-bold">Not monitored</strong>
               </div>
             </div>
 
@@ -102,12 +104,12 @@ export function ActiveAgentsDashboard({
                 }`}
               >
                 {agent.status === 'running' ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
-                {agent.status === 'running' ? 'STOP' : 'DEPLOY'}
+                {agent.status === 'running' ? 'MARK STOPPED' : 'MARK ACTIVE'}
               </button>
 
-              <button 
+              <button
                 onClick={() => {
-                  if (triggerNotification) triggerNotification(`Showing logs for ${agent.name}`, "Telemetry checked successfully.", "info");
+                  if (triggerNotification) triggerNotification(`No logs available`, `No real log aggregator is connected for "${agent.name}" -- there's nothing to show.`, "info");
                 }}
                 className="flex items-center justify-center gap-1 bg-slate-950 border border-slate-800 hover:text-white p-1.5 rounded-lg grow hover:border-slate-650 cursor-pointer text-slate-400"
               >
@@ -115,9 +117,9 @@ export function ActiveAgentsDashboard({
                 LOGS
               </button>
 
-              <button 
+              <button
                 onClick={() => {
-                  if (triggerNotification) triggerNotification(`Config settings open`, `Interactive thresholds for ${agent.name} synced.`, "success");
+                  if (triggerNotification) triggerNotification(`Not configurable yet`, `No real config backend is connected for "${agent.name}" -- nothing was changed.`, "info");
                 }}
                 className="flex justify-center items-center gap-1 bg-slate-950 border border-slate-800 hover:text-white p-1.5 rounded-lg grow hover:border-slate-650 cursor-pointer text-slate-400"
               >

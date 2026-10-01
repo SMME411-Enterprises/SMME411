@@ -135,17 +135,18 @@ export function AgentOrchestratorPanel({
     }
   };
 
-  // Toggle Micro-Agent Status
+  // Toggle Micro-Agent Status -- no real serverless compute API is
+  // connected, this only flips the local status flag shown below.
   const handleToggleAgent = (id: string, currentStatus: string) => {
     const nextStatus = currentStatus === 'running' ? 'stopped' : 'running';
     deploymentEngine.updateAgentStatus(id, nextStatus as any);
     setAgentsList(deploymentEngine.getCloudAgents());
     if (triggerNotification) {
-      triggerNotification('Micro-Agent Updated', `Agent [${id}] set to ${nextStatus}`, 'info');
+      triggerNotification('Status Updated', `Agent [${id}] marked ${nextStatus} in this dashboard -- no real compute was started or stopped.`, 'info');
     }
   };
 
-  // Deploy All Agents
+  // Deploy All Agents -- same caveat: no real deploy happens here.
   const handleDeployAllAgents = async () => {
     setDeployingAll(true);
     setTimeout(() => {
@@ -153,7 +154,7 @@ export function AgentOrchestratorPanel({
       setAgentsList(deploymentEngine.getCloudAgents());
       setDeployingAll(false);
       if (triggerNotification) {
-        triggerNotification('All Micro-Agents Deployed', 'Activated full serverless agent cluster', 'success');
+        triggerNotification('Status Updated', 'All agents marked active in this dashboard -- no real serverless compute API is connected, nothing was actually deployed.', 'info');
       }
     }, 1200);
   };
@@ -209,7 +210,7 @@ export function AgentOrchestratorPanel({
         {[
           { id: 'intents', label: 'Structured Agent Dispatch', icon: Zap },
           { id: 'daily', label: '24h Daily Orchestration', icon: Activity },
-          { id: 'micro_agents', label: 'Active Micro-Agents Cluster', icon: Bot },
+          { id: 'micro_agents', label: 'Planned Micro-Agents', icon: Bot },
           { id: 'knowledge', label: 'Knowledge Base & Rules', icon: Database },
         ].map(tab => {
           const Icon = tab.icon;

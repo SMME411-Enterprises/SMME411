@@ -219,8 +219,8 @@ export class ExecutiveBriefingAgent {
       const { data } = await this.supabase
         .from('funding_applications')
         .select('status, amount')
-        .eq('businessId', businessId)
-        .order('createdAt', { ascending: false })
+        .eq('business_id', businessId)
+        .order('created_at', { ascending: false })
         .limit(1)
         .single();
       return {

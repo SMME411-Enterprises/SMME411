@@ -36,6 +36,9 @@ export interface CloudAgent {
   description: string;
   type: 'funding' | 'compliance' | 'procurement' | 'growth' | 'health' | 'grant';
   status: 'running' | 'stopped' | 'deploying' | 'error';
+  // None of these are backed by a real monitoring/metrics pipeline -- see
+  // the comment on `activeAgents` below. They're kept at 0 rather than
+  // fabricated numbers, and the dashboard renders them as "not monitored".
   uptime: number;
   requestsToday: number;
   avgResponseTime: number;
@@ -43,11 +46,19 @@ export interface CloudAgent {
 }
 
 export class DeploymentEngine {
+  // These four "micro-agents" are conceptual/planned automation routines,
+  // not live deployed services -- there's no real serverless compute API,
+  // job queue, or metrics backend behind them. This used to also ship
+  // fabricated uptime/requestsToday/avgResponseTime/successRate numbers
+  // (e.g. "99.8% uptime, 1340 requests/day") that looked exactly like real
+  // production telemetry. All four now start with honest zeroed metrics;
+  // status toggles below only flip the local flag shown in the dashboard,
+  // never anything real.
   private activeAgents: CloudAgent[] = [
-    { id: '1', name: 'Zonal Funding Allocator', description: 'Matches Spaza microloans to development banks', type: 'funding', status: 'running', uptime: 99.8, requestsToday: 1340, avgResponseTime: 120, successRate: 98.4 },
-    { id: '2', name: 'CIPC Automations Guardian', description: 'Submits company incorporation filings automatically', type: 'compliance', status: 'running', uptime: 98.9, requestsToday: 480, avgResponseTime: 430, successRate: 95.2 },
-    { id: '3', name: 'Stock Order Broker', description: 'Coordinates cooperative pricing with massive cash & carries', type: 'procurement', status: 'stopped', uptime: 95.0, requestsToday: 0, avgResponseTime: 0, successRate: 100 },
-    { id: '4', name: 'WhatsApp Content Generator', description: 'Pushes AI spaza coaching tips directly to subscribers', type: 'growth', status: 'running', uptime: 100, requestsToday: 4120, avgResponseTime: 85, successRate: 99.7 },
+    { id: '1', name: 'Zonal Funding Allocator', description: 'Matches Spaza microloans to development banks', type: 'funding', status: 'stopped', uptime: 0, requestsToday: 0, avgResponseTime: 0, successRate: 0 },
+    { id: '2', name: 'CIPC Automations Guardian', description: 'Submits company incorporation filings automatically', type: 'compliance', status: 'stopped', uptime: 0, requestsToday: 0, avgResponseTime: 0, successRate: 0 },
+    { id: '3', name: 'Stock Order Broker', description: 'Coordinates cooperative pricing with massive cash & carries', type: 'procurement', status: 'stopped', uptime: 0, requestsToday: 0, avgResponseTime: 0, successRate: 0 },
+    { id: '4', name: 'WhatsApp Content Generator', description: 'Pushes AI spaza coaching tips directly to subscribers', type: 'growth', status: 'stopped', uptime: 0, requestsToday: 0, avgResponseTime: 0, successRate: 0 },
   ];
 
   public async getAgents(): Promise<CloudAgent[]> {

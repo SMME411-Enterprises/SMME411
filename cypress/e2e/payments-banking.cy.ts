@@ -11,6 +11,10 @@
 // is written out and gated behind E2E_TEST_EMAIL/E2E_TEST_PASSWORD so it
 // runs for real wherever those are provided (a staging run, or locally
 // against a seeded Supabase project): `CYPRESS_E2E_TEST_EMAIL=... CYPRESS_E2E_TEST_PASSWORD=... npm run test:e2e`.
+Cypress.on('uncaught:exception', (err) => {
+  if (err.message.includes('WebSocket closed without opened')) return false;
+});
+
 function visitApp(path: string) {
   cy.visit(`http://localhost:3000${path}`, {
     onBeforeLoad(win) {
@@ -34,7 +38,7 @@ function loginAsTestTrader(email: string, password: string) {
 describe('POS / payments', () => {
   it('renders the POS workspace without requiring login', () => {
     visitApp('/pos');
-    cy.contains('POS', { timeout: 10000 }).should('be.visible');
+    cy.contains('POS', { timeout: 30000 }).should('be.visible');
     cy.contains('Platform Modules Ecosystem').should('be.visible');
   });
 

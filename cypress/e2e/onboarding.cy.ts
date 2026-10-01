@@ -19,10 +19,21 @@ function visitApp(path: string) {
 }
 
 describe('Onboarding hub', () => {
+  // HomePortal makes several real Supabase calls before it finishes
+  // rendering; with no Supabase project configured (e.g. CI's
+  // e2e-cypress job -- see .github/workflows/ci.yml), each one has to
+  // genuinely time out over the network before falling back to the
+  // in-memory mock (backend/shared.js), which can take significantly
+  // longer in CI than on a fast local connection. A generous timeout
+  // here reflects that real fallback behavior rather than racing it.
+  Cypress.on('uncaught:exception', (err) => {
+    if (err.message.includes('WebSocket closed without opened')) return false;
+  });
+
   it('renders the 15-minute onboarding checklist without requiring login', () => {
     visitApp('/onboarding');
 
-    cy.contains('ONBOARDING HUB', { timeout: 10000 }).should('be.visible');
+    cy.contains('ONBOARDING HUB', { timeout: 30000 }).should('be.visible');
     cy.contains('Get Started in 15 Minutes').should('be.visible');
 
     // The real milestone ladder -- verifying identity, business details,

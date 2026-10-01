@@ -121,6 +121,25 @@ const ENV_SCHEMA = {
     },
 
     // Email
+    // GoDaddy SMTP is the real, actually-wired transactional email path
+    // (backend/config/email.js, nodemailer against smtpout.secureserver.net)
+    // -- previously unchecked here entirely, so this gate would validate the
+    // barely-used SENDGRID_API_KEY below while staying silent about the
+    // credentials the app actually needs for real email delivery.
+    SMTP_USERNAME: {
+        required: false,
+        type: 'string',
+        description: 'GoDaddy SMTP username (e.g. admin@smme411.biz) -- without this, transactional email runs in simulated mode',
+        example: 'admin@smme411.biz',
+        validate: (value) => value.includes('@')
+    },
+    SMTP_PASSWORD: {
+        required: false,
+        type: 'string',
+        description: 'GoDaddy SMTP password',
+        example: 'your-strong-password',
+        validate: (value) => value.length > 0
+    },
     SENDGRID_API_KEY: {
         required: false,
         type: 'string',
@@ -375,6 +394,9 @@ function validateEnvironment() {
         // Specific recommendations based on missing optional vars
         if (!mergedEnv.OZOW_API_KEY) {
             console.log(`  💳 Set OZOW_API_KEY for payment processing`);
+        }
+        if (!mergedEnv.SMTP_USERNAME) {
+            console.log(`  📧 Set SMTP_USERNAME + SMTP_PASSWORD for real GoDaddy transactional email (currently simulated)`);
         }
         if (!mergedEnv.SENDGRID_API_KEY) {
             console.log(`  📧 Set SENDGRID_API_KEY for email delivery`);

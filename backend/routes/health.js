@@ -1,12 +1,47 @@
 // backend/routes/health.js
 import { Router } from 'express';
-import { pool } from '../shared.js';
+import { pool, supabase } from '../shared.js';
 import { EmailService, transporter, emailConfig } from '../config/email.js';
 import { logError } from '../../src/lib/logger.js';
 import { captureException, isSentryConfigured } from '../lib/sentry.js';
 import { getMockFallbackStats } from '../shared.js';
 
 const router = Router();
+
+// Every route in this app except this file's own DATABASE_URL-based `pool`
+// checks below reaches the database through the `supabase` client (HTTPS
+// REST, port 443) -- `pool` is a raw Postgres wire-protocol connection
+// (typically port 5432/6543) that's only ever instantiated from the
+// optional DATABASE_URL env var and has no other caller anywhere in the
+// codebase. The three checks below used to treat `pool` as THE database
+// health signal, which is backwards: on any host that blocks arbitrary
+// outbound ports (e.g. GoDaddy's Node.js Hosting, which only allows 80/443
+// and its own managed MySQL), `pool` can never connect and these endpoints
+// would report "degraded" forever even though the database the app
+// actually uses is completely healthy. `checkSupabaseHealth` exercises the
+// real path; `checkPoolHealth` is now informational and only factors into
+// the overall status when DATABASE_URL is actually configured.
+async function checkSupabaseHealth() {
+  try {
+    const { error } = await supabase.from('businesses').select('id').limit(1);
+    if (error) throw error;
+    return { status: 'healthy' };
+  } catch (error) {
+    return { status: 'unhealthy', error: error.message };
+  }
+}
+
+async function checkPoolHealth() {
+  if (!process.env.DATABASE_URL) {
+    return { status: 'not_configured' };
+  }
+  try {
+    await pool.query('SELECT 1');
+    return { status: 'healthy' };
+  } catch (error) {
+    return { status: 'unhealthy', error: error.message };
+  }
+}
 
 // POST /api/sentry-ingest -- landing point for src/lib/sentry.ts's
 // client-side error reports. This used to only call logError() locally
@@ -23,13 +58,8 @@ router.post('/sentry-ingest', async (req, res) => {
 });
 
 async function checkHealthResponse() {
-  let dbStatus = 'unknown';
-  try {
-    await pool.query('SELECT 1');
-    dbStatus = 'healthy';
-  } catch (error) {
-    dbStatus = 'unhealthy';
-  }
+  const supabaseHealth = await checkSupabaseHealth();
+  const poolHealth = await checkPoolHealth();
 
   // Previously reported fixed `routes: {trust: true, verification: true, ...}`
   // booleans regardless of whether anything was actually reachable, and no
@@ -39,11 +69,14 @@ async function checkHealthResponse() {
   // fallen back to its in-memory mock (see backend/shared.js) -- a
   // persistently non-zero count means real database calls are failing in
   // this environment right now.
+  const overallHealthy = supabaseHealth.status === 'healthy' && poolHealth.status !== 'unhealthy';
+
   return {
-    status: dbStatus === 'healthy' ? 'healthy' : 'degraded',
+    status: overallHealthy ? 'healthy' : 'degraded',
     timestamp: new Date().toISOString(),
     version: '5.2.0',
-    database: dbStatus,
+    database: supabaseHealth.status,
+    databaseDetail: { supabase: supabaseHealth, directPostgres: poolHealth },
     errorReporting: isSentryConfigured() ? 'connected' : 'local-log-only',
     mockFallbacks: getMockFallbackStats()
   };
@@ -58,12 +91,16 @@ router.get('/health', async (req, res) => {
 });
 
 router.get('/db', async (req, res) => {
-  try {
-    await pool.query('SELECT 1');
-    res.json({ status: 'healthy', database: 'connected' });
-  } catch (error) {
-    res.status(503).json({ status: 'unhealthy', error: error.message });
-  }
+  const supabaseHealth = await checkSupabaseHealth();
+  const poolHealth = await checkPoolHealth();
+  const healthy = supabaseHealth.status === 'healthy' && poolHealth.status !== 'unhealthy';
+
+  res.status(healthy ? 200 : 503).json({
+    status: healthy ? 'healthy' : 'unhealthy',
+    database: supabaseHealth.status === 'healthy' ? 'connected' : 'disconnected',
+    supabase: supabaseHealth,
+    directPostgres: poolHealth
+  });
 });
 
 router.get('/email', async (req, res) => {
@@ -103,24 +140,19 @@ router.get('/email', async (req, res) => {
 // rather than a made-up "healthy" reading, and only `uptime` -- the one
 // real number available here -- is reported for metrics.
 router.all('/monitor', async (req, res) => {
-  const dbCheck = { status: 'unknown' };
-  try {
-    const start = Date.now();
-    await pool.query('SELECT 1');
-    dbCheck.status = 'healthy';
-    dbCheck.latency = Date.now() - start;
-  } catch (error) {
-    dbCheck.status = 'unhealthy';
-    dbCheck.error = error.message;
-  }
+  const start = Date.now();
+  const supabaseHealth = await checkSupabaseHealth();
+  const latency = Date.now() - start;
+  const poolHealth = await checkPoolHealth();
 
   const fallbackStats = getMockFallbackStats();
+  const dbOk = supabaseHealth.status === 'healthy' && poolHealth.status !== 'unhealthy' && fallbackStats.count === 0;
 
   res.json({
-    status: dbCheck.status === 'healthy' && fallbackStats.count === 0 ? 'healthy' : 'degraded',
+    status: dbOk ? 'healthy' : 'degraded',
     timestamp: new Date().toISOString(),
     components: {
-      database: dbCheck,
+      database: { ...supabaseHealth, latency, directPostgres: poolHealth },
       api: { status: 'healthy' },
       errorReporting: { status: isSentryConfigured() ? 'connected' : 'local-log-only' },
       whatsapp: { status: 'not_monitored' },

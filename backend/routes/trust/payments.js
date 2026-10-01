@@ -182,19 +182,6 @@ router.post('/payments/ozow/notify', async (req, res) => {
       
       if (Status === 'Complete' || Status === 'COMPLETE' || Status === 'Success') {
         logInfo(`[Ozow Webhook] Bank Account Ownership Verified via EFT payment for ID: ${accountId}`);
-        
-        // Update in-memory bankAccounts store if present
-        if (global.bankAccounts) {
-          Object.keys(global.bankAccounts).forEach(bizId => {
-            const acc = global.bankAccounts[bizId].find(a => a.id === accountId);
-            if (acc) {
-              acc.verification_status = 'verified';
-              acc.micro_deposit_verified = true;
-              acc.verified_at = new Date().toISOString();
-              logInfo(`[Ozow Webhook] Marked account ${accountId} as verified for business ${bizId}`);
-            }
-          });
-        }
 
         // Update persistent table
         try {

@@ -30,9 +30,6 @@ router.use(['/status', '/submit', '/bank-statement', '/verify', '/banking'], req
 
 const isLive = process.env.NODE_ENV === 'production';
 
-// In-memory bank accounts store if DB isn't present
-if (!global.bankAccounts) global.bankAccounts = {};
-
 // Real per-business verification pipeline. Used to be entirely
 // in-memory fake data (global.verificationRequests/verifiedDocuments/
 // bankStatementRecords) hardcoded to a single business
@@ -580,75 +577,125 @@ router.post('/verify', async (req, res) => {
   }
 });
 
+// All /banking/* routes below resolve businessId from the authenticated
+// caller's own business (getOrCreateOwnBusiness) rather than trusting a
+// client-supplied businessId -- these used to accept req.query.businessId /
+// req.body.businessId directly, defaulting to a shared demo business
+// ('b-gugulethu-trader') when absent, so any authenticated user could pass
+// another business's id to view or manipulate their bank account linking
+// data. They also now read/write the real `bank_accounts` Supabase table
+// instead of an in-memory global.bankAccounts object, which reset to empty
+// on every server restart/redeploy.
+
 // GET /api/banking/accounts
-router.get('/banking/accounts', (req, res) => {
-  const businessId = req.query.businessId || 'b-gugulethu-trader';
-  const accounts = global.bankAccounts[businessId] || [];
-  res.json(accounts);
+router.get('/banking/accounts', async (req, res) => {
+  try {
+    const business = await getOrCreateOwnBusiness(req.user.id);
+    const { data, error } = await supabase
+      .from('bank_accounts')
+      .select('*')
+      .eq('business_id', business.id)
+      .order('created_at', { ascending: false });
+    if (error) throw error;
+    res.json(data || []);
+  } catch (err) {
+    logError(err, { context: 'banking accounts list' });
+    res.status(500).json([]);
+  }
 });
 
 // GET /api/banking/requests
-router.get('/banking/requests', (req, res) => {
-  const businessId = req.query.businessId || 'b-gugulethu-trader';
-  const accounts = global.bankAccounts[businessId] || [];
-  res.json({
-    success: true,
-    requests: accounts.map(acc => ({
-      id: acc.id,
-      bankName: acc.bank_name,
-      accountNumber: acc.account_number,
-      accountType: acc.account_type,
-      accountHolderName: acc.account_holder_name,
-      status: acc.verification_status,
-      verificationMethod: acc.verification_method || 'micro_deposit',
-      createdAt: acc.created_at,
-      expiresAt: new Date(new Date(acc.created_at || Date.now()).getTime() + 7 * 24 * 60 * 60 * 1000).toISOString()
-    }))
-  });
+router.get('/banking/requests', async (req, res) => {
+  try {
+    const business = await getOrCreateOwnBusiness(req.user.id);
+    const { data, error } = await supabase
+      .from('bank_accounts')
+      .select('*')
+      .eq('business_id', business.id);
+    if (error) throw error;
+    const accounts = data || [];
+    res.json({
+      success: true,
+      requests: accounts.map(acc => ({
+        id: acc.id,
+        bankName: acc.bank_name,
+        accountNumber: acc.account_number,
+        accountType: acc.account_type,
+        accountHolderName: acc.account_holder_name,
+        status: acc.verification_status,
+        verificationMethod: acc.verification_method || 'micro_deposit',
+        createdAt: acc.created_at,
+        expiresAt: new Date(new Date(acc.created_at || Date.now()).getTime() + 7 * 24 * 60 * 60 * 1000).toISOString()
+      }))
+    });
+  } catch (err) {
+    logError(err, { context: 'banking requests list' });
+    res.status(500).json({ success: false, requests: [] });
+  }
 });
 
 // GET /api/banking/score
-router.get('/banking/score', (req, res) => {
-  const businessId = req.query.businessId || 'b-gugulethu-trader';
-  const accounts = global.bankAccounts[businessId] || [];
-  const hasVerified = accounts.some(acc => acc.verification_status === 'verified');
-  
-  if (!hasVerified) {
-    return res.json({
+router.get('/banking/score', async (req, res) => {
+  try {
+    const business = await getOrCreateOwnBusiness(req.user.id);
+    const { data, error } = await supabase
+      .from('bank_accounts')
+      .select('verification_status')
+      .eq('business_id', business.id);
+    if (error) throw error;
+    const hasVerified = (data || []).some(acc => acc.verification_status === 'verified');
+
+    if (!hasVerified) {
+      return res.json({
+        success: true,
+        score: null,
+        message: 'No bank trust score available. Please verify your bank account.'
+      });
+    }
+
+    // NOTE: these component scores are still fixed placeholders, not
+    // derived from real transaction history -- no bank statement analysis
+    // is wired up here. Only the "is there a verified account at all" gate
+    // above reflects real data.
+    const score = {
+      overallScore: 78,
+      accountAgeScore: 85,
+      transactionVolumeScore: 80,
+      transactionConsistencyScore: 90,
+      averageBalanceScore: 65,
+      overdraftScore: 100,
+      accountAgeMonths: 18,
+      transactionCount3Months: 142,
+      averageBalance: 43500,
+      verificationLevel: 'full',
+      lastVerifiedAt: new Date().toISOString(),
+      expiresAt: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString()
+    };
+
+    res.json({
       success: true,
-      score: null,
-      message: 'No bank trust score available. Please verify your bank account.'
+      score,
+      level: 'good'
     });
+  } catch (err) {
+    logError(err, { context: 'banking score' });
+    res.status(500).json({ success: false, score: null, message: 'Could not load bank trust score.' });
   }
-
-  const score = {
-    overallScore: 78,
-    accountAgeScore: 85,
-    transactionVolumeScore: 80,
-    transactionConsistencyScore: 90,
-    averageBalanceScore: 65,
-    overdraftScore: 100,
-    accountAgeMonths: 18,
-    transactionCount3Months: 142,
-    averageBalance: 43500,
-    verificationLevel: 'full',
-    lastVerifiedAt: new Date().toISOString(),
-    expiresAt: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString()
-  };
-
-  res.json({
-    success: true,
-    score,
-    level: 'good'
-  });
 });
 
 // POST /api/banking/verify (Micro-deposit or Ozow EFT initiation)
-router.post('/banking/verify', (req, res) => {
-  const { businessId: rawBusinessId, accountHolderName, bankName, accountNumber, branchCode, accountType, verificationMethod } = req.body;
-  const businessId = rawBusinessId || req.query.businessId || 'b-gugulethu-trader';
+router.post('/banking/verify', async (req, res) => {
+  const { accountHolderName, bankName, accountNumber, branchCode, accountType, verificationMethod } = req.body;
   if (!accountHolderName || !bankName || !accountNumber) {
     return res.status(400).json({ success: false, message: 'Missing required bank details' });
+  }
+
+  let business;
+  try {
+    business = await getOrCreateOwnBusiness(req.user.id);
+  } catch (err) {
+    logError(err, { context: 'banking verify business lookup' });
+    return res.status(500).json({ success: false, message: err.message });
   }
 
   const method = verificationMethod || 'micro_deposit';
@@ -660,13 +707,13 @@ router.post('/banking/verify', (req, res) => {
 
   const newAccount = {
     id: `acc-${Date.now()}`,
-    business_id: businessId,
+    business_id: business.id,
     account_holder_name: accountHolderName,
     bank_name: bankName,
     account_number: accountNumber,
     branch_code: branchCode || '',
     account_type: accountType || 'business',
-    verification_status: method === 'ozow' ? 'processing' : 'processing',
+    verification_status: 'processing',
     verification_method: method,
     micro_deposit_amounts: amounts,
     micro_deposit_verified: false,
@@ -675,33 +722,43 @@ router.post('/banking/verify', (req, res) => {
     created_at: new Date().toISOString()
   };
 
-  if (!global.bankAccounts[businessId]) global.bankAccounts[businessId] = [];
-  
-  const exists = global.bankAccounts[businessId].some(acc => acc.account_number === accountNumber);
-  if (exists) {
-    return res.status(400).json({ success: false, message: 'Bank account already registered' });
+  try {
+    const { data: existing, error: existErr } = await supabase
+      .from('bank_accounts')
+      .select('id')
+      .eq('business_id', business.id)
+      .eq('account_number', accountNumber)
+      .maybeSingle();
+    if (existErr) throw existErr;
+    if (existing) {
+      return res.status(400).json({ success: false, message: 'Bank account already registered' });
+    }
+
+    const { error: insertErr } = await supabase.from('bank_accounts').insert(newAccount);
+    if (insertErr) throw insertErr;
+
+    res.json({
+      success: true,
+      accountId: newAccount.id,
+      verification: {
+        id: newAccount.id,
+        bankName: newAccount.bank_name,
+        accountNumber: newAccount.account_number,
+        accountType: newAccount.account_type,
+        accountHolderName: newAccount.account_holder_name,
+        status: newAccount.verification_status,
+        verificationMethod: newAccount.verification_method,
+        createdAt: newAccount.created_at,
+        expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
+      },
+      message: method === 'ozow'
+        ? 'Ozow Instant EFT handshake initiated successfully.'
+        : 'Bank account submitted for verification. Micro-deposits dispatched.'
+    });
+  } catch (err) {
+    logError(err, { context: 'banking verify' });
+    res.status(500).json({ success: false, message: 'Failed to register bank account. Please try again.' });
   }
-
-  global.bankAccounts[businessId].push(newAccount);
-
-  res.json({
-    success: true,
-    accountId: newAccount.id,
-    verification: {
-      id: newAccount.id,
-      bankName: newAccount.bank_name,
-      accountNumber: newAccount.account_number,
-      accountType: newAccount.account_type,
-      accountHolderName: newAccount.account_holder_name,
-      status: newAccount.verification_status,
-      verificationMethod: newAccount.verification_method,
-      createdAt: newAccount.created_at,
-      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
-    },
-    message: method === 'ozow' 
-      ? 'Ozow Instant EFT handshake initiated successfully.' 
-      : 'Bank account submitted for verification. Micro-deposits dispatched.'
-  });
 });
 
 // POST /api/banking/verify-document (Manual doc verification)
@@ -716,8 +773,8 @@ router.post('/banking/verify', (req, res) => {
 // with no file upload UI -- BankVerification.tsx is the caller that does
 // attach a real file.
 router.post('/banking/verify-document', async (req, res) => {
-  const { businessId, accountHolderName, bankName, accountNumber, branchCode, accountType, documentName, documentData } = req.body;
-  if (!businessId || !accountHolderName || !bankName || !accountNumber) {
+  const { accountHolderName, bankName, accountNumber, branchCode, accountType, documentName, documentData } = req.body;
+  if (!accountHolderName || !bankName || !accountNumber) {
     return res.status(400).json({ success: false, message: 'Missing required bank details' });
   }
   if (!/^\d{6,11}$/.test(String(accountNumber).trim())) {
@@ -727,47 +784,40 @@ router.post('/banking/verify-document', async (req, res) => {
     return res.status(400).json({ success: false, message: 'Branch code must be exactly 6 digits' });
   }
 
-  const accountId = `acc-${Date.now()}`;
-  const newAccount = {
-    id: accountId,
-    business_id: businessId,
-    account_holder_name: accountHolderName,
-    bank_name: bankName,
-    account_number: accountNumber,
-    branch_code: branchCode || '',
-    account_type: accountType || 'business',
-    verification_status: 'processing',
-    verification_method: 'document_upload',
-    document_name: documentName || 'bank_statement.pdf',
-    is_primary: true,
-    created_at: new Date().toISOString()
-  };
+  let business;
+  try {
+    business = await getOrCreateOwnBusiness(req.user.id);
+  } catch (err) {
+    logError(err, { context: 'banking verify-document business lookup' });
+    return res.status(500).json({ success: false, message: err.message });
+  }
 
-  if (!global.bankAccounts[businessId]) global.bankAccounts[businessId] = [];
-
-  global.bankAccounts[businessId] = global.bankAccounts[businessId].filter(acc => acc.account_number !== accountNumber);
-  global.bankAccounts[businessId].push(newAccount);
+  const newAccountId = `acc-${Date.now()}`;
 
   try {
-    const { data: raw } = await supabase
+    const { data: existing, error: fetchErr } = await supabase
       .from('bank_accounts')
-      .select('*')
-      .eq('business_id', businessId)
+      .select('id')
+      .eq('business_id', business.id)
       .eq('account_number', accountNumber)
-      .single();
+      .maybeSingle();
+    if (fetchErr) throw fetchErr;
 
-    if (raw) {
-      await supabase
+    if (existing) {
+      const { error: updateErr } = await supabase
         .from('bank_accounts')
         .update({
           verification_status: 'processing',
-          verification_method: 'document_upload'
+          verification_method: 'document_upload',
+          document_name: documentName || 'bank_statement.pdf',
+          updated_at: new Date().toISOString()
         })
-        .eq('id', raw.id);
+        .eq('id', existing.id);
+      if (updateErr) throw updateErr;
     } else {
-      await supabase.from('bank_accounts').insert({
-        id: accountId,
-        business_id: businessId,
+      const { error: insertErr } = await supabase.from('bank_accounts').insert({
+        id: newAccountId,
+        business_id: business.id,
         account_holder_name: accountHolderName,
         bank_name: bankName,
         account_number: accountNumber,
@@ -775,140 +825,183 @@ router.post('/banking/verify-document', async (req, res) => {
         account_type: accountType || 'business',
         verification_status: 'processing',
         verification_method: 'document_upload',
-        created_at: new Date()
+        document_name: documentName || 'bank_statement.pdf',
+        is_primary: true,
+        created_at: new Date().toISOString()
       });
+      if (insertErr) throw insertErr;
     }
 
     await supabase.from('businesses').update({
-      bank_account_opened: true,
-      bankAccountOpened: true,
-      bank_name: bankName,
-      bankName: bankName,
-      bank_account_number: accountNumber,
-      bankAccountNumber: accountNumber
-    }).eq('id', businessId);
-  } catch (err) {
-    logWarn('Supabase DB sync on verify-document failed:', err.message);
-  }
+      bank_name: bankName
+    }).eq('id', business.id);
 
-  res.json({
-    success: true,
-    accountId,
-    status: 'processing',
-    message: (documentName || documentData)
-      ? 'Bank statement received and queued for manual review. Account and branch code format checks passed; this has not yet been confirmed against your actual bank or CIPC records.'
-      : 'Bank details submitted and queued for manual review. Account and branch code format checks passed; no statement document was attached, and this has not yet been confirmed against your actual bank or CIPC records.',
-    auditTrails: [
-      (documentName || documentData) ? `Bank statement document "${documentName || 'attachment'}" received... [DONE]` : 'No bank statement document was attached.',
-      `Account number format validated (${accountNumber.length} digits)... [DONE]`,
-      branchCode ? 'Branch code format validated (6 digits)... [DONE]' : 'No branch code supplied, skipped.',
-      'Queued for manual review -- no automated document parsing or registry cross-check is configured.'
-    ].filter(Boolean)
-  });
+    res.json({
+      success: true,
+      accountId: existing?.id || newAccountId,
+      status: 'processing',
+      message: (documentName || documentData)
+        ? 'Bank statement received and queued for manual review. Account and branch code format checks passed; this has not yet been confirmed against your actual bank or CIPC records.'
+        : 'Bank details submitted and queued for manual review. Account and branch code format checks passed; no statement document was attached, and this has not yet been confirmed against your actual bank or CIPC records.',
+      auditTrails: [
+        (documentName || documentData) ? `Bank statement document "${documentName || 'attachment'}" received... [DONE]` : 'No bank statement document was attached.',
+        `Account number format validated (${accountNumber.length} digits)... [DONE]`,
+        branchCode ? 'Branch code format validated (6 digits)... [DONE]' : 'No branch code supplied, skipped.',
+        'Queued for manual review -- no automated document parsing or registry cross-check is configured.'
+      ].filter(Boolean)
+    });
+  } catch (err) {
+    logError(err, { context: 'banking verify-document' });
+    res.status(500).json({ success: false, message: 'Failed to submit bank details for review. Please try again.' });
+  }
 });
 
 // POST /api/banking/verify-amounts
-router.post('/banking/verify-amounts', (req, res) => {
-  const { businessId: rawBusinessId, accountId, amount1, amount2 } = req.body;
-  const businessId = rawBusinessId || req.query.businessId || 'b-gugulethu-trader';
+router.post('/banking/verify-amounts', async (req, res) => {
+  const { accountId, amount1, amount2 } = req.body;
   if (!accountId || amount1 === undefined || amount2 === undefined) {
     return res.status(400).json({ success: false, message: 'Missing required parameters' });
   }
 
-  const accounts = global.bankAccounts[businessId] || [];
-  const account = accounts.find(acc => acc.id === accountId);
-
-  if (!account) {
-    return res.status(404).json({ success: false, message: 'Bank account not found' });
+  let business;
+  try {
+    business = await getOrCreateOwnBusiness(req.user.id);
+  } catch (err) {
+    logError(err, { context: 'banking verify-amounts business lookup' });
+    return res.status(500).json({ success: false, message: err.message });
   }
 
-  const expected1 = account.micro_deposit_amounts?.[0] ?? account.micro_deposit_1;
-  const expected2 = account.micro_deposit_amounts?.[1] ?? account.micro_deposit_2;
-
-  if (expected1 === undefined || expected2 === undefined || expected1 === null || expected2 === null) {
-    return res.status(400).json({ success: false, message: 'No pending micro-deposits found for this account. Please initiate bank verification.' });
-  }
-
-  const userAmt1 = parseFloat(amount1);
-  const userAmt2 = parseFloat(amount2);
-
-  const isMatch = (Math.abs(userAmt1 - expected1) < 0.005 && Math.abs(userAmt2 - expected2) < 0.005) ||
-                  (Math.abs(userAmt1 - expected2) < 0.005 && Math.abs(userAmt2 - expected1) < 0.005);
-
-  if (isMatch) {
-    account.verification_status = 'verified';
-    account.micro_deposit_verified = true;
-    account.verified_at = new Date().toISOString();
-    
-    res.json({
-      success: true,
-      message: 'Bank account verified successfully'
-    });
-  } else {
-    account.verification_attempts = (account.verification_attempts || 0) + 1;
-    if (account.verification_attempts >= 3) {
-      account.verification_status = 'failed';
+  try {
+    const { data: account, error: fetchErr } = await supabase
+      .from('bank_accounts')
+      .select('*')
+      .eq('id', accountId)
+      .eq('business_id', business.id)
+      .maybeSingle();
+    if (fetchErr) throw fetchErr;
+    if (!account) {
+      return res.status(404).json({ success: false, message: 'Bank account not found' });
     }
+
+    const expected1 = account.micro_deposit_amounts?.[0];
+    const expected2 = account.micro_deposit_amounts?.[1];
+
+    if (expected1 === undefined || expected2 === undefined || expected1 === null || expected2 === null) {
+      return res.status(400).json({ success: false, message: 'No pending micro-deposits found for this account. Please initiate bank verification.' });
+    }
+
+    const userAmt1 = parseFloat(amount1);
+    const userAmt2 = parseFloat(amount2);
+
+    const isMatch = (Math.abs(userAmt1 - expected1) < 0.005 && Math.abs(userAmt2 - expected2) < 0.005) ||
+                    (Math.abs(userAmt1 - expected2) < 0.005 && Math.abs(userAmt2 - expected1) < 0.005);
+
+    if (isMatch) {
+      const { error: updateErr } = await supabase
+        .from('bank_accounts')
+        .update({ verification_status: 'verified', micro_deposit_verified: true, verified_at: new Date().toISOString() })
+        .eq('id', accountId);
+      if (updateErr) throw updateErr;
+
+      return res.json({
+        success: true,
+        message: 'Bank account verified successfully'
+      });
+    }
+
+    const attempts = (account.verification_attempts || 0) + 1;
+    const newStatus = attempts >= 3 ? 'failed' : account.verification_status;
+    const { error: updateErr } = await supabase
+      .from('bank_accounts')
+      .update({ verification_attempts: attempts, verification_status: newStatus })
+      .eq('id', accountId);
+    if (updateErr) throw updateErr;
+
     res.status(400).json({
       success: false,
-      message: account.verification_attempts >= 3 
+      message: attempts >= 3
         ? 'Verification failed too many times. Please register again.'
         : 'Incorrect verification amounts. Please try again.'
     });
+  } catch (err) {
+    logError(err, { context: 'banking verify-amounts' });
+    res.status(500).json({ success: false, message: 'Could not verify micro-deposit amounts. Please try again.' });
   }
 });
 
 // POST /api/banking/verify/micro-deposits
-router.post('/banking/verify/micro-deposits', (req, res) => {
-  const { businessId: rawBusinessId, requestId, amount1, amount2 } = req.body;
-  const businessId = rawBusinessId || req.query.businessId || 'b-gugulethu-trader';
+router.post('/banking/verify/micro-deposits', async (req, res) => {
+  const { requestId, amount1, amount2 } = req.body;
   const accountId = requestId;
   if (!accountId || amount1 === undefined || amount2 === undefined) {
     return res.status(400).json({ success: false, error: 'Missing required fields: requestId, amount1, amount2' });
   }
 
-  const accounts = global.bankAccounts[businessId] || [];
-  const account = accounts.find(acc => acc.id === accountId);
-
-  if (!account) {
-    return res.status(404).json({ success: false, error: 'Bank account not found' });
+  let business;
+  try {
+    business = await getOrCreateOwnBusiness(req.user.id);
+  } catch (err) {
+    logError(err, { context: 'banking verify micro-deposits business lookup' });
+    return res.status(500).json({ success: false, error: err.message });
   }
 
-  if (!account.micro_deposit_amounts || account.micro_deposit_amounts.length < 2) {
-    return res.status(400).json({ success: false, verified: false, error: 'No pending micro-deposits found for this account. Please initiate bank verification.' });
-  }
-
-  const user1 = parseFloat(amount1);
-  const user2 = parseFloat(amount2);
-  const exp1 = account.micro_deposit_amounts[0];
-  const exp2 = account.micro_deposit_amounts[1];
-
-  const isMatch = (Math.abs(user1 - exp1) < 0.005 && Math.abs(user2 - exp2) < 0.005) ||
-                  (Math.abs(user1 - exp2) < 0.005 && Math.abs(user2 - exp1) < 0.005);
-
-  if (isMatch) {
-    account.verification_status = 'verified';
-    account.micro_deposit_verified = true;
-    account.verified_at = new Date().toISOString();
-    
-    res.json({
-      success: true,
-      verified: true,
-      trustScore: 78,
-      message: 'Bank account verified successfully! Your trust score has been updated.'
-    });
-  } else {
-    account.verification_attempts = (account.verification_attempts || 0) + 1;
-    if (account.verification_attempts >= 3) {
-      account.verification_status = 'failed';
+  try {
+    const { data: account, error: fetchErr } = await supabase
+      .from('bank_accounts')
+      .select('*')
+      .eq('id', accountId)
+      .eq('business_id', business.id)
+      .maybeSingle();
+    if (fetchErr) throw fetchErr;
+    if (!account) {
+      return res.status(404).json({ success: false, error: 'Bank account not found' });
     }
+
+    if (!account.micro_deposit_amounts || account.micro_deposit_amounts.length < 2) {
+      return res.status(400).json({ success: false, verified: false, error: 'No pending micro-deposits found for this account. Please initiate bank verification.' });
+    }
+
+    const user1 = parseFloat(amount1);
+    const user2 = parseFloat(amount2);
+    const exp1 = account.micro_deposit_amounts[0];
+    const exp2 = account.micro_deposit_amounts[1];
+
+    const isMatch = (Math.abs(user1 - exp1) < 0.005 && Math.abs(user2 - exp2) < 0.005) ||
+                    (Math.abs(user1 - exp2) < 0.005 && Math.abs(user2 - exp1) < 0.005);
+
+    if (isMatch) {
+      const { error: updateErr } = await supabase
+        .from('bank_accounts')
+        .update({ verification_status: 'verified', micro_deposit_verified: true, verified_at: new Date().toISOString() })
+        .eq('id', accountId);
+      if (updateErr) throw updateErr;
+
+      return res.json({
+        success: true,
+        verified: true,
+        trustScore: 78,
+        message: 'Bank account verified successfully! Your trust score has been updated.'
+      });
+    }
+
+    const attempts = (account.verification_attempts || 0) + 1;
+    const newStatus = attempts >= 3 ? 'failed' : account.verification_status;
+    const { error: updateErr } = await supabase
+      .from('bank_accounts')
+      .update({ verification_attempts: attempts, verification_status: newStatus })
+      .eq('id', accountId);
+    if (updateErr) throw updateErr;
+
     res.json({
       success: true,
       verified: false,
-      message: account.verification_attempts >= 3 
+      message: attempts >= 3
         ? 'Verification failed too many times. Please register again.'
         : 'Incorrect verification amounts. Please try again.'
     });
+  } catch (err) {
+    logError(err, { context: 'banking verify micro-deposits' });
+    res.status(500).json({ success: false, verified: false, error: 'Could not verify micro-deposit amounts. Please try again.' });
   }
 });
 

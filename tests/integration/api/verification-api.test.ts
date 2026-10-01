@@ -6,8 +6,12 @@ import { verificationRoutes } from '../../../backend/routes/verification.js';
 
 // Mock dependencies of the verification routes. These routes now require a
 // verified session (backend/middleware/adminAuth.js's
-// requireAuthenticatedUser) -- mock supabase.auth.getUser so requests
-// carrying a valid bearer token can reach the route handlers being tested.
+// requireAuthenticatedUser) and the /banking/* routes derive the caller's
+// own business via backend/lib/business-ownership.js's
+// getOrCreateOwnBusiness -- mock both so real requests can reach the route
+// handlers being tested (same pattern as tests/integration/api/trust-api.test.ts).
+const TEST_BUSINESS = { id: 'b-gugulethu-trader', user_id: 'verification-test-user-1', business_name: 'Test Business' };
+
 jest.mock('../../../backend/shared.js', () => ({
   ...jest.requireActual('../../../backend/shared.js'),
   pool: {
@@ -22,14 +26,32 @@ jest.mock('../../../backend/shared.js', () => ({
         return { data: { user: null }, error: { message: 'Invalid or expired session JWT' } };
       })
     },
-    from: jest.fn().mockImplementation(() => ({
-      insert: jest.fn().mockResolvedValue({ error: null }),
-      select: jest.fn().mockImplementation(() => ({
-        eq: jest.fn().mockImplementation(() => ({
-          single: jest.fn().mockResolvedValue({ data: null, error: null })
+    from: jest.fn().mockImplementation((table: string) => {
+      if (table === 'businesses') {
+        return {
+          select: jest.fn().mockReturnThis(),
+          eq: jest.fn().mockReturnThis(),
+          is: jest.fn().mockReturnThis(),
+          order: jest.fn().mockReturnThis(),
+          limit: jest.fn().mockReturnThis(),
+          maybeSingle: jest.fn().mockResolvedValue({ data: TEST_BUSINESS, error: null })
+        };
+      }
+      if (table === 'bank_accounts') {
+        return {
+          select: jest.fn().mockReturnThis(),
+          eq: jest.fn().mockResolvedValue({ data: [], error: null })
+        };
+      }
+      return {
+        insert: jest.fn().mockResolvedValue({ error: null }),
+        select: jest.fn().mockImplementation(() => ({
+          eq: jest.fn().mockImplementation(() => ({
+            single: jest.fn().mockResolvedValue({ data: null, error: null })
+          }))
         }))
-      }))
-    }))
+      };
+    })
   }
 }));
 

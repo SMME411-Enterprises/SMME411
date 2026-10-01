@@ -416,6 +416,7 @@ export async function sellVAS(
 
     return {
       success: true,
+      simulated: true,
       transactionId: response.ID,
       kazangRef,
       clientReference: clientRef,
@@ -426,6 +427,7 @@ export async function sellVAS(
 
   return {
     success: true,
+    simulated: false,
     pending: true,
     transactionId: response.ID,
     paymentUrl: response.url,

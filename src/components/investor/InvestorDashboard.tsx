@@ -240,7 +240,7 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
         localStorage.setItem('trader_os_nda_signed', 'true');
       } catch (e) {}
       if (onTriggerNotification) {
-        onTriggerNotification("NDA Signature Recorded ✓", "Institutional portfolio pools unlocked for this preview.", "success");
+        onTriggerNotification("NDA Signature Recorded (Simulated) ✓", "Institutional portfolio pools unlocked for this preview. No real e-signature provider is connected, so no legal envelope was dispatched.", "success");
       }
     }, 1500);
   };

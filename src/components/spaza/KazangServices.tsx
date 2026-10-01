@@ -79,13 +79,19 @@ export function KazangServices({
           type: activeService,
           target: targetId,
           detail: extraDetail,
+          // Only false when KAZANG_API_KEY is configured and the real Kazang
+          // gateway was actually contacted -- see createKazangTransaction in
+          // src/lib/kazang/kazang.service.ts.
+          simulated: res.simulated !== false,
           date: new Date().toLocaleDateString('en-ZA', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
         });
 
         if (triggerNotification) {
           triggerNotification(
-            "Transaction Successful", 
-            `Sold R${parsedAmount} ${selectedService?.label}. Earned +R${res.commissionEarned.toFixed(2)} Kazang commission and +5 Trust Score Points!`, 
+            "Transaction Successful",
+            res.simulated !== false
+              ? `(Simulated demo) Sold R${parsedAmount} ${selectedService?.label}. Earned +R${res.commissionEarned.toFixed(2)} Kazang commission and +5 Trust Score Points! No real Kazang network was contacted.`
+              : `Sold R${parsedAmount} ${selectedService?.label}. Earned +R${res.commissionEarned.toFixed(2)} Kazang commission and +5 Trust Score Points!`,
             "success"
           );
         }
@@ -151,21 +157,27 @@ export function KazangServices({
 
       {/* TRANSACTION COMPLETED SLIP */}
       {successSlip && (
-        <div className="bg-slate-900/50 border border-emerald-500/20 p-5 rounded-2xl space-y-4 animate-fade-in">
-          <div className="flex items-center gap-2.5 text-emerald-400">
-            <div className="w-6 h-6 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center shrink-0">
+        <div className={`bg-slate-900/50 border p-5 rounded-2xl space-y-4 animate-fade-in ${successSlip.simulated ? 'border-amber-500/20' : 'border-emerald-500/20'}`}>
+          <div className={`flex items-center gap-2.5 ${successSlip.simulated ? 'text-amber-400' : 'text-emerald-400'}`}>
+            <div className={`w-6 h-6 rounded-full border flex items-center justify-center shrink-0 ${successSlip.simulated ? 'bg-amber-500/10 border-amber-500/20' : 'bg-emerald-500/10 border-emerald-500/20'}`}>
               <Check className="w-4 h-4" />
             </div>
             <div>
-              <span className="text-xs font-black uppercase font-mono">Kazang Receipt Generated</span>
-              <p className="text-[9px] text-slate-400">Transaction registered & approved on network</p>
+              <span className="text-xs font-black uppercase font-mono">
+                {successSlip.simulated ? 'Simulated Kazang Receipt' : 'Kazang Receipt Generated'}
+              </span>
+              <p className="text-[9px] text-slate-400">
+                {successSlip.simulated
+                  ? 'Demo transaction -- no real Kazang network was contacted (KAZANG_API_KEY not configured)'
+                  : 'Transaction registered & approved on network'}
+              </p>
             </div>
           </div>
 
           {/* PRINTABLE SLIP PREVIEW */}
-          <div className="bg-white text-slate-900 p-4 rounded-xl font-mono text-xs space-y-3 shadow-md max-w-md mx-auto border-l-4 border-emerald-500">
+          <div className={`bg-white text-slate-900 p-4 rounded-xl font-mono text-xs space-y-3 shadow-md max-w-md mx-auto border-l-4 ${successSlip.simulated ? 'border-amber-500' : 'border-emerald-500'}`}>
             <div className="text-center border-b border-dashed border-slate-300 pb-2">
-              <h6 className="font-extrabold text-sm tracking-wide">KAZANG SMART SLIP</h6>
+              <h6 className="font-extrabold text-sm tracking-wide">KAZANG SMART SLIP{successSlip.simulated ? ' (SIMULATED)' : ''}</h6>
               <p className="text-[9.5px] text-slate-500">SMME411 OPERATING SYSTEM</p>
               <p className="text-[9px] text-slate-400 mt-0.5">{successSlip.date}</p>
             </div>

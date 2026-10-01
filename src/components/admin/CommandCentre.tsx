@@ -1569,8 +1569,8 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
                 <div className="p-2.5 bg-slate-900 border border-slate-800 rounded-xl flex items-center justify-between">
                   <span className="text-slate-400">PAYMENTS INTG</span>
                   {paymentVerifyResults ? (
-                    <span className={`font-extrabold uppercase flex items-center gap-1 ${paymentVerifyResults.paystack?.success ? 'text-emerald-400' : 'text-rose-450'}`}>
-                      {paymentVerifyResults.paystack?.success ? 'VERIFIED' : 'FAIL'}
+                    <span className={`font-extrabold uppercase flex items-center gap-1 ${paymentVerifyResults.paystack?.success ? (paymentVerifyResults.paystack?.simulated ? 'text-amber-400' : 'text-emerald-400') : 'text-rose-450'}`}>
+                      {paymentVerifyResults.paystack?.success ? (paymentVerifyResults.paystack?.simulated ? 'SIMULATED' : 'VERIFIED') : 'FAIL'}
                     </span>
                   ) : (
                     <span className="text-slate-500 font-extrabold flex items-center gap-1">
@@ -1584,28 +1584,33 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
               {(paymentVerifyResults || whatsappVerifyResults || emailVerifyResults) && (
                 <div className="mt-3 grid grid-cols-1 md:grid-cols-3 gap-3 font-mono text-[9px] border-t border-slate-900 pt-3 animate-fade-in">
                   
-                  {/* Payment Verification Card */}
+                  {/* Payment Verification Card -- Paystack/Ozow/DebiCheck have no
+                      real credentials anywhere in this codebase; backend/routes/
+                      trust/payments.js's initiation routes always return
+                      simulated: true outside production, so a bare "SUCCESS ✓"
+                      here would be indistinguishable from a real integration. */}
                   <div className="bg-slate-900/45 p-3 rounded-xl border border-slate-850 space-y-2">
                     <span className="font-extrabold text-indigo-400 uppercase tracking-wider">💳 PAYMENT VERIFICATION SYSTEM</span>
                     <div className="space-y-1 text-slate-400">
                       <div className="flex justify-between">
                         <span>Paystack Initialization:</span>
-                        <span className={paymentVerifyResults?.paystack?.success ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold'}>
-                          {paymentVerifyResults?.paystack?.success ? 'SUCCESS ✓' : 'FAILED ✗'}
+                        <span className={paymentVerifyResults?.paystack?.success ? (paymentVerifyResults?.paystack?.simulated ? 'text-amber-400 font-bold' : 'text-emerald-400 font-bold') : 'text-rose-400 font-bold'}>
+                          {paymentVerifyResults?.paystack?.success ? (paymentVerifyResults?.paystack?.simulated ? 'SIMULATED ✓' : 'SUCCESS ✓') : 'FAILED ✗'}
                         </span>
                       </div>
                       <div className="flex justify-between">
                         <span>Ozow EFT Integration:</span>
-                        <span className={paymentVerifyResults?.ozow?.success ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold'}>
-                          {paymentVerifyResults?.ozow?.success ? 'SUCCESS ✓' : 'FAILED ✗'}
+                        <span className={paymentVerifyResults?.ozow?.success ? (paymentVerifyResults?.ozow?.simulated ? 'text-amber-400 font-bold' : 'text-emerald-400 font-bold') : 'text-rose-400 font-bold'}>
+                          {paymentVerifyResults?.ozow?.success ? (paymentVerifyResults?.ozow?.simulated ? 'SIMULATED ✓' : 'SUCCESS ✓') : 'FAILED ✗'}
                         </span>
                       </div>
                       <div className="flex justify-between">
                         <span>DebitCheck Mandates:</span>
-                        <span className={paymentVerifyResults?.debitCheck?.success ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold'}>
-                          {paymentVerifyResults?.debitCheck?.success ? 'SUCCESS ✓' : 'FAILED ✗'}
+                        <span className={paymentVerifyResults?.debitCheck?.success ? (paymentVerifyResults?.debitCheck?.simulated ? 'text-amber-400 font-bold' : 'text-emerald-400 font-bold') : 'text-rose-400 font-bold'}>
+                          {paymentVerifyResults?.debitCheck?.success ? (paymentVerifyResults?.debitCheck?.simulated ? 'SIMULATED ✓' : 'SUCCESS ✓') : 'FAILED ✗'}
                         </span>
                       </div>
+                      <p className="text-[8px] text-slate-500 pt-1 border-t border-slate-800">No real Paystack/Ozow/DebiCheck credentials are configured -- all results above are simulated.</p>
                     </div>
                   </div>
 

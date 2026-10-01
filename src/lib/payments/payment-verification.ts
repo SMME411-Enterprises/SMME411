@@ -2,6 +2,12 @@
 
 export interface PaymentMethodResult {
   success: boolean;
+  // True for every provider here today -- backend/routes/trust/payments.js's
+  // four payment-initiation routes always return simulated: true (no real
+  // Paystack/Ozow/DebiCheck credentials exist anywhere in this codebase).
+  // Carried through so callers can label results honestly instead of
+  // showing a plain "SUCCESS" indistinguishable from a real integration.
+  simulated?: boolean;
   data?: {
     authorizationUrl?: string;
   };
@@ -48,18 +54,19 @@ export class PaymentVerification {
         })
       })
       
-      const { data } = await initResponse.json()
+      const initBody = await initResponse.json()
+      const { data } = initBody
       if (!data || !data.authorization_url) {
         return { success: false, error: 'No authorization URL returned' }
       }
-      
+
       // 2. Verify webhook signature
       const webhookTest = await this.testWebhook('paystack')
       if (!webhookTest.success) {
         return { success: false, error: 'Webhook verification failed' }
       }
-      
-      return { success: true, data: { authorizationUrl: data.authorization_url } }
+
+      return { success: true, simulated: initBody.simulated, data: { authorizationUrl: data.authorization_url } }
     } catch (error: any) {
       return { success: false, error: error.message }
     }
@@ -74,7 +81,7 @@ export class PaymentVerification {
       });
       const data = await response.json();
       if (response.ok && data.success) {
-        return { success: true, data: { authorizationUrl: data.url } };
+        return { success: true, simulated: data.simulated, data: { authorizationUrl: data.url } };
       }
       return { success: false, error: data.error || 'Failed to initialize Ozow API payload' };
     } catch (error: any) {
@@ -89,7 +96,8 @@ export class PaymentVerification {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ reference: 'REF-SMME-TEST' })
       });
-      return { success: response.ok };
+      const data = await response.json().catch(() => ({}));
+      return { success: response.ok, simulated: data.simulated };
     } catch (error: any) {
       return { success: false, error: error.message };
     }
@@ -102,7 +110,8 @@ export class PaymentVerification {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ mandateId: 'MANDATE-TEST-123' })
       });
-      return { success: response.ok };
+      const data = await response.json().catch(() => ({}));
+      return { success: response.ok, simulated: data.simulated };
     } catch (error: any) {
       return { success: false, error: error.message };
     }

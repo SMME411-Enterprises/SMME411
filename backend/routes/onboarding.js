@@ -9,9 +9,6 @@ import { getOrCreateOwnBusiness } from '../lib/business-ownership.js';
 
 const router = Router();
 
-if (!global.onboardingProgress) global.onboardingProgress = {};
-if (!global.onboardingAnswers) global.onboardingAnswers = {};
-
 // Every onboarding record a real signed-in user writes has to belong to
 // THEM specifically -- these routes used to accept a client-supplied
 // businessId with no ownership check at all (and defaulted to a single
@@ -102,23 +99,36 @@ router.get('/steps', async (req, res) => {
     { id: 'passport', title: 'Business Passport & DNA', description: 'Generate cryptographically signed passport & certificate', status: 'pending', order: 6 },
   ];
 
-  let userProgress = global.onboardingProgress[businessId] || {};
-
-  // Try fetching progress from Supabase onboarding_progress table
+  // Progress and answers are read fresh from Supabase on every request --
+  // these used to live only in an in-memory global object, which reset to
+  // empty on every server restart/redeploy, silently discarding every
+  // user's onboarding progress and answers even though onboarding_progress
+  // rows and businesses.onboarding_answers were (mostly) also being written.
+  let userProgress = {};
   try {
     const { data: dbProgress, error } = await supabase
       .from('onboarding_progress')
-      .select('*')
+      .select('step_id, status')
       .eq('business_id', businessId);
-
-    if (!error && dbProgress && dbProgress.length > 0) {
-      dbProgress.forEach(row => {
-        userProgress[row.step_id] = row.status;
-      });
-      global.onboardingProgress[businessId] = userProgress;
-    }
+    if (error) throw error;
+    (dbProgress || []).forEach(row => {
+      userProgress[row.step_id] = row.status;
+    });
   } catch (err) {
-    // console.warn('Supabase onboarding_progress query notice:', err.message);
+    logWarn('[Onboarding] Could not load progress from onboarding_progress table:', err.message);
+  }
+
+  let answers = {};
+  try {
+    const { data: biz, error } = await supabase
+      .from('businesses')
+      .select('onboarding_answers')
+      .eq('id', businessId)
+      .maybeSingle();
+    if (error) throw error;
+    answers = biz?.onboarding_answers || {};
+  } catch (err) {
+    logWarn('[Onboarding] Could not load onboarding_answers from businesses table:', err.message);
   }
 
   const enrichedSteps = steps.map(step => ({
@@ -126,7 +136,7 @@ router.get('/steps', async (req, res) => {
     status: userProgress[step.id] || (step.id === 'profile' ? 'in_progress' : 'pending')
   }));
 
-  res.json({ success: true, steps: enrichedSteps, answers: global.onboardingAnswers[businessId] || {} });
+  res.json({ success: true, steps: enrichedSteps, answers });
 });
 
 // POST /api/onboarding/complete
@@ -145,23 +155,13 @@ router.post('/complete', async (req, res) => {
     return res.status(500).json({ success: false, message: err.message });
   }
 
-  if (!global.onboardingProgress[businessId]) {
-    global.onboardingProgress[businessId] = {};
-  }
-  global.onboardingProgress[businessId][stepId] = 'completed';
-
-  if (!global.onboardingAnswers[businessId]) {
-    global.onboardingAnswers[businessId] = {};
-  }
-  global.onboardingAnswers[businessId] = {
-    ...global.onboardingAnswers[businessId],
-    ...answers
-  };
-
-  // Sync to Supabase onboarding_progress & businesses table
-  let dbSynced = false;
+  // Everything below writes straight to Supabase (onboarding_progress +
+  // businesses.onboarding_answers) instead of an in-memory global object --
+  // the in-memory version reset on every server restart/redeploy, silently
+  // discarding progress and answers for every user. A write failure here
+  // now returns a real error instead of quietly reporting success from a
+  // cache that was never actually durable.
   try {
-    // Upsert into onboarding_progress
     const { error: progErr } = await supabase
       .from('onboarding_progress')
       .upsert({
@@ -171,16 +171,31 @@ router.post('/complete', async (req, res) => {
         completed_at: new Date().toISOString(),
         updated_at: new Date().toISOString()
       }, { onConflict: 'business_id,step_id' });
+    if (progErr) throw progErr;
 
-    if (!progErr) dbSynced = true;
+    const { data: allProgress, error: progressFetchErr } = await supabase
+      .from('onboarding_progress')
+      .select('step_id, status')
+      .eq('business_id', businessId);
+    if (progressFetchErr) throw progressFetchErr;
 
-    // Update business table onboarding stage
-    const totalCompleted = Object.values(global.onboardingProgress[businessId]).filter(s => s === 'completed').length;
+    const progress = {};
+    (allProgress || []).forEach(row => { progress[row.step_id] = row.status; });
+    const totalCompleted = Object.values(progress).filter(s => s === 'completed').length;
     const isAllCompleted = totalCompleted >= 5;
+
+    const { data: existingBiz, error: bizFetchErr } = await supabase
+      .from('businesses')
+      .select('onboarding_answers')
+      .eq('id', businessId)
+      .maybeSingle();
+    if (bizFetchErr) throw bizFetchErr;
+
+    const mergedAnswers = { ...(existingBiz?.onboarding_answers || {}), ...answers };
 
     const bizUpdatePayload = {
       onboarding_stage: isAllCompleted ? 'completed' : stepId,
-      onboarding_answers: global.onboardingAnswers[businessId],
+      onboarding_answers: mergedAnswers,
       onboarding_completed: isAllCompleted,
       updated_at: new Date()
     };
@@ -214,21 +229,22 @@ router.post('/complete', async (req, res) => {
       bizUpdatePayload.id_number = answers.idNumber;
     }
 
-    await supabase
+    const { error: bizUpdateErr } = await supabase
       .from('businesses')
       .update(bizUpdatePayload)
       .eq('id', businessId);
+    if (bizUpdateErr) throw bizUpdateErr;
 
+    res.json({
+      success: true,
+      message: `Onboarding step "${stepId}" completed successfully`,
+      progress,
+      dbSynced: true
+    });
   } catch (err) {
-    logWarn('Supabase onboarding progress sync notice:', err.message);
+    logError(err, { context: 'onboarding complete' });
+    res.status(500).json({ success: false, message: 'Failed to save onboarding progress. Please try again.' });
   }
-
-  res.json({
-    success: true,
-    message: `Onboarding step "${stepId}" completed successfully`,
-    progress: global.onboardingProgress[businessId],
-    dbSynced
-  });
 });
 
 // POST /api/onboarding/migrate - Runs/verifies database migration readiness

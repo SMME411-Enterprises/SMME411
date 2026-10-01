@@ -435,7 +435,6 @@ export function mapRowToSMME(row) {
 }
 
 // In-memory progress structures for mock/fallback
-if (!global.onboardingProgress) global.onboardingProgress = {};
 if (!global.waSessions) global.waSessions = {};
 if (!global.waAuth) global.waAuth = {};
 if (!global.waStore) {

@@ -66,7 +66,7 @@ router.get('/health', (req, res) => {
 // (including a Connect/Disconnect toggle that only flipped local UI state
 // after a fake delay and never called any backend).
 router.get('/integrations/status', (req, res) => {
-  const whatsappMeta = isValidProviderKey(process.env.WHATSAPP_API_TOKEN) && isValidProviderKey(process.env.WHATSAPP_PHONE_NUMBER_ID);
+  const whatsappMeta = isValidProviderKey(process.env.WHATSAPP_TOKEN) && isValidProviderKey(process.env.WHATSAPP_PHONE_ID);
   const whatsappWhatChimp = isValidProviderKey(process.env.WHATCHIMP_API_KEY) && isValidProviderKey(process.env.WHATCHIMP_PHONE_NUMBER_ID);
   const payfast = isValidProviderKey(process.env.PAYFAST_MERCHANT_ID) && isValidProviderKey(process.env.PAYFAST_PASSPHRASE);
   const ozow = isValidProviderKey(process.env.OZOW_PRIVATE_KEY);
@@ -83,7 +83,7 @@ router.get('/integrations/status', (req, res) => {
         name: 'WhatsApp Business API (Meta Cloud)',
         status: (whatsappMeta || whatsappWhatChimp) ? 'connected' : 'not_configured',
         description: 'Real-time two-way communication, OTP verification, and bot interactions',
-        detail: whatsappMeta ? 'Live via Meta Cloud API' : whatsappWhatChimp ? 'Live via WhatChimp' : 'Set WHATSAPP_API_TOKEN + WHATSAPP_PHONE_NUMBER_ID (or WHATCHIMP_API_KEY + WHATCHIMP_PHONE_NUMBER_ID)'
+        detail: whatsappMeta ? 'Live via Meta Cloud API' : whatsappWhatChimp ? 'Live via WhatChimp' : 'Set WHATSAPP_TOKEN + WHATSAPP_PHONE_ID (or WHATCHIMP_API_KEY + WHATCHIMP_PHONE_NUMBER_ID)'
       },
       {
         id: 'calendar',

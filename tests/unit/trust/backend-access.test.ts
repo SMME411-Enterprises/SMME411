@@ -119,10 +119,10 @@ describe('Command Centre backend routes require a verified admin session', () =>
   });
 
   test('Integrations status reflects real config presence rather than a hardcoded "connected" list', async () => {
-    const originalToken = process.env.WHATSAPP_API_TOKEN;
-    const originalPhoneId = process.env.WHATSAPP_PHONE_NUMBER_ID;
-    delete process.env.WHATSAPP_API_TOKEN;
-    delete process.env.WHATSAPP_PHONE_NUMBER_ID;
+    const originalToken = process.env.WHATSAPP_TOKEN;
+    const originalPhoneId = process.env.WHATSAPP_PHONE_ID;
+    delete process.env.WHATSAPP_TOKEN;
+    delete process.env.WHATSAPP_PHONE_ID;
     delete process.env.WHATCHIMP_API_KEY;
     delete process.env.WHATCHIMP_PHONE_NUMBER_ID;
 
@@ -144,8 +144,8 @@ describe('Command Centre backend routes require a verified admin session', () =>
       const calendar = res.body.integrations.find((i: any) => i.id === 'calendar');
       expect(calendar.status).toBe('not_implemented');
     } finally {
-      if (originalToken !== undefined) process.env.WHATSAPP_API_TOKEN = originalToken;
-      if (originalPhoneId !== undefined) process.env.WHATSAPP_PHONE_NUMBER_ID = originalPhoneId;
+      if (originalToken !== undefined) process.env.WHATSAPP_TOKEN = originalToken;
+      if (originalPhoneId !== undefined) process.env.WHATSAPP_PHONE_ID = originalPhoneId;
     }
   });
 

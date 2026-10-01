@@ -406,8 +406,14 @@ router.post('/send-compliance', requireWhatsAppAdminOrAuth, async (req, res) => 
 
   const messageText = `*SMME411 Compliance & Trust Network*\n\nOfficial Compliance Confirmation:\nEnterprise: *${businessName}*\nVerification ID: \`${businessId}\`\nTrust Score Index: *${trustScore} PTS*\nStatus: *ACTIVE & FULLY VERIFIED*\n\nThe compliance pipeline (SARS Tax Clearance, CIPC Beneficial Ownership, and Municipal spatial trading permits) has been audited and verified.\n\nVerify official certificate online at:\n${verificationLink}`;
 
-  const apiToken = process.env.WHATSAPP_API_TOKEN;
-  const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID;
+  // WHATSAPP_TOKEN / WHATSAPP_PHONE_ID (not *_API_TOKEN / *_PHONE_NUMBER_ID)
+  // -- matches the names used everywhere else in this project (.env.example,
+  // validate-env.js, the Supabase Edge Functions that also send WhatsApp
+  // messages). The two previously didn't match, so a deployment configured
+  // per this project's own docs/.env.example would never satisfy this
+  // route and would silently stay in simulation mode forever.
+  const apiToken = process.env.WHATSAPP_TOKEN;
+  const phoneNumberId = process.env.WHATSAPP_PHONE_ID;
 
   // Logged once below, after the send attempt resolves, with a reason that
   // reflects what actually happened -- this used to be written up front

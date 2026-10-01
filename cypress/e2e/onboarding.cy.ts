@@ -33,7 +33,14 @@ describe('Onboarding hub', () => {
   it('renders the 15-minute onboarding checklist without requiring login', () => {
     visitApp('/onboarding');
 
-    cy.contains('ONBOARDING HUB', { timeout: 30000 }).should('be.visible');
+    // Asserting on a snapshot of the actual rendered text (rather than
+    // cy.contains(...), whose own timeout message never shows what WAS on
+    // screen) so a CI-only failure here is diagnosable from the test
+    // output alone, without needing a screenshot artifact.
+    cy.get('body', { timeout: 30000 }).should(($body) => {
+      const text = $body.text();
+      expect(text, `Page text after 30s was:\n${text.slice(0, 2000)}`).to.include('ONBOARDING HUB');
+    });
     cy.contains('Get Started in 15 Minutes').should('be.visible');
 
     // The real milestone ladder -- verifying identity, business details,

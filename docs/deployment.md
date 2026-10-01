@@ -74,10 +74,6 @@ supabase link --project-ref <your-project-id>
 supabase db push
 ```
 
-(There is a `scripts/migrate.ts` in this repo, but it calls a Supabase
-`exec_sql` RPC function that isn't defined in any migration -- it won't
-run against a stock Supabase project. Use `supabase db push` instead.)
-
 ## Deploying to Railway
 
 1. Create a Railway project and connect this GitHub repository (Railway's

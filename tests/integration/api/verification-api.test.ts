@@ -6,10 +6,8 @@ import { verificationRoutes } from '../../../backend/routes/verification.js';
 
 // Mock dependencies of the verification routes. These routes now require a
 // verified session (backend/middleware/adminAuth.js's
-// requireAuthenticatedUser) and the /banking/* routes derive the caller's
-// own business via backend/lib/business-ownership.js's
-// getOrCreateOwnBusiness -- mock both so real requests can reach the route
-// handlers being tested (same pattern as tests/integration/api/trust-api.test.ts).
+// requireAuthenticatedUser) -- mock supabase.auth.getUser so requests
+// carrying a valid bearer token can reach the route handlers being tested.
 const TEST_BUSINESS = { id: 'b-gugulethu-trader', user_id: 'verification-test-user-1', business_name: 'Test Business' };
 
 jest.mock('../../../backend/shared.js', () => ({
@@ -35,12 +33,6 @@ jest.mock('../../../backend/shared.js', () => ({
           order: jest.fn().mockReturnThis(),
           limit: jest.fn().mockReturnThis(),
           maybeSingle: jest.fn().mockResolvedValue({ data: TEST_BUSINESS, error: null })
-        };
-      }
-      if (table === 'bank_accounts') {
-        return {
-          select: jest.fn().mockReturnThis(),
-          eq: jest.fn().mockResolvedValue({ data: [], error: null })
         };
       }
       return {
@@ -98,16 +90,6 @@ describe('Verification Pipeline REST Endpoints Integration', () => {
     expect(res.body.success).toBe(true);
     expect(res.body.points_added).toBe(20);
     expect(res.body.new_score).toBe(520);
-  });
-
-  test('GET /api/trust/banking/requests should return banking requests list on main server', async () => {
-    const res = await request(app)
-      .get('/api/trust/banking/requests')
-      .set('Authorization', 'Bearer valid_test_token')
-      .expect(200);
-
-    expect(res.body.success).toBe(true);
-    expect(Array.isArray(res.body.requests)).toBe(true);
   });
 
   describe('POST /api/verify/smile-identity Biometric Fail-Closed Security Tests', () => {

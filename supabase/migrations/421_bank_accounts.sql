@@ -3,24 +3,38 @@
 -- bank_accounts never actually existed as a table: 014_trust_score_algorithm.sql's
 -- trust score function already queried it (SELECT EXISTS(... FROM bank_accounts
 -- WHERE business_id = ... AND verification_status = ...)), and backend/routes/
--- trust/verification.js's /banking/verify-document route already best-effort
--- wrote to it, but neither of those ever had a table to actually hit -- both
--- have been silently failing (the trust score function erroring on every
--- call that reaches it, the write caught by a try/catch that just logs a
--- warning). Meanwhile every other /banking/* route (linking, listing,
--- micro-deposit verification) stored accounts purely in an in-memory
--- global.bankAccounts object, reset to empty on every server restart.
+-- banking.js's routes (the live, mounted-at-/api/banking implementation --
+-- see that file's own routes for /accounts, /verify, /verify-document,
+-- /verify-amounts, /score/:businessId) already read/write it via both
+-- Supabase and a local SQLite mirror, but neither ever had a Supabase table
+-- to actually hit -- the trust score function erroring on every call that
+-- reaches it, the Supabase writes caught by try/catch and just logged,
+-- silently falling back to the SQLite copy only. A separate, now-removed
+-- duplicate /banking/* implementation also lived in backend/routes/trust/
+-- verification.js, shadowed at this exact path by banking.js's earlier
+-- mount order in backend/server.js (and already flagged by banking.js's
+-- own in-code comment as "a separate, duplicate route that drifted out of
+-- sync") -- that duplicate stored accounts purely in an in-memory
+-- global.bankAccounts object, reset to empty on every server restart, and
+-- has been deleted rather than fixed in place.
+--
+-- Columns match what backend/routes/banking.js actually writes: micro_deposit_1/
+-- micro_deposit_2 (its primary pair) plus micro_deposit_amounts (a JSONB
+-- array it also writes for forward compatibility with readers that expect
+-- an array).
 
 CREATE TABLE IF NOT EXISTS bank_accounts (
   id TEXT PRIMARY KEY,
   business_id UUID NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
-  account_holder_name TEXT NOT NULL,
+  account_holder_name TEXT,
   bank_name TEXT NOT NULL,
   account_number TEXT NOT NULL,
   branch_code TEXT DEFAULT '',
   account_type TEXT DEFAULT 'business',
   verification_status TEXT NOT NULL DEFAULT 'processing',
   verification_method TEXT DEFAULT 'micro_deposit',
+  micro_deposit_1 NUMERIC,
+  micro_deposit_2 NUMERIC,
   micro_deposit_amounts JSONB,
   micro_deposit_verified BOOLEAN DEFAULT false,
   verification_attempts INTEGER DEFAULT 0,

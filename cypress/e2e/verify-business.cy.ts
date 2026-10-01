@@ -42,11 +42,14 @@ function visitVerify(id: string) {
 // Asserting on a snapshot of the actual rendered text (rather than
 // cy.contains(...), whose own timeout message never shows what WAS on
 // screen) so a CI-only failure here is diagnosable from the test output
-// alone, without needing a screenshot artifact.
+// alone, without needing a screenshot artifact. innerText (not jQuery's
+// .text(), which also pulls in invisible <script>/<style> text --
+// react-helmet-async's SEO JSON-LD block on this page is several KB of
+// exactly that) reflects only what a visitor actually sees rendered.
 function expectPageToSettle() {
   cy.get('body', { timeout: 30000 }).should(($body) => {
-    const text = $body.text();
-    expect(text, `Page text after 30s was:\n${text.slice(0, 2000)}`).to.include('VERIFY BUSINESS CERTIFICATE');
+    const text = ($body[0] as HTMLElement).innerText;
+    expect(text, `Page text after 30s was:\n${text.slice(0, 3000)}`).to.include('VERIFY BUSINESS CERTIFICATE');
   });
 }
 

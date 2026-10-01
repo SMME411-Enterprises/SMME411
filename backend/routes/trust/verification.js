@@ -26,7 +26,15 @@ const trustService = new TrustStackService();
 // matches one of ITS OWN routes, which would silently reject unrelated
 // requests (e.g. a public payments webhook, or a business.js route) before
 // Express ever got a chance to try the router that actually owns that path.
-router.use(['/status', '/submit', '/bank-statement', '/verify'], requireAuthenticatedUser);
+//
+// Listed as the exact '/verify/*' sub-paths rather than the bare '/verify'
+// prefix: a bare '/verify' entry also matches the unrelated public lookup
+// route below (POST /verify, used by the anonymous "Verify Business"
+// certificate search page) since Express treats it as a prefix match --
+// that route takes no businessId and awards no points, so it was never
+// meant to require a session, but the prefix match silently 401'd every
+// anonymous lookup.
+router.use(['/status', '/submit', '/bank-statement', '/verify/manual', '/verify/cipc', '/verify/sars', '/verify/bank', '/verify/identity', '/verify/smile-identity'], requireAuthenticatedUser);
 
 const isLive = process.env.NODE_ENV === 'production';
 
@@ -510,24 +518,6 @@ router.post('/verify/manual', async (req, res) => {
 // POST /api/verify (Original digital certificate validator)
 router.post('/verify', async (req, res) => {
   const { value = '', type = 'id' } = req.body || {};
-  const isGugulethu = value.toLowerCase().includes('gugulethu') || value.toLowerCase().includes('thokozani') || value.toLowerCase().includes('smme-ver-2026-001');
-  
-  if (isGugulethu) {
-    return res.json({
-      valid: true,
-      businessName: "Gugulethu Spaza Traders",
-      level: "SILVER",
-      trustScore: 785,
-      verificationId: "SMME-VER-2026-001",
-      location: "Gugulethu, Cape Town, ZA",
-      milestones: [
-        { stage: 'BRONZE', label: 'Bronze Level (Self-Declared)', date: '2026-01-15', score: 350, description: 'Completed digital registration form and self-declared business details.', status: 'COMPLETED' },
-        { stage: 'SILVER', label: 'Silver Level (Document Verified)', date: '2026-04-10', score: 785, description: 'Submitted CIPC registration documents, identity proofs, and bank statements verified by our system.', status: 'COMPLETED' },
-        { stage: 'GOLD', label: 'Gold Level (Field Verified)', date: null, score: null, description: 'Requires a physical site visit, verification of stock inventory, and a physical bookkeeping audit by a Zone Captain.', status: 'PENDING' },
-        { stage: 'PLATINUM', label: 'Platinum Level (Trust Verified)', date: null, score: null, description: 'Requires maintaining >95% repayment rates, active POS systems, and compliant bookkeeping logs for 6 consecutive months.', status: 'PENDING' }
-      ]
-    });
-  }
 
   try {
     let query = supabase.from('businesses').select('*');
@@ -557,6 +547,13 @@ router.post('/verify', async (req, res) => {
     else if (score >= 75) level = 'GOLD';
     else if (score >= 50) level = 'SILVER';
 
+    // No per-tier verification-history table exists to source real dates
+    // each milestone was actually reached (see trust/scoring.js's
+    // getTrustScoreHistory for score-change events generally, which isn't
+    // joined here) -- only the real registration date (BRONZE) is known,
+    // so later tiers report `date: null` rather than fixed fabricated
+    // dates ("2026-04-10" etc.) that used to display for every business
+    // regardless of when, or whether, they actually reached that tier.
     return res.json({
       valid: true,
       businessName: biz.business_name || biz.businessName,
@@ -565,10 +562,10 @@ router.post('/verify', async (req, res) => {
       verificationId: biz.id,
       location: biz.location || 'South Africa',
       milestones: [
-        { stage: 'BRONZE', label: 'Bronze Level (Self-Declared)', date: '2026-01-15', score: 350, description: 'Completed digital registration form and self-declared business details.', status: 'COMPLETED' },
-        { stage: 'SILVER', label: 'Silver Level (Document Verified)', date: score >= 50 ? '2026-04-10' : null, score: score >= 50 ? score : null, description: 'Submitted CIPC registration documents, identity proofs, and bank statements verified by our system.', status: score >= 50 ? 'COMPLETED' : 'PENDING' },
-        { stage: 'GOLD', label: 'Gold Level (Field Verified)', date: score >= 75 ? '2026-05-12' : null, score: score >= 75 ? score : null, description: 'Requires a physical site visit, verification of stock inventory, and a physical bookkeeping audit by a Zone Captain.', status: score >= 75 ? 'COMPLETED' : 'PENDING' },
-        { stage: 'PLATINUM', label: 'Platinum Level (Trust Verified)', date: score >= 95 ? '2026-06-01' : null, score: score >= 95 ? score : null, description: 'Requires maintaining >95% repayment rates, active POS systems, and compliant bookkeeping logs for 6 consecutive months.', status: score >= 95 ? 'COMPLETED' : 'PENDING' }
+        { stage: 'BRONZE', label: 'Bronze Level (Self-Declared)', date: biz.created_at || null, score: 350, description: 'Completed digital registration form and self-declared business details.', status: 'COMPLETED' },
+        { stage: 'SILVER', label: 'Silver Level (Document Verified)', date: null, score: score >= 50 ? score : null, description: 'Submitted CIPC registration documents, identity proofs, and bank statements verified by our system.', status: score >= 50 ? 'COMPLETED' : 'PENDING' },
+        { stage: 'GOLD', label: 'Gold Level (Field Verified)', date: null, score: score >= 75 ? score : null, description: 'Requires a physical site visit, verification of stock inventory, and a physical bookkeeping audit by a Zone Captain.', status: score >= 75 ? 'COMPLETED' : 'PENDING' },
+        { stage: 'PLATINUM', label: 'Platinum Level (Trust Verified)', date: null, score: score >= 95 ? score : null, description: 'Requires maintaining >95% repayment rates, active POS systems, and compliant bookkeeping logs for 6 consecutive months.', status: score >= 95 ? 'COMPLETED' : 'PENDING' }
       ]
     });
   } catch (err) {
@@ -599,7 +596,7 @@ router.post('/verify/cipc', async (req, res) => {
   }
 
   const cipcPattern = /^(K?\d{4}\/\d{6}\/\d{2})|(\d{10})$/i;
-  if (!cipcPattern.test(registrationNumber) && !registrationNumber.toLowerCase().includes('gugulethu') && !registrationNumber.toLowerCase().includes('smme-ver')) {
+  if (!cipcPattern.test(registrationNumber)) {
     await saveVerificationLog('CIPC_LOOKUP_INVALID_CREDENTIALS', 'pending', 'failed', 'CIPC Verification failed: Invalid Enterprise ID / Credentials format', { businessId, registrationNumber, error: 'Invalid reference number', requestId });
     return res.status(400).json({
       success: false,
@@ -660,7 +657,7 @@ router.post('/verify/sars', async (req, res) => {
   }
 
   const sarsPattern = /^\d{10}$/;
-  if (!sarsPattern.test(taxNumber) && !taxNumber.toLowerCase().includes('gugulethu') && !taxNumber.toLowerCase().includes('smme-ver')) {
+  if (!sarsPattern.test(taxNumber)) {
     await saveVerificationLog('SARS_LOOKUP_INVALID_CREDENTIALS', 'pending', 'failed', 'SARS Verification failed: Invalid Tax Reference Credentials format', { businessId, taxNumber, error: 'Invalid reference number', requestId });
     return res.status(400).json({
       success: false,

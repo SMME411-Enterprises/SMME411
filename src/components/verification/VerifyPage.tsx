@@ -6,6 +6,7 @@ import { motion } from 'motion/react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip } from 'recharts';
 import { supabase } from '../../lib/db/supabase';
+import { api } from '../../lib/api/APIClient';
 import { milestoneReportGenerator } from '../../lib/reports/MilestoneReportGenerator';
 import { complianceAuditReportGenerator } from '../../lib/reports/ComplianceAuditReportGenerator';
 import { generateAndDownloadStorefrontQrPoster } from '../../lib/certificates/StorefrontQrPosterGenerator';
@@ -791,21 +792,21 @@ export default function VerifyPage() {
     triggerAutoVerify(foundVal);
   };
 
+  // Both lookups POST to /api/verify, a state-changing route the backend's
+  // CSRF middleware protects (backend/middleware/csrf.js) -- these used to
+  // call it with a raw, unauthenticated fetch() carrying no CSRF token at
+  // all, so the server rejected every single lookup with EBADCSRFTOKEN and
+  // "Invalid or missing CSRF token..." rendered as the `error` state,
+  // meaning verification never worked for anyone. Using the shared `api`
+  // client instead, which already fetches and attaches a real CSRF token
+  // (and retries once on a stale one) for every mutating request.
   const triggerAutoVerify = async (value: string) => {
     setLoading(true);
     setError('');
     setResult(null);
     try {
-      const res = await fetch('/api/verify', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ type: 'id', value: value })
-      });
-      
-      const data = await res.json();
-      
+      const data = await api.post<any>('/verify', { type: 'id', value });
+
       if (data.valid) {
         setResult(data);
       } else {
@@ -813,6 +814,8 @@ export default function VerifyPage() {
       }
     } catch (err) {
       console.error('Auto validation request failure:', err);
+      // APIError.message is the raw server response body (sometimes a raw
+      // JSON error string, not prose) -- never surface it directly here.
       setError('A connection error occurred. Please try again.');
     } finally {
       setLoading(false);
@@ -823,18 +826,10 @@ export default function VerifyPage() {
     setLoading(true);
     setError('');
     setResult(null);
-    
+
     try {
-      const res = await fetch('/api/verify', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ type: searchType, value: searchValue })
-      });
-      
-      const data = await res.json();
-      
+      const data = await api.post<any>('/verify', { type: searchType, value: searchValue });
+
       if (data.valid) {
         setResult(data);
       } else {

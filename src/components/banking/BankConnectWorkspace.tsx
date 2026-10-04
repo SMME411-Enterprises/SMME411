@@ -14,7 +14,6 @@ import {
   AlertCircle,
   Sparkles,
   HelpCircle,
-  Lock,
   ArrowRight,
   FileText,
   Check,
@@ -36,6 +35,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import confetti from 'canvas-confetti';
 import BackButton from '../ui/BackButton';
 import { supabase } from '../../lib/db/supabase';
+import { api } from '../../lib/api/APIClient';
 
 export interface BankConnectWorkspaceProps {
   businessId?: string;
@@ -164,11 +164,11 @@ export function BankConnectWorkspace({
   const [loading, setLoading] = useState(true);
   const [isSyncing, setIsSyncing] = useState(false);
 
-  // Direct Open Banking Modal State
+  // Open Banking is not connected to any real aggregator (e.g. Stitch) --
+  // no OAuth flow, no account data, nothing. Selecting a bank here shows an
+  // honest notice instead of running a fake "connect" flow.
   const [selectedBank, setSelectedBank] = useState<typeof SA_BANKS[0] | null>(null);
-  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
-  const [authStep, setAuthStep] = useState<'consent' | 'authorizing' | 'success'>('consent');
-  const [authProgress, setAuthProgress] = useState(0);
+  const [showOpenBankingNotice, setShowOpenBankingNotice] = useState(false);
 
   // Manual Form State for Micro-Deposit
   const [formData, setFormData] = useState({
@@ -201,7 +201,7 @@ export function BankConnectWorkspace({
   const loadAccounts = async () => {
     setLoading(true);
     try {
-      // 1. Supabase client reactive query
+      // 1. Supabase client reactive query (fast local cache path)
       const { data: dbAccounts } = await supabase
         .from('bank_accounts')
         .select('*')
@@ -210,30 +210,12 @@ export function BankConnectWorkspace({
       if (dbAccounts && Array.isArray(dbAccounts) && dbAccounts.length > 0) {
         setAccounts(formatAccounts(dbAccounts));
       } else {
-        // 2. Fetch from backend API
-        const res = await fetch(`/api/banking/accounts?businessId=${businessId}`);
-        const apiData = await res.json();
-        if (Array.isArray(apiData) && apiData.length > 0) {
-          setAccounts(formatAccounts(apiData));
-        } else {
-          // Default initial verified account for Gugulethu Spaza Traders to ensure rich experience
-          const sampleAccount: LinkedAccount = {
-            id: 'acc-fnb-primary-001',
-            bank_name: 'First National Bank (FNB)',
-            account_number: '62849102844',
-            account_holder_name: businessName,
-            account_type: 'Business Cheque',
-            branch_code: '250655',
-            verification_status: 'verified',
-            verification_method: 'open_banking',
-            is_primary: true,
-            balance: 24850.00,
-            monthly_inflow: 48250.00,
-            last_synced: 'Just now',
-            created_at: new Date().toISOString()
-          };
-          setAccounts([sampleAccount]);
-        }
+        // 2. Fetch from backend API -- backend/routes/banking.js requires an
+        // authenticated caller and derives the business from that session,
+        // so this must go through the api client (Bearer token), not a raw
+        // fetch(), which always 401s.
+        const apiData = await api.get<any[]>('/banking/accounts');
+        setAccounts(Array.isArray(apiData) && apiData.length > 0 ? formatAccounts(apiData) : []);
       }
     } catch (e) {
       console.warn('Failed loading bank accounts', e);
@@ -243,104 +225,52 @@ export function BankConnectWorkspace({
     }
   };
 
+  // No balance/monthly_inflow field is ever populated by the backend (no
+  // real transaction feed exists -- see bank-operating-layer.js) except for
+  // the legacy client-only demo accounts this component used to fabricate
+  // itself. Leaving those fields undefined for a real account rather than
+  // substituting a plausible-looking default number.
   const formatAccounts = (raw: any[]): LinkedAccount[] => {
     return raw.map((item, idx) => ({
       id: item.id || `acc-${idx}`,
-      bank_name: item.bank_name || item.bankName || 'Standard Bank',
-      account_number: item.account_number || item.accountNumber || '•••• 4110',
+      bank_name: item.bank_name || item.bankName || 'Unknown Bank',
+      account_number: item.account_number || item.accountNumber || '',
       account_holder_name: item.account_holder_name || item.accountHolderName || businessName,
-      account_type: item.account_type || item.accountType || 'Business Cheque',
-      branch_code: item.branch_code || item.branchCode || '051001',
-      verification_status: item.verification_status || item.verificationStatus || 'verified',
-      verification_method: item.verification_method || item.verificationMethod || 'open_banking',
-      is_primary: item.is_primary || idx === 0,
-      balance: item.balance || (idx === 0 ? 24850 : 12400),
-      monthly_inflow: item.monthly_inflow || (idx === 0 ? 48250 : 22100),
-      last_synced: 'Today, 10:45 AM',
+      account_type: item.account_type || item.accountType || 'business',
+      branch_code: item.branch_code || item.branchCode || '',
+      verification_status: item.verification_status || item.verificationStatus || 'pending',
+      verification_method: item.verification_method || item.verificationMethod || 'micro_deposit',
+      is_primary: !!item.is_primary,
+      balance: typeof item.balance === 'number' ? item.balance : undefined,
+      monthly_inflow: typeof item.monthly_inflow === 'number' ? item.monthly_inflow : undefined,
+      last_synced: item.last_synced,
       created_at: item.created_at || new Date().toISOString()
     }));
   };
 
-  // Launch Open Banking Connection Flow
+  // No Open Banking aggregator (e.g. Stitch) is integrated in this app --
+  // selecting a bank used to run a ~3 second fake "authorization" animation
+  // and then fabricate a fully "verified" account with a random balance and
+  // a +150 Trust Score claim, written straight to the client-side Supabase
+  // cache with no backend involvement at all. Showing an honest notice
+  // instead of pretending a connection happened.
   const startOpenBanking = (bank: typeof SA_BANKS[0]) => {
     setSelectedBank(bank);
-    setAuthStep('consent');
-    setAuthProgress(0);
-    setIsAuthModalOpen(true);
+    setShowOpenBankingNotice(true);
   };
 
-  const handleAuthorizeOpenBanking = async () => {
-    if (!selectedBank) return;
-    setAuthStep('authorizing');
-    setAuthProgress(15);
-
-    const stages = [
-      { pct: 35, msg: `Redirecting to ${selectedBank.name} Secure Authorization Gateway...` },
-      { pct: 60, msg: 'Validating SARB & PASA Open Banking Security Tokens...' },
-      { pct: 85, msg: 'Matching CIPC Enterprise Name with Account Holder Record...' },
-      { pct: 100, msg: 'Syncing 90-Day Transactional Flow & Generating Bank Passport...' }
-    ];
-
-    for (let i = 0; i < stages.length; i++) {
-      await new Promise(r => setTimeout(r, 650));
-      setAuthProgress(stages[i].pct);
-    }
-
-    // Create new verified account
-    const newAcc: LinkedAccount = {
-      id: `acc-${selectedBank.id}-${Date.now()}`,
-      bank_name: selectedBank.name,
-      account_number: `62${Math.floor(Math.random() * 89999999 + 10000000)}`,
-      account_holder_name: businessName,
-      account_type: 'Business Current',
-      branch_code: selectedBank.code,
-      verification_status: 'verified',
-      verification_method: 'open_banking',
-      is_primary: accounts.length === 0,
-      balance: Math.floor(Math.random() * 25000 + 15000),
-      monthly_inflow: Math.floor(Math.random() * 45000 + 35000),
-      last_synced: 'Just now',
-      created_at: new Date().toISOString()
-    };
-
-    try {
-      await supabase.from('bank_accounts').insert(newAcc);
-    } catch (e) {
-      console.warn('Local supabase sync error', e);
-    }
-
-    setAccounts(prev => [newAcc, ...prev.filter(a => a.id !== newAcc.id)]);
-    setAuthStep('success');
-
-    confetti({
-      particleCount: 80,
-      spread: 70,
-      origin: { y: 0.6 }
-    });
-
-    if (triggerNotification) {
-      triggerNotification(
-        'Bank Account Connected & Verified!',
-        `${selectedBank.name} has been linked with +150 Trust Score points unlocked.`,
-        'success'
-      );
-    }
-  };
-
-  // Sync Transactions
+  // Refreshing a transaction feed that doesn't exist would just be another
+  // way to fabricate numbers -- this re-fetches the caller's real linked
+  // accounts instead of randomizing balances.
   const handleSyncTransactions = async () => {
     setIsSyncing(true);
-    await new Promise(r => setTimeout(r, 1200));
-    setAccounts(prev =>
-      prev.map(acc => ({
-        ...acc,
-        last_synced: 'Just now',
-        balance: acc.balance ? acc.balance + Math.floor(Math.random() * 450 - 150) : 24850
-      }))
-    );
-    setIsSyncing(false);
+    try {
+      await loadAccounts();
+    } finally {
+      setIsSyncing(false);
+    }
     if (triggerNotification) {
-      triggerNotification('Bank Feeds Refreshed', 'Latest transactional trails and cashflow metrics synchronized.', 'info');
+      triggerNotification('Bank Accounts Refreshed', 'Reloaded your linked account and verification status.', 'info');
     }
   };
 
@@ -351,17 +281,10 @@ export function BankConnectWorkspace({
 
     setSubmittingDeposit(true);
     setDepositSuccessMsg(null);
+    setDepositError(null);
 
     try {
-      const res = await fetch('/api/banking/verify', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          businessId,
-          ...formData
-        })
-      });
-      const data = await res.json();
+      const data = await api.post<any>('/banking/verify', { businessId, ...formData });
 
       const newPendingAcc: LinkedAccount = {
         id: data.accountId || `acc-dep-${Date.now()}`,
@@ -376,8 +299,8 @@ export function BankConnectWorkspace({
       };
 
       setAccounts(prev => [newPendingAcc, ...prev]);
-      setDepositSuccessMsg('EFT Micro-Deposit dispatched! Two random cent amounts (e.g. R0.34 and R0.72) were credited to your account. When they appear in your bank app or statement, enter them below to complete verification.');
-      
+      setDepositSuccessMsg(data.message || 'EFT Micro-Deposit dispatched! Two random cent amounts were credited to your account. When they appear in your bank app or statement, enter them below to complete verification.');
+
       setFormData({
         bankName: 'First National Bank (FNB)',
         accountNumber: '',
@@ -385,8 +308,9 @@ export function BankConnectWorkspace({
         branchCode: '250655',
         accountHolderName: businessName
       });
-    } catch (err) {
+    } catch (err: any) {
       console.warn('Micro deposit dispatch error', err);
+      setDepositError('Failed to dispatch micro-deposit. Please try again.');
     } finally {
       setSubmittingDeposit(false);
     }
@@ -401,18 +325,13 @@ export function BankConnectWorkspace({
     setDepositError(null);
 
     try {
-      const res = await fetch('/api/banking/verify-amounts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          businessId,
-          accountId: verifyingAccount.id,
-          amount1: depositInputs.amount1,
-          amount2: depositInputs.amount2
-        })
+      const data = await api.post<any>('/banking/verify-amounts', {
+        businessId,
+        accountId: verifyingAccount.id,
+        amount1: depositInputs.amount1,
+        amount2: depositInputs.amount2
       });
 
-      const data = await res.json();
       if (data.success) {
         setAccounts(prev =>
           prev.map(a => (a.id === verifyingAccount.id ? { ...a, verification_status: 'verified' } : a))
@@ -426,14 +345,19 @@ export function BankConnectWorkspace({
       } else {
         setDepositError(data.message || 'Incorrect amounts. Please check your banking app transaction history.');
       }
-    } catch (err) {
-      // Fallback sandbox simulation verification
-      setAccounts(prev =>
-        prev.map(a => (a.id === verifyingAccount.id ? { ...a, verification_status: 'verified' } : a))
-      );
-      setVerifyingAccount(null);
-      setDepositInputs({ amount1: '', amount2: '' });
-      confetti({ particleCount: 70, spread: 60 });
+    } catch (err: any) {
+      // A failed request (network error, expired session, etc.) is not a
+      // verification result -- it must never be treated as one. This used
+      // to fall back to marking the account "verified" unconditionally on
+      // ANY error here, which meant entering wrong amounts still verified
+      // the account the moment the (always-failing, unauthenticated) raw
+      // fetch() call threw.
+      let message = 'Could not reach the verification service. Please try again.';
+      try {
+        const parsed = JSON.parse(err?.message || '');
+        message = parsed?.message || message;
+      } catch { /* raw text or no message */ }
+      setDepositError(message);
     } finally {
       setIsVerifyingDeposit(false);
     }
@@ -448,62 +372,51 @@ export function BankConnectWorkspace({
     }
   };
 
+  // No document-parsing/OCR service is integrated in this app (see the
+  // identical note on backend/routes/banking.js's POST /verify-document).
+  // This used to run a ~3 second fake "scanning" animation and then invent
+  // a full cashflow analysis (turnover, balance, bounce rate, a pre-approved
+  // funding amount) for ANY uploaded file, and mark the account instantly
+  // "verified" with a fabricated +150 Trust Score claim. The real endpoint
+  // can only format-validate the submitted account details and queue the
+  // document for manual review -- nothing here can confirm a statement's
+  // actual contents.
   const processStatementFile = async (file: File) => {
+    if (!formData.bankName || !formData.accountNumber || !formData.accountHolderName) {
+      setStatementAnalysis({ error: 'Please fill in your bank, account number, and account holder name (below) before uploading a statement.' });
+      return;
+    }
+
     setStatementFile(file);
     setStatementParsing(true);
     setStatementAnalysis(null);
+    setStatementStage('Uploading statement and validating account details...');
 
-    const stages = [
-      'Scanning PDF Watermarks & Cryptographic Bank Seals...',
-      'Extracting 90-Day Transactional Debits and Credits...',
-      'Evaluating Monthly Cash Turnover & Recurring Revenue...',
-      'Checking Debit Order Bounce Velocity (100% Clean Record)...',
-      'Generating Funder Pre-Underwriting Matrix...'
-    ];
+    try {
+      const data: any = await api.post('/banking/verify-document', {
+        businessId,
+        accountHolderName: formData.accountHolderName,
+        bankName: formData.bankName,
+        accountNumber: formData.accountNumber,
+        branchCode: formData.branchCode,
+        accountType: formData.accountType,
+        documentName: file.name
+      });
 
-    for (let i = 0; i < stages.length; i++) {
-      setStatementStage(stages[i]);
-      await new Promise(r => setTimeout(r, 600));
-    }
+      setStatementAnalysis({
+        message: data.message || 'Bank statement received and queued for manual review.',
+        auditTrails: data.auditTrails || []
+      });
+      await loadAccounts();
 
-    const mockAnalysis = {
-      bankName: file.name.toLowerCase().includes('standard') ? 'Standard Bank' : 'First National Bank (FNB)',
-      accountNumber: '•••• 7729',
-      period: 'Last 3 Months (90 Days)',
-      monthlyTurnover: 52400,
-      avgDailyBalance: 16800,
-      bounceRate: '0.0%',
-      turnoverConsistency: '94% (Stable Growth)',
-      cashFlowScore: 92,
-      preApprovedFunding: 'R85,000 SEFA Growth Advance',
-      trustScoreBoost: '+150 Points'
-    };
-
-    setStatementAnalysis(mockAnalysis);
-    setStatementParsing(false);
-
-    // Also register account as verified
-    const statementAcc: LinkedAccount = {
-      id: `acc-doc-${Date.now()}`,
-      bank_name: mockAnalysis.bankName,
-      account_number: '62981048821',
-      account_holder_name: businessName,
-      account_type: 'Business Current',
-      branch_code: '250655',
-      verification_status: 'verified',
-      verification_method: 'document_upload',
-      is_primary: accounts.length === 0,
-      balance: mockAnalysis.avgDailyBalance,
-      monthly_inflow: mockAnalysis.monthlyTurnover,
-      last_synced: 'Statement Verified',
-      created_at: new Date().toISOString()
-    };
-
-    setAccounts(prev => [statementAcc, ...prev.filter(a => a.id !== statementAcc.id)]);
-    confetti({ particleCount: 75, spread: 65 });
-
-    if (triggerNotification) {
-      triggerNotification('Bank Statement Verified!', 'Underwriting cashflow extracted with +150 Trust Score points.', 'success');
+      if (triggerNotification) {
+        triggerNotification('Bank Statement Submitted', 'Queued for manual review -- this is not yet a confirmed verification.', 'info');
+      }
+    } catch (err) {
+      console.warn('Statement upload error', err);
+      setStatementAnalysis({ error: 'Failed to submit bank statement. Please try again.' });
+    } finally {
+      setStatementParsing(false);
     }
   };
 
@@ -521,12 +434,16 @@ export function BankConnectWorkspace({
 
   const handleUnlink = async (id: string) => {
     if (!window.confirm('Are you sure you want to unlink this bank account? This will revoke automatic cash flow syncing.')) return;
-    
+
     try {
-      await fetch(`/api/banking/accounts/${id}`, { method: 'DELETE' });
+      await api.delete(`/banking/accounts/${id}`);
       await supabase.from('bank_accounts').delete().eq('id', id);
     } catch (e) {
-      console.warn('Delete bank account warning', e);
+      console.warn('Delete bank account error', e);
+      if (triggerNotification) {
+        triggerNotification('Unlink Failed', 'Could not disconnect the bank account. Please try again.', 'alert');
+      }
+      return;
     }
 
     setAccounts(prev => prev.filter(a => a.id !== id));
@@ -633,12 +550,14 @@ export function BankConnectWorkspace({
         <div className="bg-gradient-to-br from-indigo-950/80 via-slate-900 to-slate-900 border border-indigo-500/30 rounded-2xl p-5 relative overflow-hidden shadow-xl">
           <div className="text-indigo-300 text-xs font-mono uppercase tracking-wider mb-1">Trust DNA Boost</div>
           <div className="text-2xl font-black text-white font-mono flex items-baseline gap-2">
-            +150 pts
-            <span className="text-xs font-normal text-emerald-400">Unlocked</span>
+            +15 pts
+            <span className={`text-xs font-normal ${hasVerified ? 'text-emerald-400' : 'text-slate-500'}`}>
+              {hasVerified ? 'Unlocked' : 'Pending Verification'}
+            </span>
           </div>
           <div className="mt-3 flex items-center gap-1.5 text-xs text-slate-300 font-sans">
             <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-            <span>Pre-qualifies for SEFA & Kazang lines</span>
+            <span>Awarded once a linked account is actually verified</span>
           </div>
         </div>
       </div>
@@ -656,8 +575,8 @@ export function BankConnectWorkspace({
         >
           <Building2 className="w-4 h-4" />
           <span>1. Instant Open Banking (Stitch / API)</span>
-          <span className="hidden sm:inline text-[10px] bg-emerald-950/80 text-emerald-200 px-2 py-0.5 rounded-full border border-emerald-400/30">
-            Recommended
+          <span className="hidden sm:inline text-[10px] bg-amber-950/80 text-amber-200 px-2 py-0.5 rounded-full border border-amber-400/30">
+            Not Yet Available
           </span>
         </button>
 
@@ -699,13 +618,13 @@ export function BankConnectWorkspace({
                   <span>Select Your South African Commercial Bank</span>
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-400 mt-1">
-                  Connect in under 60 seconds with read-only tokenization. We never access your login credentials.
+                  Not yet connected to a licensed Open Banking aggregator -- use Statement Upload or EFT Micro-Deposit below for a real, working verification today.
                 </p>
               </div>
 
-              <div className="flex items-center gap-2 text-xs font-mono text-emerald-400 bg-emerald-500/10 px-3 py-1.5 rounded-full border border-emerald-500/20">
-                <Lock className="w-3.5 h-3.5" />
-                <span>256-Bit TLS Bank Encryption</span>
+              <div className="flex items-center gap-2 text-xs font-mono text-amber-400 bg-amber-500/10 px-3 py-1.5 rounded-full border border-amber-500/20">
+                <AlertCircle className="w-3.5 h-3.5" />
+                <span>Integration Pending</span>
               </div>
             </div>
 
@@ -763,8 +682,55 @@ export function BankConnectWorkspace({
                 </p>
               </div>
 
-              <div className="text-xs font-mono text-indigo-400 bg-indigo-500/10 px-3 py-1.5 rounded-full border border-indigo-500/20">
-                <span>Instant Cashflow Extract</span>
+              <div className="text-xs font-mono text-amber-400 bg-amber-500/10 px-3 py-1.5 rounded-full border border-amber-500/20">
+                <span>Manual Review (No Automated OCR)</span>
+              </div>
+            </div>
+
+            {/* Account Details (required before upload -- the backend needs these to log the submission against an account) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <label className="text-xs font-mono text-slate-400">South African Bank</label>
+                <select
+                  value={formData.bankName}
+                  onChange={(e) => {
+                    const bank = SA_BANKS.find(b => b.name === e.target.value);
+                    setFormData(prev => ({ ...prev, bankName: e.target.value, branchCode: bank?.code || prev.branchCode }));
+                  }}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-xs text-white font-mono focus:border-indigo-500 focus:outline-none"
+                >
+                  {SA_BANKS.map(b => (
+                    <option key={b.id} value={b.name}>{b.name}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-xs font-mono text-slate-400">Account Holder Name</label>
+                <input
+                  type="text"
+                  value={formData.accountHolderName}
+                  onChange={(e) => setFormData(prev => ({ ...prev, accountHolderName: e.target.value }))}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-xs text-white font-mono focus:border-indigo-500 focus:outline-none"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-xs font-mono text-slate-400">Account Number</label>
+                <input
+                  type="text"
+                  placeholder="e.g. 62849102844"
+                  value={formData.accountNumber}
+                  onChange={(e) => setFormData(prev => ({ ...prev, accountNumber: e.target.value }))}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-xs text-white font-mono focus:border-indigo-500 focus:outline-none"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-xs font-mono text-slate-400">Branch Code</label>
+                <input
+                  type="text"
+                  value={formData.branchCode}
+                  onChange={(e) => setFormData(prev => ({ ...prev, branchCode: e.target.value }))}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-xs text-white font-mono focus:border-indigo-500 focus:outline-none"
+                />
               </div>
             </div>
 
@@ -821,43 +787,36 @@ export function BankConnectWorkspace({
               </div>
             )}
 
-            {/* Statement Analysis Result */}
+            {/* Statement Submission Result -- a real format/ownership check
+                and a manual-review queue, never an instant fabricated
+                cashflow analysis. */}
             {statementAnalysis && (
-              <div className="bg-slate-950 border border-emerald-500/30 rounded-3xl p-6 space-y-6">
-                <div className="flex items-center justify-between pb-4 border-b border-slate-800">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
-                      <FileCheck2 className="w-5 h-5" />
+              <div className={`rounded-3xl p-6 space-y-4 border ${statementAnalysis.error ? 'bg-rose-950/20 border-rose-500/30' : 'bg-slate-950 border-indigo-500/30'}`}>
+                {statementAnalysis.error ? (
+                  <div className="flex items-start gap-3 text-rose-300">
+                    <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
+                    <p className="text-xs">{statementAnalysis.error}</p>
+                  </div>
+                ) : (
+                  <>
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
+                        <FileCheck2 className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <h4 className="font-bold text-white text-sm">Submitted for Manual Review</h4>
+                        <p className="text-[10px] font-mono text-slate-400">{statementAnalysis.message}</p>
+                      </div>
                     </div>
-                    <div>
-                      <h4 className="font-bold text-white text-sm">{statementAnalysis.bankName} Statement Verified</h4>
-                      <p className="text-[10px] font-mono text-slate-400">Account: {statementAnalysis.accountNumber} • {statementAnalysis.period}</p>
-                    </div>
-                  </div>
-                  <span className="text-xs font-mono font-bold text-emerald-400 bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/30">
-                    Audit Passed
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div className="bg-slate-900/60 p-4 rounded-xl border border-slate-800">
-                    <div className="text-xs text-slate-400 font-mono">Monthly Turnover</div>
-                    <div className="text-lg font-bold text-white font-mono mt-1">R {statementAnalysis.monthlyTurnover.toLocaleString()}</div>
-                    <div className="text-[10px] text-emerald-400 mt-1 font-mono">{statementAnalysis.turnoverConsistency}</div>
-                  </div>
-
-                  <div className="bg-slate-900/60 p-4 rounded-xl border border-slate-800">
-                    <div className="text-xs text-slate-400 font-mono">Avg Daily Balance</div>
-                    <div className="text-lg font-bold text-white font-mono mt-1">R {statementAnalysis.avgDailyBalance.toLocaleString()}</div>
-                    <div className="text-[10px] text-indigo-400 mt-1 font-mono">Debit Bounces: {statementAnalysis.bounceRate}</div>
-                  </div>
-
-                  <div className="bg-slate-900/60 p-4 rounded-xl border border-slate-800">
-                    <div className="text-xs text-slate-400 font-mono">Pre-Approved Capital</div>
-                    <div className="text-lg font-bold text-amber-300 font-mono mt-1">{statementAnalysis.preApprovedFunding}</div>
-                    <div className="text-[10px] text-amber-400 mt-1 font-mono">Instant Funder Match</div>
-                  </div>
-                </div>
+                    {statementAnalysis.auditTrails && statementAnalysis.auditTrails.length > 0 && (
+                      <div className="space-y-1.5 text-[10px] font-mono text-slate-400 bg-slate-900/60 p-3 rounded-xl border border-slate-800">
+                        {statementAnalysis.auditTrails.map((line: string, i: number) => (
+                          <div key={i}>• {line}</div>
+                        ))}
+                      </div>
+                    )}
+                  </>
+                )}
               </div>
             )}
           </div>
@@ -1055,13 +1014,15 @@ export function BankConnectWorkspace({
                   <div>
                     <div className="text-[10px] font-mono text-slate-500">Live Available Balance</div>
                     <div className="text-sm font-bold text-white font-mono">
-                      R {(acc.balance || 24850).toLocaleString('en-ZA', { minimumFractionDigits: 2 })}
+                      {typeof acc.balance === 'number'
+                        ? `R ${acc.balance.toLocaleString('en-ZA', { minimumFractionDigits: 2 })}`
+                        : <span className="text-slate-500 font-normal">Not available</span>}
                     </div>
                   </div>
                   <div>
                     <div className="text-[10px] font-mono text-slate-500">Last Telemetry Sync</div>
                     <div className="text-xs text-slate-300 font-mono mt-0.5">
-                      {acc.last_synced || 'Today'}
+                      {acc.last_synced || 'Never'}
                     </div>
                   </div>
                 </div>
@@ -1157,106 +1118,62 @@ export function BankConnectWorkspace({
         </div>
       </div>
 
-      {/* OPEN BANKING MODAL */}
+      {/* OPEN BANKING "NOT YET AVAILABLE" NOTICE */}
       <AnimatePresence>
-        {isAuthModalOpen && selectedBank && (
+        {showOpenBankingNotice && selectedBank && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-md p-4">
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
               className="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-lg overflow-hidden shadow-2xl"
-              id="open-banking-auth-modal"
+              id="open-banking-notice-modal"
             >
-              <div className={`p-6 bg-gradient-to-r ${selectedBank.color} text-white flex justify-between items-center`}>
+              <div className="p-6 bg-gradient-to-r from-amber-700 to-amber-800 text-white flex justify-between items-center">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-white/10 backdrop-blur-md flex items-center justify-center font-black font-mono text-sm border border-white/20">
                     {selectedBank.shortName.slice(0, 3)}
                   </div>
                   <div>
                     <h3 className="font-bold text-base">{selectedBank.name}</h3>
-                    <p className="text-xs text-white/80 font-mono">Clearing Code: {selectedBank.code}</p>
+                    <p className="text-xs text-white/80 font-mono">Open Banking Not Yet Connected</p>
                   </div>
                 </div>
                 <button
-                  onClick={() => setIsAuthModalOpen(false)}
+                  onClick={() => setShowOpenBankingNotice(false)}
                   className="text-white/80 hover:text-white transition cursor-pointer"
                 >
                   <XCircle className="w-6 h-6" />
                 </button>
               </div>
 
-              <div className="p-6 space-y-6">
-                {authStep === 'consent' && (
-                  <div className="space-y-5">
-                    <div className="space-y-2">
-                      <h4 className="font-bold text-white text-sm">Institutional Read-Only Authorization</h4>
-                      <p className="text-xs text-slate-400">
-                        You are granting SMME411 read-only access to verify account details and cashflow. We will never be able to initiate debit transactions or access your password.
-                      </p>
-                    </div>
+              <div className="p-6 space-y-5">
+                <div className="space-y-2">
+                  <h4 className="font-bold text-white text-sm">This integration doesn't exist yet</h4>
+                  <p className="text-xs text-slate-400">
+                    SMME411 isn't connected to {selectedBank.name} or any licensed Open Banking aggregator (e.g. Stitch) today, so there's no real way to instantly link and verify this account.
+                  </p>
+                </div>
 
-                    <div className="space-y-2.5 bg-slate-950/60 p-4 rounded-2xl border border-slate-800 text-xs">
-                      <div className="flex items-center gap-2 text-slate-300">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                        <span>Confirm Account Holder name matches CIPC registration</span>
-                      </div>
-                      <div className="flex items-center gap-2 text-slate-300">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                        <span>Read 90-day transaction turnover to award +150 Trust Score points</span>
-                      </div>
-                      <div className="flex items-center gap-2 text-slate-300">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                        <span>256-Bit Encrypted PASA & SARB Open Banking Token</span>
-                      </div>
-                    </div>
-
-                    <button
-                      onClick={handleAuthorizeOpenBanking}
-                      className="w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-mono text-xs font-bold transition shadow-lg flex items-center justify-center gap-2 cursor-pointer"
-                      id="confirm-open-banking-btn"
-                    >
-                      <Lock className="w-4 h-4" />
-                      <span>Authenticate with {selectedBank.shortName}</span>
-                    </button>
+                <div className="space-y-2.5 bg-slate-950/60 p-4 rounded-2xl border border-slate-800 text-xs text-slate-300">
+                  <p>You can still verify a real bank account right now using:</p>
+                  <div className="flex items-center gap-2">
+                    <FileText className="w-4 h-4 text-indigo-400" />
+                    <span>Smart Statement Upload (manual review), or</span>
                   </div>
-                )}
-
-                {authStep === 'authorizing' && (
-                  <div className="py-8 text-center space-y-4">
-                    <Loader2 className="w-10 h-10 text-emerald-400 animate-spin mx-auto" />
-                    <div className="space-y-1">
-                      <h4 className="font-bold text-white text-sm">Contacting {selectedBank.name}...</h4>
-                      <p className="text-xs text-slate-400">Handshaking OAuth token and syncing transaction telemetry</p>
-                    </div>
-                    <div className="w-full bg-slate-950 rounded-full h-2 overflow-hidden">
-                      <div
-                        className="bg-emerald-500 h-full rounded-full transition-all duration-500"
-                        style={{ width: `${authProgress}%` }}
-                      />
-                    </div>
+                  <div className="flex items-center gap-2">
+                    <CreditCard className="w-4 h-4 text-emerald-400" />
+                    <span>EFT Micro-Deposit Verification (automatic, a few minutes)</span>
                   </div>
-                )}
+                </div>
 
-                {authStep === 'success' && (
-                  <div className="py-6 text-center space-y-4">
-                    <div className="w-12 h-12 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto border border-emerald-500/40">
-                      <Check className="w-6 h-6" />
-                    </div>
-                    <div className="space-y-1">
-                      <h4 className="font-bold text-white text-base">Account Connected & Verified!</h4>
-                      <p className="text-xs text-slate-400">
-                        {selectedBank.name} is now connected. Your Trust DNA has advanced with +150 points.
-                      </p>
-                    </div>
-                    <button
-                      onClick={() => setIsAuthModalOpen(false)}
-                      className="w-full py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-mono text-xs font-bold transition"
-                    >
-                      Done & Return to Ledger
-                    </button>
-                  </div>
-                )}
+                <button
+                  onClick={() => { setShowOpenBankingNotice(false); setActiveMethod('micro_deposit'); }}
+                  className="w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-mono text-xs font-bold transition shadow-lg flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <CreditCard className="w-4 h-4" />
+                  <span>Try EFT Micro-Deposit Instead</span>
+                </button>
               </div>
             </motion.div>
           </div>

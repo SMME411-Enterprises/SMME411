@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Banknote, CheckCircle, AlertCircle, PlusCircle } from 'lucide-react';
 import { BankAccountLinkModal } from './BankAccountLinkModal';
 import { supabase } from '../../lib/db/supabase';
+import { api } from '../../lib/api/APIClient';
 
 interface BankAccountStatusProps {
   businessId: string;
@@ -24,9 +25,10 @@ export function BankAccountStatus({ businessId }: BankAccountStatusProps) {
       if (list && Array.isArray(list) && list.length > 0) {
         setAccounts(list);
       } else {
-        // Fallback or trigger mock load from backend
-        const res = await fetch(`/api/banking/accounts?businessId=${businessId}`);
-        const data = await res.json();
+        // backend/routes/banking.js requires an authenticated caller and
+        // derives the business from that session -- the api client attaches
+        // the Bearer token a raw fetch() never would.
+        const data = await api.get<any[]>('/banking/accounts');
         if (Array.isArray(data)) {
           setAccounts(data);
           // Sync back to local storage

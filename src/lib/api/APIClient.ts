@@ -263,8 +263,8 @@ class APIClient {
     });
   }
   
-  post<T>(endpoint: string, data: any): Promise<T> {
-    return this.request<T>(endpoint, { method: 'POST', body: JSON.stringify(data) });
+  post<T>(endpoint: string, data: any, signal?: AbortSignal): Promise<T> {
+    return this.request<T>(endpoint, { method: 'POST', body: JSON.stringify(data), signal });
   }
   
   put<T>(endpoint: string, data: any): Promise<T> {

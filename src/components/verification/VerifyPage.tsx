@@ -6,7 +6,7 @@ import { motion } from 'motion/react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip } from 'recharts';
 import { supabase } from '../../lib/db/supabase';
-import { api } from '../../lib/api/APIClient';
+import { api, APIError } from '../../lib/api/APIClient';
 import { milestoneReportGenerator } from '../../lib/reports/MilestoneReportGenerator';
 import { complianceAuditReportGenerator } from '../../lib/reports/ComplianceAuditReportGenerator';
 import { generateAndDownloadStorefrontQrPoster } from '../../lib/certificates/StorefrontQrPosterGenerator';
@@ -142,33 +142,20 @@ export default function VerifyPage() {
       if (!cipcReg) throw new Error('CIPC Enterprise registration number is required.');
 
       const cipcPattern = /^(K?\d{4}\/\d{6}\/\d{2})|(\d{10})$/i;
-      if (!cipcPattern.test(cipcReg) && !cipcReg.toLowerCase().includes('gugulethu') && !cipcReg.toLowerCase().includes('smme-ver')) {
+      if (!cipcPattern.test(cipcReg)) {
         throw new Error('Invalid CIPC Enterprise credentials format. Please verify registration format (e.g. K2026/194828/07).');
       }
 
-      const response = await fetch('/api/verify/cipc', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          businessId: cipcBizId,
-          registrationNumber: cipcReg
-        }),
-        signal: controller.signal
-      });
+      // POST /api/verify/cipc requires an authenticated caller
+      // (backend/routes/trust/verification.js) and is CSRF-protected -- a
+      // raw fetch() here (no Bearer token, no CSRF token) always 401s/403s.
+      const data = await api.post<any>('/verify/cipc', {
+        businessId: cipcBizId,
+        registrationNumber: cipcReg
+      }, controller.signal);
 
       clearTimeout(timeoutId);
 
-      if (response.status === 504) {
-        throw new Error('CIPC live API Gateway Timeout (HTTP 504). Government lookups are extremely slow. Please retry shortly.');
-      }
-
-      if (!response.ok) {
-        const errData = await response.json().catch(() => ({}));
-        throw new Error(errData.error || `CIPC provider failed (Status ${response.status})`);
-      }
-
-      const data = await response.json();
-      
       // Strict client-side payload validation before UI update
       if (!data || typeof data !== 'object') {
         throw new Error('API provider returned an invalid, malformed payload.');
@@ -185,6 +172,17 @@ export default function VerifyPage() {
       clearTimeout(timeoutId);
       if (err.name === 'AbortError') {
         setApiError('CIPC gateway connection timed out. National registries are currently unresponsive.');
+      } else if (err instanceof APIError) {
+        if (err.status === 504) {
+          setApiError('CIPC live API Gateway Timeout (HTTP 504). Government lookups are extremely slow. Please retry shortly.');
+        } else {
+          let message = `CIPC provider failed (Status ${err.status})`;
+          try {
+            const parsed = JSON.parse(err.message);
+            message = parsed?.error || message;
+          } catch { /* raw text body, not JSON */ }
+          setApiError(message);
+        }
       } else {
         setApiError(err.message || 'An unexpected networking error occurred.');
       }
@@ -206,32 +204,19 @@ export default function VerifyPage() {
       if (!sarsTax) throw new Error('SARS Tax Reference or Pin is required.');
 
       const sarsPattern = /^\d{10}$/;
-      if (!sarsPattern.test(sarsTax) && !sarsTax.toLowerCase().includes('gugulethu') && !sarsTax.toLowerCase().includes('smme-ver')) {
+      if (!sarsPattern.test(sarsTax)) {
         throw new Error('Invalid SARS Tax Pin. Please verify that your Tax Reference Number is exactly 10 digits.');
       }
 
-      const response = await fetch('/api/verify/sars', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          businessId: sarsBizId,
-          taxNumber: sarsTax
-        }),
-        signal: controller.signal
-      });
+      // POST /api/verify/sars requires an authenticated caller
+      // (backend/routes/trust/verification.js) and is CSRF-protected -- a
+      // raw fetch() here (no Bearer token, no CSRF token) always 401s/403s.
+      const data = await api.post<any>('/verify/sars', {
+        businessId: sarsBizId,
+        taxNumber: sarsTax
+      }, controller.signal);
 
       clearTimeout(timeoutId);
-
-      if (response.status === 504) {
-        throw new Error('SARS live API Gateway Timeout (HTTP 504). National tax servers are heavily loaded. Please retry shortly.');
-      }
-
-      if (!response.ok) {
-        const errData = await response.json().catch(() => ({}));
-        throw new Error(errData.error || `SARS provider failed (Status ${response.status})`);
-      }
-
-      const data = await response.json();
 
       // Strict client-side payload validation before UI update
       if (!data || typeof data !== 'object') {
@@ -249,6 +234,17 @@ export default function VerifyPage() {
       clearTimeout(timeoutId);
       if (err.name === 'AbortError') {
         setApiError('SARS gateway connection timed out. National tax databases are currently unresponsive.');
+      } else if (err instanceof APIError) {
+        if (err.status === 504) {
+          setApiError('SARS live API Gateway Timeout (HTTP 504). National tax servers are heavily loaded. Please retry shortly.');
+        } else {
+          let message = `SARS provider failed (Status ${err.status})`;
+          try {
+            const parsed = JSON.parse(err.message);
+            message = parsed?.error || message;
+          } catch { /* raw text body, not JSON */ }
+          setApiError(message);
+        }
       } else {
         setApiError(err.message || 'An unexpected networking error occurred.');
       }

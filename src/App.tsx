@@ -8,7 +8,6 @@ import { SyncPendingToast } from './components/offline/SyncPendingToast';
 import { CelebrationEngine } from './components/ui/CelebrationEngine';
 import { OfflineStatusBanner } from './components/common/OfflineStatusBanner';
 import { SuperAppOffline, superAppOffline } from './lib/offline/super-app-offline';
-import { registerAgentActions } from './lib/agents/AgentActions';
 import { platformOrchestrator } from './lib/platform-orchestrator';
 import type { FieldAgentSession } from './components/agent/FieldAgentAccessGuard';
 
@@ -86,13 +85,6 @@ export default function App() {
     superAppOffline.syncNow().catch(err => {
       console.warn('[App] SuperAppOffline initial sync warning:', err);
     });
-
-    // Register Paperclip Agent Actions
-    try {
-      registerAgentActions();
-    } catch (err) {
-      console.warn('[App] Failed to register agent actions:', err);
-    }
   }, []);
 
   return (

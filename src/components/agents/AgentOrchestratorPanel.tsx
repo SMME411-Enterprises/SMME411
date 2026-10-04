@@ -21,7 +21,6 @@ import {
   Terminal
 } from 'lucide-react';
 import type { AgentResponse, DailySummary } from '../../lib/agents/agent-orchestrator';
-import { PaperclipOrchestrator } from '../../lib/agents/PaperclipOrchestrator';
 import type { AgentKnowledge } from '../../lib/agents/knowledge-loader';
 import { ActiveAgentsDashboard } from '../admin/ActiveAgentsDashboard';
 import { CloudAgent, deploymentEngine } from '../../lib/deployment/DeploymentEngine';
@@ -38,8 +37,6 @@ export function AgentOrchestratorPanel({
   userId = 'usr-soweto-001',
   triggerNotification
 }: AgentOrchestratorPanelProps) {
-  const [paperclip] = useState(() => new PaperclipOrchestrator());
-
   const [activeTab, setActiveTab] = useState<'intents' | 'daily' | 'micro_agents' | 'knowledge'>('intents');
   
   // Intent State
@@ -65,8 +62,6 @@ export function AgentOrchestratorPanel({
   const [copiedSummary, setCopiedSummary] = useState(false);
 
   useEffect(() => {
-    // Connect paperclip orchestrator on mount
-    paperclip.connect();
     // Load initial agents list
     setAgentsList(deploymentEngine.getCloudAgents());
   }, []);

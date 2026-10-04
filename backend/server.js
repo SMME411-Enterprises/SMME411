@@ -8,6 +8,13 @@ import cookieParser from 'cookie-parser';
 import rateLimit from 'express-rate-limit';
 import { csrfMiddleware, csrfTokenEndpoint } from './middleware/csrf.js';
 
+// dotenv.config() with no path loads a file literally named `.env`, which
+// this repo doesn't have -- local/dev credentials live in `.env.local`
+// (see .env.example, scripts/validate-env.js). Loading it explicitly first
+// means its values win; the bare call after still loads `.env` for any
+// deployment that uses that name instead, without overriding what
+// `.env.local` already set.
+dotenv.config({ path: '.env.local' });
 dotenv.config();
 
 // Fail-fast startup check for required webhook and security secrets

@@ -3,6 +3,9 @@ import nodemailer from 'nodemailer';
 import dotenv from 'dotenv';
 import { logInfo, logWarn, logError } from '../../src/lib/logger.js';
 
+// See the matching note in backend/server.js -- `.env.local`, not `.env`,
+// is where local/dev credentials actually live in this repo.
+dotenv.config({ path: '.env.local' });
 dotenv.config();
 
 // GoDaddy SMTP configuration from user's technical spec

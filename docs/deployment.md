@@ -14,16 +14,19 @@ process, which:
 
 Because of the long-running scheduler and the lack of any serverless
 function routing in this repo, **this app needs a host that runs a
-persistent Node process** (Railway, Render, Fly.io, a VPS, etc.) -- not a
-serverless/static host like Vercel. **Railway is the supported deploy
-target** (`railway.json` at the repo root configures the build and start
-commands); there is no working Vercel deployment path for this app.
+persistent Node process** (a VPS, Railway, Render, Fly.io, etc.) -- not a
+serverless/static host like Vercel; there is no working Vercel deployment
+path for this app. **The production target is a GoDaddy Gen4 VPS (Linux, 1
+CPU)** -- see "Deploying to a GoDaddy VPS" below. `railway.json` at the repo
+root is kept as a secondary option (Railway's Nixpacks build reads it
+automatically) for anyone who'd rather not manage a VPS directly.
 
 ## Prerequisites
 
 - Node.js `^20.19.0` or `>=22.12.0` (see `engines` in `package.json`)
 - A Supabase project (database + auth)
-- A Railway project (or another host that runs a persistent Node process)
+- A host that runs a persistent Node process -- a VPS (the production
+  target; see "Deploying to a GoDaddy VPS" below), Railway, or similar
 
 ## Required Environment Variables
 
@@ -72,6 +75,95 @@ new migration files:
 ```bash
 supabase link --project-ref <your-project-id>
 supabase db push
+```
+
+## Deploying to a GoDaddy VPS
+
+This is the production target: a GoDaddy Gen4 VPS (Linux, 1 CPU). It's a
+full root-access Linux box -- there's no cPanel Node.js Selector involved
+and no serverless constraints, so this is a standard persistent-Node
+deployment. Ready-to-use config files live in `deploy/`.
+
+1. **SSH in and install Node.js** (matching `engines` in `package.json`,
+   `^20.19.0` or `>=22.12.0`). Using NodeSource's setup script for Node 22:
+
+   ```bash
+   curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+   sudo apt install -y nodejs nginx git
+   node --version   # confirm it matches the required range
+   ```
+
+2. **Create a dedicated, unprivileged user to run the app** (matches `User=smme411` in `deploy/smme411.service` -- change both if you use a different name):
+
+   ```bash
+   sudo adduser --system --group --home /home/smme411 smme411
+   sudo -u smme411 -i
+   ```
+
+3. **Clone the repo and build**, as that user:
+
+   ```bash
+   git clone https://github.com/thokozaninkwanyana113-droid/SMME411.git /home/smme411/app
+   cd /home/smme411/app
+   npm install
+   ```
+
+4. **Create `/home/smme411/app/.env.local`** with all required variables
+   (see above) plus `NODE_ENV=production` and `PORT=3000`. Keep it
+   `chmod 600` -- it holds the Supabase service role key and other secrets.
+
+5. **Apply database migrations** (see above) before the first deploy.
+
+6. **Build and smoke-test**:
+
+   ```bash
+   npm run validate-env   # fails loudly if anything required is missing/invalid
+   npm run build          # dist/ (frontend) + dist/server.cjs (backend)
+   npm run start           # Ctrl+C once you see "running on http://0.0.0.0:3000"
+   ```
+
+7. **Install the systemd service** (back as a sudo-capable user):
+
+   ```bash
+   sudo cp /home/smme411/app/deploy/smme411.service /etc/systemd/system/smme411.service
+   sudo systemctl daemon-reload
+   sudo systemctl enable --now smme411
+   sudo systemctl status smme411      # should show "active (running)"
+   journalctl -u smme411 -f           # tail logs
+   ```
+
+8. **Install nginx as a reverse proxy with TLS** (see `deploy/nginx.conf`
+   for the full config and exact commands) -- it terminates HTTPS on 443
+   and forwards to the Node process on `127.0.0.1:3000`, and `certbot`
+   handles the Let's Encrypt certificate and HTTP->HTTPS redirect.
+
+9. **Open the firewall** for SSH, HTTP, and HTTPS only (the Node process
+   itself should stay bound to `127.0.0.1`/loopback behind nginx, not
+   exposed directly):
+
+   ```bash
+   sudo ufw allow OpenSSH
+   sudo ufw allow 'Nginx Full'
+   sudo ufw enable
+   ```
+
+10. **Point your domain's A record** at the VPS's public IP (in GoDaddy's
+    DNS management for the domain), then verify:
+
+    ```bash
+    curl https://<your-domain>/api/health
+    ```
+
+**Deploying an update** (no CI/CD wired up yet -- this is a manual pull):
+
+```bash
+sudo -u smme411 -i
+cd /home/smme411/app
+git pull
+npm install
+npm run build
+exit
+sudo systemctl restart smme411
 ```
 
 ## Deploying to Railway

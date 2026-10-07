@@ -1,0 +1,38 @@
+# /etc/systemd/system/smme411.service
+#
+# Runs the built app (dist/server.cjs) as a persistent, auto-restarting
+# service. Install with:
+#
+#   sudo cp deploy/smme411.service /etc/systemd/system/smme411.service
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now smme411
+#
+# Logs: journalctl -u smme411 -f
+#
+# Adjust User/WorkingDirectory/ExecStart's node path to match your server.
+# `which node` (as the deploy user) gives the right absolute path if it's
+# not at the default below.
+
+[Unit]
+Description=SMME411 Trader OS
+After=network.target
+
+[Service]
+Type=simple
+User=smme411
+WorkingDirectory=/home/smme411/app
+EnvironmentFile=/home/smme411/app/.env.local
+ExecStart=/usr/bin/node --import ./scripts/node-ws-polyfill.mjs dist/server.cjs
+Restart=on-failure
+RestartSec=5
+# Node 20.19+/22.12+ required (see package.json "engines")
+
+# Hardening -- loosen only if a specific feature needs it (e.g. WriteablePaths
+# for a local file cache); the app itself only needs network + its own files.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/home/smme411/app
+
+[Install]
+WantedBy=multi-user.target

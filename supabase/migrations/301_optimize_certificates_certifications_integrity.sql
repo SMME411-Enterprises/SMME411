@@ -40,15 +40,20 @@ CREATE INDEX IF NOT EXISTS idx_certificates_certification_link
   ON public.certificates(certification_id);
 
 -- 5. Create or replace comprehensive public verification view for verification portal
+-- (verification_hash, not verification_uuid as originally written here --
+-- that column only ever existed in 024_certificate_security.sql's dead
+-- duplicate certificates definition, never the real one from
+-- 019_certificate_security.sql; see 024's own fix note. b.trust_score is
+-- dropped too -- businesses.trust_score doesn't exist until
+-- 404_protect_trust_score.sql, over a hundred files later.)
 CREATE OR REPLACE VIEW public.v_unified_verification AS
-SELECT 
+SELECT
   b.id AS business_id,
   b.business_name,
   b.registration_number,
-  b.trust_score,
   c.id AS certificate_id,
   c.certificate_number,
-  c.verification_uuid,
+  c.verification_hash,
   c.level,
   c.issue_date,
   c.expiry_date,

@@ -33,15 +33,13 @@ CREATE POLICY rls_tenant_sales ON public.sales
   FOR ALL TO authenticated, anon
   USING (tenant_id = NULLIF(current_setting('app.current_tenant', true), '')::UUID);
 
-DROP POLICY IF EXISTS rls_tenant_inventory ON public.inventory;
-CREATE POLICY rls_tenant_inventory ON public.inventory
-  FOR ALL TO authenticated, anon
-  USING (tenant_id = NULLIF(current_setting('app.current_tenant', true), '')::UUID);
-
-DROP POLICY IF EXISTS rls_tenant_funding_applications ON public.funding_applications;
-CREATE POLICY rls_tenant_funding_applications ON public.funding_applications
-  FOR ALL TO authenticated, anon
-  USING (tenant_id = NULLIF(current_setting('app.current_tenant', true), '')::UUID);
+-- inventory and funding_applications are deliberately skipped here (see
+-- 004_tenant_isolation.sql) -- neither table exists at this point in the
+-- migration history (inventory is never created at all; funding_applications
+-- gets its real schema and its own RLS policies later, in
+-- 408_funding_real_tables_and_disbursement.sql), and DROP POLICY/CREATE
+-- POLICY against a nonexistent table fails outright, unlike the ALTER
+-- TABLE IF EXISTS statements above.
 
 DROP POLICY IF EXISTS rls_tenant_compliance_records ON public.compliance_records;
 CREATE POLICY rls_tenant_compliance_records ON public.compliance_records

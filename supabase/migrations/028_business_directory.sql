@@ -145,9 +145,14 @@ CREATE POLICY "Business owners can manage their listing"
     USING (business_id = auth.uid())
     WITH CHECK (business_id = auth.uid());
 
+-- `::` binds tighter than `->>`, so the unparenthesized
+-- `auth.jwt()->>'tenant_id'::uuid` actually parsed as
+-- `auth.jwt() ->> ('tenant_id'::uuid)` -- casting the literal string
+-- "tenant_id" itself to uuid, which always fails outright (invalid UUID
+-- syntax) rather than casting the extracted JWT claim.
 CREATE POLICY "Tenant admins can manage tenant listings"
     ON business_directory
     FOR ALL
     TO authenticated
-    USING (tenant_id = auth.jwt()->>'tenant_id'::uuid)
-    WITH CHECK (tenant_id = auth.jwt()->>'tenant_id'::uuid);
+    USING (tenant_id = (auth.jwt()->>'tenant_id')::uuid)
+    WITH CHECK (tenant_id = (auth.jwt()->>'tenant_id')::uuid);

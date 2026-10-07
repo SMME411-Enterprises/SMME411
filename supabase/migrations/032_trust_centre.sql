@@ -1,4 +1,43 @@
 -- supabase/migrations/032_trust_centre.sql
+--
+-- business_verifications is read/written live by src/lib/trust/
+-- trust-centre-service.ts, trust-stack-service.ts,
+-- src/lib/banking/bank-operating-layer.ts,
+-- src/lib/ai/copilot/copilot-engine.ts, and
+-- src/lib/intelligence/national-data-platform.ts, but no migration
+-- anywhere has ever created it (the same class of bug
+-- 406_ledger_entries.sql fixed once already for a different table) --
+-- this function and the trigger below also need it to exist. Column names
+-- and the paired `<field>_at` timestamps match exactly what
+-- trust-stack-service.ts's updateVerificationStatus() already upserts.
+CREATE TABLE IF NOT EXISTS business_verifications (
+    business_id UUID PRIMARY KEY REFERENCES businesses(id) ON DELETE CASCADE,
+    id_verified BOOLEAN DEFAULT FALSE,
+    id_verified_at TIMESTAMP WITH TIME ZONE,
+    cipc_verified BOOLEAN DEFAULT FALSE,
+    cipc_verified_at TIMESTAMP WITH TIME ZONE,
+    tax_verified BOOLEAN DEFAULT FALSE,
+    tax_verified_at TIMESTAMP WITH TIME ZONE,
+    bank_verified BOOLEAN DEFAULT FALSE,
+    bank_verified_at TIMESTAMP WITH TIME ZONE,
+    address_verified BOOLEAN DEFAULT FALSE,
+    address_verified_at TIMESTAMP WITH TIME ZONE,
+    phone_verified BOOLEAN DEFAULT FALSE,
+    phone_verified_at TIMESTAMP WITH TIME ZONE,
+    email_verified BOOLEAN DEFAULT FALSE,
+    email_verified_at TIMESTAMP WITH TIME ZONE,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+ALTER TABLE business_verifications ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "business_verifications_owner_all" ON business_verifications
+  FOR ALL TO authenticated
+  USING (business_id IN (SELECT id FROM businesses WHERE user_id = auth.uid()))
+  WITH CHECK (business_id IN (SELECT id FROM businesses WHERE user_id = auth.uid()));
+
+CREATE POLICY "business_verifications_service_role_all" ON business_verifications
+  FOR ALL TO service_role USING (true) WITH CHECK (true);
 
 -- Trust levels definition
 CREATE TABLE IF NOT EXISTS trust_levels_config (

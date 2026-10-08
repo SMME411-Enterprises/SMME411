@@ -136,12 +136,21 @@ export function useProactiveInsights(businessId: string = 'default-biz') {
             }))
           );
         } else {
+          // Generic program listings, not personalized matches -- matchScore
+          // used to be a specific-looking per-business number (98/95/88)
+          // with nothing behind it actually comparing this business against
+          // the program's real criteria, the same fabricated-personalization
+          // pattern fixed in src/lib/intelligence/insightsService.ts. Set to
+          // 0 here (no consuming UI currently renders this field as of this
+          // fix -- grepped, no live caller -- but it shouldn't claim a real
+          // match percentage if one gets added later) rather than inventing
+          // a number this business was never actually scored against.
           setFundingAlerts([
             {
               id: 'fund-spaza-1',
               title: 'SEDA & SEFA Spaza Shop Support Fund (www.spazashopfund.co.za)',
               amount: 'R10,000 - R100,000 Grant & Stock Voucher',
-              matchScore: 98,
+              matchScore: 0,
               provider: 'DSBD / SEFA / SEDA Portal',
               deadline: 'Active National Window'
             },
@@ -149,7 +158,7 @@ export function useProactiveInsights(businessId: string = 'default-biz') {
               id: 'fund-sefa-1',
               title: 'SEFA Township Micro-Finance Grant',
               amount: 'Up to R250,000',
-              matchScore: 95,
+              matchScore: 0,
               provider: 'SEFA Credit Portal',
               deadline: 'Open Application Window'
             },
@@ -157,7 +166,7 @@ export function useProactiveInsights(businessId: string = 'default-biz') {
               id: 'fund-seda-1',
               title: 'SEDA Technology Equipment Subsidy',
               amount: '80% Equipment Grant',
-              matchScore: 88,
+              matchScore: 0,
               provider: 'SEDA Technology Programme'
             }
           ]);

@@ -14,12 +14,20 @@ export interface MarketingCampaign {
 export class SalesAgent {
   private supabase: any;
   private gemini: any;
+  private hasApiKey: boolean;
+  // Prepended to template fallback copy below so it's never mistaken for
+  // real AI output -- generateFacebookPost/WhatsAppPromotion/
+  // InstagramCaption used to return this same canned text, unlabeled,
+  // whenever Gemini failed or returned empty, indistinguishable from a
+  // real generated post.
+  private readonly fallbackLabel = '⚠️ [Template — live AI generation unavailable]\n\n';
 
   constructor() {
     this.supabase = createServerSupabaseClient();
 
-    const apiKey = process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY || 'placeholder-api-key';
-    this.gemini = new GoogleGenAI({ apiKey });
+    const apiKey = process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY;
+    this.hasApiKey = !!apiKey;
+    this.gemini = new GoogleGenAI({ apiKey: apiKey || 'placeholder-api-key' });
   }
 
   private async getBusiness(businessId: string) {
@@ -80,14 +88,16 @@ export class SalesAgent {
       - Popular SA hashtags (#SowetoSpaza #TownshipEconomy #SupportLocal)
     `;
     
+    const fallback = () => `${this.fallbackLabel}🔥 HALALA! SPECIAL DEAL AT ${business.name.toUpperCase()}! 🔥\n\nFresh stock of ${data.product || 'Super Grade White Maize Meal 10kg'} at only R${data.price || '120'}!\n\n1. Top quality & local fresh guarantee\n2. Sourced directly from local co-ops\n3. Best price in ${business.location || 'Soweto'}\n\n📍 Visit us today or WhatsApp 076 324 3136 for free local delivery! #SupportLocal #TownshipBiz`;
+    if (!this.hasApiKey) return fallback();
     try {
       const response = await this.gemini.models.generateContent({
         model: 'gemini-2.0-flash',
         contents: prompt,
       });
-      return response.text || `🔥 HALALA! SPECIAL DEAL AT ${business.name.toUpperCase()}! 🔥\n\nFresh stock of ${data.product || 'Super Grade White Maize Meal 10kg'} at only R${data.price || '120'}!\n\n1. Top quality & local fresh guarantee\n2. Sourced directly from local co-ops\n3. Best price in ${business.location || 'Soweto'}\n\n📍 Visit us today or WhatsApp 076 324 3136 for free local delivery! #SupportLocal #TownshipBiz`;
+      return response.text || fallback();
     } catch {
-      return `🔥 HALALA! SPECIAL DEAL AT ${business.name.toUpperCase()}! 🔥\n\nFresh stock of ${data.product || 'Super Grade White Maize Meal 10kg'} at only R${data.price || '120'}!\n\n1. Top quality & local fresh guarantee\n2. Sourced directly from local co-ops\n3. Best price in ${business.location || 'Soweto'}\n\n📍 Visit us today or WhatsApp 076 324 3136 for free local delivery! #SupportLocal #TownshipBiz`;
+      return fallback();
     }
   }
 
@@ -102,14 +112,16 @@ export class SalesAgent {
       Keep it personal, punchy, and urgent with South African warmth and clear action steps.
     `;
     
+    const fallback = () => `${this.fallbackLabel}👋 Dumela! Warm greetings from ${business.name}.\n\n🎉 Weekend Special: ${data.product || '10kg Rice & 2L Cooking Oil Combo'} for R${data.price || '195'}.\n💡 Deal: ${data.offer || 'Save R30 on family bundle'}.\n\n⏰ Offer valid until ${data.endDate || 'this Sunday'}! Reply to reserve your stock now.`;
+    if (!this.hasApiKey) return fallback();
     try {
       const response = await this.gemini.models.generateContent({
         model: 'gemini-2.0-flash',
         contents: prompt,
       });
-      return response.text || `👋 Dumela! Warm greetings from ${business.name}.\n\n🎉 Weekend Special: ${data.product || '10kg Rice & 2L Cooking Oil Combo'} for R${data.price || '195'}.\n💡 Deal: ${data.offer || 'Save R30 on family bundle'}.\n\n⏰ Offer valid until ${data.endDate || 'this Sunday'}! Reply to reserve your stock now.`;
+      return response.text || fallback();
     } catch {
-      return `👋 Dumela! Warm greetings from ${business.name}.\n\n🎉 Weekend Special: ${data.product || '10kg Rice & 2L Cooking Oil Combo'} for R${data.price || '195'}.\n💡 Deal: ${data.offer || 'Save R30 on family bundle'}.\n\n⏰ Offer valid until ${data.endDate || 'this Sunday'}! Reply to reserve your stock now.`;
+      return fallback();
     }
   }
 
@@ -120,14 +132,16 @@ export class SalesAgent {
       Price: R${data.price || '25'}
       Focus: High visual appeal, community pride, modern entrepreneurship.
     `;
+    const fallback = () => `${this.fallbackLabel}✨ Fresh batch alert at ${business.name}! 🥖\n\nDaily staples baked & stocked with love right here in ${business.location}.\n\nDrop by today or tap link in bio to order via WhatsApp! 📱\n\n#TownshipFlavours #SowetoEats #LocalIsLekker`;
+    if (!this.hasApiKey) return fallback();
     try {
       const response = await this.gemini.models.generateContent({
         model: 'gemini-2.0-flash',
         contents: prompt,
       });
-      return response.text || `✨ Fresh batch alert at ${business.name}! 🥖\n\nDaily staples baked & stocked with love right here in ${business.location}.\n\nDrop by today or tap link in bio to order via WhatsApp! 📱\n\n#TownshipFlavours #SowetoEats #LocalIsLekker`;
+      return response.text || fallback();
     } catch {
-      return `✨ Fresh batch alert at ${business.name}! 🥖\n\nDaily staples baked & stocked with love right here in ${business.location}.\n\nDrop by today or tap link in bio to order via WhatsApp! 📱\n\n#TownshipFlavours #SowetoEats #LocalIsLekker`;
+      return fallback();
     }
   }
 

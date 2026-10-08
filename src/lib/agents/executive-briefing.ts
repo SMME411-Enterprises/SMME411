@@ -45,12 +45,14 @@ export interface Briefing {
 export class ExecutiveBriefingAgent {
   private supabase: any;
   private gemini: any;
+  private hasApiKey: boolean;
 
   constructor() {
     this.supabase = createServerSupabaseClient();
 
-    const apiKey = process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY || 'placeholder-api-key';
-    this.gemini = new GoogleGenAI({ apiKey });
+    const apiKey = process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY;
+    this.hasApiKey = !!apiKey;
+    this.gemini = new GoogleGenAI({ apiKey: apiKey || 'placeholder-api-key' });
   }
 
   async generateBriefing(businessId: string): Promise<Briefing> {
@@ -258,8 +260,14 @@ export class ExecutiveBriefingAgent {
       3. Encouraging, authoritative call to action for the township entrepreneur.
     `;
 
-    const fallback = `Good morning ${ownerName}. Yesterday's revenue was R${financial.yesterdayRevenue} against a Trust Score of ${trust.score}. Focus today on ${priorities[0]?.task.toLowerCase() || 'reviewing your business fundamentals'} to keep building momentum.`;
+    // Data-driven but templated, not live AI output -- used to be returned
+    // silently whenever Gemini failed or returned empty, indistinguishable
+    // from a real generated commentary. ExecutiveBusinessBriefing.tsx (the
+    // only renderer of this field) has no fallback-labeling logic of its
+    // own, so the label has to live in the text itself.
+    const fallback = `⚠️ [Template — live AI generation unavailable]\n\nGood morning ${ownerName}. Yesterday's revenue was R${financial.yesterdayRevenue} against a Trust Score of ${trust.score}. Focus today on ${priorities[0]?.task.toLowerCase() || 'reviewing your business fundamentals'} to keep building momentum.`;
 
+    if (!this.hasApiKey) return fallback;
     try {
       const response = await this.gemini.models.generateContent({
         model: 'gemini-2.0-flash',

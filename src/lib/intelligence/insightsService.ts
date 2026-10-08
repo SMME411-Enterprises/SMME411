@@ -43,7 +43,18 @@ export async function fetchBusinessProactiveInsights(businessId: string): Promis
     console.warn('Supabase query fallback for business insights:', err);
   }
 
-  // Dynamic calculation based on current SA regulatory calendar
+  // Fallback for when business_insights has no real rows yet (the common
+  // case for a new/unestablished business). This used to present specific,
+  // fabricated per-business claims with the exact same shape as real
+  // Supabase-sourced insights above -- "Your Trust Score (885 PTS)...
+  // top 5% of eligible township applicants" and "3 regional spaza traders
+  // in Gugulethu are pooling orders" are invented numbers/names, not this
+  // business's actual data, with nothing distinguishing them from a real
+  // fetched insight. The tax/compliance entries below are kept: they're
+  // generic, date-calculated regulatory deadlines genuinely applicable to
+  // any SA business, not personalized claims. The funding/trade entries
+  // are rewritten to stop claiming specific facts about the viewer's own
+  // business that were never actually true.
   const now = new Date();
   const currentMonth = now.toLocaleString('default', { month: 'long' });
   const year = now.getFullYear();
@@ -65,11 +76,11 @@ export async function fetchBusinessProactiveInsights(businessId: string): Promis
     {
       id: 'ins-fund-1',
       category: 'funding',
-      severity: 'opportunity',
-      title: 'SEFA Micro-Finance Grant Match (Up to R250,000)',
-      description: 'Your Trust Score (885 PTS) & verified 3-month cash flow place you in the top 5% of eligible township applicants for SEFA preferred buyer credits.',
-      impactScore: 95,
-      actionText: 'Apply for SEFA Funding',
+      severity: 'info',
+      title: 'SEFA Micro-Finance Grants Available (Up to R250,000)',
+      description: 'SEFA offers preferred buyer credits to qualifying township businesses. Check your real Trust Score and compliance status on the Funding tab to see what you qualify for.',
+      impactScore: 70,
+      actionText: 'Check Funding Eligibility',
       actionTab: 'funding',
       source: 'SEFA Township Economy Portal',
       timestamp: new Date().toISOString()
@@ -90,11 +101,11 @@ export async function fetchBusinessProactiveInsights(businessId: string): Promis
     {
       id: 'ins-trade-1',
       category: 'trade',
-      severity: 'opportunity',
-      title: 'Wholesale Bulk Buying Discount (+14% Profit Margin)',
-      description: '3 regional spaza traders in Gugulethu are pooling orders for Iwisa Maize & Sunfoil Cooking Oil at Metro Cash & Carry. Join to save R1,200.',
-      impactScore: 82,
-      actionText: 'Join Wholesale Pool',
+      severity: 'info',
+      title: 'Wholesale Bulk Buying Programs',
+      description: 'Pooling stock orders with other local traders can unlock bulk discounts at wholesalers like Metro Cash & Carry. Explore the Marketplace tab to find or start a pool near you.',
+      impactScore: 60,
+      actionText: 'Explore Wholesale Pools',
       actionTab: 'kazang',
       source: 'Township Wholesale Buying Engine',
       timestamp: new Date().toISOString()

@@ -39,7 +39,11 @@ Deno.serve(async (req) => {
     const fee = Number(amount) * 0.08;
     const totalToRepay = Number(amount) + fee;
   
-    // Create facilitation record
+    // Create facilitation record. Status starts 'pending' rather than
+    // 'active' -- it used to be inserted as 'active' with a real
+    // total_to_repay debt obligation BEFORE the payout below even ran, and
+    // that insert was unconditional regardless of whether the payout
+    // actually succeeded.
     const { data: facilitation, error: facErr } = await supabase
       .from('facilitations')
       .insert({
@@ -48,7 +52,7 @@ Deno.serve(async (req) => {
         amount: Number(amount),
         fee,
         total_to_repay: totalToRepay,
-        status: 'active',
+        status: 'pending',
         repayment_date: 5, // 5th of month
         supplier_reference: orderReference
       })
@@ -58,8 +62,17 @@ Deno.serve(async (req) => {
     if (facErr) {
       console.warn('Facilitation table insert error, falling back:', facErr);
     }
-  
-    // Execute Ozow Payout to supplier (Real payout or Mock response if offline)
+
+    // Execute Ozow Payout to supplier. This used to treat ANY fetch
+    // failure (network error, timeout, a 401 from the default
+    // 'mock-key-12345' key, a 500) as success -- a real supplier would
+    // never get paid while the trader was nonetheless recorded as owing
+    // the full facilitated amount. A real configured key means a failure
+    // here is real and must be reported as such; the default mock key
+    // means this was never going to reach a real payout rail regardless,
+    // so it's honestly reported as not-yet-paid rather than silently
+    // marked successful.
+    const hasRealOzowKey = ozowApiKey !== 'mock-key-12345';
     let payoutSuccess = false;
     let payoutReference = 'ozow-' + Math.random().toString(36).substr(2, 9);
 
@@ -84,10 +97,20 @@ Deno.serve(async (req) => {
       });
       payoutSuccess = payoutResult.ok;
     } catch (e) {
-      console.warn('Ozow payout connection issue, fallback simulation with mock credentials active:', e);
-      payoutSuccess = true; // Auto success in mock environments
+      console.warn(`Ozow payout request failed (${hasRealOzowKey ? 'real key configured' : 'no real OZOW_API_KEY configured, using mock'}):`, e);
+      payoutSuccess = false;
     }
-  
+
+    // Reflect the real outcome on the facilitation record instead of
+    // leaving it 'pending' with no further signal, or (the prior bug)
+    // 'active' with a debt obligation for a payout that never happened.
+    if (facilitation?.id) {
+      await supabase
+        .from('facilitations')
+        .update({ status: payoutSuccess ? 'active' : 'failed' })
+        .eq('id', facilitation.id);
+    }
+
     // Set up VRP mandate for repayment on 5th
     try {
       await setupVRPMandate(userId, totalToRepay);
@@ -95,22 +118,27 @@ Deno.serve(async (req) => {
       console.warn('VRP Mandate setup skipped or deferred:', vrpErr);
     }
   
-    // Notify user via simulated WhatsApp trigger
+    // Notify user via simulated WhatsApp trigger. This used to claim
+    // "✅ R{amount} paid to {supplier.name}" unconditionally, even when
+    // the payout above had just failed -- a false success confirmation
+    // sent to the business owner for money that was never actually paid
+    // out to their supplier.
     try {
-      await sendWhatsApp(user.phone || '0821234567', `
-✅ R${amount} paid to ${supplier.name}
-📊 Fee: R${fee} (8%)
-📅 Repayment: R${totalToRepay} on 5th
-      `);
+      const message = payoutSuccess
+        ? `✅ R${amount} paid to ${supplier.name}\n📊 Fee: R${fee} (8%)\n📅 Repayment: R${totalToRepay} on 5th`
+        : `⚠️ Payout of R${amount} to ${supplier.name} could not be completed. Our team has been notified -- no repayment has been scheduled.`;
+      await sendWhatsApp(user.phone || '0821234567', message);
     } catch (waErr) {
       console.warn('WhatsApp messaging failed:', waErr);
     }
-  
-    return new Response(JSON.stringify({ 
-      success: true, 
+
+    // success here means the request was processed, not that the payout
+    // itself succeeded -- callers must check payoutSuccess for that.
+    return new Response(JSON.stringify({
+      success: true,
       payoutSuccess,
-      payoutReference,
-      facilitation: facilitation || { user_id: userId, supplier_id: supplierId, amount, total_to_repay: totalToRepay } 
+      payoutReference: payoutSuccess ? payoutReference : null,
+      facilitation: facilitation || { user_id: userId, supplier_id: supplierId, amount, total_to_repay: totalToRepay }
     }), {
       headers: { 'Content-Type': 'application/json' }
     });

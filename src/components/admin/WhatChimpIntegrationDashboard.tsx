@@ -33,7 +33,14 @@ import {
 } from 'lucide-react';
 import { WHATCHIMP_TEMPLATES, WhatsAppTemplate } from '../../lib/whatsapp/templates';
 import { sendWhatsAppMessage, sendBroadcastCampaign, getOptOutList } from '../../lib/whatsapp/whatchimp-client';
-import { processWhatsAppMessage, getHandoffQueue, HandoffTicket } from '../../lib/whatsapp/message-processor';
+import { api } from '../../lib/api/APIClient';
+// Type-only import: message-processor.ts constructs a privileged
+// service-role Supabase client at module scope and must never actually be
+// loaded into the browser bundle (it previously was, via the now-removed
+// runtime import below, crashing this entire page with
+// "ReferenceError: process is not defined"). `import type` is erased by
+// the compiler, so no runtime import of that module happens here.
+import type { HandoffTicket } from '../../lib/whatsapp/message-processor';
 
 export function WhatChimpIntegrationDashboard() {
   const navigate = useNavigate();
@@ -80,26 +87,32 @@ export function WhatChimpIntegrationDashboard() {
   // Phase 3: Handoff Queue State
   const [handoffQueue, setHandoffQueue] = useState<HandoffTicket[]>([]);
 
-  // Phase 4: Live KPIs
-  const [kpiData] = useState({
-    adToChatCtr: { current: 6.4, target: 5.0, status: 'good' },
-    chatReplyRate: { current: 42.8, target: 30.0, status: 'good' },
-    qualificationRate: { current: 28.1, target: 20.0, status: 'good' },
-    timeToFirstHuman: { current: '2m 14s', target: '<5m', status: 'good' },
-    costPerQualifiedLead: { current: '$3.40', target: '<$5.00', status: 'good' },
-    complaintRate: { current: '0.02%', target: '<0.10%', status: 'good' },
-    qualityScore: 'HIGH',
-    dailyUsage: 184,
-    dailyLimit: 1000,
-    currentTier: 'Tier 1',
-    tierProgressDays: 5
-  });
-
   const [optOuts, setOptOuts] = useState<string[]>([]);
 
+  // Real status from GET /api/whatsapp/whatchimp/status -- the Top Status
+  // Bar below used to show a hardcoded "Tier 1 Active", "Quality: HIGH
+  // (99.8%)", and a specific "+27 76 888 3000... SYNCED / Dual-Linked"
+  // phone number claim, none of it backed by any real connection or
+  // quality-rating check. This fetches what the server can actually verify
+  // instead.
+  const [chimpStatus, setChimpStatus] = useState<{ configured: boolean; phoneNumberId: string | null } | null>(null);
+
+  // Fetches the handoff queue from the real backend route (GET
+  // /whatchimp/handoff-queue) instead of calling getHandoffQueue() directly
+  // -- that function lives in the server-only message-processor.ts module.
+  const refreshHandoffQueue = () => {
+    api.get<{ queue: HandoffTicket[] }>('/whatsapp/whatchimp/handoff-queue')
+      .then(data => setHandoffQueue(data.queue || []))
+      .catch(() => setHandoffQueue([]));
+  };
+
   useEffect(() => {
-    setHandoffQueue(getHandoffQueue());
+    refreshHandoffQueue();
     getOptOutList().then(setOptOuts);
+    fetch('/api/whatsapp/whatchimp/status')
+      .then(res => res.json())
+      .then(data => setChimpStatus({ configured: !!data.configured, phoneNumberId: data.phoneNumberId || null }))
+      .catch(() => setChimpStatus({ configured: false, phoneNumberId: null }));
   }, []);
 
   const copyToClipboard = (text: string, id: string) => {
@@ -111,9 +124,12 @@ export function WhatChimpIntegrationDashboard() {
   const handleTestIncomingWebhook = async () => {
     setIsProcessingWebhook(true);
     try {
-      const result = await processWhatsAppMessage(testPhoneNumber, testIncomingMessage);
+      const result = await api.post<any>('/whatsapp/whatchimp/simulate-incoming', {
+        phoneNumber: testPhoneNumber,
+        message: testIncomingMessage
+      });
       setWebhookSimResult(result);
-      setHandoffQueue(getHandoffQueue());
+      refreshHandoffQueue();
     } catch (err: any) {
       setWebhookSimResult({ error: err.message });
     } finally {
@@ -204,38 +220,53 @@ export function WhatChimpIntegrationDashboard() {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           <div className="p-4 rounded-xl bg-slate-900/70 border border-slate-800">
             <div className="flex items-center justify-between text-xs text-slate-400 font-mono mb-1">
-              <span>ACTIVE TIER</span>
-              <span className="text-emerald-400 font-bold">1,000 / day</span>
+              <span>API CONNECTION</span>
+              <span className={`font-bold ${chimpStatus?.configured ? 'text-emerald-400' : 'text-amber-400'}`}>
+                {chimpStatus === null ? 'CHECKING...' : chimpStatus.configured ? 'CONNECTED' : 'NOT CONFIGURED'}
+              </span>
             </div>
             <div className="text-lg font-black text-white font-mono flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-emerald-400" />
-              Tier 1 Active
+              {chimpStatus?.configured
+                ? <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                : <XCircle className="w-4 h-4 text-amber-400" />}
+              {chimpStatus?.configured ? 'API Key Set' : 'API Key Missing'}
             </div>
-            <div className="mt-2 text-[11px] text-slate-400">Quality: <strong className="text-emerald-400">HIGH (99.8%)</strong></div>
+            <div className="mt-2 text-[11px] text-slate-400">
+              {/* Real per-tier daily limits, quality rating, and usage require Meta's own API data,
+                  which isn't integrated here yet -- not shown rather than guessed at. */}
+              Tier/quality data requires Meta API integration (not yet built)
+            </div>
           </div>
 
           <div className="p-4 rounded-xl bg-slate-900/70 border border-slate-800">
             <div className="flex items-center justify-between text-xs text-slate-400 font-mono mb-1">
-              <span>META CO-EXISTENCE</span>
-              <span className="text-emerald-400 font-bold">SYNCED</span>
+              <span>PHONE NUMBER ID</span>
+              <span className={`font-bold ${chimpStatus?.phoneNumberId ? 'text-emerald-400' : 'text-amber-400'}`}>
+                {chimpStatus === null ? 'CHECKING...' : chimpStatus.phoneNumberId ? 'SET' : 'NOT SET'}
+              </span>
             </div>
             <div className="text-lg font-black text-white font-mono flex items-center gap-2">
               <QrCode className="w-4 h-4 text-indigo-400" />
-              Dual-Linked
+              {chimpStatus?.phoneNumberId ? 'Configured' : 'Not Configured'}
             </div>
-            <div className="mt-2 text-[11px] text-slate-400">+27 76 888 3000 Active</div>
+            <div className="mt-2 text-[11px] text-slate-400 truncate">
+              {chimpStatus?.phoneNumberId || 'WHATCHIMP_PHONE_NUMBER_ID not set'}
+            </div>
           </div>
 
           <div className="p-4 rounded-xl bg-slate-900/70 border border-slate-800">
             <div className="flex items-center justify-between text-xs text-slate-400 font-mono mb-1">
-              <span>META TEMPLATES</span>
-              <span className="text-emerald-400 font-bold">{Object.keys(WHATCHIMP_TEMPLATES).length} APPROVED</span>
+              <span>MESSAGE TEMPLATES</span>
+              <span className="text-emerald-400 font-bold">{Object.keys(WHATCHIMP_TEMPLATES).length} REGISTERED</span>
             </div>
             <div className="text-lg font-black text-white font-mono flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-              100% Verified
+              In Template Registry
             </div>
-            <div className="mt-2 text-[11px] text-slate-400">Auth, Utility & Marketing</div>
+            {/* This codebase has no live Meta approval-status field for templates --
+                "registered" means present in src/lib/whatsapp/templates.ts, not that
+                Meta has actually approved them. See whatsapp-verification.ts. */}
+            <div className="mt-2 text-[11px] text-slate-400">Auth, Utility & Marketing (Meta approval not tracked here)</div>
           </div>
 
           <div className="p-4 rounded-xl bg-slate-900/70 border border-slate-800">
@@ -420,8 +451,8 @@ export function WhatChimpIntegrationDashboard() {
                         }`}>
                           {tmpl.category}
                         </span>
-                        <span className="text-[10px] font-mono text-emerald-400 flex items-center gap-1">
-                          <CheckCircle2 className="w-3 h-3" /> APPROVED
+                        <span className="text-[10px] font-mono text-emerald-400 flex items-center gap-1" title="Registered in this codebase's template set -- not a live Meta approval-status check">
+                          <CheckCircle2 className="w-3 h-3" /> REGISTERED
                         </span>
                       </div>
 
@@ -793,7 +824,7 @@ export function WhatChimpIntegrationDashboard() {
                   Live Human Advisor Escalation Queue ({handoffQueue.length})
                 </h3>
                 <button
-                  onClick={() => setHandoffQueue(getHandoffQueue())}
+                  onClick={refreshHandoffQueue}
                   className="text-xs font-mono text-slate-400 hover:text-white flex items-center gap-1"
                 >
                   <RefreshCw className="w-3 h-3" /> Refresh
@@ -833,37 +864,26 @@ export function WhatChimpIntegrationDashboard() {
         {/* TAB 4: PHASE 4 MONITORING & TIER ESCALATION */}
         {activeTab === 'phase4' && (
           <div className="space-y-6">
-            {/* 6.1 Analytics & Reporting KPIs */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-              <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800">
-                <span className="text-[10px] font-mono text-slate-400 block">AD → CHAT CTR</span>
-                <div className="text-2xl font-black text-emerald-400 font-mono mt-1">{kpiData.adToChatCtr.current}%</div>
-                <span className="text-[10px] text-slate-500">Target: &gt;5.0% (Passing)</span>
+            {/* 6.1 Analytics & Reporting KPIs
+                This used to render 5 tiles (ad-to-chat CTR, chat reply rate,
+                qualification rate, time-to-first-human, cost/qualified lead)
+                from a kpiData object that was a static useState literal --
+                never updated, same fixed numbers on every load. No WhatChimp
+                analytics API call exists anywhere in this codebase, and no
+                message-log table tracks delivery/reply/qualification data,
+                so there's no real source for any of these yet. Replaced with
+                an honest "not available" panel rather than numbers that look
+                live but never change. */}
+            <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800">
+              <div className="flex items-center gap-2 mb-2">
+                <AlertTriangle className="w-4 h-4 text-amber-400" />
+                <h3 className="text-sm font-bold text-white">Analytics & Reporting KPIs not yet available</h3>
               </div>
-
-              <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800">
-                <span className="text-[10px] font-mono text-slate-400 block">CHAT REPLY RATE</span>
-                <div className="text-2xl font-black text-emerald-400 font-mono mt-1">{kpiData.chatReplyRate.current}%</div>
-                <span className="text-[10px] text-slate-500">Target: &gt;30.0% (Passing)</span>
-              </div>
-
-              <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800">
-                <span className="text-[10px] font-mono text-slate-400 block">QUALIFICATION RATE</span>
-                <div className="text-2xl font-black text-emerald-400 font-mono mt-1">{kpiData.qualificationRate.current}%</div>
-                <span className="text-[10px] text-slate-500">Target: &gt;20.0% (Passing)</span>
-              </div>
-
-              <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800">
-                <span className="text-[10px] font-mono text-slate-400 block">TIME-TO-FIRST-HUMAN</span>
-                <div className="text-2xl font-black text-indigo-400 font-mono mt-1">{kpiData.timeToFirstHuman.current}</div>
-                <span className="text-[10px] text-slate-500">Target: &lt;5 min (Passing)</span>
-              </div>
-
-              <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800">
-                <span className="text-[10px] font-mono text-slate-400 block">COST / QUALIFIED LEAD</span>
-                <div className="text-2xl font-black text-emerald-400 font-mono mt-1">{kpiData.costPerQualifiedLead.current}</div>
-                <span className="text-[10px] text-slate-500">Target: &lt;$5.00 (Passing)</span>
-              </div>
+              <p className="text-xs text-slate-400">
+                Ad-to-chat CTR, chat reply rate, qualification rate, time-to-first-human, and cost-per-qualified-lead
+                require a real WhatChimp analytics API integration, which hasn't been built yet. This panel will populate
+                once that integration exists -- it will not show placeholder numbers in the meantime.
+              </p>
             </div>
 
             {/* 6.3 Tier Escalation Path */}
@@ -873,14 +893,15 @@ export function WhatChimpIntegrationDashboard() {
                 6.3 Meta WhatsApp Cloud API Tier Escalation Path
               </h3>
               <p className="text-xs text-slate-400">
-                Track daily conversation volume thresholds and maintain high quality ratings to automatically graduate limits:
+                Reference info on Meta's own tier thresholds (this dashboard doesn't yet track real daily conversation
+                volume against them -- see the analytics panel above):
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 font-mono text-xs">
                 <div className="p-4 rounded-xl bg-emerald-950/40 border border-emerald-500/40 space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-emerald-400 font-bold">TIER 1</span>
-                    <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px]">CURRENT</span>
+                    <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px]">DEFAULT</span>
                   </div>
                   <div className="text-lg font-black text-white">1,000 / day</div>
                   <p className="text-[11px] text-slate-300 font-sans">Default for all verified Meta Business WhatsApp accounts.</p>
@@ -889,7 +910,6 @@ export function WhatChimpIntegrationDashboard() {
                 <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-slate-400 font-bold">TIER 2</span>
-                    <span className="text-[10px] text-slate-500">5/7 days</span>
                   </div>
                   <div className="text-lg font-black text-white">10,000 / day</div>
                   <p className="text-[11px] text-slate-400 font-sans">High quality + utilize 50%+ of Tier 1 capacity for 7 consecutive days.</p>

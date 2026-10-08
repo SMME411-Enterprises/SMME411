@@ -620,10 +620,36 @@ router.get('/whatchimp/templates', (req, res) => {
 
 /**
  * Live Human Advisor Handoff Queue
+ *
+ * Gated behind requireWhatsAppAdminOrAuth -- this previously had no auth at
+ * all, meaning anyone could read every customer's phone number, business
+ * name, and handoff reason (which can include free-text complaint details).
  */
-router.get('/whatchimp/handoff-queue', (req, res) => {
+router.get('/whatchimp/handoff-queue', requireWhatsAppAdminOrAuth, (req, res) => {
   const queue = getHandoffQueue();
   res.json({ success: true, count: queue.length, queue });
+});
+
+/**
+ * Admin test console: simulate an incoming WhatsApp message through the
+ * real intent-classification/business-lookup pipeline without needing a
+ * live WhatChimp webhook call. Runs server-side because
+ * processWhatsAppMessage (message-processor.js) constructs a privileged
+ * service-role Supabase client -- it must never be called from the browser.
+ */
+router.post('/whatchimp/simulate-incoming', requireWhatsAppAdminOrAuth, async (req, res) => {
+  try {
+    const { phoneNumber, message } = req.body;
+    if (!phoneNumber || typeof message !== 'string') {
+      return res.status(400).json({ success: false, error: 'Missing required parameters: phoneNumber and message' });
+    }
+
+    const result = await processWhatsAppMessage(phoneNumber, message);
+    res.json({ success: true, ...result });
+  } catch (error) {
+    logError('❌ [WhatChimp Simulate Incoming Error]:', error);
+    res.status(500).json({ success: false, error: error.message });
+  }
 });
 
 /**

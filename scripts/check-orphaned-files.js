@@ -81,7 +81,19 @@ const KNOWN_ORPHANS = new Set([
   // two role vocabularies and pointing getUser() at profiles instead, then actually
   // wiring hasPermission() checks into routes -- a real design decision, not a
   // find-and-replace.
-  'src/lib/auth/RBAC.ts'
+  'src/lib/auth/RBAC.ts',
+  // These two lost their only caller when src/components/mobile/MobileDashboard.tsx
+  // -- an unrelated, zero-importer duplicate of the live dashboard/MobileDashboard.tsx
+  // -- was deleted as dead code. Their functionality now looks fully redundant with
+  // components already mounted live elsewhere: OfflineIndicator's connectivity/sync-
+  // queue display duplicates SyncPendingToast.tsx + OfflineStatusBanner.tsx (both
+  // mounted globally in App.tsx), and OfflineConflictResolver's conflict UI duplicates
+  // SyncConflictResolver.tsx (mounted in both the field-agent app and the admin ops
+  // console). Likely safe to delete outright, pending a human confirming nothing here
+  // diverges from those live equivalents -- flagging rather than deleting since that's
+  // a judgment call on redundancy, not a clear technical one.
+  'src/components/offline/OfflineIndicator.tsx',
+  'src/components/offline/OfflineConflictResolver.tsx'
 ]);
 
 function getAllFiles(dirPath, arrayOfFiles = []) {

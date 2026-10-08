@@ -14,14 +14,28 @@ interface InvestorMatch {
   id: string;
   name: string;
   type: string;
-  matchScore: number;
+  // Minimum trust score this programme's own stated requirements imply
+  // (see each entry's `requirements` text) -- used by computeMatchScore()
+  // below instead of a hardcoded matchScore, so the percentage shown
+  // actually reflects this signed-in business, not the same number for
+  // every visitor.
+  minTrustScore: number;
   fundingRange: string;
+  // Real BusinessStage values, used only for matching (see
+  // computeMatchScore) -- stageLabels below is the human-readable form
+  // shown in the UI.
   stages: string[];
+  stageLabels: string[];
   industryFocus: string[];
   requirements: string[];
+  requiresCipc?: boolean;
+  requiresBank?: boolean;
   applicationUrl?: string;
   isFeatured?: boolean;
   status: 'open' | 'applied';
+  // Computed per-business at mount time (see computeMatchScore below),
+  // not part of the static SA_INVESTORS data.
+  matchScore?: number;
 }
 
 const SA_INVESTORS: InvestorMatch[] = [
@@ -29,10 +43,11 @@ const SA_INVESTORS: InvestorMatch[] = [
     id: 'spaza_shop_fund',
     name: 'SEDA & SEFA Spaza Shop Support Fund (www.spazashopfund.co.za)',
     type: 'National DSBD / SEFA / SEDA Spaza Support Grant & Wholesale Credit',
-    matchScore: 98,
+    minTrustScore: 0,
     fundingRange: 'R 10,000 - R 100,000',
-    stages: ['Spaza Shop', 'Township Micro-Retailer', 'Informal Grocery'],
-    industryFocus: ['Spaza', 'Township Retail', 'Food & Convenience Stores'],
+    stages: ['informal', 'registered'],
+    stageLabels: ['Spaza Shop', 'Township Micro-Retailer', 'Informal Grocery'],
+    industryFocus: ['spaza', 'retail', 'food', 'grocery'],
     requirements: ['SA Citizen Owned', 'Municipal Trading Permit or CIPC Reg', 'Proof of Business Location / Daily Sales Ledger'],
     applicationUrl: 'https://www.spazashopfund.co.za',
     isFeatured: true,
@@ -42,49 +57,90 @@ const SA_INVESTORS: InvestorMatch[] = [
     id: 'sefa_trep',
     name: 'SEFA Township & Rural Programme (TREP)',
     type: 'Government Development Finance Agency (SEFA)',
-    matchScore: 92,
+    minTrustScore: 0,
     fundingRange: 'R 10,000 - R 50,000',
-    stages: ['Informal Micro', 'Early Stage'],
-    industryFocus: ['Retail', 'Food & Beverage', 'Auto Mechanics'],
+    stages: ['informal', 'registered'],
+    stageLabels: ['Informal Micro', 'Early Stage'],
+    industryFocus: ['retail', 'food', 'beverage', 'auto', 'mechanic'],
     requirements: ['CIPC Registered or Permit', 'SA Citizen Owned', 'Linked Bank Account or Ledger'],
     applicationUrl: 'https://sefa.org.za',
+    requiresCipc: true,
     status: 'open'
   },
   {
     id: 'seda_tech_grant',
     name: 'SEDA Technology Transfer & Capital Grant',
     type: 'Small Enterprise Development Agency (SEDA)',
-    matchScore: 88,
+    minTrustScore: 0,
     fundingRange: 'R 15,000 - R 350,000',
-    stages: ['Township SMME', 'Micro-Franchise'],
-    industryFocus: ['Services', 'Manufacturing', 'Retail Tech'],
+    stages: ['registered', 'banked', 'compliant'],
+    stageLabels: ['Township SMME', 'Micro-Franchise'],
+    industryFocus: ['services', 'manufacturing', 'retail', 'tech'],
     requirements: ['CIPC Incorporation', 'Valid Tax PIN / Exemption', 'SMME411 Verified Passport'],
     applicationUrl: 'http://www.seda.org.za',
+    requiresCipc: true,
     status: 'open'
   },
   {
     id: 'nedbank_sme',
     name: 'Nedbank SMME Co-op Credit Line',
     type: 'Commercial Banking Capital',
-    matchScore: 84,
+    minTrustScore: 600,
     fundingRange: 'R 30,000 - R 150,000',
-    stages: ['Growth SMME', 'Banked'],
-    industryFocus: ['Retail', 'Logistics', 'Agriculture'],
+    stages: ['banked', 'compliant', 'fundable'],
+    stageLabels: ['Growth SMME', 'Banked'],
+    industryFocus: ['retail', 'logistics', 'agriculture'],
     requirements: ['SARS Tax PIN', 'Linked Bank Account with 3 Months Ledger', 'Trust Score > 600'],
+    requiresBank: true,
     status: 'open'
   },
   {
     id: 'sab_foundation',
     name: 'SAB Foundation Seed Capital',
     type: 'Corporate Enterprise Development',
-    matchScore: 71,
+    minTrustScore: 750,
     fundingRange: 'R 50,000 - R 250,000',
-    stages: ['Growth SMME'],
-    industryFocus: ['Manufacturing', 'Agriculture', 'Technology'],
+    stages: ['fundable', 'employing', 'scaling'],
+    stageLabels: ['Growth SMME'],
+    industryFocus: ['manufacturing', 'agriculture', 'technology'],
     requirements: ['Trust Score > 750', 'B-BBEE Level 1-4 Certificate', 'Black-owned status proof'],
     status: 'open'
   }
 ];
+
+// Real per-business match percentage: starts from a neutral base and
+// moves it up/down against this business's actual trust score, industry,
+// stage and verification state against what each programme states it
+// needs -- replacing a flat hardcoded matchScore (98/92/88/84/71) that
+// used to show the identical "match" to every business regardless of
+// their real eligibility.
+function computeMatchScore(business: BusinessInfo, investor: InvestorMatch): number {
+  let score = 50;
+
+  if (investor.minTrustScore > 0) {
+    score += business.trustScore >= investor.minTrustScore ? 25 : -20;
+  } else {
+    score += 10; // no hard trust-score gate stated
+  }
+
+  const industry = (business.industry || business.businessType || '').toLowerCase();
+  if (industry && investor.industryFocus.some((f) => industry.includes(f) || f.includes(industry))) {
+    score += 15;
+  }
+
+  if (investor.stages.includes(business.stage)) {
+    score += 10;
+  }
+
+  if (investor.requiresCipc && !business.registered) {
+    score -= 20;
+  }
+  if (investor.requiresBank && !business.bankAccountOpened) {
+    score -= 15;
+  }
+
+  return Math.max(5, Math.min(99, Math.round(score)));
+}
 
 export default function FundingReadinessDashboard({ businessInfo, salesList }: FundingReadinessDashboardProps) {
   // Calculator state
@@ -93,7 +149,9 @@ export default function FundingReadinessDashboard({ businessInfo, salesList }: F
     term: 6 // months
   });
 
-  const [investorMatches, setInvestorMatches] = useState<InvestorMatch[]>(SA_INVESTORS);
+  const [investorMatches, setInvestorMatches] = useState<InvestorMatch[]>(() =>
+    SA_INVESTORS.map((inv) => ({ ...inv, matchScore: computeMatchScore(businessInfo, inv) }))
+  );
   const [notif, setNotif] = useState<{ message: string; type: 'success' | 'info' } | null>(null);
 
   // Calculate stats from sales list
@@ -108,13 +166,20 @@ export default function FundingReadinessDashboard({ businessInfo, salesList }: F
   const totalRepayment = loanParams.amount + totalInterest;
   const monthlyRepayment = totalRepayment / loanParams.term;
 
+  // This only marks the programme as "applied" in this business's own
+  // local view -- SMME411 has no integration with any of these external
+  // funders/agencies, so nothing is actually submitted or transmitted to
+  // them. The old copy here ("Successfully applied... Passport has been
+  // transmitted") claimed a real submission to real external
+  // organisations (SEFA, SEDA, Nedbank, SAB Foundation) that never
+  // happened. Use "Visit Portal" to actually apply on the real site.
   const handleApply = (id: string, name: string) => {
     setInvestorMatches(prev => prev.map(inv => inv.id === id ? { ...inv, status: 'applied' } : inv));
     setNotif({
-      message: `Successfully applied to "${name}"! Your secure POPIA-vetted SMME411 Passport has been transmitted.`,
-      type: 'success'
+      message: `Marked "${name}" as applied in your tracker. This is a personal reminder only -- SMME411 doesn't submit anything to them. Use "Visit Portal" to apply on their real site.`,
+      type: 'info'
     });
-    setTimeout(() => setNotif(null), 5000);
+    setTimeout(() => setNotif(null), 6000);
   };
 
   return (
@@ -338,7 +403,7 @@ export default function FundingReadinessDashboard({ businessInfo, salesList }: F
                     </div>
                     <div className="flex justify-between">
                       <span className="text-slate-500">SMME Target:</span>
-                      <span className="text-slate-300 font-mono text-[9px]">{investor.stages.join(', ')}</span>
+                      <span className="text-slate-300 font-mono text-[9px]">{investor.stageLabels.join(', ')}</span>
                     </div>
                   </div>
 
@@ -364,7 +429,7 @@ export default function FundingReadinessDashboard({ businessInfo, salesList }: F
                           : 'bg-indigo-600 hover:bg-indigo-500 text-white'
                     }`}
                   >
-                    {hasApplied ? '✓ Application Submitted via Passport' : 'Apply via SMME411 Passport'}
+                    {hasApplied ? '✓ Marked as Applied' : 'Mark as Applied'}
                   </button>
 
                   {investor.applicationUrl && (

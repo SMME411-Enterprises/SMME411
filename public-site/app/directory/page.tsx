@@ -67,13 +67,13 @@ export default async function DirectoryPage({
                 name="q"
                 defaultValue={q}
                 placeholder="Search business, sector..."
-                className="w-full bg-slate-900 border border-slate-850 p-2 rounded-lg text-slate-300 focus:outline-none focus:border-emerald-500"
+                className="w-full bg-slate-900 border border-slate-800 p-2 rounded-lg text-slate-300 focus:outline-none focus:border-emerald-500"
               />
             </div>
 
             <div className="space-y-1.5">
               <label className="text-[10px] text-slate-500 uppercase font-black" htmlFor="dir-province">Province</label>
-              <select id="dir-province" name="province" defaultValue={province} className="w-full bg-slate-900 border border-slate-850 p-2 rounded-lg text-slate-300 focus:outline-none">
+              <select id="dir-province" name="province" defaultValue={province} className="w-full bg-slate-900 border border-slate-800 p-2 rounded-lg text-slate-300 focus:outline-none">
                 <option value="">All Provinces</option>
                 {PROVINCES.map((p) => (
                   <option key={p} value={p}>{p}</option>

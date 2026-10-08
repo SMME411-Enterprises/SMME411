@@ -43,7 +43,7 @@ function HeroSection({ totalBusinesses }: { totalBusinesses: number | null }) {
             <a href="/dashboard" className="px-6 py-3 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm rounded-xl transition-all shadow-lg shadow-emerald-500/10 hover:shadow-emerald-500/20">
               Onboard Your Business
             </a>
-            <a href="/directory" className="px-6 py-3 border border-slate-800 hover:border-slate-750 hover:bg-slate-900 text-slate-300 font-semibold text-sm rounded-xl transition-all">
+            <a href="/directory" className="px-6 py-3 border border-slate-800 hover:border-slate-700 hover:bg-slate-900 text-slate-300 font-semibold text-sm rounded-xl transition-all">
               Search Public Directory
             </a>
           </div>
@@ -63,7 +63,7 @@ function HeroSection({ totalBusinesses }: { totalBusinesses: number | null }) {
               Live platform numbers are temporarily unavailable. Please check back shortly.
             </p>
           ) : (
-            <div className="bg-slate-950/40 p-3 border border-slate-850/50 rounded-xl">
+            <div className="bg-slate-950/40 p-3 border border-slate-800/50 rounded-xl">
               <span className="text-slate-500 text-[10px] uppercase block">Registered Businesses</span>
               <span className="text-2xl font-black text-slate-200">{totalBusinesses.toLocaleString()}</span>
               <p className="text-[9px] text-slate-500 mt-1">See the current count and details in the public directory →</p>
@@ -89,7 +89,7 @@ function TrustScoreSection() {
       </div>
 
       <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8">
-        <div className="bg-slate-900/40 border border-slate-850 p-6 sm:p-8 rounded-2xl space-y-4">
+        <div className="bg-slate-900/40 border border-slate-800 p-6 sm:p-8 rounded-2xl space-y-4">
           <div className="w-12 h-12 bg-emerald-950/40 border border-emerald-900/30 text-emerald-400 flex items-center justify-center rounded-xl text-lg font-black font-mono">
             01
           </div>
@@ -99,7 +99,7 @@ function TrustScoreSection() {
           </p>
         </div>
 
-        <div className="bg-slate-900/40 border border-slate-850 p-6 sm:p-8 rounded-2xl space-y-4">
+        <div className="bg-slate-900/40 border border-slate-800 p-6 sm:p-8 rounded-2xl space-y-4">
           <div className="w-12 h-12 bg-emerald-950/40 border border-emerald-900/30 text-emerald-400 flex items-center justify-center rounded-xl text-lg font-black font-mono">
             02
           </div>
@@ -109,7 +109,7 @@ function TrustScoreSection() {
           </p>
         </div>
 
-        <div className="bg-slate-900/40 border border-slate-850 p-6 sm:p-8 rounded-2xl space-y-4">
+        <div className="bg-slate-900/40 border border-slate-800 p-6 sm:p-8 rounded-2xl space-y-4">
           <div className="w-12 h-12 bg-emerald-950/40 border border-emerald-900/30 text-emerald-400 flex items-center justify-center rounded-xl text-lg font-black font-mono">
             03
           </div>
@@ -148,7 +148,7 @@ function DirectoryPreview({ listings }: { listings: DirectoryListing[] }) {
       ) : (
         <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-6">
           {listings.map((b) => (
-            <a key={b.id} href={`/business/${b.slug}`} className="bg-slate-950 border border-slate-850 p-5 rounded-2xl relative overflow-hidden group block">
+            <a key={b.id} href={`/business/${b.slug}`} className="bg-slate-950 border border-slate-800 p-5 rounded-2xl relative overflow-hidden group block">
               <div className="absolute top-0 right-0 h-1.5 w-full bg-slate-800"></div>
               <div className="space-y-4">
                 <div className="flex justify-between items-start">
@@ -193,19 +193,19 @@ function ImpactSection({ stats }: { stats: Awaited<ReturnType<typeof getPublicSt
         </div>
         {stats ? (
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 max-w-4xl mx-auto">
-            <div className="bg-slate-950 border border-slate-850 p-6 rounded-2xl text-center space-y-1">
+            <div className="bg-slate-950 border border-slate-800 p-6 rounded-2xl text-center space-y-1">
               <span className="text-2xl font-mono font-black text-emerald-400">{stats.total_businesses.toLocaleString()}</span>
               <p className="text-[10px] text-slate-500 uppercase font-mono tracking-wider font-bold">Registered Businesses</p>
             </div>
-            <div className="bg-slate-950 border border-slate-850 p-6 rounded-2xl text-center space-y-1">
+            <div className="bg-slate-950 border border-slate-800 p-6 rounded-2xl text-center space-y-1">
               <span className="text-2xl font-mono font-black text-emerald-400">{formatRand(stats.total_funding_unlocked)}</span>
               <p className="text-[10px] text-slate-500 uppercase font-mono tracking-wider font-bold">Funding Unlocked</p>
             </div>
-            <div className="bg-slate-950 border border-slate-850 p-6 rounded-2xl text-center space-y-1">
+            <div className="bg-slate-950 border border-slate-800 p-6 rounded-2xl text-center space-y-1">
               <span className="text-2xl font-mono font-black text-emerald-400">{stats.jobs_created.toLocaleString()}</span>
               <p className="text-[10px] text-slate-500 uppercase font-mono tracking-wider font-bold">Jobs Recorded</p>
             </div>
-            <div className="bg-slate-950 border border-slate-850 p-6 rounded-2xl text-center space-y-1">
+            <div className="bg-slate-950 border border-slate-800 p-6 rounded-2xl text-center space-y-1">
               <span className="text-2xl font-mono font-black text-emerald-400">{stats.compliance_achieved.toLocaleString()}</span>
               <p className="text-[10px] text-slate-500 uppercase font-mono tracking-wider font-bold">Compliance Milestones</p>
             </div>
@@ -221,7 +221,7 @@ function ImpactSection({ stats }: { stats: Awaited<ReturnType<typeof getPublicSt
 function CtaSection() {
   return (
     <section className="py-24 px-4 sm:px-6 lg:px-8 bg-slate-950 text-center">
-      <div className="max-w-4xl mx-auto space-y-6 bg-gradient-to-r from-emerald-950/20 via-slate-900/50 to-indigo-950/20 border border-slate-850 p-8 sm:p-12 rounded-3xl relative overflow-hidden">
+      <div className="max-w-4xl mx-auto space-y-6 bg-gradient-to-r from-emerald-950/20 via-slate-900/50 to-indigo-950/20 border border-slate-800 p-8 sm:p-12 rounded-3xl relative overflow-hidden">
         <div className="absolute top-0 left-0 w-32 h-32 bg-emerald-500/5 blur-2xl rounded-full"></div>
         <div className="absolute bottom-0 right-0 w-32 h-32 bg-indigo-500/5 blur-2xl rounded-full"></div>
 

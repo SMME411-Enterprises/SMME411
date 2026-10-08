@@ -74,9 +74,18 @@ export class FundingApplicationService {
     return application;
   }
 
-  async reviewApplication(applicationId: string): Promise<ReviewResult> {
+  // requestingBusinessId: the caller's own resolved business id. Without this
+  // check, any authenticated user could pass an arbitrary applicationId and
+  // trigger (or re-trigger) another business's funding decision -- the
+  // decision itself can't be forged (it's computed from a locked snapshot,
+  // not attacker input), but nothing stopped one business from peeking at
+  // or forcing an early review of another's pending application.
+  async reviewApplication(applicationId: string, requestingBusinessId?: string): Promise<ReviewResult> {
     const application = await this.getApplication(applicationId);
     if (!application) {
+      return { decision: 'declined', reason: 'Application records not found.', underwrittenRate: 'N/A', rateNumeric: 0 };
+    }
+    if (requestingBusinessId && application.businessId !== requestingBusinessId) {
       return { decision: 'declined', reason: 'Application records not found.', underwrittenRate: 'N/A', rateNumeric: 0 };
     }
 

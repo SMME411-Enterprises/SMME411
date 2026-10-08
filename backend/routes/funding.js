@@ -45,7 +45,8 @@ router.post('/apply', async (req, res) => {
 
 router.post('/:applicationId/review', async (req, res) => {
   try {
-    const result = await fundingApplicationService.reviewApplication(req.params.applicationId);
+    const own = await getOrCreateOwnBusiness(req.user.id);
+    const result = await fundingApplicationService.reviewApplication(req.params.applicationId, own.id);
     res.json({ success: true, ...result });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });

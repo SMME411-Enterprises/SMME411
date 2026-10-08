@@ -134,13 +134,24 @@ router.post('/sponsors', async (req, res) => {
     };
 
     if (isSupabaseConfigured) {
-      // Save to real database
+      // Save to real database. This used to swallow an insert error and
+      // fall back to the in-memory cache while still returning success --
+      // the client would believe the listing was created, go on to pay for
+      // it via Payfast, and the /payments/payfast-itn webhook below would
+      // then silently no-op (zero rows matched) against a sponsor_listings
+      // row that never actually existed, with a second server
+      // process/instance's in-memory cache (which never saw this create at
+      // all) unable to help either. A real, configured database write
+      // failing is a real error: fail the request now, before any money
+      // changes hands, instead of papering over it with a cache that
+      // resets on every restart.
       const { error } = await supabase
         .from('sponsor_listings')
         .insert(newSponsor);
 
       if (error) {
-        logInfo('[Sponsors API] Supabase insert skipped or offline, updating memory cache.');
+        logError('[Sponsors API] Supabase insert failed; refusing to create a listing that would not durably persist.', error);
+        return res.status(500).json({ success: false, error: 'Could not save sponsor listing. Please try again.' });
       }
     } else {
       logInfo('Supabase is not configured. Saving sponsor to memory cache only.');
@@ -227,21 +238,30 @@ router.post('/payments/payfast-itn', async (req, res) => {
         logInfo(`[Payfast Webhook] Updated sponsor listing in local cache:`, cachedSponsor.name);
       }
 
-      // 2. Update database listing if Supabase is active
+      // 2. Update database listing if Supabase is active. This used to log
+      // any failure (including zero rows matched, i.e. the listing was
+      // never actually persisted -- see the /sponsors creation fix above)
+      // at info level and move on, with real Payfast money already taken
+      // and nothing durable recording it. Now logged as an error so a real
+      // confirmed payment that couldn't be persisted is actually visible,
+      // not silently lost in routine info-level noise.
       if (isSupabaseConfigured) {
         try {
-          const { error } = await supabase
+          const { data: updatedRows, error } = await supabase
             .from('sponsor_listings')
             .update({ payment_confirmed: true })
-            .eq('id', m_payment_id);
+            .eq('id', m_payment_id)
+            .select('id');
 
           if (error) {
-            logInfo('[Payfast Webhook] Database update skipped or unconfigured:', error.message);
+            logError(`[Payfast Webhook] Database update failed for confirmed payment on sponsor listing ${m_payment_id} -- payment was taken but could not be recorded.`, error);
+          } else if (!updatedRows || updatedRows.length === 0) {
+            logError(`[Payfast Webhook] Confirmed payment for sponsor listing ${m_payment_id} matched zero database rows -- payment was taken but no such listing exists to mark paid.`);
           } else {
             logInfo('[Payfast Webhook] Updated sponsor_listings.payment_confirmed in Supabase.');
           }
         } catch (dbErr) {
-          logInfo('[Payfast Webhook] Database offline/skipped.');
+          logError(`[Payfast Webhook] Database connection failed while recording confirmed payment for sponsor listing ${m_payment_id} -- payment was taken but could not be recorded.`, dbErr);
         }
       }
 

@@ -216,16 +216,30 @@ router.post('/complete', async (req, res) => {
     if (answers.city || answers.province) {
       bizUpdatePayload.location = [answers.city, answers.province].filter(Boolean).join(', ');
     }
+    // cipc_active/sars_active/id_verified are NOT set here, even though the
+    // onboarding form collects these numbers -- this used to set all three
+    // to true unconditionally from whatever string the user typed, with no
+    // registry check, no document, no review. That's a real self-service
+    // escalation: these same columns feed src/lib/funding/
+    // ApplicationSnapshot.ts's complianceScore/taxCompliant, which drives
+    // real SEFA funding decisions, so any signed-in user could self-qualify
+    // for a better compliance score by typing any string into these fields.
+    // The only legitimate paths that may set these flags are the real,
+    // already-built ones: POST /api/verification/verify/manual (format-
+    // validates and honestly labels itself [SIMULATION MODE] when no live
+    // registry is configured, blocking CIPC/SARS claims outright in
+    // production) and the admin-reviewed document pipeline
+    // (verification_requests -> backend/routes/admin/verification-review.js
+    // approve). The raw numbers are still saved below so the user's own
+    // onboarding answers persist and prefill the real verification flow --
+    // they're just not treated as proof of verification.
     if (answers.cipcNumber) {
       bizUpdatePayload.registration_number = answers.cipcNumber;
-      bizUpdatePayload.cipc_active = true;
     }
     if (answers.sarsPin) {
-      bizUpdatePayload.sars_active = true;
       bizUpdatePayload.sars_number = answers.sarsPin;
     }
     if (answers.idNumber) {
-      bizUpdatePayload.id_verified = true;
       bizUpdatePayload.id_number = answers.idNumber;
     }
 

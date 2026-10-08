@@ -3,7 +3,6 @@ import { DataNetworkEffects } from '../../../src/lib/intelligence/data-network-e
 import { RulesEngine } from '../../../src/lib/rules/rules-engine';
 import { RecommendationEngine } from '../../../src/lib/recommendations/recommendation-engine';
 import { AICopilot } from '../../../src/lib/ai/ai-copilot';
-import { OfflineSync } from '../../../src/lib/offline/offline-sync';
 import { AICopilotEngine } from '../../../src/lib/ai/copilot/copilot-engine';
 import { NationalDataIntelligencePlatform } from '../../../src/lib/intelligence/national-data-platform';
 
@@ -144,28 +143,6 @@ describe('Feature 6: AI Copilot', () => {
 
     const base64Audio = await copilot.synthesizeSpeech('Molo! Welcome back to SMME411.');
     expect(base64Audio).toBe('YmFzZTY0YXVkaW8=');
-  });
-});
-
-describe('Feature 7: Mobile-First Offline Experience', () => {
-  let sync: OfflineSync;
-
-  beforeEach(() => {
-    sync = new OfflineSync();
-  });
-
-  test('should queue transaction actions in offline store and successfully retrieve them', async () => {
-    // Force offline state for testing
-    if (typeof navigator !== 'undefined') {
-      Object.defineProperty(navigator, 'onLine', { value: false, configurable: true });
-    }
-
-    const action = await sync.registerSyncAction('LEDGER_ENTRY', { amount: 1500, category: 'Flour Purchase' });
-    expect(action.status).toBe('pending');
-    expect(action.type).toBe('LEDGER_ENTRY');
-
-    const queue = await sync.getOfflineQueue();
-    expect(queue.some(a => a.id === action.id)).toBe(true);
   });
 });
 

@@ -12,7 +12,29 @@ interface BreakdownItem {
 
 interface GranularTrustScoreProps {
   score: number;
+  level?: string;
   breakdown?: BreakdownItem[];
+}
+
+// Matches TrustScoreEngine's real 0-1000 scale and 5-tier thresholds
+// (src/lib/trust/TrustScoreEngine.ts getLevel) -- this component used to
+// have its own, unrelated 0-200/3-tier scheme, so any real score above
+// 150 always rendered as "Platinum Level" regardless of the actual
+// (possibly much lower) tier computed server-side.
+const LEVEL_STYLES: Record<string, { name: string; color: string; bg: string }> = {
+  DIAMOND: { name: 'Diamond Level', color: 'text-cyan-300', bg: 'bg-cyan-950/40 border-cyan-500/20' },
+  PLATINUM: { name: 'Platinum Level', color: 'text-indigo-400', bg: 'bg-indigo-950/40 border-indigo-500/20' },
+  GOLD: { name: 'Gold Level', color: 'text-amber-400', bg: 'bg-amber-950/40 border-amber-500/20' },
+  SILVER: { name: 'Silver Level', color: 'text-slate-300', bg: 'bg-slate-900 border-slate-700' },
+  BRONZE: { name: 'Bronze Level', color: 'text-orange-400', bg: 'bg-orange-950/30 border-orange-700/30' },
+};
+
+function levelFromScore(val: number): string {
+  if (val >= 950) return 'DIAMOND';
+  if (val >= 850) return 'PLATINUM';
+  if (val >= 750) return 'GOLD';
+  if (val >= 600) return 'SILVER';
+  return 'BRONZE';
 }
 
 const SAMPLE_BREAKDOWN: BreakdownItem[] = [
@@ -26,15 +48,12 @@ const SAMPLE_BREAKDOWN: BreakdownItem[] = [
   { id: 'passport', label: 'Business Passport', icon: '📕', points: 35, maxPoints: 35, action: 'Already done' },
 ];
 
-export function GranularTrustScore({ score, breakdown = SAMPLE_BREAKDOWN }: GranularTrustScoreProps) {
-  // Calculate level based on score
-  const getLevel = (val: number) => {
-    if (val >= 150) return { name: 'Platinum Level', color: 'text-indigo-400', bg: 'bg-indigo-950/40 border-indigo-500/20' };
-    if (val >= 100) return { name: 'Gold Level', color: 'text-amber-400', bg: 'bg-amber-950/40 border-amber-500/20' };
-    return { name: 'Silver Level', color: 'text-slate-400', bg: 'bg-slate-900 border-slate-800' };
-  };
-
-  const level = getLevel(score);
+export function GranularTrustScore({ score, level: levelProp, breakdown = SAMPLE_BREAKDOWN }: GranularTrustScoreProps) {
+  // Prefer the already-computed server-side level (correct even if this
+  // component's own score->tier thresholds ever drift from
+  // TrustScoreEngine's); only derive one locally when the caller doesn't
+  // have it.
+  const level = LEVEL_STYLES[(levelProp || '').toUpperCase()] || LEVEL_STYLES[levelFromScore(score)];
 
   return (
     <div className="p-6 bg-slate-950/40 border border-slate-800/80 rounded-3xl space-y-6" id="granular-trust-score-widget">
@@ -48,7 +67,7 @@ export function GranularTrustScore({ score, breakdown = SAMPLE_BREAKDOWN }: Gran
             <h3 className="text-xs uppercase font-mono tracking-wider font-extrabold text-slate-400">Trust Score Engine</h3>
             <div className="flex items-baseline gap-2 mt-0.5">
               <span className="text-3xl font-black text-white font-mono tracking-tight">{score}</span>
-              <span className="text-xs text-slate-500 font-mono font-bold">/ 200 pts</span>
+              <span className="text-xs text-slate-500 font-mono font-bold">/ 1000 pts</span>
             </div>
           </div>
         </div>

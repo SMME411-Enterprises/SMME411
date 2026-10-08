@@ -48,6 +48,35 @@ import { BankAccountLinkModal } from '../banking/BankAccountLinkModal';
 
 const TrustGrowthD3Dashboard = React.lazy(() => import('./TrustGrowthD3Dashboard'));
 
+// Maps the real, per-business component_scores object (see
+// TrustScoreEngine.ts's TrustScoreComponents -- 7 fixed keys, each 0-100)
+// into GranularTrustScore's breakdown list, so the "How Your Score is
+// Built" card reflects this business's actual verification state instead
+// of its own hardcoded SAMPLE_BREAKDOWN fallback.
+const COMPONENT_META: Record<string, { label: string; icon: string; action: string }> = {
+  identityVerification: { label: 'Identity Verification', icon: '🪪', action: 'Complete identity verification to raise your score' },
+  businessVerification: { label: 'Business Registration (CIPC)', icon: '📄', action: 'Verify your CIPC business registration to raise your score' },
+  compliance: { label: 'Compliance (SARS/POPIA)', icon: '📋', action: 'Complete tax and POPIA compliance checks to raise your score' },
+  bankingVerification: { label: 'Bank Verified', icon: '🏦', action: 'Link and verify a business bank account to raise your score' },
+  fundingReadiness: { label: 'Funding Readiness', icon: '📈', action: 'Complete your funding readiness profile to raise your score' },
+  certification: { label: 'Certification Level', icon: '🎓', action: 'Earn a higher certification level to raise your score' },
+  platformActivity: { label: 'Platform Activity', icon: '⚡', action: 'Stay active on the platform to raise your score' },
+};
+
+function mapComponentsToBreakdown(components: Record<string, number> | undefined | null) {
+  if (!components) return undefined;
+  const entries = Object.entries(components).filter(([key]) => COMPONENT_META[key]);
+  if (entries.length === 0) return undefined;
+  return entries.map(([key, points]) => ({
+    id: key,
+    label: COMPONENT_META[key].label,
+    icon: COMPONENT_META[key].icon,
+    points: Math.max(0, Math.min(100, Number(points) || 0)),
+    maxPoints: 100,
+    action: COMPONENT_META[key].action,
+  }));
+}
+
 interface TrustCentreData {
   progress: {
     currentLevel: number;
@@ -368,7 +397,11 @@ export function TrustCentre({ businessId = 'b-gugulethu-trader' }: TrustCentrePr
           <>
             {/* Overall Score Card */}
             <div className="mb-6">
-              <GranularTrustScore score={scoreSummary.overall} />
+              <GranularTrustScore
+                score={scoreSummary.overall}
+                level={scoreSummary.level}
+                breakdown={mapComponentsToBreakdown(scoreSummary.components)}
+              />
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

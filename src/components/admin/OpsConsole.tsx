@@ -69,7 +69,7 @@ interface LogEntry {
   metadata?: Record<string, any>;
 }
 
-interface CommandCentreProps {
+interface OpsConsoleProps {
   userId?: string;
   triggerNotification?: (title: string, msg: string, type?: 'success' | 'alert' | 'info') => void;
 }
@@ -87,7 +87,7 @@ const isProductionEnv = (() => {
   }
 })();
 
-export function CommandCentre({ userId = 'admin1', triggerNotification: propTriggerNotification }: CommandCentreProps) {
+export function OpsConsole({ userId = 'admin1', triggerNotification: propTriggerNotification }: OpsConsoleProps) {
   const triggerNotification = propTriggerNotification || ((title: string, msg: string, type?: 'success' | 'alert' | 'info') => {
     window.dispatchEvent(new CustomEvent('toast_notification', {
       detail: { title, desc: msg, type: type || 'success' }

@@ -382,8 +382,8 @@ export function TrustCentre({ businessId = 'b-gugulethu-trader' }: TrustCentrePr
         {trustTab === 'badges' && <DownloadableBadges />}
         {trustTab === 'certifications' && (
           <div className="animate-slide-up w-full">
-            <CertificationCentre 
-              businessId="b-gugulethu-trader" 
+            <CertificationCentre
+              currentLevel={certificationStatus.hasCertificate ? certificationStatus.level : null}
               triggerNotification={(title, desc, type) => {
                 setToast({ title, desc, type });
               }}

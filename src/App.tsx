@@ -53,7 +53,12 @@ const PublicBusinessProfile = lazyWithRetry(() => import('./components/public/Pu
 const EnvironmentConfig = lazyWithRetry(() => import('./components/admin/EnvironmentConfig'));
 const AutomationDashboard = lazyWithRetry(() => import('./components/admin/AutomationDashboard').then(m => ({ default: m.AutomationDashboard })));
 const CommandCentre = lazyWithRetry(() => import('./components/command-centre/CommandCentre').then(m => ({ default: m.CommandCentre })));
-const OpsConsole = lazyWithRetry(() => import('./components/admin/CommandCentre').then(m => ({ default: m.CommandCentre })));
+// Renamed from admin/CommandCentre.tsx -- its export shared the exact name
+// of the unrelated component above (command-centre/CommandCentre.tsx),
+// which owns the main /admin route; this one only ever mounts at
+// /admin/ops-console. Same component, distinct name at the source now
+// instead of only disambiguated by this import alias.
+const OpsConsole = lazyWithRetry(() => import('./components/admin/OpsConsole').then(m => ({ default: m.OpsConsole })));
 const LegalHub = lazyWithRetry(() => import('./components/legal/LegalHub'));
 const BlogPage = lazyWithRetry(() => import('./components/blog/BlogPage'));
 const OnboardingWizard = lazyWithRetry(() => import('./components/onboarding/OnboardingWizard').then(m => ({ default: m.OnboardingWizard })));

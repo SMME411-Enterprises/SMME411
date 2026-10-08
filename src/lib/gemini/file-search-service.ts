@@ -1,5 +1,5 @@
 // src/lib/gemini/file-search-service.ts
-import { GoogleGenerativeAI } from '@google/generative-ai';
+import { generateGeminiResponse } from '../ai/gemini-config';
 import { supabase } from '../supabase/client';
 
 export type FileType =
@@ -59,27 +59,18 @@ export interface FileStats {
 const localIndexedFilesMemory: Map<string, IndexedFile> = new Map();
 
 export class GeminiFileSearchService {
-  private genAI: GoogleGenerativeAI | null = null;
-  private model: any = null;
-
-  constructor() {
-    // Server-only: GEMINI_API_KEY is a secret and must never be constructible
-    // in the browser. There is no VITE_GEMINI_API_KEY fallback -- Vite inlines
-    // any VITE_-prefixed var verbatim into the shipped JS bundle, which would
-    // ship a real Gemini key to every visitor. Every browser-facing caller of
-    // this class goes through backend/routes/ai.js's /gemini/* endpoints
-    // instead of constructing GeminiFileSearchService directly.
-    const apiKey = typeof process !== 'undefined' ? process.env.GEMINI_API_KEY : undefined;
-    if (apiKey) {
-      try {
-        this.genAI = new GoogleGenerativeAI(apiKey);
-        // Use gemini-3.6-flash or gemini-2.0-flash
-        this.model = this.genAI.getGenerativeModel({ model: 'gemini-3.6-flash' });
-      } catch (err) {
-        console.warn('GeminiFileSearchService SDK init warning:', err);
-      }
-    }
-  }
+  // Server-only: GEMINI_API_KEY is a secret and must never be constructible
+  // in the browser. There is no VITE_GEMINI_API_KEY fallback -- Vite inlines
+  // any VITE_-prefixed var verbatim into the shipped JS bundle, which would
+  // ship a real Gemini key to every visitor. Every browser-facing caller of
+  // this class goes through backend/routes/ai.js's /gemini/* endpoints
+  // instead of constructing GeminiFileSearchService directly.
+  //
+  // Calls go through generateGeminiResponse() (src/lib/ai/gemini-config.ts,
+  // the @google/genai SDK) -- the same shared client every other AI call
+  // site in this codebase uses -- rather than this class's own, separate
+  // @google/generative-ai (the deprecated legacy SDK) client instance.
+  private hasApiKey = typeof process !== 'undefined' && !!process.env.GEMINI_API_KEY;
 
   // ==========================================
   // 1. INDEX FILES (Pay once per file)
@@ -182,10 +173,10 @@ export class GeminiFileSearchService {
       searchFilesList = searchFilesList.filter(f => f.business_id === businessId);
     }
 
-    if (this.model) {
+    if (this.hasApiKey) {
       try {
         const fileContextSnippet = searchFilesList.slice(0, 15).map(f => `ID: ${f.id} | Name: ${f.file_name} | Type: ${f.file_type} | Content: ${f.content.substring(0, 300)}`).join('\n---\n');
-        
+
         const prompt = `
 Given this user query: "${query}"
 
@@ -204,8 +195,11 @@ Return up to ${limit} relevant results as a valid JSON array of objects with the
   }
 ]
 `;
-        const response = await this.model.generateContent(prompt);
-        const textResponse = response.response?.text() || response.text || '';
+        const textResponse = await generateGeminiResponse(
+          prompt,
+          'You are a document search assistant. Return only valid JSON matching the requested schema, no other text.',
+          0.2
+        );
         const parsed = this.parseSearchResults(textResponse);
         if (parsed.length > 0) {
           return parsed.slice(0, limit);
@@ -271,8 +265,6 @@ Return up to ${limit} relevant results as a valid JSON array of objects with the
       .join('\n\n');
 
     const prompt = `
-You are an AI assistant for SMME411, South Africa's Small Business Operating System.
-
 Context from indexed documents:
 ${contextText || 'General SMME Operating Context'}
 
@@ -286,10 +278,13 @@ ${includeSources ? 'Include references to the sources used.' : ''}
 Answer:
 `;
 
-    if (this.model) {
+    if (this.hasApiKey) {
       try {
-        const response = await this.model.generateContent(prompt);
-        const answerText = response.response?.text() || response.text || '';
+        const answerText = await generateGeminiResponse(
+          prompt,
+          "You are an AI assistant for SMME411, South Africa's Small Business Operating System.",
+          0.6
+        );
         return {
           answer: answerText,
           sources: includeSources ? searchResults : [],

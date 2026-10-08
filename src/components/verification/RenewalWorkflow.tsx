@@ -25,7 +25,11 @@ import { CertificationLevel } from '../../lib/certificates/CertificationLevels';
 interface RenewalWorkflowProps {
   isOpen: boolean;
   onClose: () => void;
-  onRenewalComplete: () => void;
+  // newExpiryDate is the real value from the backend's issued certificate,
+  // passed through so callers that track their own copy of it (e.g. a
+  // certificate detail page) can update without refetching. Optional --
+  // existing callers that only care "it's done" can ignore the argument.
+  onRenewalComplete: (newExpiryDate?: string) => void;
   // No real "expedited" lane exists server-side -- accepted for backward
   // compatibility with existing call sites but no longer changes behavior.
   isExpedited?: boolean;
@@ -92,7 +96,7 @@ export const RenewalWorkflow: React.FC<RenewalWorkflowProps> = ({
       // actually issued now, with a real new expiry date.
       setStatus('success');
       setNewExpiryDate(result.certificate?.expiryDate || null);
-      onRenewalComplete();
+      onRenewalComplete(result.certificate?.expiryDate);
     })();
 
     return () => {

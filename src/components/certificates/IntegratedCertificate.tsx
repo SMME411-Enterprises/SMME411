@@ -26,7 +26,7 @@ import { generateAndDownloadStorefrontQrPoster } from '../../lib/certificates/St
 import { complianceAuditReportGenerator } from '../../lib/reports/ComplianceAuditReportGenerator';
 import { ComplianceCoveragePanel } from './ComplianceCoveragePanel';
 import { ShareCertificateModal } from './ShareCertificateModal';
-import { RenewalWorkflow } from './RenewalWorkflow';
+import { RenewalWorkflow } from '../verification/RenewalWorkflow';
 import { EliteHeartbeatService, HeartbeatCheckResult } from '../../lib/certificates/EliteHeartbeatService';
 
 export interface CertificateInfo {
@@ -601,30 +601,19 @@ export function IntegratedCertificate({ certificate, onNavigateToTab }: Integrat
           <span>Renew Compliance Certificate (+1 Year)</span>
         </button>
 
-        {/* RenewalWorkflow Modal Component */}
+        {/* RenewalWorkflow Modal Component -- shared with VerifyPage/
+            TrustCentre/verify-certificate-page rather than a second,
+            duplicate implementation; see that file's header comment for
+            why. Its own expiry date is the one thing it reports back, so
+            that's the one piece of local state this updates. */}
         <RenewalWorkflow
           isOpen={isRenewalModalOpen}
           onClose={() => setIsRenewalModalOpen(false)}
-          certificate={{
-            id: certificate.id,
-            businessId: certificate.businessId,
-            businessName: certificate.businessName,
-            level: certificate.trustLevel,
-            trustLevel: certificate.trustLevel,
-            expiryDate: currentExpiryDate,
-            issuedAt: certificate.issuedAt,
-            category: certificate.category,
-            auditTrail: currentAuditTrail
-          }}
-          onRenewalSuccess={(updated) => {
-            if (updated.expiryDate) {
-              setCurrentExpiryDate(updated.expiryDate);
-            }
-            if (updated.complianceStatus) {
-              setCurrentComplianceStatus(updated.complianceStatus);
-            }
-            if (updated.auditTrail) {
-              setCurrentAuditTrail(updated.auditTrail);
+          businessName={certificate.businessName}
+          certificateLevel={certificate.trustLevel}
+          onRenewalComplete={(newExpiryDate) => {
+            if (newExpiryDate) {
+              setCurrentExpiryDate(newExpiryDate);
             }
           }}
         />

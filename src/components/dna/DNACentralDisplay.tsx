@@ -88,7 +88,7 @@ export function DNACentralDisplay({ businessId }: DNACentralDisplayProps) {
 
   if (loading || !dna) {
     return (
-      <div className="bg-slate-950 p-8 rounded-2xl border border-slate-850 text-center space-y-3 animate-pulse">
+      <div className="bg-slate-950 p-8 rounded-2xl border border-slate-800 text-center space-y-3 animate-pulse">
         <div className="w-8 h-8 rounded-full border-2 border-indigo-400 border-t-transparent animate-spin mx-auto"></div>
         <p className="text-[10px] font-mono text-slate-500 uppercase tracking-widest">Compiling Business DNA Vectors...</p>
       </div>
@@ -111,7 +111,7 @@ export function DNACentralDisplay({ businessId }: DNACentralDisplayProps) {
       {/* Main Grid: Score badge and metric progress */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-stretch">
         {/* DNA Hero Score Gauge (5 Cols) */}
-        <div className="md:col-span-4 bg-slate-950 border border-slate-850 rounded-2xl p-6 flex flex-col items-center justify-center text-center space-y-3 relative overflow-hidden group">
+        <div className="md:col-span-4 bg-slate-950 border border-slate-800 rounded-2xl p-6 flex flex-col items-center justify-center text-center space-y-3 relative overflow-hidden group">
           <div className="absolute top-0 right-0 w-24 h-24 bg-indigo-500/5 rounded-full blur-xl pointer-events-none" />
           
           <div className="dna-hero text-center space-y-1">
@@ -134,7 +134,7 @@ export function DNACentralDisplay({ businessId }: DNACentralDisplayProps) {
         </div>
 
         {/* DNA Key Indicator Components (8 Cols) */}
-        <div className="md:col-span-8 bg-slate-950/40 border border-slate-850 rounded-2xl p-5 md:p-6 space-y-4">
+        <div className="md:col-span-8 bg-slate-950/40 border border-slate-800 rounded-2xl p-5 md:p-6 space-y-4">
           <h4 className="text-[10px] font-black font-mono text-slate-400 uppercase tracking-widest">Operational Health Vectors</h4>
           
           <div className="dna-components grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -149,7 +149,7 @@ export function DNACentralDisplay({ businessId }: DNACentralDisplayProps) {
               label="Funding Readiness" 
               value={dna.funding} 
               max={100} 
-              color="bg-indigo-505" 
+              color="bg-indigo-500" 
               icon={<DollarSign className="w-3.5 h-3.5 text-indigo-400" />} 
             />
             <DNAComponent 
@@ -171,7 +171,7 @@ export function DNACentralDisplay({ businessId }: DNACentralDisplayProps) {
       </div>
 
       {/* Stakeholders Whitelist display */}
-      <div className="dna-stakeholders p-4 bg-slate-950 border border-slate-850 rounded-2xl flex flex-col sm:flex-row justify-between items-center gap-3">
+      <div className="dna-stakeholders p-4 bg-slate-950 border border-slate-800 rounded-2xl flex flex-col sm:flex-row justify-between items-center gap-3">
         <div className="text-left">
           <h4 className="text-[10px] font-black font-mono uppercase tracking-widest text-slate-400">Trusted By</h4>
           <p className="text-[9.5px] text-slate-500">Credibility credential fully authenticated and whitelisted for South African dealmaking:</p>
@@ -199,14 +199,14 @@ function DNAComponent({ label, value, max, color, icon }: ComponentProps) {
   const percentage = Math.round((value / max) * 100);
 
   return (
-    <div className="bg-slate-900 border border-slate-850 p-3 rounded-xl space-y-1.5 flex flex-col justify-between">
+    <div className="bg-slate-900 border border-slate-800 p-3 rounded-xl space-y-1.5 flex flex-col justify-between">
       <div className="flex items-center justify-between">
         <span className="text-[10px] font-extrabold text-slate-300 flex items-center gap-1">
           {icon}
           {label}
         </span>
         <span className="text-[10px] font-mono font-bold text-white">
-          {value} <span className="text-slate-550">/ {max}</span>
+          {value} <span className="text-slate-500">/ {max}</span>
         </span>
       </div>
       

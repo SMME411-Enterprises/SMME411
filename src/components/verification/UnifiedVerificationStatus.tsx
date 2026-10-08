@@ -13,7 +13,7 @@ interface UnifiedVerificationStatusProps {
 
 export function UnifiedVerificationStatus({ verifications }: UnifiedVerificationStatusProps) {
   return (
-    <div className="bg-slate-950 p-5 rounded-2xl border border-slate-850 space-y-4 text-left" id="unified-verification-panel">
+    <div className="bg-slate-950 p-5 rounded-2xl border border-slate-800 space-y-4 text-left" id="unified-verification-panel">
       <div className="space-y-0.5">
         <h3 className="text-xs font-mono font-black uppercase text-indigo-400">
           🔍 Verified Database Status & Audit Trail
@@ -27,7 +27,7 @@ export function UnifiedVerificationStatus({ verifications }: UnifiedVerification
         {Object.entries(verifications).map(([key, value]) => (
           <div 
             key={key} 
-            className="flex items-center justify-between p-3 bg-slate-900/60 rounded-xl border border-slate-850/60 font-mono text-xxs"
+            className="flex items-center justify-between p-3 bg-slate-900/60 rounded-xl border border-slate-800/60 font-mono text-xxs"
           >
             <div className="flex items-center gap-3">
               <span className={`w-5 h-5 rounded-full flex items-center justify-center font-bold border ${

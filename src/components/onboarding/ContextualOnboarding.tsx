@@ -105,7 +105,7 @@ export function ContextualOnboarding() {
               <button
                 id="btn-onboarding-restart"
                 onClick={handleReset}
-                className="px-4 py-2 bg-slate-950 border border-slate-850 text-slate-400 hover:text-white hover:border-slate-700 text-xxs font-mono font-bold uppercase tracking-wider rounded-xl transition-all cursor-pointer"
+                className="px-4 py-2 bg-slate-950 border border-slate-800 text-slate-400 hover:text-white hover:border-slate-700 text-xxs font-mono font-bold uppercase tracking-wider rounded-xl transition-all cursor-pointer"
               >
                 🔄 Reset wizard & configure again
               </button>

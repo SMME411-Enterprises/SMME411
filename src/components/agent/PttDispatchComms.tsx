@@ -86,7 +86,7 @@ export function PttDispatchComms({
               </div>
 
               {/* Active voice wave simulator during transmission */}
-              <div className="bg-slate-900 border border-slate-850 rounded-xl p-3 flex flex-col items-center justify-center min-h-[5rem] space-y-2 relative overflow-hidden">
+              <div className="bg-slate-900 border border-slate-800 rounded-xl p-3 flex flex-col items-center justify-center min-h-[5rem] space-y-2 relative overflow-hidden">
                 {isPttRecording ? (
                   <>
                     <div className="flex items-end justify-center gap-1 w-full h-8 px-4 z-10">
@@ -143,7 +143,7 @@ export function PttDispatchComms({
                   className={`p-3 border rounded-xl transition-colors cursor-pointer ${
                     isPttRecording 
                       ? 'bg-rose-950/40 border-rose-800 text-rose-400' 
-                      : 'bg-slate-900 hover:bg-slate-850 border-slate-800 text-slate-400'
+                      : 'bg-slate-900 hover:bg-slate-800 border-slate-800 text-slate-400'
                   }`}
                   title={isPttRecording ? "Stop Transmission" : "Click to Toggle Transmission"}
                 >

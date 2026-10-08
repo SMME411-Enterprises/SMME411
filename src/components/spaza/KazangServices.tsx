@@ -136,7 +136,7 @@ export function KazangServices({
             className={`p-4 border rounded-2xl flex flex-col items-center justify-center text-center transition-all cursor-pointer hover:scale-[1.03] active:scale-95 ${
               activeService === service.id
                 ? 'bg-indigo-600 border-indigo-400 text-white shadow-lg shadow-indigo-600/10'
-                : `bg-slate-950/80 hover:bg-slate-900 border-slate-850 hover:border-slate-700 text-slate-300`
+                : `bg-slate-950/80 hover:bg-slate-900 border-slate-800 hover:border-slate-700 text-slate-300`
             }`}
             id={`btn-service-${service.id}`}
           >
@@ -216,7 +216,7 @@ export function KazangServices({
               COMMISSION EARNED: R{successSlip.commission.toFixed(2)} (5%)
             </div>
 
-            <div className="text-center text-[9px] text-slate-450 border-t border-dashed border-slate-300 pt-2">
+            <div className="text-center text-[9px] text-slate-400 border-t border-dashed border-slate-300 pt-2">
               *** THANK YOU FOR TRADING NATIVE ***
             </div>
           </div>
@@ -228,7 +228,7 @@ export function KazangServices({
                   triggerNotification("Printer Ready", "Triggering hardware thermal receipt printing sequence...", "info");
                 }
               }}
-              className="px-4 py-2 bg-slate-900 hover:bg-slate-850 text-slate-200 border border-slate-800 text-xxs font-bold uppercase rounded-lg flex items-center gap-1.5 transition-all"
+              className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-800 text-xxs font-bold uppercase rounded-lg flex items-center gap-1.5 transition-all"
             >
               <Printer className="w-3.5 h-3.5" />
               Thermal Print
@@ -256,15 +256,15 @@ export function KazangServices({
 
       {/* ACTIVE SERVICE INTERACTIVE FORM */}
       {activeService && !successSlip && (
-        <form onSubmit={handleSale} className="bg-slate-900/30 border border-slate-850 p-5 rounded-2xl space-y-4 animate-slide-up">
-          <div className="flex justify-between items-center border-b border-slate-850 pb-2">
+        <form onSubmit={handleSale} className="bg-slate-900/30 border border-slate-800 p-5 rounded-2xl space-y-4 animate-slide-up">
+          <div className="flex justify-between items-center border-b border-slate-800 pb-2">
             <div className="flex items-center gap-2">
               <span className="text-xl">{selectedService?.icon}</span>
               <div>
                 <span className="text-xs font-black uppercase font-mono text-slate-200">
                   Configure {selectedService?.label}
                 </span>
-                <p className="text-[9.5px] text-slate-450 font-mono">
+                <p className="text-[9.5px] text-slate-400 font-mono">
                   Range: R{selectedService?.min} - R{selectedService?.max}
                 </p>
               </div>
@@ -291,7 +291,7 @@ export function KazangServices({
                   onChange={(e) => setAmount(e.target.value)}
                   min={selectedService?.min}
                   max={selectedService?.max}
-                  className="w-full bg-slate-950/80 border border-slate-850 rounded-xl pl-7 pr-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500"
+                  className="w-full bg-slate-950/80 border border-slate-800 rounded-xl pl-7 pr-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500"
                   placeholder="50"
                   required
                 />
@@ -311,7 +311,7 @@ export function KazangServices({
                     setTargetId(e.target.value);
                     setExtraDetail(e.target.options[e.target.selectedIndex].text);
                   }}
-                  className="w-full bg-slate-950/80 border border-slate-850 rounded-xl px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500"
+                  className="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500"
                   required
                 >
                   <option value="">-- Select Wholesaler --</option>
@@ -325,7 +325,7 @@ export function KazangServices({
                   type="text"
                   value={targetId}
                   onChange={(e) => setTargetId(e.target.value)}
-                  className="w-full bg-slate-950/80 border border-slate-850 rounded-xl px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500"
+                  className="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500"
                   placeholder={selectedService?.placeholder}
                   required
                 />
@@ -342,7 +342,7 @@ export function KazangServices({
                 <select
                   value={extraDetail}
                   onChange={(e) => setExtraDetail(e.target.value)}
-                  className="w-full bg-slate-950/80 border border-slate-850 rounded-xl px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500"
+                  className="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500"
                 >
                   <option value="MTN">MTN Network</option>
                   <option value="Vodacom">Vodacom Network</option>
@@ -353,7 +353,7 @@ export function KazangServices({
                 <select
                   value={extraDetail}
                   onChange={(e) => setExtraDetail(e.target.value)}
-                  className="w-full bg-slate-950/80 border border-slate-850 rounded-xl px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500"
+                  className="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500"
                 >
                   <option value="Eskom">Eskom Direct</option>
                   <option value="CityPower">City Power (Joburg)</option>
@@ -364,7 +364,7 @@ export function KazangServices({
                   type="text"
                   value={extraDetail}
                   onChange={(e) => setExtraDetail(e.target.value)}
-                  className="w-full bg-slate-950/80 border border-slate-850 rounded-xl px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500"
+                  className="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500"
                   placeholder="e.g. Standard"
                 />
               )}

@@ -13,13 +13,13 @@ export function SpazaFranchiseCard({ selected, onSelect }: InvestmentCardProps) 
       className={`relative cursor-pointer bg-slate-950 border rounded-2xl p-5 flex flex-col justify-between space-y-4 transition-all duration-300 select-none ${
         selected 
           ? 'border-emerald-500 shadow-lg shadow-emerald-500/5 ring-1 ring-emerald-500' 
-          : 'border-slate-800 hover:border-slate-750'
+          : 'border-slate-800 hover:border-slate-700'
       }`} 
       onClick={onSelect}
       id="spaza-franchise-card"
     >
       <div className="flex items-center justify-between">
-        <span className="text-[8px] font-mono font-black tracking-widest bg-emerald-550/10 border border-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded">
+        <span className="text-[8px] font-mono font-black tracking-widest bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded">
           PRIMARY TRACK-1
         </span>
         <span className="text-xl">🏪</span>
@@ -51,16 +51,16 @@ export function SpazaFranchiseCard({ selected, onSelect }: InvestmentCardProps) 
       </div>
       
       <div className="space-y-1 bg-slate-900/20 p-2.5 rounded-xl border border-slate-900/50">
-        <div className="text-[9px] text-slate-350 flex items-center gap-1.5 leading-tight">
+        <div className="text-[9px] text-slate-300 flex items-center gap-1.5 leading-tight">
           <span>🏪</span> <span>200 franchisees</span>
         </div>
-        <div className="text-[9px] text-slate-350 flex items-center gap-1.5 leading-tight">
+        <div className="text-[9px] text-slate-300 flex items-center gap-1.5 leading-tight">
           <span>📝</span> <span>R 5,000 activation fee</span>
         </div>
-        <div className="text-[9px] text-slate-350 flex items-center gap-1.5 leading-tight">
+        <div className="text-[9px] text-slate-300 flex items-center gap-1.5 leading-tight">
           <span>💰</span> <span>R 1,000/month fees</span>
         </div>
-        <div className="text-[9px] text-slate-350 flex items-center gap-1.5 leading-tight">
+        <div className="text-[9px] text-slate-300 flex items-center gap-1.5 leading-tight">
           <span>🏆</span> <span>10-year ownership</span>
         </div>
       </div>
@@ -84,13 +84,13 @@ export function PaymentGatewayCard({ selected, onSelect }: InvestmentCardProps) 
       className={`relative cursor-pointer bg-slate-950 border rounded-2xl p-5 flex flex-col justify-between space-y-4 transition-all duration-300 select-none ${
         selected 
           ? 'border-blue-500 shadow-lg shadow-blue-500/5 ring-1 ring-blue-500' 
-          : 'border-slate-800 hover:border-slate-750'
+          : 'border-slate-800 hover:border-slate-700'
       }`} 
       onClick={onSelect}
       id="payment-gateway-card"
     >
       <div className="flex items-center justify-between">
-        <span className="text-[8px] font-mono font-black tracking-widest bg-blue-550/10 border border-blue-500/20 text-blue-400 px-2 py-0.5 rounded">
+        <span className="text-[8px] font-mono font-black tracking-widest bg-blue-500/10 border border-blue-500/20 text-blue-400 px-2 py-0.5 rounded">
           SOFTWARE TRACK-2
         </span>
         <span className="text-xl">💻</span>
@@ -122,16 +122,16 @@ export function PaymentGatewayCard({ selected, onSelect }: InvestmentCardProps) 
       </div>
       
       <div className="space-y-1 bg-slate-900/20 p-2.5 rounded-xl border border-slate-900/50">
-        <div className="text-[9px] text-slate-350 flex items-center gap-1.5 leading-tight">
+        <div className="text-[9px] text-slate-300 flex items-center gap-1.5 leading-tight">
           <span>💻</span> <span>API gateway connectivity</span>
         </div>
-        <div className="text-[9px] text-slate-350 flex items-center gap-1.5 leading-tight">
+        <div className="text-[9px] text-slate-300 flex items-center gap-1.5 leading-tight">
           <span>📊</span> <span>Reconciliation engine</span>
         </div>
-        <div className="text-[9px] text-slate-350 flex items-center gap-1.5 leading-tight">
+        <div className="text-[9px] text-slate-300 flex items-center gap-1.5 leading-tight">
           <span>🛡️</span> <span>Fraud threat detection</span>
         </div>
-        <div className="text-[9px] text-slate-350 flex items-center gap-1.5 leading-tight">
+        <div className="text-[9px] text-slate-300 flex items-center gap-1.5 leading-tight">
           <span>🔌</span> <span>Merchant SLA dashboard</span>
         </div>
       </div>
@@ -155,13 +155,13 @@ export function SpeedpointDevicesCard({ selected, onSelect }: InvestmentCardProp
       className={`relative cursor-pointer bg-slate-950 border rounded-2xl p-5 flex flex-col justify-between space-y-4 transition-all duration-300 select-none ${
         selected 
           ? 'border-amber-500 shadow-lg shadow-amber-500/5 ring-1 ring-amber-500' 
-          : 'border-slate-800 hover:border-slate-750'
+          : 'border-slate-800 hover:border-slate-700'
       }`} 
       onClick={onSelect}
       id="speedpoint-devices-card"
     >
       <div className="flex items-center justify-between">
-        <span className="text-[8px] font-mono font-black tracking-widest bg-amber-550/10 border border-amber-500/20 text-amber-400 px-2 py-0.5 rounded">
+        <span className="text-[8px] font-mono font-black tracking-widest bg-amber-500/10 border border-amber-500/20 text-amber-400 px-2 py-0.5 rounded">
           HARDWARE TRACK-3
         </span>
         <span className="text-xl">💳</span>
@@ -193,16 +193,16 @@ export function SpeedpointDevicesCard({ selected, onSelect }: InvestmentCardProp
       </div>
       
       <div className="space-y-1 bg-slate-900/20 p-2.5 rounded-xl border border-slate-900/50">
-        <div className="text-[9px] text-slate-350 flex items-center gap-1.5 leading-tight">
+        <div className="text-[9px] text-slate-300 flex items-center gap-1.5 leading-tight">
           <span>💳</span> <span>5,000 physical card machines</span>
         </div>
-        <div className="text-[9px] text-slate-350 flex items-center gap-1.5 leading-tight">
+        <div className="text-[9px] text-slate-300 flex items-center gap-1.5 leading-tight">
           <span>📱</span> <span>Tap, chip & smartphone swipe</span>
         </div>
-        <div className="text-[9px] text-slate-350 flex items-center gap-1.5 leading-tight">
+        <div className="text-[9px] text-slate-300 flex items-center gap-1.5 leading-tight">
           <span>🔋</span> <span>UPS loadshedding battery</span>
         </div>
-        <div className="text-[9px] text-slate-350 flex items-center gap-1.5 leading-tight">
+        <div className="text-[9px] text-slate-300 flex items-center gap-1.5 leading-tight">
           <span>📈</span> <span>R 99/month hardware rental</span>
         </div>
       </div>
@@ -226,7 +226,7 @@ export function FullEcosystemCard({ selected, onSelect }: InvestmentCardProps) {
       className={`relative cursor-pointer bg-gradient-to-br from-indigo-950/30 via-slate-950 to-purple-950/20 border rounded-2xl p-5 flex flex-col justify-between space-y-4 transition-all duration-300 select-none ${
         selected 
           ? 'border-purple-500 shadow-xl shadow-purple-500/10 ring-1 ring-purple-500' 
-          : 'border-slate-800 hover:border-slate-750'
+          : 'border-slate-800 hover:border-slate-700'
       }`} 
       onClick={onSelect}
       id="full-ecosystem-card"
@@ -282,7 +282,7 @@ export function FullEcosystemCard({ selected, onSelect }: InvestmentCardProps) {
       </div>
       
       {selected ? (
-        <div className="text-[8px] uppercase tracking-wider font-mono font-black text-purple-300 flex items-center justify-center gap-1 py-1 rounded bg-purple-955/20 border border-purple-900/50">
+        <div className="text-[8px] uppercase tracking-wider font-mono font-black text-purple-300 flex items-center justify-center gap-1 py-1 rounded bg-purple-950/20 border border-purple-900/50">
           ✓ Selected Active
         </div>
       ) : (

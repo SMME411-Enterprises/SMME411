@@ -217,7 +217,7 @@ export function AgentOrchestratorPanel({
               className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-mono font-bold transition-all cursor-pointer shrink-0 ${
                 isActive 
                   ? 'bg-indigo-600 text-white shadow-md' 
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-850'
+                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
               }`}
             >
               <Icon size={14} />
@@ -251,7 +251,7 @@ export function AgentOrchestratorPanel({
                   className={`w-full text-left p-3 rounded-2xl border transition-all cursor-pointer ${
                     selectedIntent === item.id
                       ? 'bg-indigo-950/60 border-indigo-500/50 text-white shadow-md'
-                      : 'bg-slate-950 border-slate-850 text-slate-300 hover:bg-slate-850'
+                      : 'bg-slate-950 border-slate-800 text-slate-300 hover:bg-slate-800'
                   }`}
                 >
                   <div className="text-xs font-bold font-mono">{item.label}</div>
@@ -307,7 +307,7 @@ export function AgentOrchestratorPanel({
             ) : intentResponse ? (
               <div className="space-y-4">
                 {/* Response Message */}
-                <div className="bg-slate-950 p-4 rounded-2xl border border-slate-850 space-y-2">
+                <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-2">
                   <span className="text-[10px] font-mono font-bold uppercase text-slate-400">Message Output</span>
                   <p className="text-xs text-slate-200 font-sans leading-relaxed whitespace-pre-line">
                     {intentResponse.message}
@@ -336,7 +336,7 @@ export function AgentOrchestratorPanel({
                 {/* Raw Data Object */}
                 <div className="space-y-1.5">
                   <span className="text-[10px] font-mono font-bold uppercase text-slate-400">Contextual Telemetry Payload</span>
-                  <div className="bg-slate-950 p-3 rounded-2xl border border-slate-850 max-h-48 overflow-y-auto text-[10px] font-mono text-emerald-400">
+                  <div className="bg-slate-950 p-3 rounded-2xl border border-slate-800 max-h-48 overflow-y-auto text-[10px] font-mono text-emerald-400">
                     <pre>{JSON.stringify(intentResponse.data, null, 2)}</pre>
                   </div>
                 </div>
@@ -431,7 +431,7 @@ export function AgentOrchestratorPanel({
                     <span>{copiedSummary ? 'Copied!' : 'Copy Summary'}</span>
                   </button>
                 </div>
-                <div className="bg-slate-950 p-4 rounded-2xl border border-slate-850 text-xs font-mono text-slate-200 leading-relaxed whitespace-pre-line">
+                <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 text-xs font-mono text-slate-200 leading-relaxed whitespace-pre-line">
                   {dailySummary.whatsappSummary}
                 </div>
               </div>
@@ -472,7 +472,7 @@ export function AgentOrchestratorPanel({
                 className={`w-full text-left p-3 rounded-2xl border font-mono text-xs transition-all cursor-pointer ${
                   selectedAgentKnowledge === agent.id
                     ? 'bg-indigo-600 text-white border-indigo-500 font-bold shadow-md'
-                    : 'bg-slate-950 border-slate-850 text-slate-300 hover:bg-slate-850'
+                    : 'bg-slate-950 border-slate-800 text-slate-300 hover:bg-slate-800'
                 }`}
               >
                 {agent.label}
@@ -492,14 +492,14 @@ export function AgentOrchestratorPanel({
               </div>
             ) : knowledgeData ? (
               <div className="space-y-4 font-mono text-xs">
-                <div className="bg-slate-950 p-4 rounded-2xl border border-slate-850 space-y-2">
+                <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-2">
                   <span className="text-[10px] font-bold uppercase text-indigo-400">Static Files & Rules Engine Payload:</span>
                   <div className="max-h-64 overflow-y-auto text-[10px] text-indigo-300">
                     <pre>{JSON.stringify(knowledgeData.files, null, 2)}</pre>
                   </div>
                 </div>
 
-                <div className="bg-slate-950 p-4 rounded-2xl border border-slate-850 space-y-2">
+                <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-2">
                   <span className="text-[10px] font-bold uppercase text-emerald-400">Supabase DB Overrides (`agent_knowledge`):</span>
                   <div className="text-[10px] text-slate-400">
                     {Array.isArray(knowledgeData.db) && knowledgeData.db.length > 0 ? (

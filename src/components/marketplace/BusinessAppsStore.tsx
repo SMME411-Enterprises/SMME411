@@ -281,10 +281,10 @@ export function BusinessAppsStore({ onTriggerNotification }: BusinessAppsStorePr
   };
 
   return (
-    <div className="bg-slate-900 border border-slate-850 rounded-3xl overflow-hidden shadow-2xl" id="bizstore-marketplace-root">
+    <div className="bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden shadow-2xl" id="bizstore-marketplace-root">
       
       {/* Visual Header */}
-      <div className="bg-slate-950 p-6 border-b border-slate-850">
+      <div className="bg-slate-950 p-6 border-b border-slate-800">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
@@ -308,7 +308,7 @@ export function BusinessAppsStore({ onTriggerNotification }: BusinessAppsStorePr
             <button
               onClick={() => setActiveTab('store')}
               className={`px-4 py-2 rounded-lg font-semibold transition-all cursor-pointer ${
-                activeTab === 'store' ? 'bg-indigo-600 text-white shadow shadow-indigo-650/20' : 'bg-slate-900 text-slate-400 hover:text-slate-350'
+                activeTab === 'store' ? 'bg-indigo-600 text-white shadow shadow-indigo-600/20' : 'bg-slate-900 text-slate-400 hover:text-slate-300'
               }`}
             >
               🏪 Apps Store (BizStore)
@@ -316,7 +316,7 @@ export function BusinessAppsStore({ onTriggerNotification }: BusinessAppsStorePr
             <button
               onClick={() => setActiveTab('vas')}
               className={`px-4 py-2 rounded-lg font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
-                activeTab === 'vas' ? 'bg-indigo-600 text-white shadow shadow-indigo-650/20' : 'bg-slate-900 text-slate-400 hover:text-slate-350'
+                activeTab === 'vas' ? 'bg-indigo-600 text-white shadow shadow-indigo-600/20' : 'bg-slate-900 text-slate-400 hover:text-slate-300'
               }`}
             >
               <Smartphone className="w-3.5 h-3.5 text-emerald-400" />
@@ -325,7 +325,7 @@ export function BusinessAppsStore({ onTriggerNotification }: BusinessAppsStorePr
             <button
               onClick={() => setActiveTab('developer')}
               className={`px-4 py-2 rounded-lg font-semibold transition-all cursor-pointer flex items-center gap-1 ${
-                activeTab === 'developer' ? 'bg-indigo-600 text-white shadow shadow-indigo-650/20' : 'bg-slate-900 text-slate-400 hover:text-slate-350'
+                activeTab === 'developer' ? 'bg-indigo-600 text-white shadow shadow-indigo-600/20' : 'bg-slate-900 text-slate-400 hover:text-slate-300'
               }`}
             >
               <Code className="w-3.5 h-3.5" />
@@ -347,7 +347,7 @@ export function BusinessAppsStore({ onTriggerNotification }: BusinessAppsStorePr
                 className={`px-3 py-1.5 rounded-full whitespace-nowrap border transition-colors cursor-pointer ${
                   selectedCategory === cat 
                     ? 'bg-indigo-950 text-indigo-300 border-indigo-500/50' 
-                    : 'bg-slate-950 text-slate-400 border-transparent hover:border-slate-805'
+                    : 'bg-slate-950 text-slate-400 border-transparent hover:border-slate-800'
                 }`}
               >
                 {cat}
@@ -360,15 +360,15 @@ export function BusinessAppsStore({ onTriggerNotification }: BusinessAppsStorePr
             {filteredApps.map(app => {
               const isInstalled = installedApps.includes(app.name);
               return (
-                <div key={app.id} className="bg-slate-950 border border-slate-850 p-5 rounded-2xl flex flex-col justify-between hover:border-slate-750 transition-all group relative overflow-hidden">
+                <div key={app.id} className="bg-slate-950 border border-slate-800 p-5 rounded-2xl flex flex-col justify-between hover:border-slate-700 transition-all group relative overflow-hidden">
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] uppercase font-mono tracking-wider bg-slate-900 px-2 py-0.5 rounded text-indigo-400 border border-indigo-505/10">{app.category}</span>
+                      <span className="text-[10px] uppercase font-mono tracking-wider bg-slate-900 px-2 py-0.5 rounded text-indigo-400 border border-indigo-500/10">{app.category}</span>
                       <span className="text-xs font-mono text-amber-400 font-bold">{app.rating}</span>
                     </div>
                     <h4 className="text-base font-bold text-slate-100 mt-2">{app.name}</h4>
                     <p className="text-xs text-slate-400 font-medium italic">{app.tagline}</p>
-                    <p className="text-xs text-slate-450 mt-1 leading-relaxed font-sans">{app.description}</p>
+                    <p className="text-xs text-slate-400 mt-1 leading-relaxed font-sans">{app.description}</p>
                   </div>
 
                   <div className="flex items-center justify-between mt-5 pt-4 border-t border-slate-900/60 font-mono text-xs">
@@ -406,24 +406,24 @@ export function BusinessAppsStore({ onTriggerNotification }: BusinessAppsStorePr
           
           {/* VAS Live Earnings and Balance Header */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 font-mono text-xs">
-            <div className="bg-slate-950 p-4 rounded-xl border border-slate-850/60 flex items-center justify-between">
+            <div className="bg-slate-950 p-4 rounded-xl border border-slate-800/60 flex items-center justify-between">
               <div>
                 <span className="text-slate-500 block uppercase text-[9px] font-bold">Float Wallet Balance</span>
                 <span className="text-base font-black text-white">R {vasWalletBalance.toFixed(2)}</span>
               </div>
               <Wallet className="w-8 h-8 text-indigo-400/80" />
             </div>
-            <div className="bg-slate-950 p-4 rounded-xl border border-slate-850/60 flex items-center justify-between">
+            <div className="bg-slate-950 p-4 rounded-xl border border-slate-800/60 flex items-center justify-between">
               <div>
                 <span className="text-slate-500 block uppercase text-[9px] font-bold">Resell Commission Earned</span>
                 <span className="text-base font-black text-emerald-400">R {vasCommissionEarned.toFixed(2)}</span>
               </div>
               <TrendingUp className="w-8 h-8 text-emerald-400/80" />
             </div>
-            <div className="bg-slate-950 p-4 rounded-xl border border-slate-850/60 flex items-center justify-between">
+            <div className="bg-slate-950 p-4 rounded-xl border border-slate-800/60 flex items-center justify-between">
               <div>
                 <span className="text-slate-500 block uppercase text-[9px] font-bold">Standard Commission Rates</span>
-                <span className="text-xs font-bold text-slate-350 block mt-0.5">Airtime: 12% | Electricity: 7.5%</span>
+                <span className="text-xs font-bold text-slate-300 block mt-0.5">Airtime: 12% | Electricity: 7.5%</span>
               </div>
               <Activity className="w-8 h-8 text-sky-400/80" />
             </div>
@@ -432,7 +432,7 @@ export function BusinessAppsStore({ onTriggerNotification }: BusinessAppsStorePr
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             
             {/* Left side: Sale Terminal form */}
-            <div className="lg:col-span-7 bg-slate-950 border border-slate-850 p-5 rounded-2xl space-y-4">
+            <div className="lg:col-span-7 bg-slate-950 border border-slate-800 p-5 rounded-2xl space-y-4">
               <h4 className="text-sm font-extrabold text-white uppercase font-mono flex items-center gap-1.5">
                 <Smartphone className="w-4 h-4 text-emerald-400" /> Dispatch New Voucher / Service
               </h4>
@@ -562,7 +562,7 @@ export function BusinessAppsStore({ onTriggerNotification }: BusinessAppsStorePr
                 <button
                   type="submit"
                   disabled={isProcessingVAS}
-                  className="w-full py-3 bg-gradient-to-r from-emerald-600 to-indigo-650 hover:from-emerald-500 hover:to-indigo-600 text-white font-mono font-black text-xxs uppercase tracking-wider rounded-xl transition-all shadow-lg flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                  className="w-full py-3 bg-gradient-to-r from-emerald-600 to-indigo-600 hover:from-emerald-500 hover:to-indigo-600 text-white font-mono font-black text-xxs uppercase tracking-wider rounded-xl transition-all shadow-lg flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                 >
                   {isProcessingVAS ? (
                     <>
@@ -583,12 +583,12 @@ export function BusinessAppsStore({ onTriggerNotification }: BusinessAppsStorePr
               
               {/* Virtual Receipt printer visual */}
               <div className="bg-white text-slate-900 rounded-2xl p-5 shadow-2xl relative overflow-hidden font-mono text-[10px] space-y-4 border border-slate-200">
-                <div className="absolute top-0 left-0 right-0 h-1 bg-dashed bg-slate-450"></div>
+                <div className="absolute top-0 left-0 right-0 h-1 bg-dashed bg-slate-400"></div>
                 
                 <div className="text-center space-y-1">
                   <h5 className="font-extrabold text-[12px] uppercase">SMME411 VAS NODE</h5>
                   <p className="text-[9px] text-slate-500">Gugulethu Central Office</p>
-                  <p className="text-[8px] text-slate-450">Tel: +27 (0) 76 324 3136</p>
+                  <p className="text-[8px] text-slate-400">Tel: +27 (0) 76 324 3136</p>
                 </div>
 
                 <div className="border-t border-b border-dashed border-slate-300 py-2.5 my-1 text-[9px] space-y-1">
@@ -628,24 +628,24 @@ export function BusinessAppsStore({ onTriggerNotification }: BusinessAppsStorePr
                     <span className="text-[13px] font-black text-slate-900 tracking-wider block font-mono bg-white border border-slate-300 p-2.5 rounded shadow-sm">
                       {latestVoucher.pin}
                     </span>
-                    <p className="text-[8px] text-slate-405 font-sans leading-tight">
+                    <p className="text-[8px] text-slate-400 font-sans leading-tight">
                       To redeem, enter this voucher pin code on your terminal device or forward this text directly to your client.
                     </p>
                   </div>
                 )}
 
-                <div className="text-center space-y-1 text-[8px] text-slate-450 border-t border-dashed border-slate-200 pt-2 font-mono">
+                <div className="text-center space-y-1 text-[8px] text-slate-400 border-t border-dashed border-slate-200 pt-2 font-mono">
                   <p>✓ 100% SECURE VAS TRANSACTIONS</p>
                   <p>SMME411 OPERATING SYSTEM v2.0</p>
                 </div>
               </div>
 
               {/* VAS Sales History Logs */}
-              <div className="bg-slate-950 border border-slate-850 p-4 rounded-xl space-y-3">
+              <div className="bg-slate-950 border border-slate-800 p-4 rounded-xl space-y-3">
                 <h5 className="text-[10px] uppercase tracking-wider font-mono font-bold text-slate-400">Ecosystem VAS Ledger History</h5>
                 <div className="space-y-2">
                   {vasHistory.map(item => (
-                    <div key={item.id} className="p-2.5 bg-slate-900/60 rounded-xl border border-slate-850 flex items-center justify-between text-xxs font-mono">
+                    <div key={item.id} className="p-2.5 bg-slate-900/60 rounded-xl border border-slate-800 flex items-center justify-between text-xxs font-mono">
                       <div>
                         <span className="font-bold text-slate-200 block">{item.provider}</span>
                         <span className="text-slate-500 block text-[9px]">Ref: {item.ref} • {item.time}</span>
@@ -670,21 +670,21 @@ export function BusinessAppsStore({ onTriggerNotification }: BusinessAppsStorePr
       {activeTab === 'developer' && (
         <div className="p-6 space-y-6 animate-fadeIn" id="bizstore-developer-tab">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-center font-mono text-xs">
-            <div className="bg-slate-950 p-4 rounded-xl border border-slate-850/50">
+            <div className="bg-slate-950 p-4 rounded-xl border border-slate-800/50">
               <span className="text-slate-500 block uppercase font-mono">Potential Base</span>
               <span className="text-lg font-bold text-indigo-400">10,000+ SMMEs</span>
             </div>
-            <div className="bg-slate-950 p-4 rounded-xl border border-slate-850/50">
+            <div className="bg-slate-950 p-4 rounded-xl border border-slate-800/50">
               <span className="text-slate-500 block uppercase font-mono">Commission Split</span>
               <span className="text-lg font-bold text-emerald-400">70% Dev / 30% OS</span>
             </div>
-            <div className="bg-slate-950 p-4 rounded-xl border border-slate-850/50">
+            <div className="bg-slate-950 p-4 rounded-xl border border-slate-800/50">
               <span className="text-slate-500 block uppercase font-mono">SDK Support</span>
               <span className="text-lg font-bold text-slate-300">Free Core APIs</span>
             </div>
           </div>
 
-          <div className="bg-slate-950 border border-slate-850/60 p-5 rounded-2xl space-y-4">
+          <div className="bg-slate-950 border border-slate-800/60 p-5 rounded-2xl space-y-4">
             <h4 className="text-sm font-extrabold text-slate-200 uppercase font-mono flex items-center gap-2">
               <Puzzle className="w-4 h-4 text-indigo-400 animate-pulse" />
               Build for SMME Commerce & VS Code Integration
@@ -723,7 +723,7 @@ export function BusinessAppsStore({ onTriggerNotification }: BusinessAppsStorePr
 
 
           {/* Submission Mock Form */}
-          <div className="bg-slate-950/50 p-5 border border-slate-850 rounded-2xl space-y-3">
+          <div className="bg-slate-950/50 p-5 border border-slate-800 rounded-2xl space-y-3">
             <h5 className="text-xs font-bold text-slate-200 font-mono">Register New App Draft</h5>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
               <input placeholder="Application Title (e.g. Spaza Logistics)" className="bg-slate-950 border border-slate-800 p-2.5 text-slate-200 rounded-xl outline-none focus:border-indigo-500 transition-colors" />

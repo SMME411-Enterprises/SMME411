@@ -278,7 +278,7 @@ export function EcosystemPortsHub({
       </div>
 
       {/* FILTER BUTTONS */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-950 p-2 rounded-2xl border border-slate-850">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-950 p-2 rounded-2xl border border-slate-800">
         <div className="flex flex-wrap items-center gap-1.5 text-xs font-mono">
           {[
             { id: 'all', label: 'All Ecosystem Ports' },
@@ -370,7 +370,7 @@ export function EcosystemPortsHub({
               </div>
 
               {/* Endpoint & Status Detail */}
-              <div className="bg-slate-950 p-2.5 rounded-xl border border-slate-850/80 space-y-1.5 font-mono text-[10px]">
+              <div className="bg-slate-950 p-2.5 rounded-xl border border-slate-800/80 space-y-1.5 font-mono text-[10px]">
                 <div className="flex justify-between text-slate-400 gap-3">
                   <span className="shrink-0">API Path:</span>
                   <span className="text-slate-200 truncate max-w-[170px]">{port.apiPath ? `/api${port.apiPath}` : 'Not yet provisioned'}</span>
@@ -449,8 +449,8 @@ export function EcosystemPortsHub({
         </div>
 
         {/* Live Terminal Output */}
-        <div className="bg-slate-950 border border-slate-850 rounded-2xl p-4 font-mono text-xs space-y-3">
-          <div className="flex items-center justify-between text-slate-400 border-b border-slate-850 pb-2 text-[10px]">
+        <div className="bg-slate-950 border border-slate-800 rounded-2xl p-4 font-mono text-xs space-y-3">
+          <div className="flex items-center justify-between text-slate-400 border-b border-slate-800 pb-2 text-[10px]">
             <span className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block animate-pulse" />
               <span>ECOSYSTEM PORT TEST LOGS</span>
@@ -483,7 +483,7 @@ export function EcosystemPortsHub({
                   </div>
                 </div>
 
-                <pre className="text-[10px] text-emerald-300 bg-slate-950 p-2 rounded-lg border border-slate-850/80 overflow-x-auto">
+                <pre className="text-[10px] text-emerald-300 bg-slate-950 p-2 rounded-lg border border-slate-800/80 overflow-x-auto">
                   {JSON.stringify(log.response, null, 2)}
                 </pre>
               </div>

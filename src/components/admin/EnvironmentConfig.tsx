@@ -176,7 +176,7 @@ export default function EnvironmentConfig() {
             Administrative environment controls are strictly protected. You must log in using an account with <strong>admin</strong> privileges to access or modify backend parameters.
           </p>
         </div>
-        <div className="bg-slate-50 p-4 rounded-2xl text-left border border-slate-150">
+        <div className="bg-slate-50 p-4 rounded-2xl text-left border border-slate-100">
           <span className="text-[11px] font-mono text-slate-500 block">Current User State:</span>
           <span className="text-xs font-semibold text-slate-700 block mt-1">Identity: {user?.email || 'Guest / Unlogged'}</span>
           <span className="text-xs font-semibold text-slate-700 block">System Role: {user?.role || 'None'}</span>
@@ -354,7 +354,7 @@ export default function EnvironmentConfig() {
               placeholder="Search variables by name or description..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="flex-1 bg-slate-50 border border-slate-150 px-4 py-2.5 rounded-xl text-xs outline-none focus:border-indigo-400 transition-all font-mono"
+              className="flex-1 bg-slate-50 border border-slate-100 px-4 py-2.5 rounded-xl text-xs outline-none focus:border-indigo-400 transition-all font-mono"
             />
             {searchQuery && (
               <button 
@@ -442,7 +442,7 @@ export default function EnvironmentConfig() {
 
                   {/* Input and control handles */}
                   <div className="flex flex-col gap-2">
-                    <div className="flex bg-slate-50 border border-slate-150 rounded-xl overflow-hidden shadow-inner relative">
+                    <div className="flex bg-slate-50 border border-slate-100 rounded-xl overflow-hidden shadow-inner relative">
                       <div className="absolute left-3 top-3.5 text-slate-400">
                         {v.isSecret ? <Lock className="w-4 h-4" /> : <Unlock className="w-4 h-4" />}
                       </div>

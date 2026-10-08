@@ -298,7 +298,7 @@ export default function BusinessInventory({
       {/* LIST OF STOCK ITEMS */}
       <div className="space-y-3.5">
         {filteredInventory.length === 0 ? (
-          <div className="p-8 text-center bg-slate-950 border border-slate-850 rounded-xl space-y-2">
+          <div className="p-8 text-center bg-slate-950 border border-slate-800 rounded-xl space-y-2">
             <Package className="w-8 h-8 text-slate-600 mx-auto" />
             <p className="text-xs text-slate-400 font-bold">No stock items found in category "{activeCategory}"</p>
             <p className="text-[10px] text-slate-500">Click "Add Item" above to create a new commodity SKU.</p>
@@ -316,7 +316,7 @@ export default function BusinessInventory({
                 className={`p-3.5 bg-slate-950 border rounded-xl hover:border-slate-800 transition-all flex flex-col gap-2.5 ${
                   isLow 
                     ? 'border-orange-500/30 ring-1 ring-orange-500/10 bg-gradient-to-r from-slate-950 via-slate-950 to-orange-950/20' 
-                    : 'border-slate-850'
+                    : 'border-slate-800'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
@@ -375,7 +375,7 @@ export default function BusinessInventory({
                 </div>
 
                 {/* VISUAL STOCK LEVEL BAR */}
-                <div className="w-full bg-slate-900 h-1.5 rounded-full overflow-hidden border border-slate-850">
+                <div className="w-full bg-slate-900 h-1.5 rounded-full overflow-hidden border border-slate-800">
                   <div
                     className={`h-full rounded-full transition-all duration-500 ${
                       isLow ? 'bg-gradient-to-r from-red-500 to-amber-500' : 'bg-gradient-to-r from-blue-500 to-emerald-500'

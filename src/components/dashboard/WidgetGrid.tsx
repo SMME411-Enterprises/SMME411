@@ -23,7 +23,7 @@ export function WidgetGrid({ widgets, onRemoveWidget, businessInfo, salesList, o
       {widgets.map((widget) => {
         const WidgetComponent = widget.component;
         return (
-          <div key={widget.id} className="relative group rounded-xl bg-slate-900 border border-slate-800 hover:border-indigo-505/40 transition-all duration-200 shadow-md hover:shadow-indigo-950/10">
+          <div key={widget.id} className="relative group rounded-xl bg-slate-900 border border-slate-800 hover:border-indigo-500/40 transition-all duration-200 shadow-md hover:shadow-indigo-950/10">
             {/* Remove widget hover button */}
             <button
               onClick={() => onRemoveWidget(widget.id)}

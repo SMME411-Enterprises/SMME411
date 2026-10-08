@@ -212,19 +212,19 @@ export default function ZoneCaptainImpact({
 
             <div className="border-t border-slate-900 pt-3.5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
               <div className="flex items-center gap-2">
-                <div className="w-2.5 h-2.5 bg-emerald-450 rounded-full bg-emerald-500 animate-pulse"></div>
-                <span className="text-slate-350">WhatsApp Active Corridor Connected</span>
+                <div className="w-2.5 h-2.5 bg-emerald-400 rounded-full bg-emerald-500 animate-pulse"></div>
+                <span className="text-slate-300">WhatsApp Active Corridor Connected</span>
               </div>
               <span className="text-slate-400 font-mono italic">{assignedCaptain.phone}</span>
             </div>
 
-            <p className="p-3 bg-slate-900 border border-slate-850 rounded-xl leading-relaxed text-slate-450 text-slate-400">
+            <p className="p-3 bg-slate-900 border border-slate-800 rounded-xl leading-relaxed text-slate-400 text-slate-400">
               ⚡ Zolani verifies your daily bread ordering pools, completes Municipal Zoning applications on your behalf, and vouches for your CIPC ledger stats to SEFA financial underwriters.
             </p>
           </div>
         ) : (
           /* UNASSIGNED/CTA STATE */
-          <div className="bg-slate-950 p-5 border border-slate-850 rounded-2xl text-center space-y-4 font-sans text-xxs">
+          <div className="bg-slate-950 p-5 border border-slate-800 rounded-2xl text-center space-y-4 font-sans text-xxs">
             <div className="w-12 h-12 bg-blue-500/10 border border-blue-500/15 text-blue-400 rounded-full flex items-center justify-center mx-auto">
               <MapPin className="w-5 h-5" />
             </div>
@@ -277,7 +277,7 @@ export default function ZoneCaptainImpact({
                 // Get multiplier
                 const multiplier = zoneCaptainNetwork.getTierMultiplier(cap.tier);
                 return (
-                  <div key={cap.id} className="bg-slate-950 rounded-xl border border-slate-850/60 overflow-hidden transition-all text-left">
+                  <div key={cap.id} className="bg-slate-950 rounded-xl border border-slate-800/60 overflow-hidden transition-all text-left">
                     {/* Header Summary */}
                     <div className="p-3 flex justify-between items-center gap-2">
                       <div className="space-y-0.5">
@@ -308,7 +308,7 @@ export default function ZoneCaptainImpact({
                           <span className="text-[9px] text-slate-500 font-mono font-bold uppercase tracking-widest block">
                             GRANULAR COMMISSION LEDGER
                           </span>
-                          <div className="bg-slate-950/70 border border-slate-850 rounded-lg overflow-hidden divide-y divide-slate-900">
+                          <div className="bg-slate-950/70 border border-slate-800 rounded-lg overflow-hidden divide-y divide-slate-900">
                             {ledgerEntries.map((entry) => (
                               <div key={entry.id} className="p-2 flex justify-between items-center font-mono text-[9px] gap-2">
                                 <div className="space-y-0.5">
@@ -329,7 +329,7 @@ export default function ZoneCaptainImpact({
                         </div>
 
                         {/* Request Payout Form */}
-                        <div className="space-y-2 border-t border-slate-850 pt-3">
+                        <div className="space-y-2 border-t border-slate-800 pt-3">
                           <span className="text-[9px] text-slate-500 font-mono font-bold uppercase tracking-widest block">
                             REQUEST PAYOUT (DISBURSE COMMISSIONS)
                           </span>
@@ -380,7 +380,7 @@ export default function ZoneCaptainImpact({
                                 <button
                                   onClick={() => handleRequestPayout(cap.id)}
                                   disabled={payoutLoading || !payoutAmount}
-                                  className="bg-emerald-650 hover:bg-emerald-600 disabled:opacity-50 text-white font-mono font-bold text-[9px] px-3 py-1 rounded cursor-pointer transition-colors shrink-0"
+                                  className="bg-emerald-600 hover:bg-emerald-600 disabled:opacity-50 text-white font-mono font-bold text-[9px] px-3 py-1 rounded cursor-pointer transition-colors shrink-0"
                                 >
                                   {payoutLoading ? 'WAIT...' : 'CASHOUT'}
                                 </button>
@@ -418,25 +418,25 @@ export default function ZoneCaptainImpact({
         {/* IMPACT METRIC COUPLINGS */}
         {impact ? (
           <div className="grid grid-cols-2 shadow gap-3">
-            <div className="p-3 bg-slate-950 rounded-xl border border-slate-850">
+            <div className="p-3 bg-slate-950 rounded-xl border border-slate-800">
               <span className="text-slate-500 block text-[8.5px] uppercase font-mono tracking-widest">Sustained Labor</span>
               <span className="font-black text-slate-200 text-xs block mt-0.5 font-bold">{impact.jobsCreated.toLocaleString()} jobs</span>
               <span className="text-xxs text-slate-500 font-sans block mt-0.5 text-slate-500">Continuous employment index</span>
             </div>
 
-            <div className="p-3 bg-slate-950 rounded-xl border border-slate-850">
+            <div className="p-3 bg-slate-950 rounded-xl border border-slate-800">
               <span className="text-slate-500 block text-[8.5px] uppercase font-mono tracking-widest">Formalized Registries (CIPC)</span>
               <span className="font-black text-slate-300 text-xs block mt-0.5 font-bold">{impact.businessesFormalized} stores</span>
               <span className="text-xxs text-slate-500 font-sans block mt-0.5 text-slate-500">Sworn Level 1 BBBEE entities</span>
             </div>
 
-            <div className="p-3 bg-slate-950 rounded-xl border border-slate-850">
+            <div className="p-3 bg-slate-950 rounded-xl border border-slate-800">
               <span className="text-slate-500 block text-[8.5px] uppercase font-mono tracking-widest">Capital Raised</span>
               <span className="font-black text-indigo-400 text-xs block mt-0.5 font-bold font-mono">R {impact.fundingUnlocked.toLocaleString()}</span>
               <span className="text-xxs text-slate-400 font-sans block mt-0.5">Approved micro-loans & sponsorships</span>
             </div>
 
-            <div className="p-3 bg-slate-950 rounded-xl border border-slate-850">
+            <div className="p-3 bg-slate-950 rounded-xl border border-slate-800">
               <span className="text-slate-500 block text-[8.5px] uppercase font-mono tracking-widest">Local Sourcing Flows</span>
               <span className="font-black text-emerald-400 text-xs block mt-0.5 font-sans font-bold">R {impact.localProcurement.toLocaleString()}</span>
               <span className="text-xxs text-indigo-400 font-mono block mt-0.5">SLA volume routed locally</span>
@@ -450,7 +450,7 @@ export default function ZoneCaptainImpact({
         {impactReport && (
           <div className="space-y-1.5 animate-slide-down font-mono text-[9px] text-slate-300">
             <span className="text-[10px] text-slate-500 uppercase block tracking-wider font-bold">Statutory Consolidated Impact Report:</span>
-            <pre className="p-3 bg-slate-950 border border-slate-850 rounded-xl overflow-x-auto whitespace-pre leading-relaxed text-slate-400 shadow">
+            <pre className="p-3 bg-slate-950 border border-slate-800 rounded-xl overflow-x-auto whitespace-pre leading-relaxed text-slate-400 shadow">
               {impactReport}
             </pre>
           </div>
@@ -459,7 +459,7 @@ export default function ZoneCaptainImpact({
         <button
           onClick={handleCalculateImpact}
           disabled={impactLoading}
-          className="w-full bg-emerald-650 hover:bg-emerald-600 text-white font-black py-2 rounded-xl text-xxs uppercase tracking-wider flex items-center justify-center gap-1.5 shadow transition-all active:scale-[0.98]"
+          className="w-full bg-emerald-600 hover:bg-emerald-600 text-white font-black py-2 rounded-xl text-xxs uppercase tracking-wider flex items-center justify-center gap-1.5 shadow transition-all active:scale-[0.98]"
         >
           {impactLoading ? (
             <>

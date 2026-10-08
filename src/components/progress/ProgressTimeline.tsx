@@ -30,9 +30,9 @@ export function ProgressTimeline({ businessId, onTriggerNotification }: { busine
   };
 
   return (
-    <div className="bg-slate-900 border border-slate-850 rounded-3xl overflow-hidden shadow-2xl p-6 space-y-6">
+    <div className="bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden shadow-2xl p-6 space-y-6">
       {/* Tracker Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-850 pb-5">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-5">
         <div className="space-y-1">
           <span className="text-[10px] uppercase font-mono tracking-widest text-indigo-400 font-bold flex items-center gap-1">
             <Trophy className="w-3 h-3 text-yellow-400" />
@@ -45,11 +45,11 @@ export function ProgressTimeline({ businessId, onTriggerNotification }: { busine
         </div>
         
         {/* Toggle Controls */}
-        <div className="grid grid-cols-3 bg-slate-950 p-1 rounded-xl border border-slate-850 font-mono text-xs">
+        <div className="grid grid-cols-3 bg-slate-950 p-1 rounded-xl border border-slate-800 font-mono text-xs">
           <button
             onClick={() => setActiveCycle('daily')}
             className={`px-3 py-2 rounded-lg transition-colors font-semibold ${
-              activeCycle === 'daily' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-350'
+              activeCycle === 'daily' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-300'
             }`}
           >
             Daily Hook
@@ -57,7 +57,7 @@ export function ProgressTimeline({ businessId, onTriggerNotification }: { busine
           <button
             onClick={() => setActiveCycle('weekly')}
             className={`px-3 py-2 rounded-lg transition-colors font-semibold ${
-              activeCycle === 'weekly' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-350'
+              activeCycle === 'weekly' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-300'
             }`}
           >
             Weekly Goal
@@ -65,7 +65,7 @@ export function ProgressTimeline({ businessId, onTriggerNotification }: { busine
           <button
             onClick={() => setActiveCycle('monthly')}
             className={`px-3 py-2 rounded-lg transition-colors font-semibold ${
-              activeCycle === 'monthly' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-350'
+              activeCycle === 'monthly' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-300'
             }`}
           >
             Monthly Moat
@@ -83,7 +83,7 @@ export function ProgressTimeline({ businessId, onTriggerNotification }: { busine
 
           <div className="space-y-3">
             {dailyTasks.map((t, idx) => (
-              <div key={idx} className="bg-slate-950/60 border border-slate-850/60 p-4 rounded-xl flex items-center justify-between gap-4 font-mono text-xs">
+              <div key={idx} className="bg-slate-950/60 border border-slate-800/60 p-4 rounded-xl flex items-center justify-between gap-4 font-mono text-xs">
                 <div className="flex items-center gap-3">
                   <div className={`p-1.5 rounded-full ${t.status ? 'bg-emerald-900/30 text-emerald-400' : 'bg-slate-900 text-slate-500'}`}>
                     <CheckCircle className="w-4 h-4" />
@@ -118,7 +118,7 @@ export function ProgressTimeline({ businessId, onTriggerNotification }: { busine
 
           <div className="space-y-3">
             {weeklyMilestones.map((m, idx) => (
-              <div key={idx} className="bg-slate-950 border border-slate-850/80 p-4 rounded-xl flex items-start gap-3">
+              <div key={idx} className="bg-slate-950 border border-slate-800/80 p-4 rounded-xl flex items-start gap-3">
                 <div className={`p-1.5 rounded-full mt-0.5 ${m.status ? 'bg-emerald-900/30 text-emerald-400' : 'bg-amber-900/30 text-amber-500'}`}>
                   {m.status ? (
                     <CheckCircle className="w-4 h-4" />
@@ -128,7 +128,7 @@ export function ProgressTimeline({ businessId, onTriggerNotification }: { busine
                 </div>
                 <div className="space-y-0.5">
                   <h4 className="text-xs font-semibold text-slate-200">{m.title}</h4>
-                  <p className="text-[11px] text-slate-450">{m.detail}</p>
+                  <p className="text-[11px] text-slate-400">{m.detail}</p>
                 </div>
               </div>
             ))}
@@ -145,16 +145,16 @@ export function ProgressTimeline({ businessId, onTriggerNotification }: { busine
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             {monthlyGoals.map((g, idx) => (
-              <div key={idx} className="bg-slate-950 border border-slate-850 p-4 rounded-xl flex flex-col justify-between hover:border-slate-805 transition-all">
+              <div key={idx} className="bg-slate-950 border border-slate-800 p-4 rounded-xl flex flex-col justify-between hover:border-slate-800 transition-all">
                 <div className="space-y-2">
                   <div className="flex items-center justify-between text-[11px] font-mono">
                     <span className="text-slate-500">Goal {idx + 1}</span>
-                    <span className={g.status ? 'text-emerald-400 font-bold' : 'text-slate-450'}>
+                    <span className={g.status ? 'text-emerald-400 font-bold' : 'text-slate-400'}>
                       {g.status ? '✔ Met' : 'Pending'}
                     </span>
                   </div>
                   <h4 className="text-xs font-bold text-slate-200 mt-2 leading-snug">{g.title}</h4>
-                  <p className="text-[10px] text-slate-450 italic">Requirement: {g.target}</p>
+                  <p className="text-[10px] text-slate-400 italic">Requirement: {g.target}</p>
                 </div>
                 
                 <div className="mt-4 pt-3 border-t border-slate-900 font-mono text-[10px] text-indigo-400">

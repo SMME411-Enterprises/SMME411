@@ -11,7 +11,7 @@ export function Breadcrumbs({ path }: BreadcrumbsProps) {
       {path.map((item, index) => (
         <React.Fragment key={index}>
           {index > 0 && <span className="text-slate-700 font-bold">/</span>}
-          <span className={index === path.length - 1 ? 'text-indigo-400 font-bold' : 'hover:text-slate-350 transition-colors'}>
+          <span className={index === path.length - 1 ? 'text-indigo-400 font-bold' : 'hover:text-slate-300 transition-colors'}>
             {item}
           </span>
         </React.Fragment>

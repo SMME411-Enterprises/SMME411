@@ -688,7 +688,7 @@ export function BusinessIntelligenceDashboard() {
                         max="5"
                         value={levers.staffing}
                         onChange={(e) => setLevers({ ...levers, staffing: parseInt(e.target.value) })}
-                        className="w-full h-1.5 bg-slate-850 rounded-lg appearance-none cursor-pointer accent-indigo-500"
+                        className="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500"
                       />
                       <p className="text-[9px] text-slate-500">
                         Increases township development index points and operational capacity.
@@ -710,7 +710,7 @@ export function BusinessIntelligenceDashboard() {
                         step="10000"
                         value={levers.capexInvestment}
                         onChange={(e) => setLevers({ ...levers, capexInvestment: parseInt(e.target.value) })}
-                        className="w-full h-1.5 bg-slate-850 rounded-lg appearance-none cursor-pointer accent-indigo-500"
+                        className="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500"
                       />
                       <p className="text-[9px] text-slate-500">
                         Compounding growth through industrial machines, store layout upgrades and transport assets.

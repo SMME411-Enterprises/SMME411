@@ -30,7 +30,7 @@ export function MilestonesWidget({ onAction }: WidgetProps) {
               ) : (
                 <Circle className="w-4 h-4 text-slate-700 shrink-0" />
               )}
-              <span className={`leading-tight ${ms.done ? 'text-slate-550 line-through' : 'text-slate-300'}`}>
+              <span className={`leading-tight ${ms.done ? 'text-slate-500 line-through' : 'text-slate-300'}`}>
                 {ms.text}
               </span>
             </div>
@@ -38,7 +38,7 @@ export function MilestonesWidget({ onAction }: WidgetProps) {
         </div>
       </div>
 
-      <div className="mt-4 pt-3 border-t border-slate-850 flex items-center justify-between">
+      <div className="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between">
         <span className="text-[10px] text-slate-400">Milestones hit: <strong>2/4</strong></span>
         {onAction && (
           <button 

@@ -37,7 +37,7 @@ export function GranularTrustScore({ score, breakdown = SAMPLE_BREAKDOWN }: Gran
   const level = getLevel(score);
 
   return (
-    <div className="p-6 bg-slate-950/40 border border-slate-850/80 rounded-3xl space-y-6" id="granular-trust-score-widget">
+    <div className="p-6 bg-slate-950/40 border border-slate-800/80 rounded-3xl space-y-6" id="granular-trust-score-widget">
       {/* Main Score Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-900">
         <div className="flex items-center gap-4">
@@ -78,7 +78,7 @@ export function GranularTrustScore({ score, breakdown = SAMPLE_BREAKDOWN }: Gran
                     <span className="text-xxs font-mono font-black text-indigo-400">+{item.points} pts</span>
                   </div>
                   
-                  <div className="w-full bg-slate-900/80 rounded-full h-1 overflow-hidden border border-slate-850/10">
+                  <div className="w-full bg-slate-900/80 rounded-full h-1 overflow-hidden border border-slate-800/10">
                     <div 
                       className={`h-full rounded-full transition-all duration-500 ${isCompleted ? 'bg-emerald-500' : 'bg-indigo-500'}`}
                       style={{ width: `${percentage}%` }}

@@ -159,7 +159,7 @@ export function OperationalGrowthJourney({
             className={`h-11 px-4 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
               activeSubTab === 'roadmap'
                 ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20'
-                : 'bg-slate-900/80 hover:bg-slate-850 text-slate-300 border border-slate-800'
+                : 'bg-slate-900/80 hover:bg-slate-800 text-slate-300 border border-slate-800'
             }`}
           >
             <Compass className="w-4 h-4 shrink-0 text-indigo-300" />
@@ -171,7 +171,7 @@ export function OperationalGrowthJourney({
             className={`h-11 px-4 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
               activeSubTab === 'journey'
                 ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20'
-                : 'bg-slate-900/80 hover:bg-slate-850 text-slate-300 border border-slate-800'
+                : 'bg-slate-900/80 hover:bg-slate-800 text-slate-300 border border-slate-800'
             }`}
           >
             <Award className="w-4 h-4 shrink-0 text-amber-400" />
@@ -183,7 +183,7 @@ export function OperationalGrowthJourney({
             className={`h-11 px-4 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
               activeSubTab === 'bbee_calc'
                 ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20'
-                : 'bg-slate-900/80 hover:bg-slate-850 text-slate-300 border border-slate-800'
+                : 'bg-slate-900/80 hover:bg-slate-800 text-slate-300 border border-slate-800'
             }`}
           >
             <Calculator className="w-4 h-4 shrink-0 text-emerald-400" />
@@ -195,7 +195,7 @@ export function OperationalGrowthJourney({
             className={`h-11 px-4 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
               activeSubTab === 'funding_readiness'
                 ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20'
-                : 'bg-slate-900/80 hover:bg-slate-850 text-slate-300 border border-slate-800'
+                : 'bg-slate-900/80 hover:bg-slate-800 text-slate-300 border border-slate-800'
             }`}
           >
             <Coins className="w-4 h-4 shrink-0 text-amber-400" />
@@ -207,7 +207,7 @@ export function OperationalGrowthJourney({
             className={`h-11 px-4 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
               activeSubTab === 'milestones'
                 ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20'
-                : 'bg-slate-900/80 hover:bg-slate-850 text-slate-300 border border-slate-800'
+                : 'bg-slate-900/80 hover:bg-slate-800 text-slate-300 border border-slate-800'
             }`}
           >
             <Trophy className="w-4 h-4 shrink-0 text-sky-400" />
@@ -306,7 +306,7 @@ export function OperationalGrowthJourney({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
                 
-                <div className="space-y-1 bg-slate-950 p-3.5 border border-slate-850 rounded-2xl">
+                <div className="space-y-1 bg-slate-950 p-3.5 border border-slate-800 rounded-2xl">
                   <label className="text-xs font-extrabold text-slate-300 block">Youth Employees (18 - 35)</label>
                   <input 
                     type="number"
@@ -316,10 +316,10 @@ export function OperationalGrowthJourney({
                     onChange={(e) => setYouthEmployees(Number(e.target.value))}
                     className="w-full h-10 px-3 bg-slate-900 border border-slate-800 rounded-xl text-white font-mono text-sm outline-none focus:border-indigo-500"
                   />
-                  <span className="text-[10px] text-slate-450 block">Qualifies for ETI Youth Employment Tax Incentive</span>
+                  <span className="text-[10px] text-slate-400 block">Qualifies for ETI Youth Employment Tax Incentive</span>
                 </div>
 
-                <div className="space-y-1 bg-slate-950 p-3.5 border border-slate-850 rounded-2xl">
+                <div className="space-y-1 bg-slate-950 p-3.5 border border-slate-800 rounded-2xl">
                   <label className="text-xs font-extrabold text-slate-300 block">ESD Supplier Support (ZAR/yr)</label>
                   <input 
                     type="number"
@@ -329,7 +329,7 @@ export function OperationalGrowthJourney({
                     onChange={(e) => setEsdSpend(Number(e.target.value))}
                     className="w-full h-10 px-3 bg-slate-900 border border-slate-800 rounded-xl text-white font-mono text-sm outline-none focus:border-indigo-500"
                   />
-                  <span className="text-[10px] text-slate-450 block">Corporate Enterprise & Supplier Dev Contribution</span>
+                  <span className="text-[10px] text-slate-400 block">Corporate Enterprise & Supplier Dev Contribution</span>
                 </div>
 
               </div>
@@ -413,7 +413,7 @@ export function OperationalGrowthJourney({
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             
-            <div className="bg-slate-950 p-4 border border-slate-850 rounded-2xl space-y-3">
+            <div className="bg-slate-950 p-4 border border-slate-800 rounded-2xl space-y-3">
               <div className="flex justify-between items-start">
                 <div>
                   <h4 className="font-extrabold text-white text-sm">SEFA Micro-Credit</h4>
@@ -422,18 +422,18 @@ export function OperationalGrowthJourney({
                 <span className="px-2 py-0.5 bg-emerald-500/15 text-emerald-400 text-[10px] font-mono font-bold rounded">Pre-Approved</span>
               </div>
               <div className="text-2xl font-black text-white font-mono">R 50,000 - R 250,000</div>
-              <p className="text-xxs text-slate-450 leading-relaxed">
+              <p className="text-xxs text-slate-400 leading-relaxed">
                 Requires 60 days of verified cashbook ledger inputs and active municipal permit.
               </p>
               <button 
                 onClick={() => triggerNotification("Application Initiated", "SEFA Micro-Credit portal opened for fast verification", "success")}
-                className="w-full h-9 bg-slate-900 hover:bg-slate-850 border border-slate-800 text-white text-xs font-bold rounded-xl transition-all cursor-pointer"
+                className="w-full h-9 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-white text-xs font-bold rounded-xl transition-all cursor-pointer"
               >
                 Apply SEFA Micro-Credit
               </button>
             </div>
 
-            <div className="bg-slate-950 p-4 border border-slate-850 rounded-2xl space-y-3">
+            <div className="bg-slate-950 p-4 border border-slate-800 rounded-2xl space-y-3">
               <div className="flex justify-between items-start">
                 <div>
                   <h4 className="font-extrabold text-white text-sm">NEF Township Fund</h4>
@@ -442,18 +442,18 @@ export function OperationalGrowthJourney({
                 <span className="px-2 py-0.5 bg-indigo-500/15 text-indigo-400 text-[10px] font-mono font-bold rounded">Eligible</span>
               </div>
               <div className="text-2xl font-black text-white font-mono">R 250,000 - R 1,500,000</div>
-              <p className="text-xxs text-slate-450 leading-relaxed">
+              <p className="text-xxs text-slate-400 leading-relaxed">
                 For registered Pty Ltd enterprises with B-BBEE Level 1 status and 3+ employees.
               </p>
               <button 
                 onClick={() => triggerNotification("NEF Prospectus Generated", "Township expansion portfolio compiled", "success")}
-                className="w-full h-9 bg-slate-900 hover:bg-slate-850 border border-slate-800 text-white text-xs font-bold rounded-xl transition-all cursor-pointer"
+                className="w-full h-9 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-white text-xs font-bold rounded-xl transition-all cursor-pointer"
               >
                 Apply NEF Expansion
               </button>
             </div>
 
-            <div className="bg-slate-950 p-4 border border-slate-850 rounded-2xl space-y-3">
+            <div className="bg-slate-950 p-4 border border-slate-800 rounded-2xl space-y-3">
               <div className="flex justify-between items-start">
                 <div>
                   <h4 className="font-extrabold text-white text-sm">Wholesaler Credit Line</h4>
@@ -462,12 +462,12 @@ export function OperationalGrowthJourney({
                 <span className="px-2 py-0.5 bg-amber-500/15 text-amber-400 text-[10px] font-mono font-bold rounded">Active (30-day)</span>
               </div>
               <div className="text-2xl font-black text-white font-mono">R 35,000 Limit</div>
-              <p className="text-xxs text-slate-450 leading-relaxed">
+              <p className="text-xxs text-slate-400 leading-relaxed">
                 Direct stock financing via Metro & Township Wholesalers buyer pool syndicate.
               </p>
               <button 
                 onClick={() => onNavigateToTab?.('procure')}
-                className="w-full h-9 bg-slate-900 hover:bg-slate-850 border border-slate-800 text-white text-xs font-bold rounded-xl transition-all cursor-pointer"
+                className="w-full h-9 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-white text-xs font-bold rounded-xl transition-all cursor-pointer"
               >
                 Open Bulk Inventory Pool
               </button>

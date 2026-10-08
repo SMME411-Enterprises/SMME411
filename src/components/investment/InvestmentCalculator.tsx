@@ -52,7 +52,7 @@ export function InvestmentCalculator({ selectedTrackId, onGenerateTermSheet }: I
   };
 
   return (
-    <div className="bg-slate-950 border border-slate-850 rounded-2xl p-6 space-y-6" id="investment-calculator-card">
+    <div className="bg-slate-950 border border-slate-800 rounded-2xl p-6 space-y-6" id="investment-calculator-card">
       <div className="flex items-center gap-2 border-b border-slate-900 pb-3">
         <Calculator className="w-4 h-4 text-purple-400" />
         <div>
@@ -63,7 +63,7 @@ export function InvestmentCalculator({ selectedTrackId, onGenerateTermSheet }: I
 
       <div className="space-y-4">
         {/* Track Title Indicator */}
-        <div className="flex items-center justify-between p-3.5 bg-slate-900/40 border border-slate-850 rounded-xl">
+        <div className="flex items-center justify-between p-3.5 bg-slate-900/40 border border-slate-800 rounded-xl">
           <div className="flex items-center gap-2.5">
             <span className="text-xl shrink-0">{track.icon}</span>
             <div>
@@ -110,7 +110,7 @@ export function InvestmentCalculator({ selectedTrackId, onGenerateTermSheet }: I
         {/* PROJECTION RESULTS GRID */}
         <div className="grid grid-cols-2 gap-3 pt-2">
           
-          <div className="bg-slate-900/60 border border-slate-850 p-3.5 rounded-xl space-y-1">
+          <div className="bg-slate-900/60 border border-slate-800 p-3.5 rounded-xl space-y-1">
             <span className="text-[8px] text-slate-500 font-mono block uppercase">Projected Total Return</span>
             <strong className="text-sm font-black text-emerald-400 block font-bold font-mono">
               R {projectedReturn.toLocaleString('en-ZA')}
@@ -120,9 +120,9 @@ export function InvestmentCalculator({ selectedTrackId, onGenerateTermSheet }: I
             </span>
           </div>
 
-          <div className="bg-slate-900/60 border border-slate-850 p-3.5 rounded-xl space-y-1">
+          <div className="bg-slate-900/60 border border-slate-800 p-3.5 rounded-xl space-y-1">
             <span className="text-[8px] text-slate-500 font-mono block uppercase">Annualized Return</span>
-            <strong className="text-sm font-black text-sky-450 block font-bold font-mono">
+            <strong className="text-sm font-black text-sky-400 block font-bold font-mono">
               R {annualReturn.toLocaleString('en-ZA')}
             </strong>
             <span className="text-[7.5px] text-slate-500 font-mono block">
@@ -130,22 +130,22 @@ export function InvestmentCalculator({ selectedTrackId, onGenerateTermSheet }: I
             </span>
           </div>
 
-          <div className="bg-slate-900/60 border border-slate-850 p-3.5 rounded-xl space-y-1">
+          <div className="bg-slate-900/60 border border-slate-800 p-3.5 rounded-xl space-y-1">
             <span className="text-[8px] text-slate-500 font-mono block uppercase">Internal Return (IRR)</span>
             <strong className="text-sm font-black text-white block font-bold font-mono">
               {track.targetIRR}%
             </strong>
-            <span className="text-[7.5px] text-slate-450 font-mono block">
+            <span className="text-[7.5px] text-slate-400 font-mono block">
               Annualized hurdle standard
             </span>
           </div>
 
-          <div className="bg-slate-900/60 border border-slate-850 p-3.5 rounded-xl space-y-1">
+          <div className="bg-slate-900/60 border border-slate-800 p-3.5 rounded-xl space-y-1">
             <span className="text-[8px] text-slate-500 font-mono block uppercase">Multiplier MoIC</span>
             <strong className="text-sm font-black text-purple-400 block font-bold font-mono">
               {track.targetMOIC}x
             </strong>
-            <span className="text-[7.5px] text-slate-450 font-mono block">
+            <span className="text-[7.5px] text-slate-400 font-mono block">
               Total cash-on-cash yield
             </span>
           </div>
@@ -157,7 +157,7 @@ export function InvestmentCalculator({ selectedTrackId, onGenerateTermSheet }: I
           {isGenerating ? (
             <button 
               disabled 
-              className="w-full py-2.5 bg-slate-900 border border-slate-800 text-slate-450 font-mono font-bold text-xxs uppercase tracking-wider rounded-xl cursor-wait inline-flex items-center justify-center gap-1.5"
+              className="w-full py-2.5 bg-slate-900 border border-slate-800 text-slate-400 font-mono font-bold text-xxs uppercase tracking-wider rounded-xl cursor-wait inline-flex items-center justify-center gap-1.5"
             >
               <span className="w-3.5 h-3.5 border-2 border-slate-500 border-t-transparent rounded-full animate-spin" />
               Underwriting Term Sheet Model...

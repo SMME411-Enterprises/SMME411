@@ -32,7 +32,7 @@ function MetricCard({ label, value, icon }: MetricCardProps) {
           <span className="text-[9px] font-mono font-black text-slate-500 uppercase tracking-wider block">{label}</span>
           <span className="text-xl font-black text-white font-mono tracking-tight block">{value}</span>
         </div>
-        <div className="w-8 h-8 rounded-xl bg-slate-900 border border-slate-850 flex items-center justify-center text-indigo-400 group-hover:scale-105 transition-transform duration-300 shrink-0">
+        <div className="w-8 h-8 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center text-indigo-400 group-hover:scale-105 transition-transform duration-300 shrink-0">
           {icon}
         </div>
       </div>
@@ -124,14 +124,14 @@ export function EnhancedMunicipalityOS() {
 
   if (loading) {
     return (
-      <div className="p-10 bg-slate-950/40 border border-slate-850/80 rounded-3xl flex items-center justify-center text-slate-400 text-xs">
+      <div className="p-10 bg-slate-950/40 border border-slate-800/80 rounded-3xl flex items-center justify-center text-slate-400 text-xs">
         <Loader2 className="w-4 h-4 animate-spin mr-2" /> Loading real platform stats...
       </div>
     );
   }
 
   return (
-    <div className="p-6 bg-slate-950/40 border border-slate-850/80 rounded-3xl space-y-6" id="enhanced-municipality-os-widget">
+    <div className="p-6 bg-slate-950/40 border border-slate-800/80 rounded-3xl space-y-6" id="enhanced-municipality-os-widget">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-slate-900">
         <div>
           <div className="flex items-center gap-2">
@@ -144,7 +144,7 @@ export function EnhancedMunicipalityOS() {
         </div>
 
         <div className="flex gap-2.5">
-          <button type="button" onClick={() => window.print()} className="flex items-center gap-1.5 px-3.5 py-2 bg-slate-900 hover:bg-slate-850 text-slate-300 border border-slate-800 rounded-xl font-mono text-xxs font-bold uppercase transition-all cursor-pointer active:scale-95">
+          <button type="button" onClick={() => window.print()} className="flex items-center gap-1.5 px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 rounded-xl font-mono text-xxs font-bold uppercase transition-all cursor-pointer active:scale-95">
             <FileOutput size={12} /> Export CSV
           </button>
           <button type="button" onClick={() => window.print()} className="flex items-center gap-1.5 px-3.5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white border border-indigo-500/30 rounded-xl font-mono text-xxs font-black uppercase transition-all cursor-pointer active:scale-95 shadow-lg shadow-indigo-950/30">
@@ -202,7 +202,7 @@ export function EnhancedMunicipalityOS() {
                     <span className="text-slate-300">{ind.name}</span>
                     <span className="text-emerald-400 font-extrabold">{ind.pct}% ({ind.count})</span>
                   </div>
-                  <div className="w-full bg-slate-900 rounded-full h-1.5 overflow-hidden border border-slate-850/25">
+                  <div className="w-full bg-slate-900 rounded-full h-1.5 overflow-hidden border border-slate-800/25">
                     <div className="bg-emerald-500 h-full rounded-full transition-all duration-500 ease-out" style={{ width: `${ind.pct}%` }} />
                   </div>
                 </div>

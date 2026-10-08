@@ -44,9 +44,9 @@ export function BusinessCard({
 
   const getStatusColor = () => {
     switch (status) {
-      case 'funded': return 'text-purple-400 bg-purple-900/40 border-purple-850';
-      case 'onboarded': return 'text-emerald-400 bg-emerald-900/40 border-emerald-850';
-      default: return 'text-amber-400 bg-amber-900/40 border-amber-850';
+      case 'funded': return 'text-purple-400 bg-purple-900/40 border-purple-800';
+      case 'onboarded': return 'text-emerald-400 bg-emerald-900/40 border-emerald-800';
+      default: return 'text-amber-400 bg-amber-900/40 border-amber-800';
     }
   };
 
@@ -125,7 +125,7 @@ export function BusinessCard({
           </div>
 
           {/* BOTTOM PROFILE BAR */}
-          <div className="flex items-center justify-between border-t border-slate-850/60 pt-2 text-[10px] text-slate-400">
+          <div className="flex items-center justify-between border-t border-slate-800/60 pt-2 text-[10px] text-slate-400">
             <div className="flex items-center gap-1">
               <MapPin className="w-3 h-3 text-rose-500 shrink-0" />
               <span className="truncate max-w-[120px] font-sans">{location.split(',')[0]}</span>
@@ -146,7 +146,7 @@ export function BusinessCard({
           style={{ boxShadow: '0 15px 35px rgba(0,0,0,0.4)' }}
         >
           {/* BACK HEADER */}
-          <div className="flex justify-between items-center border-b border-slate-850 pb-2">
+          <div className="flex justify-between items-center border-b border-slate-800 pb-2">
             <div className="flex items-center gap-1 text-[9px] uppercase font-bold text-slate-400">
               <Award className="w-3.5 h-3.5 text-amber-500" />
               <span>Trust Passport Passport Metrics</span>
@@ -186,7 +186,7 @@ export function BusinessCard({
 
             <div className="space-y-0.5">
               <span className="text-slate-500 text-[9px] block">Collaborative Capacity</span>
-              <span className="font-bold text-slate-350 font-mono">{employees} Employees</span>
+              <span className="font-bold text-slate-300 font-mono">{employees} Employees</span>
             </div>
           </div>
 

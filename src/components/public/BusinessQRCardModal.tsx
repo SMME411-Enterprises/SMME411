@@ -96,7 +96,7 @@ export function BusinessQRCardModal({
             className={`px-4 py-1.5 rounded-xl text-xs font-mono font-bold uppercase transition-all cursor-pointer ${
               cardSide === 'front' 
                 ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 shadow-lg shadow-emerald-500/10'
-                : 'bg-slate-950 text-slate-400 border border-slate-850 hover:text-white'
+                : 'bg-slate-950 text-slate-400 border border-slate-800 hover:text-white'
             }`}
           >
             🎴 Front Preview
@@ -106,7 +106,7 @@ export function BusinessQRCardModal({
             className={`px-4 py-1.5 rounded-xl text-xs font-mono font-bold uppercase transition-all cursor-pointer ${
               cardSide === 'back' 
                 ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 shadow-lg shadow-emerald-500/10'
-                : 'bg-slate-950 text-slate-400 border border-slate-850 hover:text-white'
+                : 'bg-slate-950 text-slate-400 border border-slate-800 hover:text-white'
             }`}
           >
             🔄 Back Side
@@ -244,7 +244,7 @@ export function BusinessQRCardModal({
               href={verifyUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex-1 py-2 px-3 rounded-xl bg-slate-950 hover:bg-slate-800 text-indigo-400 border border-slate-850 text-xs font-mono font-bold uppercase flex items-center justify-center gap-1.5 transition text-center"
+              className="flex-1 py-2 px-3 rounded-xl bg-slate-950 hover:bg-slate-800 text-indigo-400 border border-slate-800 text-xs font-mono font-bold uppercase flex items-center justify-center gap-1.5 transition text-center"
             >
               <ExternalLink className="w-3.5 h-3.5" />
               <span>Open Public Link</span>

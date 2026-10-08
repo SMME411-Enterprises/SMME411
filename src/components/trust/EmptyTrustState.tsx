@@ -17,7 +17,7 @@ export function EmptyTrustState() {
         title="Build Your Trust Score"
         description="Your Trust Score is currently inactive. Complete these foundational steps to unlock your official Trust System profile:"
       >
-        <div className="text-left mt-6 space-y-3 bg-slate-950 p-4 rounded-xl border border-slate-850/50 w-full max-w-sm mx-auto">
+        <div className="text-left mt-6 space-y-3 bg-slate-950 p-4 rounded-xl border border-slate-800/50 w-full max-w-sm mx-auto">
           {steps.map((step, index) => (
             <div key={index} className="flex items-center gap-3">
               <span className={`text-base select-none ${step.checked ? 'text-emerald-500' : 'text-slate-600'}`}>

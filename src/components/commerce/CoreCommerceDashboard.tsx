@@ -530,7 +530,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
     <div className="space-y-6 w-full font-sans text-slate-200" id="core-commerce-dashboard-container">
       
       {/* SECTION BANNER AND STATS OVERVIEW */}
-      <div className="bg-slate-950 border border-slate-850 p-6 rounded-3xl relative overflow-hidden flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+      <div className="bg-slate-950 border border-slate-800 p-6 rounded-3xl relative overflow-hidden flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div className="absolute inset-y-0 left-0 w-1 bg-emerald-500"></div>
         <div>
           <span className="text-[10px] bg-emerald-500/15 border border-emerald-500/20 text-emerald-400 px-3 py-1 rounded-full uppercase font-mono font-bold tracking-widest">
@@ -585,14 +585,14 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
                     placeholder="Scan SKU or type item name..."
                     value={posSearchSearch}
                     onChange={(e) => setPosSearchSearch(e.target.value)}
-                    className="bg-slate-950 border border-slate-850 rounded-xl py-2 pl-9 pr-4 text-xs font-mono w-full focus:outline-none focus:border-emerald-600 text-white"
+                    className="bg-slate-950 border border-slate-800 rounded-xl py-2 pl-9 pr-4 text-xs font-mono w-full focus:outline-none focus:border-emerald-600 text-white"
                   />
                 </div>
 
                 <button
                   type="button"
                   onClick={handleSimulateScan}
-                  className="bg-slate-950 hover:bg-slate-850 border border-emerald-500/30 text-emerald-400 px-3 py-2 rounded-xl text-[10px] font-mono font-bold flex items-center gap-1.5 transition active:scale-95 cursor-pointer shrink-0"
+                  className="bg-slate-950 hover:bg-slate-800 border border-emerald-500/30 text-emerald-400 px-3 py-2 rounded-xl text-[10px] font-mono font-bold flex items-center gap-1.5 transition active:scale-95 cursor-pointer shrink-0"
                   title="Simulate Barcode Scan"
                 >
                   <QrCode className="w-3.5 h-3.5" />
@@ -618,7 +618,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
             {/* Product grid shelf */}
             <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
               {searchedPOSProducts.length === 0 ? (
-                <div className="col-span-full bg-slate-900/40 p-12 text-center rounded-3xl border border-dashed border-slate-850">
+                <div className="col-span-full bg-slate-900/40 p-12 text-center rounded-3xl border border-dashed border-slate-800">
                   <span className="block text-slate-500 text-xxs uppercase font-mono">No matched inventory SKUs.</span>
                 </div>
               ) : (
@@ -632,7 +632,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
                       onClick={() => p.currentStock > 0 && handleAddToCart(p.id)}
                       className={`p-4 bg-slate-900 border text-xxs font-mono flex flex-col justify-between h-44 rounded-2xl relative transition-all group overflow-hidden select-none cursor-pointer ${
                         p.currentStock === 0 
-                          ? 'opacity-40 bg-slate-950/60 border-slate-850 pointer-events-none' 
+                          ? 'opacity-40 bg-slate-950/60 border-slate-800 pointer-events-none' 
                           : isLow 
                             ? 'border-amber-600/30 hover:border-amber-500 bg-slate-900/80' 
                             : 'border-slate-800 hover:border-emerald-600 bg-slate-900'
@@ -662,7 +662,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
                         <span className="text-slate-400 text-[10px] font-bold block mt-1">R {p.unitPrice.toFixed(2)}</span>
                       </div>
 
-                      <div className="border-t border-slate-850 pt-2.5 flex items-center justify-between text-[9px]">
+                      <div className="border-t border-slate-800 pt-2.5 flex items-center justify-between text-[9px]">
                         <span className="text-slate-500">Stock count: <strong className="text-white">{p.currentStock} units</strong></span>
                         <Plus className="w-3.5 h-3.5 text-slate-400 group-hover:text-white transition-colors" />
                       </div>
@@ -714,7 +714,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
                   Basket empty.<br />Click on inventory items to construct invoice.
                 </div>
               ) : (
-                <div className="divide-y divide-slate-850 space-y-2 max-h-[220px] overflow-y-auto">
+                <div className="divide-y divide-slate-800 space-y-2 max-h-[220px] overflow-y-auto">
                   {Object.entries(posCart).map(([id, qty]) => {
                     const item = inventory.find(it => it.id === id);
                     if (!item) return null;
@@ -756,7 +756,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
                     placeholder="E.g. Thabo Sithole (Loyalty)"
                     value={customerName}
                     onChange={(e) => setCustomerName(e.target.value)}
-                    className="bg-slate-950 border border-slate-850 rounded-xl py-2 px-3 w-full text-[10px] focus:outline-none focus:border-emerald-600 text-white"
+                    className="bg-slate-950 border border-slate-800 rounded-xl py-2 px-3 w-full text-[10px] focus:outline-none focus:border-emerald-600 text-white"
                   />
                 </div>
 
@@ -765,7 +765,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
                   <select 
                     value={paymentMethod}
                     onChange={(e: any) => setPaymentMethod(e.target.value)}
-                    className="bg-slate-950 border border-slate-850 rounded-xl py-2 px-3 w-full text-[10px] focus:outline-none text-emerald-400 font-bold font-mono cursor-pointer"
+                    className="bg-slate-950 border border-slate-800 rounded-xl py-2 px-3 w-full text-[10px] focus:outline-none text-emerald-400 font-bold font-mono cursor-pointer"
                   >
                     <option value="cash">💵 Hard Currency Cash Drawer</option>
                     <option value="wallet">📈 SMME411 Digital Wallet Gateway</option>
@@ -777,7 +777,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
                 </div>
 
                 {paymentMethod === 'gateway_link' && (
-                  <div className="pt-1 border-t border-slate-850 animate-fade-in">
+                  <div className="pt-1 border-t border-slate-800 animate-fade-in">
                     <p className="text-[9px] text-slate-400 leading-relaxed">
                       Generates a real Payfast payment link/QR for the customer to pay directly -- the sale stays pending until Payfast confirms the payment actually arrived.
                     </p>
@@ -785,7 +785,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
                 )}
 
                 {paymentMethod === 'cash' && (
-                  <div className="space-y-1.5 pt-1 border-t border-slate-850 animate-fade-in">
+                  <div className="space-y-1.5 pt-1 border-t border-slate-800 animate-fade-in">
                     <div className="flex justify-between items-center text-[9px] text-slate-400">
                       <span>Cash Tendered (ZAR):</span>
                       {typeof cashTendered === 'number' && cashTendered >= cartTotal && (
@@ -801,7 +801,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
                         placeholder={`Exact (R ${cartTotal.toFixed(2)})`}
                         value={cashTendered}
                         onChange={(e) => setCashTendered(e.target.value ? Number(e.target.value) : '')}
-                        className="bg-slate-950 border border-slate-850 rounded-lg py-1 px-2 text-[10px] font-mono w-full text-white focus:outline-none focus:border-emerald-500"
+                        className="bg-slate-950 border border-slate-800 rounded-lg py-1 px-2 text-[10px] font-mono w-full text-white focus:outline-none focus:border-emerald-500"
                       />
                     </div>
 
@@ -830,7 +830,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
             </div>
 
             {/* Basket Totals */}
-            <div className="bg-slate-950 p-4 border border-slate-850 rounded-2xl space-y-2 mt-4 shrink-0 justify-end">
+            <div className="bg-slate-950 p-4 border border-slate-800 rounded-2xl space-y-2 mt-4 shrink-0 justify-end">
               <div className="flex justify-between items-center text-[10px]">
                 <span className="text-slate-500 uppercase">Subtotal (Excl VAT)</span>
                 <span className="text-slate-300 font-mono">R {cartSub.toFixed(2)}</span>
@@ -873,7 +873,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
               </button>
               <button 
                 onClick={() => { setInventoryFilter('low'); setCategoryFilter('all'); }}
-                className={`py-1 px-3 rounded-lg border flex items-center gap-1 ${inventoryFilter === 'low' ? 'bg-amber-600 border-amber-500 text-white font-bold animate-pulse' : 'bg-slate-950 border-slate-850 text-slate-400'}`}
+                className={`py-1 px-3 rounded-lg border flex items-center gap-1 ${inventoryFilter === 'low' ? 'bg-amber-600 border-amber-500 text-white font-bold animate-pulse' : 'bg-slate-950 border-slate-800 text-slate-400'}`}
               >
                 <AlertTriangle className="w-3 h-3 text-amber-500 shrink-0" />
                 Critical Low Stock ({inventory.filter(i => i.currentStock <= i.minStockLevel).length})
@@ -883,7 +883,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
                 <button 
                   key={cat}
                   onClick={() => { setInventoryFilter('category'); setCategoryFilter(cat); }}
-                  className={`py-1 px-3 rounded-lg border font-mono ${categoryFilter === cat ? 'bg-indigo-600 border-indigo-500 text-white font-bold' : 'bg-slate-950 border-slate-850 text-slate-400'}`}
+                  className={`py-1 px-3 rounded-lg border font-mono ${categoryFilter === cat ? 'bg-indigo-600 border-indigo-500 text-white font-bold' : 'bg-slate-950 border-slate-800 text-slate-400'}`}
                 >
                   {cat}
                 </button>
@@ -925,7 +925,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
                     <th className="p-4 uppercase tracking-wider font-bold text-center">Manage Stock</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-850">
+                <tbody className="divide-y divide-slate-800">
                   {filteredInventoryList.map(item => {
                     const pct = Math.min(100, Math.max(5, (item.currentStock / item.maxStockLevel) * 100));
                     const isLow = item.currentStock <= item.minStockLevel;
@@ -947,7 +947,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
                             <span className={`font-black text-xs ${isLow ? 'text-amber-500 font-extrabold animate-pulse' : 'text-white'}`}>
                               {item.currentStock} / {item.maxStockLevel} units
                             </span>
-                            <div className="w-24 bg-slate-950 h-1 rounded-full overflow-hidden border border-slate-850">
+                            <div className="w-24 bg-slate-950 h-1 rounded-full overflow-hidden border border-slate-800">
                               <div className={`h-full ${isLow ? 'bg-amber-500' : 'bg-emerald-500'}`} style={{ width: `${pct}%` }}></div>
                             </div>
                           </div>
@@ -1143,7 +1143,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
                   <Sparkles className="w-4 h-4 text-teal-400 animate-spin" />
                   Request Multi-Supplier Quotes
                 </h3>
-                <p className="text-xxs text-slate-450 mt-1 font-sans">
+                <p className="text-xxs text-slate-400 mt-1 font-sans">
                   Estimated pricing based on this item's cost price and typical bulk-discount tiers -- not a live quote from any wholesaler.
                 </p>
               </div>
@@ -1176,7 +1176,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
               </div>
 
               {/* Best matched quotes shelf */}
-              <div className="bg-slate-950 border border-slate-850 p-4 rounded-2xl space-y-3 font-mono">
+              <div className="bg-slate-950 border border-slate-800 p-4 rounded-2xl space-y-3 font-mono">
                 <span className="text-[10px] text-teal-400 font-bold uppercase block">B2B Wholesaler pricing comparisons sorted:</span>
                 
                 {quotingLoading ? (
@@ -1187,7 +1187,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-3 font-mono text-xxs">
                     {availableQuotes.map((q, index) => (
-                      <div key={q.supplierId} className="bg-slate-900 border border-slate-850 p-3.5 rounded-xl relative overflow-hidden flex flex-col justify-between h-36">
+                      <div key={q.supplierId} className="bg-slate-900 border border-slate-800 p-3.5 rounded-xl relative overflow-hidden flex flex-col justify-between h-36">
                         {index === 0 && (
                           <span className="absolute top-0 right-0 bg-teal-500 text-white font-bold px-2 py-0.5 rounded-bl text-[8px] uppercase tracking-wider font-sans">
                             BEST PRICE
@@ -1203,7 +1203,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
                           <span className="text-[9px] text-slate-400 block">Total cost: R{q.totalPrice.toLocaleString()}</span>
                         </div>
 
-                        <div className="border-t border-slate-850/65 pt-2 flex items-center justify-between text-[9px] text-slate-400">
+                        <div className="border-t border-slate-800/65 pt-2 flex items-center justify-between text-[9px] text-slate-400">
                           <span>Transit: <strong>{q.deliveryTime} days</strong></span>
                           <span>Est</span>
                         </div>
@@ -1227,7 +1227,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
                   <span className="text-[9px] text-slate-500 block leading-normal mt-0.5">Split orders generated based on supplier minimum quantities:</span>
                 </div>
 
-                <div className="divide-y divide-slate-850/70 space-y-3 max-h-[300px] overflow-y-auto pr-1 scrollbar-none">
+                <div className="divide-y divide-slate-800/70 space-y-3 max-h-[300px] overflow-y-auto pr-1 scrollbar-none">
                   {purchaseOrders.length === 0 ? (
                     <div className="text-center py-12 text-slate-500 leading-normal text-xxs font-mono">
                       No active purchase orders. <br />
@@ -1253,7 +1253,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
                             </span>
                           </div>
 
-                          <div className="p-2 bg-slate-950 border border-slate-850 rounded-lg space-y-1">
+                          <div className="p-2 bg-slate-950 border border-slate-800 rounded-lg space-y-1">
                             {po.items.map(it => (
                               <div key={it.productId} className="flex justify-between text-[9px] text-slate-400">
                                 <span>{it.productName} (x{it.quantity})</span>
@@ -1382,7 +1382,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
             </div>
 
             {/* Customer & Method */}
-            <div className="bg-slate-950 p-3 rounded-2xl border border-slate-850 space-y-1.5 text-[10.5px]">
+            <div className="bg-slate-950 p-3 rounded-2xl border border-slate-800 space-y-1.5 text-[10.5px]">
               <div className="flex justify-between text-slate-400">
                 <span>Customer:</span>
                 <strong className="text-white">{lastReceiptData.customer}</strong>
@@ -1409,7 +1409,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
             <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
               <span className="text-[9px] text-slate-500 uppercase font-bold block">Purchased Items:</span>
               {lastReceiptData.items.map((item: any, i: number) => (
-                <div key={i} className="flex items-center justify-between text-[10.5px] border-b border-slate-850/60 pb-1.5">
+                <div key={i} className="flex items-center justify-between text-[10.5px] border-b border-slate-800/60 pb-1.5">
                   <div>
                     <span className="text-white font-bold block">{item.productName}</span>
                     <span className="text-[9px] text-slate-400">{item.quantity} x R{item.unitPrice.toFixed(2)}</span>
@@ -1429,7 +1429,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
                 <span>15% SA VAT:</span>
                 <span>R {lastReceiptData.tax.toFixed(2)}</span>
               </div>
-              <div className="flex justify-between text-white font-black text-sm pt-1 border-t border-slate-850">
+              <div className="flex justify-between text-white font-black text-sm pt-1 border-t border-slate-800">
                 <span>Total Amount Paid:</span>
                 <span className="text-emerald-400">R {lastReceiptData.total.toFixed(2)}</span>
               </div>
@@ -1441,7 +1441,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
                 onClick={() => {
                   if (triggerNotification) triggerNotification("Printing Receipt", "Sending thermal print command to connected Bluetooth printer...", "info");
                 }}
-                className="bg-slate-950 hover:bg-slate-850 border border-slate-800 text-slate-200 py-2 rounded-xl text-[10px] font-bold uppercase flex items-center justify-center gap-1.5 transition cursor-pointer"
+                className="bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-200 py-2 rounded-xl text-[10px] font-bold uppercase flex items-center justify-center gap-1.5 transition cursor-pointer"
               >
                 <Printer className="w-3.5 h-3.5 text-blue-400" />
                 Print Receipt

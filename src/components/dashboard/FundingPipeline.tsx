@@ -108,7 +108,7 @@ export default function FundingPipeline() {
   return (
     <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-5" id="funding-pipeline-panel">
 
-      <div className="border-b border-slate-850 pb-4">
+      <div className="border-b border-slate-800 pb-4">
         <h3 className="font-extrabold text-white text-base">South Africa SMME Funding Pipeline</h3>
         <p className="text-xxs text-slate-400 font-sans mt-0.5">
           {business?.business_name || 'Your business'} -- real eligibility, based on your actual verification status.
@@ -116,7 +116,7 @@ export default function FundingPipeline() {
       </div>
 
       {/* REAL PIPELINE CHECKLIST -- from actual business fields, not a hardcoded fake business */}
-      <div className="bg-slate-950 p-4 rounded-xl border border-slate-850">
+      <div className="bg-slate-950 p-4 rounded-xl border border-slate-800">
         <span className="text-[10px] text-slate-400 font-extrabold uppercase tracking-wide block mb-3 font-mono">Your Journey to Funding Eligibility:</span>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <div className="bg-slate-900/50 p-3 rounded-lg border border-slate-800 flex justify-between items-center text-xxs">
@@ -135,7 +135,7 @@ export default function FundingPipeline() {
       </div>
 
       {/* REAL APPLICATION FLOW -- POST /api/funding/apply, honest result */}
-      <div className="bg-slate-950 p-4 rounded-xl border border-slate-850 space-y-3">
+      <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3">
         <span className="text-[10px] text-slate-400 font-extrabold uppercase tracking-wide block font-mono">Apply for SMME411 Funding</span>
         <div className="flex items-center gap-3">
           <label className="text-xxs text-slate-400">Amount requested (ZAR)</label>
@@ -183,7 +183,7 @@ export default function FundingPipeline() {
       <div className="space-y-3">
         <span className="text-[10px] text-slate-400 font-extrabold uppercase tracking-wide block font-mono">External Government Funding Programs</span>
         {EXTERNAL_PROGRAMS.map(program => (
-          <div key={program.name} className="p-4 bg-slate-950 border border-slate-850 rounded-xl space-y-2">
+          <div key={program.name} className="p-4 bg-slate-950 border border-slate-800 rounded-xl space-y-2">
             <span className="text-xs font-extrabold text-slate-100 block">{program.name}</span>
             <p className="text-xxs text-slate-400 leading-relaxed">{program.description}</p>
             <a

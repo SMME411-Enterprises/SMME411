@@ -26,7 +26,7 @@ export function CertificatesWidget({ onAction }: WidgetProps) {
             <div 
               key={index}
               onClick={() => onAction && onAction(`download_${cert.file}`)}
-              className="bg-slate-950 hover:bg-slate-905 p-2 rounded-lg border border-slate-850 flex items-center justify-between text-xxs cursor-pointer group transition-all"
+              className="bg-slate-950 hover:bg-slate-900 p-2 rounded-lg border border-slate-800 flex items-center justify-between text-xxs cursor-pointer group transition-all"
             >
               <div className="flex items-center gap-2">
                 <span className="text-slate-300 font-medium group-hover:text-white">{cert.title}</span>
@@ -37,7 +37,7 @@ export function CertificatesWidget({ onAction }: WidgetProps) {
         </div>
       </div>
 
-      <div className="mt-4 pt-3 border-t border-slate-850 flex items-center justify-between">
+      <div className="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between">
         <span className="text-[10px] text-slate-400">All certs signed & valid</span>
         {onAction && (
           <button 

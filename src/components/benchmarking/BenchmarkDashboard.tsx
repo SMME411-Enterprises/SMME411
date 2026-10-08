@@ -90,7 +90,7 @@ export function BenchmarkDashboard({ businessId }: { businessId: string }) {
     <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-6" id="benchmarking-dashboard-root">
       
       {/* HEADER SECTION */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-850 pb-5">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-5">
         <div className="space-y-1.5">
           <div className="flex items-center gap-2.5">
             <div className="bg-indigo-500/15 p-2 rounded-xl text-indigo-400 border border-indigo-500/20">
@@ -105,7 +105,7 @@ export function BenchmarkDashboard({ businessId }: { businessId: string }) {
 
         {benchmarks && (
           <div className="flex items-center gap-2">
-            <span className="text-[10px] uppercase font-bold tracking-widest text-indigo-400 bg-indigo-950/40 border border-indigo-805/50 px-3 py-1 rounded-full">
+            <span className="text-[10px] uppercase font-bold tracking-widest text-indigo-400 bg-indigo-950/40 border border-indigo-800/50 px-3 py-1 rounded-full">
               Region: {benchmarks.region}
             </span>
             <span className="text-[10px] uppercase font-bold tracking-widest text-slate-400 bg-slate-950 px-3 py-1 rounded-full border border-slate-800">
@@ -144,7 +144,7 @@ export function BenchmarkDashboard({ businessId }: { businessId: string }) {
               className={`text-left p-4 rounded-2xl border transition-all relative cursor-pointer group flex flex-col justify-between h-[155px] ${
                 isSelected 
                   ? 'bg-slate-950/60 border-indigo-500/55 shadow-indigo-950/20 shadow-md' 
-                  : 'bg-slate-950/30 border-slate-850 hover:bg-slate-950/50 hover:border-slate-700'
+                  : 'bg-slate-950/30 border-slate-800 hover:bg-slate-950/50 hover:border-slate-700'
               }`}
             >
               <div className="flex items-start justify-between w-full">
@@ -203,7 +203,7 @@ export function BenchmarkDashboard({ businessId }: { businessId: string }) {
 
       {/* FOCUS COMPARISON PANEL */}
       {activeBenchmarkData && (
-        <div className="bg-slate-950/60 border border-slate-850 p-5 rounded-2xl grid grid-cols-1 md:grid-cols-5 gap-6" id="benchmark-active-focus">
+        <div className="bg-slate-950/60 border border-slate-800 p-5 rounded-2xl grid grid-cols-1 md:grid-cols-5 gap-6" id="benchmark-active-focus">
           <div className="md:col-span-3 space-y-4">
             <h3 className="text-xs font-black text-indigo-400 uppercase tracking-widest flex items-center gap-1.5">
               <Sparkles className="w-4 h-4 text-indigo-400" />
@@ -242,7 +242,7 @@ export function BenchmarkDashboard({ businessId }: { businessId: string }) {
                 </div>
                 <div className="h-2.5 bg-slate-900/80 rounded-lg overflow-hidden relative">
                   <div 
-                    className="h-full bg-slate-650 rounded-lg transition-all duration-500" 
+                    className="h-full bg-slate-600 rounded-lg transition-all duration-500" 
                     style={{ width: `${Math.min(100, Math.max(8, (activeBenchmarkData.peerAverage / (activeBenchmarkData.top10Percent || 1)) * 100))}%` }}
                   />
                 </div>
@@ -278,7 +278,7 @@ export function BenchmarkDashboard({ businessId }: { businessId: string }) {
                 </div>
                 <div className="h-2.5 bg-slate-900/80 rounded-lg overflow-hidden relative">
                   <div 
-                    className="h-full bg-emerald-550/80 rounded-lg transition-all duration-500" 
+                    className="h-full bg-emerald-500/80 rounded-lg transition-all duration-500" 
                     style={{ width: '100%' }}
                   />
                 </div>
@@ -286,7 +286,7 @@ export function BenchmarkDashboard({ businessId }: { businessId: string }) {
             </div>
           </div>
 
-          <div className="md:col-span-2 bg-slate-900 p-4 rounded-xl border border-slate-805 flex flex-col justify-between space-y-4">
+          <div className="md:col-span-2 bg-slate-900 p-4 rounded-xl border border-slate-800 flex flex-col justify-between space-y-4">
             <div className="space-y-2">
               <span className="text-[9px] uppercase font-black text-slate-500 block tracking-widest">
                 Actionable Insights
@@ -310,7 +310,7 @@ export function BenchmarkDashboard({ businessId }: { businessId: string }) {
 
               <div className="bg-slate-950 p-2 border border-slate-800 rounded text-[9px] font-mono flex justify-between">
                 <span className="text-slate-500">Milestone Target:</span>
-                <span className="text-slate-350">{activeMetricObj.target}</span>
+                <span className="text-slate-300">{activeMetricObj.target}</span>
               </div>
             </div>
 

@@ -291,7 +291,7 @@ export function QrComplianceScannerModal({
               stopCamera();
               onClose();
             }}
-            className="p-2 bg-slate-850 hover:bg-slate-800 border border-slate-750 text-slate-400 hover:text-white rounded-xl transition cursor-pointer"
+            className="p-2 bg-slate-800 hover:bg-slate-800 border border-slate-700 text-slate-400 hover:text-white rounded-xl transition cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -390,7 +390,7 @@ export function QrComplianceScannerModal({
                   <button
                     key={record.businessId}
                     onClick={() => handleQrDecoded(record.businessId)}
-                    className="p-3 bg-slate-950 hover:bg-slate-850 border border-slate-800 hover:border-indigo-500/50 rounded-xl text-left transition space-y-1 cursor-pointer"
+                    className="p-3 bg-slate-950 hover:bg-slate-800 border border-slate-800 hover:border-indigo-500/50 rounded-xl text-left transition space-y-1 cursor-pointer"
                   >
                     <div className="flex justify-between items-center">
                       <span className="text-xs font-bold text-white truncate">{record.businessName}</span>
@@ -427,7 +427,7 @@ export function QrComplianceScannerModal({
               </div>
 
               {/* Compliance Breakdown Grid */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-slate-850 text-[11px]">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-slate-800 text-[11px]">
                 <div className="bg-slate-900 p-2.5 rounded-xl border border-slate-800">
                   <span className="text-[10px] text-slate-400 block">CIPC Status</span>
                   <span className="font-bold text-emerald-400 flex items-center gap-1 mt-0.5">
@@ -472,7 +472,7 @@ export function QrComplianceScannerModal({
             <div className="flex flex-col sm:flex-row gap-2 justify-end pt-2 border-t border-slate-800">
               <button
                 onClick={() => setScannedRecord(null)}
-                className="px-4 py-2 bg-slate-850 hover:bg-slate-800 border border-slate-750 text-slate-300 text-xs font-bold rounded-xl transition cursor-pointer"
+                className="px-4 py-2 bg-slate-800 hover:bg-slate-800 border border-slate-700 text-slate-300 text-xs font-bold rounded-xl transition cursor-pointer"
               >
                 Scan Another Code
               </button>

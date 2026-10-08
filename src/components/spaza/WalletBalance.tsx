@@ -137,7 +137,7 @@ export function WalletBalance({
           </div>
         )}
 
-        <div className="mt-4 flex items-center justify-between text-[9px] font-mono text-slate-450 border-t border-slate-900/60 pt-3">
+        <div className="mt-4 flex items-center justify-between text-[9px] font-mono text-slate-400 border-t border-slate-900/60 pt-3">
           <span>Last synchronized</span>
           {isLoading ? (
             <div className="h-3 w-16 bg-slate-800/80 rounded animate-pulse"></div>
@@ -194,7 +194,7 @@ export function WalletBalance({
 
         {/* LINK FORM MODAL / PANEL */}
         {showLinkForm && (
-          <form onSubmit={handleLinkMerchant} className="mt-3 p-3 bg-slate-950 border border-slate-850 rounded-xl space-y-3 animate-slide-up">
+          <form onSubmit={handleLinkMerchant} className="mt-3 p-3 bg-slate-950 border border-slate-800 rounded-xl space-y-3 animate-slide-up">
             <div className="flex justify-between items-center border-b border-slate-900 pb-2">
               <span className="text-xxs font-mono font-black uppercase text-indigo-400">Terminal Link Configuration</span>
               <button 

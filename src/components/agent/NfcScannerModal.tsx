@@ -171,7 +171,7 @@ export function NfcScannerModal({
 
             {/* Badge Selection Dropdown (Only shown when idle in single mode) */}
             {nfcState === 'idle' && nfcMode === 'single' && (
-              <div className="space-y-2.5 bg-slate-950/60 p-3.5 rounded-xl border border-slate-850">
+              <div className="space-y-2.5 bg-slate-950/60 p-3.5 rounded-xl border border-slate-800">
                 <div className="flex justify-between items-center text-xs">
                   <span className="text-slate-400 font-bold uppercase tracking-wider text-[10px]">Select NFC Target Badge</span>
                   {setIsNfcSoundMuted && (
@@ -218,7 +218,7 @@ export function NfcScannerModal({
             )}
 
             {/* Graphic NFC Target/Phone Contact Area */}
-            <div className="bg-slate-950 border border-slate-850 rounded-2xl p-6 flex flex-col items-center justify-center relative overflow-hidden text-center space-y-3 min-h-[12rem]">
+            <div className="bg-slate-950 border border-slate-800 rounded-2xl p-6 flex flex-col items-center justify-center relative overflow-hidden text-center space-y-3 min-h-[12rem]">
               {/* Visual pulse rings */}
               <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-20">
                 <div className={`w-32 h-32 rounded-full border border-emerald-500/50 ${nfcState === 'scanning' ? 'animate-ping' : ''}`}></div>
@@ -289,7 +289,7 @@ export function NfcScannerModal({
                   <span>Cryptographic Handshake</span>
                   <span>{nfcProgress}%</span>
                 </div>
-                <div className="w-full bg-slate-950 h-2 rounded-full overflow-hidden border border-slate-850">
+                <div className="w-full bg-slate-950 h-2 rounded-full overflow-hidden border border-slate-800">
                   <div 
                     className="bg-emerald-500 h-full transition-all duration-150"
                     style={{ width: `${nfcProgress}%` }}
@@ -299,7 +299,7 @@ export function NfcScannerModal({
             )}
 
             {/* Live Terminal Log Board */}
-            <div className="bg-slate-950 border border-slate-850 rounded-xl p-3 font-mono text-[10px] space-y-1 max-h-32 overflow-y-auto">
+            <div className="bg-slate-950 border border-slate-800 rounded-xl p-3 font-mono text-[10px] space-y-1 max-h-32 overflow-y-auto">
               <div className="text-slate-500 font-bold uppercase tracking-wider text-[9px] pb-1 border-b border-slate-900 flex justify-between">
                 <span>Terminal Log Stream</span>
                 <span className="text-emerald-500/80">ONLINE</span>

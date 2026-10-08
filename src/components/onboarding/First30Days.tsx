@@ -174,7 +174,7 @@ export function First30Days({ businessType, goal }: First30DaysProps) {
           </p>
         </div>
 
-        <div className="bg-slate-950 px-4 py-3 rounded-2xl border border-slate-850 flex items-center gap-3 shrink-0">
+        <div className="bg-slate-950 px-4 py-3 rounded-2xl border border-slate-800 flex items-center gap-3 shrink-0">
           <div className="p-2 bg-emerald-500/15 rounded-lg text-emerald-400">
             <Award className="w-5 h-5" />
           </div>
@@ -189,7 +189,7 @@ export function First30Days({ businessType, goal }: First30DaysProps) {
       </div>
 
       {/* Main progress bar */}
-      <div className="mb-8 bg-slate-950 p-4.5 rounded-2xl border border-slate-850">
+      <div className="mb-8 bg-slate-950 p-4.5 rounded-2xl border border-slate-800">
         <div className="flex justify-between items-center text-xxs font-mono font-bold text-slate-400 mb-2">
           <span>STARTUP PROFILE</span>
           <span className="text-indigo-400">FUNDING ELIGIBLE</span>
@@ -216,7 +216,7 @@ export function First30Days({ businessType, goal }: First30DaysProps) {
                 ? 'bg-indigo-950/20 border-indigo-500/30 text-white shadow-lg'
                 : task.status === 'locked'
                 ? 'bg-slate-950/20 border-slate-900/60 opacity-40 text-slate-500'
-                : 'bg-slate-950/60 border-slate-850 text-slate-300 hover:border-slate-700'
+                : 'bg-slate-950/60 border-slate-800 text-slate-300 hover:border-slate-700'
               }
             `}
           >
@@ -268,7 +268,7 @@ export function First30Days({ businessType, goal }: First30DaysProps) {
                 <button
                   id={`btn-start-${task.id}`}
                   onClick={() => handleStartTask(task.id)}
-                  className="px-3.5 py-1.5 bg-slate-800 hover:bg-slate-750 text-slate-200 font-extrabold uppercase font-mono tracking-wider text-[10px] rounded-lg transition-all active:scale-95 cursor-pointer"
+                  className="px-3.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 font-extrabold uppercase font-mono tracking-wider text-[10px] rounded-lg transition-all active:scale-95 cursor-pointer"
                 >
                   Start
                 </button>

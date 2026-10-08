@@ -420,7 +420,7 @@ export function OnboardingWizard() {
                   setAuthModalMode('login');
                   setIsAuthModalOpen(true);
                 }}
-                className="px-3 py-1.5 bg-slate-800 hover:bg-slate-750 text-slate-300 text-xs font-mono font-bold rounded-xl border border-slate-700 transition cursor-pointer"
+                className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-mono font-bold rounded-xl border border-slate-700 transition cursor-pointer"
               >
                 Switch Account
               </button>
@@ -474,7 +474,7 @@ export function OnboardingWizard() {
               </div>
             </div>
 
-            <div className="pt-3 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-3 bg-slate-950/60 p-3 rounded-2xl border border-slate-850">
+            <div className="pt-3 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-3 bg-slate-950/60 p-3 rounded-2xl border border-slate-800">
               <span className="text-xs text-slate-400 font-mono flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
                 Google Single Sign-On (Zero Configuration)
@@ -1136,7 +1136,7 @@ export function OnboardingWizard() {
                       <span>{auditLogs.length} events logged</span>
                     </div>
 
-                    <div className="max-h-32 overflow-y-auto space-y-1 font-mono text-[11px] text-slate-400 bg-slate-900/60 p-3 rounded-xl border border-slate-850">
+                    <div className="max-h-32 overflow-y-auto space-y-1 font-mono text-[11px] text-slate-400 bg-slate-900/60 p-3 rounded-xl border border-slate-800">
                       {auditLogs.map((log, idx) => (
                         <p key={idx} className={log.includes('[DONE]') ? 'text-emerald-400' : 'text-slate-300'}>
                           {log}
@@ -1152,7 +1152,7 @@ export function OnboardingWizard() {
                     variant="outline"
                     onClick={() => setCurrentStep(Math.max(0, currentStep - 1))}
                     disabled={currentStep === 0}
-                    className="border-slate-800 text-slate-300 hover:bg-slate-850"
+                    className="border-slate-800 text-slate-300 hover:bg-slate-800"
                   >
                     <ArrowLeft className="w-4 h-4 mr-2" />
                     Back

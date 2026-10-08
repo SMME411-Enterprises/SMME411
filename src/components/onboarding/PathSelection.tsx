@@ -85,7 +85,7 @@ export function PathSelection({ onSelectPath, currentPath, onGoogleSignUp }: Pat
   };
 
   return (
-    <div className="bg-slate-900 border border-slate-850 rounded-3xl p-6 lg:p-8 space-y-8" id="path-selection-wizard">
+    <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 lg:p-8 space-y-8" id="path-selection-wizard">
       
       <div className="text-center space-y-2">
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-950 border border-slate-800 text-[10px] font-mono font-bold text-sky-400">
@@ -99,13 +99,13 @@ export function PathSelection({ onSelectPath, currentPath, onGoogleSignUp }: Pat
       </div>
 
       {/* Role Selection Tabs */}
-      <div className="grid grid-cols-2 gap-2 bg-slate-950 p-1.5 rounded-2xl border border-slate-850" id="onboarding-role-selector-tabs">
+      <div className="grid grid-cols-2 gap-2 bg-slate-950 p-1.5 rounded-2xl border border-slate-800" id="onboarding-role-selector-tabs">
         <button
           type="button"
           onClick={() => { setActiveTab('user'); setErrorMsg(''); setSuccessMsg(''); }}
           className={`py-2.5 px-2 rounded-xl text-xxs font-mono font-black uppercase transition-all flex flex-col sm:flex-row items-center justify-center gap-1.5 cursor-pointer ${
             activeTab === 'user'
-              ? 'bg-indigo-600 text-white shadow shadow-indigo-650/30'
+              ? 'bg-indigo-600 text-white shadow shadow-indigo-600/30'
               : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900/40'
           }`}
         >
@@ -117,7 +117,7 @@ export function PathSelection({ onSelectPath, currentPath, onGoogleSignUp }: Pat
           onClick={() => { setActiveTab('stakeholder'); setErrorMsg(''); setSuccessMsg(''); }}
           className={`py-2.5 px-2 rounded-xl text-xxs font-mono font-black uppercase transition-all flex flex-col sm:flex-row items-center justify-center gap-1.5 cursor-pointer ${
             activeTab === 'stakeholder'
-              ? 'bg-indigo-600 text-white shadow shadow-indigo-650/30'
+              ? 'bg-indigo-600 text-white shadow shadow-indigo-600/30'
               : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900/40'
           }`}
         >
@@ -146,7 +146,7 @@ export function PathSelection({ onSelectPath, currentPath, onGoogleSignUp }: Pat
             <div className={`bg-slate-950 border rounded-2xl p-6 relative flex flex-col justify-between space-y-5 transition-all duration-300 ${
               currentPath === 'spaza' 
                 ? 'border-emerald-500 shadow-xl shadow-emerald-500/5 ring-1 ring-emerald-500' 
-                : 'border-slate-850 hover:border-slate-750'
+                : 'border-slate-800 hover:border-slate-700'
             }`}>
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
@@ -163,7 +163,7 @@ export function PathSelection({ onSelectPath, currentPath, onGoogleSignUp }: Pat
                   </p>
                 </div>
 
-                <ul className="space-y-2 text-[10px] text-slate-350 font-mono">
+                <ul className="space-y-2 text-[10px] text-slate-300 font-mono">
                   <li className="flex items-start gap-1.5">
                     <span className="text-emerald-400 font-bold shrink-0">✓</span>
                     <span>Formalize your business securely</span>
@@ -185,7 +185,7 @@ export function PathSelection({ onSelectPath, currentPath, onGoogleSignUp }: Pat
                 className={`w-full py-2.5 px-4 font-black text-xxs uppercase tracking-wider rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                   currentPath === 'spaza'
                     ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950'
-                    : 'bg-slate-900 hover:bg-slate-850 text-slate-300 hover:text-white'
+                    : 'bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white'
                 }`}
               >
                 Start Journey →
@@ -196,7 +196,7 @@ export function PathSelection({ onSelectPath, currentPath, onGoogleSignUp }: Pat
             <div className={`bg-slate-950 border rounded-2xl p-6 relative flex flex-col justify-between space-y-5 transition-all duration-300 ${
               currentPath === 'small_business' 
                 ? 'border-blue-500 shadow-xl shadow-blue-500/5 ring-1 ring-blue-500' 
-                : 'border-slate-850 hover:border-slate-755'
+                : 'border-slate-800 hover:border-slate-800'
             }`}>
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
@@ -213,7 +213,7 @@ export function PathSelection({ onSelectPath, currentPath, onGoogleSignUp }: Pat
                   </p>
                 </div>
 
-                <ul className="space-y-2 text-[10px] text-slate-350 font-mono">
+                <ul className="space-y-2 text-[10px] text-slate-300 font-mono">
                   <li className="flex items-start gap-1.5">
                     <span className="text-emerald-400 font-bold shrink-0">✓</span>
                     <span>Access intelligent growth planners</span>
@@ -235,7 +235,7 @@ export function PathSelection({ onSelectPath, currentPath, onGoogleSignUp }: Pat
                 className={`w-full py-2.5 px-4 font-black text-xxs uppercase tracking-wider rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                   currentPath === 'small_business'
                     ? 'bg-blue-600 hover:bg-blue-500 text-white'
-                    : 'bg-slate-900 hover:bg-slate-850 text-slate-300 hover:text-white'
+                    : 'bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white'
                 }`}
               >
                 Start Journey →
@@ -244,7 +244,7 @@ export function PathSelection({ onSelectPath, currentPath, onGoogleSignUp }: Pat
           </div>
 
           {onGoogleSignUp && (
-            <div className="flex flex-col items-center justify-center pt-2 border-t border-slate-850/50 w-full max-w-sm mx-auto">
+            <div className="flex flex-col items-center justify-center pt-2 border-t border-slate-800/50 w-full max-w-sm mx-auto">
               <span className="text-[9px] uppercase font-mono tracking-widest font-bold text-slate-500 mb-3 text-center">Or Fast-Track Workspace Registration</span>
               <GoogleOAuthButton
                 onSuccess={(user) => {
@@ -273,13 +273,13 @@ export function PathSelection({ onSelectPath, currentPath, onGoogleSignUp }: Pat
           </div>
 
           {/* Sub-role selector */}
-          <div className="grid grid-cols-3 gap-2 bg-slate-950 p-1.5 rounded-xl border border-slate-850">
+          <div className="grid grid-cols-3 gap-2 bg-slate-950 p-1.5 rounded-xl border border-slate-800">
             <button
               type="button"
               onClick={() => setStakeholderType('investor')}
               className={`py-2 text-[9px] font-mono font-black uppercase rounded-lg transition-all ${
                 stakeholderType === 'investor'
-                  ? 'bg-indigo-650 text-white'
+                  ? 'bg-indigo-600 text-white'
                   : 'text-slate-400 hover:text-white'
               }`}
             >
@@ -290,7 +290,7 @@ export function PathSelection({ onSelectPath, currentPath, onGoogleSignUp }: Pat
               onClick={() => setStakeholderType('agent')}
               className={`py-2 text-[9px] font-mono font-black uppercase rounded-lg transition-all ${
                 stakeholderType === 'agent'
-                  ? 'bg-indigo-650 text-white'
+                  ? 'bg-indigo-600 text-white'
                   : 'text-slate-400 hover:text-white'
               }`}
             >
@@ -301,7 +301,7 @@ export function PathSelection({ onSelectPath, currentPath, onGoogleSignUp }: Pat
               onClick={() => setStakeholderType('supplier')}
               className={`py-2 text-[9px] font-mono font-black uppercase rounded-lg transition-all ${
                 stakeholderType === 'supplier'
-                  ? 'bg-indigo-650 text-white'
+                  ? 'bg-indigo-600 text-white'
                   : 'text-slate-400 hover:text-white'
               }`}
             >
@@ -371,7 +371,7 @@ export function PathSelection({ onSelectPath, currentPath, onGoogleSignUp }: Pat
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 px-5 mt-3 bg-gradient-to-r from-blue-600 to-indigo-650 hover:from-blue-500 hover:to-indigo-600 text-white font-mono font-black text-xxs uppercase tracking-wider rounded-xl transition-all shadow-lg flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+            className="w-full py-3 px-5 mt-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-600 text-white font-mono font-black text-xxs uppercase tracking-wider rounded-xl transition-all shadow-lg flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
           >
             {loading ? 'Processing Registration...' : 'Complete Stakeholder Sign Up →'}
           </button>
@@ -379,12 +379,12 @@ export function PathSelection({ onSelectPath, currentPath, onGoogleSignUp }: Pat
       )}
 
       {/* FOOTER TIPS */}
-      <div className="p-4 bg-slate-950/60 border border-slate-850 rounded-2xl space-y-2 text-xxs font-medium leading-relaxed">
+      <div className="p-4 bg-slate-950/60 border border-slate-800 rounded-2xl space-y-2 text-xxs font-medium leading-relaxed">
         <p className="flex items-center gap-1.5 text-slate-200">
           <span className="text-sky-400">💡</span>
           <strong>Same platform. Same powerful tools. Dynamic routing.</strong>
         </p>
-        <p className="text-slate-450 pl-5">
+        <p className="text-slate-400 pl-5">
           Whichever pathway you select, you will retain absolute access to our Trust Score metrics, micro-funding tools, wholesale buying pools, and legal POPIA/corporate compliance services.
         </p>
       </div>

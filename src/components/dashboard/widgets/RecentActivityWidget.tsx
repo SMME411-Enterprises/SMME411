@@ -22,7 +22,7 @@ export function RecentActivityWidget({ salesList = [], onAction }: WidgetProps) 
         {displaySales.length > 0 ? (
           <div className="space-y-2">
             {displaySales.map((sale) => (
-              <div key={sale.id} className="bg-slate-950 p-2 rounded-lg border border-slate-850 flex items-center justify-between text-xxs">
+              <div key={sale.id} className="bg-slate-950 p-2 rounded-lg border border-slate-800 flex items-center justify-between text-xxs">
                 <div className="flex items-center gap-2">
                   <div className="p-1.5 bg-slate-900 rounded text-slate-300">
                     <ShoppingCart className="w-3.5 h-3.5" />
@@ -37,13 +37,13 @@ export function RecentActivityWidget({ salesList = [], onAction }: WidgetProps) 
             ))}
           </div>
         ) : (
-          <div className="bg-slate-950 p-4 rounded-lg border border-slate-850 text-center text-xxs text-slate-500">
+          <div className="bg-slate-950 p-4 rounded-lg border border-slate-800 text-center text-xxs text-slate-500">
             No transactions logged today.
           </div>
         )}
       </div>
 
-      <div className="mt-4 pt-3 border-t border-slate-850 flex items-center justify-between">
+      <div className="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between">
         <span className="text-[10px] text-slate-400">Total logs: {salesList.length}</span>
         {onAction && (
           <button 

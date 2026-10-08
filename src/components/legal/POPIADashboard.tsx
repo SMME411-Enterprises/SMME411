@@ -151,24 +151,24 @@ export default function POPIADashboard({ businessId = 'b-gugulethu-trader' }: PO
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6" id="popia-stats-row">
-        <div className="bg-slate-950 p-4 rounded-2xl border border-slate-850">
+        <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800">
           <span className="text-xxs font-mono text-slate-500 uppercase tracking-wider block">Compliance Status</span>
           <div className="flex items-center gap-2 mt-2">
             <CheckCircle className="w-5 h-5 text-emerald-400" />
             <span className="text-sm font-bold text-white">100% SECURE CHECK</span>
           </div>
         </div>
-        <div className="bg-slate-950 p-4 rounded-2xl border border-slate-850">
+        <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800">
           <span className="text-xxs font-mono text-slate-500 uppercase tracking-wider block">Consent Locks</span>
           <div className="flex items-center gap-2 mt-2">
             <Lock className="w-5 h-5 text-indigo-400" />
             <span className="text-sm font-bold text-white">2 Active Agreements</span>
           </div>
         </div>
-        <div className="bg-slate-950 p-4 rounded-2xl border border-slate-850">
+        <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800">
           <span className="text-xxs font-mono text-slate-500 uppercase tracking-wider block">Regulator Penalty Protection</span>
           <div className="flex items-center gap-2 mt-2">
-            <Shield className="w-5 h-5 text-indigo-450 text-emerald-500" />
+            <Shield className="w-5 h-5 text-indigo-400 text-emerald-500" />
             <span className="text-sm font-bold text-white">Up to R10M Shielded</span>
           </div>
         </div>
@@ -182,7 +182,7 @@ export default function POPIADashboard({ businessId = 'b-gugulethu-trader' }: PO
 
         <div className="space-y-3" id="consent-options-wrapper">
           {consents.map(consent => (
-            <div key={consent.id} className="flex items-center justify-between p-4 bg-slate-950 rounded-2xl border border-slate-850 transition hover:border-slate-800" id={`consent-row-${consent.id}`}>
+            <div key={consent.id} className="flex items-center justify-between p-4 bg-slate-950 rounded-2xl border border-slate-800 transition hover:border-slate-800" id={`consent-row-${consent.id}`}>
               <div>
                 <h4 className="font-bold text-xs text-slate-200">{consent.consent_type}</h4>
                 <p className="text-xxs text-slate-500 pt-0.5">Last updated: {new Date(consent.updated_at).toLocaleString()}</p>
@@ -192,7 +192,7 @@ export default function POPIADashboard({ businessId = 'b-gugulethu-trader' }: PO
                 disabled={savingId !== null}
                 className={`text-xxs font-mono font-bold uppercase py-2 px-4 rounded-xl border transition-all cursor-pointer ${
                   consent.consent_given 
-                    ? 'bg-emerald-500/10 border-emerald-550 text-emerald-450 hover:bg-emerald-550/20' 
+                    ? 'bg-emerald-500/10 border-emerald-500 text-emerald-400 hover:bg-emerald-500/20' 
                     : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white hover:bg-slate-800'
                 }`}
                 id={`btn-toggle-consent-${consent.id}`}
@@ -207,7 +207,7 @@ export default function POPIADashboard({ businessId = 'b-gugulethu-trader' }: PO
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2" id="popia-footer-actions-grid">
         <div className="space-y-3" id="popia-audit-logs-column">
           <h4 className="font-extrabold text-white text-xxs uppercase tracking-wider font-mono">POPIA Security Audit Trail</h4>
-          <div className="bg-slate-950 p-4 rounded-2xl border border-slate-850 max-h-[140px] overflow-y-auto space-y-2 font-mono scrollbar-thin" id="audit-trail-scroller">
+          <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 max-h-[140px] overflow-y-auto space-y-2 font-mono scrollbar-thin" id="audit-trail-scroller">
             {auditLogs.map(log => (
               <div key={log.id} className="text-[10px] text-slate-400 border-b border-slate-900 pb-1.5" id={`audit-log-${log.id}`}>
                 <span className="text-indigo-400 block font-bold">[{new Date(log.created_at).toLocaleTimeString()}]</span>
@@ -217,7 +217,7 @@ export default function POPIADashboard({ businessId = 'b-gugulethu-trader' }: PO
           </div>
         </div>
 
-        <div className="bg-slate-950 p-4 rounded-2xl border border-slate-850 flex flex-col justify-between gap-4" id="privacy-leverage-box">
+        <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 flex flex-col justify-between gap-4" id="privacy-leverage-box">
           <div>
             <h4 className="font-extrabold text-white text-xxs uppercase tracking-wider font-mono flex items-center gap-1.5">
               <AlertTriangle className="w-3.5 h-3.5 text-amber-500" /> Direct Data Sovereignty Tools

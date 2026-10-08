@@ -82,7 +82,7 @@ export function DiscoveryTab({ triggerNotification }: DiscoveryTabProps) {
               className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold transition-all cursor-pointer ${
                 sectorFilter === sector
                   ? 'bg-indigo-600/30 text-indigo-300 border border-indigo-500/50'
-                  : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-850'
+                  : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
               }`}
             >
               {sector}
@@ -100,7 +100,7 @@ export function DiscoveryTab({ triggerNotification }: DiscoveryTabProps) {
             {filteredConnections.map((conn, idx) => (
               <div
                 key={idx}
-                className="bg-slate-950 border border-slate-850 hover:border-indigo-500/40 p-5 rounded-2xl space-y-3 flex flex-col justify-between transition-all"
+                className="bg-slate-950 border border-slate-800 hover:border-indigo-500/40 p-5 rounded-2xl space-y-3 flex flex-col justify-between transition-all"
               >
                 <div className="space-y-2">
                   <div className="flex items-start justify-between gap-2">

@@ -80,7 +80,7 @@ export function RecentScanAuditTable({ auditTrail, onOpenScannerModal }: RecentS
               <th className="py-2.5 px-3 text-right">Status</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-850">
+          <tbody className="divide-y divide-slate-800">
             {recentScans.length === 0 ? (
               <tr>
                 <td colSpan={4} className="py-8 text-center text-slate-500 font-bold">

@@ -282,7 +282,7 @@ export default function GlobalAssistant({
           className={`p-3 rounded-xl border text-center space-y-1 transition-all ${
             activeAssistant === 'kasi'
               ? 'border-blue-500/30 bg-blue-500/10 text-white'
-              : 'border-slate-850 bg-slate-950/40 text-slate-400 hover:text-slate-100'
+              : 'border-slate-800 bg-slate-950/40 text-slate-400 hover:text-slate-100'
           }`}
         >
           <Sparkles className="w-4 h-4 mx-auto text-blue-400" />
@@ -294,7 +294,7 @@ export default function GlobalAssistant({
           className={`p-3 rounded-xl border text-center space-y-1 transition-all ${
             activeAssistant === 'compliance'
               ? 'border-blue-500/30 bg-blue-500/10 text-white'
-              : 'border-slate-850 bg-slate-950/40 text-slate-400 hover:text-slate-100'
+              : 'border-slate-800 bg-slate-950/40 text-slate-400 hover:text-slate-100'
           }`}
         >
           <ShieldCheck className="w-4 h-4 mx-auto text-emerald-400" />
@@ -306,7 +306,7 @@ export default function GlobalAssistant({
           className={`p-3 rounded-xl border text-center space-y-1 transition-all ${
             activeAssistant === 'funding'
               ? 'border-blue-500/30 bg-blue-500/10 text-white'
-              : 'border-slate-850 bg-slate-950/40 text-slate-400 hover:text-slate-100'
+              : 'border-slate-800 bg-slate-950/40 text-slate-400 hover:text-slate-100'
           }`}
         >
           <Map className="w-4 h-4 mx-auto text-sky-400" />
@@ -318,7 +318,7 @@ export default function GlobalAssistant({
           className={`p-3 rounded-xl border text-center space-y-1 transition-all relative ${
             activeAssistant === 'academy'
               ? 'border-blue-500/30 bg-blue-500/10 text-white'
-              : 'border-slate-850 bg-slate-950/40 text-slate-400 hover:text-slate-100'
+              : 'border-slate-800 bg-slate-950/40 text-slate-400 hover:text-slate-100'
           }`}
         >
           <div className="absolute top-1.5 right-1.5 flex h-2 w-2">
@@ -337,7 +337,7 @@ export default function GlobalAssistant({
         {activeAssistant !== 'academy' ? (
           <div className="space-y-4">
             {/* Model Mode Selection Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-950 p-2 border border-slate-850 rounded-xl font-mono text-xxs">
+            <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-950 p-2 border border-slate-800 rounded-xl font-mono text-xxs">
               <div className="flex items-center gap-1.5">
                 <span className="text-slate-400 font-bold uppercase tracking-wider text-[9px] mr-1">AI Speed/Reasoning:</span>
                 <button
@@ -382,7 +382,7 @@ export default function GlobalAssistant({
               )}
             </div>
 
-            <div className="bg-slate-950 border border-slate-850 rounded-xl p-4 min-h-[120px] flex items-start gap-2.5 text-xs text-slate-300 leading-relaxed font-sans relative">
+            <div className="bg-slate-950 border border-slate-800 rounded-xl p-4 min-h-[120px] flex items-start gap-2.5 text-xs text-slate-300 leading-relaxed font-sans relative">
               <span className="absolute bottom-1 right-2.5 text-[9px] font-mono text-slate-600 uppercase select-none">
                 Model: {activeModelInfo.model || 'gemini-3.1-flash-lite'} ● SMME411 AI
               </span>
@@ -434,7 +434,7 @@ export default function GlobalAssistant({
             {activeQuizCourse ? (
               <div className="bg-slate-950 border border-purple-500/25 p-5 rounded-2xl space-y-4 animate-fade-in font-sans">
                 
-                <div className="flex justify-between items-center pb-2 border-b border-slate-850">
+                <div className="flex justify-between items-center pb-2 border-b border-slate-800">
                   <div>
                     <span className="text-[9px] bg-purple-500/20 text-purple-300 px-2 py-0.5 rounded-full font-bold uppercase tracking-wider font-mono">
                       {activeQuizCourse.category} Tutorial Quiz
@@ -453,12 +453,12 @@ export default function GlobalAssistant({
                   <div className="space-y-4">
                     
                     {/* Progress tracking */}
-                    <div className="flex justify-between items-center text-xxs text-slate-405 font-mono">
+                    <div className="flex justify-between items-center text-xxs text-slate-400 font-mono">
                       <span>Question {currentQuestionIndex + 1} of {quizQuestions.length}</span>
                       <span className="text-purple-400">Award: +5% Trust DNA Passport Pin</span>
                     </div>
 
-                    <div className="bg-slate-900/60 p-4 rounded-xl border border-slate-850 font-medium text-slate-200">
+                    <div className="bg-slate-900/60 p-4 rounded-xl border border-slate-800 font-medium text-slate-200">
                       {quizQuestions[currentQuestionIndex]?.question}
                     </div>
 
@@ -474,7 +474,7 @@ export default function GlobalAssistant({
                           className={`p-3 border rounded-xl cursor-pointer transition-all leading-normal flex items-center justify-between ${
                             selectedOptionIndex === oIdx 
                               ? 'bg-purple-950/15 border-purple-500 text-purple-300 text-bold' 
-                              : 'bg-slate-900/40 border-slate-850 text-slate-400 hover:border-slate-800'
+                              : 'bg-slate-900/40 border-slate-800 text-slate-400 hover:border-slate-800'
                           }`}
                         >
                           <span>{opt}</span>
@@ -491,7 +491,7 @@ export default function GlobalAssistant({
 
                     {/* Feedback and Submission */}
                     {quizError && (
-                      <div className="p-3 bg-rose-500/10 border border-rose-500/20 rounded-xl text-xxs text-rose-455 flex items-start gap-2 text-rose-300">
+                      <div className="p-3 bg-rose-500/10 border border-rose-500/20 rounded-xl text-xxs text-rose-500 flex items-start gap-2 text-rose-300">
                         <AlertCircle className="w-4 h-4 shrink-0" />
                         <p>
                           Incorrect response. {quizQuestions[currentQuestionIndex]?.explanation} Retry with compliance logic.
@@ -528,7 +528,7 @@ export default function GlobalAssistant({
                       </p>
                     </div>
 
-                    <div className="bg-slate-900 border border-slate-850 p-3 rounded-lg max-w-sm mx-auto text-left font-mono text-[9.5px] leading-relaxed">
+                    <div className="bg-slate-900 border border-slate-800 p-3 rounded-lg max-w-sm mx-auto text-left font-mono text-[9.5px] leading-relaxed">
                       <span className="text-purple-400 block font-bold">DIGITAL BADGE PIN ✓</span>
                       <span className="text-slate-300 block">Recipient: Gugulethu Spaza Enterprise</span>
                       <span className="text-slate-300 block">Curriculum: {activeQuizCourse.title}</span>
@@ -555,7 +555,7 @@ export default function GlobalAssistant({
 
                 {/* Banner introducing training benefits */}
                 <div className="p-3.5 bg-gradient-to-r from-purple-950/40 to-slate-900 border border-purple-500/15 rounded-xl flex items-center gap-3">
-                  <div className="p-2 bg-purple-500/10 text-purple-450 rounded-lg shrink-0">
+                  <div className="p-2 bg-purple-500/10 text-purple-400 rounded-lg shrink-0">
                     <GraduationCap className="w-5 h-5 text-purple-400" />
                   </div>
                   <div>
@@ -568,27 +568,27 @@ export default function GlobalAssistant({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {academyCourses.map(course => (
-                    <div key={course.id} className="p-3.5 bg-slate-950 border border-slate-850 rounded-2xl flex flex-col justify-between gap-3 text-xxxs">
+                    <div key={course.id} className="p-3.5 bg-slate-950 border border-slate-800 rounded-2xl flex flex-col justify-between gap-3 text-xxxs">
                       <div>
                         <div className="flex justify-between items-center gap-2 mb-1">
                           <span className="text-slate-500 uppercase block tracking-wider text-[9px] font-bold font-mono">{course.category}</span>
                           <span className="text-slate-400 italic">{course.duration}</span>
                         </div>
 
-                        <strong className="text-slate-205 text-xs block leading-snug font-extrabold">{course.title}</strong>
+                        <strong className="text-slate-200 text-xs block leading-snug font-extrabold">{course.title}</strong>
                       </div>
 
                       <div className="flex justify-between items-center pt-2 border-t border-slate-900 gap-2">
                         <span className="text-purple-400 font-mono text-[9px]">Potential: <strong>+5% DNA score</strong></span>
                         
                         {course.completed ? (
-                          <span className="text-emerald-450 font-bold flex items-center gap-1 text-xxs font-mono text-emerald-400">
+                          <span className="text-emerald-400 font-bold flex items-center gap-1 text-xxs font-mono text-emerald-400">
                             <CheckCircle2 className="w-3.5 h-3.5" /> Certified ✓
                           </span>
                         ) : (
                           <button
                             onClick={() => startQuiz(course)}
-                            className="bg-purple-600 hover:bg-purple-505 text-white font-extrabold text-[10px] py-1 px-2.5 rounded-lg transition-all active:scale-95 flex items-center gap-1 shadow-md uppercase tracking-wider"
+                            className="bg-purple-600 hover:bg-purple-500 text-white font-extrabold text-[10px] py-1 px-2.5 rounded-lg transition-all active:scale-95 flex items-center gap-1 shadow-md uppercase tracking-wider"
                           >
                             <BookOpen className="w-3 h-3" /> Start Quiz
                           </button>

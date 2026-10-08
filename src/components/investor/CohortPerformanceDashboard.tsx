@@ -241,7 +241,7 @@ export function CohortPerformanceDashboard() {
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
         
         {/* Onboarded */}
-        <div className="bg-slate-950 border border-slate-850 p-5 rounded-3xl space-y-2">
+        <div className="bg-slate-950 border border-slate-800 p-5 rounded-3xl space-y-2">
           <span className="block text-[8px] text-slate-500 uppercase tracking-widest font-mono">Traders Evaluated</span>
           <div className="flex justify-between items-baseline">
             <span className="text-xl font-black text-white font-mono">{dynamicStats.tradersCount.toLocaleString()}</span>
@@ -254,7 +254,7 @@ export function CohortPerformanceDashboard() {
         </div>
 
         {/* Score delta */}
-        <div className="bg-slate-950 border border-slate-850 p-5 rounded-3xl space-y-2">
+        <div className="bg-slate-950 border border-slate-800 p-5 rounded-3xl space-y-2">
           <span className="block text-[8px] text-slate-500 uppercase tracking-widest font-mono font-bold">AVG TRUST SCORE</span>
           <div className="flex justify-between items-baseline">
             <span className="text-xl font-black text-white font-mono">{dynamicStats.avgScoreStart} → {dynamicStats.avgScoreEnd}</span>
@@ -267,7 +267,7 @@ export function CohortPerformanceDashboard() {
         </div>
 
         {/* Revenue Growth */}
-        <div className="bg-slate-950 border border-slate-850 p-5 rounded-3xl space-y-2">
+        <div className="bg-slate-950 border border-slate-800 p-5 rounded-3xl space-y-2">
           <span className="block text-[8px] text-slate-500 uppercase tracking-widest font-mono">TRADER REVENUE LEVEL</span>
           <div className="flex justify-between items-baseline">
             <span className="text-xl font-black text-white font-mono">{dynamicStats.revenueGrowth}%</span>
@@ -280,7 +280,7 @@ export function CohortPerformanceDashboard() {
         </div>
 
         {/* Compliance Rating */}
-        <div className="bg-slate-950 border border-slate-850 p-5 rounded-3xl space-y-2">
+        <div className="bg-slate-950 border border-slate-800 p-5 rounded-3xl space-y-2">
           <span className="block text-[8px] text-slate-500 uppercase tracking-widest font-mono">CIPC & TAX CERTIFIED</span>
           <div className="flex justify-between items-baseline">
             <span className="text-xl font-black text-white font-mono">{dynamicStats.complianceRate}%</span>
@@ -293,7 +293,7 @@ export function CohortPerformanceDashboard() {
         </div>
 
         {/* Total funding approved */}
-        <div className="bg-slate-950 border border-slate-850 p-5 rounded-3xl col-span-2 lg:col-span-1 space-y-2">
+        <div className="bg-slate-950 border border-slate-800 p-5 rounded-3xl col-span-2 lg:col-span-1 space-y-2">
           <span className="block text-[8px] text-slate-500 uppercase tracking-widest font-mono">FUNDINGS DISBURSED</span>
           <div className="flex justify-between items-baseline">
             <span className="text-xl font-black text-white font-mono">{dynamicStats.fundingDisbursed}</span>
@@ -311,7 +311,7 @@ export function CohortPerformanceDashboard() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         
         {/* Chart 1: Progress Trajectory Area Chart */}
-        <div className="bg-slate-950 border border-slate-850 p-6 rounded-3xl space-y-6" id="executive-trajectory-area">
+        <div className="bg-slate-950 border border-slate-800 p-6 rounded-3xl space-y-6" id="executive-trajectory-area">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div className="space-y-1">
               <h3 className="text-slate-100 font-bold text-xs uppercase tracking-wider font-mono flex items-center gap-1.5">
@@ -386,7 +386,7 @@ export function CohortPerformanceDashboard() {
         </div>
 
         {/* Chart 2: Cohort Size & Compliance Index Bar Chart */}
-        <div className="bg-slate-950 border border-slate-850 p-6 rounded-3xl space-y-6" id="cohort-density-bar">
+        <div className="bg-slate-950 border border-slate-800 p-6 rounded-3xl space-y-6" id="cohort-density-bar">
           <div className="space-y-1">
             <h3 className="text-slate-100 font-bold text-xs uppercase tracking-wider font-mono flex items-center gap-1.5">
               <Activity className="w-4 h-4 text-[#38bdf8]" /> Cohort Size & Compliance Index
@@ -420,7 +420,7 @@ export function CohortPerformanceDashboard() {
       </div>
 
       {/* Cohort breakdown Table */}
-      <div className="bg-slate-950 border border-slate-850 p-6 rounded-3xl space-y-4">
+      <div className="bg-slate-950 border border-slate-800 p-6 rounded-3xl space-y-4">
         
         <div className="flex justify-between items-center">
           <div className="space-y-0.5">
@@ -432,10 +432,10 @@ export function CohortPerformanceDashboard() {
           </span>
         </div>
 
-        <div className="overflow-x-auto rounded-2xl border border-slate-850">
-          <table className="w-full font-mono text-[10px] text-slate-350 text-left border-collapse">
+        <div className="overflow-x-auto rounded-2xl border border-slate-800">
+          <table className="w-full font-mono text-[10px] text-slate-300 text-left border-collapse">
             <thead>
-              <tr className="bg-slate-900/80 border-b border-slate-850 font-bold uppercase tracking-widest text-[#94a3b8] text-[9px]">
+              <tr className="bg-slate-900/80 border-b border-slate-800 font-bold uppercase tracking-widest text-[#94a3b8] text-[9px]">
                 <th className="p-4 pl-5">Cohort Month</th>
                 <th className="p-4 text-center">Size</th>
                 <th className="p-4 text-center">Initial Score</th>
@@ -446,7 +446,7 @@ export function CohortPerformanceDashboard() {
                 <th className="p-4 text-center">Compliance</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-850/50 bg-slate-950/20">
+            <tbody className="divide-y divide-slate-800/50 bg-slate-950/20">
               {cohorts.map((item, idx) => (
                 <tr key={idx} className="hover:bg-slate-900/40 transition-colors">
                   <td className="p-4 pl-5 font-bold text-white text-xxs font-mono flex items-center gap-1.5">
@@ -455,7 +455,7 @@ export function CohortPerformanceDashboard() {
                   </td>
                   <td className="p-4 text-center font-bold text-slate-100 font-mono">{item.size} bz</td>
                   <td className="p-4 text-center font-mono text-slate-400">{item.initialScore}</td>
-                  <td className="p-4 text-center font-mono font-extrabold text-indigo-455">{item.currentScore}</td>
+                  <td className="p-4 text-center font-mono font-extrabold text-indigo-500">{item.currentScore}</td>
                   <td className="p-4 text-center text-emerald-400 font-bold font-mono">
                     +{item.improvement} pts
                   </td>

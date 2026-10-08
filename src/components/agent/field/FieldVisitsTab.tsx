@@ -264,7 +264,7 @@ export function FieldVisitsTab({
           {!isGenerating && (
             <button
               onClick={handleDownloadReport}
-              className="w-full py-3 bg-slate-900 hover:bg-slate-850 border border-slate-800 hover:border-slate-700 transition-colors text-slate-200 hover:text-emerald-300 font-semibold text-xs font-mono rounded-xl flex items-center justify-center gap-2 shadow-sm"
+              className="w-full py-3 bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 transition-colors text-slate-200 hover:text-emerald-300 font-semibold text-xs font-mono rounded-xl flex items-center justify-center gap-2 shadow-sm"
             >
               <Download className="w-4 h-4 text-emerald-400" />
               Compile & Download Summary Manifest

@@ -33,7 +33,7 @@ export function MunicipalityOS({ municipalityId = 'muni-soweto', onTriggerNotifi
   const navigate = useNavigate();
   if (!featureFlags.isEnabled('municipality_dashboard')) {
     return (
-      <div className="bg-slate-950 p-12 rounded-3xl border border-slate-850 text-center space-y-4 font-mono max-w-md mx-auto my-12">
+      <div className="bg-slate-950 p-12 rounded-3xl border border-slate-800 text-center space-y-4 font-mono max-w-md mx-auto my-12">
         <Building className="w-12 h-12 text-slate-500 mx-auto animate-pulse" id="muni-disabled-icon" />
         <h3 className="text-white font-bold text-sm">MUNICIPAL OS COMPONENT ARCHIVED</h3>
         <p className="text-xs text-slate-400 leading-relaxed">
@@ -378,7 +378,7 @@ export function MunicipalityOS({ municipalityId = 'muni-soweto', onTriggerNotifi
           </div>
 
           {/* Interactive Simulated Graphic Heatmap */}
-          <div className="relative border border-slate-850 bg-slate-950/90 rounded-xl p-4 h-56 flex flex-col justify-between overflow-hidden">
+          <div className="relative border border-slate-800 bg-slate-950/90 rounded-xl p-4 h-56 flex flex-col justify-between overflow-hidden">
             {/* Background heat contour grids overlay */}
             <div className="absolute inset-x-0 bottom-4 top-10 flex flex-wrap gap-2.5 opacity-10 pointer-events-none self-center justify-center p-3">
               {Array.from({ length: 48 }).map((_, idx) => (
@@ -399,7 +399,7 @@ export function MunicipalityOS({ municipalityId = 'muni-soweto', onTriggerNotifi
                   }}
                   className={`p-2.5 text-left rounded-lg border transition-all flex justify-between items-center ${
                     selectedZone === zone.name 
-                      ? 'bg-slate-850 border-indigo-500 text-slate-100 ring-1 ring-indigo-500/30' 
+                      ? 'bg-slate-800 border-indigo-500 text-slate-100 ring-1 ring-indigo-500/30' 
                       : 'bg-slate-900/60 border-slate-800 text-slate-300 hover:border-slate-700 hover:bg-slate-900'
                   }`}
                 >
@@ -421,7 +421,7 @@ export function MunicipalityOS({ municipalityId = 'muni-soweto', onTriggerNotifi
             </div>
 
             {/* Heatmap Legend */}
-            <div className="flex items-center justify-between text-[10px] font-mono border-t border-slate-850 pt-3 z-10 heatmap-legend">
+            <div className="flex items-center justify-between text-[10px] font-mono border-t border-slate-800 pt-3 z-10 heatmap-legend">
               <span className="text-slate-400 flex items-center gap-1.5">
                 <span className="w-2.5 h-2.5 rounded bg-emerald-500/80"></span>
                 Sparsely Settled (Low)
@@ -448,7 +448,7 @@ export function MunicipalityOS({ municipalityId = 'muni-soweto', onTriggerNotifi
               Economic Development Report
             </h3>
             
-            <div className="bg-slate-950 border border-slate-905 rounded-xl p-4 space-y-3 font-mono text-[11px] text-slate-400 report-preview">
+            <div className="bg-slate-950 border border-slate-900 rounded-xl p-4 space-y-3 font-mono text-[11px] text-slate-400 report-preview">
               <div className="flex justify-between border-b border-slate-900 pb-1.5">
                 <span>Est. Monthly GVA Loop:</span>
                 <span className="text-emerald-400 font-semibold">R {(data.economicActivity.monthlyVolume).toLocaleString()} ZAR</span>
@@ -471,7 +471,7 @@ export function MunicipalityOS({ municipalityId = 'muni-soweto', onTriggerNotifi
 
             <button
               onClick={handleGenerateReport}
-              className="w-full py-3 bg-gradient-to-r from-indigo-600 to-indigo-750 hover:from-indigo-500 hover:to-indigo-650 text-white font-semibold text-xs rounded-xl flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-lg shadow-indigo-650/10"
+              className="w-full py-3 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-500 hover:to-indigo-600 text-white font-semibold text-xs rounded-xl flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-lg shadow-indigo-600/10"
             >
               <Download className="w-4 h-4" />
               Generate Full Economic Report →
@@ -486,15 +486,15 @@ export function MunicipalityOS({ municipalityId = 'muni-soweto', onTriggerNotifi
             </h3>
             
             <div className="grid grid-cols-3 gap-2.5 text-center text-xs font-mono vendor-stats">
-              <div className="bg-slate-900 p-2 rounded-lg border border-slate-850">
+              <div className="bg-slate-900 p-2 rounded-lg border border-slate-800">
                 <span className="text-slate-500 block text-[9px] uppercase">SMMES Total</span>
                 <span className="text-slate-200 font-bold block mt-1">{data.vendors.total}</span>
               </div>
-              <div className="bg-slate-900 p-2 rounded-lg border border-slate-850">
+              <div className="bg-slate-900 p-2 rounded-lg border border-slate-800">
                 <span className="text-slate-500 block text-[9px] uppercase">Registered Supplier</span>
                 <span className="text-sky-400 font-bold block mt-1">{data.vendors.local} local</span>
               </div>
-              <div className="bg-slate-900 p-2 rounded-lg border border-slate-850">
+              <div className="bg-slate-900 p-2 rounded-lg border border-slate-800">
                 <span className="text-slate-500 block text-[9px] uppercase">Ward Spend</span>
                 <span className="text-emerald-400 font-bold block mt-1">R{(data.vendors.spend / 1000).toFixed(0)}k</span>
               </div>
@@ -513,25 +513,25 @@ export function MunicipalityOS({ municipalityId = 'muni-soweto', onTriggerNotifi
         
         {/* Pipeline horizontal block stages */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-center pipeline-stages">
-          <div className="bg-slate-900/60 border border-slate-850 p-3.5 rounded-xl space-y-1">
+          <div className="bg-slate-900/60 border border-slate-800 p-3.5 rounded-xl space-y-1">
             <div className="text-[10px] font-mono text-slate-400 uppercase tracking-wider block">Stage 1: Ready</div>
             <div className="text-lg font-extrabold text-slate-200">{pipeline.ready} Businesses</div>
             <span className="text-[9px] text-emerald-400 font-mono tracking-tight font-semibold block">Diligence Clear ✓</span>
           </div>
 
-          <div className="bg-slate-900/60 border border-slate-850 p-3.5 rounded-xl space-y-1">
+          <div className="bg-slate-900/60 border border-slate-800 p-3.5 rounded-xl space-y-1">
             <div className="text-[10px] font-mono text-slate-400 uppercase tracking-wider block">Stage 2: Applied</div>
             <div className="text-lg font-extrabold text-slate-200">{pipeline.applied} Businesses</div>
             <span className="text-[9px] text-slate-400 font-mono tracking-tight block">Under review</span>
           </div>
 
-          <div className="bg-slate-900/60 border border-slate-850 p-3.5 rounded-xl space-y-1">
+          <div className="bg-slate-900/60 border border-slate-800 p-3.5 rounded-xl space-y-1">
             <div className="text-[10px] font-mono text-slate-400 uppercase tracking-wider block">Stage 3: Approved</div>
             <div className="text-lg font-extrabold text-slate-200">{pipeline.approved} Businesses</div>
             <span className="text-[9px] text-amber-400 font-mono tracking-tight font-semibold block">Awaiting sign-off</span>
           </div>
 
-          <div className="bg-slate-900/60 border border-slate-850 p-3.5 rounded-xl space-y-1">
+          <div className="bg-slate-900/60 border border-slate-800 p-3.5 rounded-xl space-y-1">
             <div className="text-[10px] font-mono text-slate-400 uppercase tracking-wider block">Stage 4: Disbursed</div>
             <div className="text-lg font-extrabold text-teal-400">{pipeline.disbursed} Businesses</div>
             <span className="text-[9px] text-teal-400 font-mono tracking-tight font-semibold block">Capital paid out ✓</span>

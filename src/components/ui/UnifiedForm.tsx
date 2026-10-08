@@ -44,7 +44,7 @@ export function FormField({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className={`w-full bg-slate-900 border ${
-          error ? 'border-rose-500 focus:ring-rose-500' : 'border-slate-850 focus:border-indigo-500 focus:ring-indigo-500'
+          error ? 'border-rose-500 focus:ring-rose-500' : 'border-slate-800 focus:border-indigo-500 focus:ring-indigo-500'
         } rounded-xl px-3 py-2 text-slate-200 text-xs focus:outline-none focus:ring-1`}
       />
     </div>
@@ -81,7 +81,7 @@ export function UnifiedForm({ fields, onSubmit, submitLabel = 'Submit', loading 
       <button
         type="submit"
         disabled={loading}
-        className="w-full bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 disabled:from-slate-800 disabled:to-slate-850 text-white font-extrabold uppercase font-mono tracking-wider text-xxs py-2.5 px-4 rounded-xl shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+        className="w-full bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 disabled:from-slate-800 disabled:to-slate-800 text-white font-extrabold uppercase font-mono tracking-wider text-xxs py-2.5 px-4 rounded-xl shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
       >
         {loading ? (
           <span className="flex items-center gap-1.5">

@@ -112,7 +112,7 @@ export default function HumanEscalation({ contracts, onEscalateSLA }: HumanEscal
         </div>
 
         {/* REPLICATING A VIDEO CELL GENERATION SCREEN */}
-        <div className="relative bg-slate-950 aspect-video rounded-xl border border-slate-850 overflow-hidden flex items-center justify-center" id="avatar-video-screen">
+        <div className="relative bg-slate-950 aspect-video rounded-xl border border-slate-800 overflow-hidden flex items-center justify-center" id="avatar-video-screen">
           
           {/* Avatar visual proxy */}
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-900/40 to-slate-950 flex flex-col justify-end p-4">
@@ -136,7 +136,7 @@ export default function HumanEscalation({ contracts, onEscalateSLA }: HumanEscal
           )}
         </div>
 
-        <div className="bg-slate-950 p-3 rounded-lg border border-slate-850 text-xxs leading-relaxed font-mono text-slate-300">
+        <div className="bg-slate-950 p-3 rounded-lg border border-slate-800 text-xxs leading-relaxed font-mono text-slate-300">
           🎙️ "{avatarMessage}"
         </div>
 
@@ -146,7 +146,7 @@ export default function HumanEscalation({ contracts, onEscalateSLA }: HumanEscal
             value={userInput}
             onChange={e => setUserInput(e.target.value)}
             placeholder="Type your claim or ask Thabile about permit statuses..."
-            className="flex-1 bg-slate-950 border border-slate-800 rounded-lg p-2 text-xs text-slate-250 placeholder-slate-505"
+            className="flex-1 bg-slate-950 border border-slate-800 rounded-lg p-2 text-xs text-slate-200 placeholder-slate-505"
           />
           <button
             type="submit"

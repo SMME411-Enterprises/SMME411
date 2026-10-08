@@ -29,7 +29,7 @@ export function TeamWidget({ businessInfo, onAction }: WidgetProps) {
         </p>
       </div>
 
-      <div className="mt-4 pt-3 border-t border-slate-850 flex items-center justify-between">
+      <div className="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between">
         <span className="text-[10px] text-slate-400 flex items-center gap-1"><Smile className="w-3.5 h-3.5 text-indigo-400" /> 100% Local Hires</span>
         {onAction && (
           <button 

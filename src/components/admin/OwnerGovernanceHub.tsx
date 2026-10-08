@@ -491,7 +491,7 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
               className={`px-3.5 py-2.5 rounded-xl text-xs font-mono font-bold flex items-center gap-1.5 transition-all cursor-pointer border ${
                 systemConfig.systemMode === 'emergency_lock' 
                   ? 'bg-rose-600 hover:bg-rose-500 text-white border-rose-400 shadow-lg shadow-rose-600/30' 
-                  : 'bg-slate-850 hover:bg-slate-800 text-rose-400 border-rose-500/30'
+                  : 'bg-slate-800 hover:bg-slate-800 text-rose-400 border-rose-500/30'
               }`}
             >
               {systemConfig.systemMode === 'emergency_lock' ? <Unlock className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
@@ -677,7 +677,7 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
                       ? 'border-rose-500/40 bg-rose-950/10'
                       : isRootOwner
                       ? 'border-amber-500/50 bg-gradient-to-b from-slate-900 to-amber-950/20'
-                      : 'border-slate-800 hover:border-slate-700 hover:bg-slate-850/60'
+                      : 'border-slate-800 hover:border-slate-700 hover:bg-slate-800/60'
                   }`}
                 >
                   <div className="space-y-3">

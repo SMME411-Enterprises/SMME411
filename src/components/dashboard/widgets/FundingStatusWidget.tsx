@@ -20,9 +20,9 @@ export function FundingStatusWidget({ businessInfo, onAction }: WidgetProps) {
         </div>
 
         <div className="mb-2">
-          <span className="text-xxs text-slate-450 uppercase font-black block">Readiness Match Rate</span>
+          <span className="text-xxs text-slate-400 uppercase font-black block">Readiness Match Rate</span>
           <div className="flex items-center gap-2 mt-1">
-            <div className="flex-1 bg-slate-950 h-2 rounded-full overflow-hidden border border-slate-850">
+            <div className="flex-1 bg-slate-950 h-2 rounded-full overflow-hidden border border-slate-800">
               <div 
                 className="bg-indigo-500 h-full rounded-full" 
                 style={{ width: `${readinessScore}%` }}
@@ -37,7 +37,7 @@ export function FundingStatusWidget({ businessInfo, onAction }: WidgetProps) {
         </p>
       </div>
 
-      <div className="mt-4 pt-3 border-t border-slate-850 flex items-center justify-between">
+      <div className="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between">
         <span className="text-[10px] text-slate-400">Matched opportunities: <strong>4</strong></span>
         {onAction && (
           <button 

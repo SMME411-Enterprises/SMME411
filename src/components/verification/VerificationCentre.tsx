@@ -90,7 +90,7 @@ export function VerificationCentre({ verifications = {} }: VerificationCentrePro
   ];
 
   return (
-    <div className="p-6 bg-slate-950/40 border border-slate-850/80 rounded-3xl space-y-6" id="verification-centre-widget">
+    <div className="p-6 bg-slate-950/40 border border-slate-800/80 rounded-3xl space-y-6" id="verification-centre-widget">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-900">
         <div className="flex items-center gap-3">
@@ -131,7 +131,7 @@ export function VerificationCentre({ verifications = {} }: VerificationCentrePro
                         <Check size={10} /> Verified
                       </span>
                     ) : (
-                      <span className="flex items-center gap-1 font-bold text-slate-500 bg-slate-900 border border-slate-850 px-2 py-0.5 rounded-md uppercase text-[8px]">
+                      <span className="flex items-center gap-1 font-bold text-slate-500 bg-slate-900 border border-slate-800 px-2 py-0.5 rounded-md uppercase text-[8px]">
                         <AlertCircle size={10} /> Missing
                       </span>
                     )}
@@ -149,7 +149,7 @@ export function VerificationCentre({ verifications = {} }: VerificationCentrePro
           <span className="text-indigo-300 uppercase font-black tracking-widest">Overall Verification Progress</span>
           <span className="text-indigo-400 font-extrabold">{progressPercentage}% Complete</span>
         </div>
-        <div className="w-full bg-slate-950 rounded-full h-2 overflow-hidden border border-slate-850/20">
+        <div className="w-full bg-slate-950 rounded-full h-2 overflow-hidden border border-slate-800/20">
           <div 
             className="bg-gradient-to-r from-indigo-500 to-indigo-600 h-full rounded-full transition-all duration-700 ease-out shadow-[0_0_10px_rgba(99,102,241,0.5)]" 
             style={{ width: `${progressPercentage}%` }} 

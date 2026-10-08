@@ -17,7 +17,7 @@ export function GrowthWidget({ onAction }: WidgetProps) {
 
         <div className="space-y-1">
           <span className="text-xxs text-slate-500 uppercase font-mono block">Projected Monthly Growth</span>
-          <span className="text-3xl font-black text-emerald-450 block">+24.5%</span>
+          <span className="text-3xl font-black text-emerald-400 block">+24.5%</span>
         </div>
 
         <p className="text-xxs text-slate-400 mt-2">
@@ -25,8 +25,8 @@ export function GrowthWidget({ onAction }: WidgetProps) {
         </p>
       </div>
 
-      <div className="mt-4 pt-3 border-t border-slate-850 flex items-center justify-between">
-        <span className="text-[10px] text-slate-550 flex items-center gap-1"><Sparkles className="w-3 h-3 text-yellow-400" /> High scalability potential</span>
+      <div className="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between">
+        <span className="text-[10px] text-slate-500 flex items-center gap-1"><Sparkles className="w-3 h-3 text-yellow-400" /> High scalability potential</span>
         {onAction && (
           <button 
             onClick={() => onAction('view_intelligence')}

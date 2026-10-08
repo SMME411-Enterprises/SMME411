@@ -677,7 +677,7 @@ export function NfcComplianceAuditTrail({
           <button
             type="button"
             onClick={() => exportNfcAuditLogToJson(auditTrail, territory, onTriggerNotification)}
-            className="px-3.5 py-2 bg-slate-900 hover:bg-slate-850 border border-slate-800 text-slate-300 hover:text-white text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
+            className="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
             title="Download NFC Compliance Audit Trail as JSON"
           >
             <Download className="w-3.5 h-3.5 text-slate-400" />
@@ -698,7 +698,7 @@ export function NfcComplianceAuditTrail({
 
       {/* Audit KPI Summary Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-        <div className="bg-slate-900/90 p-3.5 border border-slate-850 rounded-xl space-y-1">
+        <div className="bg-slate-900/90 p-3.5 border border-slate-800 rounded-xl space-y-1">
           <span className="text-[9px] text-slate-500 uppercase tracking-wider block font-black">TOTAL ATTEMPTS</span>
           <div className="text-xl font-black text-slate-100 flex items-center justify-between">
             <span>{auditTrail.length}</span>
@@ -736,7 +736,7 @@ export function NfcComplianceAuditTrail({
       </div>
 
       {/* Filter and Search Toolbar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-slate-900/80 p-2.5 rounded-xl border border-slate-850">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-slate-900/80 p-2.5 rounded-xl border border-slate-800">
         <div className="relative flex-1">
           <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-2.5" />
           <input
@@ -775,7 +775,7 @@ export function NfcComplianceAuditTrail({
       {displayMode === 'timeline' ? (
         <div className="relative pl-6 sm:pl-8 space-y-6 before:absolute before:left-3 sm:before:left-4 before:top-3 before:bottom-3 before:w-0.5 before:bg-slate-800">
           {filteredAuditTrail.length === 0 ? (
-            <div className="text-center py-8 bg-slate-900/50 border border-slate-850 rounded-xl p-6">
+            <div className="text-center py-8 bg-slate-900/50 border border-slate-800 rounded-xl p-6">
               <ShieldAlert className="w-8 h-8 text-slate-600 mx-auto mb-2" />
               <p className="text-xs text-slate-400 font-bold">No NFC badge verification records matched</p>
               <p className="text-[10px] text-slate-500 mt-1">
@@ -810,7 +810,7 @@ export function NfcComplianceAuditTrail({
                       ? 'bg-slate-900/90 border-slate-800 hover:border-emerald-500/50 hover:bg-slate-900'
                       : 'bg-rose-950/15 border-rose-900/50 hover:border-rose-700/70 hover:bg-rose-950/25'
                   }`}>
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-850 pb-2.5">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className={`px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider flex items-center gap-1 ${
                           isVerified
@@ -931,7 +931,7 @@ export function NfcComplianceAuditTrail({
                   </span>
                 </div>
 
-                <div className="space-y-1 text-[10px] font-mono text-slate-400 border-t border-slate-850 pt-2">
+                <div className="space-y-1 text-[10px] font-mono text-slate-400 border-t border-slate-800 pt-2">
                   <div className="flex justify-between">
                     <span>Badge ID:</span>
                     <span className="text-slate-200 font-bold">{record.badgeId}</span>

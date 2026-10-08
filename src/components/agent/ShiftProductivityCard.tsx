@@ -316,7 +316,7 @@ export function ShiftProductivityCard({
           <button
             type="button"
             onClick={handleExportProductivityReport}
-            className="px-3.5 py-2 bg-slate-900 hover:bg-slate-850 border border-slate-800 text-emerald-400 hover:text-emerald-300 text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
+            className="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-emerald-400 hover:text-emerald-300 text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
             title="Download shift productivity metrics & GPS logs as CSV"
           >
             <FileSpreadsheet className="w-3.5 h-3.5" />
@@ -434,7 +434,7 @@ export function ShiftProductivityCard({
             return (
               <div 
                 key={item.id}
-                className="bg-slate-950 p-3 rounded-xl border border-slate-850 hover:border-slate-700 transition-all space-y-1.5"
+                className="bg-slate-950 p-3 rounded-xl border border-slate-800 hover:border-slate-700 transition-all space-y-1.5"
               >
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-bold text-slate-200 truncate">

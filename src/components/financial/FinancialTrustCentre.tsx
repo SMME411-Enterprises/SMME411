@@ -266,7 +266,7 @@ export function FinancialTrustCentre() {
           {/* Main Scoring section */}
           <div className="lg:col-span-2 space-y-6">
             <Card id="fc-main-score-card" className="p-6 bg-slate-900 border border-slate-800">
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-6 pb-6 border-b border-slate-805">
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-6 pb-6 border-b border-slate-800">
                 <div className="flex items-center gap-4">
                   <div className="relative">
                     <svg className="w-24 h-24 transform -rotate-90">
@@ -333,7 +333,7 @@ export function FinancialTrustCentre() {
                     { label: 'Growth Momentum', value: health.growthScore, desc: 'Reflects sales speed and business trajectory indicators.' },
                     { label: 'Account Age & History', value: Math.min(100, health.accountAgeMonths * 8), desc: 'Considers how long primary trading records have existed.' }
                   ].map((comp, idx) => (
-                    <div key={idx} className="p-4 bg-slate-950 rounded-xl border border-slate-850">
+                    <div key={idx} className="p-4 bg-slate-950 rounded-xl border border-slate-800">
                       <div className="flex justify-between items-center mb-1">
                         <span className="text-sm font-bold text-slate-200">{comp.label}</span>
                         <span className="text-xs font-bold text-indigo-400 font-mono">{comp.value}%</span>
@@ -358,19 +358,19 @@ export function FinancialTrustCentre() {
                 Verified Bank Account Analytics
               </h3>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div className="p-4 bg-slate-950 rounded-xl border border-slate-850 text-center">
+                <div className="p-4 bg-slate-950 rounded-xl border border-slate-800 text-center">
                   <span className="block text-[10px] text-slate-500 font-bold uppercase tracking-wider">Average Balance</span>
                   <span className="block text-sm font-bold text-white mt-1 font-mono">R{health.avgBalance.toLocaleString()}</span>
                 </div>
-                <div className="p-4 bg-slate-950 rounded-xl border border-slate-850 text-center">
+                <div className="p-4 bg-slate-950 rounded-xl border border-slate-800 text-center">
                   <span className="block text-[10px] text-slate-500 font-bold uppercase tracking-wider">Inflow Consistency</span>
                   <span className="block text-sm font-bold text-white mt-1 font-mono">{health.cashFlowConsistency}%</span>
                 </div>
-                <div className="p-4 bg-slate-950 rounded-xl border border-slate-850 text-center">
+                <div className="p-4 bg-slate-950 rounded-xl border border-slate-800 text-center">
                   <span className="block text-[10px] text-slate-500 font-bold uppercase tracking-wider">Months Positive</span>
                   <span className="block text-sm font-bold text-white mt-1 font-mono">{health.monthsPositiveCashflow} / 12</span>
                 </div>
-                <div className="p-4 bg-slate-950 rounded-xl border border-slate-850 text-center">
+                <div className="p-4 bg-slate-950 rounded-xl border border-slate-800 text-center">
                   <span className="block text-[10px] text-slate-500 font-bold uppercase tracking-wider">Account Age</span>
                   <span className="block text-sm font-bold text-white mt-1 font-mono">{health.accountAgeMonths} mos</span>
                 </div>
@@ -379,7 +379,7 @@ export function FinancialTrustCentre() {
 
             {/* Fraud Indicators alert block */}
             {health.fraudIndicators && health.fraudIndicators.length > 0 && (
-              <div className="bg-amber-95/20 border border-amber-900/40 rounded-xl p-4 flex gap-3">
+              <div className="bg-amber-100/20 border border-amber-900/40 rounded-xl p-4 flex gap-3">
                 <AlertCircle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
                 <div>
                   <h4 className="text-sm font-black text-amber-300">Fraud Protection Audit</h4>
@@ -414,7 +414,7 @@ export function FinancialTrustCentre() {
                 {expandedRecommendations && (
                   <div className="space-y-3">
                     {recommendations.map((rec) => (
-                      <div key={rec.id} className="p-3.5 bg-slate-955/60 rounded-xl border border-slate-850 relative group">
+                      <div key={rec.id} className="p-3.5 bg-slate-950/60 rounded-xl border border-slate-800 relative group">
                         <div className="flex justify-between items-start gap-2">
                           <span className={`text-[9px] uppercase tracking-wider px-2 py-0.5 rounded-md font-bold ${
                             rec.priority === 'high' ? 'bg-red-500/10 text-red-400 border border-red-500/20' : 'bg-yellow-500/10 text-yellow-400 border border-yellow-500/20'
@@ -431,7 +431,7 @@ export function FinancialTrustCentre() {
                         <div className="mt-3 flex justify-end gap-2">
                           <button
                             onClick={() => dismissRecommendation(rec.id)}
-                            className="text-[10px] text-slate-500 hover:text-slate-350 cursor-pointer"
+                            className="text-[10px] text-slate-500 hover:text-slate-300 cursor-pointer"
                           >
                             Dismiss
                           </button>
@@ -467,7 +467,7 @@ export function FinancialTrustCentre() {
                         <div
                           key={benefit.id}
                           className={`flex items-start gap-3 p-3 rounded-xl border ${
-                            isUnlocked ? 'bg-indigo-950/20 border-indigo-900/35' : 'bg-slate-950/40 border-slate-850/50 opacity-60 grayscale'
+                            isUnlocked ? 'bg-indigo-950/20 border-indigo-900/35' : 'bg-slate-950/40 border-slate-800/50 opacity-60 grayscale'
                           }`}
                         >
                           <span className={`p-1.5 rounded-lg ${isUnlocked ? 'bg-indigo-500/10 text-indigo-400' : 'bg-slate-800 text-slate-600'}`}>

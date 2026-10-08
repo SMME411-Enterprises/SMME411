@@ -129,7 +129,7 @@ export function ComplianceStatusBadge({
       ping: 'bg-sky-400 animate-ping'
     },
     action_required: {
-      bg: 'bg-slate-900 hover:bg-slate-850',
+      bg: 'bg-slate-900 hover:bg-slate-800',
       border: 'border-rose-500/40 shadow-rose-500/5',
       text: 'text-rose-300',
       pillBg: 'bg-rose-500/15 border-rose-500/30 text-rose-300',
@@ -204,7 +204,7 @@ export function ComplianceStatusBadge({
         {/* Dynamic Fields Breakdown Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
           {/* CIPC Card */}
-          <div className="bg-slate-950 p-3 rounded-xl border border-slate-850 space-y-1.5">
+          <div className="bg-slate-950 p-3 rounded-xl border border-slate-800 space-y-1.5">
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-mono font-bold text-slate-400 uppercase flex items-center gap-1">
                 <Building2 className="w-3.5 h-3.5 text-blue-400" />
@@ -233,7 +233,7 @@ export function ComplianceStatusBadge({
           </div>
 
           {/* SARS Card */}
-          <div className="bg-slate-950 p-3 rounded-xl border border-slate-850 space-y-1.5">
+          <div className="bg-slate-950 p-3 rounded-xl border border-slate-800 space-y-1.5">
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-mono font-bold text-slate-400 uppercase flex items-center gap-1">
                 <FileCheck className="w-3.5 h-3.5 text-indigo-400" />
@@ -309,7 +309,7 @@ export function ComplianceStatusBadge({
 
           <div className="space-y-2 text-xxs">
             {/* CIPC Row */}
-            <div className="bg-slate-950 p-2 rounded-xl border border-slate-850 flex items-center justify-between">
+            <div className="bg-slate-950 p-2 rounded-xl border border-slate-800 flex items-center justify-between">
               <div className="flex items-center gap-1.5">
                 <Building2 className="w-3.5 h-3.5 text-blue-400" />
                 <span className="text-slate-300 font-bold">CIPC Status</span>
@@ -320,7 +320,7 @@ export function ComplianceStatusBadge({
             </div>
 
             {/* SARS Row */}
-            <div className="bg-slate-950 p-2 rounded-xl border border-slate-850 flex items-center justify-between">
+            <div className="bg-slate-950 p-2 rounded-xl border border-slate-800 flex items-center justify-between">
               <div className="flex items-center gap-1.5">
                 <FileCheck className="w-3.5 h-3.5 text-indigo-400" />
                 <span className="text-slate-300 font-bold">SARS Tax Status</span>

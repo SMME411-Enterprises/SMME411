@@ -57,13 +57,13 @@ export function AgentSyncSummaryModal({
         {/* Modal Body */}
         <div className="p-6 space-y-5">
           {/* Visual Segmented Progress Bar */}
-          <div className="space-y-2 bg-slate-950/50 border border-slate-850 p-4 rounded-xl">
+          <div className="space-y-2 bg-slate-950/50 border border-slate-800 p-4 rounded-xl">
             <div className="flex items-center justify-between text-[10px]">
               <span className="text-slate-400 font-extrabold uppercase tracking-wider">Queue Processing Status</span>
               <span className="font-bold text-slate-300">{successRate.toFixed(0)}% SYNCHRONIZED</span>
             </div>
             
-            <div className="h-2.5 bg-slate-950 rounded-full overflow-hidden border border-slate-850 flex">
+            <div className="h-2.5 bg-slate-950 rounded-full overflow-hidden border border-slate-800 flex">
               <div 
                 className="h-full bg-emerald-500 transition-all duration-500"
                 style={{ width: `${successRate}%` }}
@@ -123,7 +123,7 @@ export function AgentSyncSummaryModal({
                   {syncedRegistrations.map((reg, index) => {
                     const data = reg.data || {};
                     return (
-                      <div key={reg.id || index} className="bg-slate-950 border border-slate-850 rounded-xl p-3.5 space-y-2 relative overflow-hidden group hover:border-slate-800 transition-colors">
+                      <div key={reg.id || index} className="bg-slate-950 border border-slate-800 rounded-xl p-3.5 space-y-2 relative overflow-hidden group hover:border-slate-800 transition-colors">
                         <div className="absolute top-0 left-0 h-full w-1 bg-emerald-500"></div>
                         <div className="flex items-start justify-between gap-2 pl-1">
                           <div>
@@ -180,7 +180,7 @@ export function AgentSyncSummaryModal({
                     if (isBackingOff) {
                       leftBorderColor = "bg-amber-500";
                       bgClass = "bg-slate-950 border-amber-950/40";
-                      errorTextClass = "text-amber-350";
+                      errorTextClass = "text-amber-300";
                       errorBgClass = "bg-amber-950/25 border-amber-900/35";
                       statusBadge = (
                         <span className="px-2 py-0.5 text-[8px] font-black font-mono border bg-amber-950/40 text-amber-400 border-amber-900/60 rounded-full uppercase tracking-wider animate-pulse">

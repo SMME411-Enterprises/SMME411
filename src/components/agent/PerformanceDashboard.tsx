@@ -238,7 +238,7 @@ export function PerformanceDashboard({
           <button
             type="button"
             onClick={handleExportPerformanceCSV}
-            className="px-3.5 py-2 bg-slate-950 hover:bg-slate-850 border border-slate-800 text-emerald-400 hover:text-emerald-300 text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
+            className="px-3.5 py-2 bg-slate-950 hover:bg-slate-800 border border-slate-800 text-emerald-400 hover:text-emerald-300 text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
           >
             <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" />
             <span>Export CSV</span>
@@ -250,7 +250,7 @@ export function PerformanceDashboard({
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
         
         {/* Card 1: Total Visits */}
-        <div className="bg-slate-950 p-4 border border-slate-850 rounded-xl space-y-1.5">
+        <div className="bg-slate-950 p-4 border border-slate-800 rounded-xl space-y-1.5">
           <div className="flex justify-between items-center text-[10px] text-slate-400 uppercase font-black tracking-wider">
             <span>TOTAL VISITS</span>
             <Compass className="w-4 h-4 text-indigo-400" />
@@ -295,7 +295,7 @@ export function PerformanceDashboard({
         </div>
 
         {/* Card 4: Territory Focus */}
-        <div className="bg-slate-950 p-4 border border-slate-850 rounded-xl space-y-1.5">
+        <div className="bg-slate-950 p-4 border border-slate-800 rounded-xl space-y-1.5">
           <div className="flex justify-between items-center text-[10px] text-amber-400 uppercase font-black tracking-wider">
             <span>PRIMARY TERRITORY</span>
             <MapPin className="w-4 h-4 text-amber-400" />
@@ -338,7 +338,7 @@ export function PerformanceDashboard({
       <div className="bg-slate-950/90 border border-slate-800 rounded-xl p-4 space-y-4">
         
         {/* Chart Selector Tabs */}
-        <div className="flex items-center justify-between border-b border-slate-850 pb-3 flex-wrap gap-2">
+        <div className="flex items-center justify-between border-b border-slate-800 pb-3 flex-wrap gap-2">
           <div className="flex items-center gap-2">
             <BarChart3 className="w-4 h-4 text-indigo-400" />
             <span className="text-xs font-bold text-slate-200 uppercase tracking-wide">
@@ -437,7 +437,7 @@ export function PerformanceDashboard({
 
       {/* Visual Card: Onboarded Businesses by Territory Area (Pie Chart) */}
       <div className="bg-slate-950/90 border border-slate-800 rounded-2xl p-5 space-y-4 shadow-xl">
-        <div className="flex items-center justify-between border-b border-slate-850 pb-3">
+        <div className="flex items-center justify-between border-b border-slate-800 pb-3">
           <div className="flex items-center gap-2">
             <div className="p-2 bg-indigo-950/80 border border-indigo-800/60 rounded-xl text-indigo-400">
               <PieIcon className="w-5 h-5" />
@@ -552,8 +552,8 @@ export function PerformanceDashboard({
       </div>
 
       {/* Territory Breakdown Table */}
-      <div className="bg-slate-950 border border-slate-850 rounded-xl p-4 space-y-3">
-        <div className="flex items-center justify-between border-b border-slate-850 pb-2.5">
+      <div className="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-3">
+        <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
           <span className="text-xs font-bold text-slate-200 uppercase tracking-wide flex items-center gap-1.5">
             <Users className="w-3.5 h-3.5 text-indigo-400" />
             Territory Activity Breakdown
@@ -579,7 +579,7 @@ export function PerformanceDashboard({
 
       {/* Offline Queue Record Rows & Maintenance Table with Dedicated Delete Button & Manual Sync */}
       <div className="bg-slate-950/90 border border-slate-800 rounded-2xl p-5 space-y-4 shadow-xl">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-850 pb-3">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-800 pb-3">
           <div className="flex items-center gap-2">
             <div className="p-2 bg-rose-950/80 border border-rose-800/60 rounded-xl text-rose-400">
               <Database className="w-5 h-5" />
@@ -624,7 +624,7 @@ export function PerformanceDashboard({
         </div>
 
         {/* Tab-based UI Filter for Sync Diagnostic Panel */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 border-b border-slate-850 font-mono text-xs">
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 border-b border-slate-800 font-mono text-xs">
           {[
             { id: 'all', label: 'All Records', count: queueRecords.length },
             { id: 'synced', label: 'Synced', count: queueRecords.filter(i => i.synced).length },
@@ -651,7 +651,7 @@ export function PerformanceDashboard({
         </div>
 
         {queueRecords.length === 0 ? (
-          <div className="py-8 text-center text-slate-500 font-mono text-xs border border-dashed border-slate-850 rounded-xl bg-slate-900/30">
+          <div className="py-8 text-center text-slate-500 font-mono text-xs border border-dashed border-slate-800 rounded-xl bg-slate-900/30">
             No active queue records found in offline database cache.
           </div>
         ) : (
@@ -733,7 +733,7 @@ export function PerformanceDashboard({
               </div>
             </div>
 
-            <div className="bg-slate-950 border border-slate-850 p-3.5 rounded-xl space-y-2 text-xs">
+            <div className="bg-slate-950 border border-slate-800 p-3.5 rounded-xl space-y-2 text-xs">
               <div className="flex justify-between text-slate-400">
                 <span>Record ID:</span>
                 <strong className="text-indigo-400">{itemToDelete.id}</strong>

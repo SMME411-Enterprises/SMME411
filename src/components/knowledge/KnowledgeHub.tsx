@@ -96,7 +96,7 @@ export function KnowledgeHub({ businessId }: KnowledgeHubProps) {
               No recorded journey milestones found for this business profile.
             </div>
           ) : (
-            <div className="relative border-l border-slate-150 pl-6 ml-3 space-y-6">
+            <div className="relative border-l border-slate-100 pl-6 ml-3 space-y-6">
               {timelineEvents.map((event) => (
                 <div key={event.id} className="relative group text-left">
                   {/* Bullet indicator */}
@@ -132,7 +132,7 @@ export function KnowledgeHub({ businessId }: KnowledgeHubProps) {
                         </span>
                       )}
                     </div>
-                    <h4 className="text-xs font-black text-slate-850 group-hover:text-[#006A4E] transition-colors">{event.title}</h4>
+                    <h4 className="text-xs font-black text-slate-800 group-hover:text-[#006A4E] transition-colors">{event.title}</h4>
                     <p className="text-xxs text-slate-500 leading-relaxed max-w-xl">{event.description}</p>
                   </div>
                 </div>
@@ -146,7 +146,7 @@ export function KnowledgeHub({ businessId }: KnowledgeHubProps) {
           
           {/* STORIES */}
           <div className="bg-slate-50 rounded-2xl border border-slate-100 p-5 space-y-4">
-            <h4 className="text-xs font-black text-slate-800 uppercase tracking-wider flex items-center gap-1.5 pb-2 border-b border-slate-150">
+            <h4 className="text-xs font-black text-slate-800 uppercase tracking-wider flex items-center gap-1.5 pb-2 border-b border-slate-100">
               <Users className="w-4 h-4 text-[#006A4E]" /> Verified SMME Success Stories
             </h4>
             
@@ -185,7 +185,7 @@ export function KnowledgeHub({ businessId }: KnowledgeHubProps) {
                     {i + 1}
                   </div>
                   <div className="text-left">
-                    <h5 className="text-xxs font-black text-slate-850">{guide.title}</h5>
+                    <h5 className="text-xxs font-black text-slate-800">{guide.title}</h5>
                     <p className="text-[9px] text-slate-500 mt-0.5">{guide.desc}</p>
                   </div>
                 </div>

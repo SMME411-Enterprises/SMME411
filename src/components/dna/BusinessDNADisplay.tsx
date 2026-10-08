@@ -87,7 +87,7 @@ export function BusinessDNADisplay({ businessId, onTriggerNotification }: Busine
 
   if (loading || !dna) {
     return (
-      <div className="bg-slate-950 p-10 rounded-2xl border border-slate-850 text-center space-y-3">
+      <div className="bg-slate-950 p-10 rounded-2xl border border-slate-800 text-center space-y-3">
         <Activity className="w-8 h-8 text-indigo-400 animate-spin mx-auto" />
         <p className="text-xxs text-slate-400 font-mono">CALCULATING BUSINESS DNA SCORECARD...</p>
       </div>
@@ -118,7 +118,7 @@ export function BusinessDNADisplay({ businessId, onTriggerNotification }: Busine
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         
         {/* Left score highlight (5 cols) */}
-        <div className="lg:col-span-5 bg-gradient-to-br from-indigo-950/40 to-slate-955 p-6 rounded-2xl border border-indigo-950/40 flex flex-col justify-between text-center space-y-4">
+        <div className="lg:col-span-5 bg-gradient-to-br from-indigo-950/40 to-slate-950 p-6 rounded-2xl border border-indigo-950/40 flex flex-col justify-between text-center space-y-4">
           <div className="space-y-1">
             <h3 className="text-xxs font-extrabold text-indigo-400 uppercase tracking-widest font-mono">Sovereign Asset Rating</h3>
             <h4 className="text-sm font-black text-white">Business DNA™ Profile</h4>
@@ -145,13 +145,13 @@ export function BusinessDNADisplay({ businessId, onTriggerNotification }: Busine
         </div>
 
         {/* Radar Chart (7 cols) */}
-        <div className="lg:col-span-7 bg-slate-950 p-5 rounded-2xl border border-slate-850 flex flex-col justify-between min-h-[280px]">
+        <div className="lg:col-span-7 bg-slate-950 p-5 rounded-2xl border border-slate-800 flex flex-col justify-between min-h-[280px]">
           <div className="pb-2 border-b border-slate-900">
             <h4 className="text-xxs font-black text-slate-300 uppercase tracking-widest font-mono flex items-center gap-1.5">
               <Activity className="w-4 h-4 text-indigo-400" />
               Sovereign Vector Radar Map
             </h4>
-            <p className="text-[10px] text-slate-550">Isometric radar vector outlining operational health parameters (max 200 per node)</p>
+            <p className="text-[10px] text-slate-500">Isometric radar vector outlining operational health parameters (max 200 per node)</p>
           </div>
 
           <div className="h-[210px] w-full font-mono text-[9px] flex items-center justify-center">
@@ -170,10 +170,10 @@ export function BusinessDNADisplay({ businessId, onTriggerNotification }: Busine
       </div>
 
       {/* COMPONENT BREAKDOWN PROGRESS BARS */}
-      <div className="bg-slate-950 p-5 border border-slate-850 rounded-2xl space-y-4">
+      <div className="bg-slate-950 p-5 border border-slate-800 rounded-2xl space-y-4">
         <div>
           <h3 className="text-xxs font-black text-slate-300 uppercase tracking-widest font-mono">Weighted Underwriting Vector Nodes</h3>
-          <p className="text-[10px] text-slate-550 mt-0.5">Continuous auditing scores mapped matching real-time micro-economic records</p>
+          <p className="text-[10px] text-slate-500 mt-0.5">Continuous auditing scores mapped matching real-time micro-economic records</p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -190,7 +190,7 @@ export function BusinessDNADisplay({ businessId, onTriggerNotification }: Busine
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         
         {/* Key Insights (6 cols) */}
-        <div className="lg:col-span-6 bg-slate-950 border border-slate-850 p-5 rounded-2xl flex flex-col justify-between space-y-4">
+        <div className="lg:col-span-6 bg-slate-950 border border-slate-800 p-5 rounded-2xl flex flex-col justify-between space-y-4">
           <div>
             <span className="text-[9px] text-emerald-400 font-extrabold uppercase tracking-widest font-mono flex items-center gap-1">
               <Sparkles className="w-3.5 h-3.5" /> AI Engine Insights
@@ -198,7 +198,7 @@ export function BusinessDNADisplay({ businessId, onTriggerNotification }: Busine
             <h3 className="text-xxs font-black text-slate-300 uppercase tracking-widest font-mono mt-1">Underwriting Analytics</h3>
           </div>
 
-          <ul className="space-y-2.5 text-xxs text-slate-350 pr-1 flex-1">
+          <ul className="space-y-2.5 text-xxs text-slate-300 pr-1 flex-1">
             {dna.insights.map((insight, idx) => (
               <li key={idx} className="flex gap-2 items-start leading-normal">
                 <span className="text-emerald-400 text-sm mt-0.5">✓</span>
@@ -207,13 +207,13 @@ export function BusinessDNADisplay({ businessId, onTriggerNotification }: Busine
             ))}
           </ul>
 
-          <div className="p-2 border border-slate-900 bg-slate-900/40 rounded-lg text-[8.5px] text-slate-550">
+          <div className="p-2 border border-slate-900 bg-slate-900/40 rounded-lg text-[8.5px] text-slate-500">
             *Insights are calculated daily based on localized Western Cape and Gauteng cluster performance registries.
           </div>
         </div>
 
         {/* Recommended Actions (6 cols) */}
-        <div className="lg:col-span-6 bg-slate-950 border border-slate-850 p-5 rounded-2xl flex flex-col justify-between space-y-4">
+        <div className="lg:col-span-6 bg-slate-950 border border-slate-800 p-5 rounded-2xl flex flex-col justify-between space-y-4">
           <div>
             <span className="text-[9px] text-indigo-400 font-extrabold uppercase tracking-widest font-mono flex items-center gap-1">
               <Layers className="w-3.5 h-3.5" /> High-Yield Interventions
@@ -226,7 +226,7 @@ export function BusinessDNADisplay({ businessId, onTriggerNotification }: Busine
               <button 
                 key={idx} 
                 onClick={() => handleActionClick(action)}
-                className="w-full text-left p-2.5 bg-slate-900 border border-slate-850 hover:border-indigo-800 rounded-xl flex items-center justify-between text-xxs font-medium text-slate-300 transition-all font-sans active:scale-[0.98]"
+                className="w-full text-left p-2.5 bg-slate-900 border border-slate-800 hover:border-indigo-800 rounded-xl flex items-center justify-between text-xxs font-medium text-slate-300 transition-all font-sans active:scale-[0.98]"
               >
                 <span>{action}</span>
                 <span className="text-indigo-400 font-bold ml-2">Improve +30 pts →</span>
@@ -238,7 +238,7 @@ export function BusinessDNADisplay({ businessId, onTriggerNotification }: Busine
           <button
             onClick={handleDownloadReport}
             disabled={generatingCertificate}
-            className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-505 disabled:bg-slate-900 text-white font-extrabold text-xxs uppercase tracking-widest rounded-xl transition-all shadow-md flex items-center justify-center gap-1.5"
+            className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-900 text-white font-extrabold text-xxs uppercase tracking-widest rounded-xl transition-all shadow-md flex items-center justify-center gap-1.5"
           >
             <Download className="w-3.5 h-3.5" />
             {generatingCertificate ? 'Generating Accredited Report...' : 'Download Verified Certificate Report'}
@@ -271,10 +271,10 @@ export function BusinessDNADisplay({ businessId, onTriggerNotification }: Busine
 function DNAComponent({ name, score, max, color, desc }: { name: string, score: number, max: number, color: string, desc?: string }) {
   const percentage = Math.round((score / max) * 100);
   return (
-    <div className="bg-slate-900/60 border border-slate-850/60 p-3.5 rounded-xl space-y-2">
+    <div className="bg-slate-900/60 border border-slate-800/60 p-3.5 rounded-xl space-y-2">
       <div className="flex justify-between items-center text-[10.5px]">
         <span className="text-slate-200 font-semibold">{name}</span>
-        <span className="font-mono text-slate-350">{score} / {max} <span className="text-[9px] text-slate-500">({percentage}%)</span></span>
+        <span className="font-mono text-slate-300">{score} / {max} <span className="text-[9px] text-slate-500">({percentage}%)</span></span>
       </div>
       <div className="w-full bg-slate-950 rounded-full h-1.5 overflow-hidden">
         <div className="h-1.5 rounded-full transition-all duration-700" style={{ width: `${percentage}%`, backgroundColor: color }} />

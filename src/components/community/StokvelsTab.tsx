@@ -140,7 +140,7 @@ export function StokvelsTab({ triggerNotification }: StokvelsTabProps) {
           {pools.map((pool) => (
             <div
               key={pool.id}
-              className="bg-slate-950 border border-slate-850 p-5 rounded-2xl space-y-4 flex flex-col justify-between"
+              className="bg-slate-950 border border-slate-800 p-5 rounded-2xl space-y-4 flex flex-col justify-between"
             >
               <div className="space-y-3">
                 <div className="flex items-start justify-between gap-2">

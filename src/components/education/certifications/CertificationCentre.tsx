@@ -170,7 +170,7 @@ export function CertificationCentre({
 
   const colorClasses: Record<string, { bg: string, text: string, border: string }> = {
     blue: { bg: 'bg-blue-500/10', text: 'text-blue-400', border: 'border-blue-500/20' },
-    green: { bg: 'bg-emerald-500/10', text: 'text-emerald-450', border: 'border-emerald-500/20' },
+    green: { bg: 'bg-emerald-500/10', text: 'text-emerald-400', border: 'border-emerald-500/20' },
     purple: { bg: 'bg-purple-500/10', text: 'text-purple-400', border: 'border-purple-500/20' },
     amber: { bg: 'bg-amber-500/10', text: 'text-amber-400', border: 'border-amber-500/20' },
     pink: { bg: 'bg-pink-500/10', text: 'text-pink-400', border: 'border-pink-500/20' },
@@ -227,7 +227,7 @@ export function CertificationCentre({
 
                 <div className="space-y-2 text-left">
                   <h3 className="text-sm font-extrabold text-white uppercase tracking-tight">{cert.name}</h3>
-                  <p className="text-xs text-slate-450 leading-relaxed font-sans">{cert.description}</p>
+                  <p className="text-xs text-slate-400 leading-relaxed font-sans">{cert.description}</p>
                 </div>
 
                 {/* Requirements check panel */}
@@ -236,7 +236,7 @@ export function CertificationCentre({
                   <ul className="space-y-1.5 font-mono text-[10px]">
                     {cert.requirements.map((req, i) => (
                       <li key={i} className="flex items-start gap-1.5 text-slate-300 leading-tight">
-                        <span className="text-emerald-450">✦</span>
+                        <span className="text-emerald-400">✦</span>
                         <span>{req}</span>
                       </li>
                     ))}
@@ -249,7 +249,7 @@ export function CertificationCentre({
                 <div className="space-y-0.5">
                   <span className="text-[9px] text-slate-500 uppercase font-mono tracking-widest block">Licensing Fee</span>
                   <span className="text-sm font-black text-white font-mono">
-                    R {cert.price} <span className="text-[10px] text-slate-505 font-light">/ yr</span>
+                    R {cert.price} <span className="text-[10px] text-slate-500 font-light">/ yr</span>
                   </span>
                 </div>
 

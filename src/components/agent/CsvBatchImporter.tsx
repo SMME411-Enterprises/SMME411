@@ -237,7 +237,7 @@ export function CsvBatchImporter({
   return (
     <div className="space-y-5 font-mono text-xs bg-slate-950 p-6 border border-slate-800 rounded-2xl shadow-2xl">
       {/* HEADER BAR WITH OFFLINE STATUS BADGE */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-850">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-800">
         <div>
           <div className="flex items-center gap-2">
             <h5 className="text-sm font-extrabold text-white uppercase tracking-wider flex items-center gap-2">
@@ -261,7 +261,7 @@ export function CsvBatchImporter({
         <button
           type="button"
           onClick={downloadCsvTemplate}
-          className="px-3.5 py-2 bg-slate-900 hover:bg-slate-850 border border-slate-800 text-emerald-400 rounded-xl flex items-center gap-2 text-xs font-bold transition-all cursor-pointer shrink-0 shadow-md"
+          className="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-emerald-400 rounded-xl flex items-center gap-2 text-xs font-bold transition-all cursor-pointer shrink-0 shadow-md"
         >
           <Download className="w-4 h-4" />
           <span>Download CSV Template</span>
@@ -404,9 +404,9 @@ export function CsvBatchImporter({
                   <th className="pb-2 text-right">Sync Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-850">
+              <tbody className="divide-y divide-slate-800">
                 {offlineQueue.map((item) => (
-                  <tr key={item.id} className="hover:bg-slate-850/30">
+                  <tr key={item.id} className="hover:bg-slate-800/30">
                     <td className="py-2.5 font-bold text-white">
                       <div>{item.businessName}</div>
                       <div className="text-[9px] text-slate-500 font-normal">{item.sector}</div>

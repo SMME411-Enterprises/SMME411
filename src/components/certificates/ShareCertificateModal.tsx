@@ -349,7 +349,7 @@ export function ShareCertificateModal({
             <button
               type="button"
               onClick={() => handleCopy('active_text', activeMessage)}
-              className="flex-1 sm:flex-initial px-4 py-2.5 bg-slate-800 hover:bg-slate-750 text-slate-200 text-xs font-mono font-bold rounded-xl border border-slate-700 flex items-center justify-center gap-2 transition cursor-pointer"
+              className="flex-1 sm:flex-initial px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-mono font-bold rounded-xl border border-slate-700 flex items-center justify-center gap-2 transition cursor-pointer"
             >
               {copiedKey === 'active_text' ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
               <span>{copiedKey === 'active_text' ? 'Copied!' : 'Copy Text'}</span>

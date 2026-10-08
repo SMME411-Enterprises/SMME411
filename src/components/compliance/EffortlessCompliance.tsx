@@ -595,7 +595,7 @@ export default function EffortlessCompliance({
                     {ob.name}
                   </td>
                   <td className="p-3 font-mono">
-                    <span className="px-1.5 py-0.5 rounded bg-slate-850 border border-slate-800 text-[9px] font-bold">
+                    <span className="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-800 text-[9px] font-bold">
                       {ob.agency}
                     </span>
                   </td>
@@ -624,7 +624,7 @@ export default function EffortlessCompliance({
                         ob.status === 'not_started' ? 'bg-indigo-600 text-white hover:bg-indigo-500' :
                         ob.status === 'in_progress' ? 'bg-amber-600 text-white hover:bg-amber-500' :
                         ob.status === 'filed' ? 'bg-emerald-600 text-white hover:bg-emerald-500' :
-                        'bg-slate-850 text-slate-400 hover:text-slate-300 border border-slate-800'
+                        'bg-slate-800 text-slate-400 hover:text-slate-300 border border-slate-800'
                       }`}
                     >
                       {ob.status === 'not_started' && "Start Filing"}
@@ -679,7 +679,7 @@ export default function EffortlessCompliance({
                 <div className={`p-3 rounded-xl max-w-[85%] space-y-1.5 border ${
                   msg.sender === 'user' 
                     ? 'bg-indigo-600/10 border-indigo-500/20 text-indigo-100' 
-                    : 'bg-slate-900/60 border-slate-850 text-slate-300'
+                    : 'bg-slate-900/60 border-slate-800 text-slate-300'
                 }`}>
                   <p>{msg.text}</p>
                   
@@ -719,7 +719,7 @@ export default function EffortlessCompliance({
                 <button
                   key={idx}
                   onClick={() => handleAskQuestion(pq.q)}
-                  className="bg-slate-900 hover:bg-slate-850 border border-slate-800 hover:border-slate-700 text-slate-400 hover:text-slate-200 px-2.5 py-1 rounded-lg text-[9px] font-mono whitespace-nowrap cursor-pointer transition-all active:scale-95 shrink-0"
+                  className="bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 text-slate-400 hover:text-slate-200 px-2.5 py-1 rounded-lg text-[9px] font-mono whitespace-nowrap cursor-pointer transition-all active:scale-95 shrink-0"
                 >
                   {pq.title}
                 </button>

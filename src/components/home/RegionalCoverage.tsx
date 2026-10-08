@@ -32,7 +32,7 @@ export function RegionalCoverage() {
           {regions.map(region => (
             <span 
               key={region} 
-              className="px-4 py-2 rounded-full text-[10px] font-mono font-black uppercase tracking-wider bg-slate-900 border border-slate-800 text-slate-400 hover:text-white hover:border-slate-700 hover:bg-slate-850 cursor-pointer transition-all duration-200 select-none shadow-sm" 
+              className="px-4 py-2 rounded-full text-[10px] font-mono font-black uppercase tracking-wider bg-slate-900 border border-slate-800 text-slate-400 hover:text-white hover:border-slate-700 hover:bg-slate-800 cursor-pointer transition-all duration-200 select-none shadow-sm" 
               id={`region-tag-${region.toLowerCase().replace(/[^a-z0-9]/g, '-')}`}
             >
               🇿🇦 {region}
@@ -62,7 +62,7 @@ export function RegionalCoverage() {
         >
           {/* Story 1: Soweto */}
           <div 
-            className="group relative bg-gradient-to-br from-slate-900 to-slate-950 border border-slate-850 hover:border-emerald-500/30 rounded-2xl p-6 shadow-xl space-y-4 transition-all duration-300 hover:scale-[1.01] select-none" 
+            className="group relative bg-gradient-to-br from-slate-900 to-slate-950 border border-slate-800 hover:border-emerald-500/30 rounded-2xl p-6 shadow-xl space-y-4 transition-all duration-300 hover:scale-[1.01] select-none" 
             id="story-soweto"
           >
             {/* Header with status badge */}
@@ -92,7 +92,7 @@ export function RegionalCoverage() {
 
           {/* Story 2: Musina */}
           <div 
-            className="group relative bg-gradient-to-br from-slate-900 to-slate-950 border border-slate-850 hover:border-blue-500/30 rounded-2xl p-6 shadow-xl space-y-4 transition-all duration-300 hover:scale-[1.01] select-none" 
+            className="group relative bg-gradient-to-br from-slate-900 to-slate-950 border border-slate-800 hover:border-blue-500/30 rounded-2xl p-6 shadow-xl space-y-4 transition-all duration-300 hover:scale-[1.01] select-none" 
             id="story-musina"
           >
             {/* Header with status badge */}
@@ -122,7 +122,7 @@ export function RegionalCoverage() {
 
           {/* Story 3: Makhanda */}
           <div 
-            className="group relative bg-gradient-to-br from-slate-900 to-slate-950 border border-slate-850 hover:border-indigo-500/30 rounded-2xl p-6 shadow-xl space-y-4 transition-all duration-300 hover:scale-[1.01] select-none" 
+            className="group relative bg-gradient-to-br from-slate-900 to-slate-950 border border-slate-800 hover:border-indigo-500/30 rounded-2xl p-6 shadow-xl space-y-4 transition-all duration-300 hover:scale-[1.01] select-none" 
             id="story-makhanda"
           >
             {/* Header with status badge */}
@@ -131,7 +131,7 @@ export function RegionalCoverage() {
                 <MapPin className="w-4 h-4 text-rose-500" />
                 Makhanda, Eastern Cape
               </div>
-              <span className="text-[9px] bg-indigo-505/10 text-indigo-400 border border-indigo-505/20 px-2.5 py-0.5 rounded-full font-mono font-black uppercase tracking-widest leading-none">
+              <span className="text-[9px] bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-2.5 py-0.5 rounded-full font-mono font-black uppercase tracking-widest leading-none">
                 ⭐ Score Ready
               </span>
             </div>

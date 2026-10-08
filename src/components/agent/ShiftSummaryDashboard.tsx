@@ -445,7 +445,7 @@ export function ShiftSummaryDashboard({ visits, onboardedSpazas }: ShiftSummaryD
         </div>
 
         {/* Interactive D3 Canvas Center - 8 Columns */}
-        <div className="lg:col-span-8 bg-slate-980/50 border border-slate-900/80 rounded-xl p-3 relative overflow-hidden flex flex-col items-center justify-center">
+        <div className="lg:col-span-8 bg-slate-950/50 border border-slate-900/80 rounded-xl p-3 relative overflow-hidden flex flex-col items-center justify-center">
           
           {/* Custom drawing ref container */}
           <div ref={containerRef} className="w-full relative min-h-[210px] flex items-center justify-center">

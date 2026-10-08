@@ -25,16 +25,16 @@ export function TransparentTrustScore({ score, components, nextAction }: Transpa
   // Determine badge level
   const getBadgeLevel = (val: number) => {
     if (val >= 800) return { name: 'Gold Tier Member', style: 'text-amber-400 bg-amber-500/10 border-amber-500/30' };
-    if (val >= 600) return { name: 'Silver Tier Member', style: 'text-slate-350 bg-slate-500/10 border-slate-500/30' };
+    if (val >= 600) return { name: 'Silver Tier Member', style: 'text-slate-300 bg-slate-500/10 border-slate-500/30' };
     return { name: 'Bronze Tier Member', style: 'text-amber-700 bg-amber-800/10 border-amber-800/30' };
   };
 
   const badge = getBadgeLevel(score);
 
   return (
-    <div className="bg-slate-950 p-6 rounded-3xl border border-slate-850 space-y-5 text-left animate-fade-in" id="transparent-trustscore-panel">
+    <div className="bg-slate-950 p-6 rounded-3xl border border-slate-800 space-y-5 text-left animate-fade-in" id="transparent-trustscore-panel">
       {/* High-level score presentation */}
-      <div className="flex items-center justify-between p-4.5 bg-slate-900 rounded-2xl border border-slate-850/80">
+      <div className="flex items-center justify-between p-4.5 bg-slate-900 rounded-2xl border border-slate-800/80">
         <div className="flex items-center gap-4">
           <AnimatedTrustScore score={score} size="xl" showSparkle />
           <div className="space-y-0.5 font-mono">
@@ -46,7 +46,7 @@ export function TransparentTrustScore({ score, components, nextAction }: Transpa
         </div>
         <div className="text-right">
           <span className="text-[10px] font-mono font-bold text-slate-400">DOUBLE LEDGER VERIFIED</span>
-          <span className="block text-[9px] text-emerald-450 font-mono mt-0.5">🟢 ACTIVE FEED SECURE</span>
+          <span className="block text-[9px] text-emerald-400 font-mono mt-0.5">🟢 ACTIVE FEED SECURE</span>
         </div>
       </div>
 
@@ -64,7 +64,7 @@ export function TransparentTrustScore({ score, components, nextAction }: Transpa
                   <span>{comp.label}</span>
                   <span>{comp.score} / {comp.max} pts</span>
                 </div>
-                <div className="w-full bg-slate-900 rounded-full h-2 overflow-hidden border border-slate-850">
+                <div className="w-full bg-slate-900 rounded-full h-2 overflow-hidden border border-slate-800">
                   <div 
                     className="bg-indigo-500 h-2 rounded-full transition-all duration-700" 
                     style={{ width: `${percent}%` }} 
@@ -84,7 +84,7 @@ export function TransparentTrustScore({ score, components, nextAction }: Transpa
         <div className="flex items-center gap-1.5 text-indigo-400 text-xxs font-black uppercase">
           <span>💡 Score Boost Advice</span>
         </div>
-        <p className="text-[10.5px] text-slate-350 leading-relaxed font-sans">
+        <p className="text-[10.5px] text-slate-300 leading-relaxed font-sans">
           {nextAction.needed} → <span className="font-bold text-slate-100">{nextAction.action}</span> to increase your Trust Score by <span className="text-emerald-400 font-bold">+{nextAction.points} points</span> immediately.
         </p>
       </div>

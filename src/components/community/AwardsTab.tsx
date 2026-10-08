@@ -236,7 +236,7 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
             className={`px-4 py-2 rounded-xl text-xs font-mono font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
               awardSubTab === 'categories'
                 ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-inner'
-                : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-850'
+                : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
             }`}
           >
             <Award size={14} />
@@ -249,7 +249,7 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
             className={`px-4 py-2 rounded-xl text-xs font-mono font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
               awardSubTab === 'winners'
                 ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-inner'
-                : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-850'
+                : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
             }`}
           >
             <Star size={14} />
@@ -262,7 +262,7 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
             className={`px-4 py-2 rounded-xl text-xs font-mono font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
               awardSubTab === 'deliveries'
                 ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-inner'
-                : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-850'
+                : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
             }`}
           >
             <Gift size={14} />
@@ -275,7 +275,7 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
             className={`px-4 py-2 rounded-xl text-xs font-mono font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
               awardSubTab === 'social_generator'
                 ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-inner'
-                : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-850'
+                : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
             }`}
           >
             <Share2 size={14} />
@@ -288,7 +288,7 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
           <div className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {Object.entries(AWARD_CATEGORIES).map(([catId, category]) => (
-                <div key={catId} className="bg-slate-950 border border-slate-850 p-5 rounded-2xl space-y-4 hover:border-amber-500/40 transition-all flex flex-col justify-between">
+                <div key={catId} className="bg-slate-950 border border-slate-800 p-5 rounded-2xl space-y-4 hover:border-amber-500/40 transition-all flex flex-col justify-between">
                   <div className="space-y-3">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-2xl p-2 rounded-xl bg-slate-900 border border-slate-800">{category.icon}</span>
@@ -361,7 +361,7 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
             </div>
 
             {/* Non-Cash Incentives Highlight */}
-            <div className="p-5 bg-slate-950 border border-slate-850 rounded-2xl space-y-3">
+            <div className="p-5 bg-slate-950 border border-slate-800 rounded-2xl space-y-3">
               <h3 className="text-xs font-mono font-bold text-amber-400 uppercase tracking-wider flex items-center gap-2">
                 <Sparkles size={16} />
                 <span>Included Corporate & Enterprise Non-Cash ESD Incentives</span>
@@ -457,7 +457,7 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
 
               if (filteredWinners.length === 0) {
                 return (
-                  <div className="p-8 bg-slate-950 border border-slate-850 rounded-2xl text-center space-y-2">
+                  <div className="p-8 bg-slate-950 border border-slate-800 rounded-2xl text-center space-y-2">
                     <Award size={32} className="text-slate-600 mx-auto" />
                     <h4 className="text-sm font-bold text-white">No Award Winners Match Filter</h4>
                     <p className="text-xs text-slate-400 max-w-md mx-auto">
@@ -604,7 +604,7 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
         {awardSubTab === 'social_generator' && (
           <div className="space-y-6">
             <div className="p-5 bg-slate-950 border border-slate-800 rounded-2xl space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-850 pb-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-4">
                 <div>
                   <h3 className="text-sm font-bold text-white flex items-center gap-2">
                     <Bot className="text-amber-400" size={18} />
@@ -656,7 +656,7 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
 
                   {/* Right Column: Platform Tabs & Live Generated Template */}
                   <div className="lg:col-span-2 space-y-4">
-                    <div className="flex items-center gap-2 border-b border-slate-850 pb-2">
+                    <div className="flex items-center gap-2 border-b border-slate-800 pb-2">
                       {(['linkedin', 'facebook', 'twitter', 'instagram'] as const).map((plat) => (
                         <button
                           type="button"
@@ -731,7 +731,7 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
               )}
 
               {/* AI Agent Execution Log */}
-              <div className="p-4 bg-slate-900 rounded-xl border border-slate-850 space-y-2">
+              <div className="p-4 bg-slate-900 rounded-xl border border-slate-800 space-y-2">
                 <span className="text-[10px] font-mono text-amber-400 font-bold uppercase tracking-wider block">Agency in a Box System Console Logs:</span>
                 <div className="font-mono text-[11px] text-slate-300 space-y-1 max-h-36 overflow-y-auto">
                   {aiAgencyLog.map((log, lIdx) => (
@@ -763,7 +763,7 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
             </div>
 
             {/* Nomination Type Toggle */}
-            <div className="grid grid-cols-2 gap-2 p-1 bg-slate-950 rounded-xl border border-slate-850">
+            <div className="grid grid-cols-2 gap-2 p-1 bg-slate-950 rounded-xl border border-slate-800">
               <button
                 type="button"
                 onClick={() => setNomType('self')}
@@ -807,7 +807,7 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
                 const meetsRev = !selectedCat.criteria.revenue || nomRevenue >= selectedCat.criteria.revenue;
 
                 return (
-                  <div className="p-3 bg-slate-950 border border-slate-850 rounded-xl space-y-2">
+                  <div className="p-3 bg-slate-950 border border-slate-800 rounded-xl space-y-2">
                     <div className="flex items-center justify-between text-[11px] font-mono">
                       <span className="text-amber-400 font-bold">Prize Value: R{selectedCat.prize.value.toLocaleString()}</span>
                       <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${

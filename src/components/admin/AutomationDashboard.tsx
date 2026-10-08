@@ -444,7 +444,7 @@ export function AutomationDashboard() {
               
               <button 
                 onClick={handleSimulateCronTick}
-                className="p-1.5 bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-350 hover:text-white rounded-xl transition-all"
+                className="p-1.5 bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-300 hover:text-white rounded-xl transition-all"
                 title="Force a real-time cron check tick"
               >
                 <RefreshCw className="w-3.5 h-3.5 animate-spin-slow" />
@@ -476,7 +476,7 @@ export function AutomationDashboard() {
       </div>
 
       {/* AUTOMATION MODE SELECTION */}
-      <div className="flex bg-slate-950 p-1.5 rounded-2xl border border-slate-850 shrink-0 gap-2 w-max text-xxs font-mono">
+      <div className="flex bg-slate-950 p-1.5 rounded-2xl border border-slate-800 shrink-0 gap-2 w-max text-xxs font-mono">
         <button
           onClick={() => setSubTab('marketing')}
           className={`px-4 py-2 rounded-xl font-extrabold uppercase tracking-wider transition-all ${
@@ -505,7 +505,7 @@ export function AutomationDashboard() {
         <>
           {/* STATS COUNT GRID */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4" id="automation-stats-panel">
-        <div className="bg-slate-950 border border-slate-850 p-4.5 rounded-2xl relative overflow-hidden">
+        <div className="bg-slate-950 border border-slate-800 p-4.5 rounded-2xl relative overflow-hidden">
           <div className="absolute top-2 right-2 p-1.5 bg-indigo-500/10 rounded-lg text-indigo-400">
             <FileText className="w-4 h-4" />
           </div>
@@ -518,7 +518,7 @@ export function AutomationDashboard() {
           </span>
         </div>
 
-        <div className="bg-slate-950 border border-slate-850 p-4.5 rounded-2xl relative overflow-hidden">
+        <div className="bg-slate-950 border border-slate-800 p-4.5 rounded-2xl relative overflow-hidden">
           <div className="absolute top-2 right-2 p-1.5 bg-blue-500/10 rounded-lg text-blue-400">
             <Share2 className="w-4 h-4" />
           </div>
@@ -531,7 +531,7 @@ export function AutomationDashboard() {
           </span>
         </div>
 
-        <div className="bg-slate-950 border border-slate-850 p-4.5 rounded-2xl relative overflow-hidden">
+        <div className="bg-slate-950 border border-slate-800 p-4.5 rounded-2xl relative overflow-hidden">
           <div className="absolute top-2 right-2 p-1.5 bg-emerald-500/10 rounded-lg text-emerald-400">
             <MessageSquare className="w-4 h-4" />
           </div>
@@ -544,7 +544,7 @@ export function AutomationDashboard() {
           </span>
         </div>
 
-        <div className="bg-slate-950 border border-slate-850 p-4.5 rounded-2xl relative overflow-hidden">
+        <div className="bg-slate-950 border border-slate-800 p-4.5 rounded-2xl relative overflow-hidden">
           <div className="absolute top-2 right-2 p-1.5 bg-amber-500/10 rounded-lg text-amber-400">
             <Mail className="w-4 h-4" />
           </div>
@@ -566,7 +566,7 @@ export function AutomationDashboard() {
           
           {/* MANUAL TRIGGERS QUICK ACTION MODULE */}
           <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 space-y-4">
-            <div className="flex items-center gap-2 border-b border-slate-850 pb-3">
+            <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
               <Sparkles className="w-4.5 h-4.5 text-yellow-500 fill-yellow-500/10" />
               <h3 className="font-extrabold text-sm text-white">Manual Agent Content Invocations</h3>
             </div>
@@ -580,7 +580,7 @@ export function AutomationDashboard() {
               <button 
                 onClick={() => handleTriggerScenarioRaw('content-calendar')}
                 disabled={!!activeTrigger}
-                className="p-3 bg-slate-950 hover:bg-slate-850 border border-slate-850 rounded-2xl text-left transition-all flex items-center justify-between group disabled:opacity-50"
+                className="p-3 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-2xl text-left transition-all flex items-center justify-between group disabled:opacity-50"
               >
                 <div className="flex items-center gap-3">
                   <div className="p-2 bg-indigo-500/10 rounded-xl text-indigo-400">
@@ -598,7 +598,7 @@ export function AutomationDashboard() {
               <button 
                 onClick={() => handleTriggerScenarioRaw('blog-post')}
                 disabled={!!activeTrigger}
-                className="p-3 bg-slate-950 hover:bg-slate-850 border border-slate-850 rounded-2xl text-left transition-all flex items-center justify-between group disabled:opacity-50"
+                className="p-3 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-2xl text-left transition-all flex items-center justify-between group disabled:opacity-50"
               >
                 <div className="flex items-center gap-3">
                   <div className="p-2 bg-emerald-500/10 rounded-xl text-emerald-400">
@@ -616,7 +616,7 @@ export function AutomationDashboard() {
               <button 
                 onClick={() => handleTriggerScenarioRaw('social-distribute')}
                 disabled={!!activeTrigger}
-                className="p-3 bg-slate-950 hover:bg-slate-850 border border-slate-850 rounded-2xl text-left transition-all flex items-center justify-between group disabled:opacity-50"
+                className="p-3 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-2xl text-left transition-all flex items-center justify-between group disabled:opacity-50"
               >
                 <div className="flex items-center gap-3">
                   <div className="p-2 bg-blue-500/10 rounded-xl text-blue-400">
@@ -634,7 +634,7 @@ export function AutomationDashboard() {
               <button 
                 onClick={() => handleTriggerScenarioRaw('newsletter')}
                 disabled={!!activeTrigger}
-                className="p-3 bg-slate-950 hover:bg-slate-850 border border-slate-850 rounded-2xl text-left transition-all flex items-center justify-between group disabled:opacity-50"
+                className="p-3 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-2xl text-left transition-all flex items-center justify-between group disabled:opacity-50"
               >
                 <div className="flex items-center gap-3">
                   <div className="p-2 bg-purple-500/10 rounded-xl text-purple-400">
@@ -652,7 +652,7 @@ export function AutomationDashboard() {
               <button 
                 onClick={() => handleTriggerScenarioRaw('whatsapp-broadcast')}
                 disabled={!!activeTrigger}
-                className="p-3 bg-slate-950 hover:bg-slate-850 border border-slate-850 rounded-2xl text-left transition-all flex items-center justify-between group disabled:opacity-50"
+                className="p-3 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-2xl text-left transition-all flex items-center justify-between group disabled:opacity-50"
               >
                 <div className="flex items-center gap-3">
                   <div className="p-2 bg-[#00a884]/10 rounded-xl text-[#00a884]">
@@ -670,7 +670,7 @@ export function AutomationDashboard() {
               <button 
                 onClick={() => handleTriggerScenarioRaw('performance')}
                 disabled={!!activeTrigger}
-                className="p-3 bg-slate-950 hover:bg-slate-850 border border-slate-850 rounded-2xl text-left transition-all flex items-center justify-between group disabled:opacity-50"
+                className="p-3 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-2xl text-left transition-all flex items-center justify-between group disabled:opacity-50"
               >
                 <div className="flex items-center gap-3">
                   <div className="p-2 bg-amber-500/10 rounded-xl text-amber-400">
@@ -688,7 +688,7 @@ export function AutomationDashboard() {
               <button 
                 onClick={() => handleTriggerScenarioRaw('seo')}
                 disabled={!!activeTrigger}
-                className="p-3 bg-slate-950 hover:bg-slate-850 border border-slate-850 rounded-2xl text-left transition-all flex items-center justify-between group disabled:opacity-50"
+                className="p-3 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-2xl text-left transition-all flex items-center justify-between group disabled:opacity-50"
               >
                 <div className="flex items-center gap-3">
                   <div className="p-2 bg-pink-500/10 rounded-xl text-pink-400">
@@ -706,7 +706,7 @@ export function AutomationDashboard() {
               <button 
                 onClick={() => handleTriggerScenarioRaw('competitor')}
                 disabled={!!activeTrigger}
-                className="p-3 bg-slate-950 hover:bg-slate-850 border border-slate-850 rounded-2xl text-left transition-all flex items-center justify-between group disabled:opacity-50"
+                className="p-3 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-2xl text-left transition-all flex items-center justify-between group disabled:opacity-50"
               >
                 <div className="flex items-center gap-3">
                   <div className="p-2 bg-teal-500/10 rounded-xl text-teal-400">
@@ -724,7 +724,7 @@ export function AutomationDashboard() {
               <button 
                 onClick={() => handleTriggerScenarioRaw('lead-magnet')}
                 disabled={!!activeTrigger}
-                className="p-3 bg-slate-950 hover:bg-slate-850 border border-slate-850 rounded-2xl text-left transition-all flex items-center justify-between group disabled:opacity-50"
+                className="p-3 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-2xl text-left transition-all flex items-center justify-between group disabled:opacity-50"
               >
                 <div className="flex items-center gap-3">
                   <div className="p-2 bg-yellow-500/10 rounded-xl text-yellow-400">
@@ -741,7 +741,7 @@ export function AutomationDashboard() {
 
             {/* LOADER / MANUAL GENERATION DYNAMIC CONTAINER */}
             {activeTrigger && (
-              <div className="bg-slate-950 border border-slate-850 rounded-2xl p-6 text-center space-y-3 animate-pulse">
+              <div className="bg-slate-950 border border-slate-800 rounded-2xl p-6 text-center space-y-3 animate-pulse">
                 <Loader2 className="w-8 h-8 animate-spin text-blue-400 mx-auto" />
                 <div>
                   <h4 className="text-[10px] font-black tracking-widest text-white uppercase">AGENCY ROBOT GENERATING ASSETS...</h4>
@@ -755,7 +755,7 @@ export function AutomationDashboard() {
             {/* GENERATED EXTREME REALISM ASSET BOX */}
             {generatedOutput && (
               <div className="bg-slate-950 border border-blue-500/20 rounded-2xl p-5 space-y-3 relative">
-                <div className="flex items-center justify-between border-b border-slate-850 pb-2">
+                <div className="flex items-center justify-between border-b border-slate-800 pb-2">
                   <div className="flex items-center gap-2">
                     <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
                     <span className="text-[10px] font-black uppercase text-white tracking-wider font-mono">
@@ -773,7 +773,7 @@ export function AutomationDashboard() {
                   </button>
                 </div>
 
-                <div className="text-[11px] text-slate-350 leading-relaxed font-sans max-h-[160px] overflow-y-auto whitespace-pre-wrap select-text pr-2 bg-slate-900 border border-slate-850 rounded-xl p-3">
+                <div className="text-[11px] text-slate-300 leading-relaxed font-sans max-h-[160px] overflow-y-auto whitespace-pre-wrap select-text pr-2 bg-slate-900 border border-slate-800 rounded-xl p-3">
                   {generatedOutput.content}
                 </div>
                 
@@ -796,7 +796,7 @@ export function AutomationDashboard() {
 
           {/* MAKE.COM ACTIVE SCENARIOS LISTING PANEL */}
           <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-850 pb-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
               <div className="flex items-center gap-2">
                 <Radio className="w-5 h-5 text-indigo-400 animate-pulse" />
                 <h3 className="font-extrabold text-sm text-white">Make.com Scenario Registries ({scenarios.length})</h3>
@@ -884,7 +884,7 @@ export function AutomationDashboard() {
                 placeholder="Search scenario registries..."
                 value={scenarioSearchQuery}
                 onChange={(e) => setScenarioSearchQuery(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-850 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-600 font-sans"
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-600 font-sans"
               />
             </div>
 
@@ -904,8 +904,8 @@ export function AutomationDashboard() {
                     onClick={() => setSelectedScenarioIndex(scenarios.findIndex(s => s.id === sc.id))}
                     className={`p-3.5 rounded-2xl border transition-all cursor-pointer flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 ${
                       selectedScenarioIndex === scenarios.findIndex(s => s.id === sc.id)
-                        ? 'bg-slate-950 border-indigo-650/40 text-white' 
-                        : 'bg-slate-950/40 border-slate-850 hover:bg-slate-950/80 text-slate-350'
+                        ? 'bg-slate-950 border-indigo-600/40 text-white' 
+                        : 'bg-slate-950/40 border-slate-800 hover:bg-slate-950/80 text-slate-300'
                     }`}
                   >
                     <div className="flex items-start gap-3">
@@ -923,7 +923,7 @@ export function AutomationDashboard() {
                           <span className={`text-[8px] font-mono px-1.5 py-0.5 rounded font-black uppercase ${
                             sc.status === 'active' 
                               ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' 
-                              : 'bg-slate-800 text-slate-500 border border-slate-750'
+                              : 'bg-slate-800 text-slate-500 border border-slate-700'
                           }`}>
                             {sc.status}
                           </span>
@@ -966,7 +966,7 @@ export function AutomationDashboard() {
                           handleTriggerScenarioRaw(key);
                         }}
                         disabled={sc.status !== 'active' || !!activeTrigger}
-                        className="p-1.5 bg-indigo-600 text-white rounded-lg hover:bg-indigo-505 transition-colors disabled:opacity-40 cursor-pointer"
+                        className="p-1.5 bg-indigo-600 text-white rounded-lg hover:bg-indigo-500 transition-colors disabled:opacity-40 cursor-pointer"
                       >
                         <Play className="w-3.5 h-3.5 fill-current" />
                       </button>
@@ -984,7 +984,7 @@ export function AutomationDashboard() {
           
           {/* PREREQUISITES VERIFIABILTY MODULE */}
           <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-850 pb-3">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div className="flex items-center gap-2 text-white">
                 <Settings className="w-4.5 h-4.5 text-blue-400" />
                 <h3 className="font-extrabold text-sm">Outreach Variable Assets</h3>
@@ -999,7 +999,7 @@ export function AutomationDashboard() {
                     setIsConfigEditing(true);
                   }
                 }}
-                className="text-[9px] font-black uppercase px-2.5 py-1 rounded bg-slate-950 text-slate-300 hover:text-white border border-slate-850 transition-all"
+                className="text-[9px] font-black uppercase px-2.5 py-1 rounded bg-slate-950 text-slate-300 hover:text-white border border-slate-800 transition-all"
               >
                 {isConfigEditing ? 'Save Keys' : 'Edit Configuration'}
               </button>
@@ -1011,7 +1011,7 @@ export function AutomationDashboard() {
 
             <div className="space-y-3 font-mono text-[9px]">
               {Object.entries(envVars).map(([key, value]) => (
-                <div key={key} className="bg-slate-950 border border-slate-850 rounded-xl p-3 space-y-1">
+                <div key={key} className="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-1">
                   <div className="flex items-center justify-between text-[8px]">
                     <span className="text-slate-400 font-black tracking-wider uppercase">{key}</span>
                     <span className="text-emerald-400 font-black uppercase flex items-center gap-1">
@@ -1048,7 +1048,7 @@ export function AutomationDashboard() {
 
           {/* WEBHOOK SANDBOX PING GENERATOR */}
           <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-850 pb-3">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div className="flex items-center gap-2 text-white">
                 <Terminal className="w-4.5 h-4.5 text-pink-400" />
                 <h3 className="font-extrabold text-sm">Webhook Route Sandbox</h3>
@@ -1068,7 +1068,7 @@ export function AutomationDashboard() {
                   <button
                     key={tpl.name}
                     onClick={() => setTestPayloadText(tpl.body)}
-                    className="px-2 py-1 bg-slate-950 text-slate-400 hover:text-white border border-slate-850 hover:border-pink-500/40 rounded-lg text-[9px] font-mono transition-colors cursor-pointer"
+                    className="px-2 py-1 bg-slate-950 text-slate-400 hover:text-white border border-slate-800 hover:border-pink-500/40 rounded-lg text-[9px] font-mono transition-colors cursor-pointer"
                   >
                     + {tpl.name}
                   </button>
@@ -1082,7 +1082,7 @@ export function AutomationDashboard() {
                 value={testPayloadText}
                 onChange={(e) => setTestPayloadText(e.target.value)}
                 rows={5}
-                className="w-full bg-slate-950 border border-slate-850 p-3 text-xs font-mono text-pink-300 shrink-0 select-text outline-none rounded-xl focus:border-pink-500/40"
+                className="w-full bg-slate-950 border border-slate-800 p-3 text-xs font-mono text-pink-300 shrink-0 select-text outline-none rounded-xl focus:border-pink-500/40"
               />
             </div>
 
@@ -1105,7 +1105,7 @@ export function AutomationDashboard() {
             </button>
 
             {testResult && (
-              <div className="bg-slate-950 border border-slate-850 rounded-2xl p-3.5 space-y-2">
+              <div className="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 space-y-2">
                 <span className="text-[8px] text-slate-500 uppercase font-extrabold block border-b border-slate-900 pb-1 font-mono">
                   Receiver Answer Output
                 </span>
@@ -1118,7 +1118,7 @@ export function AutomationDashboard() {
 
           {/* ACTIVE RECENT LOG EVENTS FEED */}
           <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 space-y-4">
-            <div className="flex flex-col gap-2 border-b border-slate-850 pb-3">
+            <div className="flex flex-col gap-2 border-b border-slate-800 pb-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Activity className="w-4.5 h-4.5 text-emerald-400 animate-pulse" />
@@ -1138,7 +1138,7 @@ export function AutomationDashboard() {
                 placeholder="Search activity logs..."
                 value={logSearchQuery}
                 onChange={(e) => setLogSearchQuery(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-850 rounded-xl px-2.5 py-1.5 text-[10px] text-white focus:outline-none focus:border-indigo-600 font-mono"
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-1.5 text-[10px] text-white focus:outline-none focus:border-indigo-600 font-mono"
               />
 
               {/* Log Level Quick Filter Toggles */}
@@ -1150,7 +1150,7 @@ export function AutomationDashboard() {
                     className={`px-1.5 py-0.5 rounded transition-colors uppercase font-bold cursor-pointer ${
                       logFilterType === lvl 
                         ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30' 
-                        : 'bg-slate-950 text-slate-500 border border-slate-900 hover:text-slate-350'
+                        : 'bg-slate-950 text-slate-500 border border-slate-900 hover:text-slate-300'
                     }`}
                   >
                     {lvl}

@@ -191,13 +191,13 @@ export function CRMPipelineKanban({
 
                         {/* Products list preview */}
                         {deal.products && deal.products.length > 0 && (
-                          <div className="text-[9.5px] font-mono text-slate-400 bg-slate-950/60 p-1.5 rounded-lg border border-slate-850 truncate">
+                          <div className="text-[9.5px] font-mono text-slate-400 bg-slate-950/60 p-1.5 rounded-lg border border-slate-800 truncate">
                             📦 {deal.products.length} line items: {deal.products.map(p => p.name).join(', ')}
                           </div>
                         )}
 
                         {/* Payment terms & probability badge */}
-                        <div className="flex items-center justify-between text-[10px] font-mono pt-1 border-t border-slate-850 text-slate-400">
+                        <div className="flex items-center justify-between text-[10px] font-mono pt-1 border-t border-slate-800 text-slate-400">
                           <span className="uppercase text-[9px] bg-slate-800 px-1.5 py-0.5 rounded text-slate-300">
                             {deal.paymentTerms}
                           </span>
@@ -207,7 +207,7 @@ export function CRMPipelineKanban({
                         </div>
 
                         {/* Action Buttons Row */}
-                        <div className="flex items-center justify-between pt-1 border-t border-slate-850/60">
+                        <div className="flex items-center justify-between pt-1 border-t border-slate-800/60">
                           <div className="flex items-center gap-1">
                             {deal.contactPhone && (
                               <button
@@ -312,7 +312,7 @@ export function CRMPipelineKanban({
                 <span className="text-xs font-mono text-slate-400 font-bold block mb-2">Order Line Items:</span>
                 <div className="space-y-1.5 max-h-40 overflow-y-auto">
                   {selectedDealForDetails.products.map(p => (
-                    <div key={p.id} className="flex items-center justify-between text-xs bg-slate-950/60 p-2 rounded-lg border border-slate-850">
+                    <div key={p.id} className="flex items-center justify-between text-xs bg-slate-950/60 p-2 rounded-lg border border-slate-800">
                       <span className="text-slate-300">{p.name} (x{p.quantity})</span>
                       <span className="font-mono text-amber-300 font-bold">R{p.totalPrice.toLocaleString()}</span>
                     </div>
@@ -322,7 +322,7 @@ export function CRMPipelineKanban({
             )}
 
             {selectedDealForDetails.notes && (
-              <div className="bg-slate-950/40 p-3 rounded-xl border border-slate-850 text-xs text-slate-300">
+              <div className="bg-slate-950/40 p-3 rounded-xl border border-slate-800 text-xs text-slate-300">
                 <span className="text-[10px] font-mono text-slate-500 block uppercase font-bold mb-1">Internal Notes:</span>
                 <p>{selectedDealForDetails.notes}</p>
               </div>

@@ -132,14 +132,14 @@ export function ComplianceNotificationToast({
 
       {/* Details Box */}
       <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-3 grid grid-cols-1 sm:grid-cols-2 gap-2 text-[10px] font-mono">
-        <div className="flex items-center justify-between p-2 rounded-lg bg-slate-950 border border-slate-850">
+        <div className="flex items-center justify-between p-2 rounded-lg bg-slate-950 border border-slate-800">
           <span className="flex items-center gap-1.5 text-slate-300">
             <Building2 className="w-3 h-3 text-amber-400" /> CIPC Annual Return
           </span>
           <span className="text-amber-400 font-bold">{cipcExpiryDays} Days Left</span>
         </div>
 
-        <div className="flex items-center justify-between p-2 rounded-lg bg-slate-950 border border-slate-850">
+        <div className="flex items-center justify-between p-2 rounded-lg bg-slate-950 border border-slate-800">
           <span className="flex items-center gap-1.5 text-slate-300">
             <ShieldCheck className="w-3 h-3 text-emerald-400" /> SARS TCS Tax Pin
           </span>

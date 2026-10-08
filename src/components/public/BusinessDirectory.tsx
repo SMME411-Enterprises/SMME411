@@ -158,7 +158,7 @@ export function BusinessDirectory() {
       />
       
       {/* Header Panel */}
-      <div className="bg-slate-950 border border-slate-850 p-6 md:p-8 rounded-3xl relative overflow-hidden">
+      <div className="bg-slate-950 border border-slate-800 p-6 md:p-8 rounded-3xl relative overflow-hidden">
         <div className="absolute top-0 right-0 p-8 opacity-5">
           <Building2 className="w-48 h-48 text-indigo-400" />
         </div>
@@ -189,7 +189,7 @@ export function BusinessDirectory() {
       </div>
 
       {/* Filters Hub */}
-      <div className="bg-slate-950 border border-slate-850 p-5 rounded-2xl grid grid-cols-1 md:grid-cols-4 gap-4 items-center">
+      <div className="bg-slate-950 border border-slate-800 p-5 rounded-2xl grid grid-cols-1 md:grid-cols-4 gap-4 items-center">
         
         {/* Text Search */}
         <div className="relative">
@@ -253,7 +253,7 @@ export function BusinessDirectory() {
             return (
               <div 
                 key={bz.id} 
-                className="bg-slate-950 border border-slate-850 hover:border-slate-800 rounded-3xl p-5 flex flex-col justify-between space-y-4 hover:shadow-xl transition-all"
+                className="bg-slate-950 border border-slate-800 hover:border-slate-800 rounded-3xl p-5 flex flex-col justify-between space-y-4 hover:shadow-xl transition-all"
                 id={`directory-card-${bz.id}`}
               >
                 
@@ -271,17 +271,17 @@ export function BusinessDirectory() {
                     </div>
                   </div>
 
-                  <h3 className="text-white font-bold text-sm pt-2 hover:text-indigo-450 transition-colors leading-snug">
+                  <h3 className="text-white font-bold text-sm pt-2 hover:text-indigo-400 transition-colors leading-snug">
                     {bz.name}
                   </h3>
                   
-                  <p className="text-[10px] text-slate-450 font-sans">
+                  <p className="text-[10px] text-slate-400 font-sans">
                     Owner: <strong>{bz.owner}</strong> — {bz.employees} employees
                   </p>
                 </div>
 
                 {/* Score meters & meta */}
-                <div className="flex justify-between items-center bg-slate-900/60 p-3 rounded-2xl border border-slate-850">
+                <div className="flex justify-between items-center bg-slate-900/60 p-3 rounded-2xl border border-slate-800">
                   <div className="flex items-center gap-1.5 text-slate-400 font-sans text-xs">
                     <MapPin className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
                     <span className="truncate max-w-32">{bz.location}</span>
@@ -298,7 +298,7 @@ export function BusinessDirectory() {
                 {/* Button Action */}
                 <button 
                   onClick={() => setSelectedBusinessId(bz.id)}
-                  className="w-full bg-slate-900 hover:bg-slate-850 border border-slate-800 text-slate-300 hover:text-white font-mono text-xxs font-bold py-2 rounded-xl flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                  className="w-full bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white font-mono text-xxs font-bold py-2 rounded-xl flex items-center justify-center gap-1.5 transition-all cursor-pointer"
                 >
                   Inspect Public DNA
                   <ArrowUpRight className="w-3.5 h-3.5 text-indigo-400" />

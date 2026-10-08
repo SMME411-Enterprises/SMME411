@@ -35,7 +35,7 @@ export function ComplianceWidget({ businessInfo, onAction }: WidgetProps) {
 
         <div className="space-y-2">
           {/* CIPC Item */}
-          <div className="bg-slate-950 p-2.5 rounded-lg border border-slate-850 flex items-center justify-between text-xxs">
+          <div className="bg-slate-950 p-2.5 rounded-lg border border-slate-800 flex items-center justify-between text-xxs">
             <div className="flex items-center gap-1.5">
               <Building2 className="w-3.5 h-3.5 text-blue-400" />
               <span className="text-slate-300 font-medium">CIPC Registration</span>
@@ -52,7 +52,7 @@ export function ComplianceWidget({ businessInfo, onAction }: WidgetProps) {
           </div>
 
           {/* SARS Item */}
-          <div className="bg-slate-950 p-2.5 rounded-lg border border-slate-850 flex items-center justify-between text-xxs">
+          <div className="bg-slate-950 p-2.5 rounded-lg border border-slate-800 flex items-center justify-between text-xxs">
             <div className="flex items-center gap-1.5">
               <FileCheck className="w-3.5 h-3.5 text-indigo-400" />
               <span className="text-slate-300 font-medium">SARS Tax Pin</span>
@@ -69,14 +69,14 @@ export function ComplianceWidget({ businessInfo, onAction }: WidgetProps) {
           </div>
 
           {/* B-BBEE Item */}
-          <div className="bg-slate-950 p-2.5 rounded-lg border border-slate-850 flex items-center justify-between text-xxs">
+          <div className="bg-slate-950 p-2.5 rounded-lg border border-slate-800 flex items-center justify-between text-xxs">
             <span className="text-slate-400 pl-5">B-BBEE Recognition</span>
             <span className="text-white font-mono font-bold">{businessInfo?.beeLevel || 'Level 1 B-BBEE'}</span>
           </div>
         </div>
       </div>
 
-      <div className="mt-4 pt-3 border-t border-slate-850 flex items-center justify-between">
+      <div className="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between">
         <span className="text-[10px] text-slate-400">Trust Score boost: <strong className="text-indigo-400">+250 pts</strong></span>
         {onAction && (
           <button 

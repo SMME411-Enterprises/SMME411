@@ -65,7 +65,7 @@ export function OfflineConflictResolver() {
   if (conflicts.length === 0) {
     return (
       <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center space-y-3 shadow-xl" id="offline-conflict-resolver">
-        <div className="mx-auto w-12 h-12 bg-slate-800/50 rounded-full flex items-center justify-center border border-slate-750">
+        <div className="mx-auto w-12 h-12 bg-slate-800/50 rounded-full flex items-center justify-center border border-slate-700">
           <CheckCircle2 className="w-6 h-6 text-emerald-400" />
         </div>
         <div className="space-y-1">
@@ -90,7 +90,7 @@ export function OfflineConflictResolver() {
   return (
     <div className="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl overflow-hidden" id="offline-conflict-resolver">
       {/* Header */}
-      <div className="p-4 bg-slate-950 border-b border-slate-850 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="p-4 bg-slate-950 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="p-2 bg-amber-500/10 text-amber-400 rounded-lg animate-pulse">
             <AlertTriangle className="w-5 h-5" />
@@ -109,7 +109,7 @@ export function OfflineConflictResolver() {
         <div className="flex items-center gap-2">
           <button
             onClick={() => setShowExplanation(!showExplanation)}
-            className="p-1.5 bg-slate-900 hover:bg-slate-850 border border-slate-800 rounded-lg text-slate-400 hover:text-slate-300 transition-colors cursor-pointer"
+            className="p-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-lg text-slate-400 hover:text-slate-300 transition-colors cursor-pointer"
             title="What is this?"
           >
             <HelpCircle className="w-4 h-4" />
@@ -125,7 +125,7 @@ export function OfflineConflictResolver() {
 
       {/* Info Explanation Banner */}
       {showExplanation && (
-        <div className="p-4 bg-indigo-950/20 border-b border-slate-850 text-xs text-slate-300 space-y-2 leading-relaxed">
+        <div className="p-4 bg-indigo-950/20 border-b border-slate-800 text-xs text-slate-300 space-y-2 leading-relaxed">
           <p className="font-semibold text-slate-200">How do version mismatches happen?</p>
           <p>
             When trading offline, the SMME411 client queues operations locally in your secure local ledger (e.g., version 3).
@@ -138,7 +138,7 @@ export function OfflineConflictResolver() {
       )}
 
       {/* Main Grid content */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x divide-slate-850 min-h-[350px]">
+      <div className="grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x divide-slate-800 min-h-[350px]">
         {/* Left Side: Conflict Selector list */}
         <div className="p-3 space-y-2 lg:col-span-1 max-h-[380px] overflow-y-auto">
           <p className="text-[10px] font-black uppercase text-slate-500 tracking-wider px-1">Conflict Queue</p>
@@ -156,7 +156,7 @@ export function OfflineConflictResolver() {
                 className={`p-3 rounded-xl border text-left cursor-pointer transition-all duration-200 ${
                   isSelected 
                     ? 'bg-amber-950/15 border-amber-500/35 shadow-md' 
-                    : 'bg-slate-950/40 border-slate-850 hover:bg-slate-900/60'
+                    : 'bg-slate-950/40 border-slate-800 hover:bg-slate-900/60'
                 }`}
               >
                 <div className="flex justify-between items-start gap-2">
@@ -168,7 +168,7 @@ export function OfflineConflictResolver() {
                 <h5 className="text-xs font-bold text-slate-200 mt-1.5 truncate">
                   {c.localData.product || 'Sale entry'}
                 </h5>
-                <div className="flex justify-between items-center mt-2 pt-1.5 border-t border-slate-850/60 text-[10px] text-slate-500">
+                <div className="flex justify-between items-center mt-2 pt-1.5 border-t border-slate-800/60 text-[10px] text-slate-500">
                   <span className="font-semibold text-amber-500">R {c.localData.amount}</span>
                   <span>{new Date(c.timestamp).toLocaleTimeString()}</span>
                 </div>
@@ -182,7 +182,7 @@ export function OfflineConflictResolver() {
           {activeConflict ? (
             <div className="flex-1 flex flex-col">
               {/* Tab Selector */}
-              <div className="flex border-b border-slate-850 bg-slate-950/60 p-1">
+              <div className="flex border-b border-slate-800 bg-slate-950/60 p-1">
                 <button
                   onClick={() => setActiveTab('comparison')}
                   className={`flex-1 py-2 text-xs font-black uppercase tracking-wider rounded-lg transition-all cursor-pointer ${
@@ -210,7 +210,7 @@ export function OfflineConflictResolver() {
                 {activeTab === 'comparison' ? (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     {/* Local Version Card */}
-                    <div className="bg-slate-950/50 border border-slate-850 rounded-xl p-3 flex flex-col justify-between space-y-3 relative overflow-hidden group">
+                    <div className="bg-slate-950/50 border border-slate-800 rounded-xl p-3 flex flex-col justify-between space-y-3 relative overflow-hidden group">
                       <div className="absolute top-0 right-0 px-2 py-0.5 bg-amber-500/10 text-amber-400 border-l border-b border-amber-500/20 text-[9px] font-bold font-mono rounded-bl-lg">
                         LOCAL (v{activeConflict.localVersion})
                       </div>
@@ -229,7 +229,7 @@ export function OfflineConflictResolver() {
                         </div>
                         <div className="space-y-1">
                           <p className="text-[10px] text-slate-500 font-mono">Metadata / Notes</p>
-                          <p className="text-xxs text-slate-400 font-mono bg-slate-900/80 p-1.5 rounded border border-slate-850 max-h-[60px] overflow-y-auto">
+                          <p className="text-xxs text-slate-400 font-mono bg-slate-900/80 p-1.5 rounded border border-slate-800 max-h-[60px] overflow-y-auto">
                             {activeConflict.localData.notes}
                           </p>
                         </div>
@@ -244,7 +244,7 @@ export function OfflineConflictResolver() {
                     </div>
 
                     {/* Server Version Card */}
-                    <div className="bg-slate-950/50 border border-slate-850 rounded-xl p-3 flex flex-col justify-between space-y-3 relative overflow-hidden group">
+                    <div className="bg-slate-950/50 border border-slate-800 rounded-xl p-3 flex flex-col justify-between space-y-3 relative overflow-hidden group">
                       <div className="absolute top-0 right-0 px-2 py-0.5 bg-indigo-500/10 text-indigo-400 border-l border-b border-indigo-500/20 text-[9px] font-bold font-mono rounded-bl-lg">
                         SUPABASE (v{activeConflict.serverVersion})
                       </div>
@@ -263,7 +263,7 @@ export function OfflineConflictResolver() {
                         </div>
                         <div className="space-y-1">
                           <p className="text-[10px] text-slate-500 font-mono">Metadata / Notes</p>
-                          <p className="text-xxs text-slate-400 font-mono bg-slate-900/80 p-1.5 rounded border border-slate-850 max-h-[60px] overflow-y-auto">
+                          <p className="text-xxs text-slate-400 font-mono bg-slate-900/80 p-1.5 rounded border border-slate-800 max-h-[60px] overflow-y-auto">
                             {activeConflict.serverData.notes}
                           </p>
                         </div>
@@ -278,8 +278,8 @@ export function OfflineConflictResolver() {
                     </div>
                   </div>
                 ) : (
-                  <div className="space-y-4 bg-slate-950/40 border border-slate-850 rounded-xl p-4">
-                    <div className="flex items-center gap-2 border-b border-slate-850 pb-2">
+                  <div className="space-y-4 bg-slate-950/40 border border-slate-800 rounded-xl p-4">
+                    <div className="flex items-center gap-2 border-b border-slate-800 pb-2">
                       <GitMerge className="w-4 h-4 text-indigo-400" />
                       <span className="text-[10px] font-black uppercase tracking-wider text-slate-300">Construct Compliant Version</span>
                     </div>
@@ -296,7 +296,7 @@ export function OfflineConflictResolver() {
                           />
                           <button
                             onClick={() => setCustomProduct(activeConflict.serverData.product)}
-                            className="px-2 py-1 bg-slate-800 hover:bg-slate-750 text-xxs font-mono rounded text-slate-300 transition-colors cursor-pointer"
+                            className="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-xxs font-mono rounded text-slate-300 transition-colors cursor-pointer"
                             title="Grab Cloud version"
                           >
                             Use Cloud
@@ -315,7 +315,7 @@ export function OfflineConflictResolver() {
                           />
                           <button
                             onClick={() => setCustomPrice(activeConflict.serverData.amount.toString())}
-                            className="px-2 py-1 bg-slate-800 hover:bg-slate-750 text-xxs font-mono rounded text-slate-300 transition-colors cursor-pointer"
+                            className="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-xxs font-mono rounded text-slate-300 transition-colors cursor-pointer"
                           >
                             Use Cloud
                           </button>

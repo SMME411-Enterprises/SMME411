@@ -529,7 +529,7 @@ export function BankVerification({ businessId, onSuccess, onClose }: BankVerific
                   </div>
 
                   {/* POPI & Security Guard */}
-                  <div className="p-4 bg-slate-950 border border-slate-850 rounded-2xl space-y-2">
+                  <div className="p-4 bg-slate-950 border border-slate-800 rounded-2xl space-y-2">
                     <div className="flex items-start gap-2.5">
                       <Lock className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
                       <p className="text-xxs text-slate-400 leading-normal font-mono">
@@ -611,7 +611,7 @@ export function BankVerification({ businessId, onSuccess, onClose }: BankVerific
                     className={`border-2 border-dashed rounded-2xl p-8 text-center transition-all ${
                       isDragging 
                         ? 'border-indigo-500 bg-indigo-500/5' 
-                        : 'border-slate-850 hover:border-slate-800 bg-slate-950/40'
+                        : 'border-slate-800 hover:border-slate-800 bg-slate-950/40'
                     }`}
                   >
                     <input
@@ -635,7 +635,7 @@ export function BankVerification({ businessId, onSuccess, onClose }: BankVerific
                   </div>
 
                   {isParsingStatement && (
-                    <div className="p-4 bg-slate-950 border border-slate-850 rounded-2xl space-y-4 text-[10px] font-mono">
+                    <div className="p-4 bg-slate-950 border border-slate-800 rounded-2xl space-y-4 text-[10px] font-mono">
                       <div className="flex items-center justify-between">
                         <span className="text-indigo-400 font-bold flex items-center gap-1.5">
                           <RefreshCw className="w-3.5 h-3.5 animate-spin" /> Vetting Document Integrity...
@@ -643,7 +643,7 @@ export function BankVerification({ businessId, onSuccess, onClose }: BankVerific
                         <span className="text-slate-400">{statementProgress}%</span>
                       </div>
                       
-                      <div className="w-full bg-slate-900 h-1.5 rounded-full overflow-hidden border border-slate-850">
+                      <div className="w-full bg-slate-900 h-1.5 rounded-full overflow-hidden border border-slate-800">
                         <div 
                           className="bg-indigo-500 h-full transition-all duration-300"
                           style={{ width: `${statementProgress}%` }}
@@ -706,7 +706,7 @@ export function BankVerification({ businessId, onSuccess, onClose }: BankVerific
 
                     {/* Inline micro-deposit validation panel */}
                     {request.status === 'processing' && (
-                      <div className="bg-slate-950 border border-slate-850 rounded-2xl p-4 space-y-3.5 animate-fadeIn">
+                      <div className="bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-3.5 animate-fadeIn">
                         <div className="flex items-start gap-2 text-[10px] font-mono text-indigo-400">
                           <Sparkles className="w-4 h-4 shrink-0 mt-0.5 text-indigo-400" />
                           <div>
@@ -816,7 +816,7 @@ export function BankVerification({ businessId, onSuccess, onClose }: BankVerific
                   color: 'bg-violet-500' 
                 },
               ].map((item, idx) => (
-                <div key={idx} className="space-y-1 bg-slate-950/40 p-3 rounded-xl border border-slate-850">
+                <div key={idx} className="space-y-1 bg-slate-950/40 p-3 rounded-xl border border-slate-800">
                   <div className="flex justify-between font-bold">
                     <span className="text-slate-400 text-xxs uppercase tracking-wider">{item.label}</span>
                     <span className="text-slate-200">{item.value}%</span>

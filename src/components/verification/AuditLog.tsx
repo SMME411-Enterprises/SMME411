@@ -202,7 +202,7 @@ export function AuditLog({ limit = 50, autoRefresh = true, refreshIntervalMs = 5
     } else if (action.includes('TIMEOUT') || action.includes('GATEWAY')) {
       return 'bg-amber-500/10 text-amber-500 border-amber-500/20';
     } else {
-      return 'bg-rose-500/10 text-rose-450 border-rose-500/20';
+      return 'bg-rose-500/10 text-rose-400 border-rose-500/20';
     }
   };
 
@@ -217,9 +217,9 @@ export function AuditLog({ limit = 50, autoRefresh = true, refreshIntervalMs = 5
   };
 
   return (
-    <div className="bg-slate-950 border border-slate-850 rounded-2xl overflow-hidden shadow-2xl space-y-4 p-5 font-sans">
+    <div className="bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl space-y-4 p-5 font-sans">
       {/* HEADER SECTION */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-850 pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <Shield className="w-4.5 h-4.5 text-blue-400 fill-blue-500/10" />
@@ -257,7 +257,7 @@ export function AuditLog({ limit = 50, autoRefresh = true, refreshIntervalMs = 5
       </div>
 
       {/* RECHARTS TEMPORAL DISTRIBUTION CHART */}
-      <div className="bg-slate-900/60 border border-slate-850 p-4 rounded-xl space-y-3">
+      <div className="bg-slate-900/60 border border-slate-800 p-4 rounded-xl space-y-3">
         <div className="flex items-center justify-between border-b border-slate-800/80 pb-2">
           <div className="flex items-center gap-2">
             <TrendingUp className="w-4 h-4 text-emerald-400" />
@@ -397,7 +397,7 @@ export function AuditLog({ limit = 50, autoRefresh = true, refreshIntervalMs = 5
                   {/* EXPANDABLE ROW DETAILS */}
                   {isExpanded && (
                     <div className="px-3 pb-3 pt-1 border-t border-slate-900 bg-slate-950/60 font-mono text-xxs space-y-2 animate-fade-in">
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xxs p-3 rounded-lg bg-slate-900/40 border border-slate-850/50">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xxs p-3 rounded-lg bg-slate-900/40 border border-slate-800/50">
                         <div className="space-y-1">
                           <span className="text-[9px] uppercase text-slate-500 block font-black">Audit Meta Data:</span>
                           <div className="text-slate-300">
@@ -410,7 +410,7 @@ export function AuditLog({ limit = 50, autoRefresh = true, refreshIntervalMs = 5
                           <span className="text-[9px] uppercase text-slate-500 block font-black">Consensus Status Check:</span>
                           <div className="text-slate-300">
                             <strong>Before Transition:</strong> <span className="text-slate-500 uppercase">{log.status_before}</span><br />
-                            <strong>After Transition:</strong> <span className={isSuccess ? 'text-emerald-400 uppercase font-black' : 'text-rose-450 uppercase font-black'}>{log.status_after}</span>
+                            <strong>After Transition:</strong> <span className={isSuccess ? 'text-emerald-400 uppercase font-black' : 'text-rose-400 uppercase font-black'}>{log.status_after}</span>
                           </div>
                         </div>
                       </div>

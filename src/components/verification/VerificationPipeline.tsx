@@ -334,7 +334,7 @@ export function VerificationPipeline() {
             className={`border-2 border-dashed rounded-2xl p-8 text-center transition-all ${
               dragActive 
                 ? 'border-indigo-400 bg-indigo-950/10' 
-                : 'border-slate-850 hover:border-slate-800 bg-slate-950/50'
+                : 'border-slate-800 hover:border-slate-800 bg-slate-950/50'
             }`}
           >
             <input
@@ -441,7 +441,7 @@ export function VerificationPipeline() {
                     </p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
                       {Object.entries(request.extracted_data).map(([key, value]) => (
-                        <div key={key} className="bg-slate-900/40 p-2 rounded border border-slate-850">
+                        <div key={key} className="bg-slate-900/40 p-2 rounded border border-slate-800">
                           <span className="text-slate-500 block text-[8px] uppercase font-mono tracking-wide">{key.replace(/_/g, ' ')}</span>
                           <strong className="text-slate-300 font-mono mt-0.5 block truncate">
                             {typeof value === 'object' ? JSON.stringify(value) : String(value)}

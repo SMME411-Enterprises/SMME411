@@ -229,7 +229,7 @@ export function InteractiveVisitsMap({ visits, onToggleVisit }: InteractiveVisit
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[10px] font-mono font-bold tracking-tight uppercase cursor-pointer border transition-all ${
               offlineCached
                 ? 'bg-emerald-500/10 border-emerald-500/35 text-emerald-400 font-extrabold shadow'
-                : 'bg-slate-900 border-slate-850 text-slate-400 hover:text-slate-200'
+                : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
             }`}
             id="toggle-offline-cache"
           >
@@ -237,7 +237,7 @@ export function InteractiveVisitsMap({ visits, onToggleVisit }: InteractiveVisit
             <span>Map Offline Mode {offlineCached ? 'ON' : 'OFF'}</span>
           </button>
 
-          <div className="bg-slate-900 border border-slate-850 p-1 rounded-xl flex gap-1 flex-grow sm:flex-grow-0">
+          <div className="bg-slate-900 border border-slate-800 p-1 rounded-xl flex gap-1 flex-grow sm:flex-grow-0">
             <button
               onClick={() => setStatusFilter('all')}
               className={`px-3 py-1 rounded-lg text-[10px] font-mono tracking-tight font-bold transition-all flex-grow sm:flex-grow-0 cursor-pointer ${
@@ -262,7 +262,7 @@ export function InteractiveVisitsMap({ visits, onToggleVisit }: InteractiveVisit
               onClick={() => setStatusFilter('visited')}
               className={`px-3 py-1 rounded-lg text-[10px] font-mono tracking-tight font-bold transition-all flex-grow sm:flex-grow-0 cursor-pointer ${
                 statusFilter === 'visited' 
-                  ? 'bg-slate-800 text-emerald-450 font-extrabold shadow' 
+                  ? 'bg-slate-800 text-emerald-400 font-extrabold shadow' 
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
@@ -311,7 +311,7 @@ export function InteractiveVisitsMap({ visits, onToggleVisit }: InteractiveVisit
               className={`px-2 py-1 rounded-lg border transition-all cursor-pointer ${
                 agentX === 100 && agentY === 120
                   ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-400'
-                  : 'bg-slate-900 border-slate-850 text-slate-400 hover:text-slate-200'
+                  : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
               }`}
             >
               HQ (In)
@@ -321,7 +321,7 @@ export function InteractiveVisitsMap({ visits, onToggleVisit }: InteractiveVisit
               className={`px-2 py-1 rounded-lg border transition-all cursor-pointer ${
                 agentX === 200 && agentY === 150
                   ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-400'
-                  : 'bg-slate-900 border-slate-850 text-slate-400 hover:text-slate-200'
+                  : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
               }`}
             >
               NY 115 Center (In)
@@ -331,7 +331,7 @@ export function InteractiveVisitsMap({ visits, onToggleVisit }: InteractiveVisit
               className={`px-2 py-1 rounded-lg border transition-all cursor-pointer ${
                 agentX === 330 && agentY === 240
                   ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-400'
-                  : 'bg-slate-900 border-slate-850 text-slate-400 hover:text-slate-200'
+                  : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
               }`}
             >
               Grid Edge (In)
@@ -341,7 +341,7 @@ export function InteractiveVisitsMap({ visits, onToggleVisit }: InteractiveVisit
               className={`px-2 py-1 rounded-lg border transition-all cursor-pointer ${
                 agentX === 360 && agentY === 60
                   ? 'bg-rose-500/15 border-rose-500/35 text-rose-400'
-                  : 'bg-slate-900 border-slate-850 text-slate-400 hover:text-slate-200'
+                  : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
               }`}
             >
               Outer Border (Out)
@@ -692,7 +692,7 @@ export function InteractiveVisitsMap({ visits, onToggleVisit }: InteractiveVisit
 
         {/* Strategy Selector & Dynamic Stats */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 items-stretch">
-          <div className="bg-slate-950 border border-slate-850 p-3 rounded-xl space-y-2 flex flex-col justify-between">
+          <div className="bg-slate-950 border border-slate-800 p-3 rounded-xl space-y-2 flex flex-col justify-between">
             <span className="text-[9px] uppercase font-bold text-slate-500 block font-mono">Routing Strategy</span>
             <select
               value={routeType}
@@ -705,13 +705,13 @@ export function InteractiveVisitsMap({ visits, onToggleVisit }: InteractiveVisit
             </select>
           </div>
 
-          <div className="bg-slate-950 border border-slate-850 p-3 rounded-xl space-y-1 flex flex-col justify-center text-center">
+          <div className="bg-slate-950 border border-slate-800 p-3 rounded-xl space-y-1 flex flex-col justify-center text-center">
             <span className="text-[9px] uppercase font-bold text-slate-500 block font-mono">Total Planned Distance</span>
             <span className="text-xl font-black text-slate-200 font-mono">{routeStats.km} km</span>
             <span className="text-[9px] text-slate-400">based on NY 115 township grids</span>
           </div>
 
-          <div className="bg-slate-950 border border-slate-850 p-3 rounded-xl space-y-1 flex flex-col justify-center text-center">
+          <div className="bg-slate-950 border border-slate-800 p-3 rounded-xl space-y-1 flex flex-col justify-center text-center">
             <span className="text-[9px] uppercase font-bold text-slate-500 block font-mono">Est. Transit Duration</span>
             <span className="text-xl font-black text-emerald-400 font-mono">~{routeStats.mins} Mins</span>
             <span className="text-[9px] text-slate-400">at 4.5 km/h average pace</span>
@@ -733,7 +733,7 @@ export function InteractiveVisitsMap({ visits, onToggleVisit }: InteractiveVisit
                       ? 'bg-emerald-950/10 border-emerald-500/40 text-slate-200'
                       : isDone
                       ? 'bg-slate-950/40 border-slate-900 text-slate-500 opacity-60'
-                      : 'bg-slate-950 border-slate-850 text-slate-300 hover:border-slate-800'
+                      : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-800'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-1">
@@ -749,11 +749,11 @@ export function InteractiveVisitsMap({ visits, onToggleVisit }: InteractiveVisit
 
                   <div className="space-y-0.5">
                     <h6 className="text-xs font-black truncate text-slate-200">{node.name}</h6>
-                    <p className="text-[9px] text-slate-405 leading-tight truncate">{node.location}</p>
+                    <p className="text-[9px] text-slate-400 leading-tight truncate">{node.location}</p>
                   </div>
 
                   <div className="text-[8.5px] text-slate-500 border-t border-slate-900/50 pt-1">
-                    Req: <span className="text-slate-350 font-bold">{node.recommendedStock.split(',')[0]}</span>
+                    Req: <span className="text-slate-300 font-bold">{node.recommendedStock.split(',')[0]}</span>
                   </div>
                 </div>
               );
@@ -787,7 +787,7 @@ export function InteractiveVisitsMap({ visits, onToggleVisit }: InteractiveVisit
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-2.5 border-t border-slate-850">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-2.5 border-t border-slate-800">
             <div className="text-[10px] font-mono text-slate-400 leading-tight">
               <div>RANGE ESTIMATION: <strong className="text-slate-200">{selectedWithCoords.distance}</strong></div>
               <div className="mt-0.5">PROPOSED VELOCITY: <strong className="text-indigo-400">{selectedWithCoords.recommendedStock}</strong></div>
@@ -796,7 +796,7 @@ export function InteractiveVisitsMap({ visits, onToggleVisit }: InteractiveVisit
             <div className="flex gap-2">
               <button
                 onClick={() => setSelectedId(null)}
-                className="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-750 text-slate-300 rounded-lg text-xxs font-mono font-bold transition-all cursor-pointer"
+                className="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-xxs font-mono font-bold transition-all cursor-pointer"
               >
                 Clear Focus
               </button>
@@ -833,7 +833,7 @@ export function InteractiveVisitsMap({ visits, onToggleVisit }: InteractiveVisit
 
       {/* Geofence Compliance Audit Log Card */}
       <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-4 shadow-xl" id="geofence-compliance-audit-log">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-850 pb-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-3">
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-5 h-5 text-indigo-400" />
             <div>
@@ -853,7 +853,7 @@ export function InteractiveVisitsMap({ visits, onToggleVisit }: InteractiveVisit
                 a.click();
                 URL.revokeObjectURL(url);
               }}
-              className="px-2 py-1 bg-slate-850 hover:bg-slate-800 text-slate-300 border border-slate-800 rounded-lg text-xxs font-mono font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+              className="px-2 py-1 bg-slate-800 hover:bg-slate-800 text-slate-300 border border-slate-800 rounded-lg text-xxs font-mono font-bold transition-all flex items-center gap-1.5 cursor-pointer"
               title="Download Audit Log as JSON"
             >
               <Download className="w-3 h-3 text-indigo-400" />
@@ -872,7 +872,7 @@ export function InteractiveVisitsMap({ visits, onToggleVisit }: InteractiveVisit
                   }
                 ]);
               }}
-              className="px-2 py-1 bg-slate-850 hover:bg-slate-800 text-slate-300 border border-slate-800 rounded-lg text-xxs font-mono font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+              className="px-2 py-1 bg-slate-800 hover:bg-slate-800 text-slate-300 border border-slate-800 rounded-lg text-xxs font-mono font-bold transition-all flex items-center gap-1.5 cursor-pointer"
               title="Reset Audit Log"
             >
               <RefreshCw className="w-3 h-3 text-slate-400" />

@@ -179,7 +179,7 @@ export function AuditBadgeLegend({
               {/* Expanded Details Drawer */}
               {isExpanded && (
                 <div className="pt-2 border-t border-slate-800/80 space-y-2 text-[10px] font-mono text-slate-300 animate-fadeIn">
-                  <div className="space-y-1 bg-slate-950/60 p-2.5 rounded-lg border border-slate-850">
+                  <div className="space-y-1 bg-slate-950/60 p-2.5 rounded-lg border border-slate-800">
                     <p><strong className="text-white">What it Means:</strong> {item.details.whatItMeans}</p>
                     <p><strong className="text-indigo-300">Target Documents:</strong> {item.details.documentsNeeded}</p>
                     <p><strong className="text-emerald-400">Required Action:</strong> {item.details.ownerAction}</p>
@@ -203,7 +203,7 @@ export function AuditBadgeLegend({
       </div>
 
       {/* Helpful Tip Box for Small Business Owners */}
-      <div className="bg-slate-950/70 border border-slate-850 p-2.5 rounded-xl flex items-center justify-between gap-3 text-[10px] font-mono text-slate-400">
+      <div className="bg-slate-950/70 border border-slate-800 p-2.5 rounded-xl flex items-center justify-between gap-3 text-[10px] font-mono text-slate-400">
         <div className="flex items-center gap-2">
           <Sparkles className="w-4 h-4 text-emerald-400 shrink-0" />
           <span>

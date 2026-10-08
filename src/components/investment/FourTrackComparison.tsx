@@ -4,7 +4,7 @@ import { HelpCircle, ShieldCheck, Check, X } from 'lucide-react';
 
 export function FourTrackComparisonTable() {
   return (
-    <div className="bg-slate-950 border border-slate-850 rounded-2xl overflow-hidden shadow-2xl" id="four-track-comparison-widget">
+    <div className="bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl" id="four-track-comparison-widget">
       <div className="p-4 bg-slate-950/80 border-b border-slate-900 flex justify-between items-center">
         <span className="text-[10px] font-mono font-bold text-sky-400 uppercase tracking-widest block">
           FINANCIAL FRAMEWORK MATRIX
@@ -29,23 +29,23 @@ export function FourTrackComparisonTable() {
             
             {/* Parameters header */}
             <tr className="bg-slate-900/40 font-mono text-[9px] font-bold">
-              <td colSpan={5} className="p-2.5 pl-3.5 text-slate-450 uppercase tracking-widest">
+              <td colSpan={5} className="p-2.5 pl-3.5 text-slate-400 uppercase tracking-widest">
                 Investment Parameters
               </td>
             </tr>
             
             <tr>
               <td className="p-3.5 font-medium text-slate-200">Minimum Capital</td>
-              <td className="p-3.5 text-slate-350 font-mono bg-emerald-950/5">R 500,000</td>
-              <td className="p-3.5 text-slate-350 font-mono">R 500,000</td>
+              <td className="p-3.5 text-slate-300 font-mono bg-emerald-950/5">R 500,000</td>
+              <td className="p-3.5 text-slate-300 font-mono">R 500,000</td>
               <td className="p-3.5 text-slate-400 font-mono">R 500,000</td>
               <td className="p-3.5 text-purple-300 font-mono bg-purple-950/5">R 2,500,000</td>
             </tr>
 
             <tr>
               <td className="p-3.5 font-medium text-slate-200">Maximum Capacity</td>
-              <td className="p-3.5 text-slate-350 font-mono bg-emerald-950/5">R 5,000,000</td>
-              <td className="p-3.5 text-slate-350 font-mono">R 2,500,000</td>
+              <td className="p-3.5 text-slate-300 font-mono bg-emerald-950/5">R 5,000,000</td>
+              <td className="p-3.5 text-slate-300 font-mono">R 2,500,000</td>
               <td className="p-3.5 text-slate-400 font-mono">R 2,500,000</td>
               <td className="p-3.5 text-purple-200 font-mono bg-purple-950/5">R 10,000,000</td>
             </tr>
@@ -68,15 +68,15 @@ export function FourTrackComparisonTable() {
 
             <tr>
               <td className="p-3.5 font-medium text-slate-200">Time Horizon</td>
-              <td className="p-3.5 text-slate-350 bg-emerald-950/5">10 Years</td>
-              <td className="p-3.5 text-slate-350">5 Years</td>
+              <td className="p-3.5 text-slate-300 bg-emerald-950/5">10 Years</td>
+              <td className="p-3.5 text-slate-300">5 Years</td>
               <td className="p-3.5 text-slate-400">5 Years</td>
               <td className="p-3.5 text-purple-300 bg-purple-950/5">7 Years</td>
             </tr>
 
             <tr>
               <td className="p-3.5 font-medium text-slate-200">Risk Profile</td>
-              <td className="p-3.5 text-slate-350 capitalize bg-emerald-950/5">Medium</td>
+              <td className="p-3.5 text-slate-300 capitalize bg-emerald-950/5">Medium</td>
               <td className="p-3.5 text-blue-400 capitalize font-medium">Medium-Low</td>
               <td className="p-3.5 text-amber-500 capitalize font-medium">Medium</td>
               <td className="p-3.5 text-purple-400 font-bold capitalize bg-purple-950/5">Diversified</td>
@@ -84,7 +84,7 @@ export function FourTrackComparisonTable() {
 
             {/* Inclusions header */}
             <tr className="bg-slate-900/40 font-mono text-[9px] font-bold">
-              <td colSpan={5} className="p-2.5 pl-3.5 text-slate-450 uppercase tracking-widest">
+              <td colSpan={5} className="p-2.5 pl-3.5 text-slate-400 uppercase tracking-widest">
                 Deliverables & Inclusions
               </td>
             </tr>
@@ -92,10 +92,10 @@ export function FourTrackComparisonTable() {
             <tr>
               <td className="p-3.5 font-medium text-slate-200">Franchise Outlets</td>
               <td className="p-3.5 bg-emerald-950/5 text-emerald-400 font-bold">✓ 200 formal spazas</td>
-              <td className="p-3.5 text-slate-650">
+              <td className="p-3.5 text-slate-600">
                 <X className="w-3 h-3 text-slate-600 inline" /> Software only
               </td>
-              <td className="p-3.5 text-slate-650">
+              <td className="p-3.5 text-slate-600">
                 <X className="w-3 h-3 text-slate-600 inline" /> Hardware only
               </td>
               <td className="p-3.5 bg-purple-950/5 text-purple-300 font-bold">✓ 200 formal spazas</td>
@@ -103,11 +103,11 @@ export function FourTrackComparisonTable() {
 
             <tr>
               <td className="p-3.5 font-medium text-slate-200">Payment Gateway Software</td>
-              <td className="p-3.5 bg-emerald-950/5 text-slate-650">
+              <td className="p-3.5 bg-emerald-950/5 text-slate-600">
                 <X className="w-3 h-3 text-slate-600 inline" /> Franchise only
               </td>
               <td className="p-3.5 text-blue-400 font-bold">✓ Complete Gateway</td>
-              <td className="p-3.5 text-slate-650">
+              <td className="p-3.5 text-slate-600">
                 <X className="w-3 h-3 text-slate-600 inline" /> Hardware only
               </td>
               <td className="p-3.5 bg-purple-950/5 text-purple-300 font-bold">✓ Complete Gateway</td>
@@ -115,10 +115,10 @@ export function FourTrackComparisonTable() {
 
             <tr>
               <td className="p-3.5 font-medium text-slate-200">Speedpoint Card Hardware</td>
-              <td className="p-3.5 bg-emerald-950/5 text-slate-650">
+              <td className="p-3.5 bg-emerald-950/5 text-slate-600">
                 <X className="w-3 h-3 text-slate-600 inline" /> Franchise only
               </td>
-              <td className="p-3.5 text-slate-650">
+              <td className="p-3.5 text-slate-600">
                 <X className="w-3 h-3 text-slate-600 inline" /> Software only
               </td>
               <td className="p-3.5 text-amber-500 font-bold">✓ 5,000 machines</td>
@@ -127,7 +127,7 @@ export function FourTrackComparisonTable() {
 
             {/* Revenue Streams header */}
             <tr className="bg-slate-900/40 font-mono text-[9px] font-bold">
-              <td colSpan={5} className="p-2.5 pl-3.5 text-slate-450 uppercase tracking-widest">
+              <td colSpan={5} className="p-2.5 pl-3.5 text-slate-400 uppercase tracking-widest">
                 Underlying Revenue Streams
               </td>
             </tr>
@@ -135,22 +135,22 @@ export function FourTrackComparisonTable() {
             <tr>
               <td className="p-3.5 font-medium text-slate-200">Management & Audit Fees</td>
               <td className="p-3.5 bg-emerald-950/5 text-slate-300">R 1k/month/shop</td>
-              <td className="p-3.5 text-slate-650">—</td>
-              <td className="p-3.5 text-slate-650">—</td>
+              <td className="p-3.5 text-slate-600">—</td>
+              <td className="p-3.5 text-slate-600">—</td>
               <td className="p-3.5 bg-purple-950/5 text-slate-300">R 1k/month/shop</td>
             </tr>
 
             <tr>
               <td className="p-3.5 font-medium text-slate-200">Device Rentals</td>
-              <td className="p-3.5 bg-emerald-950/5 text-slate-650">—</td>
-              <td className="p-3.5 text-slate-650">—</td>
+              <td className="p-3.5 bg-emerald-950/5 text-slate-600">—</td>
+              <td className="p-3.5 text-slate-600">—</td>
               <td className="p-3.5 text-slate-300">R 99/month/device</td>
               <td className="p-3.5 bg-purple-950/5 text-slate-300">R 99/month/device</td>
             </tr>
 
             <tr>
               <td className="p-3.5 font-medium text-slate-200">Processing Margin</td>
-              <td className="p-3.5 bg-emerald-950/5 text-slate-650">—</td>
+              <td className="p-3.5 bg-emerald-950/5 text-slate-600">—</td>
               <td className="p-3.5 text-blue-400 font-bold">1% of volume</td>
               <td className="p-3.5 text-amber-500 font-bold">1.5% of volume</td>
               <td className="p-3.5 bg-purple-950/5 text-purple-300 font-bold">1.5% of volume</td>
@@ -158,15 +158,15 @@ export function FourTrackComparisonTable() {
 
             <tr>
               <td className="p-3.5 font-medium text-slate-200">Gateway Integrations</td>
-              <td className="p-3.5 bg-emerald-950/5 text-slate-650">—</td>
+              <td className="p-3.5 bg-emerald-950/5 text-slate-600">—</td>
               <td className="p-3.5 text-slate-300">R 5k/merchant API</td>
-              <td className="p-3.5 text-slate-650">—</td>
+              <td className="p-3.5 text-slate-600">—</td>
               <td className="p-3.5 bg-purple-950/5 text-slate-300">R 5k/merchant API</td>
             </tr>
 
             {/* Investor Benefits header */}
             <tr className="bg-slate-900/40 font-mono text-[9px] font-bold">
-              <td colSpan={5} className="p-2.5 pl-3.5 text-slate-450 uppercase tracking-widest">
+              <td colSpan={5} className="p-2.5 pl-3.5 text-slate-400 uppercase tracking-widest">
                 Redeemable Investor Benefits
               </td>
             </tr>
@@ -174,8 +174,8 @@ export function FourTrackComparisonTable() {
             <tr>
               <td className="p-3.5 font-medium text-slate-200">Target equity pool</td>
               <td className="p-3.5 bg-emerald-950/5 text-emerald-400 font-bold">12%</td>
-              <td className="p-3.5 text-blue-450 font-bold">8%</td>
-              <td className="p-3.5 text-amber-550 font-bold">8%</td>
+              <td className="p-3.5 text-blue-400 font-bold">8%</td>
+              <td className="p-3.5 text-amber-500 font-bold">8%</td>
               <td className="p-3.5 bg-purple-950/5 text-purple-400 font-extrabold">15% pool</td>
             </tr>
 
@@ -200,7 +200,7 @@ export function FourTrackComparisonTable() {
               <td className="p-3.5 bg-emerald-950/5 text-emerald-400 font-bold">8.0% hurdle</td>
               <td className="p-3.5 text-blue-400">10.0% hurdle</td>
               <td className="p-3.5 text-amber-500">10.0% hurdle</td>
-              <td className="p-3.5 bg-purple-950/5 text-purple-450 font-bold animate-pulse">10.0% hurdle</td>
+              <td className="p-3.5 bg-purple-950/5 text-purple-400 font-bold animate-pulse">10.0% hurdle</td>
             </tr>
 
           </tbody>

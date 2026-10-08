@@ -43,8 +43,8 @@ export function TouchButton({ children, variant = 'primary', className = '', ...
   
   const variants = {
     primary: "bg-indigo-600 hover:bg-indigo-500 text-white shadow-indigo-600/10",
-    secondary: "bg-slate-900 hover:bg-slate-850 text-slate-200 border border-slate-800",
-    outline: "bg-transparent hover:bg-slate-900 text-slate-350 border border-slate-850"
+    secondary: "bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-800",
+    outline: "bg-transparent hover:bg-slate-900 text-slate-300 border border-slate-800"
   };
 
   return (

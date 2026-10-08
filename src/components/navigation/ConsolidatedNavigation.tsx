@@ -88,7 +88,7 @@ export function ConsolidatedNavigation({
               className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer shrink-0 ${
                 isActive
                   ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-850'
+                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
               }`}
             >
               <Icon className="w-4 h-4" />
@@ -100,7 +100,7 @@ export function ConsolidatedNavigation({
 
       {/* Secondary Sub-tab Navigation for Consolidated Modules */}
       {currentModule && (
-        <div className="flex items-center gap-2 bg-slate-950 p-1.5 border border-slate-850 rounded-xl overflow-x-auto">
+        <div className="flex items-center gap-2 bg-slate-950 p-1.5 border border-slate-800 rounded-xl overflow-x-auto">
           <span className="text-[10px] uppercase font-black text-slate-500 px-2 py-1">
             {currentModule.label}:
           </span>

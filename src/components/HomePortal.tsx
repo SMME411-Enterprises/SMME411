@@ -635,7 +635,7 @@ export default function HomePortal({
   };
 
   return (
-    <div className="min-h-screen bg-slate-955 text-white flex flex-col justify-between" id="home-portal-root">
+    <div className="min-h-screen bg-slate-950 text-white flex flex-col justify-between" id="home-portal-root">
       <SEOHead 
         title="SMME411 | South Africa's SMME Operating System & Trust Stack"
         description="SMME411 is South Africa's primary SMME operating system, integrating verified DNA trust scoring, CIPC & SARS compliance checks, township spaza formalization, and institutional capital access."
@@ -698,7 +698,7 @@ export default function HomePortal({
           return (
             <div className="space-y-4 mb-6" id="central-command-pills">
               {/* Primary Navigation Row */}
-              <div className="bg-slate-950/85 border border-slate-850 p-4.5 rounded-2xl shadow-2xl flex flex-wrap items-center justify-between gap-4">
+              <div className="bg-slate-950/85 border border-slate-800 p-4.5 rounded-2xl shadow-2xl flex flex-wrap items-center justify-between gap-4">
                 <div className="flex flex-wrap gap-2">
                   {NAVIGATION.primary.map((item) => {
                     const isVisible = forceUnlockAll || visibleFeatures.includes(item.id);
@@ -735,7 +735,7 @@ export default function HomePortal({
                         className={`px-4 py-2.5 text-xs font-mono font-bold uppercase rounded-xl border transition-all cursor-pointer flex items-center gap-2 ${
                           isActive
                             ? 'bg-gradient-to-r from-indigo-600 to-violet-600 border-indigo-500 text-white shadow-lg shadow-indigo-600/10'
-                            : 'bg-slate-900/60 border-slate-850 text-slate-400 hover:text-white hover:bg-slate-850'
+                            : 'bg-slate-900/60 border-slate-800 text-slate-400 hover:text-white hover:bg-slate-800'
                         }`}
                       >
                         <span className="text-sm select-none">{item.icon}</span>
@@ -746,7 +746,7 @@ export default function HomePortal({
                 </div>
 
                 {/* Demo Control / Evaluation Toggles */}
-                <div className="flex items-center gap-2 bg-slate-900/50 px-3 py-1.5 rounded-xl border border-slate-850/60">
+                <div className="flex items-center gap-2 bg-slate-900/50 px-3 py-1.5 rounded-xl border border-slate-800/60">
                   <span className="text-[10px] font-mono font-bold text-slate-400">🛡️ TRUST LEVEL {score >= 800 ? '4' : score >= 700 ? '3' : score >= 600 ? '2' : score >= 400 ? '1' : '0'}</span>
                   <button 
                     onClick={() => {
@@ -766,7 +766,7 @@ export default function HomePortal({
 
               {/* Secondary Navigation Bar (Sub-tabs based on Active Primary selection) */}
               {currentMainTab !== 'home' && (
-                <div className="bg-slate-900/40 p-3 rounded-2xl border border-slate-850/60 flex flex-wrap gap-2 items-center">
+                <div className="bg-slate-900/40 p-3 rounded-2xl border border-slate-800/60 flex flex-wrap gap-2 items-center">
                   <span className="text-[10px] font-mono text-slate-500 uppercase tracking-widest mr-2 select-none font-bold">
                     📂 Subsections:
                   </span>
@@ -776,7 +776,7 @@ export default function HomePortal({
                       <button
                         onClick={() => setActiveTab('ledger')}
                         className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
-                          localActiveTab === 'ledger' ? 'bg-indigo-550/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
+                          localActiveTab === 'ledger' ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
                         }`}
                       >
                         📖 Bookkeeping Ledger
@@ -784,7 +784,7 @@ export default function HomePortal({
                       <button
                         onClick={() => setActiveTab('inventory')}
                         className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
-                          localActiveTab === 'inventory' ? 'bg-indigo-550/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
+                          localActiveTab === 'inventory' ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
                         }`}
                       >
                         📦 Township Inventory
@@ -792,7 +792,7 @@ export default function HomePortal({
                       <button
                         onClick={() => setActiveTab('kazang')}
                         className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
-                          localActiveTab === 'kazang' ? 'bg-indigo-550/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
+                          localActiveTab === 'kazang' ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
                         }`}
                       >
                         ⚡ Kazang Terminal
@@ -800,7 +800,7 @@ export default function HomePortal({
                       <button
                         onClick={() => setActiveTab('procure')}
                         className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
-                          localActiveTab === 'procure' ? 'bg-indigo-550/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
+                          localActiveTab === 'procure' ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
                         }`}
                       >
                         🛒 Impact Reports
@@ -808,7 +808,7 @@ export default function HomePortal({
                       <button
                         onClick={() => setActiveTab('compliance')}
                         className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
-                          localActiveTab === 'compliance' ? 'bg-indigo-550/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
+                          localActiveTab === 'compliance' ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
                         }`}
                       >
                         ⚖️ Compliance Status
@@ -816,7 +816,7 @@ export default function HomePortal({
                       <button
                         onClick={() => setActiveTab('tiers')}
                         className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
-                          localActiveTab === 'tiers' ? 'bg-indigo-550/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
+                          localActiveTab === 'tiers' ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
                         }`}
                       >
                         ⚙️ System Settings
@@ -824,7 +824,7 @@ export default function HomePortal({
                       <button
                         onClick={() => setActiveTab('banking/connect')}
                         className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
-                          localActiveTab === 'banking' || localActiveTab === 'banking/connect' || localActiveTab === 'bank_connect' ? 'bg-emerald-550/20 border-emerald-500/40 text-emerald-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
+                          localActiveTab === 'banking' || localActiveTab === 'banking/connect' || localActiveTab === 'bank_connect' ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
                         }`}
                       >
                         🏦 Bank Connect Rails
@@ -837,7 +837,7 @@ export default function HomePortal({
                       <button
                         onClick={() => setActiveTab('trust_centre')}
                         className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
-                          localActiveTab === 'trust_centre' ? 'bg-indigo-550/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
+                          localActiveTab === 'trust_centre' ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
                         }`}
                       >
                         🛡️ Trust Matrix Dashboard
@@ -845,7 +845,7 @@ export default function HomePortal({
                       <button
                         onClick={() => setActiveTab('certificates')}
                         className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
-                          localActiveTab === 'certificates' || localActiveTab === 'bizstore' ? 'bg-indigo-550/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
+                          localActiveTab === 'certificates' || localActiveTab === 'bizstore' ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
                         }`}
                       >
                         📜 Verified Certificates
@@ -853,7 +853,7 @@ export default function HomePortal({
                       <button
                         onClick={() => setActiveTab('my_passport')}
                         className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
-                          localActiveTab === 'my_passport' ? 'bg-indigo-550/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
+                          localActiveTab === 'my_passport' ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
                         }`}
                       >
                         📋 Business Passport & Profile
@@ -861,7 +861,7 @@ export default function HomePortal({
                       <button
                         onClick={() => setActiveTab('municipality')}
                         className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
-                          localActiveTab === 'municipality' ? 'bg-indigo-550/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
+                          localActiveTab === 'municipality' ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
                         }`}
                       >
                         🏛️ Municipality OS
@@ -874,7 +874,7 @@ export default function HomePortal({
                       <button
                         onClick={() => setActiveTab('funder_matches')}
                         className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
-                          localActiveTab === 'funder_matches' ? 'bg-indigo-550/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
+                          localActiveTab === 'funder_matches' ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
                         }`}
                       >
                         💰 Funder Readiness Matches
@@ -882,7 +882,7 @@ export default function HomePortal({
                       <button
                         onClick={() => setActiveTab('funding')}
                         className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
-                          localActiveTab === 'funding' ? 'bg-indigo-550/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
+                          localActiveTab === 'funding' ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
                         }`}
                       >
                         🪙 SEDA Capital Grants
@@ -890,7 +890,7 @@ export default function HomePortal({
                       <button
                         onClick={() => setActiveTab('intelligence')}
                         className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
-                          localActiveTab === 'intelligence' ? 'bg-indigo-550/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
+                          localActiveTab === 'intelligence' ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
                         }`}
                       >
                         📊 Funder Market Intelligence
@@ -898,7 +898,7 @@ export default function HomePortal({
                       <button
                         onClick={() => setActiveTab('investor_hub')}
                         className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
-                          localActiveTab === 'investor_hub' ? 'bg-indigo-550/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
+                          localActiveTab === 'investor_hub' ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
                         }`}
                       >
                         📈 Portfolio InvestorHub & Impact
@@ -906,7 +906,7 @@ export default function HomePortal({
                       <button
                         onClick={() => setActiveTab('investor')}
                         className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
-                          localActiveTab === 'investor' ? 'bg-indigo-550/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
+                          localActiveTab === 'investor' ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
                         }`}
                       >
                         🎙️ Pitch Presentation Builder
@@ -919,7 +919,7 @@ export default function HomePortal({
                       <button
                         onClick={() => setActiveTab('directory_search')}
                         className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
-                          localActiveTab === 'directory_search' ? 'bg-indigo-550/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
+                          localActiveTab === 'directory_search' ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
                         }`}
                       >
                         🛍️ Find Businesses & Spazas
@@ -927,7 +927,7 @@ export default function HomePortal({
                       <button
                         onClick={() => setActiveTab('benefits')}
                         className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
-                          localActiveTab === 'benefits' ? 'bg-indigo-550/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
+                          localActiveTab === 'benefits' ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
                         }`}
                       >
                         🎁 Free SMME Benefits Hub
@@ -940,7 +940,7 @@ export default function HomePortal({
                       <button
                         onClick={() => setActiveTab('academy')}
                         className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
-                          localActiveTab === 'academy' ? 'bg-indigo-550/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
+                          localActiveTab === 'academy' ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
                         }`}
                       >
                         📚 Academy & SEDA Courses
@@ -948,7 +948,7 @@ export default function HomePortal({
                       <button
                         onClick={() => setActiveTab('health')}
                         className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
-                          localActiveTab === 'health' ? 'bg-indigo-550/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
+                          localActiveTab === 'health' ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
                         }`}
                       >
                         🩺 SMME Health Assessment
@@ -956,7 +956,7 @@ export default function HomePortal({
                       <button
                         onClick={() => setActiveTab('ai_advisor')}
                         className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
-                          localActiveTab === 'ai_advisor' ? 'bg-indigo-550/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
+                          localActiveTab === 'ai_advisor' ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
                         }`}
                       >
                         🤖 Business AI Advisor
@@ -964,7 +964,7 @@ export default function HomePortal({
                       <button
                         onClick={() => setActiveTab('onboarding')}
                         className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
-                          localActiveTab === 'onboarding' ? 'bg-indigo-550/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
+                          localActiveTab === 'onboarding' ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
                         }`}
                       >
                         🧭 15-Min Onboarding Guide
@@ -977,7 +977,7 @@ export default function HomePortal({
                       <button
                         onClick={() => setActiveTab('community')}
                         className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
-                          localActiveTab === 'community' ? 'bg-indigo-550/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
+                          localActiveTab === 'community' ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
                         }`}
                       >
                         👥 SMME Community & Network
@@ -985,7 +985,7 @@ export default function HomePortal({
                       <button
                         onClick={() => setActiveTab('partners')}
                         className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
-                          localActiveTab === 'partners' ? 'bg-indigo-550/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
+                          localActiveTab === 'partners' ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
                         }`}
                       >
                         🤝 Regional Partner Hub
@@ -993,7 +993,7 @@ export default function HomePortal({
                       <button
                         onClick={() => setActiveTab('network')}
                         className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
-                          localActiveTab === 'network' ? 'bg-indigo-550/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
+                          localActiveTab === 'network' ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
                         }`}
                       >
                         🌐 Community Network Directory
@@ -1001,7 +1001,7 @@ export default function HomePortal({
                       <button
                         onClick={() => setActiveTab('whatsapp')}
                         className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
-                          localActiveTab === 'whatsapp' ? 'bg-indigo-550/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
+                          localActiveTab === 'whatsapp' ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
                         }`}
                       >
                         💬 WhatsApp Ledger Bot
@@ -1161,7 +1161,7 @@ export default function HomePortal({
           <div className="flex flex-col gap-1 items-center">
             <button 
               onClick={handleNextStageDryRun}
-              className="px-4 py-2 bg-gradient-to-r from-blue-600 to-sky-600 hover:from-blue-500 hover:to-sky-500 text-white font-extrabold text-[11px] rounded-xl shadow-lg shadow-blue-505/20 transition-all flex items-center justify-center gap-1.5"
+              className="px-4 py-2 bg-gradient-to-r from-blue-600 to-sky-600 hover:from-blue-500 hover:to-sky-500 text-white font-extrabold text-[11px] rounded-xl shadow-lg shadow-blue-500/20 transition-all flex items-center justify-center gap-1.5"
               id="dryrun-phase-advancer"
             >
               <TrendingUp className="w-3.5 h-3.5 text-emerald-300" />
@@ -1187,18 +1187,18 @@ export default function HomePortal({
                 </span>
               )}
               {businessInfo.industry && (
-                <span className="bg-indigo-500/15 text-indigo-450 border border-indigo-500/25 px-3 py-1 rounded-full text-[10px] font-extrabold uppercase font-mono">
+                <span className="bg-indigo-500/15 text-indigo-400 border border-indigo-500/25 px-3 py-1 rounded-full text-[10px] font-extrabold uppercase font-mono">
                   Sector: {businessInfo.industry}
                 </span>
               )}
               {businessInfo.businessType && (
-                <span className="bg-teal-550/15 text-teal-400 border border-teal-550/25 px-3 py-1 rounded-full text-[10px] font-extrabold uppercase font-mono">
+                <span className="bg-teal-500/15 text-teal-400 border border-teal-500/25 px-3 py-1 rounded-full text-[10px] font-extrabold uppercase font-mono">
                   Model: {businessInfo.businessType}
                 </span>
               )}
             </div>
             <h2 className="text-2xl font-black text-white tracking-tight leading-none">
-              Welcome back, <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-sky-305">{businessInfo.owner}</span>
+              Welcome back, <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-sky-300">{businessInfo.owner}</span>
             </h2>
             <p className="text-xs text-slate-300 max-w-xl font-medium">
               You are currently viewing the <strong className="text-white">{businessInfo.name}</strong> growth workspace portal. Leverage pooled logistics, dynamic bookkeeping registries, and verified Trust credentials to scale from Informal to Banked & Fundable.
@@ -1229,7 +1229,7 @@ export default function HomePortal({
             <div className="flex flex-col gap-1 items-center">
               <button 
                 onClick={handleNextStageDryRun}
-                className="px-4 py-2.5 bg-gradient-to-r from-blue-600 to-sky-600 hover:from-blue-500 hover:to-sky-500 text-white font-extrabold text-xs rounded-xl shadow-lg shadow-blue-505/20 transition-all flex items-center justify-center gap-1.5"
+                className="px-4 py-2.5 bg-gradient-to-r from-blue-600 to-sky-600 hover:from-blue-500 hover:to-sky-500 text-white font-extrabold text-xs rounded-xl shadow-lg shadow-blue-500/20 transition-all flex items-center justify-center gap-1.5"
                 id="dryrun-phase-advancer"
               >
                 <TrendingUp className="w-3.5 h-3.5 text-emerald-300" />
@@ -1277,7 +1277,7 @@ export default function HomePortal({
                   placeholder="e.g. 2026/102943/07"
                   value={editedCipc}
                   onChange={(e) => setEditedCipc(e.target.value)}
-                  className="w-full bg-slate-900 border border-slate-800 focus:border-blue-505 rounded-lg p-2 text-slate-200 outline-none text-xxs"
+                  className="w-full bg-slate-900 border border-slate-800 focus:border-blue-500 rounded-lg p-2 text-slate-200 outline-none text-xxs"
                 />
               </div>
 
@@ -1289,7 +1289,7 @@ export default function HomePortal({
                   max="100"
                   value={editedEmployees}
                   onChange={(e) => setEditedEmployees(Number(e.target.value))}
-                  className="w-full bg-slate-900 border border-slate-800 focus:border-blue-505 rounded-lg p-2 text-slate-200 outline-none text-xxs"
+                  className="w-full bg-slate-900 border border-slate-800 focus:border-blue-500 rounded-lg p-2 text-slate-200 outline-none text-xxs"
                 />
               </div>
 
@@ -1306,7 +1306,7 @@ export default function HomePortal({
                       setEditedBusinessType(subTypes[0]);
                     }
                   }}
-                  className="w-full bg-slate-900 border border-slate-800 focus:border-blue-505 rounded-lg p-2 text-slate-200 outline-none text-[11px]"
+                  className="w-full bg-slate-900 border border-slate-800 focus:border-blue-500 rounded-lg p-2 text-slate-200 outline-none text-[11px]"
                 >
                   {INDUSTRIES_LIST.map(ind => (
                     <option key={ind} value={ind}>{ind}</option>
@@ -1319,7 +1319,7 @@ export default function HomePortal({
                 <select
                   value={editedBusinessType}
                   onChange={(e) => setEditedBusinessType(e.target.value)}
-                  className="w-full bg-slate-900 border border-slate-800 focus:border-blue-505 rounded-lg p-2 text-slate-200 outline-none text-[11px]"
+                  className="w-full bg-slate-900 border border-slate-800 focus:border-blue-500 rounded-lg p-2 text-slate-200 outline-none text-[11px]"
                 >
                   {(BUSINESS_TYPES_MAP[editedIndustry] || []).map(bt => (
                     <option key={bt} value={bt}>{bt}</option>
@@ -1380,7 +1380,7 @@ export default function HomePortal({
         <div className="mt-6 border-t border-slate-800/80 pt-6">
           <div className="flex justify-between items-center mb-2">
             <span className="text-xxs font-extrabold uppercase text-slate-400 tracking-wider">Kasi Business Evolution Roadmap</span>
-            <span className="text-xxs text-blue-400 font-extrabold font-mono uppercase bg-blue-550/10 px-2 py-0.5 rounded border border-blue-400/20">
+            <span className="text-xxs text-blue-400 font-extrabold font-mono uppercase bg-blue-500/10 px-2 py-0.5 rounded border border-blue-400/20">
               Active Step: {EVOLUTION_STAGES.find(x => x.stage === businessInfo.stage)?.label || "N/A"}
             </span>
           </div>
@@ -1415,8 +1415,8 @@ export default function HomePortal({
                   <span className={`text-xs font-extrabold block truncate ${isCurrent ? 'text-blue-300' : isPassed ? 'text-slate-200' : 'text-slate-500'}`}>
                     {item.label}
                   </span>
-                  <span className="text-[8.5px] text-slate-450 truncate block leading-tight">{item.desc}</span>
-                  <span className={`text-[8px] font-mono mt-1 block uppercase ${isCurrent ? 'text-yellow-405 font-bold' : 'text-slate-500'}`}>
+                  <span className="text-[8.5px] text-slate-400 truncate block leading-tight">{item.desc}</span>
+                  <span className={`text-[8px] font-mono mt-1 block uppercase ${isCurrent ? 'text-yellow-400 font-bold' : 'text-slate-500'}`}>
                     {item.pointBoost}
                   </span>
                 </div>
@@ -1445,7 +1445,7 @@ export default function HomePortal({
             <span className="text-[9px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2.5 py-0.5 rounded-full font-mono font-black uppercase tracking-widest leading-none">
               SMME411 FREE ADVANTAGE
             </span>
-            <span className="text-[9px] bg-indigo-505/10 text-indigo-400 border border-indigo-505/20 px-2.5 py-0.5 rounded-full font-mono font-bold uppercase tracking-wider leading-none">
+            <span className="text-[9px] bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-2.5 py-0.5 rounded-full font-mono font-bold uppercase tracking-wider leading-none">
               R 0 Platform Cost
             </span>
           </div>
@@ -1526,11 +1526,11 @@ export default function HomePortal({
           {/* Pillar 1: Financial Intelligence */}
           <div 
             onClick={() => setActiveTab('ledger')}
-            className="bg-slate-900/90 border border-slate-850 hover:border-slate-755 hover:bg-slate-850 rounded-2xl p-5 shadow-xl transition-all cursor-pointer flex flex-col justify-between gap-4 group"
+            className="bg-slate-900/90 border border-slate-800 hover:border-slate-800 hover:bg-slate-800 rounded-2xl p-5 shadow-xl transition-all cursor-pointer flex flex-col justify-between gap-4 group"
             id="pillar-card-finance"
           >
             <div className="space-y-2.5">
-              <div className="w-10 h-10 bg-blue-600/10 border border-blue-505/20 text-blue-400 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform">
+              <div className="w-10 h-10 bg-blue-600/10 border border-blue-500/20 text-blue-400 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform">
                 <Award className="w-5 h-5 text-blue-400" />
               </div>
               <h4 className="font-extrabold text-sm text-white group-hover:text-blue-300 transition-colors">1. Daily Financial Ledger</h4>
@@ -1546,11 +1546,11 @@ export default function HomePortal({
           {/* Pillar 2: Regulatory Compliance */}
           <div 
             onClick={() => setActiveTab('compliance')}
-            className="bg-slate-900/90 border border-slate-850 hover:border-slate-755 hover:bg-slate-850 rounded-2xl p-5 shadow-xl transition-all cursor-pointer flex flex-col justify-between gap-4 group"
+            className="bg-slate-900/90 border border-slate-800 hover:border-slate-800 hover:bg-slate-800 rounded-2xl p-5 shadow-xl transition-all cursor-pointer flex flex-col justify-between gap-4 group"
             id="pillar-card-compliance"
           >
             <div className="space-y-2.5">
-              <div className="w-10 h-10 bg-amber-600/10 border border-amber-505/20 text-amber-505 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform">
+              <div className="w-10 h-10 bg-amber-600/10 border border-amber-500/20 text-amber-500 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform">
                 <ShieldCheck className="w-5 h-5 text-amber-400" />
               </div>
               <h4 className="font-extrabold text-sm text-white group-hover:text-amber-300 transition-colors">2. Legal & SLAs</h4>
@@ -1566,11 +1566,11 @@ export default function HomePortal({
           {/* Pillar 3: Collective Bulk Procurement */}
           <div 
             onClick={() => setActiveTab('procure')}
-            className="bg-slate-900/90 border border-slate-850 hover:border-slate-755 hover:bg-slate-850 rounded-2xl p-5 shadow-xl transition-all cursor-pointer flex flex-col justify-between gap-4 group"
+            className="bg-slate-900/90 border border-slate-800 hover:border-slate-800 hover:bg-slate-800 rounded-2xl p-5 shadow-xl transition-all cursor-pointer flex flex-col justify-between gap-4 group"
             id="pillar-card-procurement"
           >
             <div className="space-y-2.5">
-              <div className="w-10 h-10 bg-indigo-600/10 border border-indigo-505/20 text-indigo-400 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform">
+              <div className="w-10 h-10 bg-indigo-600/10 border border-indigo-500/20 text-indigo-400 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform">
                 <ShoppingCart className="w-5 h-5 text-indigo-400" />
               </div>
               <h4 className="font-extrabold text-sm text-white group-hover:text-indigo-300 transition-colors">3. Wholesaler Logistics</h4>
@@ -1586,11 +1586,11 @@ export default function HomePortal({
           {/* Pillar 4: Ecosystem Capital Match */}
           <div 
             onClick={() => setActiveTab('funding')}
-            className="bg-slate-900/90 border border-slate-850 hover:border-slate-755 hover:bg-slate-850 rounded-2xl p-5 shadow-xl transition-all cursor-pointer flex flex-col justify-between gap-4 group"
+            className="bg-slate-900/90 border border-slate-800 hover:border-slate-800 hover:bg-slate-800 rounded-2xl p-5 shadow-xl transition-all cursor-pointer flex flex-col justify-between gap-4 group"
             id="pillar-card-funding"
           >
             <div className="space-y-2.5">
-              <div className="w-10 h-10 bg-sky-600/10 border border-sky-505/20 text-sky-455 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform">
+              <div className="w-10 h-10 bg-sky-600/10 border border-sky-500/20 text-sky-500 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform">
                 <Sparkles className="w-5 h-5 text-sky-400" />
               </div>
               <h4 className="font-extrabold text-sm text-white group-hover:text-sky-300 transition-colors">4. Trust DNA Passport</h4>
@@ -1607,14 +1607,14 @@ export default function HomePortal({
       </div>
 
       {/* 3. DYNAMIC SPACER WHOLESALE SAVINGS CALCULATOR */}
-      <div className="bg-slate-905 border border-slate-850 rounded-2xl p-6 shadow-xl relative" id="wholesale-savings-calc-box">
+      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl relative" id="wholesale-savings-calc-box">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between border-b border-slate-800 pb-4 mb-4 gap-3">
           <div>
             <h3 className="text-base font-black text-white flex items-center gap-2">
               <Calculator className="w-5 h-5 text-emerald-400" />
               Kasi Shared Buying Pool Savings Calculator
             </h3>
-            <p className="text-xxs text-slate-405">Estimate your daily operating cost reduction when pooling orders collectively on our network</p>
+            <p className="text-xxs text-slate-400">Estimate your daily operating cost reduction when pooling orders collectively on our network</p>
           </div>
           <button 
             onClick={() => setActiveTab('procure')}
@@ -1708,11 +1708,11 @@ export default function HomePortal({
 
               <div className="grid grid-cols-2 gap-3.5 border-t border-slate-900 pt-3 text-xxs font-mono">
                 <div>
-                  <span className="text-slate-450 block uppercase text-[9px]">Daily Saving</span>
+                  <span className="text-slate-400 block uppercase text-[9px]">Daily Saving</span>
                   <span className="text-emerald-400 font-bold">R {dailySavings.toFixed(2)}</span>
                 </div>
                 <div>
-                  <span className="text-slate-455 block uppercase text-[9px]">Monthly Est.</span>
+                  <span className="text-slate-500 block uppercase text-[9px]">Monthly Est.</span>
                   <span className="text-emerald-400 font-bold">R {monthlySavings.toFixed(2)}</span>
                 </div>
               </div>
@@ -1727,22 +1727,22 @@ export default function HomePortal({
 
       {/* 4. HIGHLIGHTED CTAs SECTION (APPS, REFERRAL, ZONE CAPTAINS) */}
       <div className="space-y-3" id="highlighted-ctas-panel">
-        <div className="border-b border-slate-850 pb-2">
+        <div className="border-b border-slate-800 pb-2">
           <h3 className="text-sm font-black text-white uppercase tracking-wider flex items-center gap-1.5">
             <Gift className="w-4 h-4 text-emerald-400" />
             Partner Ecosystem & Local Captain Programs
           </h3>
-          <p className="text-xxs text-slate-450">Join collective growth programs, install active spaza utility apps or lead a township neighborhood syndicate</p>
+          <p className="text-xxs text-slate-400">Join collective growth programs, install active spaza utility apps or lead a township neighborhood syndicate</p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
 
           {/* CTA 1: BUSINESS APPS STORE */}
-          <div className="bg-slate-900 border border-slate-805 rounded-2xl p-5 shadow-xl flex flex-col justify-between gap-4" id="cta-card-appstore">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl flex flex-col justify-between gap-4" id="cta-card-appstore">
             <div className="space-y-3">
               <div className="flex items-center gap-2">
                 <div className="p-2 bg-blue-500/10 border border-blue-500/20 text-blue-400 rounded-xl">
-                  <Smartphone className="w-5 h-5 text-blue-450" />
+                  <Smartphone className="w-5 h-5 text-blue-400" />
                 </div>
                 <div>
                   <h4 className="font-extrabold text-xs text-white">1. Business Apps Hub</h4>
@@ -1750,18 +1750,18 @@ export default function HomePortal({
                 </div>
               </div>
               
-              <p className="text-[10px] text-slate-405 leading-relaxed font-sans">
+              <p className="text-[10px] text-slate-400 leading-relaxed font-sans">
                 Claim specialized software connectors or sync hardware layouts (such as SMME411 partner POS thermo controllers).
               </p>
 
               <div className="space-y-1.5 pt-1 text-xxs font-sans" id="apps-claim-list">
-                <div className="flex items-center justify-between p-2 bg-slate-950 border border-slate-850 rounded-xl">
-                  <span className="font-extrabold text-slate-205">WhatsApp OS Sync</span>
+                <div className="flex items-center justify-between p-2 bg-slate-950 border border-slate-800 rounded-xl">
+                  <span className="font-extrabold text-slate-200">WhatsApp OS Sync</span>
                   <span className="text-[9px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded font-black uppercase">Active</span>
                 </div>
                 
-                <div className="flex items-center justify-between p-2 bg-slate-950 border border-slate-850 rounded-xl">
-                  <span className="font-extrabold text-slate-205">Thermal Receipt Printer</span>
+                <div className="flex items-center justify-between p-2 bg-slate-950 border border-slate-800 rounded-xl">
+                  <span className="font-extrabold text-slate-200">Thermal Receipt Printer</span>
                   {installedApps.includes('Thermal Receipt Printer') ? (
                     <span className="text-[9px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2自动 py-0.5 rounded font-black uppercase">Cleared</span>
                   ) : (
@@ -1774,8 +1774,8 @@ export default function HomePortal({
                   )}
                 </div>
 
-                <div className="flex items-center justify-between p-2 bg-slate-950 border border-slate-850 rounded-xl font-sans">
-                  <span className="font-extrabold text-slate-205">Kasi Pay Unified QR</span>
+                <div className="flex items-center justify-between p-2 bg-slate-950 border border-slate-800 rounded-xl font-sans">
+                  <span className="font-extrabold text-slate-200">Kasi Pay Unified QR</span>
                   {installedApps.includes('Kasi Pay QR') ? (
                     <span className="text-[9px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded font-black uppercase">Installed</span>
                   ) : (
@@ -1794,11 +1794,11 @@ export default function HomePortal({
           </div>
 
           {/* CTA 2: REFERRAL PROGRAM */}
-          <div className="bg-slate-900 border border-slate-805 rounded-2xl p-5 shadow-xl flex flex-col justify-between gap-4" id="cta-card-referrals">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl flex flex-col justify-between gap-4" id="cta-card-referrals">
             <div className="space-y-4">
               <div className="flex items-center gap-2">
                 <div className="p-2 bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 rounded-xl">
-                  <Users className="w-5 h-5 text-indigo-455" />
+                  <Users className="w-5 h-5 text-indigo-500" />
                 </div>
                 <div>
                   <h4 className="font-extrabold text-xs text-white">2. Trader Referral Chain</h4>
@@ -1806,7 +1806,7 @@ export default function HomePortal({
                 </div>
               </div>
 
-              <p className="text-[10px] text-slate-405 leading-relaxed font-sans">
+              <p className="text-[10px] text-slate-400 leading-relaxed font-sans">
                 Refer other Gugulethu or Mitchells Plain spazas. Get rewarded when they log their first live transaction checklist on our ledger.
               </p>
 
@@ -1829,7 +1829,7 @@ export default function HomePortal({
                 />
                 <button 
                   type="submit"
-                  className="w-full bg-indigo-650 hover:bg-indigo-600 text-white font-extrabold p-2 rounded-xl transition-all uppercase text-[9px] tracking-wider"
+                  className="w-full bg-indigo-600 hover:bg-indigo-600 text-white font-extrabold p-2 rounded-xl transition-all uppercase text-[9px] tracking-wider"
                 >
                   Onboard Fellow Trader
                 </button>
@@ -1843,11 +1843,11 @@ export default function HomePortal({
           </div>
 
           {/* CTA 3: ZONE CAPTAINS RECRUITMENT */}
-          <div className="bg-slate-900 border border-slate-805 rounded-2xl p-5 shadow-xl flex flex-col justify-between gap-4" id="cta-card-captains">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl flex flex-col justify-between gap-4" id="cta-card-captains">
             <div className="space-y-4">
               <div className="flex items-center gap-2">
-                <div className="p-2 bg-emerald-550/10 border border-emerald-500/20 text-emerald-450 rounded-xl">
-                  <Award className="w-5 h-5 text-emerald-450" />
+                <div className="p-2 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 rounded-xl">
+                  <Award className="w-5 h-5 text-emerald-400" />
                 </div>
                 <div>
                   <h4 className="font-extrabold text-xs text-white">3. Zone Captains Registry</h4>
@@ -1855,7 +1855,7 @@ export default function HomePortal({
                 </div>
               </div>
 
-              <p className="text-[10px] text-slate-405 leading-relaxed font-sans">
+              <p className="text-[10px] text-slate-400 leading-relaxed font-sans">
                 Captains compile buying lists, moderate group pricing, and resolve local SLA disputes. Unlocks monthly stipends up to R3,500.
               </p>
 
@@ -1884,7 +1884,7 @@ export default function HomePortal({
                   
                   <button 
                     type="submit"
-                    className="w-full bg-emerald-650 hover:bg-emerald-600 text-slate-950 font-black p-2 rounded-xl transition-all uppercase text-[9px] tracking-wider"
+                    className="w-full bg-emerald-600 hover:bg-emerald-600 text-slate-950 font-black p-2 rounded-xl transition-all uppercase text-[9px] tracking-wider"
                   >
                     Submit Captain Application
                   </button>
@@ -1894,7 +1894,7 @@ export default function HomePortal({
                   <span className="bg-yellow-500/10 text-yellow-500 border border-yellow-500/20 px-2 py-0.5 rounded font-black uppercase text-[8px] tracking-widest inline-block">
                     Verification Pending
                   </span>
-                  <p className="text-[9.5px] text-slate-405 leading-relaxed font-sans">
+                  <p className="text-[9.5px] text-slate-400 leading-relaxed font-sans">
                     Regional manager in Gugulethu is reviewing your applicant details for {zoneCaptainWard}. Keep operations high.
                   </p>
                 </div>

@@ -131,7 +131,7 @@ export function AgentHardwareNfcModal({
             <div className="p-6 space-y-5">
               {/* Scan Mode Tabs */}
               {nfcState === 'idle' && (
-                <div className="grid grid-cols-2 gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-850 text-center font-mono">
+                <div className="grid grid-cols-2 gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800 text-center font-mono">
                   <button
                     type="button"
                     onClick={() => {
@@ -370,7 +370,7 @@ export function AgentHardwareNfcModal({
                                       ? 'bg-amber-950 border-amber-600 text-amber-400 animate-pulse'
                                       : isSelected 
                                         ? 'bg-indigo-500/10 border-indigo-500/30 text-indigo-400' 
-                                        : 'bg-slate-950 border-slate-850 text-slate-500'
+                                        : 'bg-slate-950 border-slate-800 text-slate-500'
                                 }`}>
                                   {isRevoked ? <ShieldAlert className="w-4 h-4" /> : isExpired ? <AlertTriangle className="w-4 h-4" /> : <Shirt className="w-4 h-4" />}
                                 </div>
@@ -466,7 +466,7 @@ export function AgentHardwareNfcModal({
                   <div className="space-y-1.5 pt-1 border-t border-slate-900">
                     <span className="text-[8px] text-slate-500 uppercase tracking-wider font-extrabold block mb-1">Target Coupling Pool:</span>
                     {vaultCredentials.map((cred) => (
-                      <div key={cred.id} className="p-2 bg-slate-900/40 border border-slate-850 rounded-lg flex items-center justify-between text-[10px]">
+                      <div key={cred.id} className="p-2 bg-slate-900/40 border border-slate-800 rounded-lg flex items-center justify-between text-[10px]">
                         <div>
                           <span className="text-slate-200 font-bold block">{cred.officer}</span>
                           <span className="text-[8px] text-slate-500 font-mono">ID: {cred.badgeId}</span>
@@ -522,7 +522,7 @@ export function AgentHardwareNfcModal({
                         <Activity className="w-4 h-4 text-indigo-400 shrink-0" />
                         BATCH STATUS DISTRIBUTION
                       </span>
-                      <div className="flex gap-1 bg-slate-900 p-0.5 rounded-lg border border-slate-850 self-start sm:self-auto">
+                      <div className="flex gap-1 bg-slate-900 p-0.5 rounded-lg border border-slate-800 self-start sm:self-auto">
                         {(['ALL', 'ACTIVE', 'EXPIRED', 'REVOKED'] as const).map((status) => (
                           <button
                             key={status}
@@ -647,7 +647,7 @@ export function AgentHardwareNfcModal({
               )}
 
               {/* Graphic NFC Target/Phone Contact Area */}
-              <div className="bg-slate-950 border border-slate-850 rounded-xl p-6 flex flex-col items-center justify-center relative min-h-[11rem] overflow-hidden">
+              <div className="bg-slate-950 border border-slate-800 rounded-xl p-6 flex flex-col items-center justify-center relative min-h-[11rem] overflow-hidden">
                 {nfcState === 'scanning' && (
                   <>
                     <div className="absolute w-36 h-36 border border-emerald-500/20 rounded-full animate-ping opacity-75"></div>
@@ -734,7 +734,7 @@ export function AgentHardwareNfcModal({
               </div>
 
               {/* Live Terminal Log Board */}
-              <div className="bg-slate-950 border border-slate-850 rounded-xl p-3 h-24 overflow-y-auto font-mono text-[9px] text-slate-400 space-y-1">
+              <div className="bg-slate-950 border border-slate-800 rounded-xl p-3 h-24 overflow-y-auto font-mono text-[9px] text-slate-400 space-y-1">
                 {nfcLog.map((log, index) => (
                   <div key={index} className="leading-normal flex items-start gap-1">
                     <span className="text-slate-600 shrink-0">[{new Date().toLocaleTimeString().slice(0, 8)}]</span>
@@ -774,7 +774,7 @@ export function AgentHardwareNfcModal({
                     </span>
                   </div>
                 </div>
-                <div className="bg-slate-950 border border-slate-850 rounded-xl max-h-32 overflow-y-auto divide-y divide-slate-900/60 font-mono text-[9px]">
+                <div className="bg-slate-950 border border-slate-800 rounded-xl max-h-32 overflow-y-auto divide-y divide-slate-900/60 font-mono text-[9px]">
                   {nfcAuditTrail.map((audit) => (
                     <div key={audit.id} className="p-2 flex items-start justify-between gap-2 hover:bg-slate-900/40 transition-colors">
                       <div className="space-y-1">

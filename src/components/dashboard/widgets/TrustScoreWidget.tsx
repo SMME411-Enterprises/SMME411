@@ -37,19 +37,19 @@ export function TrustScoreWidget({ businessInfo, onAction }: WidgetProps) {
           Your current rating is <strong className={rating.color}>{rating.label}</strong>. Complete verification steps to grow your credit status.
         </p>
 
-        <div className="mt-4 bg-slate-950 p-3 rounded-lg border border-slate-850 space-y-1.5">
+        <div className="mt-4 bg-slate-950 p-3 rounded-lg border border-slate-800 space-y-1.5">
           <div className="flex items-center justify-between text-xxs">
-            <span className="text-slate-450 flex items-center gap-1"><CheckCircle2 className="w-3 h-3 text-emerald-400" /> Identity Verified</span>
+            <span className="text-slate-400 flex items-center gap-1"><CheckCircle2 className="w-3 h-3 text-emerald-400" /> Identity Verified</span>
             <span className="text-emerald-400 font-mono">+150 pts</span>
           </div>
           <div className="flex items-center justify-between text-xxs">
-            <span className="text-slate-450 flex items-center gap-1"><CheckCircle2 className="w-3 h-3 text-emerald-400" /> CIPC Verified</span>
+            <span className="text-slate-400 flex items-center gap-1"><CheckCircle2 className="w-3 h-3 text-emerald-400" /> CIPC Verified</span>
             <span className="text-emerald-400 font-mono">+200 pts</span>
           </div>
         </div>
       </div>
 
-      <div className="mt-4 pt-3 border-t border-slate-850 flex items-center justify-between">
+      <div className="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between">
         <span className="text-[10px] text-slate-400">Verifications active: 2/4</span>
         {onAction && (
           <button 

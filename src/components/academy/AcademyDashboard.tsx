@@ -591,7 +591,7 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
               {/* CONTINUE LEARNING PROGRESS TRACK */}
               {learningCourses.length > 0 && (
                 <div className="space-y-4">
-                  <div className="flex items-center gap-2 border-b border-slate-850 pb-2">
+                  <div className="flex items-center gap-2 border-b border-slate-800 pb-2">
                     <BookOpen className="w-4 h-4 text-sky-400" />
                     <h2 className="text-sm font-black text-white uppercase tracking-tight">Continue Learning</h2>
                   </div>
@@ -612,7 +612,7 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
 
               {/* RECOMMENDED FOR YOU (MATCHES TIER OR AUDIENCE) */}
               <div className="space-y-4">
-                <div className="flex items-center gap-2 border-b border-slate-850 pb-2">
+                <div className="flex items-center gap-2 border-b border-slate-800 pb-2">
                   <Compass className="w-4 h-4 text-amber-400" />
                   <h2 className="text-sm font-black text-white uppercase tracking-tight">Recommended for You</h2>
                 </div>
@@ -637,7 +637,7 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
               {/* ACADEMY TRACKS (FULLY ACCESSIBLE TO ALL SMMES) */}
               <div className="space-y-6">
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between border-b border-slate-850 pb-2">
+                  <div className="flex items-center justify-between border-b border-slate-800 pb-2">
                     <div className="flex items-center gap-2">
                       <span className="text-lg">🎯</span>
                       <div>
@@ -663,7 +663,7 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
                 </div>
 
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between border-b border-slate-850 pb-2">
+                  <div className="flex items-center justify-between border-b border-slate-800 pb-2">
                     <div className="flex items-center gap-2">
                       <span className="text-lg">📈</span>
                       <div>
@@ -691,7 +691,7 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
 
               {/* SHARED TRACK FOR BOTH */}
               <div className="space-y-4">
-                <div className="flex items-center gap-2 border-b border-slate-850 pb-2">
+                <div className="flex items-center gap-2 border-b border-slate-800 pb-2">
                   <Layers className="w-4 h-4 text-pink-400" />
                   <h2 className="text-sm font-black text-white uppercase tracking-tight">Essential Business Skills</h2>
                 </div>
@@ -716,7 +716,7 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
               {/* CERTIFICATE SHOWCASE */}
               {!isLocked && (
                 <div className="space-y-4 bg-slate-950/30 p-5 rounded-2xl border border-dashed border-slate-800">
-                  <div className="flex items-center gap-2 border-b border-slate-850 pb-2">
+                  <div className="flex items-center gap-2 border-b border-slate-800 pb-2">
                     <Award className="w-4.5 h-4.5 text-emerald-400" />
                     <h3 className="text-sm font-black text-white">Your Earned Trade Certificates</h3>
                   </div>
@@ -753,7 +753,7 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
             {/* RIGHT COLUMN: INSTITUTIONAL TRAINED STATS */}
             <div className="lg:col-span-3 space-y-6">
               
-              <div className="bg-slate-950 border border-slate-850 rounded-2xl p-5 space-y-4 shadow-xl">
+              <div className="bg-slate-950 border border-slate-800 rounded-2xl p-5 space-y-4 shadow-xl">
                 <h3 className="text-xxs text-slate-500 block uppercase font-mono tracking-widest font-black">YOUR ACADEMY SCORECARD</h3>
 
                 <div className="space-y-4">
@@ -779,7 +779,7 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
                 </div>
               </div>
 
-              <div className="bg-slate-950 border border-slate-850 rounded-2xl p-5 space-y-3">
+              <div className="bg-slate-950 border border-slate-800 rounded-2xl p-5 space-y-3">
                 <span className="text-[8px] bg-amber-500/10 border border-amber-500/20 text-amber-400 px-2 py-0.5 rounded font-mono font-bold uppercase inline-block font-sans">
                   Tip of the Day
                 </span>
@@ -812,7 +812,7 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
           {/* DYNAMIC METRIC KPI SCORECARD */}
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             
-            <div className="bg-slate-950 border border-slate-850 p-5 rounded-2xl space-y-2 relative overflow-hidden">
+            <div className="bg-slate-950 border border-slate-800 p-5 rounded-2xl space-y-2 relative overflow-hidden">
               <div className="absolute right-3 top-3 w-10 h-10 rounded-full bg-indigo-500/10 flex items-center justify-center text-indigo-400">
                 <Smartphone className="w-5 h-5" />
               </div>
@@ -821,7 +821,7 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
               <p className="text-[9px] text-indigo-300">Managed local micro-trader entities</p>
             </div>
 
-            <div className="bg-slate-950 border border-slate-850 p-5 rounded-2xl space-y-2 relative overflow-hidden">
+            <div className="bg-slate-950 border border-slate-800 p-5 rounded-2xl space-y-2 relative overflow-hidden">
               <div className="absolute right-3 top-3 w-10 h-10 rounded-full bg-emerald-500/10 flex items-center justify-center text-emerald-400">
                 <Coins className="w-5 h-5" />
               </div>
@@ -839,7 +839,7 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
               <p className="text-[9px] text-slate-400">{pendingBountiesCount} claims awaiting bank clearance</p>
             </div>
 
-            <div className="bg-gradient-to-br from-indigo-950 to-slate-950 border border-indigo-850 p-5 rounded-2xl space-y-2 relative overflow-hidden flex flex-col justify-between">
+            <div className="bg-gradient-to-br from-indigo-950 to-slate-950 border border-indigo-800 p-5 rounded-2xl space-y-2 relative overflow-hidden flex flex-col justify-between">
               <div className="space-y-1">
                 <span className="text-[8px] text-indigo-400 block font-mono font-bold uppercase tracking-widest">DISBURSEMENT PIPELINE</span>
                 <p className="text-sm font-black text-white leading-tight">SEFA Wholesale Fund</p>
@@ -852,7 +852,7 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
                 className={`w-full mt-2 py-2 rounded-xl text-[9px] uppercase tracking-wider font-extrabold flex items-center justify-center gap-1.5 transition-all text-white ${
                   pendingBountiesCount > 0 
                   ? 'bg-gradient-to-r from-orange-600 to-amber-500 hover:from-orange-500 hover:to-amber-400 shadow-md shadow-orange-500/10' 
-                  : 'bg-slate-850 text-slate-500 border border-slate-800 cursor-not-allowed'
+                  : 'bg-slate-800 text-slate-500 border border-slate-800 cursor-not-allowed'
                 }`}
               >
                 {isSyncing ? (
@@ -889,7 +889,7 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
             <div className="lg:col-span-8 space-y-4">
               
               {/* FILTERS */}
-              <div className="bg-slate-950 border border-slate-850 p-4 rounded-2xl flex flex-col sm:flex-row items-center gap-4 justify-between">
+              <div className="bg-slate-950 border border-slate-800 p-4 rounded-2xl flex flex-col sm:flex-row items-center gap-4 justify-between">
                 <div className="relative w-full sm:max-w-xs">
                   <Search className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
                   <input
@@ -897,7 +897,7 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
                     placeholder="Search by Spaza, Owner, or Township..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full bg-slate-980 border border-slate-900 pl-9 pr-3 py-2 text-xxs font-semibold text-white rounded-xl placeholder-slate-600 outline-none focus:border-slate-800 focus:bg-slate-950 focus:text-slate-100"
+                    className="w-full bg-slate-950 border border-slate-900 pl-9 pr-3 py-2 text-xxs font-semibold text-white rounded-xl placeholder-slate-600 outline-none focus:border-slate-800 focus:bg-slate-950 focus:text-slate-100"
                   />
                 </div>
 
@@ -909,7 +909,7 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
                       className={`px-3 py-1.5 rounded-lg text-[9px] font-mono font-bold uppercase transition-all ${
                         statusFilter === filter 
                           ? 'bg-slate-800 text-white' 
-                          : 'bg-slate-950 text-slate-500 border border-slate-900 hover:text-slate-350'
+                          : 'bg-slate-950 text-slate-500 border border-slate-900 hover:text-slate-300'
                       }`}
                     >
                       {filter === 'all' && 'All Spazas'}
@@ -944,7 +944,7 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
                         className={`bg-slate-950 border rounded-2xl p-5 space-y-4 transition-all relative overflow-hidden ${
                           isSubstantialEarner 
                             ? 'border-emerald-600/20 shadow-lg shadow-emerald-950/5' 
-                            : 'border-slate-850 hover:border-slate-800'
+                            : 'border-slate-800 hover:border-slate-800'
                         }`}
                       >
                         {/* AMBIENT SUCCESS SHADOW IF QUALIFIED */}
@@ -957,7 +957,7 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
                           <div className="space-y-1">
                             <div className="flex items-center gap-2 flex-wrap">
                               <h3 className="text-xs font-black text-white">{s.name}</h3>
-                              <span className="text-[8px] bg-slate-900 border border-slate-850 text-slate-400 px-2 py-0.5 rounded font-mono uppercase">
+                              <span className="text-[8px] bg-slate-900 border border-slate-800 text-slate-400 px-2 py-0.5 rounded font-mono uppercase">
                                 {s.township}
                               </span>
                               {s.id === 'spaza-01' && (
@@ -967,7 +967,7 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
                               )}
                             </div>
                             <p className="text-[10px] text-slate-400">
-                              Owner: <span className="text-slate-350 font-bold">{s.owner}</span>
+                              Owner: <span className="text-slate-300 font-bold">{s.owner}</span>
                             </p>
                           </div>
 
@@ -1001,7 +1001,7 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                           
                           {/* STAGE 1: WHATSAPP sales simulator */}
-                          <div className="bg-slate-980/50 p-4 rounded-xl border border-slate-900 space-y-3">
+                          <div className="bg-slate-950/50 p-4 rounded-xl border border-slate-900 space-y-3">
                             <div className="flex items-center justify-between">
                               <div className="flex items-center gap-1.5">
                                 <span className="w-1.5 h-1.5 rounded-full bg-blue-400" />
@@ -1017,7 +1017,7 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
                               <div className="flex items-center gap-1.5 bg-slate-950 border border-slate-900 p-1 rounded-lg">
                                 <button
                                   onClick={() => updateSpazaValue(s.id, 'whatsappSales', s.whatsappSales - 1)}
-                                  className="w-5 h-5 bg-slate-900 hover:bg-slate-800 text-slate-350 rounded flex items-center justify-center transition-all"
+                                  className="w-5 h-5 bg-slate-900 hover:bg-slate-800 text-slate-300 rounded flex items-center justify-center transition-all"
                                   id={`btn-dec-sales-${s.id}`}
                                 >
                                   <Minus className="w-3 h-3" />
@@ -1027,7 +1027,7 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
                                 </span>
                                 <button
                                   onClick={() => updateSpazaValue(s.id, 'whatsappSales', s.whatsappSales + 1)}
-                                  className="w-5 h-5 bg-slate-900 hover:bg-slate-800 text-slate-350 rounded flex items-center justify-center transition-all"
+                                  className="w-5 h-5 bg-slate-900 hover:bg-slate-800 text-slate-300 rounded flex items-center justify-center transition-all"
                                   id={`btn-inc-sales-${s.id}`}
                                 >
                                   <Plus className="w-3 h-3" />
@@ -1066,7 +1066,7 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
                           </div>
 
                           {/* STAGE 2: ACADEMY INCENTIVE simulator */}
-                          <div className="bg-slate-980/50 p-4 rounded-xl border border-slate-900 space-y-3">
+                          <div className="bg-slate-950/50 p-4 rounded-xl border border-slate-900 space-y-3">
                             <div className="flex items-center justify-between">
                               <div className="flex items-center gap-1.5">
                                 <span className="w-1.5 h-1.5 rounded-full bg-purple-400" />
@@ -1082,7 +1082,7 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
                               <div className="flex items-center gap-1.5 bg-slate-950 border border-slate-900 p-1 rounded-lg">
                                 <button
                                   onClick={() => updateSpazaValue(s.id, 'coursesFinished', s.coursesFinished - 1)}
-                                  className="w-5 h-5 bg-slate-900 hover:bg-slate-800 text-slate-355 rounded flex items-center justify-center transition-all"
+                                  className="w-5 h-5 bg-slate-900 hover:bg-slate-800 text-slate-400 rounded flex items-center justify-center transition-all"
                                   id={`btn-dec-courses-${s.id}`}
                                 >
                                   <Minus className="w-3 h-3" />
@@ -1092,7 +1092,7 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
                                 </span>
                                 <button
                                   onClick={() => updateSpazaValue(s.id, 'coursesFinished', s.coursesFinished + 1)}
-                                  className="w-5 h-5 bg-slate-900 hover:bg-slate-800 text-slate-355 rounded flex items-center justify-center transition-all"
+                                  className="w-5 h-5 bg-slate-900 hover:bg-slate-800 text-slate-400 rounded flex items-center justify-center transition-all"
                                   id={`btn-inc-courses-${s.id}`}
                                 >
                                   <Plus className="w-3 h-3" />
@@ -1133,19 +1133,19 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
                         </div>
 
                         {/* ROW BOTTOM SUMMARY FOOTER: QUALIFYING BOUNTY CALCULATION */}
-                        <div className="bg-slate-980 border border-slate-900/80 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xxs tracking-normal leading-relaxed">
+                        <div className="bg-slate-950 border border-slate-900/80 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xxs tracking-normal leading-relaxed">
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className="text-slate-400 font-bold">Payout Breakdown Matrix:</span>
                             <div className="flex items-center gap-1.5">
                               <span className={`w-2 h-2 rounded-full ${isWaQualified ? 'bg-emerald-400 animate-ping' : 'bg-slate-600'}`} />
-                              <span className={isWaQualified ? 'text-white font-extrabold' : 'text-slate-550'}>
+                              <span className={isWaQualified ? 'text-white font-extrabold' : 'text-slate-500'}>
                                 WhatsApp integration (R350)
                               </span>
                             </div>
                             <span className="text-slate-700 font-bold font-mono">|</span>
                             <div className="flex items-center gap-1.5">
                               <span className={`w-2 h-2 rounded-full ${isAcQualified ? 'bg-emerald-400 animate-ping' : 'bg-slate-600'}`} />
-                              <span className={isAcQualified ? 'text-white font-extrabold' : 'text-slate-550'}>
+                              <span className={isAcQualified ? 'text-white font-extrabold' : 'text-slate-500'}>
                                 Trade Academy certificate (R350)
                               </span>
                             </div>
@@ -1173,7 +1173,7 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
             </div>
 
             {/* SYNC HISTORY LOG SECTION (4 COLS) */}
-            <div className="lg:col-span-4 bg-slate-950 border border-slate-850 rounded-2xl p-5 space-y-4 shadow-xl">
+            <div className="lg:col-span-4 bg-slate-950 border border-slate-800 rounded-2xl p-5 space-y-4 shadow-xl">
               <div className="flex items-center gap-2 border-b border-slate-900 pb-2.5">
                 <History className="w-4 h-4 text-emerald-400 animate-pulse" />
                 <div>
@@ -1184,7 +1184,7 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
 
               {/* LIST OF HISTORICAL SYNC LOGS */}
               {syncLogs.length === 0 ? (
-                <div className="text-center py-10 text-slate-650 space-y-1">
+                <div className="text-center py-10 text-slate-600 space-y-1">
                   <CheckSquare className="w-8 h-8 text-slate-800 mx-auto" />
                   <p className="text-[10px] font-bold">No sync logs available</p>
                   <p className="text-[9px]">Disbursed earnings will propagate log entries here in real-time.</p>
@@ -1192,7 +1192,7 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
               ) : (
                 <div className="space-y-3.5 max-h-[480px] overflow-y-auto pr-1 select-none scrollbar-thin scrollbar-thumb-slate-800 scrollbar-track-transparent">
                   {syncLogs.map((log) => (
-                    <div key={log.id} className="bg-slate-980 border border-slate-900 rounded-xl p-3.5 space-y-2.5 relative overflow-hidden text-[10px] sm:text-[11px]">
+                    <div key={log.id} className="bg-slate-950 border border-slate-900 rounded-xl p-3.5 space-y-2.5 relative overflow-hidden text-[10px] sm:text-[11px]">
                       {/* ACCENT COLORED LEFT BORDER */}
                       <div className="absolute left-0 top-0 bottom-0 w-1 bg-emerald-500" />
 
@@ -1211,7 +1211,7 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
                       </div>
 
                       <div className="bg-slate-950/40 p-2 rounded border border-slate-900/50 space-y-1">
-                        <span className="text-[8px] text-slate-450 block font-mono font-bold leading-none uppercase">BOUNTY UNIT</span>
+                        <span className="text-[8px] text-slate-400 block font-mono font-bold leading-none uppercase">BOUNTY UNIT</span>
                         <span className="text-[9px] text-slate-300 font-bold block leading-snug">
                           {log.bountyType}
                         </span>

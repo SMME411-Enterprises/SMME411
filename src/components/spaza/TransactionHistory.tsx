@@ -123,7 +123,7 @@ export function TransactionHistory({ businessId, refreshToggle }: TransactionHis
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full bg-slate-950/80 border border-slate-850 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-slate-550 focus:outline-none focus:border-indigo-500 font-mono"
+            className="w-full bg-slate-950/80 border border-slate-800 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-slate-550 focus:outline-none focus:border-indigo-500 font-mono"
             placeholder="Search by cell, reference, or type..."
           />
         </div>
@@ -133,7 +133,7 @@ export function TransactionHistory({ businessId, refreshToggle }: TransactionHis
             <select
               value={filterType}
               onChange={(e) => setFilterType(e.target.value)}
-              className="bg-slate-950/80 border border-slate-850 rounded-xl pl-9 pr-8 py-2 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono appearance-none"
+              className="bg-slate-950/80 border border-slate-800 rounded-xl pl-9 pr-8 py-2 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono appearance-none"
             >
               <option value="all">All Types</option>
               <option value="airtime">Airtime</option>
@@ -148,7 +148,7 @@ export function TransactionHistory({ businessId, refreshToggle }: TransactionHis
           <button
             onClick={fetchTransactions}
             disabled={isLoading}
-            className="p-2 bg-slate-950 border border-slate-850 rounded-xl hover:text-white text-slate-400 hover:bg-slate-900"
+            className="p-2 bg-slate-950 border border-slate-800 rounded-xl hover:text-white text-slate-400 hover:bg-slate-900"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
           </button>
@@ -178,7 +178,7 @@ export function TransactionHistory({ businessId, refreshToggle }: TransactionHis
           </div>
         ) : transactions.length === 0 ? (
           // Completely Empty Database State
-          <div className="text-center py-10 px-4 bg-slate-950/20 border border-dashed border-slate-850 rounded-2xl">
+          <div className="text-center py-10 px-4 bg-slate-950/20 border border-dashed border-slate-800 rounded-2xl">
             <div className="mx-auto w-12 h-12 rounded-full bg-indigo-500/10 flex items-center justify-center text-indigo-400 border border-indigo-500/20 mb-3">
               <RefreshCw className="w-5 h-5 text-indigo-400" />
             </div>
@@ -224,7 +224,7 @@ export function TransactionHistory({ businessId, refreshToggle }: TransactionHis
                         {tx.status}
                       </span>
                     </div>
-                    <p className="text-[9.5px] text-slate-450 font-mono mt-0.5">
+                    <p className="text-[9.5px] text-slate-400 font-mono mt-0.5">
                       {tx.customer_cell || tx.customer_network || 'Direct Slip'} • {tx.kazang_ref || tx.client_reference || 'REF-PENDING'}
                     </p>
                   </div>
@@ -239,7 +239,7 @@ export function TransactionHistory({ businessId, refreshToggle }: TransactionHis
                       +R{Number(tx.commission).toFixed(2)}
                     </span>
                   )}
-                  <span className="text-[8.5px] font-mono text-slate-550 block">
+                  <span className="text-[8.5px] font-mono text-slate-500 block">
                     {new Date(tx.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                   </span>
                 </div>

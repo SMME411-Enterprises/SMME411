@@ -406,8 +406,8 @@ export function TrustCentre({ businessId = 'b-gugulethu-trader' }: TrustCentrePr
                     <p className="text-xs text-slate-400 mb-4 leading-relaxed">
                       The verified SMME411 Business Passport serves as an official document verification package ready for shareable tender & grant requests.
                     </p>
-                    <div className="flex items-center justify-between p-3 bg-indigo-955/30 border border-indigo-900/30 rounded-xl">
-                      <span className="text-xs font-semibold text-indigo-350">Passport Status:</span>
+                    <div className="flex items-center justify-between p-3 bg-indigo-950/30 border border-indigo-900/30 rounded-xl">
+                      <span className="text-xs font-semibold text-indigo-300">Passport Status:</span>
                       <span className="text-xs font-black text-indigo-300 bg-slate-950 px-2.5 py-1 rounded-md border border-indigo-900/40">
                         {passportStatus.status || 'Active'}
                       </span>
@@ -429,15 +429,15 @@ export function TrustCentre({ businessId = 'b-gugulethu-trader' }: TrustCentrePr
                     <p className="text-xs text-slate-400 mb-4 leading-relaxed">
                       Certified enterprises have completed rigorous document audits, verified local bank account linkage, and maintain compliant record-keeping.
                     </p>
-                    <div className="flex items-center justify-between p-3 bg-amber-955/30 border border-amber-900/30 rounded-xl">
-                      <span className="text-xs font-semibold text-amber-350">Issued On:</span>
+                    <div className="flex items-center justify-between p-3 bg-amber-950/30 border border-amber-900/30 rounded-xl">
+                      <span className="text-xs font-semibold text-amber-300">Issued On:</span>
                       <span className="text-xs font-bold text-amber-300 font-mono">
                         {certificationStatus.issuedAt ? new Date(certificationStatus.issuedAt).toLocaleDateString() : 'N/A'}
                       </span>
                     </div>
                     {certificationStatus.expiresAt && (
-                      <div className="flex items-center justify-between p-3 bg-amber-955/20 border border-amber-900/20 rounded-xl mt-2">
-                        <span className="text-xs font-semibold text-amber-350">Expires On:</span>
+                      <div className="flex items-center justify-between p-3 bg-amber-950/20 border border-amber-900/20 rounded-xl mt-2">
+                        <span className="text-xs font-semibold text-amber-300">Expires On:</span>
                         <span className="text-xs font-bold text-amber-300 font-mono">
                           {new Date(certificationStatus.expiresAt).toLocaleDateString()}
                         </span>
@@ -452,7 +452,7 @@ export function TrustCentre({ businessId = 'b-gugulethu-trader' }: TrustCentrePr
                       const isUrgent = diffDays < 7;
                       if (diffDays < 30) {
                         return (
-                          <div className={`mt-4 bg-amber-955/20 border ${isUrgent ? 'border-amber-500/50 ring-1 ring-amber-500/30' : 'border-amber-900/40'} p-4 rounded-xl flex flex-col justify-between gap-3 animate-pulse group relative`} id="renew-soon-alert">
+                          <div className={`mt-4 bg-amber-950/20 border ${isUrgent ? 'border-amber-500/50 ring-1 ring-amber-500/30' : 'border-amber-900/40'} p-4 rounded-xl flex flex-col justify-between gap-3 animate-pulse group relative`} id="renew-soon-alert">
                             
                             {/* Security Tooltip */}
                             <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2.5 w-72 bg-slate-950 border border-emerald-500/30 p-3 rounded-xl text-xxs text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none shadow-2xl z-50">
@@ -484,7 +484,7 @@ export function TrustCentre({ businessId = 'b-gugulethu-trader' }: TrustCentrePr
                                     window.location.href = '/?tab=compliance';
                                   }
                                 }}
-                                className="flex-1 bg-slate-800 hover:bg-slate-750 text-slate-300 font-mono font-bold px-3 py-1.5 rounded-lg text-[10px] transition-all whitespace-nowrap text-center cursor-pointer"
+                                className="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 font-mono font-bold px-3 py-1.5 rounded-lg text-[10px] transition-all whitespace-nowrap text-center cursor-pointer"
                               >
                                 Instructions
                               </button>
@@ -553,7 +553,7 @@ export function TrustCentre({ businessId = 'b-gugulethu-trader' }: TrustCentrePr
                             className={`flex items-start gap-3 p-3 rounded-xl border transition-all ${
                               isUnlocked 
                                 ? 'bg-blue-950/20 border-blue-900/30 hover:bg-blue-950/30' 
-                                : 'bg-slate-950/40 border-slate-850/40 opacity-50'
+                                : 'bg-slate-950/40 border-slate-800/40 opacity-50'
                             }`}
                           >
                             <div className={`p-2 rounded-lg mt-0.5 ${
@@ -562,7 +562,7 @@ export function TrustCentre({ businessId = 'b-gugulethu-trader' }: TrustCentrePr
                               <Icon className="w-4 h-4" />
                             </div>
                             <div className="flex-1">
-                              <p className="text-xs font-bold text-slate-250 flex items-center gap-1.5">
+                              <p className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
                                 {benefit.name}
                                 {!isUnlocked && <Lock className="w-3 h-3 text-slate-500" />}
                               </p>
@@ -582,7 +582,7 @@ export function TrustCentre({ businessId = 'b-gugulethu-trader' }: TrustCentrePr
                 {/* Quick Actions */}
                 <Card className="p-5 bg-slate-900 border border-slate-800">
                   <h4 className="font-black text-white text-sm mb-3 flex items-center gap-2">
-                    <TrendingUp className="w-5 h-5 text-emerald-450" />
+                    <TrendingUp className="w-5 h-5 text-emerald-400" />
                     Improve Trust Score
                   </h4>
                   <div className="space-y-2">
@@ -590,7 +590,7 @@ export function TrustCentre({ businessId = 'b-gugulethu-trader' }: TrustCentrePr
                       progress.pendingSteps.slice(0, 3).map((step: any) => (
                         <div
                           key={step.step}
-                          className="flex items-center justify-between p-3 bg-slate-950/60 rounded-xl border border-slate-850 text-sm font-medium hover:bg-slate-950/90 transition-all"
+                          className="flex items-center justify-between p-3 bg-slate-950/60 rounded-xl border border-slate-800 text-sm font-medium hover:bg-slate-950/90 transition-all"
                         >
                           <span className="text-slate-300 text-xs font-semibold">{step.label}</span>
                           <Button
@@ -609,7 +609,7 @@ export function TrustCentre({ businessId = 'b-gugulethu-trader' }: TrustCentrePr
                         </div>
                       ))
                     ) : (
-                      <p className="text-xs text-emerald-400 bg-emerald-550/10 border border-emerald-500/20 p-3 rounded-lg font-medium">✓ All essential verifications completed!</p>
+                      <p className="text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 p-3 rounded-lg font-medium">✓ All essential verifications completed!</p>
                     )}
                   </div>
                 </Card>
@@ -676,7 +676,7 @@ export function TrustCentre({ businessId = 'b-gugulethu-trader' }: TrustCentrePr
                             ? 'bg-emerald-950/25 border-emerald-900/30 text-emerald-300' 
                             : isCurrent 
                               ? 'bg-blue-950/40 border-blue-500 text-blue-200 ring-2 ring-blue-500/20 shadow-sm' 
-                              : 'bg-slate-950/40 border-slate-850 text-slate-550'
+                              : 'bg-slate-950/40 border-slate-800 text-slate-500'
                         }`}
                       >
                         <div className={`p-1.5 rounded-lg ${isCompleted ? 'bg-emerald-500/10 text-emerald-400' : isCurrent ? 'bg-blue-500/10 text-blue-400' : 'bg-slate-800 text-slate-600'}`}>
@@ -689,7 +689,7 @@ export function TrustCentre({ businessId = 'b-gugulethu-trader' }: TrustCentrePr
                         {isCompleted && <CheckCircle className="w-3.5 h-3.5 text-emerald-400 ml-auto" />}
                       </div>
                       {level < 7 && (
-                        <div className={`w-6 h-0.5 ${level < progress.currentLevel ? 'bg-emerald-850' : 'bg-slate-800'}`} />
+                        <div className={`w-6 h-0.5 ${level < progress.currentLevel ? 'bg-emerald-800' : 'bg-slate-800'}`} />
                       )}
                     </div>
                   );

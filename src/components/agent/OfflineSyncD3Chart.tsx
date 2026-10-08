@@ -280,7 +280,7 @@ export function OfflineSyncD3Chart({ onTriggerNotification }: OfflineSyncD3Chart
   return (
     <div className="bg-slate-950 border border-slate-800 rounded-2xl p-5 space-y-4 font-mono text-slate-100 shadow-xl">
       {/* Component Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-850 pb-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
         <div className="flex items-center gap-2.5">
           <div className="p-2 bg-emerald-950/80 border border-emerald-800/60 text-emerald-400 rounded-xl">
             <Activity className="w-5 h-5 animate-pulse" />
@@ -321,7 +321,7 @@ export function OfflineSyncD3Chart({ onTriggerNotification }: OfflineSyncD3Chart
                 onTriggerNotification("D3 Offline Sync Time-Series dataset refreshed!", "info");
               }
             }}
-            className="p-2 bg-slate-900 hover:bg-slate-850 border border-slate-800 text-slate-300 rounded-xl transition cursor-pointer"
+            className="p-2 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 rounded-xl transition cursor-pointer"
             title="Refresh D3 Chart"
           >
             <RefreshCw className="w-3.5 h-3.5" />

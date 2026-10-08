@@ -103,7 +103,7 @@ export function QuickOnboarding({ onNavigateToTab, triggerNotification, business
             Complete these rapid milestones to unlock your Business Profile, Partner Network benefits, and pre-vetted funding readiness.
           </p>
         </div>
-        <div className="flex items-center gap-1.5 bg-indigo-500/10 border border-indigo-505/20 px-3 py-1.5 rounded-xl text-indigo-400 text-xxs font-mono">
+        <div className="flex items-center gap-1.5 bg-indigo-500/10 border border-indigo-500/20 px-3 py-1.5 rounded-xl text-indigo-400 text-xxs font-mono">
           <Clock className="w-3.5 h-3.5" /> Est: 15 mins total
         </div>
       </div>
@@ -112,7 +112,7 @@ export function QuickOnboarding({ onNavigateToTab, triggerNotification, business
         {steps.map((step, index) => (
           <div
             key={step.id}
-            className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 bg-slate-950 hover:bg-slate-900 border border-slate-850 rounded-xl transition-all group"
+            className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 bg-slate-950 hover:bg-slate-900 border border-slate-800 rounded-xl transition-all group"
           >
             <div className="flex items-start gap-3">
               <div className="flex-shrink-0 mt-0.5">
@@ -140,7 +140,7 @@ export function QuickOnboarding({ onNavigateToTab, triggerNotification, business
               onClick={() => handleAction(step)}
               className={`px-4 py-2 text-xxs font-extrabold uppercase tracking-wider rounded-xl flex items-center gap-1 transition-all ${
                 step.completed 
-                  ? 'bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-350' 
+                  ? 'bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300' 
                   : 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-950/20 active:scale-95'
               }`}
             >

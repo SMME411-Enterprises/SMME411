@@ -101,7 +101,7 @@ export function BusinessLevelDisplay({ currentLevel = 3 }: BusinessLevelDisplayP
           </p>
         </div>
 
-        <div className="bg-slate-950 px-4 py-3 rounded-2xl border border-slate-850 flex items-center gap-3 shrink-0">
+        <div className="bg-slate-950 px-4 py-3 rounded-2xl border border-slate-800 flex items-center gap-3 shrink-0">
           <div className="w-10 h-10 rounded-full bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-xl">
             🏆
           </div>
@@ -170,7 +170,7 @@ export function BusinessLevelDisplay({ currentLevel = 3 }: BusinessLevelDisplayP
             const isLocked = lvl.level > currentLevel;
 
             return (
-              <div className="bg-slate-950 p-6 rounded-2xl border border-slate-850 h-full flex flex-col justify-between animate-fade-in" id="level-detail-card">
+              <div className="bg-slate-950 p-6 rounded-2xl border border-slate-800 h-full flex flex-col justify-between animate-fade-in" id="level-detail-card">
                 <div className="space-y-5">
                   <div className="flex items-center justify-between gap-4">
                     <div className="flex items-center gap-3">
@@ -229,7 +229,7 @@ export function BusinessLevelDisplay({ currentLevel = 3 }: BusinessLevelDisplayP
                           className={`
                             px-2.5 py-1.5 text-xxs rounded-lg font-mono font-semibold border
                             ${isLocked 
-                              ? 'bg-slate-900 border-slate-850 text-slate-500' 
+                              ? 'bg-slate-900 border-slate-800 text-slate-500' 
                               : 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
                             }
                           `}

@@ -20,8 +20,8 @@ export function ComplianceDocumentsSection({
   setSelectedDocForPreview
 }: ComplianceDocumentsSectionProps) {
   return (
-    <div className="space-y-3 p-3 bg-slate-900/40 border border-slate-850 rounded-2xl" id="compliance-document-thumbnails-previewer">
-      <div className="flex justify-between items-center border-b border-slate-850 pb-2">
+    <div className="space-y-3 p-3 bg-slate-900/40 border border-slate-800 rounded-2xl" id="compliance-document-thumbnails-previewer">
+      <div className="flex justify-between items-center border-b border-slate-800 pb-2">
         <span className="text-[9px] font-mono font-extrabold uppercase text-indigo-400 tracking-wider">SARS &amp; B-BBEE Compliance Thumbnails</span>
         <span className="text-[8px] font-sans text-slate-500">Interactive live deck</span>
       </div>
@@ -65,7 +65,7 @@ export function ComplianceDocumentsSection({
               {sarsDoc ? (
                 <>
                   {/* Thumbnail Miniature Graphic */}
-                  <div className="mt-2 border border-slate-850 bg-slate-950/80 rounded-lg p-2 font-mono text-[7px] text-slate-400 space-y-1 transform group-hover:scale-[1.01] transition-transform">
+                  <div className="mt-2 border border-slate-800 bg-slate-950/80 rounded-lg p-2 font-mono text-[7px] text-slate-400 space-y-1 transform group-hover:scale-[1.01] transition-transform">
                     <div className="flex justify-between text-red-400 font-black border-b border-red-950/30 pb-0.5">
                       <span>SARS TAX PIN</span>
                       <span>ACTIVE COMPLIANT</span>
@@ -128,7 +128,7 @@ export function ComplianceDocumentsSection({
               {bbbeeDoc ? (
                 <>
                   {/* Thumbnail Miniature Graphic */}
-                  <div className="mt-2 border border-slate-850 bg-slate-950/80 rounded-lg p-2 font-mono text-[7px] text-slate-400 space-y-1 transform group-hover:scale-[1.01] transition-transform">
+                  <div className="mt-2 border border-slate-800 bg-slate-950/80 rounded-lg p-2 font-mono text-[7px] text-slate-400 space-y-1 transform group-hover:scale-[1.01] transition-transform">
                     <div className="flex justify-between text-amber-400 font-black border-b border-amber-950/30 pb-0.5">
                       <span>B-BBEE LEVEL 1</span>
                       <span>135% RECOGNITION</span>

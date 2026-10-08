@@ -136,7 +136,7 @@ export default function AuthModal({
         <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/10 rounded-full blur-2xl -z-10"></div>
 
         {/* Header bar of modal */}
-        <div className="flex items-center justify-between border-b border-slate-805 pb-3">
+        <div className="flex items-center justify-between border-b border-slate-800 pb-3">
           <div>
             <h3 className="text-base font-black text-white flex items-center gap-1.5">
               <Lock className="w-4 h-4 text-blue-500" />
@@ -146,7 +146,7 @@ export default function AuthModal({
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 text-slate-455 hover:text-white hover:bg-slate-800 rounded-xl transition-all"
+            className="p-1.5 text-slate-500 hover:text-white hover:bg-slate-800 rounded-xl transition-all"
             id="close-auth-modal"
           >
             <X className="w-4.5 h-4.5" />
@@ -193,7 +193,7 @@ export default function AuthModal({
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     autoComplete="username"
-                    className="w-full bg-slate-950 border border-slate-850 px-9 py-2.5 rounded-xl text-white outline-none focus:border-slate-700"
+                    className="w-full bg-slate-950 border border-slate-800 px-9 py-2.5 rounded-xl text-white outline-none focus:border-slate-700"
                     id="auth-input-reset-email"
                   />
                 </div>
@@ -202,7 +202,7 @@ export default function AuthModal({
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full py-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-550 text-white font-black text-xs rounded-xl shadow-lg shadow-blue-500/20 transition-all uppercase tracking-widest disabled:opacity-50"
+                className="w-full py-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-black text-xs rounded-xl shadow-lg shadow-blue-500/20 transition-all uppercase tracking-widest disabled:opacity-50"
               >
                 {isSubmitting ? 'Sending...' : 'Send Reset Link'}
               </button>
@@ -236,7 +236,7 @@ export default function AuthModal({
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 autoComplete="username"
-                className="w-full bg-slate-950 border border-slate-850 px-9 py-2.5 rounded-xl text-white outline-none focus:border-slate-700"
+                className="w-full bg-slate-950 border border-slate-800 px-9 py-2.5 rounded-xl text-white outline-none focus:border-slate-700"
                 id="auth-input-email"
               />
             </div>
@@ -255,7 +255,7 @@ export default function AuthModal({
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete={authMode === 'login' ? 'current-password' : 'new-password'}
-                className="w-full bg-slate-950 border border-slate-850 px-9 py-2.5 rounded-xl text-white outline-none focus:border-slate-700"
+                className="w-full bg-slate-950 border border-slate-800 px-9 py-2.5 rounded-xl text-white outline-none focus:border-slate-700"
                 id="auth-input-password"
               />
             </div>
@@ -286,7 +286,7 @@ export default function AuthModal({
                     placeholder="eg. Thokozani Nkwanyana"
                     value={ownerName}
                     onChange={(e) => setOwnerName(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-850 px-9 py-2.5 rounded-xl text-white outline-none focus:border-slate-700 font-sans"
+                    className="w-full bg-slate-950 border border-slate-800 px-9 py-2.5 rounded-xl text-white outline-none focus:border-slate-700 font-sans"
                     id="auth-input-owner"
                   />
                 </div>
@@ -303,7 +303,7 @@ export default function AuthModal({
                     placeholder="eg. Gugulethu Spaza Traders"
                     value={spazaName}
                     onChange={(e) => setSpazaName(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-850 px-9 py-2.5 rounded-xl text-white outline-none focus:border-slate-700 font-sans"
+                    className="w-full bg-slate-950 border border-slate-800 px-9 py-2.5 rounded-xl text-white outline-none focus:border-slate-700 font-sans"
                     id="auth-input-biz"
                   />
                 </div>
@@ -315,7 +315,7 @@ export default function AuthModal({
                 <select
                   value={industry}
                   onChange={(e) => setIndustry(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-850 px-3 py-2.5 rounded-xl text-slate-200 outline-none focus:border-slate-700 font-semibold cursor-pointer"
+                  className="w-full bg-slate-950 border border-slate-800 px-3 py-2.5 rounded-xl text-slate-200 outline-none focus:border-slate-700 font-semibold cursor-pointer"
                   id="auth-input-industry"
                 >
                   {INDUSTRIES.map((ind) => (
@@ -329,7 +329,7 @@ export default function AuthModal({
           )}
 
           {authMode === 'signup' && (
-            <div className="flex gap-2 p-3 bg-slate-950 border border-slate-850 rounded-xl text-[9px] text-slate-400 leading-relaxed font-sans">
+            <div className="flex gap-2 p-3 bg-slate-950 border border-slate-800 rounded-xl text-[9px] text-slate-400 leading-relaxed font-sans">
               <Info className="w-5 h-5 text-blue-400 shrink-0 mt-0.5" />
               <p>
                 New accounts start with standard Trader access. Investor, municipal, and admin access are granted separately by SMME411, not chosen at sign-up.
@@ -341,7 +341,7 @@ export default function AuthModal({
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full py-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-550 text-white font-black text-xs rounded-xl shadow-lg shadow-blue-500/20 transition-all uppercase tracking-widest disabled:opacity-50"
+            className="w-full py-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-black text-xs rounded-xl shadow-lg shadow-blue-500/20 transition-all uppercase tracking-widest disabled:opacity-50"
             id="auth-submit-trigger"
           >
             {isSubmitting ? 'Please wait...' : authMode === 'login' ? 'Log In' : 'Create Account'}
@@ -349,9 +349,9 @@ export default function AuthModal({
 
           {/* OR DIVIDER */}
           <div className="flex items-center justify-between gap-3 text-slate-700 text-[9px] font-mono py-1">
-            <div className="flex-grow border-t border-slate-850"></div>
+            <div className="flex-grow border-t border-slate-800"></div>
             <span>OR</span>
-            <div className="flex-grow border-t border-slate-850"></div>
+            <div className="flex-grow border-t border-slate-800"></div>
           </div>
 
           <GoogleOAuthButton
@@ -367,7 +367,7 @@ export default function AuthModal({
         </form>
 
         {/* Swap Modes info */}
-        <div className="text-[10px] text-center text-slate-400 border-t border-slate-805 pt-3">
+        <div className="text-[10px] text-center text-slate-400 border-t border-slate-800 pt-3">
           {authMode === 'login' ? (
             <span>Don't have an account yet? <button onClick={() => setAuthMode('signup')} className="text-blue-400 font-extrabold hover:underline">Sign up</button></span>
           ) : (

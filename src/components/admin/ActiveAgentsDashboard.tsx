@@ -21,7 +21,7 @@ export function ActiveAgentsDashboard({
   return (
     <div className="space-y-6 animate-fade-in" id="cmd-agents-tab">
       
-      <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4 bg-slate-950 p-5 rounded-3xl border border-slate-850">
+      <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4 bg-slate-950 p-5 rounded-3xl border border-slate-800">
         <div className="space-y-1">
           <h2 className="text-sm font-black text-white uppercase tracking-wider font-mono flex items-center gap-1.5">
             <Zap className="w-4 h-4 text-amber-400 animate-bounce" />
@@ -74,7 +74,7 @@ export function ActiveAgentsDashboard({
             {/* Metrics row -- no real metrics backend is wired up for
                 these planned agents, so every field honestly reads "Not
                 monitored" rather than a number that implies live telemetry. */}
-            <div className="grid grid-cols-4 gap-2 text-center p-3 bg-slate-950 border border-slate-850 rounded-2xl text-[9px] text-slate-400">
+            <div className="grid grid-cols-4 gap-2 text-center p-3 bg-slate-950 border border-slate-800 rounded-2xl text-[9px] text-slate-400">
               <div>
                 <span className="block text-slate-500">Uptime</span>
                 <strong className="text-slate-500 font-bold">Not monitored</strong>
@@ -111,7 +111,7 @@ export function ActiveAgentsDashboard({
                 onClick={() => {
                   if (triggerNotification) triggerNotification(`No logs available`, `No real log aggregator is connected for "${agent.name}" -- there's nothing to show.`, "info");
                 }}
-                className="flex items-center justify-center gap-1 bg-slate-950 border border-slate-800 hover:text-white p-1.5 rounded-lg grow hover:border-slate-650 cursor-pointer text-slate-400"
+                className="flex items-center justify-center gap-1 bg-slate-950 border border-slate-800 hover:text-white p-1.5 rounded-lg grow hover:border-slate-600 cursor-pointer text-slate-400"
               >
                 <Terminal className="w-3 h-3" />
                 LOGS
@@ -121,7 +121,7 @@ export function ActiveAgentsDashboard({
                 onClick={() => {
                   if (triggerNotification) triggerNotification(`Not configurable yet`, `No real config backend is connected for "${agent.name}" -- nothing was changed.`, "info");
                 }}
-                className="flex justify-center items-center gap-1 bg-slate-950 border border-slate-800 hover:text-white p-1.5 rounded-lg grow hover:border-slate-650 cursor-pointer text-slate-400"
+                className="flex justify-center items-center gap-1 bg-slate-950 border border-slate-800 hover:text-white p-1.5 rounded-lg grow hover:border-slate-600 cursor-pointer text-slate-400"
               >
                 <Settings className="w-3 h-3" />
                 CONFIG

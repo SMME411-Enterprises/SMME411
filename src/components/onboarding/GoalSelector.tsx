@@ -70,7 +70,7 @@ export function GoalSelector({ businessType, onSelect, onBack }: GoalSelectorPro
               key={goal.id}
               id={`btn-goal-${goal.id}`}
               onClick={() => onSelect(goal.id)}
-              className="group text-left p-5 bg-slate-950/60 border border-slate-850 hover:border-violet-500/50 hover:bg-violet-950/20 rounded-2xl transition-all duration-300 flex gap-4 cursor-pointer focus:outline-none focus:ring-2 focus:ring-violet-500 focus:ring-offset-2 focus:ring-offset-slate-900"
+              className="group text-left p-5 bg-slate-950/60 border border-slate-800 hover:border-violet-500/50 hover:bg-violet-950/20 rounded-2xl transition-all duration-300 flex gap-4 cursor-pointer focus:outline-none focus:ring-2 focus:ring-violet-500 focus:ring-offset-2 focus:ring-offset-slate-900"
             >
               <div className="w-12 h-12 rounded-xl bg-slate-900 group-hover:bg-violet-600/10 flex items-center justify-center text-slate-400 group-hover:text-violet-400 transition-colors duration-300 shrink-0">
                 <IconComponent className="w-6 h-6" />
@@ -83,7 +83,7 @@ export function GoalSelector({ businessType, onSelect, onBack }: GoalSelectorPro
                     {goal.label}
                   </h4>
                 </div>
-                <p className="text-xs text-slate-400 leading-relaxed group-hover:text-slate-350 transition-colors duration-300">
+                <p className="text-xs text-slate-400 leading-relaxed group-hover:text-slate-300 transition-colors duration-300">
                   {goal.description}
                 </p>
               </div>

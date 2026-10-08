@@ -85,7 +85,7 @@ export function WidgetSelector({ onAddWidget, activeWidgetIds }: WidgetSelectorP
                   ) : (
                     <button
                       onClick={() => handleAdd(tpl)}
-                      className="px-2 py-1 bg-slate-950 hover:bg-indigo-650 hover:text-slate-950 text-indigo-400 border border-slate-800 hover:border-indigo-500 rounded text-[9px] font-mono font-bold uppercase transition-all cursor-pointer"
+                      className="px-2 py-1 bg-slate-950 hover:bg-indigo-600 hover:text-slate-950 text-indigo-400 border border-slate-800 hover:border-indigo-500 rounded text-[9px] font-mono font-bold uppercase transition-all cursor-pointer"
                     >
                       Add +
                     </button>

@@ -107,7 +107,7 @@ export function BusinessHealthCheck({ businessId }: BusinessHealthCheckProps) {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {/* Trust Score */}
-        <div className="bg-slate-950 p-5 rounded-2xl border-l-4 border-indigo-500 border-slate-850 relative overflow-hidden">
+        <div className="bg-slate-950 p-5 rounded-2xl border-l-4 border-indigo-500 border-slate-800 relative overflow-hidden">
           <div className="flex items-center gap-2.5 mb-2.5">
             <Shield className="w-5 h-5 text-indigo-400" />
             <h3 className="text-xxs font-mono font-bold text-slate-400 uppercase tracking-wider">Trust Score</h3>
@@ -127,7 +127,7 @@ export function BusinessHealthCheck({ businessId }: BusinessHealthCheckProps) {
         </div>
 
         {/* Funding Score */}
-        <div className="bg-slate-950 p-5 rounded-2xl border-l-4 border-emerald-500 border-slate-850 relative overflow-hidden">
+        <div className="bg-slate-950 p-5 rounded-2xl border-l-4 border-emerald-500 border-slate-800 relative overflow-hidden">
           <div className="flex items-center gap-2.5 mb-2.5">
             <TrendingUp className="w-5 h-5 text-emerald-400" />
             <h3 className="text-xxs font-mono font-bold text-slate-400 uppercase tracking-wider">Funding Score</h3>
@@ -147,7 +147,7 @@ export function BusinessHealthCheck({ businessId }: BusinessHealthCheckProps) {
         </div>
 
         {/* Compliance Score */}
-        <div className="bg-slate-950 p-5 rounded-2xl border-l-4 border-purple-500 border-slate-850 relative overflow-hidden">
+        <div className="bg-slate-950 p-5 rounded-2xl border-l-4 border-purple-500 border-slate-800 relative overflow-hidden">
           <div className="flex items-center gap-2.5 mb-2.5">
             <FileCheck className="w-5 h-5 text-purple-400" />
             <h3 className="text-xxs font-mono font-bold text-slate-400 uppercase tracking-wider">Compliance Score</h3>
@@ -167,7 +167,7 @@ export function BusinessHealthCheck({ businessId }: BusinessHealthCheckProps) {
         </div>
 
         {/* Growth Opportunities */}
-        <div className="bg-slate-950 p-5 rounded-2xl border-l-4 border-amber-500 border-slate-850 relative overflow-hidden">
+        <div className="bg-slate-950 p-5 rounded-2xl border-l-4 border-amber-500 border-slate-800 relative overflow-hidden">
           <div className="flex items-center gap-2.5 mb-2.5">
             <Zap className="w-5 h-5 text-amber-400" />
             <h3 className="text-xxs font-mono font-bold text-slate-400 uppercase tracking-wider">Growth Triggers</h3>
@@ -221,7 +221,7 @@ export function BusinessHealthCheck({ businessId }: BusinessHealthCheckProps) {
         </div>
       )}
 
-      <div className="mt-6 flex flex-col sm:flex-row items-center justify-between gap-4 p-4.5 bg-slate-950/60 rounded-xl text-center sm:text-left border border-slate-850">
+      <div className="mt-6 flex flex-col sm:flex-row items-center justify-between gap-4 p-4.5 bg-slate-950/60 rounded-xl text-center sm:text-left border border-slate-800">
         <div className="space-y-1">
           <p className="text-[10px] font-mono text-slate-500">
             * Calculated in real-time from your business's own verification records.

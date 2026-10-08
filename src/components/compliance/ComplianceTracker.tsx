@@ -795,7 +795,7 @@ export default function ComplianceTracker({
             </div>
 
             {businessInfo.registered ? (
-              <div className="bg-slate-950 rounded-2xl p-5 border border-slate-850 space-y-4">
+              <div className="bg-slate-950 rounded-2xl p-5 border border-slate-800 space-y-4">
                 <span className="text-xs font-bold text-slate-200 block">Registration Details On File</span>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xxs bg-slate-900/50 p-4 rounded-xl border border-slate-800">
                   <div>
@@ -837,20 +837,20 @@ export default function ComplianceTracker({
                 <div className="flex gap-2">
                   <button
                     onClick={handlePrintCor143}
-                    className="bg-slate-900 hover:bg-slate-800 border border-slate-750 text-slate-300 text-xxs font-bold py-1.5 px-3 rounded-lg flex items-center gap-1 active:scale-95"
+                    className="bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 text-xxs font-bold py-1.5 px-3 rounded-lg flex items-center gap-1 active:scale-95"
                   >
                     <Printer className="w-3.5 h-3.5" /> Print Compliance Summary
                   </button>
                   <button
                     onClick={handlePrintAffidavit}
-                    className="bg-slate-900 hover:bg-slate-800 border border-slate-750 text-slate-300 text-xxs font-bold py-1.5 px-3 rounded-lg flex items-center gap-1 active:scale-95"
+                    className="bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 text-xxs font-bold py-1.5 px-3 rounded-lg flex items-center gap-1 active:scale-95"
                   >
                     <Printer className="w-3.5 h-3.5" /> Print B-BBEE Affidavit (Draft)
                   </button>
                 </div>
               </div>
             ) : (
-              <form onSubmit={handleCIPCSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-950 p-5 rounded-xl border border-slate-850">
+              <form onSubmit={handleCIPCSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-950 p-5 rounded-xl border border-slate-800">
                 <div className="md:col-span-2 border-b border-slate-800 pb-2 space-y-1">
                   <span className="text-xs font-bold text-slate-300">Record Your Real CIPC / SARS Numbers</span>
                   <p className="text-[10px] text-slate-500">
@@ -903,7 +903,7 @@ export default function ComplianceTracker({
             )}
 
             {/* POPIA Data Sovereignty Check */}
-            <div id="popia-sovereignty-audit-card" className="bg-slate-950 rounded-2xl p-5 border border-slate-850 space-y-3 mt-4">
+            <div id="popia-sovereignty-audit-card" className="bg-slate-950 rounded-2xl p-5 border border-slate-800 space-y-3 mt-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="w-5 h-5 text-indigo-400 animate-pulse" />
@@ -982,7 +982,7 @@ export default function ComplianceTracker({
             </div>
 
             {businessInfo.bankAccountOpened ? (
-              <div className="bg-slate-950 rounded-2xl p-5 border border-slate-850 space-y-4">
+              <div className="bg-slate-950 rounded-2xl p-5 border border-slate-800 space-y-4">
                 <span className="text-xs font-bold text-slate-200 block">Linked Commercial Bank Account</span>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xxs bg-slate-900/50 p-4 rounded-xl border border-slate-800">
                   <div>
@@ -1000,7 +1000,7 @@ export default function ComplianceTracker({
                 </div>
               </div>
             ) : (
-              <form onSubmit={handleBankSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-950 p-5 rounded-xl border border-slate-850">
+              <form onSubmit={handleBankSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-950 p-5 rounded-xl border border-slate-800">
                 <div className="md:col-span-2 border-b border-slate-800 pb-2 space-y-1">
                   <span className="text-xs font-bold text-slate-300">Record Your Real Business Bank Account</span>
                   <p className="text-[10px] text-slate-500">
@@ -1089,16 +1089,16 @@ export default function ComplianceTracker({
             </div>
 
             {businessInfo.permitStatus !== 'approved' ? (
-              <div className="bg-slate-950 border border-slate-850 rounded-2xl overflow-hidden">
+              <div className="bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden">
                 {/* Wizard Header Progress Bar */}
-                <div className="bg-slate-900/60 border-b border-slate-850 px-5 py-4">
+                <div className="bg-slate-900/60 border-b border-slate-800 px-5 py-4">
                   <div className="flex items-center justify-between text-xxs font-mono text-slate-400 mb-2">
                     <span>PROGRESS TIMELINE</span>
                     <span className="text-indigo-400 font-bold">STAGE {wizardStep} of 4</span>
                   </div>
                   <div className="relative w-full h-1.5 bg-slate-950 rounded-full overflow-hidden flex">
                     <div 
-                      className="h-full bg-gradient-to-r from-indigo-500 to-indigo-650 transition-all duration-300"
+                      className="h-full bg-gradient-to-r from-indigo-500 to-indigo-600 transition-all duration-300"
                       style={{ width: `${(wizardStep / 4) * 100}%` }}
                     ></div>
                   </div>
@@ -1146,11 +1146,11 @@ export default function ComplianceTracker({
                         </div>
                       </div>
 
-                      <div className="border border-slate-850 bg-slate-900/40 rounded-xl p-4.5 space-y-3.5">
+                      <div className="border border-slate-800 bg-slate-900/40 rounded-xl p-4.5 space-y-3.5">
                         <span className="text-xxs font-mono font-bold text-slate-400 uppercase tracking-wider block">Required Compliance Documents Proof</span>
                         
                         {/* CIPC registration proof */}
-                        <div className="flex items-center justify-between border-b border-slate-850 pb-2.5 text-xs">
+                        <div className="flex items-center justify-between border-b border-slate-800 pb-2.5 text-xs">
                           <div className="flex items-center gap-2">
                             <FileCheck className={`w-4 h-4 ${uploadedDocs.cipc ? 'text-indigo-400' : 'text-slate-500'}`} />
                             <div>
@@ -1171,7 +1171,7 @@ export default function ComplianceTracker({
                         </div>
 
                         {/* ID Document proof */}
-                        <div className="flex items-center justify-between border-b border-slate-850 pb-2.5 text-xs">
+                        <div className="flex items-center justify-between border-b border-slate-800 pb-2.5 text-xs">
                           <div className="flex items-center gap-2">
                             <Users className={`w-4 h-4 ${uploadedDocs.identity ? 'text-indigo-400' : 'text-slate-500'}`} />
                             <div>
@@ -1241,7 +1241,7 @@ export default function ComplianceTracker({
                         </div>
 
                         {mappedLocation ? (
-                          <div className="bg-slate-950 border border-slate-850 p-4 rounded-xl max-w-sm mx-auto font-mono text-[11px] text-left space-y-2">
+                          <div className="bg-slate-950 border border-slate-800 p-4 rounded-xl max-w-sm mx-auto font-mono text-[11px] text-left space-y-2">
                             <div className="flex justify-between">
                               <span className="text-slate-500">MAPPED LATITUDE:</span>
                               <span className="text-emerald-400 font-semibold">{mappedLocation.lat.toFixed(6)} S</span>
@@ -1314,7 +1314,7 @@ export default function ComplianceTracker({
                   {/* STEP 3: Ward Captain Safety Inspection */}
                   {wizardStep === 3 && (
                     <div className="space-y-4">
-                      <div className="border border-slate-850 rounded-xl bg-slate-900/30 p-5 space-y-4">
+                      <div className="border border-slate-800 rounded-xl bg-slate-900/30 p-5 space-y-4">
                         <div className="flex items-start gap-3">
                           <Users className="w-5 h-5 text-indigo-400 shrink-0 mt-0.5" />
                           <div className="space-y-1">
@@ -1417,7 +1417,7 @@ export default function ComplianceTracker({
                           </p>
                         </div>
 
-                        <div className="bg-slate-950 p-4 border border-slate-850 rounded-xl max-w-xs mx-auto font-mono text-xs text-slate-400 space-y-2">
+                        <div className="bg-slate-950 p-4 border border-slate-800 rounded-xl max-w-xs mx-auto font-mono text-xs text-slate-400 space-y-2">
                           <div className="flex justify-between">
                             <span>Licence Type:</span>
                             <span className="text-slate-200 font-semibold">{licenceType.toUpperCase()} PERMIT</span>
@@ -1473,7 +1473,7 @@ export default function ComplianceTracker({
                               onApplyPermit();
                             }
                           }}
-                          className="px-6 py-2.5 bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-500 hover:to-emerald-650 disabled:opacity-50 disabled:pointer-events-none text-white font-extrabold text-xs rounded-xl flex items-center gap-1.5 cursor-pointer shadow-lg shadow-emerald-600/15 transition-all"
+                          className="px-6 py-2.5 bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-500 hover:to-emerald-600 disabled:opacity-50 disabled:pointer-events-none text-white font-extrabold text-xs rounded-xl flex items-center gap-1.5 cursor-pointer shadow-lg shadow-emerald-600/15 transition-all"
                         >
                           <Award className="w-4 h-4" />
                           Issue Official Municipal Operating License
@@ -1541,7 +1541,7 @@ export default function ComplianceTracker({
                 <div className="flex flex-wrap items-center gap-3 border-t border-slate-900 pt-4.5">
                   <button
                     onClick={handlePrintMunicipalPermit}
-                    className="px-4 py-2.5 bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-500 hover:to-emerald-650 text-white font-extrabold text-xs rounded-xl transition-all cursor-pointer shadow-lg shadow-emerald-600/10 flex items-center gap-1.5"
+                    className="px-4 py-2.5 bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-500 hover:to-emerald-600 text-white font-extrabold text-xs rounded-xl transition-all cursor-pointer shadow-lg shadow-emerald-600/10 flex items-center gap-1.5"
                   >
                     <Printer className="w-4 h-4" />
                     Download Official Municipal Permit PDF
@@ -1560,7 +1560,7 @@ export default function ComplianceTracker({
                         setSuccessMessage("Permit verification wizard reset successfully.");
                       }
                     }}
-                    className="px-4 py-2.5 bg-slate-900 hover:bg-slate-850 border border-slate-800 text-slate-400 hover:text-slate-200 font-mono text-xs rounded-xl transition-colors cursor-pointer"
+                    className="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-400 hover:text-slate-200 font-mono text-xs rounded-xl transition-colors cursor-pointer"
                   >
                     Reset & Re-Run Compliance Check
                   </button>
@@ -1585,7 +1585,7 @@ export default function ComplianceTracker({
             </div>
 
             {/* SLA MANAGER CREATE FORM */}
-            <form onSubmit={handleSLASubmit} className="bg-slate-950 p-4 rounded-xl border border-slate-850 grid grid-cols-1 md:grid-cols-3 gap-3.5 items-end">
+            <form onSubmit={handleSLASubmit} className="bg-slate-950 p-4 rounded-xl border border-slate-800 grid grid-cols-1 md:grid-cols-3 gap-3.5 items-end">
               <div>
                 <label className="block text-xxs text-slate-400 mb-1">Contractor / Wholesaler Name</label>
                 <input
@@ -1638,12 +1638,12 @@ export default function ComplianceTracker({
               <span className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider block">Currently Audited Contracts:</span>
 
               {contracts.length === 0 ? (
-                <div className="text-center py-6 text-slate-500 text-xs italic bg-slate-950 rounded-xl border border-slate-850">
+                <div className="text-center py-6 text-slate-500 text-xs italic bg-slate-950 rounded-xl border border-slate-800">
                   No active SLA links. Select or add details above to bind agreements.
                 </div>
               ) : (
                 contracts.map(contract => (
-                  <div key={contract.id} className="p-4 bg-slate-950 border border-slate-850 rounded-xl hover:border-slate-800 transition-all flex flex-col justify-between gap-3">
+                  <div key={contract.id} className="p-4 bg-slate-950 border border-slate-800 rounded-xl hover:border-slate-800 transition-all flex flex-col justify-between gap-3">
                     <div className="flex justify-between items-start">
                       <div>
                         <strong className="text-slate-100 text-xs block">{contract.partnerName}</strong>
@@ -1698,14 +1698,14 @@ export default function ComplianceTracker({
             </div>
 
             {successMessage && (
-              <div className="p-4 bg-emerald-950/40 border border-emerald-550/30 rounded-xl text-emerald-400 text-xxs flex items-start gap-2.5 animate-fadeIn">
+              <div className="p-4 bg-emerald-950/40 border border-emerald-500/30 rounded-xl text-emerald-400 text-xxs flex items-start gap-2.5 animate-fadeIn">
                 <Check className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{successMessage}</span>
               </div>
             )}
 
             {errorMessage && (
-              <div className="p-4 bg-rose-950/40 border border-rose-550/30 rounded-xl text-rose-400 text-xxs flex items-start gap-2.5 animate-fadeIn">
+              <div className="p-4 bg-rose-950/40 border border-rose-500/30 rounded-xl text-rose-400 text-xxs flex items-start gap-2.5 animate-fadeIn">
                 <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{errorMessage}</span>
               </div>
@@ -1811,7 +1811,7 @@ export default function ComplianceTracker({
                       {isCurrent ? (
                         <button
                           disabled
-                          className="w-full bg-slate-900 border border-slate-850 text-slate-400 font-extrabold text-[10px] py-1.5 rounded-lg flex items-center justify-center gap-1 font-mono uppercase"
+                          className="w-full bg-slate-900 border border-slate-800 text-slate-400 font-extrabold text-[10px] py-1.5 rounded-lg flex items-center justify-center gap-1 font-mono uppercase"
                         >
                           <CheckCircle className="w-3.5 h-3.5 text-emerald-400" /> Subscribed
                         </button>
@@ -1819,7 +1819,7 @@ export default function ComplianceTracker({
                         <button
                           onClick={() => handlePurchase(l.level)}
                           disabled={purchaseLoading !== null}
-                          className="w-full bg-indigo-650 hover:bg-indigo-600 text-white font-extrabold text-[10px] py-1.5 rounded-lg flex items-center justify-center gap-1 font-mono uppercase tracking-wider hover:shadow-lg hover:shadow-indigo-500/10 transition-all cursor-pointer"
+                          className="w-full bg-indigo-600 hover:bg-indigo-600 text-white font-extrabold text-[10px] py-1.5 rounded-lg flex items-center justify-center gap-1 font-mono uppercase tracking-wider hover:shadow-lg hover:shadow-indigo-500/10 transition-all cursor-pointer"
                         >
                           {purchaseLoading === l.level ? 'Processing...' : 'Upgrade Now'}
                         </button>

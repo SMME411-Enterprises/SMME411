@@ -267,7 +267,7 @@ export default function PublicBusinessProfile({
                 
                 {business.industry && (
                   <div className="pt-2">
-                    <span className="inline-block px-2.5 py-1 bg-slate-950 text-indigo-400 font-mono text-[10px] rounded-lg border border-slate-850">
+                    <span className="inline-block px-2.5 py-1 bg-slate-950 text-indigo-400 font-mono text-[10px] rounded-lg border border-slate-800">
                       Industry: {business.industry}
                     </span>
                   </div>
@@ -283,7 +283,7 @@ export default function PublicBusinessProfile({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {/* Progress Items */}
-                  <div className="p-4 bg-slate-950/40 border border-slate-850 rounded-xl space-y-3">
+                  <div className="p-4 bg-slate-950/40 border border-slate-800 rounded-xl space-y-3">
                     <div className="flex justify-between items-center text-[10px] font-mono font-bold text-slate-300">
                       <span>CIPC & REGISTRATION</span>
                       <span className="text-indigo-400">{verifiedSources.cipc ? '100% Verified' : 'Not Yet Verified'}</span>
@@ -294,7 +294,7 @@ export default function PublicBusinessProfile({
                     <p className="text-[9px] text-slate-500 leading-normal">{verifiedSources.cipc ? 'Registration matches active CIPC records as a valid Private Company.' : 'No CIPC registration number on file yet.'}</p>
                   </div>
 
-                  <div className="p-4 bg-slate-950/40 border border-slate-850 rounded-xl space-y-3">
+                  <div className="p-4 bg-slate-950/40 border border-slate-800 rounded-xl space-y-3">
                     <div className="flex justify-between items-center text-[10px] font-mono font-bold text-slate-300">
                       <span>SARS TAX STANDING</span>
                       <span className="text-indigo-400">{verifiedSources.sars ? '100% Compliant' : 'Not Yet Checked'}</span>
@@ -305,7 +305,7 @@ export default function PublicBusinessProfile({
                     <p className="text-[9px] text-slate-500 leading-normal">{verifiedSources.sars ? 'Checked via eFiling digital query. Clean status compliance confirmation.' : 'No SARS tax number on file yet.'}</p>
                   </div>
 
-                  <div className="p-4 bg-slate-950/40 border border-slate-850 rounded-xl space-y-3">
+                  <div className="p-4 bg-slate-950/40 border border-slate-800 rounded-xl space-y-3">
                     <div className="flex justify-between items-center text-[10px] font-mono font-bold text-slate-300">
                       <span>BANK ACCOUNT LINKED</span>
                       <span className="text-indigo-400">{verifiedSources.bank ? 'Verified' : 'Not Yet Verified'}</span>
@@ -316,7 +316,7 @@ export default function PublicBusinessProfile({
                     <p className="text-[9px] text-slate-500 leading-normal">Secure transaction flows verified via POPIA bank ledger matching.</p>
                   </div>
 
-                  <div className="p-4 bg-slate-950/40 border border-slate-850 rounded-xl space-y-3">
+                  <div className="p-4 bg-slate-950/40 border border-slate-800 rounded-xl space-y-3">
                     <div className="flex justify-between items-center text-[10px] font-mono font-bold text-slate-300">
                       <span>ZONE CAPTAIN SITE-VISIT</span>
                       <span className="text-indigo-400">{verifiedSources.siteVisit ? 'Approved' : 'Pending Verification'}</span>
@@ -335,7 +335,7 @@ export default function PublicBusinessProfile({
                 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {mockCertificates.map(cert => (
-                    <div key={cert.code} className="p-4 bg-slate-950 border border-slate-850 rounded-2xl relative overflow-hidden space-y-2 text-xs">
+                    <div key={cert.code} className="p-4 bg-slate-950 border border-slate-800 rounded-2xl relative overflow-hidden space-y-2 text-xs">
                       <div className="flex justify-between items-start">
                         <span className="px-1.5 py-0.5 bg-indigo-500/10 text-indigo-400 text-[9px] font-mono font-extrabold rounded">
                           {cert.level} ISSUANCE
@@ -359,10 +359,10 @@ export default function PublicBusinessProfile({
             <div className="space-y-6">
               
               {/* Institutional Funding matches / actions */}
-              <div className="bg-slate-900 border border-slate-850 rounded-3xl p-6 space-y-4">
+              <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-4">
                 <h3 className="font-bold text-xs text-white uppercase tracking-wider font-mono">Investor Readiness</h3>
                 
-                <div className="p-4 bg-slate-950 border border-slate-850 rounded-2xl text-center space-y-3">
+                <div className="p-4 bg-slate-950 border border-slate-800 rounded-2xl text-center space-y-3">
                   <span className="text-[9px] uppercase font-mono tracking-widest text-slate-400 block">SMME CAPITAL PIPELINE</span>
                   
                   <div className="text-sm font-black tracking-tight uppercase flex items-center justify-center gap-1.5 font-mono">
@@ -384,7 +384,7 @@ export default function PublicBusinessProfile({
                     onClick={handleRequestIntroduction}
                     className={`w-full text-[10px] font-mono font-extrabold uppercase py-3 px-3 rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                       !isEligibleForFunding 
-                        ? 'bg-slate-950 border border-slate-850 text-slate-600 cursor-not-allowed'
+                        ? 'bg-slate-950 border border-slate-800 text-slate-600 cursor-not-allowed'
                         : introRequested 
                         ? 'bg-emerald-950/60 border border-emerald-900/30 text-emerald-400' 
                         : 'bg-indigo-600 hover:bg-indigo-500 text-white'
@@ -397,7 +397,7 @@ export default function PublicBusinessProfile({
               </div>
 
               {/* Secure communications panel */}
-              <div className="bg-slate-900 border border-slate-850 rounded-3xl p-6 space-y-4">
+              <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-4">
                 <h3 className="font-bold text-xs text-white uppercase tracking-wider font-mono">Communications</h3>
                 
                 <div className="space-y-3 text-[10px] font-mono text-slate-400">

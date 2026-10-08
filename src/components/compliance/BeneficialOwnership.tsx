@@ -374,7 +374,7 @@ export function BeneficialOwnership({ businessId }: BeneficialOwnershipProps) {
         <AlertCircle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
         <div className="space-y-1">
           <h3 className="font-bold text-amber-300">💡 CIPC Compliance Requirements (Companies Act Section 56)</h3>
-          <ul className="text-slate-350 space-y-1 leading-relaxed list-disc list-inside">
+          <ul className="text-slate-300 space-y-1 leading-relaxed list-disc list-inside">
             <li>You must declare all individuals holding <strong className="text-slate-100">5% or more</strong> in direct, indirect or beneficial interest.</li>
             <li>All declared beneficial owners must be <strong className="text-slate-100">natural persons</strong> (not corporations or companies).</li>
             <li>Failure to submit annual records with CIPC annual returns can lead to company deregistration penalty audits.</li>
@@ -391,7 +391,7 @@ export function BeneficialOwnership({ businessId }: BeneficialOwnershipProps) {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         
         {/* LEFT COLUMN: BENEFICIAL OWNERS REGISTER */}
-        <div className="bg-slate-950/40 border border-slate-850 p-5 rounded-xl space-y-4">
+        <div className="bg-slate-950/40 border border-slate-800 p-5 rounded-xl space-y-4">
           <div className="flex justify-between items-center pb-2 border-b border-slate-900">
             <div>
               <h3 className="text-xs font-extrabold text-white uppercase tracking-wider">Beneficial Owners List</h3>
@@ -407,7 +407,7 @@ export function BeneficialOwnership({ businessId }: BeneficialOwnershipProps) {
           </div>
 
           {owners.length === 0 ? (
-            <div className="text-center py-10 text-slate-500 border-2 border-dashed border-slate-850 rounded-xl bg-slate-950/20">
+            <div className="text-center py-10 text-slate-500 border-2 border-dashed border-slate-800 rounded-xl bg-slate-950/20">
               <Users className="w-10 h-10 mx-auto text-slate-700 mb-3" />
               <p className="text-xs font-bold text-slate-400">No beneficial owners added yet</p>
               <p className="text-xxs text-slate-500 mt-1">Beneficial owners holding &ge; 5% shares are required to file</p>
@@ -415,7 +415,7 @@ export function BeneficialOwnership({ businessId }: BeneficialOwnershipProps) {
           ) : (
             <div className="space-y-3">
               {owners.map(owner => (
-                <div key={owner.id} className="bg-slate-950 border border-slate-850 rounded-xl p-4 flex justify-between items-start hover:border-slate-800 transition-all">
+                <div key={owner.id} className="bg-slate-950 border border-slate-800 rounded-xl p-4 flex justify-between items-start hover:border-slate-800 transition-all">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
                       <span className="font-extrabold text-xs text-slate-200">{owner.full_name}</span>
@@ -466,7 +466,7 @@ export function BeneficialOwnership({ businessId }: BeneficialOwnershipProps) {
         </div>
 
         {/* RIGHT COLUMN: SECURITIES / MEMBERS REGISTER */}
-        <div className="bg-slate-950/40 border border-slate-850 p-5 rounded-xl space-y-4">
+        <div className="bg-slate-950/40 border border-slate-800 p-5 rounded-xl space-y-4">
           <div className="flex justify-between items-center pb-2 border-b border-slate-900">
             <div>
               <h3 className="text-xs font-extrabold text-white uppercase tracking-wider">Securities / Members Register</h3>
@@ -475,7 +475,7 @@ export function BeneficialOwnership({ businessId }: BeneficialOwnershipProps) {
             <div className="flex gap-1.5">
               <button 
                 onClick={handleDownloadTemplate}
-                className="bg-slate-900 hover:bg-slate-850 border border-slate-800 text-slate-400 hover:text-slate-200 text-[10px] font-extrabold px-2 py-1.5 rounded-md flex items-center gap-1 transition-all"
+                className="bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-400 hover:text-slate-200 text-[10px] font-extrabold px-2 py-1.5 rounded-md flex items-center gap-1 transition-all"
                 title="Download CSV spreadsheet schema template"
               >
                 <Download className="w-3 h-3" /> Template
@@ -490,7 +490,7 @@ export function BeneficialOwnership({ businessId }: BeneficialOwnershipProps) {
           </div>
 
           {securities.length === 0 ? (
-            <div className="text-center py-10 text-slate-500 border-2 border-dashed border-slate-850 rounded-xl bg-slate-950/20">
+            <div className="text-center py-10 text-slate-500 border-2 border-dashed border-slate-800 rounded-xl bg-slate-950/20">
               <FileText className="w-10 h-10 mx-auto text-slate-700 mb-3" />
               <p className="text-xs font-bold text-slate-400">No securities register record</p>
               <p className="text-xxs text-slate-500 mt-1">Add legal entity shareholders, trusts, or individual members</p>
@@ -498,7 +498,7 @@ export function BeneficialOwnership({ businessId }: BeneficialOwnershipProps) {
           ) : (
             <div className="space-y-3">
               {securities.map(sec => (
-                <div key={sec.id} className="bg-slate-950 border border-slate-850 rounded-xl p-4 flex justify-between items-start hover:border-slate-800 transition-all">
+                <div key={sec.id} className="bg-slate-950 border border-slate-800 rounded-xl p-4 flex justify-between items-start hover:border-slate-800 transition-all">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
                       <span className="font-extrabold text-xs text-slate-200">{sec.shareholder_name}</span>
@@ -533,7 +533,7 @@ export function BeneficialOwnership({ businessId }: BeneficialOwnershipProps) {
 
       {/* COMPLIANCE DECLARATION HISTORY / ACTIONS */}
       {declaration ? (
-        <div className="bg-slate-950 border border-slate-850 rounded-xl p-5 space-y-4" id="bo-fyling-receipt">
+        <div className="bg-slate-950 border border-slate-800 rounded-xl p-5 space-y-4" id="bo-fyling-receipt">
           <div className="flex items-center gap-3">
             <div className="p-2 bg-emerald-500/10 text-emerald-400 rounded-lg">
               <CheckCircle className="w-5 h-5" />
@@ -573,14 +573,14 @@ export function BeneficialOwnership({ businessId }: BeneficialOwnershipProps) {
             <a 
               href="#generate-pdf-register" 
               onClick={(e) => { e.preventDefault(); alert("Preparing PDF Beneficial Ownership Register compiled with local signature stamp...") }}
-              className="bg-slate-900 hover:bg-slate-850 border border-slate-800 text-slate-300 font-extrabold py-2 px-4 rounded-xl flex items-center justify-center gap-1.5 transition-all text-center"
+              className="bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 font-extrabold py-2 px-4 rounded-xl flex items-center justify-center gap-1.5 transition-all text-center"
             >
               <FileText className="w-3.5 h-3.5" /> Download PDF Register
             </a>
           </div>
         </div>
       ) : (
-        <div className="bg-slate-950/20 border border-slate-850 p-5 rounded-xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div className="bg-slate-950/20 border border-slate-800 p-5 rounded-xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div className="space-y-1">
             <h4 className="text-xs font-extrabold text-white uppercase tracking-wider">Required: Annual Beneficial Register Certification</h4>
             <p className="text-xxs text-slate-400">Complete beneficial owner profiling above before submitting declaration to CIPC.</p>
@@ -588,7 +588,7 @@ export function BeneficialOwnership({ businessId }: BeneficialOwnershipProps) {
           <div className="flex gap-2 w-full sm:w-auto">
             <button 
               onClick={handleSaveDraft}
-              className="flex-1 sm:flex-initial bg-slate-900 hover:bg-slate-850 border border-slate-800 text-slate-300 text-xxs font-extrabold px-4 py-2.5 rounded-xl transition-all"
+              className="flex-1 sm:flex-initial bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 text-xxs font-extrabold px-4 py-2.5 rounded-xl transition-all"
             >
               Save Draft
             </button>
@@ -712,7 +712,7 @@ export function BeneficialOwnership({ businessId }: BeneficialOwnershipProps) {
             <div className="flex gap-3 pt-3 border-t border-slate-800/60 mt-auto">
               <button
                 onClick={() => setShowAddOwner(false)}
-                className="flex-1 bg-slate-950 hover:bg-slate-850 border border-slate-800 text-slate-300 rounded-xl py-2.5 text-xs font-extrabold transition-all"
+                className="flex-1 bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-300 rounded-xl py-2.5 text-xs font-extrabold transition-all"
               >
                 Cancel
               </button>
@@ -830,7 +830,7 @@ export function BeneficialOwnership({ businessId }: BeneficialOwnershipProps) {
             <div className="flex gap-3 pt-3 border-t border-slate-800/60 mt-auto">
               <button
                 onClick={() => setShowAddSecurity(false)}
-                className="flex-1 bg-slate-950 hover:bg-slate-850 border border-slate-800 text-slate-300 rounded-xl py-2.5 text-xs font-extrabold transition-all"
+                className="flex-1 bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-300 rounded-xl py-2.5 text-xs font-extrabold transition-all"
               >
                 Cancel
               </button>

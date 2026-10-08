@@ -600,7 +600,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
                     type="button"
                     id="qr-paste-clipboard-btn"
                     onClick={handlePasteClipboard}
-                    className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 active:bg-slate-650 text-slate-300 hover:text-white rounded-lg text-[10px] font-mono font-semibold flex items-center gap-1 transition cursor-pointer border border-slate-700"
+                    className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-slate-300 hover:text-white rounded-lg text-[10px] font-mono font-semibold flex items-center gap-1 transition cursor-pointer border border-slate-700"
                     title="Paste Certificate ID or Link from clipboard"
                   >
                     {isPasted ? <Check className="w-3 h-3 text-emerald-400" /> : <Clipboard className="w-3 h-3 text-blue-400" />}

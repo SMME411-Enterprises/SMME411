@@ -322,7 +322,7 @@ export function DownloadableBadges() {
               className="flex flex-col h-full bg-slate-900 border border-slate-800 shadow-sm hover:border-slate-700 hover:shadow-md transition-all duration-350"
             >
               {/* Live Render Area */}
-              <div className="p-8 bg-slate-950 flex items-center justify-center border-b border-slate-850 relative min-h-[220px]">
+              <div className="p-8 bg-slate-950 flex items-center justify-center border-b border-slate-800 relative min-h-[220px]">
                 <div 
                   className="w-44 h-44 drop-shadow-sm transition-transform duration-300 hover:scale-105"
                   dangerouslySetInnerHTML={{ __html: svgMarkup }} 
@@ -337,7 +337,7 @@ export function DownloadableBadges() {
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
                     <h3 className="font-bold text-white text-lg leading-tight">{badge.name}</h3>
-                    <span className="text-xs font-mono font-bold px-2 py-0.5 bg-slate-950 border border-slate-850 rounded text-slate-400">
+                    <span className="text-xs font-mono font-bold px-2 py-0.5 bg-slate-950 border border-slate-800 rounded text-slate-400">
                       {badge.pointsRequired}
                     </span>
                   </div>

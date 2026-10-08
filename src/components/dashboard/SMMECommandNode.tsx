@@ -226,7 +226,7 @@ export default function SMMECommandNode({
   const runwayDays = dailyFixedRate > 0 ? Math.round(netCashForRunway / dailyFixedRate) : 999;
 
   let runwayRating = "Liquidity Squeeze";
-  let runwayColor = "text-rose-455";
+  let runwayColor = "text-rose-500";
   let bgBadge = "bg-rose-500/10 border-rose-500/20";
 
   if (runwayDays >= 60) {
@@ -247,7 +247,7 @@ export default function SMMECommandNode({
     <div className="space-y-6" id="smme-workspace-operational-node">
       
       {/* SECTION HEADER */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-850 pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
         <div>
           <span className="text-[10px] bg-blue-500/10 text-blue-300 font-mono font-black uppercase tracking-widest px-2.5 py-1 rounded-full border border-blue-500/20">
             SMME OPERATIONS COMMAND
@@ -259,7 +259,7 @@ export default function SMMECommandNode({
         <div className="flex items-center gap-2">
           <div className="bg-slate-900 border border-slate-800 px-3.5 py-1.5 rounded-xl text-right font-mono text-xs">
             <span className="text-[9.5px] text-slate-500 uppercase block font-sans tracking-wider font-extrabold">Active Sector Model</span>
-            <span className="text-slate-205 font-bold">{businessInfo.businessType || "Small Business SMME"} ({businessInfo.industry || "General Retail"})</span>
+            <span className="text-slate-200 font-bold">{businessInfo.businessType || "Small Business SMME"} ({businessInfo.industry || "General Retail"})</span>
           </div>
         </div>
       </div>
@@ -270,21 +270,21 @@ export default function SMMECommandNode({
         <div className="space-y-6 lg:col-span-2">
           
           {/* DAILY COMPLIANCE CHECKLIST */}
-          <div className="bg-slate-900 border border-slate-805 rounded-2xl p-5 shadow-xl space-y-4" id="smme-daily-protocols">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4" id="smme-daily-protocols">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div className="flex items-center gap-2">
                 <CheckSquare className="w-5 h-5 text-blue-400" />
                 <div>
                   <h3 className="text-xs font-extrabold text-white uppercase tracking-wider">EOD Operational Quality Gate</h3>
-                  <p className="text-[10px] text-slate-450 leading-none">Complete core protocols daily to bolster Trust Passport consistency</p>
+                  <p className="text-[10px] text-slate-400 leading-none">Complete core protocols daily to bolster Trust Passport consistency</p>
                 </div>
               </div>
               
               <div className="text-right">
                 <span className="text-xs font-black text-blue-400 font-mono">{checklistCompletionRate}% Code Ready</span>
-                <div className="w-24 bg-slate-950 h-1.5 rounded-full overflow-hidden border border-slate-850 mt-1">
+                <div className="w-24 bg-slate-950 h-1.5 rounded-full overflow-hidden border border-slate-800 mt-1">
                   <div 
-                    className="h-full bg-blue-505 transition-all duration-305"
+                    className="h-full bg-blue-500 transition-all duration-305"
                     style={{ width: `${checklistCompletionRate}%` }}
                   ></div>
                 </div>
@@ -299,12 +299,12 @@ export default function SMMECommandNode({
                   className={`p-3 rounded-xl border cursor-pointer transition-all flex items-start gap-2.5 hover:scale-[1.01] ${
                     item.done 
                       ? 'bg-emerald-950/20 border-emerald-500/30 text-emerald-100/90' 
-                      : 'bg-slate-950 border-slate-850 hover:border-slate-755 text-slate-300'
+                      : 'bg-slate-950 border-slate-800 hover:border-slate-800 text-slate-300'
                   }`}
                 >
                   <div className={`w-4 h-4 rounded mt-0.5 flex items-center justify-center border font-sans text-xs ${
                     item.done 
-                      ? 'bg-emerald-500 border-emerald-500 text-slate-955' 
+                      ? 'bg-emerald-500 border-emerald-500 text-slate-950' 
                       : 'border-slate-700 bg-slate-900'
                   }`}>
                     {item.done && '✓'}
@@ -321,7 +321,7 @@ export default function SMMECommandNode({
               ))}
             </div>
 
-            <div className="p-3 bg-slate-950/60 border border-slate-850 rounded-xl flex items-center justify-between text-xxs leading-relaxed">
+            <div className="p-3 bg-slate-950/60 border border-slate-800 rounded-xl flex items-center justify-between text-xxs leading-relaxed">
               <span className="text-slate-400 font-sans">
                 💡 Completed checks feed automatically into your **CIPC trust verification** profile!
               </span>
@@ -335,13 +335,13 @@ export default function SMMECommandNode({
           </div>
 
           {/* TOWNSHIP INCIDENTS & ROTATIONAL RISK MITIGATION */}
-          <div className="bg-slate-900 border border-slate-805 rounded-2xl p-5 shadow-xl space-y-4" id="smme-incident-mitigator">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4" id="smme-incident-mitigator">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div className="flex items-center gap-2">
                 <Zap className="w-5 h-5 text-amber-400 animate-pulse" />
                 <div>
                   <h3 className="text-xs font-extrabold text-white uppercase tracking-wider">Kasi Rotational Infrastructure Risk Desk</h3>
-                  <p className="text-[10px] text-slate-450 leading-none">Simulate load shedding, transport blockades & apply microgrid solutions</p>
+                  <p className="text-[10px] text-slate-400 leading-none">Simulate load shedding, transport blockades & apply microgrid solutions</p>
                 </div>
               </div>
 
@@ -355,13 +355,13 @@ export default function SMMECommandNode({
             <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
               
               {/* TRIGGER PANEL */}
-              <div className="md:col-span-1 bg-slate-950 p-3.5 border border-slate-850 rounded-xl space-y-3">
+              <div className="md:col-span-1 bg-slate-950 p-3.5 border border-slate-800 rounded-xl space-y-3">
                 <span className="text-[9px] font-extrabold text-slate-400 uppercase tracking-wider font-mono block">Simulate Threat</span>
                 <div className="space-y-1.5">
                   <button 
                     onClick={() => simulateIncident('load_shedding')}
                     disabled={activeIncident !== null}
-                    className="w-full text-left p-2 rounded-lg bg-slate-900 hover:bg-slate-850 border border-slate-800 disabled:opacity-50 text-[10.5px] font-bold text-slate-300 hover:text-white flex items-center justify-between"
+                    className="w-full text-left p-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 disabled:opacity-50 text-[10.5px] font-bold text-slate-300 hover:text-white flex items-center justify-between"
                   >
                     Load Shedding <Zap className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                   </button>
@@ -369,31 +369,31 @@ export default function SMMECommandNode({
                   <button 
                     onClick={() => simulateIncident('water_outage')}
                     disabled={activeIncident !== null}
-                    className="w-full text-left p-2 rounded-lg bg-slate-900 hover:bg-slate-850 border border-slate-800 disabled:opacity-50 text-[10.5px] font-bold text-slate-300 hover:text-white flex items-center justify-between"
+                    className="w-full text-left p-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 disabled:opacity-50 text-[10.5px] font-bold text-slate-300 hover:text-white flex items-center justify-between"
                   >
-                    Water Interruption <Droplet className="w-3.5 h-3.5 text-sky-450 shrink-0" />
+                    Water Interruption <Droplet className="w-3.5 h-3.5 text-sky-400 shrink-0" />
                   </button>
 
                   <button 
                     onClick={() => simulateIncident('transport_strike')}
                     disabled={activeIncident !== null}
-                    className="w-full text-left p-2 rounded-lg bg-slate-900 hover:bg-slate-850 border border-slate-800 disabled:opacity-50 text-[10.5px] font-bold text-slate-300 hover:text-white flex items-center justify-between"
+                    className="w-full text-left p-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 disabled:opacity-50 text-[10.5px] font-bold text-slate-300 hover:text-white flex items-center justify-between"
                   >
-                    Logistics Strike <Briefcase className="w-3.5 h-3.5 text-rose-550 shrink-0" />
+                    Logistics Strike <Briefcase className="w-3.5 h-3.5 text-rose-500 shrink-0" />
                   </button>
 
                   <button 
                     onClick={() => simulateIncident('internet_down')}
                     disabled={activeIncident !== null}
-                    className="w-full text-left p-2 rounded-lg bg-slate-900 hover:bg-slate-850 border border-slate-800 disabled:opacity-50 text-[10.5px] font-bold text-slate-300 hover:text-white flex items-center justify-between"
+                    className="w-full text-left p-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 disabled:opacity-50 text-[10.5px] font-bold text-slate-300 hover:text-white flex items-center justify-between"
                   >
-                    Fiber Cable Break <AlertTriangle className="w-3.5 h-3.5 text-yellow-405 shrink-0" />
+                    Fiber Cable Break <AlertTriangle className="w-3.5 h-3.5 text-yellow-400 shrink-0" />
                   </button>
                 </div>
               </div>
 
               {/* OUTCOME / MITIGATION SELECTION PORT */}
-              <div className="md:col-span-3 bg-slate-955 p-4 border border-slate-850 rounded-xl flex flex-col justify-between whitespace-normal font-sans gap-4 min-h-[160px]">
+              <div className="md:col-span-3 bg-slate-950 p-4 border border-slate-800 rounded-xl flex flex-col justify-between whitespace-normal font-sans gap-4 min-h-[160px]">
                 
                 {activeIncident ? (
                   <div className="space-y-3">
@@ -408,17 +408,17 @@ export default function SMMECommandNode({
                       </div>
 
                       <div className="text-right whitespace-nowrap">
-                        <span className="text-[9px] font-extrabold text-slate-450 uppercase font-mono block">Revenue Bleed</span>
+                        <span className="text-[9px] font-extrabold text-slate-400 uppercase font-mono block">Revenue Bleed</span>
                         <span className="text-xs text-rose-400 font-bold block"> - R {baseLossPerHour} / hr</span>
                       </div>
                     </div>
 
                     {/* DECISION-BASED COMPLIANCE TRIGGERS */}
                     <div className="border-t border-slate-900 pt-3 space-y-2">
-                      <span className="text-[8.5px] font-extrabold text-slate-450 uppercase font-mono tracking-wider block">Deploy Grid-Resilience Mitigators</span>
+                      <span className="text-[8.5px] font-extrabold text-slate-400 uppercase font-mono tracking-wider block">Deploy Grid-Resilience Mitigators</span>
                       
                       {activeIncident === 'load_shedding' && (
-                        <div className="flex items-center justify-between p-2.5 bg-slate-950 border border-slate-850 rounded-lg">
+                        <div className="flex items-center justify-between p-2.5 bg-slate-950 border border-slate-800 rounded-lg">
                           <label className="flex items-center gap-2 cursor-pointer font-sans text-xs">
                             <input 
                               type="checkbox" 
@@ -442,7 +442,7 @@ export default function SMMECommandNode({
                       )}
 
                       {activeIncident === 'water_outage' && (
-                        <div className="flex items-center justify-between p-2.5 bg-slate-950 border border-slate-850 rounded-lg">
+                        <div className="flex items-center justify-between p-2.5 bg-slate-950 border border-slate-800 rounded-lg">
                           <label className="flex items-center gap-2 cursor-pointer font-sans text-xs">
                             <input 
                               type="checkbox" 
@@ -466,7 +466,7 @@ export default function SMMECommandNode({
                       )}
 
                       {activeIncident === 'transport_strike' && (
-                        <div className="flex items-center justify-between p-2.5 bg-slate-950 border border-slate-850 rounded-lg">
+                        <div className="flex items-center justify-between p-2.5 bg-slate-950 border border-slate-800 rounded-lg">
                           <label className="flex items-center gap-2 cursor-pointer font-sans text-xs">
                             <input 
                               type="checkbox" 
@@ -490,7 +490,7 @@ export default function SMMECommandNode({
                       )}
 
                       {activeIncident === 'internet_down' && (
-                        <div className="p-2.5 bg-slate-950 border border-slate-850 rounded-lg text-xxs leading-relaxed text-slate-350 flex items-center justify-between gap-4">
+                        <div className="p-2.5 bg-slate-950 border border-slate-800 rounded-lg text-xxs leading-relaxed text-slate-300 flex items-center justify-between gap-4">
                           <span>
                             📲 **No cost mesh wifi hotspot bypass active!** Seamlessly switched POS ledger endpoints to Kasi Mesh secondary wireless relay node (Ward 39 backhaul loop).
                           </span>
@@ -499,10 +499,10 @@ export default function SMMECommandNode({
                       )}
                     </div>
 
-                    <div className="flex items-center justify-between bg-slate-950/40 p-2 border-t border-slate-850 text-xxs font-mono">
+                    <div className="flex items-center justify-between bg-slate-950/40 p-2 border-t border-slate-800 text-xxs font-mono">
                       <div>
-                        <span className="text-slate-450">Mitigation active: </span>
-                        <span className="font-bold text-emerald-405">{mitigationsActive > 0 ? `${mitigationsActive} Active` : "None"}</span>
+                        <span className="text-slate-400">Mitigation active: </span>
+                        <span className="font-bold text-emerald-400">{mitigationsActive > 0 ? `${mitigationsActive} Active` : "None"}</span>
                       </div>
                       
                       <button 
@@ -518,7 +518,7 @@ export default function SMMECommandNode({
                   <div className="flex flex-col items-center justify-center p-6 text-center space-y-2 select-none h-full">
                     <Activity className="w-8 h-8 text-emerald-500/40" />
                     <h4 className="text-xs font-extrabold text-slate-200 uppercase font-sans tracking-wide">Township Operational Grid Normal</h4>
-                    <p className="text-[10px] text-slate-450 leading-relaxed max-w-sm font-sans mx-auto">
+                    <p className="text-[10px] text-slate-400 leading-relaxed max-w-sm font-sans mx-auto">
                       All municipal systems, fiber networks, water, and transport loops operating at 100% capacity. Run mock blackouts or transport delays on the left to verify contingency setups.
                     </p>
                   </div>
@@ -536,26 +536,26 @@ export default function SMMECommandNode({
         <div className="space-y-6">
           
           {/* STAFF MANAGEMENTS & SHIFTS DESK */}
-          <div className="bg-slate-900 border border-slate-805 rounded-2xl p-5 shadow-xl space-y-4" id="smme-employees-panel">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4" id="smme-employees-panel">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div className="flex items-center gap-1.5">
                 <Users className="w-5 h-5 text-indigo-400" />
                 <div>
                   <h3 className="text-xs font-extrabold text-white uppercase tracking-wider">Township Staff & Shifts</h3>
-                  <p className="text-[10px] text-slate-450">Calculate daily wages and log check-in metrics</p>
+                  <p className="text-[10px] text-slate-400">Calculate daily wages and log check-in metrics</p>
                 </div>
               </div>
 
               <button 
                 onClick={() => setIsAddingWorker(!isAddingWorker)}
-                className="bg-indigo-600/15 text-indigo-400 border border-indigo-500/20 text-xxs hover:bg-indigo-650 hover:text-white px-2 py-1 rounded-xl transition-all"
+                className="bg-indigo-600/15 text-indigo-400 border border-indigo-500/20 text-xxs hover:bg-indigo-600 hover:text-white px-2 py-1 rounded-xl transition-all"
               >
                 {isAddingWorker ? "Cancel" : "Add Staff"}
               </button>
             </div>
 
             {isAddingWorker && (
-              <form onSubmit={handleAddWorker} className="bg-slate-950 p-3.5 border border-slate-850 rounded-xl space-y-3 font-sans text-xxs" id="smme-add-staff-form">
+              <form onSubmit={handleAddWorker} className="bg-slate-950 p-3.5 border border-slate-800 rounded-xl space-y-3 font-sans text-xxs" id="smme-add-staff-form">
                 <div className="space-y-2">
                   <div>
                     <label className="block text-slate-400 text-[10px] font-bold mb-1">Employee Name</label>
@@ -612,7 +612,7 @@ export default function SMMECommandNode({
 
             <div className="space-y-3 font-sans max-h-[220px] overflow-y-auto pr-1" id="staff-workers-list">
               {workers.map(w => (
-                <div key={w.id} className="bg-slate-950 p-3 border border-slate-850 rounded-xl flex flex-col gap-2 relative">
+                <div key={w.id} className="bg-slate-950 p-3 border border-slate-800 rounded-xl flex flex-col gap-2 relative">
                   
                   {/* UPPER STATE */}
                   <div className="flex items-center justify-between">
@@ -659,7 +659,7 @@ export default function SMMECommandNode({
                         onChange={(e) => handleChangeHours(w.id, Number(e.target.value))}
                         className="w-full h-1 bg-slate-800 rounded appearance-none cursor-pointer accent-indigo-500"
                       />
-                      <span className="text-indigo-405 font-bold shrink-0 whitespace-nowrap">{w.hours} hrs @ R{w.rate}/hr</span>
+                      <span className="text-indigo-400 font-bold shrink-0 whitespace-nowrap">{w.hours} hrs @ R{w.rate}/hr</span>
                     </div>
                   )}
 
@@ -668,7 +668,7 @@ export default function SMMECommandNode({
             </div>
 
             {/* Shift Payroll Action Summary bar for SMME */}
-            <div className="bg-slate-950 p-3.5 border border-slate-850 rounded-xl space-y-2.5 font-mono text-xxs text-left whitespace-normal">
+            <div className="bg-slate-950 p-3.5 border border-slate-800 rounded-xl space-y-2.5 font-mono text-xxs text-left whitespace-normal">
               <div className="flex justify-between items-center text-xs">
                 <span className="text-slate-400 font-sans font-bold">Estimated Daily Shift Payroll:</span>
                 <span className="text-white font-extrabold">ZAR {totalShiftCost.toFixed(2)}</span>
@@ -684,12 +684,12 @@ export default function SMMECommandNode({
           </div>
 
           {/* DYNAMIC WORKING CAPITAL & CASH RUNWAY HEALTH PLANNER */}
-          <div className="bg-slate-900 border border-slate-805 rounded-2xl p-5 shadow-xl space-y-4" id="smme-runway-desk">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4" id="smme-runway-desk">
             <div className="flex items-center gap-1.5 border-b border-slate-800 pb-3">
               <PiggyBank className="w-5 h-5 text-emerald-400" />
               <div>
                 <h3 className="text-xs font-extrabold text-white uppercase tracking-wider">Continuous Capital Runway Tracker</h3>
-                <p className="text-[10px] text-slate-450">Benchmark cash on hand vs immediate trading liabilities</p>
+                <p className="text-[10px] text-slate-400">Benchmark cash on hand vs immediate trading liabilities</p>
               </div>
             </div>
 
@@ -697,7 +697,7 @@ export default function SMMECommandNode({
               
               <div className="space-y-1">
                 <div className="flex justify-between items-center">
-                  <label className="text-[10.5px] text-slate-350 font-bold block">Liquid Cash on Hand (ZAR Cashbook)</label>
+                  <label className="text-[10.5px] text-slate-300 font-bold block">Liquid Cash on Hand (ZAR Cashbook)</label>
                   <span className="text-blue-400 font-bold font-mono">R {cashOnHand.toLocaleString()}</span>
                 </div>
                 <input 
@@ -714,7 +714,7 @@ export default function SMMECommandNode({
               <div className="grid grid-cols-2 gap-3 pt-1">
                 <div className="space-y-1">
                   <div className="flex justify-between items-center text-[10px]">
-                    <label className="text-slate-405 font-medium block">Monthly Rent & Fixed</label>
+                    <label className="text-slate-400 font-medium block">Monthly Rent & Fixed</label>
                     <span className="text-slate-300 font-bold font-mono">R {monthlyFixedExpenses}</span>
                   </div>
                   <input 
@@ -730,7 +730,7 @@ export default function SMMECommandNode({
 
                 <div className="space-y-1">
                   <div className="flex justify-between items-center text-[10px]">
-                    <label className="text-slate-405 font-medium block">Weekly Warehousing Order</label>
+                    <label className="text-slate-400 font-medium block">Weekly Warehousing Order</label>
                     <span className="text-slate-300 font-bold font-mono">R {inventoryOrderCost}</span>
                   </div>
                   <input 
@@ -746,15 +746,15 @@ export default function SMMECommandNode({
               </div>
 
               {/* FORECASTER PANEL READOUT */}
-              <div className="bg-slate-950 p-4 rounded-xl border border-slate-850 space-y-3 pt-3.5">
+              <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3 pt-3.5">
                 <div className="flex items-center justify-between border-b border-slate-900 pb-2">
                   <div>
-                    <span className="text-[9px] text-slate-450 uppercase font-mono block">Estimated Reserve Runway</span>
+                    <span className="text-[9px] text-slate-400 uppercase font-mono block">Estimated Reserve Runway</span>
                     <span className="text-2xl font-black text-white font-mono">{runwayDays} Days</span>
                   </div>
 
                   <div className="text-right">
-                    <span className="text-[9px] text-slate-450 uppercase font-mono block">Liquidity Rating</span>
+                    <span className="text-[9px] text-slate-400 uppercase font-mono block">Liquidity Rating</span>
                     <span className={`text-[10.5px] font-black uppercase font-mono px-2 py-0.5 rounded border ${bgBadge} ${runwayColor}`}>
                       {runwayRating}
                     </span>
@@ -780,7 +780,7 @@ export default function SMMECommandNode({
                 {runwayDays < 30 && (
                   <button 
                     onClick={() => onNavigateToTab && onNavigateToTab('funding')}
-                    className="w-full bg-blue-650 hover:bg-blue-600 font-extrabold text-white text-[10px] p-2 rounded-xl transition-all uppercase tracking-wider flex items-center justify-center gap-1"
+                    className="w-full bg-blue-600 hover:bg-blue-600 font-extrabold text-white text-[10px] p-2 rounded-xl transition-all uppercase tracking-wider flex items-center justify-center gap-1"
                   >
                     Match Micro-Bridges in Capital Portal →
                   </button>
@@ -796,7 +796,7 @@ export default function SMMECommandNode({
       </div>
 
       {/* SYSTEM COMMUNICATIONS & SMTP GATEWAY INTEGRATED INTO COMMAND CENTRE */}
-      <div className="bg-slate-900 border border-slate-805 rounded-2xl p-6 shadow-xl space-y-5" id="smme-email-smtp-desk">
+      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-5" id="smme-email-smtp-desk">
         <div className="flex items-center gap-2.5 border-b border-slate-800 pb-3">
           <Mail className="w-5.5 h-5.5 text-indigo-400" />
           <div>

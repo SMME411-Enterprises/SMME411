@@ -163,7 +163,7 @@ export function VerificationStatus({
                   {tier.icon}
                 </div>
                 {isCompleted && (
-                  <span className="text-xxs uppercase tracking-wider font-mono font-bold text-emerald-450 bg-emerald-950/55 border border-emerald-900/40 px-2 py-0.5 rounded flex items-center gap-1">
+                  <span className="text-xxs uppercase tracking-wider font-mono font-bold text-emerald-400 bg-emerald-950/55 border border-emerald-900/40 px-2 py-0.5 rounded flex items-center gap-1">
                     ✓ DONE
                   </span>
                 )}
@@ -211,7 +211,7 @@ export function VerificationStatus({
                 <button 
                   disabled={!!processingStep}
                   onClick={() => handleSimulateStepCompletion(req)}
-                  className="w-full text-left flex items-center justify-between p-3.5 bg-slate-950 hover:bg-slate-900/80 border border-slate-850 hover:border-indigo-500/40 rounded-xl transition duration-200 cursor-pointer text-xs font-mono disabled:opacity-50 text-slate-200"
+                  className="w-full text-left flex items-center justify-between p-3.5 bg-slate-950 hover:bg-slate-900/80 border border-slate-800 hover:border-indigo-500/40 rounded-xl transition duration-200 cursor-pointer text-xs font-mono disabled:opacity-50 text-slate-200"
                 >
                   <span className="truncate pr-2">{req}</span>
                   {processingStep === req ? (

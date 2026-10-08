@@ -283,7 +283,7 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
         </div>
 
         <form onSubmit={handleSignNDA} className="space-y-4">
-          <div className="p-4 bg-slate-950 border border-slate-850 rounded-xl space-y-3.5 text-xxs">
+          <div className="p-4 bg-slate-950 border border-slate-800 rounded-xl space-y-3.5 text-xxs">
             <h4 className="font-bold text-slate-300 uppercase tracking-wider font-mono">Mutual Non-Disclosure Agreement Statement</h4>
             <div className="h-32 overflow-y-auto pr-1 text-slate-500 leading-normal space-y-2 border-b border-slate-900 pb-3">
               <p>This Non-Disclosure Agreement defines guidelines concerning the evaluation of the <strong>SMME411 OS</strong> proprietary financial assets and pilot operations data.</p>
@@ -333,7 +333,7 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
               <input
                 type="checkbox"
                 id="nda-agree-check"
-                className="mt-0.5 rounded border-slate-805 bg-slate-900 text-indigo-600 focus:ring-0 cursor-pointer"
+                className="mt-0.5 rounded border-slate-800 bg-slate-900 text-indigo-600 focus:ring-0 cursor-pointer"
                 checked={ndaForm.agreed}
                 onChange={e => setNdaForm({...ndaForm, agreed: e.target.checked})}
               />
@@ -346,7 +346,7 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
           <button
             type="submit"
             disabled={ndaSubmitting}
-            className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-505 text-white font-extrabold uppercase text-xxs tracking-widest rounded-xl shadow-lg transition-all disabled:opacity-50"
+            className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold uppercase text-xxs tracking-widest rounded-xl shadow-lg transition-all disabled:opacity-50"
           >
             {ndaSubmitting ? 'Submitting...' : 'Acknowledge Terms & Unlock Pitch Hub →'}
           </button>
@@ -367,7 +367,7 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
             <h2 className="font-extrabold text-white text-base">
               Investor Pitch Hub & SMME411 Securitization
             </h2>
-            <span className="text-[8px] bg-slate-950 border border-slate-850 px-2.5 py-0.5 rounded-full text-indigo-400 font-bold uppercase font-mono tracking-wider">
+            <span className="text-[8px] bg-slate-950 border border-slate-800 px-2.5 py-0.5 rounded-full text-indigo-400 font-bold uppercase font-mono tracking-wider">
               NDA Validated ✓
             </span>
           </div>
@@ -375,7 +375,7 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
         </div>
 
         {/* SUBTAB BAR SWITCH */}
-        <div className="flex bg-slate-950 border border-slate-850 p-1 rounded-xl text-xxs font-mono shrink-0 gap-1 overflow-x-auto max-w-full">
+        <div className="flex bg-slate-950 border border-slate-800 p-1 rounded-xl text-xxs font-mono shrink-0 gap-1 overflow-x-auto max-w-full">
           <button
             onClick={() => setSubTab('tracks')}
             className={`px-3 py-1.5 rounded-lg font-black uppercase transition-all whitespace-nowrap ${
@@ -469,7 +469,7 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
             
             {/* LEFT PROFILE (7 COLS) */}
-            <div className="lg:col-span-7 bg-slate-950 border border-slate-850 rounded-2xl p-5 flex flex-col justify-between space-y-4">
+            <div className="lg:col-span-7 bg-slate-950 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between space-y-4">
               <div className="space-y-2">
                 <div className="flex items-center gap-2">
                   <span className="text-2xl">{selectedTrack.icon}</span>
@@ -516,7 +516,7 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
                 <span className="text-[8px] font-mono text-slate-500 uppercase block tracking-wider">Underlying Cashflow Mechanics</span>
                 <div className="flex flex-wrap gap-2 text-[9px]">
                   {selectedTrack.revenueStreams.map((stream, idx) => (
-                    <div key={idx} className="bg-slate-900 border border-slate-850 px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 font-mono text-slate-300">
+                    <div key={idx} className="bg-slate-900 border border-slate-800 px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 font-mono text-slate-300">
                       <span className="text-indigo-400">⚡</span>
                       <div>
                         <strong className="text-slate-200">{stream.name}</strong>
@@ -548,7 +548,7 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
                 <span className="text-[8px] font-mono text-slate-500 uppercase block tracking-wider">Projected Portfolio Cash-In Flow Metrics (Sample Model)</span>
                 <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 text-center text-sans font-mono text-[9px] font-bold">
                   {Object.entries(selectedTrack.returns).map(([year, val]) => (
-                    <div key={year} className="bg-slate-900 border border-slate-850 p-1.5 rounded-lg">
+                    <div key={year} className="bg-slate-900 border border-slate-800 p-1.5 rounded-lg">
                       <span className="text-slate-500 text-[8px] block uppercase font-mono">{year}</span>
                       <strong className="text-emerald-400 block text-[10px] mt-0.5">R {(val / 1000).toFixed(0)}k</strong>
                     </div>
@@ -616,27 +616,27 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
 
           {/* STATS SUMMARY BAR */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5">
-            <div className="bg-slate-950 p-4 rounded-xl border border-slate-850">
+            <div className="bg-slate-950 p-4 rounded-xl border border-slate-800">
               <span className="text-[9px] text-slate-500 block uppercase font-mono tracking-widest">Total Portfolios</span>
               <span className="text-base font-black text-white block mt-0.5 font-bold font-mono">{metrics.portfolio.total.toLocaleString()}</span>
               <span className="text-[9px] text-slate-400 block mt-1">Matched spaza merchants</span>
             </div>
 
-            <div className="bg-slate-950 p-4 rounded-xl border border-slate-850">
+            <div className="bg-slate-950 p-4 rounded-xl border border-slate-800">
               <span className="text-[9px] text-slate-500 block uppercase font-mono tracking-widest">Active Ledgering</span>
               <span className="text-base font-black text-white block mt-0.5 font-bold font-mono">{metrics.portfolio.active.toLocaleString()}</span>
-              <span className="text-[9px] text-slate-450 block mt-1 flex items-center gap-0.5 text-emerald-400">
+              <span className="text-[9px] text-slate-400 block mt-1 flex items-center gap-0.5 text-emerald-400">
                 <TrendingUp className="w-3 h-3" /> 71.5% operational velocity
               </span>
             </div>
 
-            <div className="bg-slate-950 p-4 rounded-xl border border-slate-850">
+            <div className="bg-slate-950 p-4 rounded-xl border border-slate-800">
               <span className="text-[9px] text-slate-500 block uppercase font-mono tracking-widest">MoM Growth Rate</span>
               <span className="text-base font-black text-indigo-400 block mt-0.5 font-bold font-mono">+{metrics.portfolio.growth * 100}%</span>
               <span className="text-[9px] text-slate-400 block mt-1">Volume increase over period</span>
             </div>
 
-            <div className="bg-slate-950 p-4 rounded-xl border border-slate-850">
+            <div className="bg-slate-950 p-4 rounded-xl border border-slate-800">
               <span className="text-[9px] text-slate-500 block uppercase font-mono tracking-widest">Total Underwriting</span>
               <span className="text-base font-black text-sky-400 block mt-0.5 font-bold font-mono">R {(metrics.portfolio.capitalDeployed / 1000000).toFixed(2)} M</span>
               <span className="text-[9px] text-indigo-400 block mt-1">Disbursed schemes active</span>
@@ -647,7 +647,7 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             
             {/* LEDGER RETENTION */}
-            <div className="bg-slate-950 p-4 border border-slate-850 rounded-2xl flex flex-col justify-between min-h-[300px]">
+            <div className="bg-slate-950 p-4 border border-slate-800 rounded-2xl flex flex-col justify-between min-h-[300px]">
               <div className="flex justify-between items-center pb-3">
                 <h4 className="text-[10px] text-slate-400 uppercase tracking-widest font-extrabold font-mono flex items-center gap-1.5">
                   <LineChart className="w-4 h-4 text-emerald-400" />
@@ -673,13 +673,13 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
-              <p className="text-[9.5px] text-slate-450 font-sans italic pt-2">
+              <p className="text-[9.5px] text-slate-400 font-sans italic pt-2">
                 *Cohort measures percentage of informal merchants maintaining continuous weekly ledgers on the platform.
               </p>
             </div>
 
             {/* COHORT RISK PROFILE */}
-            <div className="bg-slate-950 p-4 border border-slate-850 rounded-2xl flex flex-col justify-between min-h-[300px]">
+            <div className="bg-slate-950 p-4 border border-slate-800 rounded-2xl flex flex-col justify-between min-h-[300px]">
               <div className="flex justify-between items-center pb-3">
                 <h4 className="text-[10px] text-slate-400 uppercase tracking-widest font-extrabold font-mono flex items-center gap-1.5">
                   <LucidePie className="w-4 h-4 text-purple-400" />
@@ -721,7 +721,7 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
                     <div key={idx} className="flex items-start gap-1.5">
                       <span className="w-2.5 h-2.5 rounded-full shrink-0 mt-0.5" style={{ backgroundColor: item.color }} />
                       <div>
-                        <span className="font-extrabold text-slate-350 block leading-tight">{item.name} ({Math.round(item.value / 12.47)}%)</span>
+                        <span className="font-extrabold text-slate-300 block leading-tight">{item.name} ({Math.round(item.value / 12.47)}%)</span>
                         <p className="text-slate-500 font-sans leading-normal text-slate-500">{item.desc}</p>
                       </div>
                     </div>
@@ -731,7 +731,7 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
             </div>
 
             {/* BASLINE HISTOGRAM */}
-            <div className="bg-slate-950 p-4 border border-slate-850 rounded-2xl flex flex-col justify-between min-h-[300px]">
+            <div className="bg-slate-950 p-4 border border-slate-800 rounded-2xl flex flex-col justify-between min-h-[300px]">
               <div className="flex justify-between items-center pb-3">
                 <h4 className="text-[10px] text-slate-400 uppercase tracking-widest font-extrabold font-mono flex items-center gap-1.5">
                   <Calendar className="w-4 h-4 text-sky-400" />
@@ -761,7 +761,7 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
             </div>
 
             {/* HEATMAP GEOGRAPHY */}
-            <div className="bg-slate-950 p-4 border border-slate-850 rounded-2xl flex flex-col justify-between min-h-[300px] space-y-3">
+            <div className="bg-slate-950 p-4 border border-slate-800 rounded-2xl flex flex-col justify-between min-h-[300px] space-y-3">
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 pb-1 border-b border-slate-900">
                 <h4 className="text-[10px] text-slate-400 uppercase tracking-widest font-extrabold font-mono flex items-center gap-1.5">
                   <Map className="w-4 h-4 text-indigo-400" />
@@ -798,7 +798,7 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
                   <div className="text-center text-slate-500 py-8 italic font-mono">No micro-regions match active filters.</div>
                 ) : (
                   filteredHeatmaps.map((item, idx) => (
-                    <div key={idx} className="p-2 bg-slate-900/60 rounded-lg border border-slate-850 flex justify-between items-center text-[10.5px]">
+                    <div key={idx} className="p-2 bg-slate-900/60 rounded-lg border border-slate-800 flex justify-between items-center text-[10.5px]">
                       <div>
                         <strong className="text-slate-100 block font-semibold">{item.region}</strong>
                         <span className="text-[9px] text-slate-500 font-mono">Active Portals: {item.spazaCount} stores</span>
@@ -810,7 +810,7 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
                           item.riskLevel === 'Pristine' ? 'bg-emerald-500/10 text-emerald-400' :
                           item.riskLevel === 'Moderate' ? 'bg-blue-500/10 text-blue-400' :
                           item.riskLevel === 'Substandard' ? 'bg-amber-500/10 text-amber-500' :
-                          'bg-rose-500/10 text-rose-450'
+                          'bg-rose-500/10 text-rose-400'
                         }`}>
                           {item.riskLevel}
                         </span>
@@ -820,7 +820,7 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
                 )}
               </div>
 
-              <div className="p-2 bg-slate-900 border border-slate-850 rounded-lg text-[9px] text-indigo-400 font-medium font-sans">
+              <div className="p-2 bg-slate-900 border border-slate-800 rounded-lg text-[9px] text-indigo-400 font-medium font-sans">
                 *Aggregated regional cash volume estimates mapped using municipal land-zoning permit registries.
               </div>
             </div>
@@ -832,7 +832,7 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
             <button
               onClick={() => handleExport('PDF')}
               disabled={exportLoading !== null}
-              className="px-4 py-2 bg-slate-950 hover:bg-slate-800 text-slate-350 font-bold tracking-wide uppercase text-[10px] rounded-xl border border-slate-800 flex items-center gap-1.5 shadow transition-all active:scale-95"
+              className="px-4 py-2 bg-slate-950 hover:bg-slate-800 text-slate-300 font-bold tracking-wide uppercase text-[10px] rounded-xl border border-slate-800 flex items-center gap-1.5 shadow transition-all active:scale-95"
             >
               <Download className="w-3.5 h-3.5" />
               {exportLoading === 'PDF' ? 'Compiling PDF...' : 'Export Portfolio Report (PDF)'}
@@ -841,7 +841,7 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
             <button
               onClick={() => handleExport('CSV')}
               disabled={exportLoading !== null}
-              className="px-4 py-2 bg-slate-950 hover:bg-slate-800 text-slate-350 font-bold tracking-wide uppercase text-[10px] rounded-xl border border-slate-800 flex items-center gap-1.5 shadow transition-all active:scale-95"
+              className="px-4 py-2 bg-slate-950 hover:bg-slate-800 text-slate-300 font-bold tracking-wide uppercase text-[10px] rounded-xl border border-slate-800 flex items-center gap-1.5 shadow transition-all active:scale-95"
             >
               <Download className="w-3.5 h-3.5" />
               {exportLoading === 'CSV' ? 'Exporting CSV...' : 'Export Cohort Data (CSV)'}

@@ -244,7 +244,7 @@ export function SARSVerification({ businessId, onVerified }: SARSVerificationPro
           </div>
 
           <div className="bg-slate-950 rounded-xl border border-slate-800 p-3 space-y-2 font-mono text-[9px]">
-            <span className="text-[8px] uppercase text-slate-500 block border-b border-slate-850 pb-1">Manual Audit Approval Logs</span>
+            <span className="text-[8px] uppercase text-slate-500 block border-b border-slate-800 pb-1">Manual Audit Approval Logs</span>
             {auditLogs.map((log, i) => (
               <div key={i} className="text-slate-400">
                 ✓ {log.replace('[INIT] ', '')}

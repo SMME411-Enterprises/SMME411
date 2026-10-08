@@ -37,7 +37,7 @@ export function Celebration({ type, title, description, onClose }: CelebrationPr
       <div className="bg-slate-900 border border-slate-800 rounded-2xl p-8 max-w-md w-full text-center shadow-2xl relative animate-scale-up">
         <div className="text-6xl mb-4 select-none">{icons[type] || '🎉'}</div>
         <h2 className="text-2xl font-black text-white mb-2">{title}</h2>
-        <p className="text-slate-350 text-sm mb-6 leading-relaxed">{description}</p>
+        <p className="text-slate-300 text-sm mb-6 leading-relaxed">{description}</p>
         <button 
           onClick={onClose}
           className="w-full py-2.5 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 transition font-extrabold uppercase text-xs tracking-wider"

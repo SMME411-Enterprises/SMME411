@@ -103,7 +103,7 @@ export function AgentDispatchCommsHeader({
 
           <button
             onClick={() => setIsCommsOpen(!isCommsOpen)}
-            className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-750 text-slate-300 rounded text-[10px] uppercase font-bold transition-colors flex items-center gap-1 cursor-pointer"
+            className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 rounded text-[10px] uppercase font-bold transition-colors flex items-center gap-1 cursor-pointer"
           >
             <span>{isCommsOpen ? 'Hide Console' : 'Open Comms Panel'}</span>
             <span className="bg-rose-500/25 text-rose-400 px-1 rounded-full text-[9px] font-bold">
@@ -114,7 +114,7 @@ export function AgentDispatchCommsHeader({
       </div>
 
       {isCommsOpen && (
-        <div className="px-6 pb-5 border-t border-slate-850/60 grid grid-cols-1 md:grid-cols-2 gap-5 pt-4">
+        <div className="px-6 pb-5 border-t border-slate-800/60 grid grid-cols-1 md:grid-cols-2 gap-5 pt-4">
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
@@ -143,7 +143,7 @@ export function AgentDispatchCommsHeader({
                         ? 'bg-rose-950/20 border-rose-900/40 text-rose-200 shadow-md shadow-rose-950/5' 
                         : alert.type === 'bounty'
                           ? 'bg-amber-950/20 border-amber-900/40 text-amber-200'
-                          : 'bg-slate-950 border-slate-850 text-slate-300'
+                          : 'bg-slate-950 border-slate-800 text-slate-300'
                   }`}
                 >
                   <div className="flex items-center justify-between mb-1 text-[9px] font-mono">
@@ -176,7 +176,7 @@ export function AgentDispatchCommsHeader({
             </div>
           </div>
 
-          <div className="bg-slate-950 rounded-2xl border border-slate-850 p-4 space-y-4 flex flex-col justify-between">
+          <div className="bg-slate-950 rounded-2xl border border-slate-800 p-4 space-y-4 flex flex-col justify-between">
             <div className="flex justify-between items-center text-[10px] text-slate-400 uppercase font-mono">
               <span>📻 Transmit Back-to-HQ</span>
               <span className="flex items-center gap-1 text-emerald-400">
@@ -185,7 +185,7 @@ export function AgentDispatchCommsHeader({
               </span>
             </div>
             
-            <div className="bg-slate-900 border border-slate-850 rounded-xl p-3 flex flex-col items-center justify-center min-h-[5rem] space-y-2 relative overflow-hidden">
+            <div className="bg-slate-900 border border-slate-800 rounded-xl p-3 flex flex-col items-center justify-center min-h-[5rem] space-y-2 relative overflow-hidden">
               {isPttRecording ? (
                 <>
                   <div className="flex items-end justify-center gap-1 w-full h-8 px-4 z-10">
@@ -239,7 +239,7 @@ export function AgentDispatchCommsHeader({
                 className={`p-3 border rounded-xl transition-colors cursor-pointer ${
                   isPttRecording 
                     ? 'bg-rose-950/40 border-rose-800 text-rose-400' 
-                    : 'bg-slate-900 hover:bg-slate-850 border-slate-800 text-slate-400'
+                    : 'bg-slate-900 hover:bg-slate-800 border-slate-800 text-slate-400'
                 }`}
               >
                 <Mic className="w-4 h-4" />

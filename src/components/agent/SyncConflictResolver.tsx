@@ -421,7 +421,7 @@ export function SyncConflictResolver({
           <button
             type="button"
             onClick={detectConflicts}
-            className="px-3 py-1.5 bg-slate-900 hover:bg-slate-850 border border-slate-800 text-slate-300 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+            className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
             title="Re-scan local storage queue for conflicts"
           >
             <RefreshCw className="w-3.5 h-3.5 text-slate-400" />
@@ -455,7 +455,7 @@ export function SyncConflictResolver({
 
       {/* Main content body */}
       {conflicts.length === 0 ? (
-        <div className="py-8 px-6 bg-slate-900/50 border border-slate-850 rounded-xl text-center space-y-3">
+        <div className="py-8 px-6 bg-slate-900/50 border border-slate-800 rounded-xl text-center space-y-3">
           <div className="w-12 h-12 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center mx-auto text-emerald-400">
             <Check className="w-6 h-6" />
           </div>
@@ -471,7 +471,7 @@ export function SyncConflictResolver({
             <button
               type="button"
               onClick={handleSimulateConflict}
-              className="px-3.5 py-1.5 bg-slate-850 hover:bg-slate-800 border border-slate-700 text-slate-300 rounded-xl text-[11px] font-bold transition-all inline-flex items-center gap-1.5 cursor-pointer"
+              className="px-3.5 py-1.5 bg-slate-800 hover:bg-slate-800 border border-slate-700 text-slate-300 rounded-xl text-[11px] font-bold transition-all inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Sparkles className="w-3.5 h-3.5 text-amber-400" />
               <span>Generate Sample Conflict (Test Mode)</span>
@@ -530,7 +530,7 @@ export function SyncConflictResolver({
                 
                 {/* RECORD A */}
                 <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3 relative group">
-                  <div className="flex items-center justify-between border-b border-slate-850 pb-2">
+                  <div className="flex items-center justify-between border-b border-slate-800 pb-2">
                     <div className="flex items-center gap-1.5">
                       <span className="w-2 h-2 rounded-full bg-indigo-400" />
                       <span className="text-[11px] font-bold text-indigo-300 uppercase">
@@ -592,7 +592,7 @@ export function SyncConflictResolver({
                     )}
                   </div>
 
-                  <div className="pt-2 border-t border-slate-850">
+                  <div className="pt-2 border-t border-slate-800">
                     <button
                       type="button"
                       disabled={isResolving}
@@ -607,7 +607,7 @@ export function SyncConflictResolver({
 
                 {/* RECORD B */}
                 <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3 relative group">
-                  <div className="flex items-center justify-between border-b border-slate-850 pb-2">
+                  <div className="flex items-center justify-between border-b border-slate-800 pb-2">
                     <div className="flex items-center gap-1.5">
                       <span className="w-2 h-2 rounded-full bg-emerald-400" />
                       <span className="text-[11px] font-bold text-emerald-300 uppercase">
@@ -669,7 +669,7 @@ export function SyncConflictResolver({
                     )}
                   </div>
 
-                  <div className="pt-2 border-t border-slate-850">
+                  <div className="pt-2 border-t border-slate-800">
                     <button
                       type="button"
                       disabled={isResolving}

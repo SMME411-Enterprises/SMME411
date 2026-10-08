@@ -87,7 +87,7 @@ export function NavigationSidebar({ activeTab, onNavigate }: NavigationSidebarPr
                       onClick={() => onNavigate(targetTab)}
                       className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xxs font-bold transition-all text-left ${
                         isActive
-                          ? 'bg-indigo-650 text-slate-950'
+                          ? 'bg-indigo-600 text-slate-950'
                           : 'text-slate-400 hover:text-white hover:bg-slate-900'
                       }`}
                     >
@@ -102,11 +102,11 @@ export function NavigationSidebar({ activeTab, onNavigate }: NavigationSidebarPr
         </div>
       </div>
 
-      <div className="p-4 bg-slate-900/60 border border-slate-850 rounded-xl space-y-1.5">
+      <div className="p-4 bg-slate-900/60 border border-slate-800 rounded-xl space-y-1.5">
         <span className="text-[8px] font-mono text-slate-500 block uppercase tracking-widest">Active System Connection</span>
         <div className="flex items-center gap-2">
           <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse" />
-          <span className="text-[9px] font-mono text-slate-350">Secure Cluster Node 3000</span>
+          <span className="text-[9px] font-mono text-slate-300">Secure Cluster Node 3000</span>
         </div>
       </div>
     </div>

@@ -130,14 +130,14 @@ export const RenewalWorkflow: React.FC<RenewalWorkflowProps> = ({
         </div>
 
         {status === 'running' && (
-          <div className="bg-slate-950 border border-slate-850 p-5 rounded-xl flex items-center gap-3 text-xs text-slate-300 font-mono">
+          <div className="bg-slate-950 border border-slate-800 p-5 rounded-xl flex items-center gap-3 text-xs text-slate-300 font-mono">
             <Loader2 className="w-4 h-4 animate-spin text-indigo-400 shrink-0" />
             <span>{message}</span>
           </div>
         )}
 
         {status === 'redirecting' && (
-          <div className="bg-slate-950 border border-slate-850 p-5 rounded-xl flex items-center gap-3 text-xs text-slate-300 font-mono">
+          <div className="bg-slate-950 border border-slate-800 p-5 rounded-xl flex items-center gap-3 text-xs text-slate-300 font-mono">
             <ExternalLink className="w-4 h-4 text-indigo-400 shrink-0" />
             <span>{message}</span>
           </div>
@@ -172,7 +172,7 @@ export const RenewalWorkflow: React.FC<RenewalWorkflowProps> = ({
             type="button"
             onClick={onClose}
             disabled={status === 'running' || status === 'redirecting'}
-            className="px-4 py-2 bg-slate-800 hover:bg-slate-750 text-slate-300 font-mono text-xxs font-bold uppercase rounded-xl transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-mono text-xxs font-bold uppercase rounded-xl transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {status === 'success' || status === 'error' ? 'Close' : 'Cancel'}
           </button>

@@ -132,19 +132,19 @@ export default function FundingReadinessDashboard({ businessInfo, salesList }: F
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4" id="readiness-ledgers-row">
-              <div className="p-4 bg-slate-950 border border-slate-850 rounded-xl space-y-1">
+              <div className="p-4 bg-slate-950 border border-slate-800 rounded-xl space-y-1">
                 <span className="text-[9px] text-slate-500 uppercase tracking-widest block font-extrabold">Shop Core Profit</span>
                 <strong className="text-lg text-emerald-400 block font-black font-mono">R {calculatedEBITDA > 0 ? calculatedEBITDA.toFixed(2) : '315.00'}</strong>
                 <span className="text-slate-500 text-[10px] block font-sans">Money made after buying stock</span>
               </div>
 
-              <div className="p-4 bg-slate-950 border border-slate-850 rounded-xl space-y-1">
+              <div className="p-4 bg-slate-950 border border-slate-800 rounded-xl space-y-1">
                 <span className="text-[9px] text-slate-500 uppercase tracking-widest block font-extrabold">Total Sales Made</span>
                 <strong className="text-lg text-slate-100 block font-black font-mono">{salesList.length} Active</strong>
                 <span className="text-slate-500 text-[10px] block font-sans">Total things sold so far</span>
               </div>
 
-              <div className="p-4 bg-slate-950 border border-slate-850 rounded-xl space-y-1">
+              <div className="p-4 bg-slate-950 border border-slate-800 rounded-xl space-y-1">
                 <span className="text-[9px] text-slate-500 uppercase tracking-widest block font-extrabold">Average Profit Markup</span>
                 <strong className="text-lg text-blue-400 block font-black font-mono">{currentMargin.toFixed(1)}%</strong>
                 <span className="text-slate-500 text-[10px] block font-sans">Aim for above 15% to be healthy!</span>
@@ -158,25 +158,25 @@ export default function FundingReadinessDashboard({ businessInfo, salesList }: F
 
           {/* CREDIT READINESS COMPLIANCE BENCHMARKS */}
           <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
-            <div className="border-b border-slate-850 pb-2">
+            <div className="border-b border-slate-800 pb-2">
               <h3 className="font-extrabold text-white text-base">Credit Underwriting Benchmarks</h3>
               <p className="text-xxs text-slate-400">Institutional indicators required to secure formal credit facilities in South Africa.</p>
             </div>
 
             <div className="space-y-3.5">
-              <div className="flex justify-between items-center bg-slate-950 p-3.5 rounded-xl border border-slate-850 text-xs">
+              <div className="flex justify-between items-center bg-slate-950 p-3.5 rounded-xl border border-slate-800 text-xs">
                 <div>
                   <span className="font-bold text-slate-200 block">SMME Banking Linkage</span>
                   <span className="text-[10px] text-slate-400 block mt-0.5">Allows institutions to verify transaction volumes via API</span>
                 </div>
                 <span className={`font-bold px-2 py-0.5 rounded text-[9px] font-mono ${
-                  businessInfo.bankAccountOpened ? 'bg-emerald-500/10 text-emerald-400' : 'bg-rose-500/10 text-rose-450'
+                  businessInfo.bankAccountOpened ? 'bg-emerald-500/10 text-emerald-400' : 'bg-rose-500/10 text-rose-400'
                 }`}>
                   {businessInfo.bankAccountOpened ? 'Verified Linkage' : 'Missing Bank Account'}
                 </span>
               </div>
 
-              <div className="flex justify-between items-center bg-slate-950 p-3.5 rounded-xl border border-slate-850 text-xs">
+              <div className="flex justify-between items-center bg-slate-950 p-3.5 rounded-xl border border-slate-800 text-xs">
                 <div>
                   <span className="font-bold text-slate-200 block">Operational Data Density</span>
                   <span className="text-[10px] text-slate-400 block mt-0.5">At least 4 transactions logged across separate periods</span>
@@ -188,13 +188,13 @@ export default function FundingReadinessDashboard({ businessInfo, salesList }: F
                 </span>
               </div>
 
-              <div className="flex justify-between items-center bg-slate-950 p-3.5 rounded-xl border border-slate-850 text-xs">
+              <div className="flex justify-between items-center bg-slate-950 p-3.5 rounded-xl border border-slate-800 text-xs">
                 <div>
                   <span className="font-bold text-slate-200 block">Corporate CIPC Incorporation</span>
                   <span className="text-[10px] text-slate-400 block mt-0.5">Eliminates personal collateral liability for directors</span>
                 </div>
                 <span className={`font-bold px-2 py-0.5 rounded text-[9px] font-mono ${
-                  businessInfo.registered ? 'bg-emerald-500/10 text-emerald-400' : 'bg-rose-500/10 text-rose-450'
+                  businessInfo.registered ? 'bg-emerald-500/10 text-emerald-400' : 'bg-rose-500/10 text-rose-400'
                 }`}>
                   {businessInfo.registered ? 'Corporate Pty Ltd' : 'Sole Trader (Informal)'}
                 </span>
@@ -252,7 +252,7 @@ export default function FundingReadinessDashboard({ businessInfo, salesList }: F
             </div>
 
             {/* CALCULATED OUTPUT BAR */}
-            <div className="bg-slate-950 rounded-xl p-4 border border-slate-850 space-y-2.5 text-xxs" id="calculator-results">
+            <div className="bg-slate-950 rounded-xl p-4 border border-slate-800 space-y-2.5 text-xxs" id="calculator-results">
               <div className="flex justify-between border-b border-slate-900 pb-1.5 text-slate-400">
                 <span>Simple Interest Rate:</span>
                 <strong className="text-slate-200">8.5% fixed</strong>
@@ -260,7 +260,7 @@ export default function FundingReadinessDashboard({ businessInfo, salesList }: F
 
               <div className="flex justify-between border-b border-slate-900 pb-1.5 text-slate-400">
                 <span>Total Accrued Interest:</span>
-                <strong className="text-rose-450">R {totalInterest.toFixed(2)}</strong>
+                <strong className="text-rose-400">R {totalInterest.toFixed(2)}</strong>
               </div>
 
               <div className="flex justify-between border-b border-slate-900 pb-1.5 text-slate-400">
@@ -314,7 +314,7 @@ export default function FundingReadinessDashboard({ businessInfo, salesList }: F
               <div 
                 key={investor.id} 
                 className={`bg-slate-950 border rounded-2xl p-4 flex flex-col justify-between space-y-4 hover:border-slate-700 transition-all ${
-                  investor.isFeatured ? 'border-amber-500/50 shadow-[0_0_20px_rgba(245,158,11,0.15)] bg-gradient-to-b from-amber-950/20 to-slate-950' : 'border-slate-850'
+                  investor.isFeatured ? 'border-amber-500/50 shadow-[0_0_20px_rgba(245,158,11,0.15)] bg-gradient-to-b from-amber-950/20 to-slate-950' : 'border-slate-800'
                 }`}
               >
                 <div className="space-y-2">
@@ -331,7 +331,7 @@ export default function FundingReadinessDashboard({ businessInfo, salesList }: F
                     <span className="text-emerald-400 font-mono font-extrabold text-xs shrink-0">{investor.matchScore}% Match</span>
                   </div>
 
-                  <div className="space-y-1 bg-slate-900/40 p-2.5 border border-slate-850 rounded-xl text-[10px]">
+                  <div className="space-y-1 bg-slate-900/40 p-2.5 border border-slate-800 rounded-xl text-[10px]">
                     <div className="flex justify-between">
                       <span className="text-slate-500">Fund Range:</span>
                       <span className="text-white font-bold">{investor.fundingRange}</span>
@@ -372,7 +372,7 @@ export default function FundingReadinessDashboard({ businessInfo, salesList }: F
                       href={investor.applicationUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="w-full py-2 flex items-center justify-center gap-1 text-[9px] font-mono font-bold text-slate-300 bg-slate-900 hover:bg-slate-850 border border-slate-800 rounded-xl transition-all"
+                      className="w-full py-2 flex items-center justify-center gap-1 text-[9px] font-mono font-bold text-slate-300 bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-xl transition-all"
                     >
                       <span>Visit Portal ({investor.applicationUrl.replace('https://', '').replace('http://', '')})</span>
                       <ExternalLink className="w-3 h-3 text-slate-400" />

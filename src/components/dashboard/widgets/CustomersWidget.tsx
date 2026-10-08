@@ -25,7 +25,7 @@ export function CustomersWidget({ onAction }: WidgetProps) {
         </p>
       </div>
 
-      <div className="mt-4 pt-3 border-t border-slate-850 flex items-center justify-between">
+      <div className="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between">
         <span className="text-[10px] text-pink-400 font-semibold flex items-center gap-1">
           <Heart className="w-3.5 h-3.5 fill-pink-400" /> 84% customer loyalty
         </span>

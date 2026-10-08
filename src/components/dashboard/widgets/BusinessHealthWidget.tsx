@@ -31,18 +31,18 @@ export function BusinessHealthWidget({ businessInfo, salesList = [], onAction }:
         </p>
 
         <div className="mt-4 grid grid-cols-2 gap-3">
-          <div className="bg-slate-950 p-2.5 rounded-lg border border-slate-850">
+          <div className="bg-slate-950 p-2.5 rounded-lg border border-slate-800">
             <span className="text-[9px] text-slate-500 font-mono block">Today's Revenue</span>
             <span className="text-sm font-black text-white block mt-0.5">R {displayRevenue.toFixed(2)}</span>
           </div>
-          <div className="bg-slate-950 p-2.5 rounded-lg border border-slate-850">
+          <div className="bg-slate-950 p-2.5 rounded-lg border border-slate-800">
             <span className="text-[9px] text-slate-500 font-mono block">Est. Gross Profit</span>
             <span className="text-sm font-black text-emerald-400 block mt-0.5">R {displayProfit.toFixed(2)}</span>
           </div>
         </div>
       </div>
 
-      <div className="mt-4 pt-3 border-t border-slate-850 flex items-center justify-between">
+      <div className="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between">
         <span className="text-[10px] text-slate-400">Health rating: <strong className="text-emerald-400">Stable ({displayMargin}%)</strong></span>
         {onAction && (
           <button 

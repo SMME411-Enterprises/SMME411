@@ -66,7 +66,7 @@ export function AutomationRate() {
     <div className="space-y-6 pt-2" id="automation-scalability-dashboard">
       
       {/* HEADER BLOCK */}
-      <div className="bg-slate-950 p-5 rounded-2xl border border-slate-850 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+      <div className="bg-slate-950 p-5 rounded-2xl border border-slate-800 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h2 className="font-extrabold text-white text-sm flex items-center gap-2">
             <Cpu className="w-4.5 h-4.5 text-indigo-400" />
@@ -80,7 +80,7 @@ export function AutomationRate() {
           className={`px-3.5 py-1.5 rounded-xl font-bold text-xxs font-mono uppercase tracking-wider border transition-all ${
             isRecruiting 
               ? 'bg-slate-900 text-slate-500 border-slate-800 cursor-not-allowed'
-              : 'bg-indigo-600 hover:bg-indigo-505 text-white border-indigo-700 shadow-md transform hover:-translate-y-0.5 active:translate-y-0'
+              : 'bg-indigo-600 hover:bg-indigo-500 text-white border-indigo-700 shadow-md transform hover:-translate-y-0.5 active:translate-y-0'
           }`}
         >
           {isRecruiting ? 'AI Dispatching Comms...' : 'Auto-Recruit Zone Captains ⚡'}
@@ -90,7 +90,7 @@ export function AutomationRate() {
       {/* AUTOMATION CARDS GRID */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {/* Ticket Automation */}
-        <div className="bg-slate-950 p-4 border border-slate-850 rounded-2xl flex flex-col justify-between space-y-3">
+        <div className="bg-slate-950 p-4 border border-slate-800 rounded-2xl flex flex-col justify-between space-y-3">
           <div className="flex justify-between items-start">
             <div>
               <span className="text-[9px] text-slate-500 block uppercase font-mono tracking-widest">Self-Service Ratio</span>
@@ -110,7 +110,7 @@ export function AutomationRate() {
         </div>
 
         {/* Onboarding Automation */}
-        <div className="bg-slate-950 p-4 border border-slate-850 rounded-2xl flex flex-col justify-between space-y-3">
+        <div className="bg-slate-950 p-4 border border-slate-800 rounded-2xl flex flex-col justify-between space-y-3">
           <div className="flex justify-between items-start">
             <div>
               <span className="text-[9px] text-slate-500 block uppercase font-mono tracking-widest">Merchant Setup Onboarding</span>
@@ -136,7 +136,7 @@ export function AutomationRate() {
               <span className="text-[9px] text-slate-300 block uppercase font-mono tracking-widest">Escalation Overhead</span>
               <strong className="text-sm font-black text-indigo-300 font-mono block mt-1">{metrics.humanInterventionRate}%</strong>
             </div>
-            <span className="bg-indigo-500/10 text-indigo-305 border border-indigo-950/20 px-2 py-0.5 rounded-full text-[8px] font-black uppercase font-mono">
+            <span className="bg-indigo-500/10 text-indigo-300 border border-indigo-950/20 px-2 py-0.5 rounded-full text-[8px] font-black uppercase font-mono">
               World Class
             </span>
           </div>
@@ -156,7 +156,7 @@ export function AutomationRate() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         
         {/* Recruitment Alerts Stream */}
-        <div className="lg:col-span-4 bg-slate-950 border border-slate-850 p-5 rounded-2xl flex flex-col justify-between space-y-4">
+        <div className="lg:col-span-4 bg-slate-950 border border-slate-800 p-5 rounded-2xl flex flex-col justify-between space-y-4">
           <div>
             <span className="text-[9px] text-indigo-400 font-extrabold uppercase tracking-widest font-mono block">Recruitment Pipeline logs</span>
             <h3 className="text-xxs font-black text-slate-300 uppercase tracking-widest font-mono mt-1">Zone Captain Enlistment Status</h3>
@@ -183,13 +183,13 @@ export function AutomationRate() {
             )}
           </div>
 
-          <div className="p-2 bg-slate-900/60 border border-slate-850 rounded-lg text-[8.5px] text-slate-500 font-sans leading-relaxed">
+          <div className="p-2 bg-slate-900/60 border border-slate-800 rounded-lg text-[8.5px] text-slate-500 font-sans leading-relaxed">
             *Recruit logs track eligible trader profiles possessing high-scores and stable sales channels, automatically inviting them over SMS/WhatsApp campaigns.
           </div>
         </div>
 
         {/* Chart (8 cols) */}
-        <div className="lg:col-span-8 bg-slate-950 border border-slate-850 p-5 rounded-2xl flex flex-col justify-between min-h-[250px] space-y-4">
+        <div className="lg:col-span-8 bg-slate-950 border border-slate-800 p-5 rounded-2xl flex flex-col justify-between min-h-[250px] space-y-4">
           <div className="flex justify-between items-center pb-1">
             <div>
               <span className="text-[10px] text-slate-400 uppercase tracking-widest font-extrabold font-mono flex items-center gap-1.5">
@@ -204,11 +204,11 @@ export function AutomationRate() {
                 <span className="text-slate-500 text-[8px] block uppercase font-mono">Zone Capacity</span>
                 <strong className="text-white block">200 stores</strong>
               </div>
-              <div className="border-l border-slate-850 pl-4">
+              <div className="border-l border-slate-800 pl-4">
                 <span className="text-slate-500 text-[8px] block uppercase font-mono">Max Capacity</span>
                 <strong className="text-emerald-400 block">400 stores</strong>
               </div>
-              <div className="border-l border-slate-850 pl-4">
+              <div className="border-l border-slate-800 pl-4">
                 <span className="text-slate-500 text-[8px] block uppercase font-mono">Captains Required</span>
                 <strong className="text-indigo-400 block">{capacity.requiredCaptains} captains</strong>
               </div>

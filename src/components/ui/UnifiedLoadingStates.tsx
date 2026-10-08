@@ -24,7 +24,7 @@ export function SkeletonLoader({ variant = 'card' }: SkeletonLoaderProps) {
       case 'table':
         return (
           <div className="animate-pulse space-y-2.5">
-            <div className="h-8 bg-slate-850 rounded" />
+            <div className="h-8 bg-slate-800 rounded" />
             <div className="h-8 bg-slate-800 rounded mt-2" />
             <div className="h-8 bg-slate-800 rounded mt-2" />
           </div>
@@ -32,10 +32,10 @@ export function SkeletonLoader({ variant = 'card' }: SkeletonLoaderProps) {
       case 'card':
       default:
         return (
-          <div className="animate-pulse p-5 bg-slate-900 border border-slate-850 rounded-2xl h-32 space-y-3">
+          <div className="animate-pulse p-5 bg-slate-900 border border-slate-800 rounded-2xl h-32 space-y-3">
             <div className="h-4 bg-slate-800 rounded w-1/3" />
             <div className="h-3 bg-slate-800 rounded w-2/3" />
-            <div className="h-3 bg-slate-850 rounded w-1/2 mt-4" />
+            <div className="h-3 bg-slate-800 rounded w-1/2 mt-4" />
           </div>
         );
     }
@@ -56,7 +56,7 @@ export function LoadingOverlay({ message = 'Syncing double-ledger metrics...' }:
         <div className="absolute rounded-full h-5 w-5 bg-indigo-500/10 animate-ping" />
       </div>
       <div className="space-y-1">
-        <p className="text-xs font-mono font-bold text-slate-350 tracking-wider uppercase">Processing Event</p>
+        <p className="text-xs font-mono font-bold text-slate-300 tracking-wider uppercase">Processing Event</p>
         <p className="text-xxs text-slate-500 font-mono">{message}</p>
       </div>
     </div>

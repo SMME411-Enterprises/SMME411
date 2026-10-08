@@ -50,11 +50,11 @@ export function ProgressiveOnboarding({
   const progressPercent = Math.round((completedCount / steps.length) * 100);
 
   return (
-    <div className="max-w-xl mx-auto p-6 bg-slate-905 border border-slate-850/60 rounded-3xl shadow-xl space-y-6 text-left" id="progressive-onboarding-panel">
+    <div className="max-w-xl mx-auto p-6 bg-slate-900 border border-slate-800/60 rounded-3xl shadow-xl space-y-6 text-left" id="progressive-onboarding-panel">
       <div>
         <div className="flex justify-between items-center text-xs font-mono mb-2">
           <span className="text-indigo-400 font-extrabold uppercase tracking-wide">💡 Onboarding Checklist</span>
-          <span className="text-slate-450">{completedCount} of {steps.length} Completed ({progressPercent}%)</span>
+          <span className="text-slate-400">{completedCount} of {steps.length} Completed ({progressPercent}%)</span>
         </div>
         <div className="w-full bg-slate-900 rounded-full h-1.5 overflow-hidden">
           <div className="bg-indigo-500 h-1.5 rounded-full transition-all duration-500" style={{ width: `${progressPercent}%` }} />
@@ -77,13 +77,13 @@ export function ProgressiveOnboarding({
                 isInProgress 
                   ? 'bg-indigo-950/20 border-indigo-500/30 shadow-md' 
                   : isCompleted 
-                  ? 'bg-slate-900/40 border-slate-850 text-slate-400' 
+                  ? 'bg-slate-900/40 border-slate-800 text-slate-400' 
                   : 'bg-slate-950/10 border-slate-900 text-slate-600'
               }`}
             >
               <div className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-xs font-mono font-black ${
                 isCompleted 
-                  ? 'bg-emerald-500/10 text-emerald-450 border border-emerald-500/20' 
+                  ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' 
                   : isInProgress 
                   ? 'bg-indigo-600 text-white animate-pulse' 
                   : 'bg-slate-900 text-slate-500 border border-slate-800'
@@ -122,8 +122,8 @@ export function ProgressiveOnboarding({
         })}
       </div>
 
-      <div className="bg-slate-950/40 p-4 rounded-2xl border border-slate-850/50 space-y-1.5 font-mono text-[10.5px]">
-        <p className="text-slate-350 leading-relaxed font-sans">
+      <div className="bg-slate-950/40 p-4 rounded-2xl border border-slate-800/50 space-y-1.5 font-mono text-[10.5px]">
+        <p className="text-slate-300 leading-relaxed font-sans">
           Your details are processed through high-security double-ledger systems. Complete validation to unlock free business benefits value immediately.
         </p>
       </div>

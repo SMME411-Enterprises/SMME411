@@ -191,7 +191,7 @@ export default function IdeaValidatorTool({
     // Custom prospects and parameters based on sector
     let details = {
       prospects: score >= 75 ? 'Pristine Potential' : score >= 50 ? 'Viable with Adjustments' : 'High Risk / Unrefined',
-      prospectColor: score >= 75 ? 'text-emerald-400' : score >= 50 ? 'text-yellow-400' : 'text-rose-450',
+      prospectColor: score >= 75 ? 'text-emerald-400' : score >= 50 ? 'text-yellow-400' : 'text-rose-400',
       prospectBg: score >= 75 ? 'bg-emerald-500/10 border-emerald-500/20' : score >= 50 ? 'bg-yellow-500/10 border-yellow-500/20' : 'bg-rose-500/10 border-rose-500/20',
       tagline: '',
       marginEstimate: '25% - 35%',
@@ -396,7 +396,7 @@ export default function IdeaValidatorTool({
   const buildProspectFields = (score: number) => ({
     score,
     prospects: score >= 75 ? 'Excellent Prospects' : score >= 50 ? 'Moderate Prospects' : 'Speculative Prospects',
-    prospectColor: score >= 75 ? 'text-emerald-400' : score >= 50 ? 'text-yellow-405' : 'text-rose-450',
+    prospectColor: score >= 75 ? 'text-emerald-400' : score >= 50 ? 'text-yellow-400' : 'text-rose-400',
     prospectBg: score >= 75 ? 'bg-emerald-500/10 border-emerald-500/20' : score >= 50 ? 'bg-yellow-500/10 border-yellow-500/20' : 'bg-rose-500/10 border-rose-500/20'
   });
 
@@ -715,7 +715,7 @@ Verified via SMME411 Pre-vettor Platform`;
             </span>
           </div>
           <h3 className="text-xl font-black text-white mt-1.5 flex items-center gap-2 tracking-tight">
-            <Lightbulb className="w-5 h-5 text-yellow-450 fill-yellow-450/20 animate-pulse" />
+            <Lightbulb className="w-5 h-5 text-yellow-400 fill-yellow-400/20 animate-pulse" />
             Township Venture Success Predictor & Launch Architect
           </h3>
           <p className="text-xs text-slate-400 mt-1 max-w-3xl leading-relaxed">
@@ -775,7 +775,7 @@ Verified via SMME411 Pre-vettor Platform`;
                 <select 
                   value={sector}
                   onChange={(e) => setSector(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 text-slate-350 p-2.5 rounded-xl text-xs outline-none font-extrabold font-sans focus:border-indigo-650"
+                  className="w-full bg-slate-950 border border-slate-800 text-slate-300 p-2.5 rounded-xl text-xs outline-none font-extrabold font-sans focus:border-indigo-600"
                 >
                   <option value="grocery">Grocery Spaza Store 🍞</option>
                   <option value="recycling">Community Recycling Platform ♻️</option>
@@ -840,7 +840,7 @@ Verified via SMME411 Pre-vettor Platform`;
                       className={`py-2 text-[10px] font-black uppercase rounded-xl transition-all border ${
                         competitorDensity === d 
                           ? 'bg-blue-600 border-blue-500 text-white shadow shadow-blue-500/10' 
-                          : 'bg-slate-950 border-slate-850 text-slate-400 hover:text-white'
+                          : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
                       }`}
                     >
                       {d}
@@ -874,7 +874,7 @@ Verified via SMME411 Pre-vettor Platform`;
                     type="number" 
                     value={unitCostPrice}
                     onChange={(e) => setUnitCostPrice(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-600 pl-7 pr-2.5 py-2.5 rounded-xl text-xs font-mono text-slate-350 font-bold outline-none transition-all"
+                    className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-600 pl-7 pr-2.5 py-2.5 rounded-xl text-xs font-mono text-slate-300 font-bold outline-none transition-all"
                     placeholder="e.g. 30"
                   />
                 </div>
@@ -894,7 +894,7 @@ Verified via SMME411 Pre-vettor Platform`;
                 <div className="bg-slate-900/50 border border-slate-900/80 p-3 rounded-xl grid grid-cols-2 gap-3 text-xxs font-mono">
                   <div className="space-y-0.5">
                     <span className="text-slate-500 block uppercase font-black text-[8px] tracking-wider">Live Est. Unit Margin:</span>
-                    <span className={`text-[11px] font-extrabold flex items-center gap-1 ${margin >= 40 ? 'text-emerald-400' : margin >= 20 ? 'text-yellow-400' : 'text-rose-450'}`}>
+                    <span className={`text-[11px] font-extrabold flex items-center gap-1 ${margin >= 40 ? 'text-emerald-400' : margin >= 20 ? 'text-yellow-400' : 'text-rose-400'}`}>
                       {margin}% {profit > 0 ? `(+R${profit})` : 'R0'}
                     </span>
                   </div>
@@ -914,7 +914,7 @@ Verified via SMME411 Pre-vettor Platform`;
               <select 
                 value={strategicFocus}
                 onChange={(e) => setStrategicFocus(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 text-slate-350 p-2.5 rounded-xl text-xs outline-none font-bold focus:border-indigo-650"
+                className="w-full bg-slate-950 border border-slate-800 text-slate-300 p-2.5 rounded-xl text-xs outline-none font-bold focus:border-indigo-600"
               >
                 <option value="standard">Standard Balanced Setup ⚖️</option>
                 <option value="solar">Load-shedding Proofing (Solar/Inverter) ☀️</option>
@@ -947,7 +947,7 @@ Verified via SMME411 Pre-vettor Platform`;
           <button
             onClick={handleValidate}
             disabled={isValidating}
-            className={`w-full py-3 bg-gradient-to-r from-indigo-650 via-blue-650 to-indigo-650 hover:from-indigo-600 hover:to-blue-600 text-white font-extrabold text-xs rounded-xl shadow-lg shadow-indigo-500/10 transition-all flex items-center justify-center gap-2 ${
+            className={`w-full py-3 bg-gradient-to-r from-indigo-600 via-blue-600 to-indigo-600 hover:from-indigo-600 hover:to-blue-600 text-white font-extrabold text-xs rounded-xl shadow-lg shadow-indigo-500/10 transition-all flex items-center justify-center gap-2 ${
               isValidating ? 'opacity-80 cursor-not-allowed' : ''
             }`}
           >
@@ -966,11 +966,11 @@ Verified via SMME411 Pre-vettor Platform`;
         </div>
 
         {/* RESULTS SCREEN */}
-        <div className="bg-slate-950 rounded-2xl border border-slate-850 p-6 flex flex-col min-h-[480px] justify-between relative overflow-hidden" id="validation-prospects-view">
+        <div className="bg-slate-950 rounded-2xl border border-slate-800 p-6 flex flex-col min-h-[480px] justify-between relative overflow-hidden" id="validation-prospects-view">
           
           {isValidating ? (
             <div className="flex-grow flex flex-col items-center justify-center text-center space-y-4 animate-pulse select-none">
-              <Loader2 className="w-12 h-12 text-indigo-455 animate-spin" />
+              <Loader2 className="w-12 h-12 text-indigo-500 animate-spin" />
               <div className="space-y-2">
                 <h4 className="text-xs font-black text-white uppercase tracking-widest">AI & ECONOMIC ENGINES ACTIVE...</h4>
                 <p className="text-[10px] text-slate-500 max-w-sm font-mono leading-relaxed px-4">
@@ -1006,7 +1006,7 @@ Verified via SMME411 Pre-vettor Platform`;
                       <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
                     </span>
                     <div className="text-left">
-                      <span className="text-[8px] text-slate-450 block uppercase font-mono tracking-tight leading-none">success chances</span>
+                      <span className="text-[8px] text-slate-400 block uppercase font-mono tracking-tight leading-none">success chances</span>
                       <span className={`text-[11px] font-black uppercase ${validationResult.prospectColor} tracking-widest leading-none block mt-0.5`}>
                         {validationResult.prospects}
                       </span>
@@ -1023,7 +1023,7 @@ Verified via SMME411 Pre-vettor Platform`;
                         <span className="text-slate-400 uppercase font-black">Success Predictor Index</span>
                         <span className={`${validationResult.prospectColor} font-black text-xs`}>{validationResult.score}%</span>
                       </div>
-                      <div className="w-full bg-slate-950 h-2.5 rounded-full overflow-hidden border border-slate-850">
+                      <div className="w-full bg-slate-950 h-2.5 rounded-full overflow-hidden border border-slate-800">
                         <div 
                           className="bg-gradient-to-r from-purple-500 via-indigo-500 to-emerald-400 h-full rounded-full transition-all duration-1000"
                           style={{ width: `${validationResult.score}%` }}
@@ -1032,11 +1032,11 @@ Verified via SMME411 Pre-vettor Platform`;
                     </div>
 
                     <div className="grid grid-cols-2 gap-2 text-center">
-                      <div className="bg-slate-950 border border-slate-850 rounded-xl p-2">
+                      <div className="bg-slate-950 border border-slate-800 rounded-xl p-2">
                         <span className="text-[7.5px] text-slate-500 block uppercase font-mono">Assessed Margins</span>
                         <span className="text-xs font-black text-indigo-400 font-mono mt-0.5 block">{validationResult.marginEstimate}</span>
                       </div>
-                      <div className="bg-slate-950 border border-slate-850 rounded-xl p-2">
+                      <div className="bg-slate-950 border border-slate-800 rounded-xl p-2">
                         <span className="text-[7.5px] text-slate-500 block uppercase font-mono">Est. Break-Even</span>
                         <span className="text-xs font-black text-indigo-400 font-mono mt-0.5 block">{validationResult.breakEvenDays}</span>
                       </div>
@@ -1074,7 +1074,7 @@ Verified via SMME411 Pre-vettor Platform`;
                       className={`flex-1 pb-2 text-[10px] font-black uppercase tracking-wider text-center border-b-2 transition-all cursor-pointer ${
                         resultsTab === 'blueprint' 
                           ? 'border-indigo-500 text-white' 
-                          : 'border-transparent text-slate-500 hover:text-slate-350'
+                          : 'border-transparent text-slate-500 hover:text-slate-300'
                       }`}
                     >
                       📋 Launch Playbook
@@ -1085,7 +1085,7 @@ Verified via SMME411 Pre-vettor Platform`;
                       className={`flex-1 pb-2 text-[10px] font-black uppercase tracking-wider text-center border-b-2 transition-all cursor-pointer ${
                         resultsTab === 'financials' 
                           ? 'border-indigo-500 text-white' 
-                          : 'border-transparent text-slate-500 hover:text-slate-350'
+                          : 'border-transparent text-slate-500 hover:text-slate-300'
                       }`}
                     >
                       📊 Financial Planner
@@ -1096,7 +1096,7 @@ Verified via SMME411 Pre-vettor Platform`;
                       className={`flex-1 pb-2 text-[10px] font-black uppercase tracking-wider text-center border-b-2 transition-all cursor-pointer ${
                         resultsTab === 'swot' 
                           ? 'border-indigo-500 text-white' 
-                          : 'border-transparent text-slate-500 hover:text-slate-350'
+                          : 'border-transparent text-slate-500 hover:text-slate-300'
                       }`}
                     >
                       🎯 SWOT Matrix
@@ -1124,7 +1124,7 @@ Verified via SMME411 Pre-vettor Platform`;
                             className={`p-3 rounded-xl border transition-all cursor-pointer flex items-start gap-3 select-none ${
                               checkedSteps[idx] 
                                 ? 'bg-indigo-500/10 border-indigo-500/30 text-white' 
-                                : 'bg-slate-900 border-slate-900 hover:border-slate-800 text-slate-350'
+                                : 'bg-slate-900 border-slate-900 hover:border-slate-800 text-slate-300'
                             }`}
                           >
                             <div className="mt-0.5 shrink-0">
@@ -1158,7 +1158,7 @@ Verified via SMME411 Pre-vettor Platform`;
                             <BookOpen className="w-3.5 h-3.5 text-slate-500" />
                             AI Coach Advisory Output
                           </div>
-                          <div className="bg-slate-950 border border-slate-900 rounded-xl p-4 text-[10px] text-slate-350 leading-relaxed font-sans max-h-[140px] overflow-y-auto whitespace-pre-wrap scrollbar-thin">
+                          <div className="bg-slate-950 border border-slate-900 rounded-xl p-4 text-[10px] text-slate-300 leading-relaxed font-sans max-h-[140px] overflow-y-auto whitespace-pre-wrap scrollbar-thin">
                             {validationResult.markdownText}
                           </div>
                         </div>
@@ -1262,7 +1262,7 @@ Verified via SMME411 Pre-vettor Platform`;
                                 <div>
                                   <span className="text-[8px] text-slate-500 uppercase tracking-wider block font-bold">Month 1 Target</span>
                                   <span className="text-xs font-black text-white font-mono mt-1 block">R {monthlyRev.toLocaleString()}</span>
-                                  <span className="text-[8px] text-slate-450 block mt-0.5">Overhead: R{overhead}</span>
+                                  <span className="text-[8px] text-slate-400 block mt-0.5">Overhead: R{overhead}</span>
                                 </div>
                                 <div className="pt-2 border-t border-slate-950 mt-2">
                                   <span className="text-[7.5px] text-slate-500 block font-mono">Net Profit:</span>
@@ -1275,7 +1275,7 @@ Verified via SMME411 Pre-vettor Platform`;
                                 <div>
                                   <span className="text-[8px] text-slate-500 uppercase tracking-wider block font-bold">Month 2 Target</span>
                                   <span className="text-xs font-black text-white font-mono mt-1 block">R {(monthlyRev * 2).toLocaleString()}</span>
-                                  <span className="text-[8px] text-slate-450 block mt-0.5">COGS: R{(monthlyCOGS * 2).toLocaleString()}</span>
+                                  <span className="text-[8px] text-slate-400 block mt-0.5">COGS: R{(monthlyCOGS * 2).toLocaleString()}</span>
                                 </div>
                                 <div className="pt-2 border-t border-slate-950 mt-2">
                                   <span className="text-[7.5px] text-slate-500 block font-mono">Accum. Cash:</span>
@@ -1288,7 +1288,7 @@ Verified via SMME411 Pre-vettor Platform`;
                                 <div>
                                   <span className="text-[8px] text-slate-500 uppercase tracking-wider block font-bold">Month 3 Target</span>
                                   <span className="text-xs font-black text-white font-mono mt-1 block">R {(monthlyRev * 3).toLocaleString()}</span>
-                                  <span className="text-[8px] text-slate-450 block mt-0.5">COGS: R{(monthlyCOGS * 3).toLocaleString()}</span>
+                                  <span className="text-[8px] text-slate-400 block mt-0.5">COGS: R{(monthlyCOGS * 3).toLocaleString()}</span>
                                 </div>
                                 <div className="pt-2 border-t border-slate-950 mt-2">
                                   <span className="text-[7.5px] text-slate-500 block font-mono">Accum. Cash:</span>
@@ -1360,7 +1360,7 @@ Verified via SMME411 Pre-vettor Platform`;
                             <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
                             <span className="text-[9px] font-extrabold uppercase text-emerald-400 tracking-wider">Strengths (S)</span>
                           </div>
-                          <ul className="space-y-1.5 text-[9px] text-slate-350 leading-relaxed">
+                          <ul className="space-y-1.5 text-[9px] text-slate-300 leading-relaxed">
                             <li className="flex gap-1 items-start">
                               <span className="text-emerald-400 font-bold">•</span>
                               <span>{validationResult.strengths?.[0] || 'Local operational advantage'}</span>
@@ -1382,7 +1382,7 @@ Verified via SMME411 Pre-vettor Platform`;
                             <span className="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
                             <span className="text-[9px] font-extrabold uppercase text-rose-400 tracking-wider">Weaknesses (W)</span>
                           </div>
-                          <ul className="space-y-1.5 text-[9px] text-slate-350 leading-relaxed">
+                          <ul className="space-y-1.5 text-[9px] text-slate-300 leading-relaxed">
                             <li className="flex gap-1 items-start">
                               <span className="text-rose-400 font-bold">•</span>
                               <span>{validationResult.blindspots?.[0] || 'Capital leverage constraints'}</span>
@@ -1404,7 +1404,7 @@ Verified via SMME411 Pre-vettor Platform`;
                             <span className="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
                             <span className="text-[9px] font-extrabold uppercase text-blue-400 tracking-wider">Opportunities (O)</span>
                           </div>
-                          <ul className="space-y-1.5 text-[9px] text-slate-350 leading-relaxed">
+                          <ul className="space-y-1.5 text-[9px] text-slate-300 leading-relaxed">
                             <li className="flex gap-1 items-start">
                               <span className="text-blue-400 font-bold">•</span>
                               <span>SEDA micro-financing pre-score ({validationResult.microGrantScore}) provides access to grants.</span>
@@ -1426,7 +1426,7 @@ Verified via SMME411 Pre-vettor Platform`;
                             <span className="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
                             <span className="text-[9px] font-extrabold uppercase text-amber-400 tracking-wider">Threats (T)</span>
                           </div>
-                          <ul className="space-y-1.5 text-[9px] text-slate-350 leading-relaxed">
+                          <ul className="space-y-1.5 text-[9px] text-slate-300 leading-relaxed">
                             <li className="flex gap-1 items-start">
                               <span className="text-amber-400 font-bold">•</span>
                               <span>{validationResult.blindspots?.[1] || 'Supplier pricing inflation'}</span>
@@ -1497,7 +1497,7 @@ Verified via SMME411 Pre-vettor Platform`;
               </div>
 
               <div className="p-4 rounded-xl border border-slate-900 bg-slate-950 w-full text-left flex gap-3 text-xxs font-sans text-slate-400 leading-normal">
-                <Sparkles className="w-5 h-5 text-yellow-400 shrink-0 fill-yellow-450/10" />
+                <Sparkles className="w-5 h-5 text-yellow-400 shrink-0 fill-yellow-400/10" />
                 <span>Our system cross-analyzes target profiles against live Cape Town municipal spatial data, shared trading pools, and wholesaler guidelines for maximum safety.</span>
               </div>
             </div>
@@ -1536,7 +1536,7 @@ Verified via SMME411 Pre-vettor Platform`;
             </div>
 
             {/* Modal Action Tools Toolbar */}
-            <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-950 p-3 rounded-2xl border border-slate-850">
+            <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-950 p-3 rounded-2xl border border-slate-800">
               <span className="text-xs font-bold text-slate-300 font-mono flex items-center gap-1.5">
                 <FileText className="w-4 h-4 text-indigo-400" /> Plan Export Suite
               </span>
@@ -1577,10 +1577,10 @@ Verified via SMME411 Pre-vettor Platform`;
             </div>
 
             {/* Structured Plan Render Body */}
-            <div className="space-y-6 font-sans text-xs text-slate-300 leading-relaxed bg-slate-950 p-6 rounded-2xl border border-slate-850">
+            <div className="space-y-6 font-sans text-xs text-slate-300 leading-relaxed bg-slate-950 p-6 rounded-2xl border border-slate-800">
               
               {/* Section 1 */}
-              <div className="space-y-2 border-b border-slate-850 pb-4">
+              <div className="space-y-2 border-b border-slate-800 pb-4">
                 <h3 className="text-sm font-extrabold text-white uppercase tracking-wide font-mono text-indigo-400 flex items-center gap-2">
                   <span>1.</span> Executive Summary & Profile
                 </h3>
@@ -1592,7 +1592,7 @@ Verified via SMME411 Pre-vettor Platform`;
               </div>
 
               {/* Section 2 */}
-              <div className="space-y-2 border-b border-slate-850 pb-4">
+              <div className="space-y-2 border-b border-slate-800 pb-4">
                 <h3 className="text-sm font-extrabold text-white uppercase tracking-wide font-mono text-indigo-400 flex items-center gap-2">
                   <span>2.</span> Financial Projections & Unit Economics
                 </h3>
@@ -1619,7 +1619,7 @@ Verified via SMME411 Pre-vettor Platform`;
               </div>
 
               {/* Section 3 */}
-              <div className="space-y-2 border-b border-slate-850 pb-4">
+              <div className="space-y-2 border-b border-slate-800 pb-4">
                 <h3 className="text-sm font-extrabold text-white uppercase tracking-wide font-mono text-indigo-400 flex items-center gap-2">
                   <span>3.</span> SWOT Strategic Matrix
                 </h3>

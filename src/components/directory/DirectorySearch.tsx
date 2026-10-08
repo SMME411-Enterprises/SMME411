@@ -185,7 +185,7 @@ export function DirectorySearch() {
       </div>
 
       {/* Main filter query controls and search bar */}
-      <div className="space-y-4 bg-slate-950/90 border border-slate-850 p-5 rounded-2xl shadow-xl">
+      <div className="space-y-4 bg-slate-950/90 border border-slate-800 p-5 rounded-2xl shadow-xl">
         <div className="flex items-center justify-between border-b border-slate-900 pb-2">
           <h3 className="text-xs font-black uppercase tracking-wider font-mono text-indigo-400 flex items-center gap-1.5">
             <Search className="w-3.5 h-3.5 text-indigo-400" />
@@ -369,7 +369,7 @@ export function DirectorySearch() {
 
 
       {/* Quick Sector Shortcuts */}
-      <div className="bg-slate-950/80 border border-slate-850 p-3.5 rounded-2xl space-y-2">
+      <div className="bg-slate-950/80 border border-slate-800 p-3.5 rounded-2xl space-y-2">
         <div className="flex justify-between items-center">
           <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider flex items-center gap-1 font-mono">
             <Sparkles className="w-3.5 h-3.5 text-amber-400" /> Sector Shortcuts
@@ -408,7 +408,7 @@ export function DirectorySearch() {
                 className={`text-xs px-3 py-1.5 rounded-xl border font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
                   isSelected
                     ? 'bg-indigo-600 text-white border-indigo-400 font-bold shadow-md shadow-indigo-500/30'
-                    : 'bg-slate-900 text-slate-300 border-slate-800 hover:border-slate-700 hover:bg-slate-850'
+                    : 'bg-slate-900 text-slate-300 border-slate-800 hover:border-slate-700 hover:bg-slate-800'
                 }`}
               >
                 <span>{sec.icon}</span>
@@ -462,7 +462,7 @@ export function DirectorySearch() {
       )}
 
       {/* Meta feedback line */}
-      <div className="flex justify-between items-center text-[10px] font-mono text-slate-400 bg-slate-950/40 px-4 py-2 border border-slate-850 rounded-xl">
+      <div className="flex justify-between items-center text-[10px] font-mono text-slate-400 bg-slate-950/40 px-4 py-2 border border-slate-800 rounded-xl">
         <span>{loading ? 'Searching...' : `Discovered ${total} verified enterprise matches`}</span>
         <button
           onClick={() => searchListings(true)}
@@ -486,7 +486,7 @@ export function DirectorySearch() {
               }}
             >
               {/* Card top banner */}
-              <div className="relative h-28 bg-gradient-to-br from-indigo-950 to-slate-900 flex items-center justify-center border-b border-slate-850">
+              <div className="relative h-28 bg-gradient-to-br from-indigo-950 to-slate-900 flex items-center justify-center border-b border-slate-800">
                 <div className="absolute right-0 bottom-0 w-24 h-24 bg-indigo-500/5 rounded-full blur-xl" />
                 <div className="text-3xl">🏢</div>
                 
@@ -557,7 +557,7 @@ export function DirectorySearch() {
       </div>
 
       {listings.length === 0 && !loading && (
-        <div className="text-center py-16 bg-slate-950 border border-slate-850 rounded-2xl space-y-2">
+        <div className="text-center py-16 bg-slate-950 border border-slate-800 rounded-2xl space-y-2">
           <ShieldAlert className="w-10 h-10 text-slate-600 mx-auto" />
           <h4 className="font-bold text-sm text-slate-300">No Enterprise Matches Found</h4>
           <p className="text-[10px] text-slate-500">Adjust your criteria or query string to search alternative vectors.</p>
@@ -599,7 +599,7 @@ export function DirectorySearch() {
               </div>
 
               {/* Trust breakdown card */}
-              <div className="p-4 bg-slate-950 border border-slate-850 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div className="p-4 bg-slate-950 border border-slate-800 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-4">
                 <div className="space-y-1 text-center sm:text-left">
                   <div className="text-[9px] font-mono text-slate-500 uppercase">Trust Standing</div>
                   <div className="flex items-center gap-2">
@@ -618,7 +618,7 @@ export function DirectorySearch() {
 
               {/* Enterprise particulars */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="p-3 bg-slate-950/40 border border-slate-850 rounded-xl space-y-2">
+                <div className="p-3 bg-slate-950/40 border border-slate-800 rounded-xl space-y-2">
                   <h6 className="font-bold text-[10px] uppercase text-slate-400 font-mono">Contact Details</h6>
                   <div className="space-y-1.5 font-mono text-[10px] text-slate-400">
                     <div className="flex items-center gap-1.5">
@@ -642,7 +642,7 @@ export function DirectorySearch() {
                   </div>
                 </div>
 
-                <div className="p-3 bg-slate-950/40 border border-slate-850 rounded-xl space-y-2">
+                <div className="p-3 bg-slate-950/40 border border-slate-800 rounded-xl space-y-2">
                   <h6 className="font-bold text-[10px] uppercase text-slate-400 font-mono">Business Registry Data</h6>
                   <div className="space-y-1.5 font-mono text-[10px] text-slate-400">
                     <div>Industry: <span className="text-white">{selectedListing.industry}</span></div>

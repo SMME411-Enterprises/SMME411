@@ -298,7 +298,7 @@ export function AIAdvisorDashboard({ triggerNotification, onNavigateToTab, defau
     <div className="space-y-6 w-full font-sans text-slate-200" id="ai-advisor-dashboard-container">
       
       {/* HEADER SECTION */}
-      <div className="bg-slate-950 border border-slate-850 p-6 rounded-3xl relative overflow-hidden flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+      <div className="bg-slate-950 border border-slate-800 p-6 rounded-3xl relative overflow-hidden flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div className="absolute inset-y-0 left-0 w-1 bg-indigo-500"></div>
         <div className="space-y-1">
           <span className="text-[10px] bg-indigo-500/15 border border-indigo-500/20 text-indigo-400 px-3 py-1 rounded-full uppercase font-mono font-bold tracking-widest">
@@ -332,7 +332,7 @@ export function AIAdvisorDashboard({ triggerNotification, onNavigateToTab, defau
             className={`flex flex-col text-left px-4 py-2 rounded-xl transition-all cursor-pointer shrink-0 font-mono ${
               activeSubView === tab.id
                 ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20'
-                : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-white hover:bg-slate-850'
+                : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-white hover:bg-slate-800'
             }`}
           >
             <span className="text-xs font-black">{tab.label}</span>
@@ -382,7 +382,7 @@ export function AIAdvisorDashboard({ triggerNotification, onNavigateToTab, defau
               className={`w-full p-2.5 rounded-xl text-xxs font-mono font-bold flex items-center justify-between text-left transition-all ${
                 selectedType === btn.id 
                   ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-500/10' 
-                  : 'bg-slate-950 border border-slate-850 text-slate-400 hover:text-white hover:border-slate-705'
+                  : 'bg-slate-950 border border-slate-800 text-slate-400 hover:text-white hover:border-slate-700'
               }`}
             >
               <span className="flex items-center gap-2">
@@ -393,7 +393,7 @@ export function AIAdvisorDashboard({ triggerNotification, onNavigateToTab, defau
             </button>
           ))}
 
-          <div className="bg-slate-950 p-4 border border-slate-850 rounded-2xl space-y-1 pt-3 mt-4 text-center">
+          <div className="bg-slate-950 p-4 border border-slate-800 rounded-2xl space-y-1 pt-3 mt-4 text-center">
             <span className="text-[10px] text-indigo-400 font-bold block">Need Help?</span>
             <p className="text-[9px] text-slate-500">Each coach evaluates standard municipal rules, SEFA frameworks, and regional Cash & Carries to optimize your business.</p>
           </div>
@@ -431,8 +431,8 @@ export function AIAdvisorDashboard({ triggerNotification, onNavigateToTab, defau
               </div>
 
               {/* Central Recommendation */}
-              <div className="bg-slate-950/70 p-5 border border-slate-850 rounded-2xl space-y-2">
-                <span className="text-[9px] uppercase tracking-wider text-slate-450 font-mono block">Rule-Based Checklist Recommendation (not AI-generated -- chat with your Coach below for a real AI-generated answer):</span>
+              <div className="bg-slate-950/70 p-5 border border-slate-800 rounded-2xl space-y-2">
+                <span className="text-[9px] uppercase tracking-wider text-slate-400 font-mono block">Rule-Based Checklist Recommendation (not AI-generated -- chat with your Coach below for a real AI-generated answer):</span>
                 <p className="text-xs md:text-sm tracking-tight text-white font-mono leading-relaxed">
                   "{advice?.recommendation}"
                 </p>
@@ -440,7 +440,7 @@ export function AIAdvisorDashboard({ triggerNotification, onNavigateToTab, defau
 
               {/* Reasoning (Part 2.2 Specs) */}
               <div className="space-y-3">
-                <h4 className="font-mono text-[10px] font-extrabold text-white uppercase tracking-widest flex items-center gap-1.5 border-b border-slate-850 pb-2">
+                <h4 className="font-mono text-[10px] font-extrabold text-white uppercase tracking-widest flex items-center gap-1.5 border-b border-slate-800 pb-2">
                   <Gauge className="w-3.5 h-3.5 text-indigo-400" />
                   Reasoning & Parameter Breakdown
                 </h4>
@@ -465,7 +465,7 @@ export function AIAdvisorDashboard({ triggerNotification, onNavigateToTab, defau
                     <button 
                       key={idx}
                       onClick={() => handleActionClick(act.link)}
-                      className="p-3 bg-slate-950 hover:bg-indigo-950/20 border border-slate-850 hover:border-slate-700 text-left text-xxs font-mono text-white rounded-xl flex justify-between items-center transition-all group cursor-pointer"
+                      className="p-3 bg-slate-950 hover:bg-indigo-950/20 border border-slate-800 hover:border-slate-700 text-left text-xxs font-mono text-white rounded-xl flex justify-between items-center transition-all group cursor-pointer"
                     >
                       <span className="flex items-center gap-2">
                         <span className="w-4 h-4 rounded-full bg-indigo-600/10 text-indigo-400 text-[9px] flex items-center justify-center font-bold">
@@ -481,7 +481,7 @@ export function AIAdvisorDashboard({ triggerNotification, onNavigateToTab, defau
 
               {/* Resources listing */}
               {advice?.resources && advice.resources.length > 0 && (
-                <div className="bg-slate-950/30 p-4 border border-slate-850 rounded-2xl space-y-2">
+                <div className="bg-slate-950/30 p-4 border border-slate-800 rounded-2xl space-y-2">
                   <span className="text-[9px] uppercase font-mono text-slate-500 block">South African Government Educational Resources:</span>
                   <div className="flex flex-col gap-1.5 font-mono text-xxs">
                     {advice.resources.map((res, i) => (
@@ -501,9 +501,9 @@ export function AIAdvisorDashboard({ triggerNotification, onNavigateToTab, defau
               )}
 
               {/* LIVE CHAT CONSULTATION PANEL SPEC - PART 2 */}
-              <div className="bg-slate-950 border border-slate-850 rounded-2xl overflow-hidden flex flex-col mt-4">
+              <div className="bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden flex flex-col mt-4">
                 {/* Chat Header */}
-                <div className="bg-slate-900 px-4 py-3 border-b border-slate-850 flex flex-wrap items-center justify-between gap-2">
+                <div className="bg-slate-900 px-4 py-3 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
                     <span className="text-[10px] font-mono font-bold text-slate-200">
@@ -566,7 +566,7 @@ export function AIAdvisorDashboard({ triggerNotification, onNavigateToTab, defau
                       className={`max-w-[85%] p-3 rounded-xl text-xxs leading-relaxed font-sans ${
                         msg.role === 'user'
                           ? 'bg-indigo-950/40 border border-indigo-500/20 text-indigo-100 self-end rounded-tr-none'
-                          : 'bg-slate-900 border border-slate-850 text-slate-300 self-start rounded-tl-none'
+                          : 'bg-slate-900 border border-slate-800 text-slate-300 self-start rounded-tl-none'
                       }`}
                     >
                       <div className="font-mono text-[9px] text-slate-500 mb-1 font-bold">
@@ -586,7 +586,7 @@ export function AIAdvisorDashboard({ triggerNotification, onNavigateToTab, defau
                                 href={src.uri}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="px-2 py-1 bg-slate-950 hover:bg-slate-850 border border-slate-800 text-[8.5px] font-mono text-indigo-400 hover:text-indigo-300 rounded-lg flex items-center gap-1 transition-all"
+                                className="px-2 py-1 bg-slate-950 hover:bg-slate-800 border border-slate-800 text-[8.5px] font-mono text-indigo-400 hover:text-indigo-300 rounded-lg flex items-center gap-1 transition-all"
                               >
                                 🌐 {src.title || 'Source'}
                               </a>
@@ -610,7 +610,7 @@ export function AIAdvisorDashboard({ triggerNotification, onNavigateToTab, defau
                   ))}
 
                   {chatLoading && (
-                    <div className="bg-slate-900 border border-slate-850 text-slate-400 p-3 rounded-xl rounded-tl-none text-xxs self-start max-w-[85%] flex items-center gap-2">
+                    <div className="bg-slate-900 border border-slate-800 text-slate-400 p-3 rounded-xl rounded-tl-none text-xxs self-start max-w-[85%] flex items-center gap-2">
                       <RefreshCw className="w-3 h-3 animate-spin text-indigo-400" />
                       <span>{coach.title} is thinking...</span>
                     </div>
@@ -628,7 +628,7 @@ export function AIAdvisorDashboard({ triggerNotification, onNavigateToTab, defau
                       key={idx}
                       onClick={() => handleSendMessage(chip)}
                       disabled={chatLoading}
-                      className="px-2.5 py-1 bg-slate-900 hover:bg-slate-850 disabled:opacity-50 border border-slate-800 hover:border-indigo-500/30 text-[9px] font-mono text-slate-400 hover:text-indigo-400 rounded-lg cursor-pointer transition-all"
+                      className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 disabled:opacity-50 border border-slate-800 hover:border-indigo-500/30 text-[9px] font-mono text-slate-400 hover:text-indigo-400 rounded-lg cursor-pointer transition-all"
                     >
                       {chip}
                     </button>
@@ -636,7 +636,7 @@ export function AIAdvisorDashboard({ triggerNotification, onNavigateToTab, defau
                 </div>
 
                 {/* Input Controls */}
-                <div className="p-2 bg-slate-900 border-t border-slate-850 flex items-center gap-2">
+                <div className="p-2 bg-slate-900 border-t border-slate-800 flex items-center gap-2">
                   <input
                     type="text"
                     value={userInput}
@@ -651,7 +651,7 @@ export function AIAdvisorDashboard({ triggerNotification, onNavigateToTab, defau
                   <button
                     onClick={() => handleSendMessage()}
                     disabled={!userInput.trim() || chatLoading}
-                    className="p-2 bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-950 disabled:text-slate-600 disabled:border-slate-850 border border-transparent rounded-xl text-white transition-all cursor-pointer shrink-0"
+                    className="p-2 bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-950 disabled:text-slate-600 disabled:border-slate-800 border border-transparent rounded-xl text-white transition-all cursor-pointer shrink-0"
                   >
                     <Send className="w-3.5 h-3.5" />
                   </button>
@@ -662,11 +662,11 @@ export function AIAdvisorDashboard({ triggerNotification, onNavigateToTab, defau
           )}
 
           {/* Card action refresh */}
-          <div className="border-t border-slate-850 pt-4 flex items-center justify-between font-mono text-xxs text-slate-400">
+          <div className="border-t border-slate-800 pt-4 flex items-center justify-between font-mono text-xxs text-slate-400">
             <span>Coach Last Synchronized: Just now</span>
             <button 
               onClick={loadAdvice}
-              className="flex items-center gap-1.5 bg-slate-950 hover:bg-slate-850 border border-slate-800 text-slate-200 py-1.5 px-3 rounded-lg cursor-pointer"
+              className="flex items-center gap-1.5 bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-200 py-1.5 px-3 rounded-lg cursor-pointer"
             >
               <RefreshCw className="w-3 h-3" />
               REFRESH REASONING ADVICE

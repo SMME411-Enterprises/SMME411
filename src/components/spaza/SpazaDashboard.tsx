@@ -39,14 +39,14 @@ export function SpazaDashboard({ businessId = 'b-gugulethu-trader' }: SpazaDashb
           </div>
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-xs font-black font-mono tracking-wider text-slate-350 uppercase">Township Commerce</span>
+              <span className="text-xs font-black font-mono tracking-wider text-slate-300 uppercase">Township Commerce</span>
               <span className="text-[8.5px] font-mono bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-2 py-0.2 rounded-md font-black uppercase">Active Integration</span>
             </div>
             <h3 className="text-base font-extrabold text-white mt-0.5">Kazang Spaza Terminal Hub</h3>
           </div>
         </div>
 
-        <div className="flex items-center gap-3 font-mono text-[10px] text-slate-450">
+        <div className="flex items-center gap-3 font-mono text-[10px] text-slate-400">
           <span className="flex items-center gap-1"><ShieldCheck className="w-3.5 h-3.5 text-emerald-400" /> Secure SSL Ledger</span>
           <span className="text-slate-700">•</span>
           <span className="flex items-center gap-1"><TrendingUp className="w-3.5 h-3.5 text-indigo-400" /> 5% Commission Floor</span>
@@ -65,7 +65,7 @@ export function SpazaDashboard({ businessId = 'b-gugulethu-trader' }: SpazaDashb
           <Bell className="w-4 h-4 mt-0.5 shrink-0" />
           <div className="space-y-0.5">
             <h5 className="text-xs font-bold font-mono uppercase tracking-wider">{notification.title}</h5>
-            <p className="text-[10px] text-slate-350 leading-normal">{notification.message}</p>
+            <p className="text-[10px] text-slate-300 leading-normal">{notification.message}</p>
           </div>
           <button 
             onClick={() => setNotification(null)}
@@ -119,7 +119,7 @@ export function SpazaDashboard({ businessId = 'b-gugulethu-trader' }: SpazaDashb
               className={`pb-3 text-xs font-mono font-black uppercase tracking-wider flex items-center gap-1.5 border-b-2 px-4 transition-all cursor-pointer ${
                 activeTab === 'vas'
                   ? 'border-indigo-500 text-white'
-                  : 'border-transparent text-slate-500 hover:text-slate-350'
+                  : 'border-transparent text-slate-500 hover:text-slate-300'
               }`}
             >
               <Radio className="w-3.5 h-3.5" />
@@ -130,7 +130,7 @@ export function SpazaDashboard({ businessId = 'b-gugulethu-trader' }: SpazaDashb
               className={`pb-3 text-xs font-mono font-black uppercase tracking-wider flex items-center gap-1.5 border-b-2 px-4 transition-all cursor-pointer ${
                 activeTab === 'history'
                   ? 'border-indigo-500 text-white'
-                  : 'border-transparent text-slate-500 hover:text-slate-350'
+                  : 'border-transparent text-slate-500 hover:text-slate-300'
               }`}
             >
               <ListChecks className="w-3.5 h-3.5" />

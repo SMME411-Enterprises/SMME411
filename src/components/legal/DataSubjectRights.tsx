@@ -142,7 +142,7 @@ export function DataSubjectRights({ businessId, triggerNotification }: DataSubje
       </div>
 
       {/* POPIA DIRECTIVE DESCRIPTION */}
-      <div className="p-4 bg-slate-950 border border-slate-850 rounded-xl space-y-2.5 text-xxs leading-relaxed font-sans text-slate-400">
+      <div className="p-4 bg-slate-950 border border-slate-800 rounded-xl space-y-2.5 text-xxs leading-relaxed font-sans text-slate-400">
         <div className="flex items-center gap-1.5 font-bold text-white uppercase text-[10px] font-mono mb-1">
           <CheckCircle2 className="w-4 h-4 text-emerald-400" />
           <span>Active Statutory Protections</span>
@@ -160,7 +160,7 @@ export function DataSubjectRights({ businessId, triggerNotification }: DataSubje
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         
         {/* EXPORT AND DATA INDICATION */}
-        <div className="bg-slate-950/60 p-4 rounded-xl border border-slate-850 flex flex-col justify-between gap-3 text-xxs font-sans">
+        <div className="bg-slate-950/60 p-4 rounded-xl border border-slate-800 flex flex-col justify-between gap-3 text-xxs font-sans">
           <div className="space-y-1 text-left">
             <span className="font-extrabold text-white text-xs block">Export Portable File Format</span>
             <p className="text-slate-400 leading-normal">
@@ -178,7 +178,7 @@ export function DataSubjectRights({ businessId, triggerNotification }: DataSubje
           <button
             onClick={exportData}
             disabled={isLoading}
-            className="w-full bg-emerald-650 hover:bg-emerald-600 text-white font-black py-2 rounded-xl text-xxs uppercase tracking-wider flex items-center justify-center gap-1.5 shadow transition-all active:scale-[0.98]"
+            className="w-full bg-emerald-600 hover:bg-emerald-600 text-white font-black py-2 rounded-xl text-xxs uppercase tracking-wider flex items-center justify-center gap-1.5 shadow transition-all active:scale-[0.98]"
           >
             <Download className="w-3.5 h-3.5" />
             {isLoading ? 'Compiling Package...' : 'Download My Full Portfolio (JSON)'}
@@ -186,7 +186,7 @@ export function DataSubjectRights({ businessId, triggerNotification }: DataSubje
         </div>
 
         {/* CONSENT PREFERENCES */}
-        <div className="bg-slate-950/60 p-4 rounded-xl border border-slate-850 flex flex-col justify-between gap-3 text-xxs font-sans">
+        <div className="bg-slate-950/60 p-4 rounded-xl border border-slate-800 flex flex-col justify-between gap-3 text-xxs font-sans">
           <div className="space-y-1 text-left">
             <span className="font-extrabold text-white text-xs block">Manage consent profile</span>
             <p className="text-slate-400 leading-normal">
@@ -195,7 +195,7 @@ export function DataSubjectRights({ businessId, triggerNotification }: DataSubje
           </div>
 
           <div className="space-y-3 pt-2">
-            <label className="flex items-center justify-between p-2.5 rounded-lg bg-slate-900/40 border border-slate-850 cursor-pointer select-none">
+            <label className="flex items-center justify-between p-2.5 rounded-lg bg-slate-900/40 border border-slate-800 cursor-pointer select-none">
               <span className="text-slate-300 font-medium">Allow Wholesale Credit Enquiries</span>
               <input 
                 type="checkbox" 
@@ -205,7 +205,7 @@ export function DataSubjectRights({ businessId, triggerNotification }: DataSubje
               />
             </label>
 
-            <label className="flex items-center justify-between p-2.5 rounded-lg bg-slate-900/40 border border-slate-850 cursor-pointer select-none">
+            <label className="flex items-center justify-between p-2.5 rounded-lg bg-slate-900/40 border border-slate-800 cursor-pointer select-none">
               <span className="text-slate-300 font-medium">Automatic Funder Leads Matching</span>
               <input 
                 type="checkbox" 
@@ -215,7 +215,7 @@ export function DataSubjectRights({ businessId, triggerNotification }: DataSubje
               />
             </label>
 
-            <label className="flex items-center justify-between p-2.5 rounded-lg bg-slate-900/40 border border-slate-850 cursor-pointer select-none">
+            <label className="flex items-center justify-between p-2.5 rounded-lg bg-slate-900/40 border border-slate-800 cursor-pointer select-none">
               <span className="text-slate-300 font-medium">Regional Donor Marketing Broadcasts</span>
               <input 
                 type="checkbox" 

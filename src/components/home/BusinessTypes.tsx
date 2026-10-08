@@ -35,7 +35,7 @@ export function BusinessTypes() {
         {businessTypes.map(type => (
           <div 
             key={type.name} 
-            className="group relative bg-slate-900 border border-slate-850 hover:border-slate-755 hover:bg-slate-850 rounded-2xl p-5 shadow-lg transition-all duration-300 hover:scale-[1.02] flex flex-col justify-between gap-4 select-none cursor-pointer" 
+            className="group relative bg-slate-900 border border-slate-800 hover:border-slate-800 hover:bg-slate-800 rounded-2xl p-5 shadow-lg transition-all duration-300 hover:scale-[1.02] flex flex-col justify-between gap-4 select-none cursor-pointer" 
             id={`type-card-${type.name.toLowerCase().replace(/[^a-z0-9]/g, '-')}`}
           >
             {/* Top Row with icon and hover indicator */}
@@ -53,7 +53,7 @@ export function BusinessTypes() {
               <div className="text-xs sm:text-sm font-black text-slate-100 tracking-wide">
                 {type.name}
               </div>
-              <div className="text-[11px] text-slate-450 group-hover:text-slate-300 transition-colors leading-normal font-sans">
+              <div className="text-[11px] text-slate-400 group-hover:text-slate-300 transition-colors leading-normal font-sans">
                 {type.description}
               </div>
             </div>

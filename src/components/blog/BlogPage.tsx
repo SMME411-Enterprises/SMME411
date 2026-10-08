@@ -567,7 +567,7 @@ export function BlogPage() {
       </Helmet>
 
       {/* Top Action Header */}
-      <div className="sticky top-0 z-30 bg-slate-950/95 backdrop-blur border-b border-slate-850 px-6 py-4 flex items-center justify-between">
+      <div className="sticky top-0 z-30 bg-slate-950/95 backdrop-blur border-b border-slate-800 px-6 py-4 flex items-center justify-between">
         <div className="flex items-center gap-2.5">
           {activePost ? (
             <button
@@ -659,7 +659,7 @@ export function BlogPage() {
           </div>
 
           {/* Main paragraphs */}
-          <div className="space-y-6 text-sm text-slate-300 leading-relaxed font-sans text-left border-t border-slate-850 pt-8">
+          <div className="space-y-6 text-sm text-slate-300 leading-relaxed font-sans text-left border-t border-slate-800 pt-8">
             {activePost.content.map((paragraph, index) => (
               <p key={index} className="first-letter:font-semibold first-letter:text-slate-100">
                 {paragraph}
@@ -677,7 +677,7 @@ export function BlogPage() {
           </div>
 
           {/* AEO Optimization: Q&A Accordion (Voice and Conversational Agent optimization) */}
-          <div className="bg-slate-950 border border-slate-850 rounded-2xl p-6 space-y-4 text-left" id="aeo-voice-qa-box">
+          <div className="bg-slate-950 border border-slate-800 rounded-2xl p-6 space-y-4 text-left" id="aeo-voice-qa-box">
             <div className="flex items-center gap-2">
               <HelpCircle className="w-4 h-4 text-emerald-400" />
               <h3 className="text-xs font-black uppercase tracking-wider text-slate-300 font-mono">Conversational QA Sandbox (Voice Search & AEO Optimization)</h3>
@@ -698,7 +698,7 @@ export function BlogPage() {
           </div>
 
           {/* Bottom Actions */}
-          <div className="border-t border-slate-850 pt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="border-t border-slate-800 pt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <button
                 onClick={(e) => handleLike(activePost.id, e)}
@@ -761,7 +761,7 @@ export function BlogPage() {
               </div>
               
               {/* Tabs Switcher */}
-              <div className="flex bg-slate-950 p-1 rounded-xl border border-slate-850">
+              <div className="flex bg-slate-950 p-1 rounded-xl border border-slate-800">
                 <button
                   onClick={() => setActiveAeoTab('ask')}
                   className={`px-4 py-2 rounded-lg text-xxs font-mono uppercase tracking-wider font-bold transition-all cursor-pointer ${
@@ -814,7 +814,7 @@ export function BlogPage() {
                           className={`w-full text-left p-2.5 rounded-xl border text-[11px] font-mono transition-all duration-150 cursor-pointer ${
                             conversationalQuery === faq.q
                               ? 'bg-indigo-950/40 border-indigo-800 text-white font-bold'
-                              : 'bg-slate-950 border-slate-850 hover:border-slate-800 text-slate-400'
+                              : 'bg-slate-950 border-slate-800 hover:border-slate-800 text-slate-400'
                           }`}
                         >
                           ❓ "{faq.q}"
@@ -838,7 +838,7 @@ export function BlogPage() {
                         value={customQuery}
                         onChange={(e) => setCustomQuery(e.target.value)}
                         placeholder="Type (e.g., 'loans', 'mitchells plain', 'CIPC')..."
-                        className="flex-1 px-3 py-2 bg-slate-950 border border-slate-850 rounded-xl text-xs text-slate-200 placeholder:text-slate-600 focus:outline-none focus:border-indigo-500/50"
+                        className="flex-1 px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-slate-200 placeholder:text-slate-600 focus:outline-none focus:border-indigo-500/50"
                       />
                       <button
                         type="submit"
@@ -851,7 +851,7 @@ export function BlogPage() {
                 </div>
 
                 {/* Right Side: Synthesized response box */}
-                <div className="lg:col-span-7 bg-slate-950 rounded-2xl border border-slate-850/80 p-5 space-y-4 h-full min-h-[250px] flex flex-col justify-between">
+                <div className="lg:col-span-7 bg-slate-950 rounded-2xl border border-slate-800/80 p-5 space-y-4 h-full min-h-[250px] flex flex-col justify-between">
                   <div>
                     <div className="flex items-center justify-between border-b border-slate-900 pb-2.5 mb-3">
                       <span className="text-[9px] font-mono text-slate-500 uppercase">AEO Answer Generator output</span>
@@ -878,7 +878,7 @@ export function BlogPage() {
                         </div>
                         <div className="flex items-center gap-2 text-[10px] font-mono text-slate-500 pt-1">
                           <span>Verified Citations:</span>
-                          <span className="text-slate-300 font-bold bg-slate-900 px-2 py-0.5 rounded border border-slate-850">{conversationalAnswer.source}</span>
+                          <span className="text-slate-300 font-bold bg-slate-900 px-2 py-0.5 rounded border border-slate-800">{conversationalAnswer.source}</span>
                         </div>
                       </div>
                     ) : (
@@ -922,7 +922,7 @@ export function BlogPage() {
                       placeholder="e.g., Sipho's Spaza & Logistics"
                       value={businessName}
                       onChange={(e) => setBusinessName(e.target.value)}
-                      className="w-full px-3 py-2 bg-slate-950 border border-slate-850 rounded-xl text-xs text-slate-200 focus:outline-none focus:border-indigo-500/50"
+                      className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-slate-200 focus:outline-none focus:border-indigo-500/50"
                     />
                   </div>
 
@@ -933,7 +933,7 @@ export function BlogPage() {
                       placeholder="e.g., Mitchells Plain Ward 39"
                       value={businessLocation}
                       onChange={(e) => setBusinessLocation(e.target.value)}
-                      className="w-full px-3 py-2 bg-slate-950 border border-slate-850 rounded-xl text-xs text-slate-200 focus:outline-none focus:border-indigo-500/50"
+                      className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-slate-200 focus:outline-none focus:border-indigo-500/50"
                     />
                   </div>
 
@@ -945,7 +945,7 @@ export function BlogPage() {
                       placeholder="e.g., We provide bulk corn meal, paraffin and basic groceries. Located at Cape Road. Open daily from 6 AM."
                       value={businessDesc}
                       onChange={(e) => setBusinessDesc(e.target.value)}
-                      className="w-full px-3 py-2 bg-slate-950 border border-slate-850 rounded-xl text-xs text-slate-200 focus:outline-none focus:border-indigo-500/50 resize-none"
+                      className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-slate-200 focus:outline-none focus:border-indigo-500/50 resize-none"
                     />
                   </div>
 
@@ -959,7 +959,7 @@ export function BlogPage() {
                 </form>
 
                 {/* Right Side: Audit Results Report */}
-                <div className="lg:col-span-7 bg-slate-950 rounded-2xl border border-slate-850/80 p-5 space-y-4 min-h-[250px] flex flex-col justify-between">
+                <div className="lg:col-span-7 bg-slate-950 rounded-2xl border border-slate-800/80 p-5 space-y-4 min-h-[250px] flex flex-col justify-between">
                   <div>
                     <div className="flex items-center justify-between border-b border-slate-900 pb-2.5 mb-3">
                       <span className="text-[9px] font-mono text-slate-500 uppercase">Audit Compliance Report Card</span>
@@ -1019,7 +1019,7 @@ export function BlogPage() {
               /* AI Agent Blog Posting Engine Tab */
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                 {/* Left Side: Parameters Form */}
-                <div className="lg:col-span-5 bg-slate-950 p-5 rounded-2xl border border-slate-850 space-y-4">
+                <div className="lg:col-span-5 bg-slate-950 p-5 rounded-2xl border border-slate-800 space-y-4">
                   <div className="flex items-center gap-2 border-b border-slate-900 pb-3">
                     <Sparkles className="w-4 h-4 text-indigo-400" />
                     <span className="text-[10px] font-mono font-black text-slate-400 uppercase tracking-wider">Configure AI Agent</span>
@@ -1115,7 +1115,7 @@ export function BlogPage() {
                 </div>
 
                 {/* Right Side: Generation & Verification Screen */}
-                <div className="lg:col-span-7 bg-slate-950 rounded-2xl border border-slate-850 p-5 space-y-4 min-h-[350px] flex flex-col justify-between">
+                <div className="lg:col-span-7 bg-slate-950 rounded-2xl border border-slate-800 p-5 space-y-4 min-h-[350px] flex flex-col justify-between">
                   <div>
                     <div className="flex items-center justify-between border-b border-slate-900 pb-2.5 mb-3">
                       <span className="text-[9px] font-mono text-slate-500 uppercase">AI Generator Live Sandbox</span>
@@ -1133,7 +1133,7 @@ export function BlogPage() {
                     ) : generatedBlogPreview ? (
                       <div className="space-y-4 animate-fade-in text-left max-h-[400px] overflow-y-auto pr-1">
                         {/* Title and metadata */}
-                        <div className="p-3 bg-slate-900 border border-slate-850 rounded-xl space-y-1">
+                        <div className="p-3 bg-slate-900 border border-slate-800 rounded-xl space-y-1">
                           <span className="text-[8px] font-mono font-bold text-indigo-400 uppercase tracking-wider bg-indigo-950/40 px-1.5 py-0.5 rounded border border-indigo-900/30">
                             {generatedBlogPreview.category}
                           </span>
@@ -1212,7 +1212,7 @@ export function BlogPage() {
           </section>
 
           {/* Search, Filter & Layout Control Row */}
-          <div className="bg-slate-900/50 border border-slate-850 p-4 rounded-2xl flex flex-col md:flex-row justify-between items-center gap-4">
+          <div className="bg-slate-900/50 border border-slate-800 p-4 rounded-2xl flex flex-col md:flex-row justify-between items-center gap-4">
             
             {/* Search Input */}
             <div className="relative w-full md:max-w-xs">
@@ -1235,7 +1235,7 @@ export function BlogPage() {
                   className={`px-3 py-1.5 rounded-lg text-xxs font-mono uppercase tracking-wider font-semibold transition-all border cursor-pointer ${
                     selectedCategory === cat
                       ? 'bg-indigo-600 border-indigo-500 text-white'
-                      : 'bg-slate-950 border-slate-850 text-slate-400 hover:text-white'
+                      : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
                   }`}
                 >
                   {cat === 'All' ? 'All Publications' : cat}
@@ -1251,7 +1251,7 @@ export function BlogPage() {
                 <article
                   key={post.id}
                   onClick={() => setSearchParams({ id: post.id })}
-                  className="bg-slate-900 border border-slate-850 hover:border-slate-800 rounded-2xl p-5 shadow-lg flex flex-col justify-between gap-5 transition-all duration-200 cursor-pointer group hover:-translate-y-0.5"
+                  className="bg-slate-900 border border-slate-800 hover:border-slate-800 rounded-2xl p-5 shadow-lg flex flex-col justify-between gap-5 transition-all duration-200 cursor-pointer group hover:-translate-y-0.5"
                 >
                   <div className="space-y-3 text-left">
                     {/* Category tag & Date */}
@@ -1270,7 +1270,7 @@ export function BlogPage() {
                   </div>
 
                   {/* SGE/GEO Bullet Snippets for fast scannability */}
-                  <div className="border-t border-slate-850 pt-3 text-left">
+                  <div className="border-t border-slate-800 pt-3 text-left">
                     <span className="text-[9px] font-mono font-bold text-slate-500 uppercase tracking-widest block mb-1">GEO Fact Snippet:</span>
                     <p className="text-[10px] text-slate-400 font-mono italic leading-normal border-l-2 border-indigo-500/40 pl-2">
                       "{post.facts[2]}"
@@ -1278,7 +1278,7 @@ export function BlogPage() {
                   </div>
 
                   {/* Read Time & Like statistics */}
-                  <div className="border-t border-slate-850/60 pt-3 flex items-center justify-between text-[10px] font-mono text-slate-500">
+                  <div className="border-t border-slate-800/60 pt-3 flex items-center justify-between text-[10px] font-mono text-slate-500">
                     <div className="flex items-center gap-3">
                       <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> {post.readTime}</span>
                       <span>•</span>
@@ -1305,8 +1305,8 @@ export function BlogPage() {
           </div>
 
           {/* Bottom Trust SEO Badges */}
-          <section className="border-t border-slate-850 pt-8 grid grid-cols-1 sm:grid-cols-3 gap-6 text-center sm:text-left">
-            <div className="p-4 bg-slate-900/30 rounded-2xl border border-slate-850/60 flex items-start gap-3">
+          <section className="border-t border-slate-800 pt-8 grid grid-cols-1 sm:grid-cols-3 gap-6 text-center sm:text-left">
+            <div className="p-4 bg-slate-900/30 rounded-2xl border border-slate-800/60 flex items-start gap-3">
               <div className="p-2 bg-indigo-500/10 text-indigo-400 rounded-xl">
                 <Award className="w-5 h-5" />
               </div>
@@ -1316,7 +1316,7 @@ export function BlogPage() {
               </div>
             </div>
 
-            <div className="p-4 bg-slate-900/30 rounded-2xl border border-slate-850/60 flex items-start gap-3">
+            <div className="p-4 bg-slate-900/30 rounded-2xl border border-slate-800/60 flex items-start gap-3">
               <div className="p-2 bg-emerald-500/10 text-emerald-400 rounded-xl">
                 <Sparkles className="w-5 h-5" />
               </div>
@@ -1326,7 +1326,7 @@ export function BlogPage() {
               </div>
             </div>
 
-            <div className="p-4 bg-slate-900/30 rounded-2xl border border-slate-850/60 flex items-start gap-3">
+            <div className="p-4 bg-slate-900/30 rounded-2xl border border-slate-800/60 flex items-start gap-3">
               <div className="p-2 bg-cyan-500/10 text-cyan-400 rounded-xl">
                 <MessageSquare className="w-5 h-5" />
               </div>

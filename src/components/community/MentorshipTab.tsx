@@ -65,7 +65,7 @@ export function MentorshipTab({ triggerNotification }: MentorshipTabProps) {
           {mentors.map((mentor, idx) => (
             <div
               key={idx}
-              className="bg-slate-950 border border-slate-850 hover:border-amber-500/40 p-5 rounded-2xl space-y-4 flex flex-col justify-between transition-all"
+              className="bg-slate-950 border border-slate-800 hover:border-amber-500/40 p-5 rounded-2xl space-y-4 flex flex-col justify-between transition-all"
             >
               <div className="space-y-3">
                 <div className="flex items-start justify-between gap-2">

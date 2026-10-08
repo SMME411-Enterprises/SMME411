@@ -389,7 +389,7 @@ export function SocialMediaShareWidget({ certificate, onNotification }: SocialMe
           </button>
         </div>
 
-        <p className="text-xs text-slate-300 font-sans leading-relaxed whitespace-pre-line bg-slate-900/90 p-3 rounded-xl border border-slate-850 select-all">
+        <p className="text-xs text-slate-300 font-sans leading-relaxed whitespace-pre-line bg-slate-900/90 p-3 rounded-xl border border-slate-800 select-all">
           {currentCaption.linkedin}
         </p>
 

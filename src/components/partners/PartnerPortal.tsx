@@ -461,7 +461,7 @@ export function PartnerPortal() {
       {/* METRIC SCORECARDS GRID */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {/* STAT 1: TOTAL REFERRALS */}
-        <div className="bg-slate-950 p-4.5 rounded-2xl border border-slate-850 relative overflow-hidden">
+        <div className="bg-slate-950 p-4.5 rounded-2xl border border-slate-800 relative overflow-hidden">
           <div className="absolute top-2.5 right-2.5 p-1.5 bg-indigo-500/10 rounded-lg text-indigo-400">
             <Building className="w-4 h-4" />
           </div>
@@ -474,7 +474,7 @@ export function PartnerPortal() {
         </div>
 
         {/* STAT 2: ACTIVE ONBOARDED */}
-        <div className="bg-slate-950 p-4.5 rounded-2xl border border-slate-850 relative overflow-hidden">
+        <div className="bg-slate-950 p-4.5 rounded-2xl border border-slate-800 relative overflow-hidden">
           <div className="absolute top-2.5 right-2.5 p-1.5 bg-emerald-500/10 rounded-lg text-emerald-400">
             <CheckCircle className="w-4 h-4" />
           </div>
@@ -487,7 +487,7 @@ export function PartnerPortal() {
         </div>
 
         {/* STAT 3: COMMISSION EARNED */}
-        <div className="bg-slate-950 p-4.5 rounded-2xl border border-slate-850 relative overflow-hidden">
+        <div className="bg-slate-950 p-4.5 rounded-2xl border border-slate-800 relative overflow-hidden">
           <div className="absolute top-2.5 right-2.5 p-1.5 bg-amber-500/10 rounded-lg text-amber-400">
             <Coins className="w-4 h-4" />
           </div>
@@ -508,7 +508,7 @@ export function PartnerPortal() {
         </div>
 
         {/* STAT 4: MONTHLY TARGET */}
-        <div className="bg-slate-950 p-4.5 rounded-2xl border border-slate-850 relative overflow-hidden">
+        <div className="bg-slate-950 p-4.5 rounded-2xl border border-slate-800 relative overflow-hidden">
           <div className="absolute top-2.5 right-2.5 p-1.5 bg-violet-500/10 rounded-lg text-violet-400">
             <Award className="w-4 h-4" />
           </div>
@@ -552,7 +552,7 @@ export function PartnerPortal() {
       </div>
 
       {activePartnerTab === 'pipeline' && (
-        <div className="bg-slate-950 p-5 rounded-2xl border border-slate-850 space-y-4 animate-fade-in" id="visual-pipeline-funnel">
+        <div className="bg-slate-950 p-5 rounded-2xl border border-slate-800 space-y-4 animate-fade-in" id="visual-pipeline-funnel">
           <div className="flex justify-between items-center">
             <div className="space-y-0.5">
               <h3 className="text-xs font-mono font-black uppercase text-indigo-400">
@@ -569,10 +569,10 @@ export function PartnerPortal() {
 
           <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-left">
             {/* Stage 1: Referral Logged */}
-            <div className="bg-slate-900/60 p-3.5 rounded-xl border border-slate-850 relative overflow-hidden flex flex-col justify-between">
+            <div className="bg-slate-900/60 p-3.5 rounded-xl border border-slate-800 relative overflow-hidden flex flex-col justify-between">
               <div className="flex justify-between items-start">
                 <span className="text-[10px] text-indigo-400 font-bold font-mono">STAGE 1</span>
-                <span className="text-xxs bg-indigo-500/10 text-indigo-405 border border-indigo-500/20 px-2 py-0.5 rounded-full font-mono font-bold">
+                <span className="text-xxs bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-2 py-0.5 rounded-full font-mono font-bold">
                   {referrals.filter(r => r.status === 'pending').length} Logged
                 </span>
               </div>
@@ -585,10 +585,10 @@ export function PartnerPortal() {
             </div>
 
             {/* Stage 2: Audit Matched */}
-            <div className="bg-slate-900/60 p-3.5 rounded-xl border border-slate-850 relative overflow-hidden flex flex-col justify-between">
+            <div className="bg-slate-900/60 p-3.5 rounded-xl border border-slate-800 relative overflow-hidden flex flex-col justify-between">
               <div className="flex justify-between items-start">
                 <span className="text-[10px] text-indigo-400 font-bold font-mono">STAGE 2</span>
-                <span className="text-xxs bg-emerald-500/10 text-emerald-405 border border-emerald-500/20 px-2 py-0.5 rounded-full font-mono font-bold">
+                <span className="text-xxs bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded-full font-mono font-bold">
                   {referrals.length} Audited
                 </span>
               </div>
@@ -601,10 +601,10 @@ export function PartnerPortal() {
             </div>
 
             {/* Stage 3: Onboarded */}
-            <div className="bg-slate-900/60 p-3.5 rounded-xl border border-slate-850 relative overflow-hidden flex flex-col justify-between">
+            <div className="bg-slate-900/60 p-3.5 rounded-xl border border-slate-800 relative overflow-hidden flex flex-col justify-between">
               <div className="flex justify-between items-start">
                 <span className="text-[10px] text-indigo-400 font-bold font-mono">STAGE 3</span>
-                <span className="text-xxs bg-purple-500/10 text-purple-405 border border-purple-500/20 px-2 py-0.5 rounded-full font-mono font-bold">
+                <span className="text-xxs bg-purple-500/10 text-purple-400 border border-purple-500/20 px-2 py-0.5 rounded-full font-mono font-bold">
                   {referrals.filter(r => r.status === 'onboarded' || r.status === 'funded').length} Active
                 </span>
               </div>
@@ -617,10 +617,10 @@ export function PartnerPortal() {
             </div>
 
             {/* Stage 4: Funded */}
-            <div className="bg-slate-900/60 p-3.5 rounded-xl border border-slate-850 relative overflow-hidden flex flex-col justify-between">
+            <div className="bg-slate-900/60 p-3.5 rounded-xl border border-slate-800 relative overflow-hidden flex flex-col justify-between">
               <div className="flex justify-between items-start">
                 <span className="text-[10px] text-indigo-400 font-bold font-mono">STAGE 4</span>
-                <span className="text-xxs bg-amber-500/10 text-amber-405 border border-amber-500/20 px-2 py-0.5 rounded-full font-mono font-bold">
+                <span className="text-xxs bg-amber-500/10 text-amber-400 border border-amber-500/20 px-2 py-0.5 rounded-full font-mono font-bold">
                   {referrals.filter(r => r.status === 'funded').length} Revolving
                 </span>
               </div>
@@ -639,7 +639,7 @@ export function PartnerPortal() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           
           {/* REFERRAL FORM COLUMN */}
-          <div className="bg-slate-950 p-5 rounded-2xl border border-slate-850 space-y-4 lg:col-span-1">
+          <div className="bg-slate-950 p-5 rounded-2xl border border-slate-800 space-y-4 lg:col-span-1">
             <div className="space-y-1">
               <h3 className="text-xs font-mono font-black uppercase text-indigo-400 text-left">
                 ⚡ Refer New Business
@@ -658,7 +658,7 @@ export function PartnerPortal() {
                   placeholder="e.g. Siyakha Khaye General Spaza"
                   value={newBizName}
                   onChange={(e) => setNewBizName(e.target.value)}
-                  className="w-full bg-slate-900 border border-slate-850 rounded-xl px-3 py-2 text-slate-200 focus:outline-none focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600"
+                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-slate-200 focus:outline-none focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600"
                 />
               </div>
 
@@ -670,7 +670,7 @@ export function PartnerPortal() {
                   placeholder="e.g. Bongiwe Ndlovu"
                   value={newBizOwner}
                   onChange={(e) => setNewBizOwner(e.target.value)}
-                  className="w-full bg-slate-900 border border-slate-850 rounded-xl px-3 py-2 text-slate-200 focus:outline-none focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600"
+                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-slate-200 focus:outline-none focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600"
                 />
               </div>
 
@@ -682,7 +682,7 @@ export function PartnerPortal() {
                     placeholder="12000"
                     value={newBizRevenue}
                     onChange={(e) => setNewBizRevenue(Number(e.target.value))}
-                    className="w-full bg-slate-900 border border-slate-850 rounded-xl px-2.5 py-1.5 text-slate-200 focus:outline-none"
+                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5 text-slate-200 focus:outline-none"
                   />
                 </div>
 
@@ -693,7 +693,7 @@ export function PartnerPortal() {
                     placeholder="3"
                     value={newBizEmployees}
                     onChange={(e) => setNewBizEmployees(Number(e.target.value))}
-                    className="w-full bg-slate-900 border border-slate-850 rounded-xl px-2.5 py-1.5 text-slate-200 focus:outline-none"
+                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5 text-slate-200 focus:outline-none"
                   />
                 </div>
               </div>
@@ -717,10 +717,10 @@ export function PartnerPortal() {
           </div>
 
           {/* REFERRALS TABLE & DETAILS COLUMN */}
-          <div className="bg-slate-950 p-5 rounded-2xl border border-slate-850 space-y-4 lg:col-span-2 flex flex-col justify-between">
+          <div className="bg-slate-950 p-5 rounded-2xl border border-slate-800 space-y-4 lg:col-span-2 flex flex-col justify-between">
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <h3 className="text-xs font-mono font-black uppercase text-slate-350 flex items-center gap-1.5">
+                <h3 className="text-xs font-mono font-black uppercase text-slate-300 flex items-center gap-1.5">
                   📁 Referred Businesses Pipeline ({referrals.length})
                 </h3>
                 <span className="text-xxs font-mono text-indigo-400 font-extrabold">
@@ -818,7 +818,7 @@ export function PartnerPortal() {
                         placeholder="Real business ID (from its own signup)"
                         value={verifyBusinessId}
                         onChange={(e) => setVerifyBusinessId(e.target.value)}
-                        className="w-full bg-slate-950 border border-slate-850 rounded-lg px-3 py-1.5 text-slate-200 text-xxs font-mono focus:outline-none focus:border-amber-500"
+                        className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-slate-200 text-xxs font-mono focus:outline-none focus:border-amber-500"
                       />
                       <button
                         onClick={() => handleVerifyReferral(selectedRefObj.id)}
@@ -834,7 +834,7 @@ export function PartnerPortal() {
                         placeholder="Rejection reason (optional)"
                         value={rejectReason}
                         onChange={(e) => setRejectReason(e.target.value)}
-                        className="w-full bg-slate-950 border border-slate-850 rounded-lg px-3 py-1.5 text-slate-200 text-xxs font-mono focus:outline-none focus:border-amber-500"
+                        className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-slate-200 text-xxs font-mono focus:outline-none focus:border-amber-500"
                       />
                       <button
                         onClick={() => handleRejectReferral(selectedRefObj.id)}
@@ -846,7 +846,7 @@ export function PartnerPortal() {
                     </div>
                   </div>
                 )}
-                <div className="bg-slate-900/40 border border-slate-850 p-4.5 rounded-2xl space-y-3 mt-4 animate-fade-in text-left" id="passport-preview-pane">
+                <div className="bg-slate-900/40 border border-slate-800 p-4.5 rounded-2xl space-y-3 mt-4 animate-fade-in text-left" id="passport-preview-pane">
                   <div className="flex items-center gap-1.5 text-xs text-indigo-400 font-extrabold uppercase">
                     <span className="w-2 h-2 rounded-full bg-indigo-500 animate-pulse" />
                     <span>Trade Passport Identity Preview</span>
@@ -856,7 +856,7 @@ export function PartnerPortal() {
                       <p className="text-[10.5px] text-slate-300 font-sans leading-relaxed">
                         Select any referred business to preview or copy their **SEDA Double Ledger Verified Card**. Verify live turnover matrices and micro-credit limits by clicking **Flip Card**.
                       </p>
-                      <div className="space-y-1 bg-slate-950 p-3.5 rounded-xl border border-slate-805 text-xxs font-mono">
+                      <div className="space-y-1 bg-slate-950 p-3.5 rounded-xl border border-slate-800 text-xxs font-mono">
                         <div className="flex justify-between">
                           <span className="text-slate-500">Business Class:</span>
                           <span className="text-slate-300 text-right">{cardEmployees <= 3 ? 'Micro Spaza' : 'Retail Co-op'}</span>
@@ -890,7 +890,7 @@ export function PartnerPortal() {
             })()}
 
             {/* PARTNER REFERRAL SECURE LINK BAR */}
-            <div className="bg-slate-900/60 p-4 border border-slate-850 rounded-xl space-y-2 mt-4 text-left">
+            <div className="bg-slate-900/60 p-4 border border-slate-800 rounded-xl space-y-2 mt-4 text-left">
               <div className="flex items-center justify-between text-xxs">
                 <span className="font-bold text-slate-400 font-mono">Secure Referral URL Link</span>
                 <span className="text-slate-600 text-[10px] font-mono">ID: {selectedPartnerId}</span>
@@ -901,7 +901,7 @@ export function PartnerPortal() {
                   type="text"
                   readOnly
                   value={`https://smme411.biz/ref/${selectedPartnerId}`}
-                  className="w-full bg-slate-950 font-mono text-xxs text-indigo-300 border border-slate-850 rounded-lg px-3 py-1.5 focus:outline-none"
+                  className="w-full bg-slate-950 font-mono text-xxs text-indigo-300 border border-slate-800 rounded-lg px-3 py-1.5 focus:outline-none"
                 />
                 <button
                   onClick={handleCopyLink}
@@ -919,7 +919,7 @@ export function PartnerPortal() {
       )}
 
       {activePartnerTab === 'integrations' && (
-        <div className="bg-slate-950 p-6 rounded-2xl border border-slate-850 space-y-6 animate-fade-in text-left" id="partner-integrations-tab">
+        <div className="bg-slate-950 p-6 rounded-2xl border border-slate-800 space-y-6 animate-fade-in text-left" id="partner-integrations-tab">
           <div className="space-y-1">
             <h3 className="text-xs font-mono font-black uppercase text-indigo-400">
               🔌 Public Agency API & SLA Webhook Console
@@ -934,17 +934,17 @@ export function PartnerPortal() {
             {/* Left: Credentials configuration */}
             <div className="space-y-4">
               {/* API Key */}
-              <div className="bg-slate-900 p-4 rounded-xl border border-slate-850 space-y-3">
+              <div className="bg-slate-900 p-4 rounded-xl border border-slate-800 space-y-3">
                 <div className="flex justify-between items-center">
-                  <span className="text-[10px] font-bold text-slate-350 uppercase tracking-wider font-mono">SLA Access Token (API Key)</span>
-                  <span className="text-[9px] font-bold text-slate-500 font-mono bg-slate-950 px-2 py-0.5 rounded-full border border-slate-805">SECRET</span>
+                  <span className="text-[10px] font-bold text-slate-300 uppercase tracking-wider font-mono">SLA Access Token (API Key)</span>
+                  <span className="text-[9px] font-bold text-slate-500 font-mono bg-slate-950 px-2 py-0.5 rounded-full border border-slate-800">SECRET</span>
                 </div>
                 <div className="flex gap-2">
                   <input
                     type="password"
                     readOnly
                     value={partnerApiKey}
-                    className="w-full bg-slate-950 font-mono text-xxs text-indigo-300 border border-slate-850 rounded-lg px-3 py-1.5 focus:outline-none"
+                    className="w-full bg-slate-950 font-mono text-xxs text-indigo-300 border border-slate-800 rounded-lg px-3 py-1.5 focus:outline-none"
                   />
                   <button
                     onClick={async () => {
@@ -973,9 +973,9 @@ export function PartnerPortal() {
               </div>
 
               {/* Webhook Configuration */}
-              <div className="bg-slate-900 p-4 rounded-xl border border-slate-850 space-y-3">
+              <div className="bg-slate-900 p-4 rounded-xl border border-slate-800 space-y-3">
                 <div>
-                  <span className="text-[10px] font-bold text-slate-350 uppercase tracking-wider font-mono block">Webhook Delivery URI</span>
+                  <span className="text-[10px] font-bold text-slate-300 uppercase tracking-wider font-mono block">Webhook Delivery URI</span>
                   <p className="text-xxs text-slate-500 mt-0.5">Where our core engine dispatches on_onboarded and on_funded JSON payloads</p>
                 </div>
                 <div className="flex gap-2">
@@ -983,7 +983,7 @@ export function PartnerPortal() {
                     type="text"
                     value={partnerWebhookUrl}
                     onChange={(e) => setPartnerWebhookUrl(e.target.value)}
-                    className="w-full bg-slate-950 font-mono text-xxs text-slate-300 border border-slate-850 rounded-lg px-3 py-1.5 focus:outline-none focus:border-indigo-600"
+                    className="w-full bg-slate-950 font-mono text-xxs text-slate-300 border border-slate-800 rounded-lg px-3 py-1.5 focus:outline-none focus:border-indigo-600"
                   />
                   <button
                     onClick={async () => {
@@ -1009,9 +1009,9 @@ export function PartnerPortal() {
             </div>
 
             {/* Right: Webhook simulator terminal log */}
-            <div className="bg-slate-900 rounded-xl border border-slate-850 overflow-hidden flex flex-col justify-between">
-              <div className="bg-slate-850 px-4 py-2.5 border-b border-slate-805 flex justify-between items-center">
-                <span className="text-[9px] font-mono text-slate-350 font-extrabold uppercase tracking-widest">SLA Dispatch Simulator Terminal</span>
+            <div className="bg-slate-900 rounded-xl border border-slate-800 overflow-hidden flex flex-col justify-between">
+              <div className="bg-slate-800 px-4 py-2.5 border-b border-slate-800 flex justify-between items-center">
+                <span className="text-[9px] font-mono text-slate-300 font-extrabold uppercase tracking-widest">SLA Dispatch Simulator Terminal</span>
                 <button
                   onClick={async () => {
                     setIsTestingWebhook(true);

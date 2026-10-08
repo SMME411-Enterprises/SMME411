@@ -191,7 +191,7 @@ export function AgencyPortal({ agencyId: agencyIdProp, onTriggerNotification }: 
         </div>
 
         <div className="flex gap-4 agency-stats">
-          <div className="bg-slate-950 border border-slate-850 px-4 py-2 rounded-2xl flex items-center gap-3">
+          <div className="bg-slate-950 border border-slate-800 px-4 py-2 rounded-2xl flex items-center gap-3">
             <Coins className="w-5 h-5 text-emerald-400 shrink-0" />
             <div>
               <span className="text-[10px] text-slate-500 uppercase block font-mono">Confirmed Payouts</span>
@@ -199,7 +199,7 @@ export function AgencyPortal({ agencyId: agencyIdProp, onTriggerNotification }: 
             </div>
           </div>
 
-          <div className="bg-slate-950 border border-slate-850 px-4 py-2 rounded-2xl flex items-center gap-3">
+          <div className="bg-slate-950 border border-slate-800 px-4 py-2 rounded-2xl flex items-center gap-3">
             <Users className="w-5 h-5 text-sky-400 shrink-0" />
             <div>
               <span className="text-[10px] text-slate-500 uppercase block font-mono">Referrals</span>
@@ -217,7 +217,7 @@ export function AgencyPortal({ agencyId: agencyIdProp, onTriggerNotification }: 
             </h2>
             <p className="text-xs text-slate-400">Businesses you've referred to SMME411.</p>
           </div>
-          <div className="flex items-center gap-2 bg-slate-950 border border-slate-850 rounded-xl px-3 py-1.5 max-w-xs w-full sm:w-auto">
+          <div className="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 max-w-xs w-full sm:w-auto">
             <Search className="w-4 h-4 text-slate-500" />
             <input
               type="text"
@@ -229,16 +229,16 @@ export function AgencyPortal({ agencyId: agencyIdProp, onTriggerNotification }: 
           </div>
         </div>
 
-        <div className="overflow-x-auto rounded-xl border border-slate-850 grid client-table">
+        <div className="overflow-x-auto rounded-xl border border-slate-800 grid client-table">
           <table className="w-full text-left text-xs min-w-[500px]">
             <thead>
-              <tr className="bg-slate-950/80 border-b border-slate-850 text-slate-400 font-mono text-[10px] uppercase">
+              <tr className="bg-slate-950/80 border-b border-slate-800 text-slate-400 font-mono text-[10px] uppercase">
                 <th className="py-3 px-4">Business</th>
                 <th className="py-3 px-4">Status</th>
                 <th className="py-3 px-4 text-right">Commission</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-850">
+            <tbody className="divide-y divide-slate-800">
               {filteredReferrals.map((r) => (
                 <tr key={r.id} className="hover:bg-slate-900/40 transition-colors">
                   <td className="py-3 px-4 font-semibold text-slate-200">{r.submitted_business_name}</td>
@@ -275,7 +275,7 @@ export function AgencyPortal({ agencyId: agencyIdProp, onTriggerNotification }: 
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 lead-funnel">
             {(['pending', 'onboarded', 'funded', 'rejected'] as const).map((status) => (
-              <div key={status} className="bg-slate-900 border border-slate-850 rounded-xl p-3 space-y-1 text-center">
+              <div key={status} className="bg-slate-900 border border-slate-800 rounded-xl p-3 space-y-1 text-center">
                 <span className="text-[10px] font-mono text-slate-500 uppercase">{status}</span>
                 <div className="text-lg font-bold text-slate-200">{referrals.filter(r => r.status === status).length}</div>
               </div>
@@ -291,13 +291,13 @@ export function AgencyPortal({ agencyId: agencyIdProp, onTriggerNotification }: 
             <p className="text-xs text-slate-400">Share this link -- new signups through it are tracked as your referrals.</p>
           </div>
 
-          <div className="flex bg-slate-950 border border-slate-850 rounded-xl overflow-hidden p-2 justify-between items-center referral-link-box">
+          <div className="flex bg-slate-950 border border-slate-800 rounded-xl overflow-hidden p-2 justify-between items-center referral-link-box">
             <code className="text-[10px] text-teal-300 font-mono tracking-tight font-semibold overflow-x-auto scrollbar-none whitespace-nowrap pl-1 pr-2">
               https://smme411.biz/ref/{referralCode}
             </code>
             <button
               onClick={handleCopyLink}
-              className="py-1.5 px-3 bg-slate-900 hover:bg-slate-850 border border-slate-800 text-[10px] font-mono rounded-lg transition-colors cursor-pointer flex items-center gap-1 min-w-[70px] justify-center"
+              className="py-1.5 px-3 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[10px] font-mono rounded-lg transition-colors cursor-pointer flex items-center gap-1 min-w-[70px] justify-center"
             >
               {copied ? (
                 <><Check className="w-3 h-3 text-emerald-400" /><span className="text-emerald-400 font-bold">Copied</span></>
@@ -307,7 +307,7 @@ export function AgencyPortal({ agencyId: agencyIdProp, onTriggerNotification }: 
             </button>
           </div>
 
-          <div className="bg-slate-900/60 border border-slate-850 rounded-xl p-3.5 space-y-2 text-xxs font-mono text-slate-400 commission-structure">
+          <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-3.5 space-y-2 text-xxs font-mono text-slate-400 commission-structure">
             <h3 className="text-[11px] font-extrabold text-slate-200 uppercase tracking-widest flex items-center gap-1.5">
               <Award className="w-3.5 h-3.5 text-indigo-400" /> Commission Rate
             </h3>
@@ -319,7 +319,7 @@ export function AgencyPortal({ agencyId: agencyIdProp, onTriggerNotification }: 
         </div>
       </div>
 
-      <div className="bg-slate-950 border border-slate-850 rounded-2xl p-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 agency-billing">
+      <div className="bg-slate-950 border border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 agency-billing">
         <div className="space-y-1">
           <span className="text-[10px] bg-slate-900 border border-slate-800 text-slate-400 px-2 py-0.5 rounded font-mono font-medium">
             Payout Status

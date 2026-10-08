@@ -31,7 +31,7 @@ export function TierComparison({ currentTier = 'tier1', onSelectTier }: TierComp
           <thead>
             <tr className="border-b border-slate-800 bg-slate-950/80">
               <th className="p-4 font-bold text-slate-400">Feature Matrix</th>
-              <th className="p-4 font-bold text-slate-450 text-center w-1/4">
+              <th className="p-4 font-bold text-slate-400 text-center w-1/4">
                 <span className="block text-slate-300 font-black">Hustler Shop</span>
                 <span className="text-[9px] text-slate-500 font-mono">Free Forever (Tier 1)</span>
               </th>
@@ -48,7 +48,7 @@ export function TierComparison({ currentTier = 'tier1', onSelectTier }: TierComp
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-850">
+          <tbody className="divide-y divide-slate-800">
             {/* Trust Score Limits */}
             <tr>
               <td className="p-4 font-bold text-slate-200">Trust Score Limit (0-1000)</td>
@@ -62,31 +62,31 @@ export function TierComparison({ currentTier = 'tier1', onSelectTier }: TierComp
             {/* CIPC Registration */}
             <tr className="bg-emerald-950/5">
               <td className="p-4 font-bold text-slate-200">🎁 Free CIPC Registration</td>
-              <td className="p-4 text-center text-slate-450 font-mono">R 175 cost</td>
+              <td className="p-4 text-center text-slate-400 font-mono">R 175 cost</td>
               <td className="p-4 text-center text-emerald-400 font-black bg-emerald-950/10 border-x border-emerald-950/15">
                 FREE (R0) ✓
               </td>
-              <td className="p-4 text-center text-sky-450">FREE (R0) ✓</td>
+              <td className="p-4 text-center text-sky-400">FREE (R0) ✓</td>
             </tr>
 
             {/* Tax Clearance */}
             <tr className="bg-emerald-950/5">
               <td className="p-4 font-bold text-slate-200">🎁 Free Tax Clearance (SARS)</td>
-              <td className="p-4 text-center text-slate-450 font-mono">R 100 cost</td>
+              <td className="p-4 text-center text-slate-400 font-mono">R 100 cost</td>
               <td className="p-4 text-center text-emerald-400 font-black bg-emerald-950/10 border-x border-emerald-950/15">
                 FREE (R0) ✓
               </td>
-              <td className="p-4 text-center text-sky-450">FREE (R0) ✓</td>
+              <td className="p-4 text-center text-sky-400">FREE (R0) ✓</td>
             </tr>
 
             {/* B-BBEE */}
             <tr className="bg-emerald-950/5">
               <td className="p-4 font-bold text-slate-200">🎁 Free B-BBEE Certificate</td>
-              <td className="p-4 text-center text-slate-450 font-mono">R 500 cost</td>
+              <td className="p-4 text-center text-slate-400 font-mono">R 500 cost</td>
               <td className="p-4 text-center text-emerald-400 font-black bg-emerald-950/10 border-x border-emerald-950/15">
                 FREE (R0) ✓
               </td>
-              <td className="p-4 text-center text-sky-450">FREE (R0) ✓</td>
+              <td className="p-4 text-center text-sky-400">FREE (R0) ✓</td>
             </tr>
 
             {/* Supplier Marketplace */}
@@ -102,7 +102,7 @@ export function TierComparison({ currentTier = 'tier1', onSelectTier }: TierComp
             {/* Bulk Buying Pools */}
             <tr>
               <td className="p-4 font-bold text-slate-200">Bulk Buying Pools</td>
-              <td className="p-4 text-center text-slate-450">
+              <td className="p-4 text-center text-slate-400">
                 <X className="w-3.5 h-3.5 mx-auto text-rose-500" />
               </td>
               <td className="p-4 text-center text-emerald-400 font-bold bg-emerald-950/5 border-x border-emerald-950/10">
@@ -124,7 +124,7 @@ export function TierComparison({ currentTier = 'tier1', onSelectTier }: TierComp
             {/* Shop-to-Shop Trading */}
             <tr>
               <td className="p-4 font-bold text-slate-200">Shop-to-Shop Trading</td>
-              <td className="p-4 text-center text-slate-450">
+              <td className="p-4 text-center text-slate-400">
                 <X className="w-3.5 h-3.5 mx-auto text-rose-500" />
               </td>
               <td className="p-4 text-center text-emerald-400 font-bold bg-emerald-950/5 border-x border-emerald-950/10">
@@ -203,7 +203,7 @@ export function TierComparison({ currentTier = 'tier1', onSelectTier }: TierComp
         </table>
       </div>
 
-      <div className="bg-slate-950 border border-slate-850 rounded-2xl p-4 flex flex-col md:flex-row items-center justify-between gap-4">
+      <div className="bg-slate-950 border border-slate-800 rounded-2xl p-4 flex flex-col md:flex-row items-center justify-between gap-4">
         <div className="space-y-1">
           <span className="text-[10px] text-pink-400 font-mono font-bold block uppercase">TRADER REBATE VALUE</span>
           <p className="text-xxs text-slate-300 leading-relaxed font-semibold">

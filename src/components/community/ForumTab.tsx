@@ -153,7 +153,7 @@ export function ForumTab({ triggerNotification }: ForumTabProps) {
               className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold transition-all cursor-pointer ${
                 forumCategory === cat
                   ? 'bg-sky-500/20 text-sky-300 border border-sky-400/40'
-                  : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-850'
+                  : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
               }`}
             >
               {cat}
@@ -164,7 +164,7 @@ export function ForumTab({ triggerNotification }: ForumTabProps) {
         {/* Posts List */}
         <div className="space-y-4 pt-2">
           {filteredPosts.map((post) => (
-            <div key={post.id} className="bg-slate-950 border border-slate-850 p-5 rounded-2xl space-y-3">
+            <div key={post.id} className="bg-slate-950 border border-slate-800 p-5 rounded-2xl space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <div className="w-8 h-8 rounded-full bg-sky-500/20 border border-sky-400/30 flex items-center justify-center font-mono font-bold text-sky-300 text-xs">

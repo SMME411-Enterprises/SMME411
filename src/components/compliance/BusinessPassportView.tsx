@@ -251,7 +251,7 @@ export default function BusinessPassportView({ businessId, triggerNotification }
         <button
           onClick={handleCreateSnapshot}
           disabled={isLoading}
-          className="bg-indigo-600 hover:bg-indigo-505 text-white font-black text-xxs px-4 py-2.5 rounded-xl uppercase tracking-wider flex items-center gap-2 transition-all active:scale-[0.98]"
+          className="bg-indigo-600 hover:bg-indigo-500 text-white font-black text-xxs px-4 py-2.5 rounded-xl uppercase tracking-wider flex items-center gap-2 transition-all active:scale-[0.98]"
         >
           {isLoading ? (
             <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -265,7 +265,7 @@ export default function BusinessPassportView({ businessId, triggerNotification }
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
 
         {/* TIMELINE ARCHIVE SIDEBAR */}
-        <div className="lg:col-span-1 bg-slate-950 p-4 border border-slate-850 rounded-2xl flex flex-col justify-between space-y-4">
+        <div className="lg:col-span-1 bg-slate-950 p-4 border border-slate-800 rounded-2xl flex flex-col justify-between space-y-4">
           <div className="space-y-4">
             <div className="flex items-center gap-2 border-b border-slate-900 pb-2">
               <History className="w-4 h-4 text-purple-400" />
@@ -280,7 +280,7 @@ export default function BusinessPassportView({ businessId, triggerNotification }
                   className={`w-full text-left text-xxs p-2 rounded-xl border transition-all flex justify-between items-center ${
                     selectedVer === hist.version 
                       ? 'bg-indigo-600/10 border-indigo-500/40 text-white' 
-                      : 'bg-slate-900/30 border-slate-850 text-slate-400 hover:text-slate-205'
+                      : 'bg-slate-900/30 border-slate-800 text-slate-400 hover:text-slate-200'
                   }`}
                 >
                   <div className="font-sans">
@@ -314,7 +314,7 @@ export default function BusinessPassportView({ businessId, triggerNotification }
             </button>
             <button
               onClick={handleExportPassportJSON}
-              className="w-full py-2 bg-slate-900 hover:bg-slate-850 text-slate-300 font-bold text-[9.5px] uppercase tracking-wide rounded-xl border border-slate-800 flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+              className="w-full py-2 bg-slate-900 hover:bg-slate-800 text-slate-300 font-bold text-[9.5px] uppercase tracking-wide rounded-xl border border-slate-800 flex items-center justify-center gap-1.5 transition-all cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Export Raw JSON Block</span>
@@ -323,10 +323,10 @@ export default function BusinessPassportView({ businessId, triggerNotification }
         </div>
 
         {/* PASSPORT DETAIL PANEL */}
-        <div className="lg:col-span-3 space-y-5 bg-slate-950/40 border border-slate-850 rounded-2xl p-4">
+        <div className="lg:col-span-3 space-y-5 bg-slate-950/40 border border-slate-800 rounded-2xl p-4">
           
           {/* PASSPORT EMBLEMATIC HEADER */}
-          <div className="flex justify-between items-center bg-slate-950 p-4 border border-slate-850 rounded-xl">
+          <div className="flex justify-between items-center bg-slate-950 p-4 border border-slate-800 rounded-xl">
             <div className="space-y-1 text-left">
               <span className="text-[9px] text-slate-500 uppercase tracking-widest font-mono">SEALED STATE CREDENTIAL</span>
               <h4 className="text-sm font-extrabold text-white text-bold">{displayedPassport.businessName}</h4>
@@ -346,22 +346,22 @@ export default function BusinessPassportView({ businessId, triggerNotification }
           {/* SCORES ROW */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 select-none">
             <div className="bg-slate-950/60 p-3 rounded-xl border border-slate-900 text-center">
-              <span className="text-[9px] text-slate-550 block font-mono uppercase text-slate-500">Compliance score</span>
+              <span className="text-[9px] text-slate-500 block font-mono uppercase text-slate-500">Compliance score</span>
               <span className="text-sm font-bold text-indigo-400 font-mono">{displayedPassport.complianceScore}%</span>
             </div>
 
             <div className="bg-slate-950/60 p-3 rounded-xl border border-slate-900 text-center">
-              <span className="text-[9px] text-slate-550 block font-mono uppercase text-slate-500">Readiness Score</span>
+              <span className="text-[9px] text-slate-500 block font-mono uppercase text-slate-500">Readiness Score</span>
               <span className="text-sm font-bold text-sky-400 font-mono">{displayedPassport.fundingReadiness || Math.min(100, Math.floor(displayedPassport.trustScore * 1.1))}%</span>
             </div>
 
             <div className="bg-slate-950/60 p-3 rounded-xl border border-slate-900 text-center">
-              <span className="text-[9px] text-slate-550 block font-mono uppercase text-slate-500">Supplier rating</span>
+              <span className="text-[9px] text-slate-500 block font-mono uppercase text-slate-500">Supplier rating</span>
               <span className="text-sm font-bold text-amber-500 font-mono">★ {displayedPassport.supplierRating.toFixed(1)}</span>
             </div>
 
             <div className="bg-slate-950/60 p-3 rounded-xl border border-slate-900 text-center">
-              <span className="text-[9px] text-slate-550 block font-mono uppercase text-slate-500">Statutory Registry</span>
+              <span className="text-[9px] text-slate-500 block font-mono uppercase text-slate-500">Statutory Registry</span>
               <span className="text-xs font-extrabold text-white uppercase font-bold text-slate-300">
                 {displayedPassport.registrationStatus}
               </span>
@@ -386,7 +386,7 @@ export default function BusinessPassportView({ businessId, triggerNotification }
 
                 <div className="flex justify-between">
                   <span className="text-slate-400">Unreconciled ledger items:</span>
-                  <span className={`font-mono font-bold ${displayedPassport.bookkeepingStatus.pendingEntries === 0 ? 'text-emerald-450 text-emerald-400' : 'text-amber-500'}`}>
+                  <span className={`font-mono font-bold ${displayedPassport.bookkeepingStatus.pendingEntries === 0 ? 'text-emerald-400 text-emerald-400' : 'text-amber-500'}`}>
                     {displayedPassport.bookkeepingStatus.pendingEntries} pending
                   </span>
                 </div>
@@ -400,7 +400,7 @@ export default function BusinessPassportView({ businessId, triggerNotification }
 
                 <div className="flex justify-between">
                   <span className="text-slate-400">Audit Stamp Update:</span>
-                  <span className="text-slate-510 text-slate-400">
+                  <span className="text-slate-500 text-slate-400">
                     {new Date(displayedPassport.bookkeepingStatus.lastUpdated).toLocaleString()}
                   </span>
                 </div>
@@ -433,7 +433,7 @@ export default function BusinessPassportView({ businessId, triggerNotification }
                     <span className="text-slate-500 block text-[9.5px]">Recommended Products:</span>
                     <div className="flex flex-wrap gap-1">
                       {displayedPassport.fundingReadinessDetails.recommendedProducts.map((p, i) => (
-                        <span key={i} className="bg-slate-900 border border-slate-850 px-2 py-0.5 rounded text-[9px] text-slate-300 font-mono">
+                        <span key={i} className="bg-slate-900 border border-slate-800 px-2 py-0.5 rounded text-[9px] text-slate-300 font-mono">
                           {p}
                         </span>
                       ))}
@@ -441,7 +441,7 @@ export default function BusinessPassportView({ businessId, triggerNotification }
                   </div>
                 </div>
               ) : (
-                <div className="flex items-center gap-2 p-3 bg-slate-900/40 border border-slate-850 rounded-lg text-slate-500 font-sans italic">
+                <div className="flex items-center gap-2 p-3 bg-slate-900/40 border border-slate-800 rounded-lg text-slate-500 font-sans italic">
                   <AlertCircle className="w-4 h-4 text-slate-400 shrink-0" /> No active loan mapping logs recorded.
                 </div>
               )}

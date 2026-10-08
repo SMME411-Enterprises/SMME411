@@ -136,7 +136,7 @@ export function ComplianceCoveragePanel({
       <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-600/5 rounded-full blur-3xl pointer-events-none"></div>
 
       {/* Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-850 pb-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
         <div className="flex items-center gap-2.5">
           <div className="p-2 bg-indigo-950 border border-indigo-800/80 rounded-xl text-indigo-400 shrink-0">
             <ShieldCheck className="w-5 h-5 text-indigo-400 animate-pulse" />
@@ -265,7 +265,7 @@ export function ComplianceCoveragePanel({
                 {cat.description}
               </p>
 
-              <div className="flex items-center justify-between text-[8px] text-slate-500 pt-1 border-t border-slate-850 font-mono">
+              <div className="flex items-center justify-between text-[8px] text-slate-500 pt-1 border-t border-slate-800 font-mono">
                 <span className="truncate max-w-[140px]">Auth: {cat.authority}</span>
                 <span className="text-slate-400 font-bold">Last: {cat.lastAuditDate}</span>
               </div>
@@ -309,7 +309,7 @@ export function ComplianceCoveragePanel({
       )}
 
       {/* Bottom Summary Bar */}
-      <div className="bg-slate-900/50 rounded-xl p-2.5 border border-slate-850 flex flex-col sm:flex-row justify-between items-center gap-2 text-[9px] text-slate-400 font-mono">
+      <div className="bg-slate-900/50 rounded-xl p-2.5 border border-slate-800 flex flex-col sm:flex-row justify-between items-center gap-2 text-[9px] text-slate-400 font-mono">
         <div className="flex items-center gap-1.5">
           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
           <span>All 3 Core Regulatory Audit Tags (CIPC, SARS, Local Audit) verified against live authority databases.</span>

@@ -293,7 +293,7 @@ const CustomPieTooltip = ({ active, payload }: any) => {
   if (active && payload && payload.length) {
     const data: SyncFailureCategoryData = payload[0].payload;
     return (
-      <div className="bg-slate-900 border border-slate-750 p-3 rounded-xl shadow-2xl font-mono text-xs space-y-1.5 max-w-xs z-50">
+      <div className="bg-slate-900 border border-slate-700 p-3 rounded-xl shadow-2xl font-mono text-xs space-y-1.5 max-w-xs z-50">
         <div className="flex items-center justify-between gap-3 border-b border-slate-800 pb-1.5">
           <span className="font-extrabold text-white flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: data.color }} />
@@ -306,7 +306,7 @@ const CustomPieTooltip = ({ active, payload }: any) => {
         <div className="text-[11px] text-slate-300 font-sans leading-tight">
           {data.description}
         </div>
-        <div className="flex items-center justify-between text-[10px] pt-1 text-slate-400 border-t border-slate-850">
+        <div className="flex items-center justify-between text-[10px] pt-1 text-slate-400 border-t border-slate-800">
           <span>Total Occurrences:</span>
           <strong className="text-white font-mono">{data.count} items</strong>
         </div>
@@ -409,7 +409,7 @@ export function SyncFailureBreakdownChart({
     <div className="bg-slate-950 border border-slate-800 rounded-2xl p-6 shadow-2xl font-mono space-y-6">
       
       {/* HEADER BAR WITH TIMEFRAME FILTER */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-850">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
         <div>
           <div className="flex items-center gap-2">
             <h4 className="text-sm font-extrabold text-white uppercase tracking-wider flex items-center gap-2">
@@ -447,7 +447,7 @@ export function SyncFailureBreakdownChart({
           <button
             type="button"
             onClick={handleExportDiagnostics}
-            className="px-3 py-1.5 bg-slate-900 hover:bg-slate-850 border border-slate-800 text-slate-200 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-200 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
             title="Export Diagnostic JSON Report"
           >
             <Download className="w-3.5 h-3.5 text-emerald-400" />
@@ -460,7 +460,7 @@ export function SyncFailureBreakdownChart({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
         
         {/* RECHARTS PIE CHART VISUALIZER */}
-        <div className="lg:col-span-6 bg-slate-900/60 border border-slate-850 p-5 rounded-2xl flex flex-col items-center justify-center relative min-h-[300px]">
+        <div className="lg:col-span-6 bg-slate-900/60 border border-slate-800 p-5 rounded-2xl flex flex-col items-center justify-center relative min-h-[300px]">
           <div className="w-full h-[250px] relative">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
@@ -499,7 +499,7 @@ export function SyncFailureBreakdownChart({
           </div>
 
           {/* PIE CHART QUICK LEGEND PILLS */}
-          <div className="flex flex-wrap items-center justify-center gap-2 pt-2 border-t border-slate-850/60 w-full">
+          <div className="flex flex-wrap items-center justify-center gap-2 pt-2 border-t border-slate-800/60 w-full">
             {categories.map((cat) => (
               <button
                 key={cat.id}
@@ -507,8 +507,8 @@ export function SyncFailureBreakdownChart({
                 onClick={() => setSelectedCategoryId(cat.id)}
                 className={`px-2.5 py-1 rounded-lg text-[10px] font-bold flex items-center gap-1.5 border transition-all cursor-pointer ${
                   selectedCategoryId === cat.id
-                    ? 'bg-slate-850 border-slate-600 text-white shadow'
-                    : 'bg-slate-950/40 border-slate-850 text-slate-400 hover:text-slate-200'
+                    ? 'bg-slate-800 border-slate-600 text-white shadow'
+                    : 'bg-slate-950/40 border-slate-800 text-slate-400 hover:text-slate-200'
                 }`}
               >
                 <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
@@ -583,7 +583,7 @@ export function SyncFailureBreakdownChart({
               </span>
               <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
                 {selectedCategory.recentErrors.map(err => (
-                  <div key={err.id} className="p-2 bg-slate-950/90 border border-slate-850 rounded-lg text-[10px] flex items-center justify-between gap-2">
+                  <div key={err.id} className="p-2 bg-slate-950/90 border border-slate-800 rounded-lg text-[10px] flex items-center justify-between gap-2">
                     <div className="space-y-0.5">
                       <div className="font-bold text-slate-200 flex items-center gap-1.5">
                         <span className="text-amber-400 font-mono">{err.code}</span>

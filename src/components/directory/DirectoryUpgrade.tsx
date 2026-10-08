@@ -94,7 +94,7 @@ export function DirectoryUpgrade({ currentTier = 'free', onUpgrade }: DirectoryU
           return (
             <div 
               key={tier.id} 
-              className={`tier-card p-4.5 rounded-2xl border transition-all flex flex-col justify-between cursor-pointer group active:scale-98 ${isSelected ? 'ring-2 ring-indigo-505 border-indigo-500 bg-slate-850' : tier.color} ${isCurrent ? 'opacity-70' : ''}`}
+              className={`tier-card p-4.5 rounded-2xl border transition-all flex flex-col justify-between cursor-pointer group active:scale-98 ${isSelected ? 'ring-2 ring-indigo-500 border-indigo-500 bg-slate-800' : tier.color} ${isCurrent ? 'opacity-70' : ''}`}
               onClick={() => { if (!isCurrent) setSelectedTier(tier.id); }}
             >
               <div className="space-y-3">
@@ -103,7 +103,7 @@ export function DirectoryUpgrade({ currentTier = 'free', onUpgrade }: DirectoryU
                     {tier.name}
                   </div>
                   {isCurrent && (
-                    <span className="text-[8px] font-black font-mono uppercase bg-slate-850 text-slate-400 border border-slate-700 px-1.5 py-0.5 rounded">
+                    <span className="text-[8px] font-black font-mono uppercase bg-slate-800 text-slate-400 border border-slate-700 px-1.5 py-0.5 rounded">
                       Current
                     </span>
                   )}
@@ -132,7 +132,7 @@ export function DirectoryUpgrade({ currentTier = 'free', onUpgrade }: DirectoryU
                       e.stopPropagation();
                       if (!isCurrent) setSelectedTier(tier.id);
                     }}
-                    className={`w-full py-2 rounded-xl text-[10px] font-bold font-mono uppercase tracking-wider transition ${isCurrent ? 'bg-slate-800 text-slate-500 cursor-not-allowed' : isSelected ? 'bg-indigo-600 text-white shadow-md' : 'bg-slate-900 border border-slate-750 text-slate-350 hover:bg-slate-800'}`}
+                    className={`w-full py-2 rounded-xl text-[10px] font-bold font-mono uppercase tracking-wider transition ${isCurrent ? 'bg-slate-800 text-slate-500 cursor-not-allowed' : isSelected ? 'bg-indigo-600 text-white shadow-md' : 'bg-slate-900 border border-slate-700 text-slate-300 hover:bg-slate-800'}`}
                     disabled={isCurrent}
                   >
                     {isCurrent ? 'Current Plan' : isSelected ? 'Selected' : 'Select'}
@@ -186,7 +186,7 @@ export function DirectoryUpgrade({ currentTier = 'free', onUpgrade }: DirectoryU
 
       {/* Elite Status Application Form for Review */}
       <div className="bg-slate-950 border border-amber-500/30 p-6 rounded-2xl space-y-4 shadow-xl">
-        <div className="flex items-center justify-between border-b border-slate-850 pb-3">
+        <div className="flex items-center justify-between border-b border-slate-800 pb-3">
           <div className="flex items-center gap-2.5">
             <Sparkles className="w-5 h-5 text-amber-400" />
             <div>
@@ -266,7 +266,7 @@ export function DirectoryUpgrade({ currentTier = 'free', onUpgrade }: DirectoryU
               <label className="block text-[10px] font-mono font-bold uppercase text-slate-400 mb-1">
                 Upload Supporting File (PDF, PNG, JPG)
               </label>
-              <label className="w-full flex items-center justify-between bg-slate-900 hover:bg-slate-850 border border-slate-800 px-3.5 py-2 rounded-xl text-xs font-mono text-slate-300 cursor-pointer transition">
+              <label className="w-full flex items-center justify-between bg-slate-900 hover:bg-slate-800 border border-slate-800 px-3.5 py-2 rounded-xl text-xs font-mono text-slate-300 cursor-pointer transition">
                 <span className="truncate">{selectedFileName ? selectedFileName : 'Choose Document File...'}</span>
                 <Upload className="w-4 h-4 text-amber-400 shrink-0 ml-2" />
                 <input
@@ -302,7 +302,7 @@ export function DirectoryUpgrade({ currentTier = 'free', onUpgrade }: DirectoryU
         </form>
 
         {submittedDocs.length > 0 && (
-          <div className="pt-3 border-t border-slate-850 space-y-2">
+          <div className="pt-3 border-t border-slate-800 space-y-2">
             <span className="text-[10px] font-mono font-bold uppercase text-slate-400 block">Submitted Applications & Documentation</span>
             <div className="space-y-1.5">
               {submittedDocs.map((doc, idx) => (

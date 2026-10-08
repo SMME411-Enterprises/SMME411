@@ -236,7 +236,7 @@ export function EmailDashboard() {
       </div>
 
       {loading ? (
-        <div className="flex flex-col items-center justify-center py-20 bg-slate-900/40 border border-slate-850 rounded-2xl">
+        <div className="flex flex-col items-center justify-center py-20 bg-slate-900/40 border border-slate-800 rounded-2xl">
           <RefreshCw className="w-8 h-8 text-indigo-500 animate-spin" />
           <p className="mt-4 font-mono text-xs text-slate-400 uppercase tracking-widest">Querying SMTP Transporters...</p>
         </div>
@@ -246,7 +246,7 @@ export function EmailDashboard() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             
             {/* GoDaddy Hourly Status Card */}
-            <div className="bg-slate-950 border border-slate-850 p-6 rounded-2xl relative overflow-hidden group shadow-xl">
+            <div className="bg-slate-950 border border-slate-800 p-6 rounded-2xl relative overflow-hidden group shadow-xl">
               <div className="absolute top-0 right-0 w-24 h-24 bg-indigo-600/5 rounded-full filter blur-xl transform translate-x-4 -translate-y-4"></div>
               <div className="flex items-center justify-between">
                 <span className="text-[10px] font-mono text-slate-400 uppercase tracking-widest font-black">GoDaddy Hourly Relay</span>
@@ -270,7 +270,7 @@ export function EmailDashboard() {
             </div>
 
             {/* GoDaddy Daily Limit Card */}
-            <div className="bg-slate-950 border border-slate-850 p-6 rounded-2xl relative overflow-hidden group shadow-xl">
+            <div className="bg-slate-950 border border-slate-800 p-6 rounded-2xl relative overflow-hidden group shadow-xl">
               <div className="absolute top-0 right-0 w-24 h-24 bg-emerald-600/5 rounded-full filter blur-xl transform translate-x-4 -translate-y-4"></div>
               <div className="flex items-center justify-between">
                 <span className="text-[10px] font-mono text-emerald-400 uppercase tracking-widest font-black">GoDaddy Daily Limit</span>
@@ -294,7 +294,7 @@ export function EmailDashboard() {
             </div>
 
             {/* Hybrid Architecture Integration Status */}
-            <div className="bg-slate-950 border border-slate-850 p-6 rounded-2xl relative overflow-hidden group shadow-xl">
+            <div className="bg-slate-950 border border-slate-800 p-6 rounded-2xl relative overflow-hidden group shadow-xl">
               <div className="absolute top-0 right-0 w-24 h-24 bg-blue-600/5 rounded-full filter blur-xl transform translate-x-4 -translate-y-4"></div>
               <div className="flex items-center justify-between">
                 <span className="text-[10px] font-mono text-blue-400 uppercase tracking-widest font-black">Hybrid Routing Engine</span>
@@ -325,8 +325,8 @@ export function EmailDashboard() {
           </div>
 
           {/* DNS AUTHENTICATION WIZARD SECTION */}
-          <div className="bg-slate-900/60 border border-slate-850 rounded-3xl p-6 shadow-xl" id="dns-verification-box">
-            <div className="flex items-center gap-3 border-b border-slate-850 pb-4 mb-6">
+          <div className="bg-slate-900/60 border border-slate-800 rounded-3xl p-6 shadow-xl" id="dns-verification-box">
+            <div className="flex items-center gap-3 border-b border-slate-800 pb-4 mb-6">
               <div className="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
                 <ShieldCheck className="w-5 h-5" />
               </div>
@@ -339,7 +339,7 @@ export function EmailDashboard() {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               
               {/* Record 1: SPF */}
-              <div className="bg-slate-950 border border-slate-850 p-5 rounded-2xl flex flex-col justify-between space-y-4">
+              <div className="bg-slate-950 border border-slate-800 p-5 rounded-2xl flex flex-col justify-between space-y-4">
                 <div>
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-mono font-bold text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded">SPF Record</span>
@@ -348,7 +348,7 @@ export function EmailDashboard() {
                   <h3 className="text-sm font-bold text-white mt-3">Sender Policy Framework</h3>
                   <p className="text-xs text-slate-400 mt-1">Authorizes GoDaddy servers to send transactional messages on behalf of your domain.</p>
                   
-                  <div className="mt-4 bg-slate-900 border border-slate-850 p-3 rounded-xl space-y-2">
+                  <div className="mt-4 bg-slate-900 border border-slate-800 p-3 rounded-xl space-y-2">
                     <div>
                       <span className="text-[9px] font-mono text-slate-500 block uppercase">Name / Host</span>
                       <span className="text-xs font-mono text-white">@</span>
@@ -362,7 +362,7 @@ export function EmailDashboard() {
                 
                 <button
                   onClick={() => copyToClipboard('v=spf1 include:secureserver.net -all', 'spf')}
-                  className="w-full flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-850 text-xs font-mono text-slate-300 py-2 rounded-xl border border-slate-800 transition-all cursor-pointer"
+                  className="w-full flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 text-xs font-mono text-slate-300 py-2 rounded-xl border border-slate-800 transition-all cursor-pointer"
                 >
                   <Copy className="w-3.5 h-3.5" />
                   {copiedKey === 'spf' ? 'Copied!' : 'Copy SPF Value'}
@@ -370,7 +370,7 @@ export function EmailDashboard() {
               </div>
 
               {/* Record 2: DKIM */}
-              <div className="bg-slate-950 border border-slate-850 p-5 rounded-2xl flex flex-col justify-between space-y-4">
+              <div className="bg-slate-950 border border-slate-800 p-5 rounded-2xl flex flex-col justify-between space-y-4">
                 <div>
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-mono font-bold text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded">DKIM Record</span>
@@ -379,7 +379,7 @@ export function EmailDashboard() {
                   <h3 className="text-sm font-bold text-white mt-3">DomainKeys Identified Mail</h3>
                   <p className="text-xs text-slate-400 mt-1">Found in cPanel under "Email Deliverability". Signs outgoing headers to prevent spam flaggings.</p>
                   
-                  <div className="mt-4 bg-slate-900 border border-slate-850 p-3 rounded-xl space-y-2">
+                  <div className="mt-4 bg-slate-900 border border-slate-800 p-3 rounded-xl space-y-2">
                     <div>
                       <span className="text-[9px] font-mono text-slate-500 block uppercase">Name / Selector</span>
                       <span className="text-xs font-mono text-white">default._domainkey</span>
@@ -393,7 +393,7 @@ export function EmailDashboard() {
                 
                 <button
                   onClick={() => copyToClipboard('default._domainkey', 'dkim')}
-                  className="w-full flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-850 text-xs font-mono text-slate-300 py-2 rounded-xl border border-slate-800 transition-all cursor-pointer"
+                  className="w-full flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 text-xs font-mono text-slate-300 py-2 rounded-xl border border-slate-800 transition-all cursor-pointer"
                 >
                   <Copy className="w-3.5 h-3.5" />
                   {copiedKey === 'dkim' ? 'Copied!' : 'Copy Selector'}
@@ -401,7 +401,7 @@ export function EmailDashboard() {
               </div>
 
               {/* Record 3: DMARC */}
-              <div className="bg-slate-950 border border-slate-850 p-5 rounded-2xl flex flex-col justify-between space-y-4">
+              <div className="bg-slate-950 border border-slate-800 p-5 rounded-2xl flex flex-col justify-between space-y-4">
                 <div>
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-mono font-bold text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded">DMARC Record</span>
@@ -410,7 +410,7 @@ export function EmailDashboard() {
                   <h3 className="text-sm font-bold text-white mt-3">Domain-based Reporting</h3>
                   <p className="text-xs text-slate-400 mt-1">Recommended protocol to quarantine spoofed emails and route daily bounce reports.</p>
                   
-                  <div className="mt-4 bg-slate-900 border border-slate-850 p-3 rounded-xl space-y-2">
+                  <div className="mt-4 bg-slate-900 border border-slate-800 p-3 rounded-xl space-y-2">
                     <div>
                       <span className="text-[9px] font-mono text-slate-500 block uppercase">Name / Host</span>
                       <span className="text-xs font-mono text-white">_dmarc</span>
@@ -424,7 +424,7 @@ export function EmailDashboard() {
                 
                 <button
                   onClick={() => copyToClipboard('v=DMARC1; p=quarantine; pct=100; rua=mailto:admin@smme411.biz', 'dmarc')}
-                  className="w-full flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-850 text-xs font-mono text-slate-300 py-2 rounded-xl border border-slate-800 transition-all cursor-pointer"
+                  className="w-full flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 text-xs font-mono text-slate-300 py-2 rounded-xl border border-slate-800 transition-all cursor-pointer"
                 >
                   <Copy className="w-3.5 h-3.5" />
                   {copiedKey === 'dmarc' ? 'Copied!' : 'Copy DMARC Value'}
@@ -441,7 +441,7 @@ export function EmailDashboard() {
             <div className="lg:col-span-5 space-y-6">
               
               {/* Template selection list */}
-              <div className="bg-slate-950 border border-slate-850 p-6 rounded-3xl space-y-4 shadow-lg">
+              <div className="bg-slate-950 border border-slate-800 p-6 rounded-3xl space-y-4 shadow-lg">
                 <h3 className="text-sm font-black font-mono uppercase tracking-wider text-white border-b border-slate-900 pb-3 flex items-center gap-2">
                   <FileCode className="w-4 h-4 text-indigo-400" />
                   Template Portfolio
@@ -455,7 +455,7 @@ export function EmailDashboard() {
                       className={`w-full text-left p-3 rounded-xl border transition-all cursor-pointer flex items-center justify-between ${
                         testTemplate === tmpl.id 
                           ? 'bg-indigo-600/10 border-indigo-500 text-white' 
-                          : 'bg-slate-900 border-slate-850 text-slate-300 hover:bg-slate-850 hover:text-white'
+                          : 'bg-slate-900 border-slate-800 text-slate-300 hover:bg-slate-800 hover:text-white'
                       }`}
                     >
                       <div className="space-y-1">
@@ -479,7 +479,7 @@ export function EmailDashboard() {
               </div>
 
               {/* SMTP Tester Form */}
-              <div className="bg-slate-950 border border-slate-850 p-6 rounded-3xl space-y-4 shadow-lg">
+              <div className="bg-slate-950 border border-slate-800 p-6 rounded-3xl space-y-4 shadow-lg">
                 <h3 className="text-sm font-black font-mono uppercase tracking-wider text-white border-b border-slate-900 pb-3 flex items-center gap-2">
                   <Send className="w-4 h-4 text-emerald-400" />
                   Live SMTP & Hybrid Tester
@@ -508,7 +508,7 @@ export function EmailDashboard() {
                     />
                   </div>
 
-                  <div className="flex items-center gap-3 bg-slate-900 border border-slate-850 p-3 rounded-xl">
+                  <div className="flex items-center gap-3 bg-slate-900 border border-slate-800 p-3 rounded-xl">
                     <input
                       type="checkbox"
                       id="isMarketingCheckbox"
@@ -572,29 +572,29 @@ export function EmailDashboard() {
             </div>
 
             {/* RIGHT 7 COLUMNS: Template Preview Render viewport */}
-            <div className="lg:col-span-7 bg-slate-950 border border-slate-850 rounded-3xl p-6 shadow-lg flex flex-col justify-between min-h-[500px]">
+            <div className="lg:col-span-7 bg-slate-950 border border-slate-800 rounded-3xl p-6 shadow-lg flex flex-col justify-between min-h-[500px]">
               <div>
                 <div className="flex items-center justify-between border-b border-slate-900 pb-3 mb-4">
                   <h3 className="text-sm font-black font-mono uppercase tracking-wider text-white flex items-center gap-2">
                     <Eye className="w-4 h-4 text-indigo-400" />
                     Responsive Render Viewport
                   </h3>
-                  <div className="flex items-center gap-1.5 bg-slate-900 px-3 py-1 rounded-full border border-slate-850">
+                  <div className="flex items-center gap-1.5 bg-slate-900 px-3 py-1 rounded-full border border-slate-800">
                     <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
                     <span className="text-[10px] font-mono text-slate-400 uppercase">Live Render</span>
                   </div>
                 </div>
 
-                <div className="bg-slate-900 border border-slate-850 p-2 rounded-2xl relative">
+                <div className="bg-slate-900 border border-slate-800 p-2 rounded-2xl relative">
                   {/* Address header simulation */}
-                  <div className="bg-slate-950 border border-slate-850 px-4 py-3 rounded-xl mb-2 text-[11px] font-mono text-slate-400 space-y-1">
+                  <div className="bg-slate-950 border border-slate-800 px-4 py-3 rounded-xl mb-2 text-[11px] font-mono text-slate-400 space-y-1">
                     <div><span className="text-slate-600 font-bold uppercase">From:</span> SMME411 &lt;noreply@smme411.biz&gt;</div>
                     <div><span className="text-slate-600 font-bold uppercase">To:</span> {testTo}</div>
                     <div><span className="text-slate-600 font-bold uppercase">Subject:</span> {testSubject}</div>
                   </div>
 
                   {/* HTML Iframe preview wrapper */}
-                  <div className="w-full h-[360px] bg-slate-950 rounded-xl overflow-hidden relative border border-slate-850">
+                  <div className="w-full h-[360px] bg-slate-950 rounded-xl overflow-hidden relative border border-slate-800">
                     <iframe
                       src={`/api/email/preview-template/${testTemplate}`}
                       className="w-full h-full border-0 bg-transparent"
@@ -605,7 +605,7 @@ export function EmailDashboard() {
                 </div>
               </div>
 
-              <div className="mt-4 flex items-center justify-between text-[11px] text-slate-400 bg-slate-900/50 p-3 rounded-xl border border-slate-850/60">
+              <div className="mt-4 flex items-center justify-between text-[11px] text-slate-400 bg-slate-900/50 p-3 rounded-xl border border-slate-800/60">
                 <span className="font-mono text-indigo-400">Section 3: Standard Email Templates</span>
                 <span className="flex items-center gap-1">
                   Mobile optimized layout <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
@@ -619,7 +619,7 @@ export function EmailDashboard() {
           <div className="grid grid-cols-1 gap-6">
             
             {/* Real-time Email Logs */}
-            <div className="bg-slate-950 border border-slate-850 rounded-3xl p-6 shadow-xl space-y-4">
+            <div className="bg-slate-950 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-4">
               <div className="flex items-center justify-between border-b border-slate-900 pb-3">
                 <h3 className="text-sm font-black font-mono uppercase tracking-wider text-white flex items-center gap-2">
                   <Activity className="w-4 h-4 text-indigo-400" />

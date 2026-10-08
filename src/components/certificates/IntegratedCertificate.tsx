@@ -519,7 +519,7 @@ export function IntegratedCertificate({ certificate, onNavigateToTab }: Integrat
           <button
             type="button"
             onClick={handleCopy}
-            className="w-full bg-slate-900 hover:bg-slate-850 text-slate-300 hover:text-white border border-slate-800 rounded-xl p-2 text-[10px] font-mono font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer"
+            className="w-full bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 rounded-xl p-2 text-[10px] font-mono font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer"
           >
             {copied ? (
               <>
@@ -646,7 +646,7 @@ export function IntegratedCertificate({ certificate, onNavigateToTab }: Integrat
       </div>
 
       {/* SUMMARY & AUDIT TRAIL ACCORDION CONTAINER */}
-      <div className="bg-slate-950 border border-slate-850 rounded-2xl p-4 space-y-4">
+      <div className="bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-4">
         
         {/* NEW HIGH-VALUE VERIFICATION SUMMARY STATUS BAR */}
         <div className={`p-3.5 rounded-xl border ${auditVerdictConfig.border} ${auditVerdictConfig.bg} flex items-start gap-3 transition-colors`}>
@@ -696,7 +696,7 @@ export function IntegratedCertificate({ certificate, onNavigateToTab }: Integrat
                   <div key={index} className="flex gap-2.5 relative">
                     {/* Visual Connector Line */}
                     {index < auditTrail.length - 1 && (
-                      <div className="absolute left-1.5 top-3.5 bottom-0 w-0.5 bg-slate-850"></div>
+                      <div className="absolute left-1.5 top-3.5 bottom-0 w-0.5 bg-slate-800"></div>
                     )}
                     {/* Checkpoint Dot */}
                     <div className={`h-3.5 w-3.5 rounded-full ${isSuccess ? 'bg-emerald-500/20 border-emerald-500/80' : 'bg-amber-500/20 border-amber-500/80'} border flex items-center justify-center shrink-0 mt-0.5`}>
@@ -720,7 +720,7 @@ export function IntegratedCertificate({ certificate, onNavigateToTab }: Integrat
               })}
 
               {/* Cryptographic Hash Validation Block */}
-              <div className="bg-slate-900/50 rounded-lg p-2.5 border border-slate-850 mt-2 flex items-center justify-between text-[9px] font-mono text-slate-500">
+              <div className="bg-slate-900/50 rounded-lg p-2.5 border border-slate-800 mt-2 flex items-center justify-between text-[9px] font-mono text-slate-500">
                 <div className="flex items-center gap-1.5">
                   <Fingerprint className="w-3.5 h-3.5 text-indigo-400" />
                   <span>{verificationHash}</span>
@@ -745,19 +745,19 @@ export function IntegratedCertificate({ certificate, onNavigateToTab }: Integrat
       <div className="grid grid-cols-3 gap-2 text-center font-mono text-[9.5px] text-slate-400">
         <button
           onClick={() => onNavigateToTab && onNavigateToTab('home')}
-          className="bg-slate-950/40 hover:bg-slate-900 border border-slate-850 p-2 rounded-xl transition-all cursor-pointer"
+          className="bg-slate-950/40 hover:bg-slate-900 border border-slate-800 p-2 rounded-xl transition-all cursor-pointer"
         >
           📂 Business Profile
         </button>
         <button
           onClick={() => onNavigateToTab && onNavigateToTab('trust_centre')}
-          className="bg-slate-950/40 hover:bg-slate-900 border border-slate-850 p-2 rounded-xl transition-all cursor-pointer"
+          className="bg-slate-950/40 hover:bg-slate-900 border border-slate-800 p-2 rounded-xl transition-all cursor-pointer"
         >
           🛡️ Trust Score
         </button>
         <button
           onClick={() => onNavigateToTab && onNavigateToTab('directory_search')}
-          className="bg-slate-950/40 hover:bg-slate-900 border border-slate-850 p-2 rounded-xl transition-all cursor-pointer"
+          className="bg-slate-950/40 hover:bg-slate-900 border border-slate-800 p-2 rounded-xl transition-all cursor-pointer"
         >
           🔍 Directory Listing
         </button>

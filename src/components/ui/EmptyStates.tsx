@@ -105,7 +105,7 @@ export function UnifiedEmptyState({ type, onAction }: UnifiedEmptyStateProps) {
       {'steps' in state && state.steps && (
         <ul className="text-left max-w-sm mx-auto space-y-2 mb-6">
           {state.steps.map((step: any, i: number) => (
-            <li key={i} className="flex items-center justify-between p-3 bg-slate-950 border border-slate-850 rounded-xl text-xs font-mono">
+            <li key={i} className="flex items-center justify-between p-3 bg-slate-950 border border-slate-800 rounded-xl text-xs font-mono">
               <span className="text-slate-300 font-semibold">{step.label}</span>
               {step.action ? (
                 <button
@@ -143,7 +143,7 @@ export function UnifiedEmptyState({ type, onAction }: UnifiedEmptyStateProps) {
               key={i}
               type="button"
               onClick={() => onAction?.(act.action)}
-              className="px-4 py-2 border border-slate-800 bg-slate-950 hover:bg-slate-850 text-slate-300 rounded-xl transition-all text-xs font-mono font-bold cursor-pointer"
+              className="px-4 py-2 border border-slate-800 bg-slate-950 hover:bg-slate-800 text-slate-300 rounded-xl transition-all text-xs font-mono font-bold cursor-pointer"
             >
               {act.label}
             </button>

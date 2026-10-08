@@ -331,7 +331,7 @@ export function RenewalWorkflow({
                     status === 'completed'
                       ? 'bg-slate-900/90 border-emerald-500/30'
                       : status === 'running'
-                      ? 'bg-slate-850 border-amber-500/40 ring-1 ring-amber-500/20'
+                      ? 'bg-slate-800 border-amber-500/40 ring-1 ring-amber-500/20'
                       : 'bg-slate-950/40 border-slate-800 opacity-80'
                   }`}
                 >
@@ -398,8 +398,8 @@ export function RenewalWorkflow({
           </div>
 
           {/* REAL-TIME VERIFICATION CONSOLE LOGS */}
-          <div className="bg-slate-950 border border-slate-850 rounded-2xl p-3.5 font-mono text-[10px] space-y-1.5">
-            <div className="flex items-center justify-between text-slate-400 pb-1.5 border-b border-slate-850">
+          <div className="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 font-mono text-[10px] space-y-1.5">
+            <div className="flex items-center justify-between text-slate-400 pb-1.5 border-b border-slate-800">
               <span className="font-bold uppercase text-[9px] tracking-wider text-indigo-400">
                 Auditor Console & Cryptographic Log
               </span>

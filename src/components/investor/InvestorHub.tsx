@@ -409,15 +409,15 @@ export function InvestorHub({ onTriggerNotification, onNavigateToTab }: Investor
               </div>
 
               <div className="grid grid-cols-3 gap-3 pt-2 text-center text-mono font-mono text-xxs border-t border-slate-900">
-                <div className="bg-slate-900/60 p-2.5 rounded-xl border border-slate-850">
+                <div className="bg-slate-900/60 p-2.5 rounded-xl border border-slate-800">
                   <span className="text-slate-500 block">Outperformance Alpha</span>
                   <span className="text-emerald-400 font-bold text-xs">+{outperformanceAlphaPercent}% vs Baseline</span>
                 </div>
-                <div className="bg-slate-900/60 p-2.5 rounded-xl border border-slate-850">
+                <div className="bg-slate-900/60 p-2.5 rounded-xl border border-slate-800">
                   <span className="text-slate-500 block">Active Verified SMMEs</span>
                   <span className="text-white font-bold text-xs">{latestRegionalPoint.activeSmmes} Enterprises</span>
                 </div>
-                <div className="bg-slate-900/60 p-2.5 rounded-xl border border-slate-850">
+                <div className="bg-slate-900/60 p-2.5 rounded-xl border border-slate-800">
                   <span className="text-slate-500 block">Avg Trust Rating</span>
                   <span className="text-indigo-400 font-bold text-xs">{latestRegionalPoint.avgTrustScore} / 100</span>
                 </div>
@@ -457,7 +457,7 @@ export function InvestorHub({ onTriggerNotification, onNavigateToTab }: Investor
 
               <div className="space-y-2">
                 {TRUST_TIER_DISTRIBUTION.map((tier, idx) => (
-                  <div key={idx} className="p-2 bg-slate-900/50 rounded-xl border border-slate-850 text-xxs font-mono space-y-1">
+                  <div key={idx} className="p-2 bg-slate-900/50 rounded-xl border border-slate-800 text-xxs font-mono space-y-1">
                     <div className="flex justify-between items-center font-bold">
                       <div className="flex items-center gap-1.5 text-slate-200">
                         <span className="w-2 h-2 rounded-full" style={{ backgroundColor: tier.color }}></span>
@@ -465,7 +465,7 @@ export function InvestorHub({ onTriggerNotification, onNavigateToTab }: Investor
                       </div>
                       <span className="text-white font-extrabold">{tier.count} ({tier.percentage})</span>
                     </div>
-                    <span className="text-[9px] text-slate-450 block truncate">{tier.readiness}</span>
+                    <span className="text-[9px] text-slate-400 block truncate">{tier.readiness}</span>
                   </div>
                 ))}
               </div>
@@ -490,7 +490,7 @@ export function InvestorHub({ onTriggerNotification, onNavigateToTab }: Investor
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {FUNDING_READINESS_STAGES.map((stage, idx) => (
-                <div key={idx} className="bg-slate-900/60 p-4 rounded-xl border border-slate-850 space-y-3 relative overflow-hidden">
+                <div key={idx} className="bg-slate-900/60 p-4 rounded-xl border border-slate-800 space-y-3 relative overflow-hidden">
                   <div className="w-1.5 h-full absolute left-0 top-0" style={{ backgroundColor: stage.color }}></div>
                   
                   <div className="pl-1">
@@ -558,25 +558,25 @@ export function InvestorHub({ onTriggerNotification, onNavigateToTab }: Investor
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4 pt-4 border-t border-slate-900">
-              <div className="p-3 bg-slate-900/60 rounded-xl border border-slate-850 font-mono text-xs">
+              <div className="p-3 bg-slate-900/60 rounded-xl border border-slate-800 font-mono text-xs">
                 <span className="text-slate-400 block text-[10px] uppercase font-bold">Province Hub</span>
                 <span className="text-white font-bold block mt-1">
                   {selectedRegion === 'gugulethu' ? 'Western Cape' : selectedRegion === 'soweto' ? 'Gauteng' : selectedRegion === 'umlazi' ? 'KwaZulu-Natal' : selectedRegion === 'mdantsane' ? 'Eastern Cape' : 'National Aggregate'}
                 </span>
               </div>
-              <div className="p-3 bg-slate-900/60 rounded-xl border border-slate-850 font-mono text-xs">
+              <div className="p-3 bg-slate-900/60 rounded-xl border border-slate-800 font-mono text-xs">
                 <span className="text-slate-400 block text-[10px] uppercase font-bold">Active Underwritten SMMEs</span>
                 <span className="text-emerald-400 font-bold block mt-1">
                   {latestRegionalPoint.activeSmmes} Enterprises
                 </span>
               </div>
-              <div className="p-3 bg-slate-900/60 rounded-xl border border-slate-850 font-mono text-xs">
+              <div className="p-3 bg-slate-900/60 rounded-xl border border-slate-800 font-mono text-xs">
                 <span className="text-slate-400 block text-[10px] uppercase font-bold">Weighted Trust Score</span>
                 <span className="text-indigo-400 font-bold block mt-1">
                   {latestRegionalPoint.avgTrustScore} / 100
                 </span>
               </div>
-              <div className="p-3 bg-slate-900/60 rounded-xl border border-slate-850 font-mono text-xs">
+              <div className="p-3 bg-slate-900/60 rounded-xl border border-slate-800 font-mono text-xs">
                 <span className="text-slate-400 block text-[10px] uppercase font-bold">Monthly Growth Rate</span>
                 <span className="text-amber-400 font-bold block mt-1">
                   {Number(monthlyGrowthRatePercent) >= 0 ? '+' : ''}{monthlyGrowthRatePercent}% MoM
@@ -615,7 +615,7 @@ export function InvestorHub({ onTriggerNotification, onNavigateToTab }: Investor
                     <span className="text-xs text-slate-400 font-mono">Merchants</span>
                   </div>
 
-                  <p className="text-xxs text-slate-300 font-mono bg-slate-950 p-2.5 rounded-xl border border-slate-850">
+                  <p className="text-xxs text-slate-300 font-mono bg-slate-950 p-2.5 rounded-xl border border-slate-800">
                     {tier.readiness}
                   </p>
                 </div>
@@ -679,25 +679,25 @@ export function InvestorHub({ onTriggerNotification, onNavigateToTab }: Investor
 
             {/* Projection Output Cards */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4 border-t border-slate-900">
-              <div className="bg-slate-900/70 p-4 rounded-xl border border-slate-850 space-y-1">
+              <div className="bg-slate-900/70 p-4 rounded-xl border border-slate-800 space-y-1">
                 <span className="text-[9px] font-mono font-bold text-slate-400 uppercase block">Net Projected Return</span>
                 <span className="text-lg font-bold text-emerald-400 font-mono block">R {Math.floor(roiResults.projectedReturn).toLocaleString()}</span>
                 <span className="text-[9px] text-slate-500 font-mono block">+{roiResults.netRatePercent}% Annually</span>
               </div>
 
-              <div className="bg-slate-900/70 p-4 rounded-xl border border-slate-850 space-y-1">
+              <div className="bg-slate-900/70 p-4 rounded-xl border border-slate-800 space-y-1">
                 <span className="text-[9px] font-mono font-bold text-slate-400 uppercase block">Net Profit Gain</span>
                 <span className="text-lg font-bold text-white font-mono block">R {Math.floor(roiResults.netGain).toLocaleString()}</span>
                 <span className="text-[9px] text-emerald-400 font-mono block">Audited ledger yield</span>
               </div>
 
-              <div className="bg-slate-900/70 p-4 rounded-xl border border-slate-850 space-y-1">
+              <div className="bg-slate-900/70 p-4 rounded-xl border border-slate-800 space-y-1">
                 <span className="text-[9px] font-mono font-bold text-slate-400 uppercase block">Funded SMMEs</span>
                 <span className="text-lg font-bold text-indigo-400 font-mono block">{roiResults.projectedSmmesFunded} Micro Enterprises</span>
                 <span className="text-[9px] text-slate-500 font-mono block">Avg R35k micro-loan</span>
               </div>
 
-              <div className="bg-slate-900/70 p-4 rounded-xl border border-slate-850 space-y-1">
+              <div className="bg-slate-900/70 p-4 rounded-xl border border-slate-800 space-y-1">
                 <span className="text-[9px] font-mono font-bold text-slate-400 uppercase block">Jobs Sustained</span>
                 <span className="text-lg font-bold text-amber-400 font-mono block">{roiResults.estimatedJobsSustained} Direct Jobs</span>
                 <span className="text-[9px] text-slate-500 font-mono block">Township impact</span>
@@ -712,19 +712,19 @@ export function InvestorHub({ onTriggerNotification, onNavigateToTab }: Investor
             </h3>
 
             <div className="space-y-3 font-mono text-xs">
-              <div className="p-3 bg-slate-900/50 rounded-xl border border-slate-850 flex justify-between items-center">
+              <div className="p-3 bg-slate-900/50 rounded-xl border border-slate-800 flex justify-between items-center">
                 <span className="text-slate-400">Default Rate Historical</span>
                 <span className="text-emerald-400 font-bold">1.2% Low Risk</span>
               </div>
-              <div className="p-3 bg-slate-900/50 rounded-xl border border-slate-850 flex justify-between items-center">
+              <div className="p-3 bg-slate-900/50 rounded-xl border border-slate-800 flex justify-between items-center">
                 <span className="text-slate-400">On-Time Repayment Rate</span>
                 <span className="text-white font-bold">97.8%</span>
               </div>
-              <div className="p-3 bg-slate-900/50 rounded-xl border border-slate-850 flex justify-between items-center">
+              <div className="p-3 bg-slate-900/50 rounded-xl border border-slate-800 flex justify-between items-center">
                 <span className="text-slate-400">Female Founder Ratio</span>
                 <span className="text-indigo-400 font-bold">64.2%</span>
               </div>
-              <div className="p-3 bg-slate-900/50 rounded-xl border border-slate-850 flex justify-between items-center">
+              <div className="p-3 bg-slate-900/50 rounded-xl border border-slate-800 flex justify-between items-center">
                 <span className="text-slate-400">Township GMV Managed</span>
                 <span className="text-amber-400 font-bold">R 42,800,000</span>
               </div>

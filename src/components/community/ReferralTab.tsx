@@ -74,19 +74,19 @@ export function ReferralTab({ triggerNotification }: ReferralTabProps) {
 
         {/* Stats Cards */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <div className="bg-slate-950 p-4 rounded-2xl border border-slate-850 text-center space-y-1">
+          <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 text-center space-y-1">
             <span className="text-xs font-mono text-slate-400 uppercase">Referrals Sent</span>
             <span className="text-2xl font-extrabold font-mono text-white block">{referralStats.given}</span>
           </div>
-          <div className="bg-slate-950 p-4 rounded-2xl border border-slate-850 text-center space-y-1">
+          <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 text-center space-y-1">
             <span className="text-xs font-mono text-slate-400 uppercase">Onboarded SMMEs</span>
             <span className="text-2xl font-extrabold font-mono text-emerald-400 block">{referralStats.received}</span>
           </div>
-          <div className="bg-slate-950 p-4 rounded-2xl border border-slate-850 text-center space-y-1">
+          <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 text-center space-y-1">
             <span className="text-xs font-mono text-slate-400 uppercase">Conversion Rate</span>
             <span className="text-2xl font-extrabold font-mono text-amber-400 block">{Math.round(referralStats.conversionRate * 100)}%</span>
           </div>
-          <div className="bg-slate-950 p-4 rounded-2xl border border-slate-850 text-center space-y-1">
+          <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 text-center space-y-1">
             <span className="text-xs font-mono text-slate-400 uppercase">Total Rewards</span>
             <span className="text-2xl font-extrabold font-mono text-pink-400 block">R{referralStats.rewards}</span>
           </div>

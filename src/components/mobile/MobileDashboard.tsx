@@ -194,7 +194,7 @@ export function MobileDashboard({ businessId = 'b-gugulethu-trader', onTriggerNo
   return (
     <div className="max-w-md mx-auto bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden shadow-2xl relative">
       {/* Offline Emulator Switcher */}
-      <div className="bg-slate-950 p-3 border-b border-slate-850 flex items-center justify-between text-xs font-mono">
+      <div className="bg-slate-950 p-3 border-b border-slate-800 flex items-center justify-between text-xs font-mono">
         <span className="text-slate-400 flex items-center gap-1.5">
           {navigator.onLine ? (
             <>
@@ -211,7 +211,7 @@ export function MobileDashboard({ businessId = 'b-gugulethu-trader', onTriggerNo
           className={`px-2.5 py-1 rounded text-[10px] font-bold ${
             forceOffline 
               ? 'bg-amber-900/40 text-amber-300 border border-amber-800/40' 
-              : 'bg-slate-800 text-slate-350 hover:bg-slate-750'
+              : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
           }`}
         >
           {forceOffline ? 'Disable Offline Simulator' : 'Force Offline Mode'}
@@ -244,7 +244,7 @@ export function MobileDashboard({ businessId = 'b-gugulethu-trader', onTriggerNo
         </div>
 
         {/* Automated Onboarding Journey Card */}
-        <div className="bg-slate-950 border border-slate-850 p-4 rounded-2xl space-y-3">
+        <div className="bg-slate-950 border border-slate-800 p-4 rounded-2xl space-y-3">
           <div className="flex justify-between items-center">
             <span className="text-[10px] uppercase tracking-widest font-mono text-indigo-400 font-bold">Workflow Automation</span>
             <span className="text-[9px] bg-indigo-500/10 text-indigo-300 font-mono px-2 py-0.5 rounded-full border border-indigo-950">10 Core Steps</span>
@@ -257,7 +257,7 @@ export function MobileDashboard({ businessId = 'b-gugulethu-trader', onTriggerNo
             disabled={isJourneyRunning}
             className={`w-full py-2.5 rounded-xl font-bold text-xs font-mono uppercase tracking-wider border transition-all flex items-center justify-center gap-2 ${
               isJourneyRunning
-                ? 'bg-slate-900 text-slate-500 border-slate-850 cursor-not-allowed'
+                ? 'bg-slate-900 text-slate-500 border-slate-800 cursor-not-allowed'
                 : 'bg-indigo-600 hover:bg-indigo-500 text-white border-indigo-700 shadow-md transform hover:-translate-y-0.5 active:translate-y-0'
             }`}
           >
@@ -276,7 +276,7 @@ export function MobileDashboard({ businessId = 'b-gugulethu-trader', onTriggerNo
 
           {/* Terminal Logs Overlay */}
           {showJourneyOverlay && (
-            <div className="mt-3 border-t border-slate-850 pt-3 space-y-2.5">
+            <div className="mt-3 border-t border-slate-800 pt-3 space-y-2.5">
               <div className="flex justify-between items-center text-[10px] font-mono">
                 <span className="text-slate-400 flex items-center gap-1.5">
                   <span className={`w-1.5 h-1.5 rounded-full bg-emerald-400 ${isJourneyRunning ? 'animate-ping' : ''}`} />
@@ -291,7 +291,7 @@ export function MobileDashboard({ businessId = 'b-gugulethu-trader', onTriggerNo
                 </button>
               </div>
 
-              <div className="bg-slate-900 border border-slate-800 rounded-xl p-3 font-mono text-[10px] text-slate-350 max-h-[220px] overflow-y-auto space-y-2">
+              <div className="bg-slate-900 border border-slate-800 rounded-xl p-3 font-mono text-[10px] text-slate-300 max-h-[220px] overflow-y-auto space-y-2">
                 {journeySteps.length === 0 && (
                   <div className="text-center text-slate-500 italic py-2">
                     Booting pipeline, establishing secure multi-tenant environment...
@@ -317,7 +317,7 @@ export function MobileDashboard({ businessId = 'b-gugulethu-trader', onTriggerNo
                   }
 
                   return (
-                    <div key={step.id} className="space-y-1 border-b border-slate-850/30 pb-1.5 last:border-0 last:pb-0">
+                    <div key={step.id} className="space-y-1 border-b border-slate-800/30 pb-1.5 last:border-0 last:pb-0">
                       <div className="flex justify-between items-center text-[11px]">
                         <span className={`flex items-center gap-1.5 ${textColor}`}>
                           <span>{textIcon}</span>
@@ -331,7 +331,7 @@ export function MobileDashboard({ businessId = 'b-gugulethu-trader', onTriggerNo
                             Success: {JSON.stringify(step.data)}
                           </span>
                         ) : isFailed ? (
-                          <span className="text-rose-350 font-mono">
+                          <span className="text-rose-300 font-mono">
                             Failed: {step.error || 'Check local compliance locks'}
                           </span>
                         ) : (
@@ -355,7 +355,7 @@ export function MobileDashboard({ businessId = 'b-gugulethu-trader', onTriggerNo
               onClick={() => {
                 setShowModal('order');
               }}
-              className="p-4 bg-slate-950 border border-slate-850 hover:border-slate-800 active:bg-slate-900 text-slate-100 rounded-xl flex items-center justify-between text-left group transition-all"
+              className="p-4 bg-slate-950 border border-slate-800 hover:border-slate-800 active:bg-slate-900 text-slate-100 rounded-xl flex items-center justify-between text-left group transition-all"
             >
               <div className="space-y-0.5">
                 <span className="text-[10px] text-indigo-400 uppercase font-mono block">Option 1</span>
@@ -369,7 +369,7 @@ export function MobileDashboard({ businessId = 'b-gugulethu-trader', onTriggerNo
               onClick={() => {
                 setShowModal('sale');
               }}
-              className="p-4 bg-slate-950 border border-slate-850 hover:border-slate-800 active:bg-slate-900 text-slate-100 rounded-xl flex items-center justify-between text-left group transition-all"
+              className="p-4 bg-slate-950 border border-slate-800 hover:border-slate-800 active:bg-slate-900 text-slate-100 rounded-xl flex items-center justify-between text-left group transition-all"
             >
               <div className="space-y-0.5">
                 <span className="text-[10px] text-emerald-400 uppercase font-mono block">Option 2</span>
@@ -387,7 +387,7 @@ export function MobileDashboard({ businessId = 'b-gugulethu-trader', onTriggerNo
                   onTriggerNotification("Score requires to be >= 50. Keep logging WhatsApp trades!", "alert");
                 }
               }}
-              className="p-4 bg-slate-950 border border-slate-850 hover:border-slate-800 active:bg-slate-900 text-slate-100 rounded-xl flex items-center justify-between text-left group transition-all"
+              className="p-4 bg-slate-950 border border-slate-800 hover:border-slate-800 active:bg-slate-900 text-slate-100 rounded-xl flex items-center justify-between text-left group transition-all"
             >
               <div className="space-y-0.5">
                 <span className="text-[10px] text-amber-400 uppercase font-mono block">Option 3</span>
@@ -401,7 +401,7 @@ export function MobileDashboard({ businessId = 'b-gugulethu-trader', onTriggerNo
               onClick={() => {
                 if (onNavigateToTab) onNavigateToTab('whatsapp');
               }}
-              className="p-4 bg-slate-950 border border-slate-850 hover:border-slate-800 active:bg-slate-900 text-slate-100 rounded-xl flex items-center justify-between text-left group transition-all"
+              className="p-4 bg-slate-950 border border-slate-800 hover:border-slate-800 active:bg-slate-900 text-slate-100 rounded-xl flex items-center justify-between text-left group transition-all"
             >
               <div className="space-y-0.5">
                 <span className="text-[10px] text-slate-500 uppercase font-mono block">Option 4</span>
@@ -413,7 +413,7 @@ export function MobileDashboard({ businessId = 'b-gugulethu-trader', onTriggerNo
         </div>
 
         {/* Real-time Insights Warnings */}
-        <div className="bg-slate-950 p-4 rounded-xl border border-slate-850 space-y-3">
+        <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3">
           <h4 className="text-xs uppercase font-mono text-slate-500 tracking-wider">Automated Shop Alerts</h4>
           <div className="space-y-2 text-xs">
             <div className="flex gap-2.5 items-start p-2.5 bg-rose-950/20 border border-rose-900/35 text-rose-300 rounded-lg">
@@ -450,7 +450,7 @@ export function MobileDashboard({ businessId = 'b-gugulethu-trader', onTriggerNo
                       value={modalAmount} 
                       onChange={(e) => setModalAmount(e.target.value)}
                       placeholder="150" 
-                      className="w-full bg-slate-950 border border-slate-850 p-2 text-slate-200 rounded text-xs" 
+                      className="w-full bg-slate-950 border border-slate-800 p-2 text-slate-200 rounded text-xs" 
                     />
                   </div>
                   <div className="space-y-1">
@@ -460,7 +460,7 @@ export function MobileDashboard({ businessId = 'b-gugulethu-trader', onTriggerNo
                       value={modalInput} 
                       onChange={(e) => setModalInput(e.target.value)}
                       placeholder="Paraffin / Maize" 
-                      className="w-full bg-slate-950 border border-slate-850 p-2 text-slate-200 rounded text-xs" 
+                      className="w-full bg-slate-950 border border-slate-800 p-2 text-slate-200 rounded text-xs" 
                     />
                   </div>
                 </>
@@ -473,7 +473,7 @@ export function MobileDashboard({ businessId = 'b-gugulethu-trader', onTriggerNo
                       value={modalInput} 
                       onChange={(e) => setModalInput(e.target.value)}
                       placeholder="Selati White Sugar (5Kg)" 
-                      className="w-full bg-slate-950 border border-slate-850 p-2 text-slate-200 rounded text-xs" 
+                      className="w-full bg-slate-950 border border-slate-800 p-2 text-slate-200 rounded text-xs" 
                     />
                   </div>
                   <div className="space-y-1">
@@ -483,7 +483,7 @@ export function MobileDashboard({ businessId = 'b-gugulethu-trader', onTriggerNo
                       value={modalQty} 
                       onChange={(e) => setModalQty(e.target.value)}
                       placeholder="10" 
-                      className="w-full bg-slate-950 border border-slate-850 p-2 text-slate-200 rounded text-xs" 
+                      className="w-full bg-slate-950 border border-slate-800 p-2 text-slate-200 rounded text-xs" 
                     />
                   </div>
                 </>
@@ -499,7 +499,7 @@ export function MobileDashboard({ businessId = 'b-gugulethu-trader', onTriggerNo
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-1.5 bg-indigo-650 hover:bg-indigo-600 font-semibold text-white rounded"
+                  className="px-4 py-1.5 bg-indigo-600 hover:bg-indigo-600 font-semibold text-white rounded"
                 >
                   Log offline record
                 </button>

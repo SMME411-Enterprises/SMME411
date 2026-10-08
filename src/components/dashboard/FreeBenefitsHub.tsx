@@ -533,7 +533,7 @@ export function FreeBenefitsHub({
 
         {/* REPUTATION & STAKEHOLDER MATRIX */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="bg-slate-950 p-5 rounded-2xl border border-slate-850 space-y-2">
+          <div className="bg-slate-950 p-5 rounded-2xl border border-slate-800 space-y-2">
             <div className="bg-emerald-500/10 p-2.5 rounded-xl text-emerald-400 border border-emerald-500/20 w-fit">
               <Sparkles className="w-5 h-5 animate-pulse" />
             </div>
@@ -543,7 +543,7 @@ export function FreeBenefitsHub({
             </p>
           </div>
 
-          <div className="bg-slate-950 p-5 rounded-2xl border border-slate-850 space-y-2">
+          <div className="bg-slate-950 p-5 rounded-2xl border border-slate-800 space-y-2">
             <div className="bg-indigo-500/10 p-2.5 rounded-xl text-indigo-400 border border-indigo-500/20 w-fit">
               <Gift className="w-5 h-5" />
             </div>
@@ -553,7 +553,7 @@ export function FreeBenefitsHub({
             </p>
           </div>
 
-          <div className="bg-slate-950 p-5 rounded-2xl border border-slate-850 space-y-2">
+          <div className="bg-slate-950 p-5 rounded-2xl border border-slate-800 space-y-2">
             <div className="bg-purple-500/10 p-2.5 rounded-xl text-purple-400 border border-purple-500/20 w-fit">
               <TrendingUp className="w-5 h-5" />
             </div>
@@ -565,12 +565,12 @@ export function FreeBenefitsHub({
         </div>
 
         {/* STATUS CHECKLIST */}
-        <div className="bg-slate-950/60 p-5 rounded-2xl border border-slate-850 max-w-xl mx-auto space-y-3.5">
+        <div className="bg-slate-950/60 p-5 rounded-2xl border border-slate-800 max-w-xl mx-auto space-y-3.5">
           <h4 className="text-[10px] font-mono font-black uppercase text-slate-500 tracking-wider">
             Required Activation Milestones
           </h4>
           <div className="space-y-2.5 text-xs font-mono text-left">
-            <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-900/60 border border-slate-850">
+            <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-900/60 border border-slate-800">
               <div className="flex items-center gap-2">
                 <div className="w-4 h-4 rounded-full bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-400 text-[10px] font-bold">✕</div>
                 <span className="text-slate-300">Complete 15-Minute Voice Onboarding</span>
@@ -578,7 +578,7 @@ export function FreeBenefitsHub({
               <span className="text-xxs text-slate-500">Required</span>
             </div>
 
-            <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-900/60 border border-slate-850">
+            <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-900/60 border border-slate-800">
               <div className="flex items-center gap-2">
                 <div className="w-4 h-4 rounded-full bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-400 text-[10px] font-bold">✕</div>
                 <span className="text-slate-300">Set Up Basic Trader Profile</span>
@@ -754,7 +754,7 @@ export function FreeBenefitsHub({
             <span className="text-[10px] text-emerald-400 font-mono tracking-widest font-black uppercase bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
               STAKEHOLDER BENEFITS ECOSYSTEM
             </span>
-            <span className="text-[10px] text-purple-450 font-mono tracking-widest font-black uppercase bg-purple-500/10 px-2 py-0.5 rounded-full border border-purple-500/20 flex items-center gap-1">
+            <span className="text-[10px] text-purple-400 font-mono tracking-widest font-black uppercase bg-purple-500/10 px-2 py-0.5 rounded-full border border-purple-500/20 flex items-center gap-1">
               <Sparkles className="w-3 h-3 text-purple-400" /> Agency-in-a-BOX Power
             </span>
           </div>
@@ -781,7 +781,7 @@ export function FreeBenefitsHub({
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         
         {/* KPI 1 */}
-        <div className="bg-slate-950/50 p-4 rounded-xl border border-slate-850 flex items-center gap-3">
+        <div className="bg-slate-950/50 p-4 rounded-xl border border-slate-800 flex items-center gap-3">
           <div className="p-3 rounded-lg bg-emerald-500/15 border border-emerald-500/25 text-emerald-400">
             <Gift className="w-5 h-5" />
           </div>
@@ -793,7 +793,7 @@ export function FreeBenefitsHub({
         </div>
 
         {/* KPI 2 */}
-        <div className="bg-slate-950/50 p-4 rounded-xl border border-slate-850 flex items-center gap-3">
+        <div className="bg-slate-950/50 p-4 rounded-xl border border-slate-800 flex items-center gap-3">
           <div className="p-3 rounded-lg bg-indigo-500/15 border border-indigo-500/25 text-indigo-400">
             <Percent className="w-5 h-5" />
           </div>
@@ -805,7 +805,7 @@ export function FreeBenefitsHub({
         </div>
 
         {/* KPI 3 */}
-        <div className="bg-slate-950/50 p-4 rounded-xl border border-slate-850 flex items-center gap-3">
+        <div className="bg-slate-950/50 p-4 rounded-xl border border-slate-800 flex items-center gap-3">
           <div className="p-3 rounded-lg bg-purple-500/15 border border-purple-500/25 text-purple-400">
             <Zap className="w-5 h-5" />
           </div>
@@ -817,7 +817,7 @@ export function FreeBenefitsHub({
         </div>
 
         {/* KPI 4 */}
-        <div className="bg-slate-950/50 p-4 rounded-xl border border-slate-850 flex items-center gap-3">
+        <div className="bg-slate-950/50 p-4 rounded-xl border border-slate-800 flex items-center gap-3">
           <div className="p-3 rounded-lg bg-amber-500/15 border border-amber-500/25 text-amber-400">
             <Award className="w-5 h-5" />
           </div>
@@ -840,7 +840,7 @@ export function FreeBenefitsHub({
             className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold font-mono transition-all uppercase whitespace-nowrap border cursor-pointer ${
               selectedType === 'smme'
                 ? 'bg-emerald-600 hover:bg-emerald-500 text-white border-emerald-500/30'
-                : 'bg-slate-950 hover:bg-slate-850 text-slate-400 border-slate-850'
+                : 'bg-slate-950 hover:bg-slate-800 text-slate-400 border-slate-800'
             }`}
           >
             <Building2 className="w-4 h-4" />
@@ -852,7 +852,7 @@ export function FreeBenefitsHub({
             className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold font-mono transition-all uppercase whitespace-nowrap border cursor-pointer ${
               selectedType === 'supplier'
                 ? 'bg-indigo-600 hover:bg-indigo-500 text-white border-indigo-500/30'
-                : 'bg-slate-950 hover:bg-slate-850 text-slate-400 border-slate-850'
+                : 'bg-slate-950 hover:bg-slate-800 text-slate-400 border-slate-800'
             }`}
           >
             <Briefcase className="w-4 h-4" />
@@ -864,7 +864,7 @@ export function FreeBenefitsHub({
             className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold font-mono transition-all uppercase whitespace-nowrap border cursor-pointer ${
               selectedType === 'captain'
                 ? 'bg-purple-600 hover:bg-purple-500 text-white border-purple-500/30'
-                : 'bg-slate-950 hover:bg-slate-850 text-slate-400 border-slate-850'
+                : 'bg-slate-950 hover:bg-slate-800 text-slate-400 border-slate-800'
             }`}
           >
             <Users className="w-4 h-4" />
@@ -876,7 +876,7 @@ export function FreeBenefitsHub({
             className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold font-mono transition-all uppercase whitespace-nowrap border cursor-pointer ${
               selectedType === 'investor'
                 ? 'bg-blue-600 hover:bg-blue-500 text-white border-blue-500/30'
-                : 'bg-slate-950 hover:bg-slate-850 text-slate-400 border-slate-850'
+                : 'bg-slate-950 hover:bg-slate-800 text-slate-400 border-slate-800'
             }`}
           >
             <TrendingUp className="w-4 h-4" />
@@ -888,7 +888,7 @@ export function FreeBenefitsHub({
             className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold font-mono transition-all uppercase whitespace-nowrap border cursor-pointer ${
               selectedType === 'partner'
                 ? 'bg-rose-600 hover:bg-rose-500 text-white border-rose-500/30'
-                : 'bg-slate-950 hover:bg-slate-850 text-slate-400 border-slate-850'
+                : 'bg-slate-950 hover:bg-slate-800 text-slate-400 border-slate-800'
             }`}
           >
             <ShieldCheck className="w-4 h-4" />
@@ -905,7 +905,7 @@ export function FreeBenefitsHub({
         <div className="lg:col-span-7 space-y-4">
           
           {/* SEARCH AND FILTERS TOOLBAR */}
-          <div className="flex flex-col sm:flex-row gap-2.5 bg-slate-950 p-3 rounded-2xl border border-slate-850">
+          <div className="flex flex-col sm:flex-row gap-2.5 bg-slate-950 p-3 rounded-2xl border border-slate-800">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-500" />
               <input
@@ -925,7 +925,7 @@ export function FreeBenefitsHub({
                   className={`px-3 py-1.5 rounded-lg text-[10px] uppercase font-bold tracking-wider font-mono border whitespace-nowrap cursor-pointer ${
                     selectedTiming === timeFilter
                       ? 'bg-slate-800 text-white border-slate-700'
-                      : 'bg-slate-900 text-slate-500 border-slate-850 hover:text-slate-400'
+                      : 'bg-slate-900 text-slate-500 border-slate-800 hover:text-slate-400'
                   }`}
                 >
                   {timeFilter === 'all' ? 'All Milestones' : 
@@ -940,7 +940,7 @@ export function FreeBenefitsHub({
           {/* BENEFIT CARDS FEED LIST */}
           <div className="space-y-3 max-h-[500px] overflow-y-auto pr-1">
             {filteredList.length === 0 ? (
-              <div className="bg-slate-950/40 border border-slate-850/50 rounded-2xl p-8 text-center space-y-2">
+              <div className="bg-slate-950/40 border border-slate-800/50 rounded-2xl p-8 text-center space-y-2">
                 <HelpCircle className="w-8 h-8 text-slate-600 mx-auto" />
                 <h4 className="font-extrabold text-slate-400 text-sm">No benefits match search filter</h4>
                 <p className="text-xxs text-slate-500">Try switching the milestone category or selecting another stakeholder type above.</p>
@@ -956,8 +956,8 @@ export function FreeBenefitsHub({
                       status.upgraded 
                         ? 'bg-gradient-to-r from-emerald-950/20 to-slate-950 border-emerald-500/30' 
                         : status.delivered 
-                          ? 'bg-slate-950/80 border-slate-850' 
-                          : 'bg-slate-950/30 border-slate-850/40 opacity-70'
+                          ? 'bg-slate-950/80 border-slate-800' 
+                          : 'bg-slate-950/30 border-slate-800/40 opacity-70'
                     }`}
                   >
                     {/* TIMING PIN BADGE */}
@@ -982,9 +982,9 @@ export function FreeBenefitsHub({
                       {/* ACCENT CIRCLE */}
                       <div className={`mt-0.5 shrink-0 w-8 h-8 rounded-xl flex items-center justify-center border font-mono text-xs font-black ${
                         status.upgraded 
-                          ? 'bg-emerald-500/15 text-emerald-405 border-emerald-500/25' 
+                          ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/25' 
                           : status.delivered 
-                            ? 'bg-indigo-500/15 text-indigo-405 border-indigo-500/25' 
+                            ? 'bg-indigo-500/15 text-indigo-400 border-indigo-500/25' 
                             : 'bg-slate-900 text-slate-500 border-slate-800'
                       }`}>
                         {benefit.timing === 'immediate' ? '1' : 
@@ -1022,7 +1022,7 @@ export function FreeBenefitsHub({
                     <div className="mt-4 pt-3 border-t border-slate-900 flex flex-wrap justify-between items-center gap-2">
                       <div className="xs:text-left">
                         <span className="text-[9px] text-slate-500 font-mono block">UPGRADE CONVERSION ROUTE</span>
-                        <span className="text-[10px] text-indigo-305 font-black truncate max-w-[200px] block">
+                        <span className="text-[10px] text-indigo-300 font-black truncate max-w-[200px] block">
                           👉 {benefit.upgradePath.title}
                         </span>
                       </div>
@@ -1031,7 +1031,7 @@ export function FreeBenefitsHub({
                         {status.delivered ? (
                           <button
                             onClick={() => handleClaimBenefit(benefit)}
-                            className="bg-slate-900 border border-slate-800 hover:border-slate-700 hover:bg-slate-850 px-3 py-1.5 rounded-lg text-xxs font-extrabold uppercase font-mono tracking-wider text-slate-200 cursor-pointer flex items-center gap-1.5"
+                            className="bg-slate-900 border border-slate-800 hover:border-slate-700 hover:bg-slate-800 px-3 py-1.5 rounded-lg text-xxs font-extrabold uppercase font-mono tracking-wider text-slate-200 cursor-pointer flex items-center gap-1.5"
                           >
                             <FileText className="w-3 h-3 text-indigo-400" />
                             <span>View Report</span>
@@ -1048,7 +1048,7 @@ export function FreeBenefitsHub({
                                 triggerNotification("Benefit Deployed ✔", `Triggered ${benefit.name} through sandbox server.`, "success");
                               }
                             }}
-                            className="bg-indigo-950/40 border border-indigo-900/30 text-indigo-405 hover:bg-indigo-900 hover:text-white px-3 py-1.5 rounded-lg text-xxs font-extrabold uppercase font-mono tracking-wider cursor-pointer"
+                            className="bg-indigo-950/40 border border-indigo-900/30 text-indigo-400 hover:bg-indigo-900 hover:text-white px-3 py-1.5 rounded-lg text-xxs font-extrabold uppercase font-mono tracking-wider cursor-pointer"
                           >
                             Force Run Agent
                           </button>
@@ -1079,10 +1079,10 @@ export function FreeBenefitsHub({
         {/* RIGHT COLUMN: AGENCY-IN-A-BOX SIMULATION WORKFLOW TERMINAL (lg:col-span-5) */}
         <div className="lg:col-span-12 xl:col-span-5 space-y-4">
           
-          <div className="bg-slate-950 rounded-2xl border border-slate-850 overflow-hidden shadow-2xl">
+          <div className="bg-slate-950 rounded-2xl border border-slate-800 overflow-hidden shadow-2xl">
             
             {/* TERMINAL HEADER */}
-            <div className="bg-slate-900 px-4 py-3 border-b border-slate-850 flex justify-between items-center">
+            <div className="bg-slate-900 px-4 py-3 border-b border-slate-800 flex justify-between items-center">
               <div className="flex items-center gap-2">
                 <div className="flex gap-1">
                   <span className="w-2.5 h-2.5 rounded-full bg-red-500" />
@@ -1104,7 +1104,7 @@ export function FreeBenefitsHub({
             <div className="p-4 space-y-4 font-mono text-xxs text-left text-slate-400 leading-normal">
               
               {/* TRIGGER COMPONENT */}
-              <div className="bg-slate-900 p-3.5 rounded-xl border border-slate-850 space-y-3">
+              <div className="bg-slate-900 p-3.5 rounded-xl border border-slate-800 space-y-3">
                 <div className="space-y-1">
                   <span className="text-[9px] uppercase font-black text-slate-500 tracking-wider block">TRIGGER ECOSYSTEM CRONS</span>
                   <p className="text-[11px] text-slate-300">Simulate incoming signup webhook trigger which invokes the continuous benefit crons instantly without dev delay.</p>
@@ -1114,7 +1114,7 @@ export function FreeBenefitsHub({
                   <button
                     onClick={() => runWorkflowSimulation(selectedType)}
                     disabled={isSimulating}
-                    className="flex-1 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-850 disabled:text-slate-600 text-white font-black text-[10px] tracking-widest uppercase py-2.5 px-3 rounded-lg flex items-center justify-center gap-2 active:scale-95 transition-all cursor-pointer border border-emerald-500/20 shadow-md"
+                    className="flex-1 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-800 disabled:text-slate-600 text-white font-black text-[10px] tracking-widest uppercase py-2.5 px-3 rounded-lg flex items-center justify-center gap-2 active:scale-95 transition-all cursor-pointer border border-emerald-500/20 shadow-md"
                   >
                     <Play className="w-3.5 h-3.5 fill-current shrink-0 text-emerald-300" />
                     <span>Run workflow welcome-{selectedType}</span>
@@ -1148,8 +1148,8 @@ export function FreeBenefitsHub({
               </div>
 
               {/* LOGS DISPLAY SCREEN */}
-              <div className="space-y-1.5 bg-slate-900 border border-slate-850 p-3 rounded-xl max-h-[180px] overflow-y-auto scrollbar-none">
-                <div className="flex items-center justify-between border-b border-slate-850 pb-1.5 mb-1.5">
+              <div className="space-y-1.5 bg-slate-900 border border-slate-800 p-3 rounded-xl max-h-[180px] overflow-y-auto scrollbar-none">
+                <div className="flex items-center justify-between border-b border-slate-800 pb-1.5 mb-1.5">
                   <span className="text-[9px] text-slate-500 font-bold uppercase">Broker Telemetry Feed Logs</span>
                   <span className="text-[9px] text-slate-400">Step: {simulationStep}/4</span>
                 </div>
@@ -1160,14 +1160,14 @@ export function FreeBenefitsHub({
                 ))}
                 {isSimulating && (
                   <div className="text-indigo-400 animate-pulse flex items-center gap-1.5 mt-1">
-                    <span className="w-1.5 h-1.5 bg-indigo-405 rounded-full animate-ping" />
+                    <span className="w-1.5 h-1.5 bg-indigo-400 rounded-full animate-ping" />
                     <span>Executing strategic pipeline logic...</span>
                   </div>
                 )}
               </div>
 
               {/* AUTOMATION WARNING NOTE */}
-              <div className="bg-slate-900/60 p-3.5 rounded-xl border border-slate-850/50 flex gap-3 text-slate-450 leading-relaxed text-xxs">
+              <div className="bg-slate-900/60 p-3.5 rounded-xl border border-slate-800/50 flex gap-3 text-slate-400 leading-relaxed text-xxs">
                 <Sparkles className="w-5 h-5 text-indigo-400 mt-0.5 shrink-0" />
                 <div className="space-y-1">
                   <span className="font-bold text-slate-300 block">Behind the Curtain (Make.com Router config):</span>
@@ -1190,7 +1190,7 @@ export function FreeBenefitsHub({
         <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl animate-scale-in">
             
-            <div className="bg-gradient-to-r from-slate-950 to-indigo-950/50 p-5 border-b border-slate-850 flex justify-between items-center text-left">
+            <div className="bg-gradient-to-r from-slate-950 to-indigo-950/50 p-5 border-b border-slate-800 flex justify-between items-center text-left">
               <div className="space-y-1">
                 <span className="text-[9px] uppercase font-bold text-indigo-400 tracking-widest block font-mono">
                   VERIFIABLE DOCUMENT VAULT
@@ -1210,7 +1210,7 @@ export function FreeBenefitsHub({
 
             <div className="p-6 space-y-4 text-left font-sans">
               
-              <div className="space-y-1 bg-slate-950 p-4 rounded-xl border border-slate-850/80 font-mono text-xxs">
+              <div className="space-y-1 bg-slate-950 p-4 rounded-xl border border-slate-800/80 font-mono text-xxs">
                 <span className="text-[9px] text-slate-500 font-bold block uppercase">VERIFICATION OUTPUT LINK</span>
                 <span className="text-slate-300 font-bold break-all block">
                   s3://smme411-benefits/tenant-{businessInfo.name.toLowerCase().replace(/\s+/g, '-')}/{activePreviewBenefit.id}.md
@@ -1231,11 +1231,11 @@ export function FreeBenefitsHub({
               </div>
 
               <div className="grid grid-cols-2 gap-3 text-xxs font-mono">
-                <div className="bg-slate-950 p-3 rounded-xl border border-slate-850">
+                <div className="bg-slate-950 p-3 rounded-xl border border-slate-800">
                   <span className="text-slate-500 block uppercase font-bold">DEPLOYMENT ACTION</span>
-                  <span className="text-slate-350">AI Workflow {activePreviewBenefit.agentName} executed successfully.</span>
+                  <span className="text-slate-300">AI Workflow {activePreviewBenefit.agentName} executed successfully.</span>
                 </div>
-                <div className="bg-slate-950 p-3 rounded-xl border border-slate-850">
+                <div className="bg-slate-950 p-3 rounded-xl border border-slate-800">
                   <span className="text-slate-500 block uppercase font-bold">COHORT VALUE POOL</span>
                   <span className="text-emerald-400 font-extrabold">R {activePreviewBenefit.valueEst} Free Benefit</span>
                 </div>
@@ -1257,7 +1257,7 @@ export function FreeBenefitsHub({
                       triggerNotification("Credential Receipt Downloaded", "Saved verification file locally.", "success");
                     }
                   }}
-                  className="flex-1 bg-slate-950 hover:bg-slate-850 border border-slate-800 text-slate-300 flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xxs font-extrabold uppercase font-mono tracking-wider"
+                  className="flex-1 bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-300 flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xxs font-extrabold uppercase font-mono tracking-wider"
                 >
                   <Download className="w-3.5 h-3.5" />
                   Save Verification receipt
@@ -1287,7 +1287,7 @@ export function FreeBenefitsHub({
         <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl animate-scale-in">
             
-            <div className="bg-gradient-to-r from-slate-950 to-emerald-950/40 p-5 border-b border-slate-850 flex justify-between items-center text-left">
+            <div className="bg-gradient-to-r from-slate-950 to-emerald-950/40 p-5 border-b border-slate-800 flex justify-between items-center text-left">
               <div className="space-y-1">
                 <span className="text-[9px] uppercase font-bold text-emerald-400 tracking-widest block font-mono">
                   PREMIUM UPGRADE PATHWAY
@@ -1314,7 +1314,7 @@ export function FreeBenefitsHub({
               </div>
 
               {/* CONVERTING INFO BOX */}
-              <div className="bg-slate-950 p-4 rounded-xl border border-slate-850 space-y-3">
+              <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3">
                 <div className="flex justify-between items-center border-b border-slate-900 pb-2">
                   <span className="text-[10px] text-emerald-400 font-mono tracking-wider font-extrabold uppercase">
                     PROPOSED HIGH-VALUE WORKFLOW
@@ -1325,7 +1325,7 @@ export function FreeBenefitsHub({
                 </div>
 
                 <div className="space-y-2">
-                  <p className="text-slate-205 text-xs font-black">
+                  <p className="text-slate-200 text-xs font-black">
                     🏆 {upgradeTarget.upgradePath.title}
                   </p>
                   <p className="text-xxs text-slate-400 leading-normal">
@@ -1335,7 +1335,7 @@ export function FreeBenefitsHub({
               </div>
 
               {/* REASONS LIST */}
-              <div className="space-y-2 font-mono text-[10px] text-slate-400 bg-slate-950/50 p-3 rounded-xl border border-slate-850/50">
+              <div className="space-y-2 font-mono text-[10px] text-slate-400 bg-slate-950/50 p-3 rounded-xl border border-slate-800/50">
                 <div className="flex items-center gap-1.5 text-slate-300 font-bold uppercase text-[9px] mb-1">
                   <CheckCircle className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                   <span>Why upgrade via Agency-in-a-BOX:</span>
@@ -1349,7 +1349,7 @@ export function FreeBenefitsHub({
               <div className="flex gap-2 pt-2">
                 <button
                   onClick={() => setShowUpgradeModal(false)}
-                  className="flex-1 bg-slate-950 hover:bg-slate-850 border border-slate-800 text-slate-400 hover:text-white font-black text-xxs tracking-wider uppercase py-2.5 rounded-xl transition-all"
+                  className="flex-1 bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-400 hover:text-white font-black text-xxs tracking-wider uppercase py-2.5 rounded-xl transition-all"
                 >
                   Keep Free Tier
                 </button>

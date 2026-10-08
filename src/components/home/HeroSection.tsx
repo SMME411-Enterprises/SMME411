@@ -175,7 +175,7 @@ export function HeroSection({ onCtaClick, businessScore }: HeroSectionProps) {
           </button>
           
           <button 
-            className="w-full sm:w-auto bg-slate-900/85 hover:bg-slate-850 active:scale-95 text-slate-300 hover:text-white border border-slate-800 hover:border-slate-700 text-xs font-bold uppercase tracking-wide px-6 py-4 rounded-xl transition-all cursor-pointer backdrop-blur-sm"
+            className="w-full sm:w-auto bg-slate-900/85 hover:bg-slate-800 active:scale-95 text-slate-300 hover:text-white border border-slate-800 hover:border-slate-700 text-xs font-bold uppercase tracking-wide px-6 py-4 rounded-xl transition-all cursor-pointer backdrop-blur-sm"
             onClick={() => {
               const roadmapEl = document.getElementById('welcome-growth-portal');
               if (roadmapEl) roadmapEl.scrollIntoView({ behavior: 'smooth' });

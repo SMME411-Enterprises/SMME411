@@ -74,7 +74,7 @@ export function CohortMetrics() {
   return (
     <div className="space-y-6 pt-2" id="cohort-metrics-container">
       {/* HEADER BAR */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-slate-950 p-5 rounded-2xl border border-slate-850">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-slate-950 p-5 rounded-2xl border border-slate-800">
         <div>
           <h2 className="font-extrabold text-white text-sm flex items-center gap-2">
             <Sparkles className="w-4.5 h-4.5 text-emerald-400" />
@@ -87,7 +87,7 @@ export function CohortMetrics() {
             onClick={() => setSelectedMetric('retention')}
             className={`px-3.5 py-1.5 rounded-lg transition-all font-black uppercase ${
               selectedMetric === 'retention' 
-                ? 'bg-gradient-to-r from-emerald-600 to-teal-650 text-white shadow-md' 
+                ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md' 
                 : 'text-slate-400 hover:text-white'
             }`}
           >
@@ -97,7 +97,7 @@ export function CohortMetrics() {
             onClick={() => setSelectedMetric('score')}
             className={`px-3.5 py-1.5 rounded-lg transition-all font-black uppercase ${
               selectedMetric === 'score' 
-                ? 'bg-gradient-to-r from-emerald-600 to-teal-650 text-white shadow-md' 
+                ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md' 
                 : 'text-slate-400 hover:text-white'
             }`}
           >
@@ -107,7 +107,7 @@ export function CohortMetrics() {
       </div>
       
       {/* Cohort Retention Chart */}
-      <div className="bg-slate-950 p-5 border border-slate-850 rounded-2xl space-y-4">
+      <div className="bg-slate-950 p-5 border border-slate-800 rounded-2xl space-y-4">
         <div>
           <h3 className="text-xxs font-black text-slate-300 uppercase tracking-widest font-mono flex items-center gap-1.5">
             <Activity className="w-4 h-4 text-emerald-400" />
@@ -151,7 +151,7 @@ export function CohortMetrics() {
       </div>
       
       {/* Unit Economics */}
-      <div className="bg-slate-950 p-5 border border-slate-850 rounded-2xl space-y-4">
+      <div className="bg-slate-950 p-5 border border-slate-800 rounded-2xl space-y-4">
         <div>
           <h3 className="text-xxs font-black text-indigo-400 uppercase tracking-widest font-mono flex items-center gap-1.5">
             <Coins className="w-4 h-4" />
@@ -161,7 +161,7 @@ export function CohortMetrics() {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-slate-900 border border-slate-850/60 p-4 rounded-xl flex flex-col justify-between">
+          <div className="bg-slate-900 border border-slate-800/60 p-4 rounded-xl flex flex-col justify-between">
             <div>
               <span className="text-[9px] text-slate-500 block uppercase font-mono tracking-widest">Customer Acquisition Cost</span>
               <span className="text-sm font-bold text-white block mt-1 font-mono">R {eco.cac.toFixed(2)}</span>
@@ -171,7 +171,7 @@ export function CohortMetrics() {
             </span>
           </div>
 
-          <div className="bg-slate-900 border border-slate-850/60 p-4 rounded-xl flex flex-col justify-between">
+          <div className="bg-slate-900 border border-slate-800/60 p-4 rounded-xl flex flex-col justify-between">
             <div>
               <span className="text-[9px] text-slate-500 block uppercase font-mono tracking-widest">Avg Revenue Per User</span>
               <span className="text-sm font-bold text-white block mt-1 font-mono">R {eco.arpu.toFixed(2)}</span>
@@ -181,7 +181,7 @@ export function CohortMetrics() {
             </span>
           </div>
 
-          <div className="bg-slate-900 border border-slate-850/60 p-4 rounded-xl flex flex-col justify-between">
+          <div className="bg-slate-900 border border-slate-800/60 p-4 rounded-xl flex flex-col justify-between">
             <div>
               <span className="text-[9px] text-slate-500 block uppercase font-mono tracking-widest">Payback Period</span>
               <span className="text-sm font-bold text-amber-400 block mt-1 font-mono">{eco.paybackPeriod.toFixed(1)} Months</span>
@@ -191,7 +191,7 @@ export function CohortMetrics() {
             </span>
           </div>
 
-          <div className="bg-slate-900 border border-slate-850/60 p-4 rounded-xl flex flex-col justify-between">
+          <div className="bg-slate-900 border border-slate-800/60 p-4 rounded-xl flex flex-col justify-between">
             <div>
               <span className="text-[9px] text-slate-500 block uppercase font-mono tracking-widest">Customer Lifetime Value</span>
               <span className="text-sm font-bold text-emerald-400 block mt-1 font-mono">R {eco.ltv.toLocaleString()}</span>
@@ -206,7 +206,7 @@ export function CohortMetrics() {
       {/* Marketplace Liquidity & Data Moat */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         {/* Marketplace Liquidity (7 cols) */}
-        <div className="lg:col-span-7 bg-slate-950 p-5 rounded-2xl border border-slate-850 flex flex-col justify-between space-y-4">
+        <div className="lg:col-span-7 bg-slate-950 p-5 rounded-2xl border border-slate-800 flex flex-col justify-between space-y-4">
           <div>
             <h3 className="text-xxs font-black text-indigo-400 uppercase tracking-widest font-mono flex items-center gap-1.5">
               <Users className="w-4 h-4 text-emerald-400" />
@@ -216,26 +216,26 @@ export function CohortMetrics() {
           </div>
 
           <div className="grid grid-cols-3 gap-3">
-            <div className="bg-slate-900 border border-slate-850/45 p-3 rounded-xl text-center">
+            <div className="bg-slate-900 border border-slate-800/45 p-3 rounded-xl text-center">
               <div className="text-base text-teal-400 mb-1">🔄</div>
               <strong className="text-sm text-white font-mono block">1,247</strong>
               <span className="text-[9px] text-slate-400 block mt-0.5 leading-snug">Supplier Txns (30d)</span>
             </div>
 
-            <div className="bg-slate-900 border border-slate-850/45 p-3 rounded-xl text-center">
+            <div className="bg-slate-900 border border-slate-800/45 p-3 rounded-xl text-center">
               <div className="text-base text-amber-500 mb-1">🏦</div>
               <strong className="text-sm text-white font-mono block">347</strong>
               <span className="text-[9px] text-slate-400 block mt-0.5 leading-snug">Funding Applications</span>
             </div>
 
-            <div className="bg-slate-900 border border-slate-850/45 p-3 rounded-xl text-center">
+            <div className="bg-slate-900 border border-slate-800/45 p-3 rounded-xl text-center">
               <div className="text-base text-indigo-400 mb-1">👥</div>
               <strong className="text-sm text-white font-mono block">892</strong>
               <span className="text-[9px] text-slate-400 block mt-0.5 leading-snug">Referrals (30d)</span>
             </div>
           </div>
 
-          <p className="text-[9px] text-slate-550 italic leading-normal">
+          <p className="text-[9px] text-slate-500 italic leading-normal">
             *Liquidity velocities are backed by real CIPC entity records matching municipal trade-zoning permit certificates of participating spaza associations.
           </p>
         </div>
@@ -265,7 +265,7 @@ export function CohortMetrics() {
             </div>
           </div>
 
-          <div className="bg-indigo-950/50 p-2.5 rounded-lg border border-indigo-900/40 text-[9.5px] text-slate-350 leading-relaxed">
+          <div className="bg-indigo-950/50 p-2.5 rounded-lg border border-indigo-900/40 text-[9.5px] text-slate-300 leading-relaxed">
             <strong>South Africa's largest structured informal sector dataset.</strong> Competitors cannot replicate without years of continuous ledger history.
           </div>
         </div>

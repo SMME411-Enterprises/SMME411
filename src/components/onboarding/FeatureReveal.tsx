@@ -88,7 +88,7 @@ export function FeatureReveal({ businessType, goal, onContinue, onBack }: Featur
               return (
                 <div
                   key={featId}
-                  className="bg-slate-950/80 border border-slate-805 p-4 rounded-xl flex gap-3.5 items-start transition-all hover:border-slate-750"
+                  className="bg-slate-950/80 border border-slate-800 p-4 rounded-xl flex gap-3.5 items-start transition-all hover:border-slate-700"
                 >
                   <div className="w-10 h-10 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-xl shrink-0">
                     {info.icon}

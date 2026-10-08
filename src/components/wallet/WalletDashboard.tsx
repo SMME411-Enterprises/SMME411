@@ -173,7 +173,7 @@ export function WalletDashboard({ triggerNotification, onNavigateToTab }: Wallet
             <span className="text-[9px] text-slate-400 font-sans mt-1 block">Expected hard coin holdings for Ward Spaza physical counter.</span>
           </div>
 
-          <div className="flex justify-between items-center text-[10px] text-slate-500 font-mono pt-3 border-t border-slate-850">
+          <div className="flex justify-between items-center text-[10px] text-slate-500 font-mono pt-3 border-t border-slate-800">
             <span>Status: Audited</span>
             <span className="text-white font-bold">15% VAT TRACKER</span>
           </div>
@@ -185,21 +185,21 @@ export function WalletDashboard({ triggerNotification, onNavigateToTab }: Wallet
             <span className="text-[10px] uppercase text-violet-400 font-bold tracking-widest block">
               Digital Banking Trust Index
             </span>
-            <p className="text-[10px] text-slate-450 font-sans mt-0.5">Continuous wallet activity lifts SMME matchmaking index.</p>
+            <p className="text-[10px] text-slate-400 font-sans mt-0.5">Continuous wallet activity lifts SMME matchmaking index.</p>
           </div>
 
-          <div className="bg-slate-950 p-3 border border-slate-850 rounded-2xl flex items-center justify-between text-xxs font-mono">
+          <div className="bg-slate-950 p-3 border border-slate-800 rounded-2xl flex items-center justify-between text-xxs font-mono">
             <div>
-              <span className="text-slate-550 block">CURRENT TIER:</span>
+              <span className="text-slate-500 block">CURRENT TIER:</span>
               <strong className="text-white uppercase font-bold text-xs">Tier 1 Informal</strong>
             </div>
             <div className="text-right">
-              <span className="text-slate-550 block">LOAN ACCREDITATION:</span>
+              <span className="text-slate-500 block">LOAN ACCREDITATION:</span>
               <strong className="text-emerald-400 uppercase font-black text-xs">QUALIFIED</strong>
             </div>
           </div>
 
-          <div className="flex justify-between items-center text-[10px] text-slate-500 font-mono pt-3 border-t border-slate-850">
+          <div className="flex justify-between items-center text-[10px] text-slate-500 font-mono pt-3 border-t border-slate-800">
             <span>Accruing SEFA eligibility</span>
             <span className="text-emerald-400">98% OPTIMIZED</span>
           </div>
@@ -217,7 +217,7 @@ export function WalletDashboard({ triggerNotification, onNavigateToTab }: Wallet
               <Plus className="w-4 h-4 text-emerald-400" />
               Pre-Fund Digital SMME411 Capital
             </h3>
-            <p className="text-xxs text-slate-450">Top up your internal balance via simulated secure Instant EFT APIs before paying wholesale suppliers.</p>
+            <p className="text-xxs text-slate-400">Top up your internal balance via simulated secure Instant EFT APIs before paying wholesale suppliers.</p>
           </div>
 
           <form onSubmit={handleDepositSubmit} className="space-y-4 font-mono text-xxs">
@@ -228,7 +228,7 @@ export function WalletDashboard({ triggerNotification, onNavigateToTab }: Wallet
                   type="number" 
                   value={depositAmount}
                   onChange={(e) => setDepositAmount(Math.max(0, parseInt(e.target.value) || 0))}
-                  className="bg-slate-950 border border-slate-855 rounded-xl p-3 text-xs w-full focus:outline-none focus:border-emerald-600 text-white font-bold"
+                  className="bg-slate-950 border border-slate-900 rounded-xl p-3 text-xs w-full focus:outline-none focus:border-emerald-600 text-white font-bold"
                 />
               </div>
 
@@ -237,7 +237,7 @@ export function WalletDashboard({ triggerNotification, onNavigateToTab }: Wallet
                 <select 
                   value={selectedMethod}
                   onChange={(e: any) => setSelectedMethod(e.target.value)}
-                  className="bg-slate-950 border border-slate-855 rounded-xl p-2.5 w-full cursor-pointer text-slate-300 font-bold"
+                  className="bg-slate-950 border border-slate-900 rounded-xl p-2.5 w-full cursor-pointer text-slate-300 font-bold"
                 >
                   <option value="cash">💵 Cash Deposit (Reconcile)</option>
                   <option value="eft">🏦 Bank Transfer Clearing (EFT)</option>
@@ -253,7 +253,7 @@ export function WalletDashboard({ triggerNotification, onNavigateToTab }: Wallet
                   key={amt}
                   type="button"
                   onClick={() => setDepositAmount(amt)}
-                  className="bg-slate-950 border border-slate-850 hover:border-slate-700 hover:text-white px-3 py-1.5 rounded-lg text-[9px] text-slate-400 cursor-pointer"
+                  className="bg-slate-950 border border-slate-800 hover:border-slate-700 hover:text-white px-3 py-1.5 rounded-lg text-[9px] text-slate-400 cursor-pointer"
                 >
                   + R {amt}
                 </button>
@@ -269,7 +269,7 @@ export function WalletDashboard({ triggerNotification, onNavigateToTab }: Wallet
           </form>
 
           {/* Quick instructions cheat sheet */}
-          <div className="bg-slate-950 p-4 border border-slate-850 rounded-2xl space-y-1 text-center font-mono">
+          <div className="bg-slate-950 p-4 border border-slate-800 rounded-2xl space-y-1 text-center font-mono">
             <span className="text-[10px] text-indigo-400 font-bold block">Wholesale Order Payout Linkage</span>
             <p className="text-[9px] text-slate-500">
               When buying wholesale bundles inside the Procurement Engine, the system will debit your available Wallet balance.
@@ -284,7 +284,7 @@ export function WalletDashboard({ triggerNotification, onNavigateToTab }: Wallet
               <Sliders className="w-4 h-4 text-violet-400 animate-spin" />
               Cash Drawer Register Count (Cash-Up)
             </h3>
-            <p className="text-xxs text-slate-450">Compare physical coin counts in the Spaza metal till against total daily calculated POS sales.</p>
+            <p className="text-xxs text-slate-400">Compare physical coin counts in the Spaza metal till against total daily calculated POS sales.</p>
           </div>
 
           <form onSubmit={handleCashReconciliation} className="space-y-4 font-mono text-xxs">
@@ -295,17 +295,17 @@ export function WalletDashboard({ triggerNotification, onNavigateToTab }: Wallet
                   type="number"
                   value={reconcileExpected}
                   onChange={(e) => setReconcileExpected(parseFloat(e.target.value) || 0)}
-                  className="bg-slate-950 border border-slate-855 rounded-xl p-3 text-xs w-full focus:outline-none focus:border-violet-600 text-white"
+                  className="bg-slate-950 border border-slate-900 rounded-xl p-3 text-xs w-full focus:outline-none focus:border-violet-600 text-white"
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="text-slate-450 block uppercase">Actual Coins & Notes Counted (ZAR):</label>
+                <label className="text-slate-400 block uppercase">Actual Coins & Notes Counted (ZAR):</label>
                 <input 
                   type="number"
                   value={reconcileActual}
                   onChange={(e) => setReconcileActual(parseFloat(e.target.value) || 0)}
-                  className="bg-slate-950 border border-slate-855 rounded-xl p-3 text-xs w-full focus:outline-none focus:border-violet-600 text-white font-extrabold"
+                  className="bg-slate-950 border border-slate-900 rounded-xl p-3 text-xs w-full focus:outline-none focus:border-violet-600 text-white font-extrabold"
                 />
               </div>
             </div>
@@ -359,7 +359,7 @@ export function WalletDashboard({ triggerNotification, onNavigateToTab }: Wallet
           </button>
         </div>
 
-        <div className="divide-y divide-slate-850/80 max-h-60 overflow-y-auto pr-1 scrollbar-none font-mono text-xxs">
+        <div className="divide-y divide-slate-800/80 max-h-60 overflow-y-auto pr-1 scrollbar-none font-mono text-xxs">
           {transactions.map(tx => {
             const isLoss = tx.amount < 0;
 

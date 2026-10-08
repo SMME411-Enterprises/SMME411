@@ -17,7 +17,7 @@ function HealthCard({ title, value, icon, desc, onClick }: HealthCardProps) {
   return (
     <div 
       onClick={onClick}
-      className="bg-slate-900/60 hover:bg-slate-900 border border-slate-850 p-4.5 rounded-2xl flex flex-col justify-between transition-all cursor-pointer hover:border-indigo-500/20 active:scale-98"
+      className="bg-slate-900/60 hover:bg-slate-900 border border-slate-800 p-4.5 rounded-2xl flex flex-col justify-between transition-all cursor-pointer hover:border-indigo-500/20 active:scale-98"
     >
       <div className="flex justify-between items-start">
         <span className="text-xxs font-mono font-bold text-slate-500 uppercase tracking-wider">{title}</span>
@@ -41,7 +41,7 @@ interface ActionItemProps {
 
 function ActionItem({ title, points, completed, onAction }: ActionItemProps) {
   return (
-    <div className="flex items-center justify-between p-3.5 bg-slate-950/60 border border-slate-850 rounded-xl font-mono text-xxs">
+    <div className="flex items-center justify-between p-3.5 bg-slate-950/60 border border-slate-800 rounded-xl font-mono text-xxs">
       <div className="flex items-center gap-2.5">
         <span className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] ${
           completed 
@@ -56,7 +56,7 @@ function ActionItem({ title, points, completed, onAction }: ActionItemProps) {
       </div>
       <div>
         {completed ? (
-          <span className="text-[10px] text-emerald-450 font-bold">COMPLETED</span>
+          <span className="text-[10px] text-emerald-400 font-bold">COMPLETED</span>
         ) : (
           <button 
             onClick={onAction}
@@ -136,7 +136,7 @@ export function ValueDashboard({ businessInfo, onNavigateToTab, triggerNotificat
   return (
     <div className="space-y-6 text-left" id="value-dashboard-container">
       {/* Subview Nav Tab Bars */}
-      <div className="flex border-b border-slate-850 pb-px gap-4.5">
+      <div className="flex border-b border-slate-800 pb-px gap-4.5">
         <button
           onClick={() => setActiveSubView('summary')}
           className={`pb-2.5 text-[11px] font-bold font-mono uppercase tracking-wider relative cursor-pointer transition-all ${
@@ -210,7 +210,7 @@ export function ValueDashboard({ businessInfo, onNavigateToTab, triggerNotificat
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Next Action Milestones */}
-            <div className="bg-slate-950 p-5 rounded-2xl border border-slate-850 space-y-4">
+            <div className="bg-slate-950 p-5 rounded-2xl border border-slate-800 space-y-4">
               <div className="space-y-0.5">
                 <h3 className="text-xs font-mono font-black uppercase text-indigo-400">
                   ⚡ Recommended Action Milestones
@@ -235,7 +235,7 @@ export function ValueDashboard({ businessInfo, onNavigateToTab, triggerNotificat
             </div>
 
             {/* Eligible Benefits Checklist */}
-            <div className="bg-slate-950 p-5 rounded-2xl border border-slate-850 space-y-4">
+            <div className="bg-slate-950 p-5 rounded-2xl border border-slate-800 space-y-4">
               <div className="space-y-0.5">
                 <h3 className="text-xs font-mono font-black uppercase text-indigo-400">
                   🎁 Eligible Benefits Checker
@@ -247,7 +247,7 @@ export function ValueDashboard({ businessInfo, onNavigateToTab, triggerNotificat
 
               <div className="space-y-2.5">
                 {eligibleBenefits.map((b, idx) => (
-                  <div key={idx} className="flex justify-between items-center p-3 bg-slate-900/40 rounded-xl border border-slate-850/55 font-mono text-xxs">
+                  <div key={idx} className="flex justify-between items-center p-3 bg-slate-900/40 rounded-xl border border-slate-800/55 font-mono text-xxs">
                     <div className="space-y-0.5">
                       <span className="font-bold text-slate-200 block">{b.title}</span>
                       <span className="text-[10px] text-slate-500 block">{b.eligibility}</span>
@@ -257,7 +257,7 @@ export function ValueDashboard({ businessInfo, onNavigateToTab, triggerNotificat
                         b.badge === 'Verified' 
                           ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/15' 
                           : b.badge === 'Ready'
-                          ? 'bg-indigo-500/10 text-indigo-450 border border-indigo-500/15'
+                          ? 'bg-indigo-500/10 text-indigo-400 border border-indigo-500/15'
                           : 'bg-slate-950 text-slate-600 border border-slate-900'
                       }`}>
                         {b.badge}
@@ -270,8 +270,8 @@ export function ValueDashboard({ businessInfo, onNavigateToTab, triggerNotificat
           </div>
 
           {/* Recent History Ledger activity */}
-          <div className="bg-slate-950 p-5 rounded-2xl border border-slate-850 space-y-3">
-            <h3 className="text-xs font-mono font-black uppercase text-slate-350">
+          <div className="bg-slate-950 p-5 rounded-2xl border border-slate-800 space-y-3">
+            <h3 className="text-xs font-mono font-black uppercase text-slate-300">
               📋 Verified Ledger Updates (What's Changed)
             </h3>
             <div className="divide-y divide-slate-900 font-mono text-[10px] text-slate-400 max-h-[140px] overflow-y-auto">

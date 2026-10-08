@@ -67,19 +67,19 @@ export function CommunityHub({ triggerNotification }: CommunityHubProps) {
 
         {/* Real-time Community Stats Bar */}
         <div className="mt-6 pt-6 border-t border-slate-800/80 grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
-          <div className="bg-slate-950/60 p-3 rounded-2xl border border-slate-850">
+          <div className="bg-slate-950/60 p-3 rounded-2xl border border-slate-800">
             <span className="text-xs font-mono text-slate-400 block font-semibold uppercase">Verified Peers</span>
             <span className="text-lg font-extrabold text-indigo-400 font-mono">1,480+</span>
           </div>
-          <div className="bg-slate-950/60 p-3 rounded-2xl border border-slate-850">
+          <div className="bg-slate-950/60 p-3 rounded-2xl border border-slate-800">
             <span className="text-xs font-mono text-slate-400 block font-semibold uppercase">Active Stokvel Pools</span>
             <span className="text-lg font-extrabold text-emerald-400 font-mono">28 Live</span>
           </div>
-          <div className="bg-slate-950/60 p-3 rounded-2xl border border-slate-850">
+          <div className="bg-slate-950/60 p-3 rounded-2xl border border-slate-800">
             <span className="text-xs font-mono text-slate-400 block font-semibold uppercase">Mentors Available</span>
             <span className="text-lg font-extrabold text-amber-400 font-mono">45 Leaders</span>
           </div>
-          <div className="bg-slate-950/60 p-3 rounded-2xl border border-slate-850">
+          <div className="bg-slate-950/60 p-3 rounded-2xl border border-slate-800">
             <span className="text-xs font-mono text-slate-400 block font-semibold uppercase">Referral Rewards</span>
             <span className="text-lg font-extrabold text-teal-400 font-mono">R245k Dispatched</span>
           </div>
@@ -94,7 +94,7 @@ export function CommunityHub({ triggerNotification }: CommunityHubProps) {
           className={`px-4 py-2.5 rounded-xl font-mono text-xs font-bold uppercase transition-all flex items-center gap-2 cursor-pointer ${
             activeTab === 'discovery'
               ? 'bg-indigo-600 text-white border border-indigo-400 shadow-md'
-              : 'bg-slate-950/50 text-slate-400 hover:text-white hover:bg-slate-850 border border-slate-850'
+              : 'bg-slate-950/50 text-slate-400 hover:text-white hover:bg-slate-800 border border-slate-800'
           }`}
         >
           <Search size={14} />
@@ -107,7 +107,7 @@ export function CommunityHub({ triggerNotification }: CommunityHubProps) {
           className={`px-4 py-2.5 rounded-xl font-mono text-xs font-bold uppercase transition-all flex items-center gap-2 cursor-pointer ${
             activeTab === 'stokvels'
               ? 'bg-indigo-600 text-white border border-indigo-400 shadow-md'
-              : 'bg-slate-950/50 text-slate-400 hover:text-white hover:bg-slate-850 border border-slate-850'
+              : 'bg-slate-950/50 text-slate-400 hover:text-white hover:bg-slate-800 border border-slate-800'
           }`}
         >
           <ShoppingBag size={14} className="text-emerald-400" />
@@ -120,7 +120,7 @@ export function CommunityHub({ triggerNotification }: CommunityHubProps) {
           className={`px-4 py-2.5 rounded-xl font-mono text-xs font-bold uppercase transition-all flex items-center gap-2 cursor-pointer ${
             activeTab === 'mentorship'
               ? 'bg-indigo-600 text-white border border-indigo-400 shadow-md'
-              : 'bg-slate-950/50 text-slate-400 hover:text-white hover:bg-slate-850 border border-slate-850'
+              : 'bg-slate-950/50 text-slate-400 hover:text-white hover:bg-slate-800 border border-slate-800'
           }`}
         >
           <Handshake size={14} className="text-amber-400" />
@@ -133,7 +133,7 @@ export function CommunityHub({ triggerNotification }: CommunityHubProps) {
           className={`px-4 py-2.5 rounded-xl font-mono text-xs font-bold uppercase transition-all flex items-center gap-2 cursor-pointer ${
             activeTab === 'forum'
               ? 'bg-indigo-600 text-white border border-indigo-400 shadow-md'
-              : 'bg-slate-950/50 text-slate-400 hover:text-white hover:bg-slate-850 border border-slate-850'
+              : 'bg-slate-950/50 text-slate-400 hover:text-white hover:bg-slate-800 border border-slate-800'
           }`}
         >
           <MessageSquare size={14} className="text-sky-400" />
@@ -146,7 +146,7 @@ export function CommunityHub({ triggerNotification }: CommunityHubProps) {
           className={`px-4 py-2.5 rounded-xl font-mono text-xs font-bold uppercase transition-all flex items-center gap-2 cursor-pointer ${
             activeTab === 'referrals'
               ? 'bg-indigo-600 text-white border border-indigo-400 shadow-md'
-              : 'bg-slate-950/50 text-slate-400 hover:text-white hover:bg-slate-850 border border-slate-850'
+              : 'bg-slate-950/50 text-slate-400 hover:text-white hover:bg-slate-800 border border-slate-800'
           }`}
         >
           <Gift size={14} className="text-pink-400" />
@@ -159,7 +159,7 @@ export function CommunityHub({ triggerNotification }: CommunityHubProps) {
           className={`px-4 py-2.5 rounded-xl font-mono text-xs font-bold uppercase transition-all flex items-center gap-2 cursor-pointer ${
             activeTab === 'awards'
               ? 'bg-amber-600 text-white border border-amber-400 shadow-md'
-              : 'bg-slate-950/50 text-slate-400 hover:text-white hover:bg-slate-850 border border-slate-850'
+              : 'bg-slate-950/50 text-slate-400 hover:text-white hover:bg-slate-800 border border-slate-800'
           }`}
         >
           <Award size={14} className="text-amber-400" />

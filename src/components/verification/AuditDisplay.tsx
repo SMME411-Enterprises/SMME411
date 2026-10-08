@@ -30,7 +30,7 @@ export const AuditDisplay: React.FC<AuditDisplayProps> = ({
           type="button"
           id="btn-toggle-digital-audits"
           onClick={() => setIsDigitalAuditsExpanded(!isDigitalAuditsExpanded)}
-          className="w-full flex items-center justify-between p-3.5 rounded-2xl bg-slate-950/40 hover:bg-slate-950/85 border border-slate-850/80 hover:border-slate-800/90 transition-all duration-300 text-left group cursor-pointer focus:outline-none"
+          className="w-full flex items-center justify-between p-3.5 rounded-2xl bg-slate-950/40 hover:bg-slate-950/85 border border-slate-800/80 hover:border-slate-800/90 transition-all duration-300 text-left group cursor-pointer focus:outline-none"
         >
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 group-hover:scale-105 transition-transform duration-300">
@@ -95,7 +95,7 @@ export const AuditDisplay: React.FC<AuditDisplayProps> = ({
           type="button"
           id="btn-toggle-audits-timeline"
           onClick={() => setIsAuditsExpanded(!isAuditsExpanded)}
-          className="w-full flex items-center justify-between p-3.5 rounded-2xl bg-slate-950/40 hover:bg-slate-950/85 border border-slate-850/80 hover:border-slate-800/90 transition-all duration-300 text-left group cursor-pointer focus:outline-none"
+          className="w-full flex items-center justify-between p-3.5 rounded-2xl bg-slate-950/40 hover:bg-slate-950/85 border border-slate-800/80 hover:border-slate-800/90 transition-all duration-300 text-left group cursor-pointer focus:outline-none"
         >
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 group-hover:scale-105 transition-transform duration-300">
@@ -134,7 +134,7 @@ export const AuditDisplay: React.FC<AuditDisplayProps> = ({
                 <p className="text-[10px] text-slate-500 font-mono uppercase tracking-wider">No audits recorded for this enterprise.</p>
               </div>
             ) : (
-              <div className="relative border-l border-slate-850 pl-5 ml-3 space-y-5 py-2" id="compliance-audits-timeline-flow">
+              <div className="relative border-l border-slate-800 pl-5 ml-3 space-y-5 py-2" id="compliance-audits-timeline-flow">
                 {audits.map((auditItem, index) => {
                   const points = Number(auditItem.points_added || 0);
                   const compNames: Record<string, string> = {
@@ -164,7 +164,7 @@ export const AuditDisplay: React.FC<AuditDisplayProps> = ({
 
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 border-b border-slate-900/40 pb-1">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-[9px] font-black font-mono tracking-widest bg-slate-950 px-2 py-0.5 rounded text-slate-400 border border-slate-850">
+                          <span className="text-[9px] font-black font-mono tracking-widest bg-slate-950 px-2 py-0.5 rounded text-slate-400 border border-slate-800">
                             {componentLabel}
                           </span>
                           <span className="text-[9px] font-mono text-slate-500 flex items-center gap-1">
@@ -183,7 +183,7 @@ export const AuditDisplay: React.FC<AuditDisplayProps> = ({
                             </span>
                           )}
                           {auditItem.new_score && (
-                            <span className="bg-slate-950 border border-slate-850 text-white px-2 py-0.5 rounded font-bold">
+                            <span className="bg-slate-950 border border-slate-800 text-white px-2 py-0.5 rounded font-bold">
                               SCORE: {auditItem.new_score} PTS
                             </span>
                           )}

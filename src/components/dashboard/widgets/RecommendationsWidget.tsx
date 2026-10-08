@@ -26,7 +26,7 @@ export function RecommendationsWidget({ onAction }: WidgetProps) {
             <div 
               key={i} 
               onClick={() => onAction && onAction(`view_${rec.task}`)}
-              className="bg-slate-950 hover:bg-slate-900 p-2.5 rounded-lg border border-slate-850/50 flex items-center justify-between text-xxs cursor-pointer group transition-all"
+              className="bg-slate-950 hover:bg-slate-900 p-2.5 rounded-lg border border-slate-800/50 flex items-center justify-between text-xxs cursor-pointer group transition-all"
             >
               <span className="text-slate-300 font-medium group-hover:text-white">{rec.text}</span>
               <ArrowUpRight className="w-3.5 h-3.5 text-slate-500 group-hover:text-indigo-400 transition-colors" />
@@ -35,7 +35,7 @@ export function RecommendationsWidget({ onAction }: WidgetProps) {
         </div>
       </div>
 
-      <div className="mt-4 pt-3 border-t border-slate-850 flex items-center justify-between">
+      <div className="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between">
         <span className="text-[10px] text-indigo-400 font-semibold">Ready to scale?</span>
         <span className="text-[10px] text-slate-500">3 recommended items</span>
       </div>

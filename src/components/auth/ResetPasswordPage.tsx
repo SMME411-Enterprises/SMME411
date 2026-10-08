@@ -128,7 +128,7 @@ export function ResetPasswordPage() {
                 autoComplete="new-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-850 px-3.5 py-2.5 rounded-xl text-white outline-none focus:border-slate-700"
+                className="w-full bg-slate-950 border border-slate-800 px-3.5 py-2.5 rounded-xl text-white outline-none focus:border-slate-700"
               />
             </div>
             <div className="space-y-1">
@@ -141,13 +141,13 @@ export function ResetPasswordPage() {
                 autoComplete="new-password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-850 px-3.5 py-2.5 rounded-xl text-white outline-none focus:border-slate-700"
+                className="w-full bg-slate-950 border border-slate-800 px-3.5 py-2.5 rounded-xl text-white outline-none focus:border-slate-700"
               />
             </div>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full py-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-550 text-white font-black text-xs rounded-xl shadow-lg shadow-blue-500/20 transition-all uppercase tracking-widest disabled:opacity-50"
+              className="w-full py-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-black text-xs rounded-xl shadow-lg shadow-blue-500/20 transition-all uppercase tracking-widest disabled:opacity-50"
             >
               {isSubmitting ? 'Updating...' : 'Set New Password'}
             </button>
@@ -162,7 +162,7 @@ export function ResetPasswordPage() {
             </div>
             <button
               onClick={() => navigate('/')}
-              className="w-full py-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-550 text-white font-black text-xs rounded-xl shadow-lg shadow-blue-500/20 transition-all uppercase tracking-widest"
+              className="w-full py-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-black text-xs rounded-xl shadow-lg shadow-blue-500/20 transition-all uppercase tracking-widest"
             >
               Continue to SMME411
             </button>

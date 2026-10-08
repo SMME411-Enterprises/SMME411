@@ -101,7 +101,7 @@ export function FAQSection() {
                   className={`bg-slate-900 border transition-all duration-300 rounded-2xl overflow-hidden ${
                     isOpen 
                       ? 'border-indigo-500/40 shadow-lg shadow-indigo-950/20 bg-slate-900/80' 
-                      : 'border-slate-805 hover:border-slate-700'
+                      : 'border-slate-800 hover:border-slate-700'
                   }`}
                 >
                   <button
@@ -113,7 +113,7 @@ export function FAQSection() {
                       <div className={`p-2 rounded-xl border transition-colors ${
                         isOpen 
                           ? 'bg-indigo-500/10 border-indigo-500/25 text-indigo-400' 
-                          : 'bg-slate-950 border-slate-800 text-slate-450'
+                          : 'bg-slate-950 border-slate-800 text-slate-400'
                       }`}>
                         <IconComponent className="w-4 h-4" />
                       </div>
@@ -121,7 +121,7 @@ export function FAQSection() {
                         {item.question}
                       </span>
                     </div>
-                    <div className="shrink-0 text-slate-450">
+                    <div className="shrink-0 text-slate-400">
                       {isOpen ? (
                         <ChevronUp className="w-4 h-4 text-indigo-400" />
                       ) : (
@@ -133,7 +133,7 @@ export function FAQSection() {
                   <div
                     className={`transition-all duration-300 ease-in-out ${
                       isOpen 
-                        ? 'max-h-60 border-t border-slate-850 opacity-100 p-5' 
+                        ? 'max-h-60 border-t border-slate-800 opacity-100 p-5' 
                         : 'max-h-0 opacity-0 overflow-hidden'
                     }`}
                   >
@@ -145,7 +145,7 @@ export function FAQSection() {
               );
             })
           ) : (
-            <div className="text-center py-8 bg-slate-900 border border-slate-850 rounded-2xl space-y-2">
+            <div className="text-center py-8 bg-slate-900 border border-slate-800 rounded-2xl space-y-2">
               <p className="text-sm font-extrabold text-slate-300">No matching questions found</p>
               <p className="text-xs text-slate-500">Try searching with other keywords like "onboarding", "compliance", "score", or "ledger".</p>
               <button

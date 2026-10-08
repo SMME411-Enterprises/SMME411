@@ -96,7 +96,7 @@ export default function BookkeepingModule({
     <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-5" id="bookkeeping-full-module">
       
       {/* HEADER BAR */}
-      <div className="flex justify-between items-center border-b border-slate-850 pb-3">
+      <div className="flex justify-between items-center border-b border-slate-800 pb-3">
         <div>
           <h3 className="font-extrabold text-white text-base flex items-center gap-2">
             <Wallet className="w-5 h-5 text-emerald-400" />
@@ -115,17 +115,17 @@ export default function BookkeepingModule({
 
       {/* THREE VALUE BOXES Row */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4" id="bookkeeping-row-boxes">
-        <div className="p-4 bg-slate-950 border border-slate-850 rounded-xl space-y-1">
+        <div className="p-4 bg-slate-950 border border-slate-800 rounded-xl space-y-1">
           <span className="text-[9px] text-slate-500 uppercase tracking-widest block font-extrabold">Total Income (Receipts)</span>
           <strong className="text-base text-emerald-400 block font-black">R {totalIncome.toLocaleString()}</strong>
         </div>
 
-        <div className="p-4 bg-slate-950 border border-slate-850 rounded-xl space-y-1">
+        <div className="p-4 bg-slate-950 border border-slate-800 rounded-xl space-y-1">
           <span className="text-[9px] text-slate-500 uppercase tracking-widest block font-extrabold">Total Expenses (Payouts)</span>
           <strong className="text-base text-rose-400 block font-black">R {totalExpense.toLocaleString()}</strong>
         </div>
 
-        <div className="p-4 bg-slate-950 border border-slate-850 rounded-xl space-y-1">
+        <div className="p-4 bg-slate-950 border border-slate-800 rounded-xl space-y-1">
           <span className="text-[9px] text-slate-500 uppercase tracking-widest block font-extrabold">Net Operating Cashflow</span>
           <strong className={`text-base block font-black ${netCashflow >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
             R {netCashflow.toLocaleString()}
@@ -214,11 +214,11 @@ export default function BookkeepingModule({
               return (
                 <div
                   key={entry.id}
-                  className="p-3 bg-slate-950 border border-slate-850 rounded-xl hover:border-slate-800 transition-all flex justify-between items-center text-xxs"
+                  className="p-3 bg-slate-950 border border-slate-800 rounded-xl hover:border-slate-800 transition-all flex justify-between items-center text-xxs"
                 >
                   <div className="flex items-center gap-2.5">
                     <div className={`p-1.5 rounded-lg ${
-                      isIncome ? 'bg-emerald-500/10 text-emerald-400' : 'bg-rose-500/10 text-rose-450'
+                      isIncome ? 'bg-emerald-500/10 text-emerald-400' : 'bg-rose-500/10 text-rose-400'
                     }`}>
                       <Tag className="w-3.5 h-3.5" />
                     </div>

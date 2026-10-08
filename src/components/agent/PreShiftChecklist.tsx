@@ -78,7 +78,7 @@ export function PreShiftChecklist({
               <div className={`p-2.5 rounded-lg border transition-colors ${
                 checklist.brandedGear 
                   ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' 
-                  : 'bg-slate-950 border-slate-850 text-slate-400'
+                  : 'bg-slate-950 border-slate-800 text-slate-400'
               }`}>
                 <Shirt className="w-5 h-5" />
               </div>
@@ -93,7 +93,7 @@ export function PreShiftChecklist({
                     NFC Verified: {scannedBadge.id} ({scannedBadge.timestamp})
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 mt-1 bg-slate-900 border border-slate-880 text-slate-400 text-[10px] font-mono rounded-md uppercase hover:text-emerald-400 hover:border-emerald-500/30 transition-colors">
+                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 mt-1 bg-slate-900 border border-slate-900 text-slate-400 text-[10px] font-mono rounded-md uppercase hover:text-emerald-400 hover:border-emerald-500/30 transition-colors">
                     <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse"></span>
                     Tap to scan NFC Tag / uniform ID badge
                   </span>
@@ -125,7 +125,7 @@ export function PreShiftChecklist({
               <div className={`p-2.5 rounded-lg border transition-colors ${
                 checklist.tabletCharge 
                   ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' 
-                  : 'bg-slate-950 border-slate-850 text-slate-400'
+                  : 'bg-slate-950 border-slate-800 text-slate-400'
               }`}>
                 <BatteryCharging className="w-5 h-5" />
               </div>
@@ -161,7 +161,7 @@ export function PreShiftChecklist({
               <div className={`p-2.5 rounded-lg border transition-colors ${
                 checklist.printedManuals 
                   ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' 
-                  : 'bg-slate-950 border-slate-850 text-slate-400'
+                  : 'bg-slate-950 border-slate-800 text-slate-400'
               }`}>
                 <FileText className="w-5 h-5" />
               </div>
@@ -197,7 +197,7 @@ export function PreShiftChecklist({
             className={`w-full py-3.5 px-6 font-mono font-bold text-xs rounded-xl flex items-center justify-center gap-2 tracking-wide uppercase transition-all duration-300 ${
               (checklist.brandedGear && checklist.tabletCharge && checklist.printedManuals)
                 ? 'bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white shadow-lg hover:shadow-emerald-500/10 cursor-pointer transform hover:-translate-y-0.5 active:translate-y-0'
-                : 'bg-slate-800 text-slate-500 border border-slate-850 cursor-not-allowed'
+                : 'bg-slate-800 text-slate-500 border border-slate-800 cursor-not-allowed'
             }`}
           >
             <Unlock className="w-4 h-4" />

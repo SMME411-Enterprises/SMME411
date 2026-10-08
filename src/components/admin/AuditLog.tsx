@@ -123,13 +123,13 @@ export function AuditLog({ triggerNotification }: AuditLogProps) {
             <Server className="w-4 h-4 text-indigo-400" />
             Verification Pipeline Logs
           </h2>
-          <p className="text-xxs text-slate-450 leading-relaxed max-w-xl">
+          <p className="text-xxs text-slate-400 leading-relaxed max-w-xl">
             Real-time auditable stream tracking digital certificate searches, CIPC registration checks, SARS tax status validation, and automated platform KYC verifications.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 font-mono text-xxs">
-          <label className="flex items-center gap-1.5 cursor-pointer select-none bg-slate-950/60 border border-slate-850 px-3 py-1.5 rounded-lg text-slate-400 font-bold">
+          <label className="flex items-center gap-1.5 cursor-pointer select-none bg-slate-950/60 border border-slate-800 px-3 py-1.5 rounded-lg text-slate-400 font-bold">
             <input 
               type="checkbox" 
               checked={autoRefresh} 
@@ -190,7 +190,7 @@ export function AuditLog({ triggerNotification }: AuditLogProps) {
 
       {/* LOGS CONTAINER */}
       <div className="border border-slate-800/80 bg-slate-950/45 rounded-2xl overflow-hidden" id="audit-logs-table-view">
-        <div className="bg-slate-900/60 border-b border-slate-850 px-4 py-3 grid grid-cols-12 gap-3 text-[9px] font-black uppercase tracking-wider text-slate-400">
+        <div className="bg-slate-900/60 border-b border-slate-800 px-4 py-3 grid grid-cols-12 gap-3 text-[9px] font-black uppercase tracking-wider text-slate-400">
           <div className="col-span-3 sm:col-span-2">Timestamp</div>
           <div className="col-span-3 sm:col-span-3">Action Trace</div>
           <div className="col-span-4 sm:col-span-5">Message / Details</div>
@@ -201,7 +201,7 @@ export function AuditLog({ triggerNotification }: AuditLogProps) {
           {loading && logs.length === 0 ? (
             <div className="p-12 text-center space-y-3">
               <RefreshCw className="w-6 h-6 text-indigo-500 animate-spin mx-auto" />
-              <p className="text-xxs text-slate-550 uppercase tracking-widest animate-pulse">Consulting digital audit ledger records...</p>
+              <p className="text-xxs text-slate-500 uppercase tracking-widest animate-pulse">Consulting digital audit ledger records...</p>
             </div>
           ) : filteredLogs.length === 0 ? (
             <p className="p-8 text-slate-500 text-center italic text-xxs leading-relaxed">No matching real-time verification logs detected in the active ledger audit queue.</p>
@@ -229,17 +229,17 @@ export function AuditLog({ triggerNotification }: AuditLogProps) {
 
                   {/* Action */}
                   <div className="col-span-3 sm:col-span-3">
-                    <span className="block font-mono font-bold text-indigo-400 break-all bg-indigo-550/5 px-2 py-1 rounded border border-indigo-500/10 text-center text-[9px]">
+                    <span className="block font-mono font-bold text-indigo-400 break-all bg-indigo-500/5 px-2 py-1 rounded border border-indigo-500/10 text-center text-[9px]">
                       {log.action}
                     </span>
-                    <span className="block text-[8px] text-slate-550 mt-1 font-mono tracking-widest uppercase">ID: {log.id}</span>
+                    <span className="block text-[8px] text-slate-500 mt-1 font-mono tracking-widest uppercase">ID: {log.id}</span>
                   </div>
 
                   {/* Message */}
                   <div className="col-span-4 sm:col-span-5 space-y-1">
                     <p className="text-slate-200 font-sans font-medium leading-relaxed">{log.message}</p>
                     {log.request_id && (
-                      <span className="inline-block text-[8px] font-mono bg-slate-900 border border-slate-800 text-slate-450 px-1.5 py-0.5 rounded">
+                      <span className="inline-block text-[8px] font-mono bg-slate-900 border border-slate-800 text-slate-400 px-1.5 py-0.5 rounded">
                         Request UUID: {log.request_id}
                       </span>
                     )}
@@ -250,7 +250,7 @@ export function AuditLog({ triggerNotification }: AuditLogProps) {
                         <summary className="text-[8px] text-slate-500 hover:text-indigo-400 cursor-pointer focus:outline-none uppercase font-bold tracking-widest list-none">
                           👉 inspect trace payload
                         </summary>
-                        <pre className="bg-slate-950 p-2 border border-slate-850 rounded-lg mt-1 text-[8px] text-emerald-400 overflow-x-auto font-mono max-w-full leading-normal">
+                        <pre className="bg-slate-950 p-2 border border-slate-800 rounded-lg mt-1 text-[8px] text-emerald-400 overflow-x-auto font-mono max-w-full leading-normal">
                           {JSON.stringify(log.metadata, null, 2)}
                         </pre>
                       </details>
@@ -261,7 +261,7 @@ export function AuditLog({ triggerNotification }: AuditLogProps) {
                   <div className="col-span-2 sm:col-span-2 text-right">
                     <span className={`inline-block px-2 py-0.5 rounded text-[8px] font-extrabold uppercase tracking-widest ${
                       statusType === 'success' ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/20' :
-                      statusType === 'failed' ? 'bg-rose-500/15 text-rose-450 border border-rose-500/20' :
+                      statusType === 'failed' ? 'bg-rose-500/15 text-rose-400 border border-rose-500/20' :
                       statusType === 'timeout' ? 'bg-amber-500/15 text-amber-500 border border-amber-500/20' :
                       statusType === 'invalid' ? 'bg-orange-500/15 text-orange-400 border border-orange-500/20' :
                       'bg-slate-900 text-slate-400 border border-slate-800'

@@ -21,7 +21,7 @@ export function ContextualMessage({ trustScore, businessType = 'SMME' }: Context
   };
 
   return (
-    <div className="p-4 bg-indigo-500/10 rounded-xl border border-indigo-505/20 my-4">
+    <div className="p-4 bg-indigo-500/10 rounded-xl border border-indigo-500/20 my-4">
       <p className="text-indigo-300 text-xs font-medium leading-relaxed">{getMessage()}</p>
     </div>
   );

@@ -34,15 +34,15 @@ export function CourseCard({
   return (
     <div className={`bg-slate-950 border rounded-2xl p-5 flex flex-col justify-between space-y-4 relative overflow-hidden transition-all duration-300 ${
       locked 
-        ? 'border-slate-850 opacity-80 hover:opacity-100' 
+        ? 'border-slate-800 opacity-80 hover:opacity-100' 
         : progress !== undefined && progress === 100
         ? 'border-emerald-500/30 bg-radial-gradient from-emerald-950/10 to-transparent'
-        : 'border-slate-800 hover:border-slate-750 hover:shadow-lg hover:-translate-y-0.5'
+        : 'border-slate-800 hover:border-slate-700 hover:shadow-lg hover:-translate-y-0.5'
     }`}>
       
       {/* Popularity Badge or Completion State */}
       <div className="flex items-center justify-between">
-        <span className="text-[8px] font-mono font-bold bg-slate-900 border border-slate-850 px-2 py-0.5 rounded text-amber-400">
+        <span className="text-[8px] font-mono font-bold bg-slate-900 border border-slate-800 px-2 py-0.5 rounded text-amber-400">
           {course.popularity}
         </span>
         
@@ -63,11 +63,11 @@ export function CourseCard({
         {/* Course Duration & Modules */}
         <div className="flex items-center gap-3 text-[9px] text-slate-500 font-mono pt-1">
           <span className="inline-flex items-center gap-1">
-            <Clock className="w-3 h-3 text-slate-450" />
+            <Clock className="w-3 h-3 text-slate-400" />
             {course.duration}
           </span>
           <span className="inline-flex items-center gap-1">
-            <Layers className="w-3 h-3 text-slate-450" />
+            <Layers className="w-3 h-3 text-slate-400" />
             {course.modules} MODULES
           </span>
         </div>
@@ -77,7 +77,7 @@ export function CourseCard({
       <div className="space-y-1">
         <div className="flex flex-wrap gap-1">
           {course.includes.slice(0, 2).map((item, idx) => (
-            <span key={idx} className="text-[8px] font-mono select-none px-2 py-0.5 rounded bg-slate-900 text-slate-400 border border-slate-850">
+            <span key={idx} className="text-[8px] font-mono select-none px-2 py-0.5 rounded bg-slate-900 text-slate-400 border border-slate-800">
               ✓ {item}
             </span>
           ))}
@@ -96,7 +96,7 @@ export function CourseCard({
             <span className="text-slate-500">SAVED PROGRESSION</span>
             <span className="text-slate-300">{progress}% COMPLETE</span>
           </div>
-          <div className="w-full bg-slate-900 border border-slate-850 h-2 rounded-full overflow-hidden p-0.5">
+          <div className="w-full bg-slate-900 border border-slate-800 h-2 rounded-full overflow-hidden p-0.5">
             <div 
               className={`h-full rounded-full transition-all duration-700 ${
                 progress === 100 ? 'bg-emerald-500' : 'bg-gradient-to-r from-blue-500 to-indigo-500'
@@ -126,7 +126,7 @@ export function CourseCard({
         ) : progress === undefined ? (
           <button 
             onClick={onEnroll}
-            className="w-full py-2 bg-slate-900 hover:bg-slate-850 border border-slate-800 text-slate-300 font-black text-[9px] uppercase tracking-widest rounded-xl transition-all inline-flex items-center justify-center gap-1 hover:text-white"
+            className="w-full py-2 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 font-black text-[9px] uppercase tracking-widest rounded-xl transition-all inline-flex items-center justify-center gap-1 hover:text-white"
           >
             <BookOpen className="w-3 h-3" />
             Enroll Now

@@ -49,7 +49,7 @@ export function JourneyBasedOnboarding({ user, onSelectJourney }: JourneyBasedOn
               className={`flex items-start gap-3.5 p-4 rounded-2xl border transition-all text-left cursor-pointer group ${
                 isSelected 
                   ? 'bg-indigo-950/80 border-indigo-500 shadow-lg shadow-indigo-500/10' 
-                  : 'bg-slate-950/80 border-slate-850 hover:border-slate-700 hover:bg-slate-950'
+                  : 'bg-slate-950/80 border-slate-800 hover:border-slate-700 hover:bg-slate-950'
               }`}
             >
               <span className="text-2xl p-2 bg-slate-900 border border-slate-800 rounded-xl shrink-0 group-hover:scale-110 transition-transform">

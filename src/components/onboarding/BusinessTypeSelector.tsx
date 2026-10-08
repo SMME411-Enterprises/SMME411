@@ -56,7 +56,7 @@ export function BusinessTypeSelector({ onSelect }: BusinessTypeSelectorProps) {
               key={type.id}
               id={`btn-biz-type-${type.id}`}
               onClick={() => onSelect(type.id)}
-              className="group relative flex flex-col items-center justify-center p-6 bg-slate-950/60 border border-slate-850 hover:border-indigo-500/50 hover:bg-indigo-950/20 rounded-2xl transition-all duration-300 text-center cursor-pointer hover:-translate-y-1 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 focus:ring-offset-slate-900"
+              className="group relative flex flex-col items-center justify-center p-6 bg-slate-950/60 border border-slate-800 hover:border-indigo-500/50 hover:bg-indigo-950/20 rounded-2xl transition-all duration-300 text-center cursor-pointer hover:-translate-y-1 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 focus:ring-offset-slate-900"
             >
               <div className="w-12 h-12 rounded-full bg-slate-900 group-hover:bg-indigo-600/10 flex items-center justify-center text-slate-400 group-hover:text-indigo-400 transition-colors duration-300 mb-4">
                 <IconComponent className="w-6 h-6" />

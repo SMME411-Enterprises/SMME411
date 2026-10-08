@@ -54,7 +54,7 @@ export function AgentQueueModalsAndToasts({
               </div>
             </div>
 
-            <div className="bg-slate-950 border border-slate-850 p-3.5 rounded-xl space-y-2 text-xs">
+            <div className="bg-slate-950 border border-slate-800 p-3.5 rounded-xl space-y-2 text-xs">
               <div className="flex justify-between text-slate-400">
                 <span>Record ID:</span>
                 <strong className="text-indigo-400">{itemToRemove.id}</strong>
@@ -142,7 +142,7 @@ export function AgentQueueModalsAndToasts({
               </button>
             </div>
 
-            <div className="flex items-center justify-between border-t border-slate-850 pt-2.5">
+            <div className="flex items-center justify-between border-t border-slate-800 pt-2.5">
               <span className="text-[10px] text-slate-400">
                 Ledger diagnostics ready
               </span>
@@ -191,7 +191,7 @@ export function AgentQueueModalsAndToasts({
               </button>
             </div>
 
-            <div className="flex items-center justify-between border-t border-slate-850 pt-2.5">
+            <div className="flex items-center justify-between border-t border-slate-800 pt-2.5">
               <span className="text-[10px] text-slate-400">
                 Queue Total: {localQueue.length} records
               </span>

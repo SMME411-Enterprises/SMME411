@@ -77,7 +77,7 @@ export function GrowthMetrics({
       const data = payload[0].payload;
       return (
         <div className="bg-slate-950/95 border border-slate-800 p-3 rounded-xl shadow-2xl space-y-2 text-xs font-mono">
-          <div className="flex items-center justify-between gap-4 border-b border-slate-850 pb-1.5">
+          <div className="flex items-center justify-between gap-4 border-b border-slate-800 pb-1.5">
             <span className="font-bold text-slate-200">{label}</span>
             <span className="text-[9px] bg-indigo-500/15 text-indigo-300 px-2 py-0.5 rounded border border-indigo-500/30">
               {data.milestone}
@@ -280,7 +280,7 @@ export function GrowthMetrics({
       </div>
 
       {/* Main Chart Section */}
-      <div className="bg-slate-950/80 border border-slate-850 rounded-2xl p-4 space-y-3 relative z-10">
+      <div className="bg-slate-950/80 border border-slate-800 rounded-2xl p-4 space-y-3 relative z-10">
         <div className="flex items-center justify-between text-xs font-mono text-slate-400">
           <span className="flex items-center gap-1.5 font-bold uppercase tracking-wider text-slate-300">
             <Calendar className="w-3.5 h-3.5 text-indigo-400" />
@@ -350,7 +350,7 @@ export function GrowthMetrics({
       </div>
 
       {/* Footer Insight Bar */}
-      <div className="bg-slate-950/90 border border-slate-850 p-3 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs font-mono text-slate-300 relative z-10">
+      <div className="bg-slate-950/90 border border-slate-800 p-3 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs font-mono text-slate-300 relative z-10">
         <div className="flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
           <span>

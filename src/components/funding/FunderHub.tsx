@@ -617,7 +617,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
             ))}
           </div>
 
-          <div className="border-t border-slate-850/50 pt-3 relative z-10">
+          <div className="border-t border-slate-800/50 pt-3 relative z-10">
             
             {/* STEP 1: SELECT TIER */}
             {onboardStep === 1 && (
@@ -634,7 +634,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                       <button
                         key={plan.tier}
                         onClick={() => handleTierSelect(plan.tier)}
-                        className="p-5 bg-slate-950/80 border border-slate-850 hover:border-blue-500/50 rounded-2xl text-left flex flex-col justify-between hover:bg-slate-950 transition-all gap-4 group cursor-pointer"
+                        className="p-5 bg-slate-950/80 border border-slate-800 hover:border-blue-500/50 rounded-2xl text-left flex flex-col justify-between hover:bg-slate-950 transition-all gap-4 group cursor-pointer"
                       >
                         <div className="space-y-3">
                           <div className="flex justify-between items-center">
@@ -671,7 +671,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
 
             {/* STEP 2: DETAILS FORM */}
             {onboardStep === 2 && selectedTier && (
-              <form onSubmit={handleProfileSubmit} className="max-w-3xl mx-auto space-y-6 animate-fade-in bg-slate-950 border border-slate-850 p-6 rounded-2xl">
+              <form onSubmit={handleProfileSubmit} className="max-w-3xl mx-auto space-y-6 animate-fade-in bg-slate-950 border border-slate-800 p-6 rounded-2xl">
                 <div className="border-b border-slate-900 pb-3 flex justify-between items-center">
                   <div>
                     <h2 className="text-sm font-black text-white uppercase tracking-wider">Organizational Credentials & Lending parameters</h2>
@@ -689,7 +689,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs font-sans">
                   
                   <div className="space-y-1.5">
-                    <label className="font-bold text-slate-350 block">Registered Business Name *</label>
+                    <label className="font-bold text-slate-300 block">Registered Business Name *</label>
                     <input 
                       type="text" 
                       required
@@ -701,7 +701,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="font-bold text-slate-350 block">CIPC Registration Number *</label>
+                    <label className="font-bold text-slate-300 block">CIPC Registration Number *</label>
                     <input 
                       type="text" 
                       required
@@ -712,7 +712,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="font-bold text-slate-350 block">National Credit Regulator ID (NCR) *</label>
+                    <label className="font-bold text-slate-300 block">National Credit Regulator ID (NCR) *</label>
                     <input 
                       type="text" 
                       required
@@ -723,7 +723,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="font-bold text-slate-350 block">Managing Officer Full Name *</label>
+                    <label className="font-bold text-slate-300 block">Managing Officer Full Name *</label>
                     <input 
                       type="text" 
                       required
@@ -734,7 +734,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="font-bold text-slate-350 block">Official Email Address *</label>
+                    <label className="font-bold text-slate-300 block">Official Email Address *</label>
                     <input 
                       type="email" 
                       required
@@ -745,7 +745,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="font-bold text-slate-350 block">Secure Mobile Contact *</label>
+                    <label className="font-bold text-slate-300 block">Secure Mobile Contact *</label>
                     <input 
                       type="tel" 
                       required
@@ -818,29 +818,29 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
 
             {/* STEP 3: SUBSCRIPTION PAYMENT */}
             {onboardStep === 3 && selectedTier && (
-              <div className="max-w-lg mx-auto space-y-6 animate-fade-in bg-slate-950 border border-slate-850 p-6 rounded-2xl relative">
+              <div className="max-w-lg mx-auto space-y-6 animate-fade-in bg-slate-950 border border-slate-800 p-6 rounded-2xl relative">
                 <div className="text-center space-y-2">
                   <CreditCard className="w-8 h-8 text-indigo-400 mx-auto animate-bounce" />
                   <h2 className="text-sm font-black text-white uppercase tracking-wider">Commit Institutional Subscription</h2>
                   <p className="text-xxs text-slate-400">Processed under secured RSA PayGate clearing frameworks</p>
                 </div>
 
-                <div className="bg-slate-900 border border-slate-850 p-4 rounded-xl space-y-3 Divide-y divide-slate-850 text-xs font-sans">
-                  <div className="flex justify-between pb-2 text-slate-350">
+                <div className="bg-slate-900 border border-slate-800 p-4 rounded-xl space-y-3 Divide-y divide-slate-800 text-xs font-sans">
+                  <div className="flex justify-between pb-2 text-slate-300">
                     <span>Selected Plan:</span>
                     <strong className="text-slate-100">{pricingPlans.find(p => p.tier === selectedTier)?.name}</strong>
                   </div>
-                  <div className="flex justify-between py-2 text-slate-350">
+                  <div className="flex justify-between py-2 text-slate-300">
                     <span>Base Subscription Cycle:</span>
-                    <strong className="text-slate-150">12 Months (Prorated)</strong>
+                    <strong className="text-slate-100">12 Months (Prorated)</strong>
                   </div>
-                  <div className="flex justify-between py-2 text-slate-350">
+                  <div className="flex justify-between py-2 text-slate-300">
                     <span>Per Application Audit Fee:</span>
-                    <strong className="text-slate-150">R {funderTierPricing[selectedTier].perApplicationFee} / check</strong>
+                    <strong className="text-slate-100">R {funderTierPricing[selectedTier].perApplicationFee} / check</strong>
                   </div>
-                  <div className="flex justify-between py-2 text-slate-350">
+                  <div className="flex justify-between py-2 text-slate-300">
                     <span>Success Fee Rate:</span>
-                    <strong className="text-slate-150">{(funderTierPricing[selectedTier].successFee * 100).toFixed(1)}% of approval volume</strong>
+                    <strong className="text-slate-100">{(funderTierPricing[selectedTier].successFee * 100).toFixed(1)}% of approval volume</strong>
                   </div>
                   <div className="flex justify-between pt-2.5 items-baseline border-t border-slate-800">
                     <span className="font-extrabold text-white text-[11px] uppercase">Immediate Due:</span>
@@ -879,7 +879,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
 
             {/* STEP 4: SUCCESS */}
             {onboardStep === 4 && activeFunder && (
-              <div className="max-w-md mx-auto space-y-6 text-center animate-fade-in bg-slate-950 border border-slate-850 p-8 rounded-3xl">
+              <div className="max-w-md mx-auto space-y-6 text-center animate-fade-in bg-slate-950 border border-slate-800 p-8 rounded-3xl">
                 <CheckCircle className="w-12 h-12 text-emerald-400 mx-auto" />
                 
                 <div className="space-y-1.5">
@@ -891,16 +891,16 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                   Your funder dashboard is now operational. You can immediately inspect verified business registers, execute scoring models, and process instant loans.
                 </p>
 
-                <div className="p-4 bg-slate-900 border border-slate-850 rounded-2xl text-left text-xxs font-sans space-y-2">
-                  <div className="flex gap-2 text-slate-350">
+                <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl text-left text-xxs font-sans space-y-2">
+                  <div className="flex gap-2 text-slate-300">
                     <span className="text-emerald-400">✓</span>
                     <span>Continuous automated telemetry dashboard active</span>
                   </div>
-                  <div className="flex gap-2 text-slate-350">
+                  <div className="flex gap-2 text-slate-300">
                     <span className="text-emerald-400">✓</span>
                     <span>100% CIPC real-time credential parsing</span>
                   </div>
-                  <div className="flex gap-2 text-slate-350">
+                  <div className="flex gap-2 text-slate-300">
                     <span className="text-emerald-400">✓</span>
                     <span>Secure encrypted success transaction clearance</span>
                   </div>
@@ -920,7 +920,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
 
           </div>
 
-          <div className="border-t border-slate-850/50 pt-5 mt-5 flex justify-center gap-6 text-slate-500 text-xxs font-mono max-w-lg mx-auto">
+          <div className="border-t border-slate-800/50 pt-5 mt-5 flex justify-center gap-6 text-slate-500 text-xxs font-mono max-w-lg mx-auto">
             <span>Annual Fee: R5k - R50k</span>
             <span>•</span>
             <span>Application check: R50 - R500</span>
@@ -1003,7 +1003,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                   onClick={() => setDashboardTab('portfolio')}
                   className={`text-xxs font-black px-4.5 py-2 rounded-xl uppercase tracking-wider border cursor-pointer transition-all ${
                     dashboardTab === 'portfolio'
-                      ? 'bg-emerald-600/10 border-emerald-600 text-emerald-450 shadow-sm'
+                      ? 'bg-emerald-600/10 border-emerald-600 text-emerald-400 shadow-sm'
                       : 'border-slate-800 hover:border-slate-700 hover:bg-slate-900 text-slate-400'
                   }`}
                 >
@@ -1029,7 +1029,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                   <select 
                     value={filters.minScore} 
                     onChange={e => setFilters({...filters, minScore: Number(e.target.value)})}
-                    className="bg-slate-900 border border-slate-805 px-2.5 py-1.5 rounded-lg focus:outline-none"
+                    className="bg-slate-900 border border-slate-800 px-2.5 py-1.5 rounded-lg focus:outline-none"
                   >
                     <option value="40">Min Score: 40</option>
                     <option value="60">Min Score: 60</option>
@@ -1039,7 +1039,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                   <select 
                     value={filters.loanSizeRange} 
                     onChange={e => setFilters({...filters, loanSizeRange: e.target.value})}
-                    className="bg-slate-900 border border-slate-805 px-2.5 py-1.5 rounded-lg focus:outline-none"
+                    className="bg-slate-900 border border-slate-800 px-2.5 py-1.5 rounded-lg focus:outline-none"
                   >
                     <option value="all">Capital Size: Any</option>
                     <option value="small">Under R 30,000</option>
@@ -1062,8 +1062,8 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                       onClick={() => setChannelFilter('all')}
                       className={`text-left p-3.5 rounded-2xl border transition-all cursor-pointer ${
                         channelFilter === 'all'
-                          ? 'bg-slate-900 border-slate-750 shadow-lg ring-1 ring-blue-500/20'
-                          : 'bg-slate-950 hover:bg-slate-900/50 border-slate-850'
+                          ? 'bg-slate-900 border-slate-700 shadow-lg ring-1 ring-blue-500/20'
+                          : 'bg-slate-950 hover:bg-slate-900/50 border-slate-800'
                       }`}
                     >
                       <div className="flex justify-between items-start">
@@ -1081,7 +1081,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                       className={`text-left p-3.5 rounded-2xl border transition-all cursor-pointer ${
                         channelFilter === 'spaza'
                           ? 'bg-amber-950/25 border-amber-500/50 shadow-lg ring-1 ring-amber-500/20'
-                          : 'bg-slate-950 hover:bg-slate-900/50 border-slate-850'
+                          : 'bg-slate-950 hover:bg-slate-900/50 border-slate-800'
                       }`}
                     >
                       <div className="flex justify-between items-start">
@@ -1103,7 +1103,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                       className={`text-left p-3.5 rounded-2xl border transition-all cursor-pointer ${
                         channelFilter === 'smme'
                           ? 'bg-blue-950/25 border-blue-500/50 shadow-lg ring-1 ring-blue-500/20'
-                          : 'bg-slate-950 hover:bg-slate-900/50 border-slate-850'
+                          : 'bg-slate-950 hover:bg-slate-900/50 border-slate-800'
                       }`}
                     >
                       <div className="flex justify-between items-start">
@@ -1127,7 +1127,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
 
                   {filteredApps.filter(a => a.status === 'pending').length === 0 ? (
 
-                    <div className="text-center py-10 space-y-3 bg-slate-950 rounded-2xl border border-slate-850">
+                    <div className="text-center py-10 space-y-3 bg-slate-950 rounded-2xl border border-slate-800">
                       <HelpCircle className="w-8 h-8 text-slate-600 mx-auto" />
                       <div>
                         <h4 className="text-slate-300 font-bold text-xs uppercase tracking-wide">No pending applications found in region</h4>
@@ -1142,7 +1142,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                     <div className="overflow-x-auto">
                       <table className="w-full text-left text-xxs font-sans">
                         <thead>
-                          <tr className="border-b border-slate-850 text-slate-500 text-[10px] font-black uppercase tracking-wider pb-3">
+                          <tr className="border-b border-slate-800 text-slate-500 text-[10px] font-black uppercase tracking-wider pb-3">
                             <th className="py-3 px-4">Business & sector</th>
                             <th className="py-3 px-4">trust Score</th>
                             <th className="py-3 px-4 font-mono">Monthly Rev</th>
@@ -1152,9 +1152,9 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                             <th className="py-3 px-4 text-right">Action</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-850/50">
+                        <tbody className="divide-y divide-slate-800/50">
                           {filteredApps.filter(a => a.status === 'pending').map((app) => (
-                            <tr key={app.id} className="hover:bg-slate-950/40 text-slate-305 transition-colors">
+                            <tr key={app.id} className="hover:bg-slate-950/40 text-slate-300 transition-colors">
                               <td className="py-3.5 px-4">
                                 <div className="font-extrabold text-white text-xs flex items-center gap-1.5 flex-wrap">
                                   <span>{app.businessName}</span>
@@ -1173,7 +1173,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                                           coursesFinished >= 2 ? (
                                             <span className="px-1.5 py-0.5 rounded-full text-[8px] font-extrabold bg-emerald-500/15 text-emerald-400 border border-emerald-500/35 font-sans uppercase">📚 Academy Completed ({coursesFinished}/2)</span>
                                           ) : (
-                                            <span className="px-1.5 py-0.5 rounded-full text-[8px] font-extrabold bg-rose-500/15 text-rose-450 border border-rose-500/35 font-sans uppercase">📚 Academy Incomplete ({coursesFinished}/2)</span>
+                                            <span className="px-1.5 py-0.5 rounded-full text-[8px] font-extrabold bg-rose-500/15 text-rose-400 border border-rose-500/35 font-sans uppercase">📚 Academy Incomplete ({coursesFinished}/2)</span>
                                           )
                                         )}
                                       </>
@@ -1292,7 +1292,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
 
                       <form onSubmit={handleReviewAction} className="grid grid-cols-1 md:grid-cols-3 gap-6 text-xs font-sans">
                         
-                        <div className="bg-slate-900 border border-slate-850 p-3.5 rounded-xl space-y-3">
+                        <div className="bg-slate-900 border border-slate-800 p-3.5 rounded-xl space-y-3">
                           <h5 className="font-bold text-slate-200 border-b border-slate-800 pb-1 text-center">Locked Telemetry Snapshot</h5>
                           <div className="space-y-2 font-mono text-xxs">
                             {(() => {
@@ -1315,11 +1315,11 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                             </div>
                             <div className="flex justify-between">
                               <span className="text-slate-500">Monthly Rev:</span>
-                              <strong className="text-slate-105">R {(reviewApplication.businessSnapshot?.monthlyRevenue || 15000).toLocaleString()}</strong>
+                              <strong className="text-slate-100">R {(reviewApplication.businessSnapshot?.monthlyRevenue || 15000).toLocaleString()}</strong>
                             </div>
                             <div className="flex justify-between">
                               <span className="text-slate-500">Compliance Score:</span>
-                              <strong className="text-slate-105">{reviewApplication.businessSnapshot?.complianceScore || 15}%</strong>
+                              <strong className="text-slate-100">{reviewApplication.businessSnapshot?.complianceScore || 15}%</strong>
                             </div>
 
                             {(() => {
@@ -1327,14 +1327,14 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                               const isSpaza = nLower.includes('spaza') || nLower.includes('tuckshop') || nLower.includes('trader') || nLower.includes('stall') || reviewApplication.businessSnapshot?.registrationStatus !== 'registered';
                               const coursesFinished = reviewApplication.businessSnapshot?.coursesFinished || 0;
                               return (
-                                <div className="mt-3 pt-2.5 border-t border-slate-850 space-y-2">
+                                <div className="mt-3 pt-2.5 border-t border-slate-800 space-y-2">
                                   <div className="flex justify-between items-center text-[10px]">
                                     <span className="text-slate-500">Academy Training:</span>
-                                    <strong className={coursesFinished >= 2 ? "text-emerald-400 font-bold" : isSpaza ? "text-yellow-450 font-bold" : "text-rose-450 font-bold"}>
+                                    <strong className={coursesFinished >= 2 ? "text-emerald-400 font-bold" : isSpaza ? "text-yellow-400 font-bold" : "text-rose-400 font-bold"}>
                                       {coursesFinished >= 2 ? "Qualified (✓)" : isSpaza ? "Optional (!)" : "Required (✗)"}
                                     </strong>
                                   </div>
-                                  <div className="bg-slate-950 p-2.5 rounded-lg border border-slate-850/50 flex justify-between items-center text-left">
+                                  <div className="bg-slate-950 p-2.5 rounded-lg border border-slate-800/50 flex justify-between items-center text-left">
                                     <div>
                                       <span className="text-[9px] text-slate-500 block">Course Modules</span>
                                       <strong className="text-[10px] text-slate-200 block font-bold">{coursesFinished} / 2 Done</strong>
@@ -1378,7 +1378,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                                           console.error(e);
                                         }
                                       }}
-                                      className="px-2 py-0.5 bg-slate-900 border border-slate-800 hover:border-slate-700 hover:bg-slate-850 text-slate-300 font-sans text-[8.5px] uppercase tracking-wide font-extrabold rounded-md select-none cursor-pointer"
+                                      className="px-2 py-0.5 bg-slate-900 border border-slate-800 hover:border-slate-700 hover:bg-slate-800 text-slate-300 font-sans text-[8.5px] uppercase tracking-wide font-extrabold rounded-md select-none cursor-pointer"
                                     >
                                       {coursesFinished >= 2 ? "Reset" : "Complete"}
                                     </button>
@@ -1394,7 +1394,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                           </div>
                         </div>
 
-                        <div className="bg-slate-900 border border-slate-850 p-3.5 rounded-xl space-y-3">
+                        <div className="bg-slate-900 border border-slate-800 p-3.5 rounded-xl space-y-3">
                           <h5 className="font-bold text-slate-200 border-b border-slate-800 pb-1 text-center font-sans">Verification Matrix Decision</h5>
                           <div className="space-y-2">
                             <div className="flex justify-around">
@@ -1404,7 +1404,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                                   checked={reviewDecision.approved} 
                                   onChange={() => setReviewDecision({...reviewDecision, approved: true})}
                                 />
-                                <span className="font-black text-emerald-450 uppercase">Approve</span>
+                                <span className="font-black text-emerald-400 uppercase">Approve</span>
                               </label>
 
                               <label className="flex items-center gap-1.5 cursor-pointer">
@@ -1413,14 +1413,14 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                                   checked={!reviewDecision.approved} 
                                   onChange={() => setReviewDecision({...reviewDecision, approved: false})}
                                 />
-                                <span className="font-black text-rose-450 uppercase">Decline</span>
+                                <span className="font-black text-rose-400 uppercase">Decline</span>
                               </label>
                             </div>
 
                             {reviewDecision.approved ? (
-                              <div className="space-y-2 border-t border-slate-850/50 pt-2 text-[11px] space-y-2">
+                              <div className="space-y-2 border-t border-slate-800/50 pt-2 text-[11px] space-y-2">
                                 <div className="space-y-1">
-                                  <label className="font-bold text-slate-450 block">Approved Capital (R):</label>
+                                  <label className="font-bold text-slate-400 block">Approved Capital (R):</label>
                                   <input 
                                     type="number"
                                     value={reviewDecision.approvedAmount}
@@ -1430,7 +1430,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                                 </div>
                                 <div className="flex gap-2">
                                   <div className="space-y-1 w-1/2">
-                                    <label className="font-bold text-slate-450 block">Rate (%):</label>
+                                    <label className="font-bold text-slate-400 block">Rate (%):</label>
                                     <input 
                                       type="number" 
                                       step="0.1" 
@@ -1440,7 +1440,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                                     />
                                   </div>
                                   <div className="space-y-1 w-1/2">
-                                    <label className="font-bold text-slate-450 block">Term (months):</label>
+                                    <label className="font-bold text-slate-400 block">Term (months):</label>
                                     <input 
                                       type="number" 
                                       value={reviewDecision.approvedTerm}
@@ -1451,8 +1451,8 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                                 </div>
                               </div>
                             ) : (
-                              <div className="space-y-1 border-t border-slate-850/50 pt-2 text-[11px]">
-                                <label className="font-bold text-slate-450 block">Rejection Reason Directive:</label>
+                              <div className="space-y-1 border-t border-slate-800/50 pt-2 text-[11px]">
+                                <label className="font-bold text-slate-400 block">Rejection Reason Directive:</label>
                                 <textarea
                                   value={reviewDecision.rejectionReason}
                                   onChange={e => setReviewDecision({...reviewDecision, rejectionReason: e.target.value})}
@@ -1463,9 +1463,9 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                           </div>
                         </div>
 
-                        <div className="bg-slate-900 border border-slate-850 p-3.5 rounded-xl flex flex-col justify-between">
+                        <div className="bg-slate-900 border border-slate-800 p-3.5 rounded-xl flex flex-col justify-between">
                           <div className="space-y-1.5 text-slate-400 leading-snug">
-                            <div className="flex items-center gap-1 font-bold text-slate-250">
+                            <div className="flex items-center gap-1 font-bold text-slate-200">
                               <Sparkles className="w-3.5 h-3.5 text-blue-400" />
                               <span>Automated Guidance</span>
                             </div>
@@ -1510,14 +1510,14 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                       </div>
 
                       {activeLoans.length === 0 ? (
-                        <div className="text-center py-10 bg-slate-950 border border-slate-850 rounded-2xl">
+                        <div className="text-center py-10 bg-slate-950 border border-slate-800 rounded-2xl">
                           <p className="text-xxs text-slate-500">No active outlays currently running in SMME portfolio.</p>
                         </div>
                       ) : (
                         <div className="overflow-x-auto">
-                          <table className="w-full text-left text-xxs font-sans text-slate-350">
+                          <table className="w-full text-left text-xxs font-sans text-slate-300">
                             <thead>
-                              <tr className="border-b border-slate-850 text-slate-500 text-[10px] uppercase font-black tracking-wider pb-2">
+                              <tr className="border-b border-slate-800 text-slate-500 text-[10px] uppercase font-black tracking-wider pb-2">
                                 <th className="py-2 px-3">Business</th>
                                 <th className="py-2 px-3 font-mono text-center">Remaining Balance</th>
                                 <th className="py-2 px-3 font-mono text-center">Interest</th>
@@ -1529,12 +1529,12 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                               {activeLoans.map((loan) => {
                                 const isOverdue = loan.nextPaymentDate && new Date(loan.nextPaymentDate).getTime() < Date.now();
                                 return (
-                                  <tr key={loan.id} className="border-b border-slate-850/40 hover:bg-slate-950/20">
+                                  <tr key={loan.id} className="border-b border-slate-800/40 hover:bg-slate-950/20">
                                     <td className="py-3 px-3">
                                       <div className="font-extrabold text-white text-xs">{loan.businessName}</div>
-                                      <div className="text-[10px] text-slate-550 italic font-sans">Account: {loan.id}</div>
+                                      <div className="text-[10px] text-slate-500 italic font-sans">Account: {loan.id}</div>
                                     </td>
-                                    <td className="py-3 px-3 font-mono font-bold text-slate-205 text-center text-xs">
+                                    <td className="py-3 px-3 font-mono font-bold text-slate-200 text-center text-xs">
                                       R {(loan.totalRemaining || loan.amount).toLocaleString()}
                                     </td>
                                     <td className="py-3 px-3 font-mono text-slate-400 text-center">
@@ -1548,7 +1548,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                                         <span className={`text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded ${
                                           isOverdue 
                                             ? 'bg-rose-500/10 text-rose-400 border border-rose-500/20 animate-pulse' 
-                                            : 'bg-emerald-500/10 text-emerald-450 border border-emerald-500/10'
+                                            : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/10'
                                         }`}>
                                           {isOverdue ? '⚠️ Overdue default' : '✅ Compliant current'}
                                         </span>
@@ -1576,7 +1576,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                     {/* RIGHT PANEL: OVERDUE / DEFAULT MITIGATION PROCESS */}
                     <div className="space-y-4">
                       <div className="border-b border-slate-800 pb-2">
-                        <h4 className="text-xs font-black text-rose-450 uppercase tracking-wide flex items-center gap-1">
+                        <h4 className="text-xs font-black text-rose-400 uppercase tracking-wide flex items-center gap-1">
                           <AlertTriangle className="w-4 h-4 text-rose-400" />
                           Default Risk Overdue Alerts
                         </h4>
@@ -1650,7 +1650,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                   ) : (
                     <div className="space-y-2 font-mono text-xxs text-slate-400">
                       {transactions.map((tx) => (
-                        <div key={tx.id} className="p-3 bg-slate-950 border border-slate-850 rounded-xl flex justify-between items-center gap-1.5">
+                        <div key={tx.id} className="p-3 bg-slate-950 border border-slate-800 rounded-xl flex justify-between items-center gap-1.5">
                           <div className="space-y-1">
                             <div className="flex items-center gap-2">
                               <span className={`w-1.5 h-1.5 rounded-full ${tx.type === 'subscription' ? 'bg-indigo-400' : 'bg-emerald-400'}`}></span>

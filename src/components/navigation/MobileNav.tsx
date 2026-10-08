@@ -281,7 +281,7 @@ export function MobileNav({ onNavigate, activeTab }: MobileNavProps) {
             </div>
 
             {/* Support & Quick QR Verify Shortcut */}
-            <div className="space-y-2 pt-2 border-t border-slate-850">
+            <div className="space-y-2 pt-2 border-t border-slate-800">
               <button
                 className="w-full flex items-center gap-3 min-h-[48px] p-3 rounded-xl bg-gradient-to-r from-emerald-950/40 to-slate-900 border border-emerald-500/30 text-emerald-300 hover:text-emerald-200 transition text-left cursor-pointer"
                 onClick={() => {

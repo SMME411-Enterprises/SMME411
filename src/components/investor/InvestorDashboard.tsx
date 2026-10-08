@@ -391,7 +391,7 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
               disabled={!ndaForm.agreed}
               className={`w-full text-xs py-3 font-mono font-bold rounded-xl transition-all cursor-pointer flex items-center justify-center gap-2 ${
                 ndaForm.agreed 
-                  ? 'bg-indigo-650 hover:bg-indigo-600 text-white shadow-lg shadow-indigo-550/20' 
+                  ? 'bg-indigo-600 hover:bg-indigo-600 text-white shadow-lg shadow-indigo-500/20' 
                   : 'bg-slate-900 text-slate-500 cursor-not-allowed'
               }`}
             >
@@ -410,7 +410,7 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
         {ndaStatus === 'envelope_created' && (
           <div className="p-6 bg-indigo-950/20 border border-indigo-900/30 rounded-2xl text-center space-y-4 text-left">
             <div className="space-y-1">
-              <span className="text-[9px] uppercase font-mono bg-indigo-500/15 border border-indigo-500/25 text-indigo-350 px-2 py-0.5 rounded-full inline-block">
+              <span className="text-[9px] uppercase font-mono bg-indigo-500/15 border border-indigo-500/25 text-indigo-300 px-2 py-0.5 rounded-full inline-block">
                 {ndaSimulated ? 'Envelope Recorded (Simulated)' : 'Envelope Dispatched'}
               </span>
               <h4 className="text-sm font-bold text-white uppercase font-mono">Mutual NDA Ready for Electronic Signature</h4>
@@ -526,7 +526,7 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
               <LineChart className="w-4 h-4 text-emerald-400" />
               Real Trust Score Distribution
             </h4>
-            <span className="text-[9px] text-slate-450 bg-slate-900 border border-slate-800 px-2 py-0.5 rounded font-mono">
+            <span className="text-[9px] text-slate-400 bg-slate-900 border border-slate-800 px-2 py-0.5 rounded font-mono">
               {telemetryLoading ? 'Loading...' : `${realBusinesses.length} businesses`}
             </span>
           </div>
@@ -605,7 +605,7 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
           </h4>
           <div className="space-y-2">
             {pendingCommitments.filter(c => c.status === 'pending').map(c => (
-              <div key={c.id} className="bg-slate-900/60 border border-slate-850 rounded-xl p-3 space-y-2 text-xs">
+              <div key={c.id} className="bg-slate-900/60 border border-slate-800 rounded-xl p-3 space-y-2 text-xs">
                 <div className="flex justify-between items-start">
                   <div>
                     <span className="text-white font-bold">{c.investorCompany}</span>
@@ -697,7 +697,7 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
                   <td className="py-3 text-center">
                     <span className={`px-2 py-0.5 rounded-full font-bold text-[9px] ${
                       trustScore >= 80 ? 'bg-emerald-500/10 text-emerald-400' :
-                      trustScore >= 60 ? 'bg-indigo-500/10 text-indigo-405' :
+                      trustScore >= 60 ? 'bg-indigo-500/10 text-indigo-400' :
                       'bg-amber-500/10 text-amber-400'
                     }`}>
                       {trustScore} / 100
@@ -708,7 +708,7 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
                   <td className="py-3 text-right">
                     <span className={`px-2 py-0.5 rounded-md text-[8.5px] font-bold ${
                       verification === 'verified' ? 'bg-[#006A4E]/15 text-[#006A4E]' :
-                      verification === 'pending' ? 'bg-amber-505/15 text-amber-500' :
+                      verification === 'pending' ? 'bg-amber-500/15 text-amber-500' :
                       'bg-slate-800 text-slate-400'
                     }`}>
                       {verification}
@@ -727,7 +727,7 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
               })}
               {filteredMerchants.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="py-8 text-center text-slate-505">
+                  <td colSpan={7} className="py-8 text-center text-slate-500">
                     {telemetryLoading ? 'Loading real business directory...' : 'No businesses matched your filter metrics.'}
                   </td>
                 </tr>

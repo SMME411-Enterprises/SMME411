@@ -330,9 +330,9 @@ export function NfcAuditTable() {
     });
 
   return (
-    <div className="bg-slate-950 border border-slate-850 rounded-2xl overflow-hidden font-mono text-xs text-slate-300 shadow-2xl" id="nfc-audit-trail-container">
+    <div className="bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden font-mono text-xs text-slate-300 shadow-2xl" id="nfc-audit-trail-container">
       {/* Component Header */}
-      <div className="bg-slate-900 px-6 py-4 border-b border-slate-850 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      <div className="bg-slate-900 px-6 py-4 border-b border-slate-800 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div className="flex items-center gap-2.5">
           <div className="p-2 bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 rounded-lg">
             <ShieldCheck className="w-5 h-5" />
@@ -350,7 +350,7 @@ export function NfcAuditTable() {
         <div className="flex flex-wrap gap-2 w-full sm:w-auto">
           <button
             onClick={toggleExpandAll}
-            className="p-2 bg-slate-900 border border-slate-800 text-slate-400 hover:text-white rounded-lg hover:bg-slate-850 transition-all flex items-center gap-1.5 cursor-pointer"
+            className="p-2 bg-slate-900 border border-slate-800 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-all flex items-center gap-1.5 cursor-pointer"
             title={expandedRowIds.length === filteredLogs.length ? "Collapse All Details" : "Expand All Details"}
           >
             <Layers className="w-3.5 h-3.5 text-indigo-400" />
@@ -361,7 +361,7 @@ export function NfcAuditTable() {
 
           <button
             onClick={loadLogs}
-            className="p-2 bg-slate-900 border border-slate-800 text-slate-400 hover:text-white rounded-lg hover:bg-slate-850 transition-all flex items-center gap-1.5 cursor-pointer"
+            className="p-2 bg-slate-900 border border-slate-800 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-all flex items-center gap-1.5 cursor-pointer"
             title="Reload Logs"
           >
             <RefreshCw className="w-3.5 h-3.5" />
@@ -391,7 +391,7 @@ export function NfcAuditTable() {
       </div>
 
       {/* Control Panel: Filters, Sort, Search */}
-      <div className="p-4 bg-slate-900/50 border-b border-slate-850 grid grid-cols-1 md:grid-cols-12 gap-3">
+      <div className="p-4 bg-slate-900/50 border-b border-slate-800 grid grid-cols-1 md:grid-cols-12 gap-3">
         {/* Search */}
         <div className="md:col-span-5 relative">
           <Search className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" />
@@ -443,7 +443,7 @@ export function NfcAuditTable() {
       </div>
 
       {/* Split view: Table (left) & Detail panel (right) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-850 min-h-[300px]">
+      <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-800 min-h-[300px]">
         {/* Table list */}
         <div className={`col-span-1 ${selectedRecord ? 'lg:col-span-8' : 'lg:col-span-12'} overflow-x-auto`}>
           {filteredLogs.length === 0 ? (
@@ -459,7 +459,7 @@ export function NfcAuditTable() {
           ) : (
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-slate-900/40 border-b border-slate-850 text-slate-400 uppercase tracking-wider text-[9px] font-extrabold">
+                <tr className="bg-slate-900/40 border-b border-slate-800 text-slate-400 uppercase tracking-wider text-[9px] font-extrabold">
                   <th className="px-4 py-3">Timestamp / Event</th>
                   <th className="px-4 py-3">Officer</th>
                   <th className="px-4 py-3">Agency Badge ID</th>
@@ -603,7 +603,7 @@ export function NfcAuditTable() {
                                       e.stopPropagation();
                                       handleCopyCoordinates(log.gpsCoordinates || `${log.latitude}, ${log.longitude}`, log.id);
                                     }}
-                                    className="px-2.5 py-1 bg-slate-900 hover:bg-slate-850 text-slate-300 hover:text-white border border-slate-800 rounded-md text-[9px] font-mono flex items-center gap-1.5 cursor-pointer transition-colors"
+                                    className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 rounded-md text-[9px] font-mono flex items-center gap-1.5 cursor-pointer transition-colors"
                                   >
                                     {copiedId === log.id ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3 text-slate-400" />}
                                     <span>{copiedId === log.id ? 'Copied' : 'Copy Coordinates'}</span>
@@ -614,7 +614,7 @@ export function NfcAuditTable() {
                               {/* 3-Column Technical Grid for Metadata */}
                               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                                 {/* Column 1: GPS Accuracy & Signal Lock */}
-                                <div className="p-3 bg-slate-950 rounded-xl border border-slate-850 space-y-2">
+                                <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 space-y-2">
                                   <div className="flex items-center justify-between">
                                     <span className="text-[9px] font-black text-slate-400 uppercase flex items-center gap-1.5">
                                       <Navigation className="w-3 h-3 text-indigo-400" /> GPS Accuracy & Precision
@@ -644,7 +644,7 @@ export function NfcAuditTable() {
                                 </div>
 
                                 {/* Column 2: Patrol Sector & Area Grid */}
-                                <div className="p-3 bg-slate-950 rounded-xl border border-slate-850 space-y-1.5">
+                                <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 space-y-1.5">
                                   <div className="flex items-center justify-between">
                                     <span className="text-[9px] font-black text-slate-400 uppercase flex items-center gap-1.5">
                                       <Compass className="w-3 h-3 text-emerald-400" /> Patrol Sector
@@ -668,7 +668,7 @@ export function NfcAuditTable() {
                                 </div>
 
                                 {/* Column 3: Exact Lat/Long Coordinates */}
-                                <div className="p-3 bg-slate-950 rounded-xl border border-slate-850 space-y-1.5">
+                                <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 space-y-1.5">
                                   <div className="flex items-center justify-between">
                                     <span className="text-[9px] font-black text-slate-400 uppercase flex items-center gap-1.5">
                                       <MapPin className="w-3 h-3 text-rose-400" /> Exact Coordinates
@@ -698,7 +698,7 @@ export function NfcAuditTable() {
                               </div>
 
                               {/* Secondary Hardware & Cryptographic Bar */}
-                              <div className="p-2.5 bg-slate-950/80 rounded-xl border border-slate-850 flex flex-wrap items-center justify-between gap-2 text-[9px] font-mono text-slate-400">
+                              <div className="p-2.5 bg-slate-950/80 rounded-xl border border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[9px] font-mono text-slate-400">
                                 <div className="flex items-center gap-3 flex-wrap">
                                   <span className="flex items-center gap-1">
                                     <Radio className="w-3 h-3 text-indigo-400" />
@@ -749,7 +749,7 @@ export function NfcAuditTable() {
                   <span className="text-sm font-extrabold text-white font-mono">{selectedRecord.id}</span>
                 </div>
 
-                <div className="p-3 bg-slate-950 border border-slate-850 rounded-xl space-y-2">
+                <div className="p-3 bg-slate-950 border border-slate-800 rounded-xl space-y-2">
                   <div className="flex items-center gap-2">
                     <div className="p-1.5 rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
                       <User className="w-4 h-4" />
@@ -846,7 +846,7 @@ export function NfcAuditTable() {
       </div>
 
       {/* Summary Footer bar */}
-      <div className="bg-slate-900 px-6 py-3 border-t border-slate-850 flex flex-col md:flex-row justify-between items-start md:items-center gap-3 text-[10px] text-slate-400">
+      <div className="bg-slate-900 px-6 py-3 border-t border-slate-800 flex flex-col md:flex-row justify-between items-start md:items-center gap-3 text-[10px] text-slate-400">
         <div className="flex flex-wrap gap-4">
           <span>Total Logged Events: <strong className="text-white font-bold">{auditLogs.length}</strong></span>
           <span className="text-emerald-400">Verified Passes: <strong className="font-bold">{auditLogs.filter(l => l.status === 'VERIFIED').length}</strong></span>

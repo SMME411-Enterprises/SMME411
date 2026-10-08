@@ -208,7 +208,7 @@ export function GeographicComplianceHeatmap({
     <div className="bg-slate-950 border border-slate-800 rounded-2xl p-5 space-y-4 font-mono text-slate-100 shadow-2xl relative overflow-hidden">
       
       {/* Header Controls Bar */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-850 pb-3">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-800 pb-3">
         <div>
           <div className="flex items-center gap-2">
             <div className="p-1.5 bg-emerald-950 border border-emerald-800/60 rounded-lg text-emerald-400">
@@ -474,17 +474,17 @@ export function GeographicComplianceHeatmap({
 
             {/* Quick Metrics */}
             <div className="grid grid-cols-2 gap-2 text-xs">
-              <div className="bg-slate-950 p-2.5 rounded-lg border border-slate-850">
+              <div className="bg-slate-950 p-2.5 rounded-lg border border-slate-800">
                 <span className="text-[9.5px] text-slate-500 block uppercase">ELITE Merchants</span>
                 <strong className="text-emerald-400 text-sm font-black">{activeZone.eliteCount}</strong>
               </div>
-              <div className="bg-slate-950 p-2.5 rounded-lg border border-slate-850">
+              <div className="bg-slate-950 p-2.5 rounded-lg border border-slate-800">
                 <span className="text-[9.5px] text-slate-500 block uppercase">Total In Catchment</span>
                 <strong className="text-slate-200 text-sm font-black">{activeZone.totalMerchants}</strong>
               </div>
             </div>
 
-            <div className="bg-slate-950 p-2.5 rounded-lg border border-slate-850 text-[11px] space-y-1">
+            <div className="bg-slate-950 p-2.5 rounded-lg border border-slate-800 text-[11px] space-y-1">
               <span className="text-[9.5px] text-slate-500 block uppercase font-mono">Dominant Merchant Category</span>
               <p className="text-slate-200 font-semibold">{activeZone.topMerchantType}</p>
             </div>

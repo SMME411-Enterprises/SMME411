@@ -136,7 +136,7 @@ export default function LegalHub({ activeTab: propActiveTab }: LegalHubProps) {
                 </div>
 
                 <div className="space-y-6 text-sm text-slate-300 leading-relaxed font-sans">
-                  <div className="bg-slate-950/60 p-4 border border-slate-850 rounded-xl flex gap-3">
+                  <div className="bg-slate-950/60 p-4 border border-slate-800 rounded-xl flex gap-3">
                     <Info className="w-5 h-5 text-indigo-400 shrink-0 mt-0.5" />
                     <p className="text-xs text-slate-400">
                       Our Privacy Policy is tailored specifically to protect informal, micro, and small traders in South African townships in strict compliance with the Protection of Personal Information Act (POPIA), Act 4 of 2013.
@@ -214,7 +214,7 @@ export default function LegalHub({ activeTab: propActiveTab }: LegalHubProps) {
                 </div>
 
                 <div className="space-y-6 text-sm text-slate-300 leading-relaxed font-sans">
-                  <div className="bg-slate-950/60 p-4 border border-slate-850 rounded-xl flex gap-3">
+                  <div className="bg-slate-950/60 p-4 border border-slate-800 rounded-xl flex gap-3">
                     <Scale className="w-5 h-5 text-indigo-400 shrink-0 mt-0.5" />
                     <p className="text-xs text-slate-400">
                       By accessing the SMME411 application, you agree to these Terms of Service. Please read them carefully. These terms guarantee a secure, non-punitive, and supportive environment for South African micro-businesses.

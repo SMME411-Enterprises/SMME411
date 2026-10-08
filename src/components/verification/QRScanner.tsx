@@ -747,7 +747,7 @@ export const QRScanner: React.FC<QRScannerProps> = ({ onScanSuccess, onError, se
                   <button
                     type="button"
                     onClick={() => setIsFullScreenScanner(false)}
-                    className="bg-rose-650 hover:bg-rose-750 text-white font-mono font-bold py-2.5 px-5 rounded-xl text-[10px] tracking-wider uppercase border border-rose-500/20 shadow-xl cursor-pointer"
+                    className="bg-rose-600 hover:bg-rose-700 text-white font-mono font-bold py-2.5 px-5 rounded-xl text-[10px] tracking-wider uppercase border border-rose-500/20 shadow-xl cursor-pointer"
                   >
                     <Minimize className="w-3.5 h-3.5 inline mr-1.5" /> Exit Full Screen
                   </button>
@@ -779,7 +779,7 @@ export const QRScanner: React.FC<QRScannerProps> = ({ onScanSuccess, onError, se
                   type="button"
                   id="btn-fullscreen-toggle"
                   onClick={() => setIsFullScreenScanner(!isFullScreenScanner)}
-                  className="flex items-center justify-center gap-2 bg-indigo-650 hover:bg-indigo-750 text-white font-mono font-bold py-2.5 px-3 rounded-lg text-[10px] tracking-wider uppercase transition-all cursor-pointer border border-indigo-500/20"
+                  className="flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-mono font-bold py-2.5 px-3 rounded-lg text-[10px] tracking-wider uppercase transition-all cursor-pointer border border-indigo-500/20"
                   title="Toggle Full Screen view"
                 >
                   <Maximize size={14} /> Full Screen
@@ -793,7 +793,7 @@ export const QRScanner: React.FC<QRScannerProps> = ({ onScanSuccess, onError, se
                 className={`flex items-center gap-2 text-white font-mono font-bold py-2.5 px-5 rounded-lg text-[10px] tracking-wider uppercase transition-all cursor-pointer shadow-lg ${
                   justCaptured
                     ? 'bg-emerald-600 hover:bg-emerald-500 shadow-emerald-600/20'
-                    : 'bg-indigo-600 hover:bg-indigo-750 shadow-indigo-600/15'
+                    : 'bg-indigo-600 hover:bg-indigo-700 shadow-indigo-600/15'
                 }`}
               >
                 {justCaptured ? <CheckCircle size={14} className="animate-pulse" /> : <Camera size={14} />}
@@ -913,7 +913,7 @@ export const QRScanner: React.FC<QRScannerProps> = ({ onScanSuccess, onError, se
                             if (cameraActive) stopCamera();
                             handleScanCaptured(scan.id, 'Recent Scan');
                           }}
-                          className="shrink-0 snap-start flex items-center gap-2 px-2.5 py-1.5 bg-slate-900/80 hover:bg-slate-850 border border-slate-800 hover:border-indigo-500/40 rounded-xl transition-all shadow-sm cursor-pointer group text-left"
+                          className="shrink-0 snap-start flex items-center gap-2 px-2.5 py-1.5 bg-slate-900/80 hover:bg-slate-800 border border-slate-800 hover:border-indigo-500/40 rounded-xl transition-all shadow-sm cursor-pointer group text-left"
                           title={`Reuse scan ${scan.id}`}
                         >
                           <div className={`w-6 h-6 rounded-md shrink-0 flex items-center justify-center font-mono text-[9px] font-black border ${

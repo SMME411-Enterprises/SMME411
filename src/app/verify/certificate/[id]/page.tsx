@@ -75,11 +75,11 @@ function CertificateInvalid() {
   return (
     <div className="min-h-screen bg-slate-950 flex items-center justify-center p-6 text-neutral-100 font-sans">
       <div className="max-w-md w-full bg-slate-900 border border-rose-500/20 rounded-3xl p-8 text-center space-y-6 shadow-2xl">
-        <div className="w-16 h-16 bg-rose-500/10 border border-rose-550/30 rounded-full flex items-center justify-center mx-auto text-rose-450 animate-bounce">
+        <div className="w-16 h-16 bg-rose-500/10 border border-rose-500/30 rounded-full flex items-center justify-center mx-auto text-rose-400 animate-bounce">
           <AlertTriangle className="w-8 h-8" />
         </div>
         <div className="space-y-2">
-          <h2 className="text-xl font-bold uppercase tracking-wide text-rose-450">Certificate Invalid or Revoked</h2>
+          <h2 className="text-xl font-bold uppercase tracking-wide text-rose-400">Certificate Invalid or Revoked</h2>
           <p className="text-xs text-slate-400">
             This SMME411 certificate number is either invalid, expired, or has been revoked due to compliance irregularities.
           </p>
@@ -87,7 +87,7 @@ function CertificateInvalid() {
         <div className="pt-2">
           <a
             href="/verify"
-            className="inline-block w-full py-3 bg-slate-800 hover:bg-slate-750 text-white text-xs font-mono font-bold rounded-xl transition-all"
+            className="inline-block w-full py-3 bg-slate-800 hover:bg-slate-700 text-white text-xs font-mono font-bold rounded-xl transition-all"
           >
             Return to Verification Center
           </a>
@@ -1450,7 +1450,7 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
               <button
                 type="button"
                 onClick={stopCamera}
-                className="absolute top-3 right-3 p-1.5 text-slate-400 hover:text-rose-450 bg-slate-900/60 hover:bg-slate-800/80 border border-slate-800 rounded-xl transition-all z-30 cursor-pointer shadow-md"
+                className="absolute top-3 right-3 p-1.5 text-slate-400 hover:text-rose-400 bg-slate-900/60 hover:bg-slate-800/80 border border-slate-800 rounded-xl transition-all z-30 cursor-pointer shadow-md"
                 title="Dismiss Scanner"
                 id="scanner-absolute-close-btn"
               >
@@ -1476,7 +1476,7 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
                     onClick={toggleFlash}
                     className={`p-1.5 rounded-lg cursor-pointer transition-colors ${
                       flashOn 
-                        ? 'text-amber-405 bg-amber-400/10 hover:bg-amber-400/20' 
+                        ? 'text-amber-400 bg-amber-400/10 hover:bg-amber-400/20' 
                         : 'text-slate-400 hover:text-white hover:bg-slate-900'
                     }`}
                     title="Toggle Flash"
@@ -1495,7 +1495,7 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
                   <button
                     type="button"
                     onClick={stopCamera}
-                    className="p-1.5 text-slate-400 hover:text-rose-450 hover:bg-rose-500/10 rounded-lg cursor-pointer transition-colors"
+                    className="p-1.5 text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg cursor-pointer transition-colors"
                     title="Close scanner"
                   >
                     <X className="w-4 h-4" />
@@ -1513,7 +1513,7 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
               <div className={`transition-all duration-300 ${
                 isFullScreenScanner 
                   ? 'fixed inset-0 z-50 bg-slate-950/98 flex flex-col items-center justify-center p-4 sm:p-8' 
-                  : 'relative aspect-video bg-slate-900 rounded-xl overflow-hidden border border-slate-850'
+                  : 'relative aspect-video bg-slate-900 rounded-xl overflow-hidden border border-slate-800'
               }`}>
                 <video
                   ref={videoRef}
@@ -1622,7 +1622,7 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
                     <button
                       type="button"
                       onClick={() => setIsFullScreenScanner(false)}
-                      className="bg-rose-650 hover:bg-rose-750 text-white font-mono font-bold py-2.5 px-5 rounded-xl text-[10px] tracking-wider uppercase border border-rose-500/20 shadow-xl cursor-pointer"
+                      className="bg-rose-600 hover:bg-rose-700 text-white font-mono font-bold py-2.5 px-5 rounded-xl text-[10px] tracking-wider uppercase border border-rose-500/20 shadow-xl cursor-pointer"
                     >
                       <Minimize className="w-3.5 h-3.5 inline mr-1.5" /> Exit Full Screen
                     </button>
@@ -1746,7 +1746,7 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
                               stopCamera();
                               navigate(`/verify/certificate/${scan.id}`);
                             }}
-                            className="shrink-0 snap-start flex items-center gap-2.5 px-3 py-2 bg-slate-900/80 hover:bg-slate-850 border border-slate-800 hover:border-indigo-500/40 rounded-xl transition-all shadow-sm cursor-pointer group text-left"
+                            className="shrink-0 snap-start flex items-center gap-2.5 px-3 py-2 bg-slate-900/80 hover:bg-slate-800 border border-slate-800 hover:border-indigo-500/40 rounded-xl transition-all shadow-sm cursor-pointer group text-left"
                             title={`Revisit ${scan.name}`}
                           >
                             <div className={`w-7 h-7 rounded-lg shrink-0 flex items-center justify-center font-mono text-[10px] font-black border ${
@@ -2001,7 +2001,7 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
           </div>
 
           {/* Details */}
-          <div className="certificate-details bg-slate-950 border border-slate-850 rounded-2xl p-5 space-y-3.5 text-xs font-mono">
+          <div className="certificate-details bg-slate-950 border border-slate-800 rounded-2xl p-5 space-y-3.5 text-xs font-mono">
             <div className="detail-row flex justify-between py-1.5 border-b border-slate-900/50">
               <span className="label text-slate-500 uppercase tracking-wider">Certificate Number:</span>
               <span className="value text-white font-bold">{certificate.certificate_number}</span>
@@ -2157,7 +2157,7 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
                   </div>
 
                   {/* Context Menu Actions */}
-                  <div className="space-y-2 border-t border-slate-850 pt-2.5">
+                  <div className="space-y-2 border-t border-slate-800 pt-2.5">
                     <div className="text-[9px] font-mono font-extrabold uppercase text-slate-400 tracking-wider flex items-center justify-between">
                       <span>Quick Actions</span>
                       <span className="text-[8px] text-indigo-400 font-mono">Context Menu</span>
@@ -2307,7 +2307,7 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
               </div>
 
               {/* Textual Trajectory Analysis Box */}
-              <div className="bg-slate-950 p-3.5 rounded-xl border border-slate-850 space-y-2.5">
+              <div className="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-2.5">
                 <div className="flex items-start justify-between gap-2 border-b border-slate-900 pb-2">
                   <div className="space-y-0.5 text-left">
                     <span className="text-[9px] font-mono font-bold uppercase text-indigo-400 flex items-center gap-1">
@@ -2329,7 +2329,7 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
                       className={`px-2 py-1 rounded-lg text-[9px] font-mono font-bold transition-all shrink-0 cursor-pointer ${
                         selectedTrajectoryMonthIndex === idx 
                           ? 'bg-indigo-600 text-white shadow-md' 
-                          : 'bg-slate-900 text-slate-400 hover:bg-slate-850 hover:text-slate-200 border border-slate-800'
+                          : 'bg-slate-900 text-slate-400 hover:bg-slate-800 hover:text-slate-200 border border-slate-800'
                       }`}
                     >
                       {d.name} ({d.delta})
@@ -2566,7 +2566,7 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
           </div>
 
           {/* Action Bar for PDF & SVG downloads */}
-          <div className="flex flex-col sm:flex-row justify-end items-center gap-3 pt-3 border-t border-slate-850">
+          <div className="flex flex-col sm:flex-row justify-end items-center gap-3 pt-3 border-t border-slate-800">
             <button
               type="button"
               id="btn-copy-cert-link"
@@ -2716,7 +2716,7 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
           </div>
 
           {/* Verification Timestamp */}
-          <div className="verification-timestamp text-center text-[10px] font-mono text-slate-500 pt-2 border-t border-slate-850">
+          <div className="verification-timestamp text-center text-[10px] font-mono text-slate-500 pt-2 border-t border-slate-800">
             Verified On-Grid: {new Date().toLocaleString()}
           </div>
         </div>
@@ -3046,7 +3046,7 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
               <button
                 type="button"
                 onClick={() => setShowSettingsModal(false)}
-                className="px-5 py-2.5 bg-slate-800 hover:bg-slate-750 text-slate-200 font-mono text-xs font-bold uppercase rounded-xl transition cursor-pointer"
+                className="px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 font-mono text-xs font-bold uppercase rounded-xl transition cursor-pointer"
               >
                 Close Settings
               </button>

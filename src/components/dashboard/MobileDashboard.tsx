@@ -83,7 +83,7 @@ export function MobileDashboard() {
           <div className="space-y-4">
             {[1, 2, 3].map((_, i) => (
               <div key={i} className="flex items-center gap-3">
-                <div className="w-2 h-2 bg-emerald-450 rounded-full" />
+                <div className="w-2 h-2 bg-emerald-400 rounded-full" />
                 <div className="flex-1">
                   <p className="text-xs font-semibold text-slate-200">
                     Trust score updated to 785

@@ -995,7 +995,7 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
       </div>
 
       {/* CORE HEADER PANEL */}
-      <div className="bg-slate-950 border border-slate-850 rounded-3xl p-6 relative overflow-hidden" id="cmd-centre-header">
+      <div className="bg-slate-950 border border-slate-800 rounded-3xl p-6 relative overflow-hidden" id="cmd-centre-header">
         <div className="absolute inset-y-0 bottom-0 h-1 bg-gradient-to-r from-teal-500 via-indigo-500 to-purple-500"></div>
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1">
@@ -1127,7 +1127,7 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
       </div>
 
       {/* ACCESS RIGHTS WARNING TO AVOID SECRECY OVERHEAD */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 font-mono text-[9px] text-slate-400 bg-slate-950/60 p-4 border border-slate-850 rounded-2xl">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 font-mono text-[9px] text-slate-400 bg-slate-950/60 p-4 border border-slate-800 rounded-2xl">
         <div className="flex items-center gap-1.5">
           {access?.canDeploy ? <CheckCircle className="w-3.5 h-3.5 text-emerald-400" /> : <Lock className="w-3.5 h-3.5 text-rose-400" />}
           Can Deploy: {access?.canDeploy ? 'YES (DIRECTOR/ADMIN)' : 'NO'}
@@ -1155,7 +1155,7 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
         <div className="space-y-6 animate-fade-in" id="cmd-overview-tab">
           
           {/* Part 5: Founder Command Centre Metrics Grid */}
-          <div className="bg-slate-900/50 border border-slate-850 p-6 rounded-3xl space-y-4">
+          <div className="bg-slate-900/50 border border-slate-800 p-6 rounded-3xl space-y-4">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-800 pb-3">
               <div>
                 <h2 className="text-sm font-black font-mono uppercase text-teal-400 tracking-wider flex items-center gap-1.5">
@@ -1172,7 +1172,7 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
             {/* Core Metrics Bento Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6 gap-3.5 font-mono text-xxs">
               
-              <div className="p-3 bg-slate-950 border border-slate-850 rounded-2xl flex flex-col justify-between h-[82px]">
+              <div className="p-3 bg-slate-950 border border-slate-800 rounded-2xl flex flex-col justify-between h-[82px]">
                 <span className="text-[9px] text-slate-400 uppercase font-bold tracking-wider">MONTHLY REVENUE (MRR)</span>
                 <div>
                   <span className="text-sm font-bold text-white">R {(founderMetrics.mrr).toLocaleString()}</span>
@@ -1180,7 +1180,7 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
                 </div>
               </div>
 
-              <div className="p-3 bg-slate-950 border border-slate-850 rounded-2xl flex flex-col justify-between h-[82px]">
+              <div className="p-3 bg-slate-950 border border-slate-800 rounded-2xl flex flex-col justify-between h-[82px]">
                 <span className="text-[9px] text-slate-400 uppercase font-bold tracking-wider">ANNUAL REVENUE (ARR)</span>
                 <div>
                   <span className="text-sm font-bold text-white">R {(founderMetrics.arr).toLocaleString()}</span>
@@ -1188,7 +1188,7 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
                 </div>
               </div>
 
-              <div className="p-3 bg-slate-950 border border-slate-850 rounded-2xl flex flex-col justify-between h-[82px]">
+              <div className="p-3 bg-slate-950 border border-slate-800 rounded-2xl flex flex-col justify-between h-[82px]">
                 <span className="text-[9px] text-slate-400 uppercase font-bold tracking-wider">TOTAL SMME ONBOARDED</span>
                 <div>
                   <span className="text-sm font-bold text-white">{founderMetrics.businesses.total} / {founderMetrics.businesses.active} Active</span>
@@ -1196,7 +1196,7 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
                 </div>
               </div>
 
-              <div className="p-3 bg-slate-950 border border-slate-850 rounded-2xl flex flex-col justify-between h-[82px]">
+              <div className="p-3 bg-slate-950 border border-slate-800 rounded-2xl flex flex-col justify-between h-[82px]">
                 <span className="text-[9px] text-slate-400 uppercase font-bold tracking-wider font-sans">MUNICIPAL PARTNERS</span>
                 <div>
                   <span className="text-sm font-bold text-white">{founderMetrics.municipalities.total} Districts</span>
@@ -1204,7 +1204,7 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
                 </div>
               </div>
 
-              <div className="p-3 bg-slate-950 border border-slate-850 rounded-2xl flex flex-col justify-between h-[82px]">
+              <div className="p-3 bg-slate-950 border border-slate-800 rounded-2xl flex flex-col justify-between h-[82px]">
                 <span className="text-[9px] text-slate-400 uppercase font-bold tracking-wider">AGENCY NETWORK</span>
                 <div>
                   <span className="text-sm font-bold text-white">{founderMetrics.agencies.total} Active partners</span>
@@ -1212,7 +1212,7 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
                 </div>
               </div>
 
-              <div className="p-3 bg-slate-950 border border-slate-850 rounded-2xl flex flex-col justify-between h-[82px]">
+              <div className="p-3 bg-slate-950 border border-slate-800 rounded-2xl flex flex-col justify-between h-[82px]">
                 <span className="text-[9px] text-slate-400 uppercase font-bold tracking-wider">FUNDING APPS</span>
                 <div>
                   <span className="text-sm font-bold text-white">{founderMetrics.funding.applications} pending / {founderMetrics.funding.approved} ok</span>
@@ -1220,7 +1220,7 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
                 </div>
               </div>
 
-              <div className="p-3 bg-slate-950 border border-slate-850 rounded-2xl flex flex-col justify-between h-[82px]">
+              <div className="p-3 bg-slate-950 border border-slate-800 rounded-2xl flex flex-col justify-between h-[82px]">
                 <span className="text-[9px] text-slate-400 uppercase font-bold tracking-wider">PLATFORM CHURN RATE</span>
                 <div>
                   <span className="text-sm font-bold text-slate-300">{founderMetrics.churn}%</span>
@@ -1228,7 +1228,7 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
                 </div>
               </div>
 
-              <div className="p-3 bg-slate-950 border border-slate-850 rounded-2xl flex flex-col justify-between h-[82px]">
+              <div className="p-3 bg-slate-950 border border-slate-800 rounded-2xl flex flex-col justify-between h-[82px]">
                 <span className="text-[9px] text-slate-400 uppercase font-bold tracking-wider">REVENUE PER SMME</span>
                 <div>
                   <span className="text-sm font-bold text-slate-300">R {founderMetrics.revenuePerUser}</span>
@@ -1236,7 +1236,7 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
                 </div>
               </div>
 
-              <div className="p-3 bg-slate-950 border border-slate-850 rounded-2xl flex flex-col justify-between h-[82px] xl:col-span-2">
+              <div className="p-3 bg-slate-950 border border-slate-800 rounded-2xl flex flex-col justify-between h-[82px] xl:col-span-2">
                 <span className="text-[9px] text-slate-400 uppercase font-bold tracking-wider">AVG DNA SCORING SPEED</span>
                 <div>
                   <span className="text-sm font-bold text-emerald-400">+{founderMetrics.trustScoreGrowth} pts average growth</span>
@@ -1255,7 +1255,7 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
             </div>
 
             {/* Active SMMEs Onboarded 30-Day Trend Chart */}
-            <div className="bg-slate-950 p-6 border border-slate-850 rounded-2xl space-y-4">
+            <div className="bg-slate-950 p-6 border border-slate-800 rounded-2xl space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <span className="block text-xxs font-mono font-bold text-teal-400 uppercase tracking-widest">
@@ -1373,19 +1373,19 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
               </div>
 
               <div className="grid grid-cols-3 gap-4 font-mono text-center">
-                <div className="bg-slate-900/40 p-2 rounded-xl border border-slate-850">
+                <div className="bg-slate-900/40 p-2 rounded-xl border border-slate-800">
                   <span className="text-[8px] text-slate-400 block uppercase">Active Base</span>
                   <span className="text-xs font-black text-white">
                     {smmeTrendData[smmeTrendData.length - 1]?.activeSMMEs} Registered
                   </span>
                 </div>
-                <div className="bg-slate-900/40 p-2 rounded-xl border border-slate-850">
+                <div className="bg-slate-900/40 p-2 rounded-xl border border-slate-800">
                   <span className="text-[8px] text-slate-400 block uppercase">30-Day Growth</span>
                   <span className="text-xs font-black text-teal-400">
                     +{smmeTrendData[smmeTrendData.length - 1]?.activeSMMEs - smmeTrendData[0]?.activeSMMEs} (+{(((smmeTrendData[smmeTrendData.length - 1]?.activeSMMEs - smmeTrendData[0]?.activeSMMEs) / smmeTrendData[0]?.activeSMMEs) * 100).toFixed(1)}%)
                   </span>
                 </div>
-                <div className="bg-slate-900/40 p-2 rounded-xl border border-slate-850">
+                <div className="bg-slate-900/40 p-2 rounded-xl border border-slate-800">
                   <span className="text-[8px] text-slate-400 block uppercase">Avg Daily Velocity</span>
                   <span className="text-xs font-black text-indigo-400">
                     {(smmeTrendData.reduce((acc, curr) => acc + curr.newlyOnboarded, 0) / smmeTrendData.length).toFixed(1)} / day
@@ -1395,7 +1395,7 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
             </div>
 
             {/* Quick Actions Shortcuts */}
-            <div className="bg-slate-950 p-4 border border-slate-850 rounded-2xl">
+            <div className="bg-slate-950 p-4 border border-slate-800 rounded-2xl">
               <span className="block text-xxs font-mono font-bold text-slate-400 uppercase tracking-widest mb-3">
                 🎯 Core Operations Action Center Panel
               </span>
@@ -1440,7 +1440,7 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
             </div>
 
             {/* Health Checklist Indicator Blocks strictly satisfying requirements */}
-            <div className="bg-slate-950 p-5 border border-slate-850 rounded-2xl space-y-4">
+            <div className="bg-slate-950 p-5 border border-slate-800 rounded-2xl space-y-4">
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
                 <div>
                   <span className="block text-xxs font-mono font-bold text-slate-400 uppercase tracking-widest">
@@ -1494,7 +1494,7 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
                 <div className="p-2.5 bg-slate-900 border border-slate-800 rounded-xl flex items-center justify-between">
                   <span className="text-slate-400">EMAIL AGENT</span>
                   {emailVerifyResults ? (
-                    <span className={`font-extrabold uppercase flex items-center gap-1 ${emailVerifyResults.testSendSuccess ? 'text-emerald-400' : 'text-rose-450'}`}>
+                    <span className={`font-extrabold uppercase flex items-center gap-1 ${emailVerifyResults.testSendSuccess ? 'text-emerald-400' : 'text-rose-400'}`}>
                       {emailVerifyResults.testSendSuccess ? 'AUTHENTICATED' : 'FAIL'}
                     </span>
                   ) : (
@@ -1506,7 +1506,7 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
                 <div className="p-2.5 bg-slate-900 border border-slate-800 rounded-xl flex items-center justify-between">
                   <span className="text-slate-400">PAYMENTS INTG</span>
                   {paymentVerifyResults ? (
-                    <span className={`font-extrabold uppercase flex items-center gap-1 ${paymentVerifyResults.paystack?.success ? (paymentVerifyResults.paystack?.simulated ? 'text-amber-400' : 'text-emerald-400') : 'text-rose-450'}`}>
+                    <span className={`font-extrabold uppercase flex items-center gap-1 ${paymentVerifyResults.paystack?.success ? (paymentVerifyResults.paystack?.simulated ? 'text-amber-400' : 'text-emerald-400') : 'text-rose-400'}`}>
                       {paymentVerifyResults.paystack?.success ? (paymentVerifyResults.paystack?.simulated ? 'SIMULATED' : 'VERIFIED') : 'FAIL'}
                     </span>
                   ) : (
@@ -1526,7 +1526,7 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
                       trust/payments.js's initiation routes always return
                       simulated: true outside production, so a bare "SUCCESS ✓"
                       here would be indistinguishable from a real integration. */}
-                  <div className="bg-slate-900/45 p-3 rounded-xl border border-slate-850 space-y-2">
+                  <div className="bg-slate-900/45 p-3 rounded-xl border border-slate-800 space-y-2">
                     <span className="font-extrabold text-indigo-400 uppercase tracking-wider">💳 PAYMENT VERIFICATION SYSTEM</span>
                     <div className="space-y-1 text-slate-400">
                       <div className="flex justify-between">
@@ -1552,7 +1552,7 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
                   </div>
 
                   {/* WhatsApp Verification Card */}
-                  <div className="bg-slate-900/45 p-3 rounded-xl border border-slate-850 space-y-2">
+                  <div className="bg-slate-900/45 p-3 rounded-xl border border-slate-800 space-y-2">
                     <span className="font-extrabold text-teal-400 uppercase tracking-wider">💬 WHATSAPP BUSINESS VERIFICATION</span>
                     <div className="space-y-1 text-slate-400">
                       <div className="flex justify-between">
@@ -1571,7 +1571,7 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
                   </div>
 
                   {/* Email Verification Card */}
-                  <div className="bg-slate-900/45 p-3 rounded-xl border border-slate-850 space-y-2">
+                  <div className="bg-slate-900/45 p-3 rounded-xl border border-slate-800 space-y-2">
                     <span className="font-extrabold text-[#22c55e] uppercase tracking-wider">📧 EMAIL SMTP & DNS VERIFICATION</span>
                     <div className="space-y-1 text-slate-400">
                       <div className="flex justify-between">
@@ -1694,7 +1694,7 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
                 </button>
               </div>
 
-              <div className="bg-slate-950 p-4 border border-slate-850 rounded-2xl flex items-start gap-3">
+              <div className="bg-slate-950 p-4 border border-slate-800 rounded-2xl flex items-start gap-3">
                 <Info className="w-5 h-5 text-indigo-400 shrink-0 mt-0.5 animate-pulse" />
                 <div className="text-[9px] leading-relaxed text-slate-400">
                   <strong className="text-white block font-mono">EMERGENCY STOP WORKER ACTIVE:</strong>
@@ -1721,7 +1721,7 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
                 <p className="text-xxs text-slate-400 font-sans">Chronological operational list of state upgrades and events</p>
               </div>
 
-              <div className="divide-y divide-slate-850 text-xxs h-64 overflow-y-auto max-h-64 pr-2 scrollbar-none space-y-2.5">
+              <div className="divide-y divide-slate-800 text-xxs h-64 overflow-y-auto max-h-64 pr-2 scrollbar-none space-y-2.5">
                 {systemHealth.recentActivity.map(act => (
                   <div key={act.id} className="pt-2.5 flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2.5">
@@ -1742,7 +1742,7 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
                 ))}
               </div>
 
-              <div className="text-[10px] text-slate-400 flex justify-between items-center bg-slate-950 p-2.5 border border-slate-850 rounded-xl">
+              <div className="text-[10px] text-slate-400 flex justify-between items-center bg-slate-950 p-2.5 border border-slate-800 rounded-xl">
                 <span>Ecosystem Status Key: Integrity Live</span>
                 <span className="text-emerald-400 font-bold">100% ONLINE</span>
               </div>
@@ -1751,12 +1751,12 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
           </div>
 
           {/* QUICK COMMANDS / REFERENCE INFO */}
-          <div className="bg-slate-900 border border-slate-850 rounded-3xl p-5">
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5">
             <h3 className="font-mono text-xs uppercase tracking-wider font-extrabold text-white mb-3">
               🛠️ Command Centre Integrations Cheat Sheet
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="bg-slate-950 p-4 border border-slate-850 rounded-2xl space-y-2">
+              <div className="bg-slate-950 p-4 border border-slate-800 rounded-2xl space-y-2">
                 <span className="text-[10px] uppercase font-mono font-black text-indigo-400 block">Deploy Release Trigger Shell URL</span>
                 <p className="text-xxs text-slate-400">Trigger immediate full builds from CI environments using bearer tokens:</p>
                 <div className="bg-slate-900 border border-slate-800 p-2 text-[9px] rounded-lg font-mono text-emerald-400 overflow-x-auto select-all leading-normal flex justify-between items-center">
@@ -1765,7 +1765,7 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
                 </div>
               </div>
 
-              <div className="bg-slate-950 p-4 border border-slate-850 rounded-2xl space-y-2">
+              <div className="bg-slate-950 p-4 border border-slate-800 rounded-2xl space-y-2">
                 <span className="text-[10px] uppercase font-mono font-black text-teal-400 block">System Micro-agent Cluster restarts</span>
                 <p className="text-xxs text-slate-400 font-sans">Triggered by monitoring suites like Sentry or BetterStack instantly:</p>
                 <div className="bg-slate-900 border border-slate-800 p-2 text-[9px] rounded-lg font-mono text-emerald-400 overflow-x-auto select-all leading-normal flex justify-between items-center">
@@ -1799,7 +1799,7 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
             {/* Deploy Pipeline Launcher */}
             <div className="lg:col-span-2 bg-slate-900 border border-slate-800 p-6 rounded-3xl space-y-6">
               
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-850 pb-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
                 <div className="space-y-1">
                   <h3 className="font-extrabold text-sm text-white uppercase tracking-tight font-mono flex items-center gap-1.5">
                     <Sliders className="w-4 h-4 text-indigo-400" />
@@ -1868,14 +1868,14 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
               </div>
 
               {/* Pipeline Live Activity */}
-              <div className="bg-slate-950 border border-slate-850 p-4 rounded-2xl space-y-2 font-mono">
+              <div className="bg-slate-950 border border-slate-800 p-4 rounded-2xl space-y-2 font-mono">
                 <span className="text-[10px] text-indigo-400 font-bold uppercase">Dynamic build pipeline console outputs:</span>
                 <div className="bg-slate-900/60 p-3 rounded-xl max-h-40 overflow-y-auto font-mono text-[9px] text-emerald-400 space-y-1 block">
                   {pipelineLogs.length === 0 ? (
                     <span className="text-slate-500">Pipeline idle. Launch live build pipeline to print console verification flags.</span>
                   ) : (
                     pipelineLogs.map((log, idx) => (
-                      <div key={idx} className="leading-relaxed border-b border-slate-850/40 pb-0.5">{log}</div>
+                      <div key={idx} className="leading-relaxed border-b border-slate-800/40 pb-0.5">{log}</div>
                     ))
                   )}
                 </div>
@@ -1890,9 +1890,9 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
                 <span className="text-[9px] text-slate-500 block">Audited checklist of system releases:</span>
               </div>
 
-              <div className="divide-y divide-slate-850 h-72 overflow-y-auto max-h-72 text-left pr-1 scrollbar-none font-mono text-[9px]">
+              <div className="divide-y divide-slate-800 h-72 overflow-y-auto max-h-72 text-left pr-1 scrollbar-none font-mono text-[9px]">
                 {deploymentHistory.map(dh => (
-                  <div key={dh.id} className="py-2.5 flex justify-between items-center bg-slate-950/20 p-2 rounded-xl mb-1.5 border border-slate-850/40">
+                  <div key={dh.id} className="py-2.5 flex justify-between items-center bg-slate-950/20 p-2 rounded-xl mb-1.5 border border-slate-800/40">
                     <div>
                       <div className="flex items-center gap-1">
                         <strong className="text-white text-[10px]">v{dh.version}</strong>
@@ -1910,7 +1910,7 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
                 ))}
               </div>
 
-              <div className="text-[8px] text-slate-400 italic font-sans text-left leading-normal p-2 bg-slate-950 border border-slate-850 rounded-xl">
+              <div className="text-[8px] text-slate-400 italic font-sans text-left leading-normal p-2 bg-slate-950 border border-slate-800 rounded-xl">
                 Rollbacks are automatically triggered by the DeploymentEngine back to the last stable snapshot in case of microservice build exceptions.
               </div>
             </div>
@@ -1922,9 +1922,9 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
 
       {/* MONITOR TAB */}
       {activeTab === 'monitor' && (
-        <div className="bg-slate-950 border border-slate-850 p-6 rounded-3xl space-y-6 animate-fade-in" id="cmd-monitor-tab">
+        <div className="bg-slate-950 border border-slate-800 p-6 rounded-3xl space-y-6 animate-fade-in" id="cmd-monitor-tab">
           
-          <div className="flex items-center justify-between border-b border-slate-850 pb-4">
+          <div className="flex items-center justify-between border-b border-slate-800 pb-4">
             <div className="space-y-1">
               <h2 className="text-sm font-black text-white uppercase tracking-wider font-mono flex items-center gap-2">
                 <Activity className="text-emerald-400 w-5 h-5" />
@@ -2015,13 +2015,13 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
               <span className="text-[8px] text-slate-500">Auto-refresh is active</span>
             </div>
 
-            <div className="bg-slate-950 p-4 border border-slate-850 rounded-2xl text-[9px] text-rose-400 space-y-2 h-40 overflow-y-auto font-mono scrollbar-none leading-relaxed block">
+            <div className="bg-slate-950 p-4 border border-slate-800 rounded-2xl text-[9px] text-rose-400 space-y-2 h-40 overflow-y-auto font-mono scrollbar-none leading-relaxed block">
               <div>
-                <span className="text-slate-550 block text-[8px]">🚨 19:10:11 SAST - SENTRY WARNING alert</span>
+                <span className="text-slate-500 block text-[8px]">🚨 19:10:11 SAST - SENTRY WARNING alert</span>
                 <strong>[DunningEngineException] - Fallback payment route Ozow InstantEFT site-code key check was bypassed. IPN response was incomplete.</strong>
               </div>
               <div className="border-t border-slate-900 pt-2 text-slate-400">
-                <span className="text-slate-550 block text-[8px]">ℹ️ 18:58:34 SAST - INTEGRITY STATS</span>
+                <span className="text-slate-500 block text-[8px]">ℹ️ 18:58:34 SAST - INTEGRITY STATS</span>
                 <span className="text-emerald-400">Database health: 0 missing migrates. Row lock queue empty. Daily transaction balance R148,000 reconciled successfully.</span>
               </div>
             </div>
@@ -2032,7 +2032,7 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
 
       {/* LOG VIEWER TAB (Part 5.1 specs) */}
       {activeTab === 'logs' && (
-        <div className="bg-slate-950 border border-slate-850 p-6 rounded-3xl space-y-4 animate-fade-in font-mono" id="cmd-logs-tab">
+        <div className="bg-slate-950 border border-slate-800 p-6 rounded-3xl space-y-4 animate-fade-in font-mono" id="cmd-logs-tab">
           <AuditLog triggerNotification={triggerNotification} />
         </div>
       )}
@@ -2050,14 +2050,14 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
                 <div className="w-3 h-3 rounded-full bg-emerald-500"></div>
                 <span className="font-mono text-xxs text-slate-400 ml-2">Kernel Terminal: trados@township-os:~</span>
               </div>
-              <div className="flex items-center gap-1.5 bg-slate-950 px-2 py-0.5 rounded border border-slate-850 font-mono text-[8px] text-emerald-400">
+              <div className="flex items-center gap-1.5 bg-slate-950 px-2 py-0.5 rounded border border-slate-800 font-mono text-[8px] text-emerald-400">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
                 SYSTEM ACTIVE
               </div>
             </div>
 
             {/* Print out output streams */}
-            <div className="flex-grow overflow-y-auto bg-slate-950 p-4 rounded-2xl border border-slate-850 font-mono text-xxs text-emerald-450 space-y-1.5 min-h-0 select-text scrollbar-thin">
+            <div className="flex-grow overflow-y-auto bg-slate-950 p-4 rounded-2xl border border-slate-800 font-mono text-xxs text-emerald-400 space-y-1.5 min-h-0 select-text scrollbar-thin">
               {terminalHistory.map((line, idx) => {
                 if (line.startsWith('trados@township-os:~$')) {
                   return (
@@ -2084,7 +2084,7 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
                 placeholder="Type 'help' to review diagnostic commands..."
                 value={terminalInput}
                 onChange={(e) => setTerminalInput(e.target.value)}
-                className="grow bg-slate-950 border border-slate-850 rounded-xl px-3 py-2 text-xxs font-mono text-white focus:outline-none focus:border-indigo-500"
+                className="grow bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xxs font-mono text-white focus:outline-none focus:border-indigo-500"
               />
               <button 
                 type="submit"
@@ -2099,7 +2099,7 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
           <div className="space-y-6">
             
             {/* System Tune-up Card */}
-            <div className="bg-slate-950 border border-slate-850 p-6 rounded-3xl space-y-4">
+            <div className="bg-slate-950 border border-slate-800 p-6 rounded-3xl space-y-4">
               <div className="space-y-1">
                 <h3 className="text-slate-100 font-bold text-xs uppercase tracking-wider font-mono flex items-center gap-1.5">
                   <Sliders className="w-4 h-4 text-emerald-400" /> Kernel Tuning Optimizer
@@ -2111,19 +2111,19 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
 
               {/* Loader */}
               {isAuditing ? (
-                <div className="space-y-2 p-4 bg-slate-900/60 rounded-2xl border border-slate-850">
+                <div className="space-y-2 p-4 bg-slate-900/60 rounded-2xl border border-slate-800">
                   <div className="flex justify-between text-[10px] font-mono text-emerald-400">
                     <span className="font-mono">{auditStepText}</span>
                     <span className="font-mono">{auditProgress}%</span>
                   </div>
-                  <div className="w-full bg-slate-950 h-2 rounded-full overflow-hidden border border-slate-850">
+                  <div className="w-full bg-slate-950 h-2 rounded-full overflow-hidden border border-slate-800">
                     <div className="bg-gradient-to-r from-teal-500 to-indigo-500 h-full transition-all duration-300" style={{ width: `${auditProgress}%` }}></div>
                   </div>
                 </div>
               ) : (
                 <button 
                   onClick={handleRunOSAudit}
-                  className="w-full bg-indigo-600 hover:bg-indigo-550 active:scale-[0.98] text-white font-bold py-2.5 rounded-xl text-xxs font-mono flex items-center justify-center gap-2 transition-all cursor-pointer shadow-lg"
+                  className="w-full bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] text-white font-bold py-2.5 rounded-xl text-xxs font-mono flex items-center justify-center gap-2 transition-all cursor-pointer shadow-lg"
                 >
                   <Cpu className="w-4 h-4 animate-spin-slow" />
                   RUN FULL KERNEL TUNEUP
@@ -2131,28 +2131,28 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
               )}
 
               {/* Tuning stats */}
-              <div className="bg-slate-900 border border-slate-850 rounded-2xl p-4 font-mono text-xxs space-y-3">
+              <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 font-mono text-xxs space-y-3">
                 <div className="flex justify-between">
                   <span className="text-slate-400">Thread Lock Contention:</span>
-                  <span className={tuningMetrics.isOptimized ? "text-emerald-400 font-bold font-mono" : "text-slate-205 font-mono"}>
+                  <span className={tuningMetrics.isOptimized ? "text-emerald-400 font-bold font-mono" : "text-slate-200 font-mono"}>
                     {tuningMetrics.threadContention}
                   </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-400">Buffer Cache Hit Rate:</span>
-                  <span className={tuningMetrics.isOptimized ? "text-emerald-400 font-bold font-mono" : "text-slate-205 font-mono"}>
+                  <span className={tuningMetrics.isOptimized ? "text-emerald-400 font-bold font-mono" : "text-slate-200 font-mono"}>
                     {tuningMetrics.bufferHitRate}
                   </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-400">GC Cycle Interruption:</span>
-                  <span className={tuningMetrics.isOptimized ? "text-emerald-400 font-bold font-mono" : "text-slate-205 font-mono"}>
+                  <span className={tuningMetrics.isOptimized ? "text-emerald-400 font-bold font-mono" : "text-slate-200 font-mono"}>
                     {tuningMetrics.gcCycleTime}
                   </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-400">Disk I/O Latency Index:</span>
-                  <span className={tuningMetrics.isOptimized ? "text-emerald-400 font-bold font-mono" : "text-slate-205 font-mono"}>
+                  <span className={tuningMetrics.isOptimized ? "text-emerald-400 font-bold font-mono" : "text-slate-200 font-mono"}>
                     {tuningMetrics.ioQueueDepth}
                   </span>
                 </div>
@@ -2160,7 +2160,7 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
             </div>
 
             {/* Quick OS commands instructions */}
-            <div className="bg-slate-950/60 border border-slate-850/80 p-5 rounded-3xl space-y-3 font-mono text-[10px] text-slate-400">
+            <div className="bg-slate-950/60 border border-slate-800/80 p-5 rounded-3xl space-y-3 font-mono text-[10px] text-slate-400">
               <h4 className="text-slate-200 font-bold uppercase text-[9px] tracking-wider">Terminal Cheat Sheet</h4>
               <ul className="space-y-1.5 list-disc list-inside">
                 <li><strong className="text-indigo-400 font-mono">uname -a</strong> - Kernel diagnostic details</li>
@@ -2179,9 +2179,9 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
 
       {/* DAEMON BACKGROUND SCHEDULER TAB */}
       {activeTab === 'scheduler' && (
-        <div className="bg-slate-950 border border-slate-850 p-6 rounded-3xl space-y-6 animate-fade-in" id="cmd-scheduler-tab">
+        <div className="bg-slate-950 border border-slate-800 p-6 rounded-3xl space-y-6 animate-fade-in" id="cmd-scheduler-tab">
           
-          <div className="border-b border-slate-850 pb-4 flex justify-between items-center">
+          <div className="border-b border-slate-800 pb-4 flex justify-between items-center">
             <div className="space-y-1">
               <h2 className="text-sm font-black text-white uppercase tracking-wider font-mono flex items-center gap-2">
                 <Clock className="w-5 h-5 text-indigo-400" /> System Daemon Cron Scheduler
@@ -2222,7 +2222,7 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
                   </div>
 
                   {/* Operational Settings */}
-                  <div className="grid grid-cols-2 gap-3 bg-slate-950 p-3 rounded-xl border border-slate-855 font-mono text-xxs">
+                  <div className="grid grid-cols-2 gap-3 bg-slate-950 p-3 rounded-xl border border-slate-900 font-mono text-xxs">
                     <div>
                       <span className="block text-[8px] text-slate-500 uppercase tracking-widest leading-none mb-1 font-mono">CRON EXPRESSION</span>
                       <input 
@@ -2235,13 +2235,13 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
                     </div>
                     <div>
                       <span className="block text-[8px] text-slate-500 uppercase tracking-widest leading-none mb-1 font-mono">AVG DURATION</span>
-                      <strong className="text-slate-350 font-mono">{task.avgDuration}</strong>
+                      <strong className="text-slate-300 font-mono">{task.avgDuration}</strong>
                     </div>
-                    <div className="col-span-2 border-t border-slate-850 pt-2 mt-1">
+                    <div className="col-span-2 border-t border-slate-800 pt-2 mt-1">
                       <div className="flex justify-between font-mono">
                         <div>
                           <span className="block text-[8px] text-slate-500 uppercase tracking-widest leading-none mb-1 font-mono">LAST EXECUTION</span>
-                          <span className="text-slate-350 text-[10px] font-mono">{task.lastRun}</span>
+                          <span className="text-slate-300 text-[10px] font-mono">{task.lastRun}</span>
                         </div>
                         <div>
                           <span className="block text-[8px] text-slate-500 uppercase tracking-widest leading-none mb-1 font-mono">NEXT RUN</span>
@@ -2254,9 +2254,9 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
                 </div>
 
                 {/* Log list */}
-                <div className="space-y-1.5 pt-2 border-t border-slate-850 font-mono">
+                <div className="space-y-1.5 pt-2 border-t border-slate-800 font-mono">
                   <span className="text-[8px] font-extrabold uppercase tracking-widest text-slate-500 block font-mono">TRACE DAEMON LOGS</span>
-                  <div className="bg-slate-950/80 p-2.5 rounded-lg border border-slate-850 text-[8.5px] text-zinc-400 select-all max-h-24 overflow-y-auto space-y-1 font-mono">
+                  <div className="bg-slate-950/80 p-2.5 rounded-lg border border-slate-800 text-[8.5px] text-zinc-400 select-all max-h-24 overflow-y-auto space-y-1 font-mono">
                     {task.logs.map((log, lidx) => (
                       <div key={lidx} className="leading-relaxed font-mono">{log}</div>
                     ))}
@@ -2269,8 +2269,8 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
                   disabled={task.status !== 'active'}
                   className={`w-full py-1.5 rounded-xl font-bold font-mono text-[9px] flex items-center justify-center gap-1.5 transition-all ${
                     task.status === 'active' 
-                      ? 'bg-slate-850 hover:bg-slate-800 text-indigo-400 border border-slate-800 hover:text-white cursor-pointer' 
-                      : 'bg-slate-900 text-slate-550 border border-transparent cursor-not-allowed'
+                      ? 'bg-slate-800 hover:bg-slate-800 text-indigo-400 border border-slate-800 hover:text-white cursor-pointer' 
+                      : 'bg-slate-900 text-slate-500 border border-transparent cursor-not-allowed'
                   }`}
                 >
                   <Play className="w-3 h-3" />
@@ -2345,8 +2345,8 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
 
       {/* ADMINS REGISTRY TAB */}
       {activeTab === 'users' && currentUser?.role === 'director' && (
-        <div className="bg-slate-950 border border-slate-850 p-6 rounded-3xl space-y-6 animate-fade-in" id="cmd-users-tab">
-          <div className="border-b border-slate-850 pb-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div className="bg-slate-950 border border-slate-800 p-6 rounded-3xl space-y-6 animate-fade-in" id="cmd-users-tab">
+          <div className="border-b border-slate-800 pb-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
             <div className="space-y-1">
               <h2 className="text-sm font-black text-white uppercase tracking-wider font-mono flex items-center gap-2">
                 <Users className="w-5 h-5 text-indigo-400" /> Admin Profile Registry
@@ -2372,7 +2372,7 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
                     placeholder="e.g. Sihle Ngcobo"
                     value={regName}
                     onChange={(e) => setRegName(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-850 rounded-xl text-xxs text-white p-2.5 focus:outline-none focus:border-indigo-500"
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl text-xxs text-white p-2.5 focus:outline-none focus:border-indigo-500"
                     required
                   />
                 </div>
@@ -2383,7 +2383,7 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
                     placeholder="e.g. sihle_admin"
                     value={regUsername}
                     onChange={(e) => setRegUsername(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-850 rounded-xl text-xxs text-white p-2.5 focus:outline-none focus:border-indigo-500"
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl text-xxs text-white p-2.5 focus:outline-none focus:border-indigo-500"
                     required
                   />
                 </div>
@@ -2394,7 +2394,7 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
                     placeholder="e.g. adminSecureKey123"
                     value={regPassword}
                     onChange={(e) => setRegPassword(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-850 rounded-xl text-xxs text-white p-2.5 focus:outline-none focus:border-indigo-500"
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl text-xxs text-white p-2.5 focus:outline-none focus:border-indigo-500"
                     required
                   />
                 </div>
@@ -2434,7 +2434,7 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
                         <th className="p-3 text-right">Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-850">
+                    <tbody className="divide-y divide-slate-800">
                       {/* Prebuilt Director row */}
                       <tr className="hover:bg-slate-950/40">
                         <td className="p-3 font-bold text-white flex items-center gap-1.5">
@@ -2490,9 +2490,9 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
 
       {/* SETTINGS TAB (Part 6.1 specs) */}
       {activeTab === 'settings' && (
-        <div className="bg-slate-950 border border-slate-850 p-6 rounded-3xl space-y-6 animate-fade-in" id="cmd-settings-tab">
+        <div className="bg-slate-950 border border-slate-800 p-6 rounded-3xl space-y-6 animate-fade-in" id="cmd-settings-tab">
           
-          <div className="border-b border-slate-850 pb-4 flex justify-between items-center">
+          <div className="border-b border-slate-800 pb-4 flex justify-between items-center">
             <div className="space-y-1">
               <h2 className="text-sm font-black text-white uppercase tracking-wider font-mono">Environment Configuration</h2>
               <p className="text-xxs text-slate-400">Configure sensitive secrets and live system API credentials securely in sandbox runtime context.</p>
@@ -2503,7 +2503,7 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
                 onClick={() => {
                   if (triggerNotification) triggerNotification("Configuration Exported Successfully ✔", "Downloaded securely as env-backup.json", "success");
                 }}
-                className="bg-slate-900 hover:bg-slate-850 text-slate-350 py-1.5 px-3 rounded-lg border border-slate-800"
+                className="bg-slate-900 hover:bg-slate-800 text-slate-300 py-1.5 px-3 rounded-lg border border-slate-800"
               >
                 Export Config
               </button>
@@ -2511,7 +2511,7 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
                 onClick={() => {
                   if (triggerNotification) triggerNotification("Select config backup file structure to upload", "Choose backup payload file to begin sync", "info");
                 }}
-                className="bg-slate-900 hover:bg-slate-850 text-slate-350 py-1.5 px-3 rounded-lg border border-slate-800"
+                className="bg-slate-900 hover:bg-slate-800 text-slate-300 py-1.5 px-3 rounded-lg border border-slate-800"
               >
                 Import Config
               </button>
@@ -2530,7 +2530,7 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
                       const temp = e.target.value;
                       setEnvVars(prev => ({ ...prev, [key]: temp }));
                     }}
-                    className="bg-slate-950 border border-slate-850 rounded-xl text-xxs text-white p-2.5 grow focus:outline-none focus:border-indigo-505"
+                    className="bg-slate-950 border border-slate-800 rounded-xl text-xxs text-white p-2.5 grow focus:outline-none focus:border-indigo-500"
                   />
                   <button 
                     onClick={() => handleUpdateEnvVar(key, val)}

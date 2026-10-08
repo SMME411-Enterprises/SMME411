@@ -268,7 +268,7 @@ export default function VerifyPage() {
       const isInvalid = apiError.includes('Invalid') || apiError.includes('format') || apiError.includes('credentials') || apiError.includes('verify your Registration');
 
       return (
-        <div className="p-4 border border-rose-500/30 bg-rose-950/15 rounded-xl space-y-2 mt-4 animate-fade-in text-rose-450">
+        <div className="p-4 border border-rose-500/30 bg-rose-950/15 rounded-xl space-y-2 mt-4 animate-fade-in text-rose-400">
           <div className="flex items-center gap-2">
             {isTimeout ? (
               <Clock size={16} className="text-amber-500 shrink-0" />
@@ -881,35 +881,35 @@ export default function VerifyPage() {
         <div className="search-tabs flex border-b border-slate-800 font-mono text-xxs uppercase tracking-wider overflow-x-auto" id="search-tabs-triggers">
           <button
             id="tab-btn-cert-id"
-            className={`pb-3 px-4 font-bold transition-all border-b-2 cursor-pointer whitespace-nowrap ${searchType === 'id' ? 'border-indigo-500 text-white' : 'border-transparent text-slate-500 hover:text-slate-350'}`}
+            className={`pb-3 px-4 font-bold transition-all border-b-2 cursor-pointer whitespace-nowrap ${searchType === 'id' ? 'border-indigo-500 text-white' : 'border-transparent text-slate-500 hover:text-slate-300'}`}
             onClick={() => { setSearchType('id'); setError(''); }}
           >
             Certificate ID
           </button>
           <button
             id="tab-btn-biz-name"
-            className={`pb-3 px-4 font-bold transition-all border-b-2 cursor-pointer whitespace-nowrap ${searchType === 'name' ? 'border-indigo-500 text-white' : 'border-transparent text-slate-500 hover:text-slate-350'}`}
+            className={`pb-3 px-4 font-bold transition-all border-b-2 cursor-pointer whitespace-nowrap ${searchType === 'name' ? 'border-indigo-500 text-white' : 'border-transparent text-slate-500 hover:text-slate-300'}`}
             onClick={() => { setSearchType('name'); setError(''); }}
           >
             Business Name
           </button>
           <button
             id="tab-btn-qr-scan"
-            className={`pb-3 px-4 font-bold transition-all border-b-2 cursor-pointer whitespace-nowrap ${searchType === 'qr' ? 'border-indigo-500 text-white' : 'border-transparent text-slate-500 hover:text-slate-350'}`}
+            className={`pb-3 px-4 font-bold transition-all border-b-2 cursor-pointer whitespace-nowrap ${searchType === 'qr' ? 'border-indigo-500 text-white' : 'border-transparent text-slate-500 hover:text-slate-300'}`}
             onClick={() => { setSearchType('qr'); setError(''); }}
           >
             Scan QR Code
           </button>
           <button
             id="tab-btn-cipc-live"
-            className={`pb-3 px-4 font-bold transition-all border-b-2 cursor-pointer whitespace-nowrap ${searchType === 'cipc' ? 'border-indigo-500 text-white' : 'border-transparent text-slate-500 hover:text-slate-350'}`}
+            className={`pb-3 px-4 font-bold transition-all border-b-2 cursor-pointer whitespace-nowrap ${searchType === 'cipc' ? 'border-indigo-500 text-white' : 'border-transparent text-slate-500 hover:text-slate-300'}`}
             onClick={() => { setSearchType('cipc'); setError(''); setApiResponse(null); setApiError(null); }}
           >
             CIPC Live API
           </button>
           <button
             id="tab-btn-sars-live"
-            className={`pb-3 px-4 font-bold transition-all border-b-2 cursor-pointer whitespace-nowrap ${searchType === 'sars' ? 'border-indigo-500 text-white' : 'border-transparent text-slate-500 hover:text-slate-350'}`}
+            className={`pb-3 px-4 font-bold transition-all border-b-2 cursor-pointer whitespace-nowrap ${searchType === 'sars' ? 'border-indigo-500 text-white' : 'border-transparent text-slate-500 hover:text-slate-300'}`}
             onClick={() => { setSearchType('sars'); setError(''); setApiResponse(null); setApiError(null); }}
           >
             SARS Live API
@@ -917,13 +917,13 @@ export default function VerifyPage() {
         </div>
 
         {/* Real-time Camera Compatibility & Permissions Indicator */}
-        <div className="flex flex-wrap items-center justify-between text-[10px] font-mono bg-slate-950/65 rounded-2xl px-4 py-2.5 border border-slate-850 gap-2" id="scanner-compat-indicator">
+        <div className="flex flex-wrap items-center justify-between text-[10px] font-mono bg-slate-950/65 rounded-2xl px-4 py-2.5 border border-slate-800 gap-2" id="scanner-compat-indicator">
           <span className="text-slate-400 flex items-center gap-1.5">
             <span className="inline-block w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
             Scan Integration Status:
           </span>
           {cameraPermissionState === 'incompatible' ? (
-            <span className="flex items-center gap-1.5 text-rose-450 font-black" id="compat-incompatible-msg">
+            <span className="flex items-center gap-1.5 text-rose-400 font-black" id="compat-incompatible-msg">
               ⚠️ Incompatible browser (lacks camera capability)
             </span>
           ) : cameraPermissionState === 'denied' ? (
@@ -982,7 +982,7 @@ export default function VerifyPage() {
                 <button
                   disabled={apiLoading || !cipcReg}
                   onClick={handleCipcLookup}
-                  className="bg-indigo-600 hover:bg-indigo-550 disabled:opacity-50 text-white font-mono font-bold text-xxs uppercase tracking-wider py-2.5 px-6 rounded-xl transition-all cursor-pointer flex items-center gap-1.5"
+                  className="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-mono font-bold text-xxs uppercase tracking-wider py-2.5 px-6 rounded-xl transition-all cursor-pointer flex items-center gap-1.5"
                 >
                   {apiLoading ? <Loader2 size={12} className="animate-spin" /> : null}
                   <span>Execute CIPC API Lookup</span>
@@ -1236,7 +1236,7 @@ export default function VerifyPage() {
                   </div>
                   <div className="text-[8px] text-slate-400 bg-slate-900/60 p-2 rounded border border-slate-800/40">
                     <div className="font-bold text-slate-300 mb-0.5 uppercase tracking-wider text-[7px] font-mono">Transmitted Copy:</div>
-                    <pre className="whitespace-pre-wrap font-mono text-[8px] text-slate-350 leading-tight">
+                    <pre className="whitespace-pre-wrap font-mono text-[8px] text-slate-300 leading-tight">
                       *SMME411 Compliance & Trust Network*
                       {"\n\n"}Official Compliance Confirmation:
                       {"\n"}Enterprise: *{result.businessName}*
@@ -1416,7 +1416,7 @@ export default function VerifyPage() {
             </div>
             <div className="flex justify-between border-b border-slate-800/50 py-2 md:col-span-2">
               <span className="text-slate-500">EXPIRATION THRESHOLD:</span>
-              <span className="text-rose-450 font-bold">{new Date(result.expiryDate).toLocaleDateString()}</span>
+              <span className="text-rose-400 font-bold">{new Date(result.expiryDate).toLocaleDateString()}</span>
             </div>
 
             {/* Quick Actions Button Group Based on Trust Level */}
@@ -1593,7 +1593,7 @@ export default function VerifyPage() {
                       {uploadPercentage}% COMPLETE
                     </span>
                   </div>
-                  <div className="h-2 w-full bg-slate-900 rounded-full overflow-hidden border border-slate-850/60">
+                  <div className="h-2 w-full bg-slate-900 rounded-full overflow-hidden border border-slate-800/60">
                     <div 
                       className="h-full bg-gradient-to-r from-indigo-500 via-purple-500 to-emerald-400 transition-all duration-700 ease-out" 
                       style={{ width: `${uploadPercentage}%` }}
@@ -1621,7 +1621,7 @@ export default function VerifyPage() {
                   type="button"
                   id="btn-toggle-documents-ledger"
                   onClick={() => setIsDocumentsExpanded(!isDocumentsExpanded)}
-                  className="w-full flex items-center justify-between p-3.5 rounded-2xl bg-slate-950/40 hover:bg-slate-950/85 border border-slate-850/80 hover:border-slate-800/90 transition-all duration-300 text-left group cursor-pointer focus:outline-none"
+                  className="w-full flex items-center justify-between p-3.5 rounded-2xl bg-slate-950/40 hover:bg-slate-950/85 border border-slate-800/80 hover:border-slate-800/90 transition-all duration-300 text-left group cursor-pointer focus:outline-none"
                 >
                   <div className="flex items-center gap-3">
                     <div className="w-8 h-8 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 group-hover:scale-105 transition-transform duration-300">
@@ -1658,7 +1658,7 @@ export default function VerifyPage() {
                       {complianceDocs.map((doc) => (
                         <div 
                           key={doc.id} 
-                          className="flex flex-col sm:flex-row sm:items-center justify-between p-3 rounded-xl bg-slate-900/60 border border-slate-850 hover:border-slate-800 transition-all gap-3"
+                          className="flex flex-col sm:flex-row sm:items-center justify-between p-3 rounded-xl bg-slate-900/60 border border-slate-800 hover:border-slate-800 transition-all gap-3"
                         >
                           <div className="flex items-start gap-2.5">
                             <div className="w-9 h-9 rounded-lg bg-indigo-500/5 border border-indigo-500/10 flex items-center justify-center text-indigo-400 shrink-0 mt-0.5">
@@ -1694,7 +1694,7 @@ export default function VerifyPage() {
                               onClick={() => {
                                 setComplianceDocs(prev => prev.filter(d => d.id !== doc.id));
                               }}
-                              className="p-1.5 bg-rose-500/5 hover:bg-rose-500/15 border border-rose-500/10 hover:border-rose-500/30 text-rose-450 rounded-lg transition-all cursor-pointer"
+                              className="p-1.5 bg-rose-500/5 hover:bg-rose-500/15 border border-rose-500/10 hover:border-rose-500/30 text-rose-400 rounded-lg transition-all cursor-pointer"
                               title="Remove document from ledger"
                             >
                               <Trash2 size={12} />
@@ -1805,7 +1805,7 @@ export default function VerifyPage() {
                         {isCompleted && (
                           <div className="flex items-center gap-2 font-mono text-[9px] text-slate-400">
                             {milestone.date && (
-                              <span className="bg-slate-950 px-2 py-0.5 rounded border border-slate-850">
+                              <span className="bg-slate-950 px-2 py-0.5 rounded border border-slate-800">
                                 Achieved: {new Date(milestone.date).toLocaleDateString()}
                               </span>
                             )}
@@ -1907,7 +1907,7 @@ export default function VerifyPage() {
                 type="button"
                 id="btn-share-certificate"
                 onClick={handleShareCertificate}
-                className="w-full sm:w-auto flex items-center justify-center gap-2 bg-indigo-650 hover:bg-indigo-750 hover:text-white text-white font-mono font-bold py-2.5 px-5 rounded-2xl text-[10px] tracking-wider uppercase transition-all cursor-pointer shadow-lg shadow-indigo-600/10 active:scale-95 border border-indigo-500/20"
+                className="w-full sm:w-auto flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 hover:text-white text-white font-mono font-bold py-2.5 px-5 rounded-2xl text-[10px] tracking-wider uppercase transition-all cursor-pointer shadow-lg shadow-indigo-600/10 active:scale-95 border border-indigo-500/20"
                 title="Share this certificate with native device share dialog"
               >
                 <Share2 size={14} className="text-indigo-200" /> Share Certificate
@@ -1958,19 +1958,19 @@ export default function VerifyPage() {
       )}
       
       <div className="verify-stats grid grid-cols-1 md:grid-cols-3 gap-6 text-center pt-8 border-t border-slate-900 font-sans">
-        <div className="border border-slate-850 p-5 rounded-2xl bg-slate-950/40">
+        <div className="border border-slate-800 p-5 rounded-2xl bg-slate-950/40">
           <span className="block text-xl md:text-2xl font-black text-indigo-400 font-mono">
             {stats.verifiedCount.toLocaleString()}+
           </span>
           <span className="text-[10px] text-slate-500 uppercase tracking-widest font-mono">Verified Businesses</span>
         </div>
-        <div className="border border-slate-850 p-5 rounded-2xl bg-slate-950/40">
+        <div className="border border-slate-800 p-5 rounded-2xl bg-slate-950/40">
           <span className="block text-xl md:text-2xl font-black text-indigo-400 font-mono">
             {stats.accuracy.toFixed(1)}%
           </span>
           <span className="text-[10px] text-slate-500 uppercase tracking-widest font-mono">Verification Accuracy</span>
         </div>
-        <div className="border border-slate-850 p-5 rounded-2xl bg-slate-950/40">
+        <div className="border border-slate-800 p-5 rounded-2xl bg-slate-950/40">
           <span className="block text-xl md:text-2xl font-black text-indigo-400 font-mono">
             {stats.timeActive}
           </span>
@@ -2088,7 +2088,7 @@ export default function VerifyPage() {
             </div>
 
             {/* Simulated Document Mockup */}
-            <div className="bg-slate-950 rounded-2xl p-5 border border-slate-850 space-y-4 font-mono select-none overflow-hidden relative">
+            <div className="bg-slate-950 rounded-2xl p-5 border border-slate-800 space-y-4 font-mono select-none overflow-hidden relative">
               <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-500/5 rounded-full blur-3xl pointer-events-none" />
               
               {selectedDocForPreview.type === 'sars' ? (
@@ -2129,7 +2129,7 @@ export default function VerifyPage() {
                     </div>
                   </div>
 
-                  <div className="bg-slate-900/60 border border-slate-850/80 p-3 rounded-xl space-y-2 text-center relative overflow-hidden">
+                  <div className="bg-slate-900/60 border border-slate-800/80 p-3 rounded-xl space-y-2 text-center relative overflow-hidden">
                     <div className="text-[7px] text-slate-500 uppercase tracking-widest">STATUS VERIFICATION GUARANTEE</div>
                     <div className="text-[13px] text-emerald-400 font-black tracking-wider uppercase">ACTIVE GOOD STANDING</div>
                     <p className="text-[8px] text-slate-400 font-sans leading-normal px-2">
@@ -2174,7 +2174,7 @@ export default function VerifyPage() {
                     </div>
                   </div>
 
-                  <div className="bg-slate-900/60 border border-slate-850/80 p-3 rounded-xl space-y-2 text-center">
+                  <div className="bg-slate-900/60 border border-slate-800/80 p-3 rounded-xl space-y-2 text-center">
                     <div className="text-[7px] text-slate-500 uppercase tracking-widest">REGULATORY DECLARATION</div>
                     <div className="text-[12px] text-white font-black uppercase tracking-wider">LEVEL 1 CONTRIBUTOR</div>
                     <p className="text-[8px] text-slate-400 font-sans leading-normal px-2">
@@ -2219,7 +2219,7 @@ export default function VerifyPage() {
                     </div>
                   </div>
 
-                  <div className="bg-slate-900/60 border border-slate-850/80 p-3 rounded-xl space-y-1.5 text-center">
+                  <div className="bg-slate-900/60 border border-slate-800/80 p-3 rounded-xl space-y-1.5 text-center">
                     <div className="text-[7px] text-slate-500 uppercase tracking-widest">REGULATORY DIRECTIVES</div>
                     <div className="text-[11px] text-white font-bold">DISCLOSURE COMPLIANT</div>
                     <p className="text-[8px] text-slate-400 font-sans leading-normal px-2">
@@ -2235,13 +2235,13 @@ export default function VerifyPage() {
                       <span className="text-slate-400 font-extrabold text-[12px] tracking-wider block">LEDGER RECORD</span>
                       <span className="text-[7px] text-slate-500 block">CUSTOM UPLOADED DOCUMENT</span>
                     </div>
-                    <div className="bg-slate-950 border border-slate-850 px-2 py-0.5 rounded text-white text-[8px] font-black uppercase tracking-wider">
+                    <div className="bg-slate-950 border border-slate-800 px-2 py-0.5 rounded text-white text-[8px] font-black uppercase tracking-wider">
                       COMPLIANT
                     </div>
                   </div>
 
                   {selectedDocForPreview.fileData ? (
-                    <div className="flex items-center justify-center border border-slate-850 rounded-xl overflow-hidden bg-slate-900 h-44">
+                    <div className="flex items-center justify-center border border-slate-800 rounded-xl overflow-hidden bg-slate-900 h-44">
                       {selectedDocForPreview.fileName.match(/\.(jpg|jpeg|png)$/i) ? (
                         <img 
                           src={selectedDocForPreview.fileData} 
@@ -2260,7 +2260,7 @@ export default function VerifyPage() {
                       )}
                     </div>
                   ) : (
-                    <div className="bg-slate-900 border border-slate-850 rounded-xl p-6 text-center space-y-3 h-44 flex flex-col justify-center items-center">
+                    <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 text-center space-y-3 h-44 flex flex-col justify-center items-center">
                       <FileText size={40} className="text-indigo-400" />
                       <div>
                         <span className="text-[10px] font-bold text-slate-300 block">{selectedDocForPreview.fileName}</span>
@@ -2269,7 +2269,7 @@ export default function VerifyPage() {
                     </div>
                   )}
 
-                  <div className="bg-slate-900/60 border border-slate-850/80 p-3 rounded-xl text-center">
+                  <div className="bg-slate-900/60 border border-slate-800/80 p-3 rounded-xl text-center">
                     <div className="text-[7px] text-slate-500 uppercase tracking-widest">SHA-256 LEDGER INTEGRITY CHECK</div>
                     <div className="text-[9px] text-indigo-400 font-mono select-all truncate block">
                       6f827df8d930291ba73efcd873cd8a928baef8392cd7193aef4c72baeeefb9a4
@@ -2287,7 +2287,7 @@ export default function VerifyPage() {
             </div>
 
             {/* Document Metadata Table */}
-            <div className="bg-slate-950/50 rounded-xl p-3 border border-slate-850 space-y-1 text-xxs font-mono text-slate-400">
+            <div className="bg-slate-950/50 rounded-xl p-3 border border-slate-800 space-y-1 text-xxs font-mono text-slate-400">
               <div className="flex justify-between border-b border-slate-900/60 py-1">
                 <span className="text-slate-500">Document Authority:</span>
                 <span className="text-white">{selectedDocForPreview.issuer}</span>
@@ -2298,7 +2298,7 @@ export default function VerifyPage() {
               </div>
               <div className="flex justify-between border-b border-slate-900/60 py-1">
                 <span className="text-slate-500">Document Fingerprint:</span>
-                <span className="text-indigo-450 font-bold select-all">SHA256:f837bd9...</span>
+                <span className="text-indigo-400 font-bold select-all">SHA256:f837bd9...</span>
               </div>
               <div className="flex justify-between py-1">
                 <span className="text-slate-500">Digital Validation:</span>
@@ -2319,7 +2319,7 @@ export default function VerifyPage() {
               <button
                 type="button"
                 onClick={() => setSelectedDocForPreview(null)}
-                className="px-5 py-2 bg-slate-800 hover:bg-slate-750 text-slate-300 font-mono text-xxs font-bold uppercase rounded-xl transition-all cursor-pointer active:scale-95"
+                className="px-5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-mono text-xxs font-bold uppercase rounded-xl transition-all cursor-pointer active:scale-95"
               >
                 Close View
               </button>

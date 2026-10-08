@@ -213,7 +213,7 @@ export function TrustScoreQuickActions({
             title={`Navigate to ${task.label}`}
           >
             <div className="flex items-center gap-2">
-              <div className="p-1 rounded-lg bg-slate-950/50 border border-slate-850 shrink-0">
+              <div className="p-1 rounded-lg bg-slate-950/50 border border-slate-800 shrink-0">
                 {task.icon}
               </div>
               <div className="space-y-0.5">

@@ -89,7 +89,7 @@ export function AgentSelfCorrectionModal({
                 type="text"
                 value={editOwnerName}
                 onChange={(e) => setEditOwnerName(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-850 p-2.5 rounded-lg text-xs text-slate-200 focus:border-rose-500 focus:outline-none"
+                className="w-full bg-slate-950 border border-slate-800 p-2.5 rounded-lg text-xs text-slate-200 focus:border-rose-500 focus:outline-none"
               />
               <p className="text-[9px] text-slate-500 font-normal">
                 Must match CIPC company registry. Cannot contain 'fail'.
@@ -104,7 +104,7 @@ export function AgentSelfCorrectionModal({
                 type="text"
                 value={editBusinessName}
                 onChange={(e) => setEditBusinessName(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-850 p-2.5 rounded-lg text-xs text-slate-200 focus:border-rose-500 focus:outline-none"
+                className="w-full bg-slate-950 border border-slate-800 p-2.5 rounded-lg text-xs text-slate-200 focus:border-rose-500 focus:outline-none"
               />
               <p className="text-[9px] text-slate-500 font-normal">
                 Must match CIPC trade name. Cannot contain 'fail'.
@@ -119,7 +119,7 @@ export function AgentSelfCorrectionModal({
                 type="text"
                 value={editPhone}
                 onChange={(e) => setEditPhone(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-850 p-2.5 rounded-lg text-xs text-slate-200 focus:border-rose-500 focus:outline-none"
+                className="w-full bg-slate-950 border border-slate-800 p-2.5 rounded-lg text-xs text-slate-200 focus:border-rose-500 focus:outline-none"
               />
               <p className="text-[9px] text-slate-500 font-normal">
                 Must be a valid South African subscriber format with at least 9 digits.
@@ -134,7 +134,7 @@ export function AgentSelfCorrectionModal({
                 value={editBusinessDescription}
                 onChange={(e) => setEditBusinessDescription(e.target.value)}
                 rows={2}
-                className="w-full bg-slate-950 border border-slate-850 p-2.5 rounded-lg text-xs text-slate-200 focus:border-rose-500 focus:outline-none font-sans"
+                className="w-full bg-slate-950 border border-slate-800 p-2.5 rounded-lg text-xs text-slate-200 focus:border-rose-500 focus:outline-none font-sans"
               />
               <p className="text-[9px] text-slate-500 font-normal">
                 Requires at least 5 characters for POPI Act compliance review.
@@ -148,7 +148,7 @@ export function AgentSelfCorrectionModal({
               <select
                 value={editArea}
                 onChange={(e) => setEditArea(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-850 p-2.5 rounded-lg text-xs text-slate-200 focus:border-rose-500 focus:outline-none font-mono"
+                className="w-full bg-slate-950 border border-slate-800 p-2.5 rounded-lg text-xs text-slate-200 focus:border-rose-500 focus:outline-none font-mono"
               >
                 <option>Soweto</option>
                 <option>Gugulethu</option>
@@ -171,7 +171,7 @@ export function AgentSelfCorrectionModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 border border-slate-850 hover:bg-slate-850 text-slate-400 hover:text-slate-200 rounded-lg text-xs font-bold transition-all cursor-pointer"
+              className="px-4 py-2 border border-slate-800 hover:bg-slate-800 text-slate-400 hover:text-slate-200 rounded-lg text-xs font-bold transition-all cursor-pointer"
             >
               Discard Changes
             </button>

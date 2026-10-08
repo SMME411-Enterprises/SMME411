@@ -986,7 +986,7 @@ export function NetworkInsights() {
             </div>
 
             {/* SVG Graph Container */}
-            <div className="w-full flex-1 rounded-xl bg-slate-950 border border-slate-850 overflow-hidden relative">
+            <div className="w-full flex-1 rounded-xl bg-slate-950 border border-slate-800 overflow-hidden relative">
               <svg 
                 ref={svgRef} 
                 width="100%" 
@@ -1017,11 +1017,11 @@ export function NetworkInsights() {
           
           {/* Section 1: Procurement Health Metrics Panel */}
           <Card className="p-5 bg-slate-900 border border-slate-800 rounded-2xl shadow-xl space-y-4">
-            <div className="flex items-center gap-2 border-b border-slate-850 pb-3">
+            <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
               <HeartPulse className="w-5 h-5 text-emerald-400 shrink-0" />
               <div>
                 <h3 className="text-xs font-extrabold text-white uppercase tracking-wider">Procurement Health Desk</h3>
-                <p className="text-[9px] font-mono text-slate-450 uppercase tracking-widest">Active Region: {selectedRegion}</p>
+                <p className="text-[9px] font-mono text-slate-400 uppercase tracking-widest">Active Region: {selectedRegion}</p>
               </div>
             </div>
 
@@ -1034,7 +1034,7 @@ export function NetworkInsights() {
                   </span>
                   <span className="font-extrabold text-emerald-400">{activeHealth.reliability}%</span>
                 </div>
-                <div className="h-1.5 bg-slate-950 rounded-full overflow-hidden border border-slate-850">
+                <div className="h-1.5 bg-slate-950 rounded-full overflow-hidden border border-slate-800">
                   <div 
                     className="h-full bg-emerald-500 rounded-full transition-all duration-500" 
                     style={{ width: `${activeHealth.reliability}%` }}
@@ -1050,7 +1050,7 @@ export function NetworkInsights() {
                   </span>
                   <span className="font-extrabold text-indigo-300">{activeHealth.localSourcing}%</span>
                 </div>
-                <div className="h-1.5 bg-slate-950 rounded-full overflow-hidden border border-slate-850">
+                <div className="h-1.5 bg-slate-950 rounded-full overflow-hidden border border-slate-800">
                   <div 
                     className="h-full bg-indigo-500 rounded-full transition-all duration-500" 
                     style={{ width: `${activeHealth.localSourcing}%` }}
@@ -1060,14 +1060,14 @@ export function NetworkInsights() {
 
               {/* Lead Time & Logistics Metrics */}
               <div className="grid grid-cols-2 gap-3.5 pt-1">
-                <div className="bg-slate-950 p-2.5 rounded-xl border border-slate-850 flex flex-col justify-between">
+                <div className="bg-slate-950 p-2.5 rounded-xl border border-slate-800 flex flex-col justify-between">
                   <span className="text-[9px] font-mono text-slate-500 flex items-center gap-1">
                     <Clock className="w-3 h-3 text-orange-400" /> Avg Lead Time
                   </span>
                   <span className="text-xs font-black text-white mt-1 font-mono">{activeHealth.leadTime}</span>
                 </div>
 
-                <div className="bg-slate-950 p-2.5 rounded-xl border border-slate-850 flex flex-col justify-between">
+                <div className="bg-slate-950 p-2.5 rounded-xl border border-slate-800 flex flex-col justify-between">
                   <span className="text-[9px] font-mono text-slate-500 flex items-center gap-1">
                     <AlertTriangle className="w-3 h-3 text-indigo-400" /> Logistics Risk
                   </span>
@@ -1075,7 +1075,7 @@ export function NetworkInsights() {
                 </div>
               </div>
 
-              <div className="bg-slate-950 p-3 rounded-xl border border-slate-850 text-xxs font-mono flex justify-between items-center">
+              <div className="bg-slate-950 p-3 rounded-xl border border-slate-800 text-xxs font-mono flex justify-between items-center">
                 <span className="text-slate-400">Pooled Volume Synergy</span>
                 <span className="font-extrabold text-emerald-400">R {activeHealth.volumeSynergy.toLocaleString()}</span>
               </div>
@@ -1084,7 +1084,7 @@ export function NetworkInsights() {
 
           {/* Section 2: Trending Supplier Categories D3 Chart */}
           <Card className="p-5 bg-slate-900 border border-slate-800 rounded-2xl shadow-xl space-y-3">
-            <div className="flex items-center justify-between border-b border-slate-850 pb-2">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-2">
               <div className="flex items-center gap-2">
                 <TrendingUp className="w-4.5 h-4.5 text-indigo-400" />
                 <h4 className="text-xs font-extrabold text-white uppercase tracking-wider">Trending Categories</h4>
@@ -1095,7 +1095,7 @@ export function NetworkInsights() {
             </div>
 
             {/* D3 Bar Chart Wrapper */}
-            <div className="w-full flex justify-center bg-slate-950/60 rounded-xl p-2 border border-slate-850/80">
+            <div className="w-full flex justify-center bg-slate-950/60 rounded-xl p-2 border border-slate-800/80">
               <svg 
                 ref={trendingChartRef} 
                 width="280" 
@@ -1107,12 +1107,12 @@ export function NetworkInsights() {
 
           {/* Section 3: Manual Suggestion Form for Local Supplier Categories */}
           <Card className="p-5 bg-slate-900 border border-slate-800 rounded-2xl shadow-xl space-y-3">
-            <div className="flex items-center gap-2 border-b border-slate-850 pb-2">
+            <div className="flex items-center gap-2 border-b border-slate-800 pb-2">
               <PlusCircle className="w-4.5 h-4.5 text-emerald-400 shrink-0" />
               <h4 className="text-xs font-extrabold text-white uppercase tracking-wider">Suggest Local Category</h4>
             </div>
 
-            <p className="text-[10px] text-slate-450 leading-relaxed font-mono">
+            <p className="text-[10px] text-slate-400 leading-relaxed font-mono">
               Missing a regional supplier category? Submit suggestions directly to inject custom co-op procurement pools.
             </p>
 
@@ -1182,16 +1182,16 @@ export function NetworkInsights() {
                   <span className="text-[9px] font-mono text-slate-500">{selectedNode.region}</span>
                 </div>
 
-                <p className="text-[11px] text-slate-350 leading-relaxed bg-slate-950 p-2.5 rounded-xl border border-slate-850">
+                <p className="text-[11px] text-slate-300 leading-relaxed bg-slate-950 p-2.5 rounded-xl border border-slate-800">
                   {selectedNode.details}
                 </p>
 
                 <div className="grid grid-cols-2 gap-2 text-[9px] font-mono">
-                  <div className="bg-slate-950 p-2 rounded-lg border border-slate-850">
+                  <div className="bg-slate-950 p-2 rounded-lg border border-slate-800">
                     <span className="text-slate-500 block uppercase">METRIC</span>
                     <span className="text-indigo-300 font-bold mt-0.5 block">{selectedNode.metric}</span>
                   </div>
-                  <div className="bg-slate-950 p-2 rounded-lg border border-slate-850">
+                  <div className="bg-slate-950 p-2 rounded-lg border border-slate-800">
                     <span className="text-slate-500 block uppercase">VOLUME</span>
                     <span className="text-emerald-400 font-bold mt-0.5 block">
                       {selectedNode.volZAR ? `R ${selectedNode.volZAR.toLocaleString()}` : 'Collaborative'}
@@ -1293,7 +1293,7 @@ export function NetworkInsights() {
                       </h4>
                     </div>
 
-                    <div className="mt-4 pt-3 border-t border-slate-850 space-y-2 text-xxs font-mono">
+                    <div className="mt-4 pt-3 border-t border-slate-800 space-y-2 text-xxs font-mono">
                       <div className="flex justify-between items-center">
                         <span className="text-slate-500">Active Traders</span>
                         <span className="font-extrabold text-slate-300">{pool.subscribers} SMMEs</span>
@@ -1346,7 +1346,7 @@ export function NetworkInsights() {
 
           {/* Form to Post New Notice */}
           {noticeFormExpanded && (
-            <form onSubmit={handlePostNotice} className="bg-slate-950 p-4 border border-slate-850 rounded-xl space-y-3 animate-slide-up">
+            <form onSubmit={handlePostNotice} className="bg-slate-950 p-4 border border-slate-800 rounded-xl space-y-3 animate-slide-up">
               <div className="space-y-1">
                 <label className="text-[9px] font-mono font-bold text-slate-500 uppercase">Notice Title</label>
                 <input
@@ -1412,7 +1412,7 @@ export function NetworkInsights() {
                 const isAnnouncement = notice.category === 'Announcement';
                 const isSurplus = notice.category === 'Surplus';
                 return (
-                  <div key={notice.id} className="p-3 bg-slate-950 border border-slate-850/80 rounded-xl space-y-2 relative hover:border-slate-800 transition-all">
+                  <div key={notice.id} className="p-3 bg-slate-950 border border-slate-800/80 rounded-xl space-y-2 relative hover:border-slate-800 transition-all">
                     <div className="flex justify-between items-start">
                       <div className="space-y-0.5">
                         <span className={`text-[8px] font-mono font-bold uppercase px-1.5 py-0.5 rounded ${

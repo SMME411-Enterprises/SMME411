@@ -29,7 +29,7 @@ function PassportBadge({ label, verified }: { label: string; verified: boolean }
     <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border font-mono text-[9px] font-black uppercase tracking-wider transition-all duration-300 ${
       verified 
         ? 'bg-emerald-950/45 border-emerald-500/20 text-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.06)]' 
-        : 'bg-slate-900 border-slate-850 text-slate-500'
+        : 'bg-slate-900 border-slate-800 text-slate-500'
     }`}>
       {verified ? <CheckCircle size={10} className="text-emerald-400" /> : <XCircle size={10} className="text-slate-600" />}
       {label}
@@ -122,7 +122,7 @@ export function EnhancedBusinessPassport({ passport }: EnhancedBusinessPassportP
               />
             </div>
           ) : (
-            <div className="w-32 h-32 bg-slate-950/80 rounded-xl border border-dashed border-slate-850 flex items-center justify-center">
+            <div className="w-32 h-32 bg-slate-950/80 rounded-xl border border-dashed border-slate-800 flex items-center justify-center">
               <span className="text-[9px] font-mono text-slate-500">Generating QR...</span>
             </div>
           )}
@@ -190,7 +190,7 @@ export function EnhancedBusinessPassport({ passport }: EnhancedBusinessPassportP
             // Placeholder download trigger
             window.print();
           }}
-          className="flex items-center justify-center gap-2 px-4 py-2.5 bg-slate-900 hover:bg-slate-850 text-slate-300 border border-slate-800 rounded-xl font-mono text-xxs font-black uppercase tracking-wider transition-all cursor-pointer active:scale-95"
+          className="flex items-center justify-center gap-2 px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 rounded-xl font-mono text-xxs font-black uppercase tracking-wider transition-all cursor-pointer active:scale-95"
         >
           <Download size={12} /> Download PDF
         </button>

@@ -174,7 +174,7 @@ export function TrustStackDashboard() {
                   className={`w-full p-3.5 rounded-xl text-left border transition-all cursor-pointer flex justify-between items-center gap-3 ${
                     isSelected 
                       ? 'bg-indigo-500/15 border-indigo-500/40 text-white shadow-md' 
-                      : 'bg-slate-950/40 border-slate-850 hover:bg-slate-950 text-slate-300'
+                      : 'bg-slate-950/40 border-slate-800 hover:bg-slate-950 text-slate-300'
                   }`}
                 >
                   <div className="space-y-1">
@@ -235,7 +235,7 @@ export function TrustStackDashboard() {
                     const categoryElements = elements.filter(el => el.category_id === cat.id);
                     
                     return (
-                      <div key={cat.id} className="bg-slate-950/40 border border-slate-850 p-4 rounded-xl space-y-4">
+                      <div key={cat.id} className="bg-slate-950/40 border border-slate-800 p-4 rounded-xl space-y-4">
                         <div className="flex items-center gap-2 border-b border-slate-800/40 pb-2.5">
                           <div className="p-1.5 bg-indigo-500/10 text-indigo-400 rounded-lg">
                             {getIcon(cat.icon)}
@@ -252,7 +252,7 @@ export function TrustStackDashboard() {
                             const loadingAction = actionLoading === el.id;
 
                             return (
-                              <div key={el.id} className="flex justify-between items-start gap-3 p-3 bg-slate-900/60 border border-slate-850 rounded-xl">
+                              <div key={el.id} className="flex justify-between items-start gap-3 p-3 bg-slate-900/60 border border-slate-800 rounded-xl">
                                 <div className="space-y-0.5 flex-1">
                                   <div className="flex items-center gap-1.5">
                                     <span className="font-bold text-[11px] text-white leading-tight">{el.name}</span>

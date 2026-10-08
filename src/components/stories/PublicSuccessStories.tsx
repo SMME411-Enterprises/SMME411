@@ -178,13 +178,13 @@ export function PublicSuccessStories({ onStartJourney, triggerNotification }: Pu
     <div className="space-y-8" id="full-directory">
 
       {/* Visual Hub Header */}
-      <div className="bg-white rounded-3xl p-6 md:p-8 border border-slate-205 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 relative overflow-hidden shadow-2xs">
+      <div className="bg-white rounded-3xl p-6 md:p-8 border border-slate-200 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 relative overflow-hidden shadow-2xs">
         <div className="space-y-2 max-w-2xl">
           <span className="text-[10px] uppercase font-mono tracking-widest text-[#C18118] bg-[#E5A93B]/10 border border-[#E5A93B]/25 font-bold px-3 py-1 rounded-full inline-flex items-center gap-1">
             <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" /> Tangible Impact Showcases
           </span>
-          <h2 className="text-xl md:text-3xl font-black text-slate-850 tracking-tight uppercase">Success Story Showcase</h2>
-          <p className="text-xs md:text-sm text-slate-550 leading-relaxed font-medium">
+          <h2 className="text-xl md:text-3xl font-black text-slate-800 tracking-tight uppercase">Success Story Showcase</h2>
+          <p className="text-xs md:text-sm text-slate-500 leading-relaxed font-medium">
             Real stories shared directly by verified SMME411 businesses.
           </p>
         </div>
@@ -221,12 +221,12 @@ export function PublicSuccessStories({ onStartJourney, triggerNotification }: Pu
                 <span className="text-lg font-black text-sky-400">{totalStories > 0 ? `+${avgImprovement} pts` : '--'}</span>
               </div>
             </div>
-            <div className="text-[10px] text-slate-350 leading-relaxed pt-2 border-t border-white/10 font-medium">
+            <div className="text-[10px] text-slate-300 leading-relaxed pt-2 border-t border-white/10 font-medium">
               These stories are shared directly by SMME411 businesses, unverified beyond their own account authentication.
             </div>
           </div>
 
-          <div className="bg-white p-5 rounded-2xl border border-slate-205 shadow-2xs space-y-4">
+          <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs space-y-4">
             <h3 className="font-bold text-slate-800 text-xs uppercase tracking-wider flex items-center gap-1.5 pb-2.5 border-b border-rose-100">
               <Eye className="w-4 h-4 text-[#006A4E]" /> Filter Showcase Focus
             </h3>
@@ -255,7 +255,7 @@ export function PublicSuccessStories({ onStartJourney, triggerNotification }: Pu
                   className={`w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center justify-between border ${
                     filterType === opt.key
                       ? 'bg-[#006A4E]/5 text-[#006A4E] border-[#006A4E]/30'
-                      : 'text-slate-650 hover:bg-slate-50 border-transparent hover:border-slate-100'
+                      : 'text-slate-600 hover:bg-slate-50 border-transparent hover:border-slate-100'
                   }`}
                 >
                   <span className="flex items-center gap-2">{opt.label}</span>
@@ -271,16 +271,16 @@ export function PublicSuccessStories({ onStartJourney, triggerNotification }: Pu
         <div className="lg:col-span-2 space-y-8">
 
           {loading ? (
-            <div className="bg-white rounded-3xl p-16 text-center border border-slate-205 shadow-2xs">
+            <div className="bg-white rounded-3xl p-16 text-center border border-slate-200 shadow-2xs">
               <Loader2 className="w-6 h-6 animate-spin mx-auto text-slate-400" />
             </div>
           ) : loadError ? (
-            <div className="bg-white rounded-3xl p-16 text-center border border-slate-205 shadow-2xs">
+            <div className="bg-white rounded-3xl p-16 text-center border border-slate-200 shadow-2xs">
               <p className="text-xs text-rose-500 font-mono">{loadError}</p>
             </div>
           ) : filteredStories.length === 0 ? (
-            <div className="bg-white rounded-3xl p-16 text-center border border-slate-205 shadow-2xs space-y-4">
-              <div className="w-12 h-12 bg-slate-50 border border-slate-150 text-slate-400 rounded-full flex items-center justify-center mx-auto text-lg">&#x1F52D;</div>
+            <div className="bg-white rounded-3xl p-16 text-center border border-slate-200 shadow-2xs space-y-4">
+              <div className="w-12 h-12 bg-slate-50 border border-slate-100 text-slate-400 rounded-full flex items-center justify-center mx-auto text-lg">&#x1F52D;</div>
               <p className="text-xs text-slate-500 font-mono">
                 {stories.length === 0 ? 'No success stories published yet -- be the first to share yours!' : 'No success stories match the query parameters.'}
               </p>
@@ -297,7 +297,7 @@ export function PublicSuccessStories({ onStartJourney, triggerNotification }: Pu
           ) : (
             <div className="space-y-8">
               {filteredStories.map((story) => (
-                <div key={story.id} className="bg-white rounded-2xl border border-slate-205 shadow-xs relative overflow-hidden transition-all duration-300 hover:shadow-md">
+                <div key={story.id} className="bg-white rounded-2xl border border-slate-200 shadow-xs relative overflow-hidden transition-all duration-300 hover:shadow-md">
                   <div className="p-6 flex-1 flex flex-col justify-between space-y-5">
                     <div className="space-y-3.5">
                       <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-2.5">
@@ -312,7 +312,7 @@ export function PublicSuccessStories({ onStartJourney, triggerNotification }: Pu
                             </div>
                             {story.founderName && (
                               <p className="text-[11px] text-slate-400 font-semibold font-mono">
-                                Founder: <span className="text-slate-650 font-bold">{story.founderName}</span>{story.province ? ` (${story.province})` : ''}
+                                Founder: <span className="text-slate-600 font-bold">{story.founderName}</span>{story.province ? ` (${story.province})` : ''}
                               </p>
                             )}
                           </div>
@@ -344,17 +344,17 @@ export function PublicSuccessStories({ onStartJourney, triggerNotification }: Pu
                       )}
 
                       {story.beforeScore != null && story.afterScore != null && (
-                        <div className="grid grid-cols-3 gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-150 font-mono font-bold text-center">
+                        <div className="grid grid-cols-3 gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-100 font-mono font-bold text-center">
                           <div>
-                            <span className="text-[8px] text-slate-450 block uppercase tracking-wider">Before</span>
+                            <span className="text-[8px] text-slate-400 block uppercase tracking-wider">Before</span>
                             <span className="text-xs font-black text-rose-500">{story.beforeScore}</span>
                           </div>
-                          <div className="border-x border-slate-150">
-                            <span className="text-[8px] text-slate-450 block uppercase tracking-wider">Now</span>
+                          <div className="border-x border-slate-100">
+                            <span className="text-[8px] text-slate-400 block uppercase tracking-wider">Now</span>
                             <span className="text-xs font-black text-emerald-600">{story.afterScore}</span>
                           </div>
                           <div>
-                            <span className="text-[8px] text-slate-450 block uppercase tracking-wider">Improvement</span>
+                            <span className="text-[8px] text-slate-400 block uppercase tracking-wider">Improvement</span>
                             <span className="text-xs font-black text-indigo-700">+{story.afterScore - story.beforeScore} pts</span>
                           </div>
                         </div>
@@ -364,12 +364,12 @@ export function PublicSuccessStories({ onStartJourney, triggerNotification }: Pu
                     <div className="flex flex-wrap items-center justify-between gap-3 pt-3.5 border-t border-slate-100">
                       <div className="flex items-center gap-1.5 flex-wrap">
                         {story.fundingAmount && story.fundingAmount !== 'N/A' && (
-                          <span className="bg-emerald-50 text-emerald-800 border border-emerald-150 rounded-xl px-2.5 py-1 text-[9px] font-bold tracking-wide uppercase">
+                          <span className="bg-emerald-50 text-emerald-800 border border-emerald-100 rounded-xl px-2.5 py-1 text-[9px] font-bold tracking-wide uppercase">
                             🛡️ Capital Earned: {story.fundingAmount}
                           </span>
                         )}
                         {story.employeeCount != null && (
-                          <span className="bg-slate-100 text-slate-550 rounded-xl px-2.5 py-1 text-[9px] font-bold tracking-wide uppercase">
+                          <span className="bg-slate-100 text-slate-500 rounded-xl px-2.5 py-1 text-[9px] font-bold tracking-wide uppercase">
                             👥 Staff: {story.employeeCount} active
                           </span>
                         )}
@@ -457,7 +457,7 @@ export function PublicSuccessStories({ onStartJourney, triggerNotification }: Pu
               )}
             </div>
 
-            <div className="bg-slate-50 p-4 px-6 border-t border-slate-201 flex justify-end items-center shrink-0">
+            <div className="bg-slate-50 p-4 px-6 border-t border-slate-200 flex justify-end items-center shrink-0">
               <button
                 type="button"
                 onClick={handlePublishStory}

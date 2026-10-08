@@ -350,12 +350,12 @@ export function QuickActionGrid({
   };
 
   return (
-    <div className="bg-slate-950/90 border border-slate-850 p-6 rounded-3xl shadow-2xl space-y-6 relative overflow-hidden" id="contextual-quick-action-grid">
+    <div className="bg-slate-950/90 border border-slate-800 p-6 rounded-3xl shadow-2xl space-y-6 relative overflow-hidden" id="contextual-quick-action-grid">
       {/* Background ambient lighting */}
       <div className="absolute top-0 right-0 w-80 h-80 bg-gradient-to-br from-indigo-500/5 to-emerald-500/5 rounded-full blur-3xl pointer-events-none" />
 
       {/* Header Bar */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-850 pb-4 relative z-10">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-4 relative z-10">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <span className="text-[10px] font-mono font-bold uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 flex items-center gap-1">
@@ -388,7 +388,7 @@ export function QuickActionGrid({
               className={`px-2.5 py-1 text-[9.5px] font-mono font-bold uppercase rounded-xl transition-all cursor-pointer ${
                 selectedLevelOverride === lvl
                   ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-850'
+                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
               }`}
             >
               {lvl}
@@ -406,7 +406,7 @@ export function QuickActionGrid({
             className={`p-4 rounded-2xl border text-left transition-all duration-200 cursor-pointer flex flex-col justify-between group relative overflow-hidden active:scale-98 ${
               action.isPrimary
                 ? 'bg-gradient-to-br from-indigo-950/80 via-slate-900 to-indigo-950/40 border-indigo-500/50 hover:border-indigo-400 shadow-xl shadow-indigo-950/30'
-                : 'bg-slate-900/60 hover:bg-slate-850/80 border-slate-800 hover:border-slate-700 shadow-md'
+                : 'bg-slate-900/60 hover:bg-slate-800/80 border-slate-800 hover:border-slate-700 shadow-md'
             }`}
           >
             {/* Hover glow */}
@@ -439,7 +439,7 @@ export function QuickActionGrid({
               </div>
             </div>
 
-            <div className="pt-3 mt-2 border-t border-slate-850/60 flex items-center justify-between text-[10px] font-mono font-bold text-indigo-400 group-hover:text-indigo-300 relative z-10">
+            <div className="pt-3 mt-2 border-t border-slate-800/60 flex items-center justify-between text-[10px] font-mono font-bold text-indigo-400 group-hover:text-indigo-300 relative z-10">
               <span>Execute Action</span>
               <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
             </div>

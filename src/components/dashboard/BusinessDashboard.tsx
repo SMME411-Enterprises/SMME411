@@ -198,7 +198,7 @@ export default function BusinessDashboard({
             </div>
 
             {/* SALE LOGGER FORM CONTAINER */}
-            <div className="bg-slate-900 border border-slate-805 rounded-2xl p-6 shadow-xl" id="retail-sales-logger">
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl" id="retail-sales-logger">
               <div className="flex items-center justify-between border-b border-sidebar-border border-slate-800 pb-3 mb-4">
                 <div className="flex items-center gap-2">
                   <Plus className="w-5 h-5 text-blue-400" />
@@ -263,7 +263,7 @@ export default function BusinessDashboard({
             </div>
 
             {/* LEDGER STREAM LINES */}
-            <div className="bg-slate-900 border border-slate-805 rounded-2xl p-6 shadow-xl" id="retail-ledger-stream">
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl" id="retail-ledger-stream">
               <div className="flex justify-between items-center border-b border-slate-800 pb-3 mb-4">
                 <h4 className="text-sm font-extrabold text-slate-100">Daily Cash Book Audit Lines</h4>
                 <span className="text-[9px] bg-slate-800 text-slate-300 font-mono px-2 py-0.5 rounded border border-slate-700/50">
@@ -283,12 +283,12 @@ export default function BusinessDashboard({
                       <th className="pb-2 text-center">Action</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-850">
+                  <tbody className="divide-y divide-slate-800">
                     {salesList.map(sale => {
                       const itemCost = inventoryList.find(x => x.item === sale.item)?.cost || sale.price * 0.75;
 
                       return (
-                        <tr key={sale.id} className="hover:bg-slate-850/40 group">
+                        <tr key={sale.id} className="hover:bg-slate-800/40 group">
                           <td className="py-3 font-semibold text-slate-200">
                             <span className="block">{sale.item}</span>
                             <span className="text-[10px] text-slate-500 bg-slate-800/40 px-1 py-0.5 rounded mr-1 inline-block">
@@ -357,7 +357,7 @@ export default function BusinessDashboard({
             </div>
 
             {/* COMPLIANCE META BAR DISPLAY */}
-            <div className="bg-slate-900 border border-slate-805 rounded-2xl p-5 shadow-xl space-y-4">
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
               <div className="border-b border-slate-800 pb-3 flex items-center justify-between">
                 <h3 className="font-extrabold text-white text-sm">Regulatory DNA Indicators</h3>
                 <span className="text-xxs text-emerald-400 bg-emerald-500/15 border border-emerald-500/25 px-2 py-0.5 rounded font-bold">
@@ -366,7 +366,7 @@ export default function BusinessDashboard({
               </div>
 
               <div className="space-y-3 font-sans text-xs">
-                <div className="flex justify-between items-center bg-slate-950 p-2.5 rounded-xl border border-slate-850">
+                <div className="flex justify-between items-center bg-slate-950 p-2.5 rounded-xl border border-slate-800">
                   <span className="text-slate-400 flex items-center gap-1.5">
                     <Building className="w-4 h-4 text-blue-400" /> CIPC Status
                   </span>
@@ -375,7 +375,7 @@ export default function BusinessDashboard({
                   </span>
                 </div>
 
-                <div className="flex justify-between items-center bg-slate-950 p-2.5 rounded-xl border border-slate-850">
+                <div className="flex justify-between items-center bg-slate-950 p-2.5 rounded-xl border border-slate-800">
                   <span className="text-slate-400 flex items-center gap-1.5">
                     <Landmark className="w-4 h-4 text-sky-400" /> Linked Banking
                   </span>
@@ -384,7 +384,7 @@ export default function BusinessDashboard({
                   </span>
                 </div>
 
-                <div className="flex justify-between items-center bg-slate-950 p-2.5 rounded-xl border border-slate-850">
+                <div className="flex justify-between items-center bg-slate-950 p-2.5 rounded-xl border border-slate-800">
                   <span className="text-slate-400 flex items-center gap-1.5">
                     <QrCode className="w-4 h-4 text-purple-400" /> B-BBEE affidavit
                   </span>
@@ -396,10 +396,10 @@ export default function BusinessDashboard({
             </div>
 
             {/* CRITICAL STOCK ALERTS WIDGET */}
-            <div className="bg-slate-900 border border-slate-805 rounded-2xl p-5 shadow-xl space-y-4" id="inventor-alerts-panel">
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4" id="inventor-alerts-panel">
               <div className="border-b border-slate-800 pb-3 flex justify-between items-center">
                 <h4 className="font-extrabold text-white text-sm">Low Stock Indicators</h4>
-                <span className="text-rose-400 text-xxs bg-rose-500/10 border border-rose-505/20 px-2 py-0.5 rounded font-bold uppercase select-none animate-pulse">
+                <span className="text-rose-400 text-xxs bg-rose-500/10 border border-rose-500/20 px-2 py-0.5 rounded font-bold uppercase select-none animate-pulse">
                   Reorder lists
                 </span>
               </div>
@@ -418,7 +418,7 @@ export default function BusinessDashboard({
                         </span>
                       </div>
 
-                      <div className="w-full bg-slate-950 h-2 rounded-full overflow-hidden border border-slate-850">
+                      <div className="w-full bg-slate-950 h-2 rounded-full overflow-hidden border border-slate-800">
                         <div
                           className={`h-full rounded-full transition-all duration-500 ${
                             isLow ? 'bg-gradient-to-r from-red-500 to-amber-500' : 'bg-gradient-to-r from-blue-500 to-emerald-500'

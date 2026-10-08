@@ -191,7 +191,7 @@ export function ObsidianHub() {
         {node.type === 'folder' ? (
           <div className="space-y-1">
             <div 
-              className="flex items-center gap-1.5 py-1 px-2 hover:bg-slate-800/40 rounded-lg cursor-pointer text-slate-350"
+              className="flex items-center gap-1.5 py-1 px-2 hover:bg-slate-800/40 rounded-lg cursor-pointer text-slate-300"
               style={{ paddingLeft: `${depth * 14 + 8}px` }}
             >
               <Folder className="w-4 h-4 text-amber-500 shrink-0" />
@@ -209,7 +209,7 @@ export function ObsidianHub() {
             }`}
             style={{ paddingLeft: `${depth * 14 + 8}px` }}
           >
-            <FileText className="w-3.5 h-3.5 text-blue-450 shrink-0" />
+            <FileText className="w-3.5 h-3.5 text-blue-400 shrink-0" />
             <span className="text-xxs font-mono truncate">{node.name}</span>
           </div>
         )}
@@ -268,7 +268,7 @@ export function ObsidianHub() {
         <div className="space-y-1">
           <h4 className="font-bold text-rose-300">🛑 Strict Privacy & Local Compliance Guidelines</h4>
           <p className="text-slate-400 leading-relaxed">
-            As detailed in the Obsidian 3-Layer Integration Architecture, you <span className="text-slate-100 font-bold">MUST NEVER</span> write sensitive banking attributes, South African ID numbers, passwords, audit keys or transactional billing states into the Obsidian markdown file ledger. Maintain strict segregating strategies: keep operational data in the <span className="text-slate-150 font-semibold text-teal-400">relational database</span>, and use Obsidian solely as the unified, highly structured local-first knowledge base!
+            As detailed in the Obsidian 3-Layer Integration Architecture, you <span className="text-slate-100 font-bold">MUST NEVER</span> write sensitive banking attributes, South African ID numbers, passwords, audit keys or transactional billing states into the Obsidian markdown file ledger. Maintain strict segregating strategies: keep operational data in the <span className="text-slate-100 font-semibold text-teal-400">relational database</span>, and use Obsidian solely as the unified, highly structured local-first knowledge base!
           </p>
         </div>
       </div>
@@ -280,7 +280,7 @@ export function ObsidianHub() {
           {/* FILE TREE COLUMN (LEFT/1) */}
           <div className="bg-slate-950 border border-slate-900 rounded-2xl p-4.5 space-y-4">
             <div className="flex justify-between items-center pb-2 border-b border-slate-900">
-              <span className="text-xxs font-bold text-slate-350 uppercase tracking-widest flex items-center gap-2">
+              <span className="text-xxs font-bold text-slate-300 uppercase tracking-widest flex items-center gap-2">
                 <Folder className="w-4 h-4 text-amber-500" /> Obsidian Folder Tree
               </span>
               <span className="bg-[#006A4E]/20 text-[#2fb285] border border-[#006A4E]/40 px-2 py-0.5 rounded text-[8px] font-mono">
@@ -321,7 +321,7 @@ export function ObsidianHub() {
               <div className="flex gap-2">
                 <button 
                   onClick={() => selectFile(selectedFile)}
-                  className="bg-slate-900 hover:bg-slate-800 border border-slate-850 p-2 rounded-lg text-slate-400 hover:text-white transition-all select-none"
+                  className="bg-slate-900 hover:bg-slate-800 border border-slate-800 p-2 rounded-lg text-slate-400 hover:text-white transition-all select-none"
                   title="Reload note from engine"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
@@ -329,7 +329,7 @@ export function ObsidianHub() {
                 <button 
                   onClick={handleSaveFileContent}
                   disabled={savingFile}
-                  className="bg-blue-600 hover:bg-blue-500 disabled:bg-slate-850 text-white text-xxs font-bold px-4 py-2 rounded-lg transition-all"
+                  className="bg-blue-600 hover:bg-blue-500 disabled:bg-slate-800 text-white text-xxs font-bold px-4 py-2 rounded-lg transition-all"
                 >
                   {savingFile ? 'Syncing...' : 'Save & Compile'}
                 </button>
@@ -365,7 +365,7 @@ export function ObsidianHub() {
             
             {/* PARAMETERS AND ACTIONS */}
             <div className="space-y-4">
-              <div className="bg-slate-900/60 p-4 rounded-xl border border-slate-850 space-y-3">
+              <div className="bg-slate-900/60 p-4 rounded-xl border border-slate-800 space-y-3">
                 <span className="text-xxs font-bold text-slate-400 uppercase tracking-widest block font-mono">Agent Configurations</span>
                 
                 <div className="space-y-1">
@@ -392,7 +392,7 @@ export function ObsidianHub() {
               <button 
                 onClick={runSimulatedAgent}
                 disabled={runningAdvisor}
-                className="w-full bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-800 disabled:text-slate-500 text-white font-black py-3 rounded-xl flex items-center justify-center gap-2 transition-all shadow-lg shadow-indigo-505/10"
+                className="w-full bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-800 disabled:text-slate-500 text-white font-black py-3 rounded-xl flex items-center justify-center gap-2 transition-all shadow-lg shadow-indigo-500/10"
               >
                 <Play className="w-4 h-4 fill-white" />
                 {runningAdvisor ? 'Interfacing Gemini SDK...' : 'Run Memory-Enhanced Assessment'}
@@ -401,7 +401,7 @@ export function ObsidianHub() {
 
             {/* PROCESS LOGS */}
             <div className="md:col-span-2 space-y-4">
-              <div className="bg-slate-900/40 p-4 rounded-xl border border-slate-850 flex flex-col h-full min-h-[220px]">
+              <div className="bg-slate-900/40 p-4 rounded-xl border border-slate-800 flex flex-col h-full min-h-[220px]">
                 <span className="text-xxs font-bold text-slate-400 uppercase tracking-widest block font-mono mb-2">Live Integration Trace Logs</span>
                 
                 {advisorLogs.length === 0 ? (
@@ -450,7 +450,7 @@ export function ObsidianHub() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-slate-400">
             
             {/* LAYER 1 */}
-            <div className="p-4 bg-slate-900/40 rounded-xl border border-slate-850 hover:border-indigo-500/20 transition-all space-y-3">
+            <div className="p-4 bg-slate-900/40 rounded-xl border border-slate-800 hover:border-indigo-500/20 transition-all space-y-3">
               <div className="flex items-center gap-1.5">
                 <span className="text-xxs font-mono bg-blue-500/10 text-blue-400 border border-blue-500/20 px-2 py-0.5 rounded font-black">L1</span>
                 <h4 className="text-xs font-extrabold text-slate-200">Obsidian REST API</h4>
@@ -461,7 +461,7 @@ export function ObsidianHub() {
             </div>
 
             {/* LAYER 2 */}
-            <div className="p-4 bg-slate-900/40 rounded-xl border border-slate-850 hover:border-amber-500/20 transition-all space-y-3">
+            <div className="p-4 bg-slate-900/40 rounded-xl border border-slate-800 hover:border-amber-500/20 transition-all space-y-3">
               <div className="flex items-center gap-1.5">
                 <span className="text-xxs font-mono bg-amber-500/10 text-amber-500 border border-amber-500/20 px-2 py-0.5 rounded font-black">L2</span>
                 <h4 className="text-xs font-extrabold text-slate-200">Note ORM Layer</h4>
@@ -472,7 +472,7 @@ export function ObsidianHub() {
             </div>
 
             {/* LAYER 3 */}
-            <div className="p-4 bg-slate-900/40 rounded-xl border border-slate-850 hover:border-emerald-500/20 transition-all space-y-3">
+            <div className="p-4 bg-slate-900/40 rounded-xl border border-slate-800 hover:border-emerald-500/20 transition-all space-y-3">
               <div className="flex items-center gap-1.5">
                 <span className="text-xxs font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded font-black">L3</span>
                 <h4 className="text-xs font-extrabold text-slate-200">AI Memory Adapter</h4>
@@ -484,11 +484,11 @@ export function ObsidianHub() {
 
           </div>
 
-          <div className="bg-slate-900/20 border border-slate-850 p-4.5 rounded-2xl">
+          <div className="bg-slate-900/20 border border-slate-800 p-4.5 rounded-2xl">
             <h4 className="text-xxs font-bold text-slate-200 uppercase tracking-widest font-mono mb-2 flex items-center gap-1">
               <Code className="w-3.5 h-3.5 text-blue-400" /> Connection Parameters Checklist
             </h4>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xxs text-slate-350">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xxs text-slate-300">
               <div className="space-y-1">
                 <span className="text-slate-500 block">OBSIDIAN_URL URL Connection Target</span>
                 <strong className="text-slate-200 font-mono">127.0.0.1:27124 (REST API secure local default)</strong>

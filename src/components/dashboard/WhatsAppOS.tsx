@@ -338,10 +338,10 @@ export default function WhatsAppOS({
       </div>
 
       {/* WHATSAPP MSG TEMPLATE GENERATOR & DETAILED PREVIEW */}
-      <div className="w-full xl:w-[360px] bg-slate-950/40 border border-slate-850 rounded-3xl p-5 shadow-2xl flex flex-col justify-between h-[580px] space-y-4" id="whatsapp-preview-engine">
+      <div className="w-full xl:w-[360px] bg-slate-950/40 border border-slate-800 rounded-3xl p-5 shadow-2xl flex flex-col justify-between h-[580px] space-y-4" id="whatsapp-preview-engine">
         
         <div className="space-y-4 flex-grow overflow-y-auto scrollbar-thin pr-1">
-          <div className="border-b border-slate-805 pb-3">
+          <div className="border-b border-slate-800 pb-3">
             <h3 className="text-xs font-black text-indigo-400 uppercase tracking-widest flex items-center gap-2">
               <FileText className="w-4.5 h-4.5 text-indigo-400" />
               Trade Invoice Builder
@@ -410,7 +410,7 @@ export default function WhatsAppOS({
                   </div>
                   <div className="space-y-1">
                     <label className="text-slate-400 font-extrabold uppercase text-[9px]">Type:</label>
-                    <span className="w-full bg-slate-950 border border-slate-850 text-slate-500 rounded-lg px-2.5 py-1.5 block text-center select-none font-mono font-bold">
+                    <span className="w-full bg-slate-950 border border-slate-800 text-slate-500 rounded-lg px-2.5 py-1.5 block text-center select-none font-mono font-bold">
                       Cash Sync
                     </span>
                   </div>
@@ -453,7 +453,7 @@ export default function WhatsAppOS({
 
             {activeTemplate === 'sefa_compliance' && (
               <div className="bg-slate-900 p-3 rounded-2xl border border-indigo-900/20 text-center space-y-2">
-                <div className="w-9 h-9 bg-indigo-500/10 border border-indigo-550/25 rounded-full flex items-center justify-center text-indigo-400 mx-auto">
+                <div className="w-9 h-9 bg-indigo-500/10 border border-indigo-500/25 rounded-full flex items-center justify-center text-indigo-400 mx-auto">
                   <Landmark className="w-5 h-5" />
                 </div>
                 <span className="text-[10px] font-extrabold text-slate-200 block">SMME411 Attestation Auto-fill</span>

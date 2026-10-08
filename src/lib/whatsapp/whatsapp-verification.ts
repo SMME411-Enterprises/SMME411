@@ -44,7 +44,14 @@ export class WhatsAppVerification {
         details: onboardingTest.error
       }
     }
-    
+    if (onboardingTest.skipped) {
+      return {
+        status: 'partial',
+        message: 'API and templates verified; onboarding flow check skipped (not implemented)',
+        details: onboardingTest.error
+      }
+    }
+
     return {
       status: 'ready',
       message: 'All WhatsApp integrations verified'
@@ -83,9 +90,11 @@ export class WhatsAppVerification {
     }
   }
 
-  private async testOnboardingFlow(): Promise<{ success: boolean; error?: string }> {
+  private async testOnboardingFlow(): Promise<{ success: boolean; skipped?: boolean; error?: string }> {
     // There is no dedicated onboarding-flow test endpoint on the backend.
-    // Report this check as unavailable rather than fabricating a pass/fail.
-    return { success: true, error: 'Onboarding flow test not implemented -- skipped' };
+    // Report this check as skipped rather than fabricating a pass/fail --
+    // `success: true` here must NOT be read as "the check passed" by the
+    // caller, since it never ran.
+    return { success: true, skipped: true, error: 'Onboarding flow test not implemented -- skipped' };
   }
 }

@@ -21,7 +21,13 @@ function readScheduledSms() {
 }
 
 function writeScheduledSms(data) {
-  try { fs.writeFileSync(scheduledSmsFile, JSON.stringify(data, null, 2)); } catch {}
+  try {
+    fs.writeFileSync(scheduledSmsFile, JSON.stringify(data, null, 2));
+    return true;
+  } catch (err) {
+    logError(err, { context: 'Scheduled SMS persistence write' });
+    return false;
+  }
 }
 
 // Shared by POST /api/sms and the scheduled-SMS processor below, so a
@@ -143,7 +149,10 @@ router.post('/scheduled', (req, res) => {
     status: 'pending', createdAt: new Date().toISOString()
   };
   list.unshift(newSchedule);
-  writeScheduledSms(list);
+  if (!writeScheduledSms(list)) {
+    res.status(500).json({ success: false, error: 'Failed to persist scheduled SMS campaign' });
+    return;
+  }
   logInfo('Scheduled SMS campaign created', { id: newSchedule.id, scheduledAt });
   res.json({ success: true, scheduled: newSchedule });
 });
@@ -158,7 +167,10 @@ router.post('/scheduled/:id/cancel', (req, res) => {
     return;
   }
   item.status = 'cancelled';
-  writeScheduledSms(list);
+  if (!writeScheduledSms(list)) {
+    res.status(500).json({ success: false, error: 'Failed to persist cancellation' });
+    return;
+  }
   res.json({ success: true, message: 'Cancelled successfully' });
 });
 

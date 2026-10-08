@@ -83,9 +83,9 @@ export function ObsidianAdminHub() {
               Compile verified digital footprints into standardized markdown compliance records. These can be shared directly with funders or downloaded for legal validation audits.
             </p>
             <div className="pt-2">
-              <button 
-                onClick={() => alert('✅ Template generated and exported into public reports directory!')}
-                className="bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition-all shadow-sm"
+              <button
+                onClick={() => alert('This generator isn\'t wired up yet -- no document is produced and nothing is exported.')}
+                className="bg-slate-300 hover:bg-slate-400 active:scale-95 text-slate-700 text-xs font-bold px-4 py-2.5 rounded-xl transition-all shadow-sm"
               >
                 📄 Generate Compliance Document
               </button>
@@ -100,9 +100,9 @@ export function ObsidianAdminHub() {
               Refine the system instructions, system prompts, and context layouts fed directly to the active Gemini agents. Updates sync with the local vault immediately.
             </p>
             <div className="pt-2">
-              <button 
-                onClick={() => alert('✅ Template sync complete! 4 active agent prompts synchronized with workspace.')}
-                className="bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition-all shadow-sm"
+              <button
+                onClick={() => alert('This sync isn\'t wired up yet -- agent prompts live in source code and aren\'t editable from here.')}
+                className="bg-slate-300 hover:bg-slate-400 active:scale-95 text-slate-700 text-xs font-bold px-4 py-2.5 rounded-xl transition-all shadow-sm"
               >
                 📝 Update Agent Prompts
               </button>

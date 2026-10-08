@@ -231,7 +231,7 @@ export default function SupplierNetwork({
   const [negoStatus, setNegoStatus] = useState<'idle' | 'running' | 'success'>('idle');
 
   // Referral states
-  const [referralCount, setReferralCount] = useState<number>(3);
+  const [referralCount, setReferralCount] = useState<number>(0);
   const [referralCode, setReferralCode] = useState<string>('KASI-REPUTATION-85');
   const [copiedReferral, setCopiedReferral] = useState<boolean>(false);
 
@@ -854,11 +854,11 @@ export default function SupplierNetwork({
                   <p className="text-[9px] text-slate-500 leading-normal">
                     Visible reputation creates direct accountability. Keep your fulfillment rate &gt;90% to avoid team suspension.
                   </p>
-                  <button 
-                    onClick={() => alert("Verification Check passed on double ledger SEDA server. Node state secure.")}
+                  <button
+                    onClick={() => alert("Blockchain attestation isn't live yet -- there's no ledger integration behind this button. Fulfillment rate shown above is this session's illustrative data, not an audited record.")}
                     className="w-full bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 rounded-lg py-1.5 text-xxs font-mono font-bold tracking-wider uppercase flex items-center justify-center gap-1.5 cursor-pointer"
                   >
-                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                    <ShieldCheck className="w-3.5 h-3.5 text-slate-500 shrink-0" />
                     Verify Blockchain Attestation
                   </button>
                 </div>
@@ -1295,12 +1295,12 @@ export default function SupplierNetwork({
 
                 <div className="bg-slate-950 p-2 border border-slate-800 rounded text-center text-xxs font-mono">
                   <span className="text-slate-500 block">PENDING REBATES:</span>
-                  <span className="text-emerald-400 font-bold block text-sm">R 1,450.00 ZAR</span>
+                  <span className="text-emerald-400 font-bold block text-sm">R 0.00 ZAR</span>
                 </div>
 
-                <button 
-                  onClick={() => alert("Rebates transferred to your integrated Municipal Smart Wallet securely.")}
-                  className="w-full bg-emerald-600 hover:bg-emerald-600 text-white py-1.5 rounded-lg text-xxs uppercase tracking-wider font-extrabold cursor-pointer active:scale-95"
+                <button
+                  onClick={() => alert("Referral rebate payouts aren't live yet -- there's no wallet integration behind this button. This feature is still in development.")}
+                  className="w-full bg-slate-800 hover:bg-slate-700 text-slate-300 py-1.5 rounded-lg text-xxs uppercase tracking-wider font-extrabold cursor-pointer active:scale-95"
                 >
                   Withdraw to Wallet
                 </button>

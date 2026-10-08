@@ -11,14 +11,22 @@ import { getOrCreateOwnBusiness } from '../lib/business-ownership.js';
 
 const router = Router();
 
-// This tamper-resistant, server-side snapshot service is currently NOT
-// the path the real funding UI uses -- src/components/funding/FunderHub.tsx
-// calls a separate, client-side src/lib/funders/ApplicationProcessor.ts
-// instead, which is exactly the trust-tamperable pattern this file's own
-// header comment says it exists to avoid. That's a larger architectural
-// gap (which UI to point at this route) beyond an auth fix; adding auth
-// here in the meantime since the route was otherwise fully open to
-// submitting/deciding a funding application for any businessId.
+// This route IS live: src/components/ai/AIBusinessManager.tsx's "Prepare
+// SEFA Funding Package" high-stakes action (triggerSEFAFundingHighStakes)
+// calls POST /apply then POST /:applicationId/review as a real, two-step
+// SMME-side auto-decisioned quick-application flow. It's a different
+// product from src/components/funding/FunderHub.tsx, which is a
+// funder-side manual review/disbursement tool writing to the same
+// funding_applications table via a separate client-side service
+// (src/lib/funders/ApplicationProcessor.ts) -- that overlap is legitimate
+// (two entry points into one applications table: automated SEFA
+// micro-grant decisioning here, human-underwritten institutional loans
+// there), not a stray duplicate. ApplicationSnapshot.ts's insert/update
+// calls here used to write camelCase keys (businessId, snapshot,
+// createdAt) and a 'referred' status against a real table that only has
+// snake_case columns and a status CHECK constraint of
+// pending/approved/rejected/disbursed -- guaranteed to fail against a
+// real database on every call. Fixed to match the real schema.
 router.use(requireAuthenticatedUser);
 
 router.post('/apply', async (req, res) => {

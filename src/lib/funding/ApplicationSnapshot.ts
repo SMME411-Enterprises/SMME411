@@ -23,13 +23,17 @@ export interface ReviewResult {
   decision: 'approved' | 'referred' | 'declined';
   reason: string;
   underwrittenRate: string;
+  // Numeric form of underwrittenRate, for writing to the real
+  // funding_applications.interest_rate column (NUMERIC, NOT NULL) --
+  // the human-readable string alone can't be stored there.
+  rateNumeric: number;
 }
 
 export class FundingApplicationService {
   
   async submitApplication(businessId: string, amount: number): Promise<FundingApplication> {
     const currentState = await this.getBusinessState(businessId);
-    
+
     const application: FundingApplication = {
       id: `app-${Date.now()}-${Math.floor(Math.random() * 900 + 100)}`,
       businessId,
@@ -45,25 +49,59 @@ export class FundingApplicationService {
       },
       createdAt: new Date().toISOString()
     };
-    
-    await supabase.from('funding_applications').insert(application);
-    
+
+    // The real funding_applications table (408_funding_real_tables_and_
+    // disbursement.sql) uses snake_case columns and requires business_id,
+    // term_months and interest_rate NOT NULL -- inserting the camelCase
+    // `application` object directly (as this used to do) sent businessId/
+    // snapshot/createdAt, none of which match a real column, and left the
+    // NOT NULL term_months/interest_rate unset. That insert has always
+    // failed outright against a real database. term_months is fixed at 12
+    // -- this service evaluates eligibility, not negotiates a loan term;
+    // interest_rate starts at 0 and is set to the real evaluated rate by
+    // reviewApplication() below once a decision exists.
+    await supabase.from('funding_applications').insert({
+      id: application.id,
+      business_id: businessId,
+      business_name: currentState.businessName,
+      amount,
+      term_months: 12,
+      interest_rate: 0,
+      status: 'pending',
+      business_snapshot: application.snapshot
+    });
+
     return application;
   }
-  
+
   async reviewApplication(applicationId: string): Promise<ReviewResult> {
     const application = await this.getApplication(applicationId);
     if (!application) {
-      return { decision: 'declined', reason: 'Application records not found.', underwrittenRate: 'N/A' };
+      return { decision: 'declined', reason: 'Application records not found.', underwrittenRate: 'N/A', rateNumeric: 0 };
     }
-    
+
     // Evaluation relies exclusively on locked snapshot data, not live mutated stats
     const decision = this.evaluateApplication(application.snapshot);
-    
-    // Auto-update status based on snapshot evaluation
+
+    // funding_applications.status has a CHECK constraint allowing only
+    // 'pending' | 'approved' | 'rejected' | 'disbursed' -- this service's
+    // own 3-way decision ('approved' | 'referred' | 'declined') doesn't
+    // map onto it 1:1. 'referred' stays 'pending' (it genuinely still
+    // needs a human review, same as a fresh application); 'declined' maps
+    // to the schema's 'rejected'. The full decision (including the
+    // 'referred' distinction) is preserved in funder_decision regardless,
+    // so nothing about the real decision is lost, only the raw DB status
+    // column is narrowed to what the schema allows.
+    const dbStatus = decision.decision === 'approved' ? 'approved' : decision.decision === 'declined' ? 'rejected' : 'pending';
+
     await supabase
       .from('funding_applications')
-      .update({ status: decision.decision })
+      .update({
+        status: dbStatus,
+        interest_rate: decision.rateNumeric,
+        funder_decision: { decision: decision.decision, reason: decision.reason, underwrittenRate: decision.underwrittenRate },
+        updated_at: new Date().toISOString()
+      })
       .eq('id', applicationId);
 
     return decision;
@@ -75,29 +113,53 @@ export class FundingApplicationService {
       .select('*')
       .eq('id', applicationId)
       .single();
-    
-    return data as FundingApplication | null;
+
+    if (!data) return null;
+
+    // Map the real snake_case row back onto this service's camelCase
+    // interface -- a bare `data as FundingApplication` cast here used to
+    // silently produce an object with no `.snapshot` (the real column is
+    // `business_snapshot`), which made evaluateApplication() below throw
+    // on `snapshot.trustScore` the moment a real row was ever read back.
+    return {
+      id: data.id,
+      businessId: data.business_id,
+      amount: Number(data.amount),
+      status: data.status,
+      snapshot: data.business_snapshot || {
+        trustScore: 0,
+        complianceScore: 0,
+        monthlyRevenue: 0,
+        businessAge: 0,
+        registrationStatus: 'unregistered',
+        taxCompliant: false
+      },
+      createdAt: data.created_at
+    };
   }
 
   private evaluateApplication(snapshot: FundingApplication['snapshot']): ReviewResult {
     if (snapshot.trustScore < 45) {
-      return { 
-        decision: 'declined', 
-        reason: 'SMME trust scorecard falls below baseline qualification risk margin.', 
-        underwrittenRate: 'N/A' 
+      return {
+        decision: 'declined',
+        reason: 'SMME trust scorecard falls below baseline qualification risk margin.',
+        underwrittenRate: 'N/A',
+        rateNumeric: 0
       };
     }
     if (snapshot.trustScore < 70) {
       return {
         decision: 'referred',
         reason: 'Standard risk bracket. Assigned to local Ward Captain for creditworthiness review.',
-        underwrittenRate: '12.0% simple annual interest rate'
+        underwrittenRate: '12.0% simple annual interest rate',
+        rateNumeric: 12.0
       };
     }
     return {
       decision: 'approved',
       reason: 'Pristine compliance ledger. Fast-tracked for automated disbursement under SMME411 guidelines.',
-      underwrittenRate: '7.5% subsidized annual rate'
+      underwrittenRate: '7.5% subsidized annual rate',
+      rateNumeric: 7.5
     };
   }
 
@@ -116,7 +178,8 @@ export class FundingApplicationService {
       monthlyRevenue: 0,
       businessAge: 0,
       registrationStatus: 'unregistered',
-      taxCompliant: false
+      taxCompliant: false,
+      businessName: 'SMME411 Trader'
     };
 
     const { data } = await supabase
@@ -157,7 +220,8 @@ export class FundingApplicationService {
       monthlyRevenue,
       businessAge: Math.max(0, new Date().getFullYear() - createdYear),
       registrationStatus: isReg ? 'registered' : 'unregistered',
-      taxCompliant: !!data.sars_active
+      taxCompliant: !!data.sars_active,
+      businessName: data.business_name || 'SMME411 Trader'
     };
   }
 }

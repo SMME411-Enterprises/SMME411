@@ -46,7 +46,7 @@ export const OfflineStatusBanner: React.FC = () => {
   }
 
   return (
-    <div className="fixed bottom-4 right-4 z-50 animate-fade-in font-sans" id="offline-edge-banner">
+    <div className="fixed bottom-4 left-4 z-50 animate-fade-in font-sans" id="offline-edge-banner">
       <div className="bg-slate-900/95 border border-slate-700/80 rounded-2xl p-3 shadow-2xl backdrop-blur-md text-white flex items-center gap-3">
         <div className={`p-2 rounded-xl flex items-center justify-center ${
           stats.isOnline ? 'bg-indigo-500/20 text-indigo-400' : 'bg-amber-500/20 text-amber-400 animate-pulse'

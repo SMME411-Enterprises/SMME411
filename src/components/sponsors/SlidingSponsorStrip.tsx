@@ -72,7 +72,7 @@ export function SlidingSponsorStrip({
   useEffect(() => {
     async function loadSponsors() {
       try {
-        const res = await fetch('/api/sponsors');
+        const res = await fetch('/api/sponsor/sponsors');
         if (!res.ok) {
           throw new Error(`HTTP ${res.status}`);
         }
@@ -226,7 +226,7 @@ export function SlidingSponsorStrip({
         setSponsors(updatedList);
 
         // Save user sponsor links to real database table via API
-        fetch('/api/sponsors', {
+        fetch('/api/sponsor/sponsors', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(newSponsor)

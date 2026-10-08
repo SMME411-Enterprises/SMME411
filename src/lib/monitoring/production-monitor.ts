@@ -146,7 +146,7 @@ export class ProductionMonitor {
     const start = Date.now();
     try {
       const baseUrl = process.env.PUBLIC_URL || `http://localhost:${process.env.PORT || 3000}`;
-      const response = await fetch(`${baseUrl}/api/payments/health`);
+      const response = await fetch(`${baseUrl}/api/sponsor/payments/health`);
       return { 
         status: response.ok ? 'healthy' : 'degraded', 
         latency: Date.now() - start 

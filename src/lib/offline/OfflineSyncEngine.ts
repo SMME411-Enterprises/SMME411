@@ -186,11 +186,18 @@ class OfflineSyncEngineManager {
       if (this.db) await this.saveToIndexedDB(tx);
 
       try {
-        // Dispatch to appropriate backend route or simulated real sync
-        let endpoint = '/api/business/ledger';
-        if (tx.type === 'POS_SALE') endpoint = '/api/business/pos/sale';
-        if (tx.type === 'KAZANG_VAS') endpoint = '/api/kazang/purchase';
-        if (tx.type === 'COMPLIANCE_SCAN') endpoint = '/api/trust/verify-scan';
+        // POST /api/business/ledger (backend/routes/business.js) is the
+        // one real, generic "record a transaction" endpoint on this
+        // backend. A POS sale is a ledger entry with type 'SALE', so it
+        // belongs here. KAZANG_VAS and COMPLIANCE_SCAN previously pointed
+        // at '/api/kazang/purchase' and '/api/trust/verify-scan', neither
+        // of which has ever existed on the backend (the real Kazang/
+        // compliance-scan routes are online-initiation flows, not
+        // "confirm this happened offline" targets) -- those two types will
+        // correctly fail ledger's `amount` validation and keep retrying
+        // rather than silently 404ing against a path that was never real,
+        // until a proper sync endpoint is built for them.
+        const endpoint = '/api/business/ledger';
 
         const response = await fetch(endpoint, {
           method: 'POST',

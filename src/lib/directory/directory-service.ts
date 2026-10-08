@@ -281,16 +281,11 @@ export class DirectoryService {
       slug: slug
     };
 
+    // This Supabase insert is the real write -- there is no separate
+    // '/api/directory/create' backend route to additionally sync to (a
+    // dead fetch to that path used to sit here, silently swallowed by an
+    // empty catch).
     await supabase.from('business_directory').insert(insertData);
-
-    // Call server to keep server in sync
-    try {
-      await fetch('/api/directory/create', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(insertData)
-      });
-    } catch (e) {}
 
     return this.mapToDirectoryListing(insertData);
   }
@@ -325,17 +320,9 @@ export class DirectoryService {
       updated_at: new Date().toISOString()
     };
 
-    // Update in simulator
+    // Same as createListing: this Supabase update is the real write, with
+    // no separate backend route to additionally sync to.
     await supabase.from('business_directory').update(updatedData).eq('business_id', businessId);
-
-    // Call server to keep server in sync
-    try {
-      await fetch('/api/directory/update', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(updatedData)
-      });
-    } catch (e) {}
 
     return this.mapToDirectoryListing(updatedData);
   }

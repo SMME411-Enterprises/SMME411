@@ -651,12 +651,12 @@ class OfflineFirstEngine {
         type: 'WhatsApp'
       });
       localStorage.setItem('supabase_sales', JSON.stringify(sales));
-      
-      await fetch('/api/sales/record', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ item: item.data.product || 'Sale', price: item.data.amount })
-      }).catch(() => {});
+      // localStorage above is this flow's real persistence; there is no
+      // '/api/sales/record' backend route to sync to, and this class has
+      // no auth token to call the real '/api/business/ledger' endpoint
+      // with (it would need `requireAuthenticatedUser`). Removed the
+      // always-404ing fetch rather than leave a dead network call that
+      // silently swallowed its own failure.
     }
 
     if (item.action === 'order') {

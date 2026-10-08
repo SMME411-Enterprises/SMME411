@@ -19,11 +19,26 @@ const searchDirs = ['src/components', 'src/lib', 'backend/routes'];
 // need an actual product or design decision -- not a technical one -- before either course
 // makes sense:
 const KNOWN_ORPHANS = new Set([
-  // Three independent, mutually-inconsistent certification/naming pricing and terminology
-  // tables (different tier names, different prices for the same tier, in some cases directly
-  // contradictory). Needs a human to pick the canonical one before any of them get wired.
+  // Its own contradictory price table has been removed -- CertificationLevels.ts is now
+  // the single source of truth for pricing, and this file's trustScore thresholds were
+  // corrected to match the live 0-1000 scale. What's left unresolved is a product
+  // decision: this file's auto-qualification criteria (ledgerCount, bankLinked, etc.)
+  // still don't match CertificationLevels.ts's displayed per-tier requirements, and
+  // nothing currently calls checkAndOfferUpgrade at all.
   'src/lib/certificates/CertificationPricing.ts',
+  // A second, independent certification pricing+naming table using an entirely
+  // different tier taxonomy (bronze/silver/gold/platinum, vs. the live member/
+  // verified/trusted/elite) with its own different prices. Worse than just
+  // inconsistent: its processRenewal() writes to certificate_transactions, calls an
+  // unrelated edge function by name ('supplier-payout', apparent copy-paste), and
+  // silently WhatsApps a hardcoded fallback phone number when a business has none on
+  // file -- the same fabricated-data-presented-as-real pattern this codebase has
+  // otherwise had removed. Recommended for deletion outright rather than
+  // reconciliation; flagged pending a human go-ahead.
   'src/lib/certificates/renewal-pricing.ts',
+  // Independent naming/terminology tables (different from the certification pricing
+  // above) -- mutually inconsistent with each other. Needs a human to pick the
+  // canonical one before any of them get wired.
   'src/lib/design-system/naming-hierarchy.ts',
   'src/lib/design-system/terminology-guide.ts',
   'src/lib/design-system/unified-naming.ts',
@@ -84,7 +99,7 @@ const KNOWN_ORPHANS = new Set([
   'src/lib/auth/RBAC.ts',
   // These two lost their only caller when src/components/mobile/MobileDashboard.tsx
   // -- an unrelated, zero-importer duplicate of the live dashboard/MobileDashboard.tsx
-  // -- was deleted as dead code. Their functionality now looks fully redundant with
+  // -- was deleted as dead code. Their functionality is fully redundant with
   // components already mounted live elsewhere: OfflineIndicator's connectivity/sync-
   // queue display duplicates SyncPendingToast.tsx + OfflineStatusBanner.tsx (both
   // mounted globally in App.tsx), and OfflineConflictResolver's conflict UI duplicates
@@ -93,7 +108,16 @@ const KNOWN_ORPHANS = new Set([
   // diverges from those live equivalents -- flagging rather than deleting since that's
   // a judgment call on redundancy, not a clear technical one.
   'src/components/offline/OfflineIndicator.tsx',
-  'src/components/offline/OfflineConflictResolver.tsx'
+  'src/components/offline/OfflineConflictResolver.tsx',
+  // Confirmed to have zero production writers anywhere in the codebase -- its
+  // IndexedDB queue (SMME411_EdgeStorage) was only ever read, never enqueued into,
+  // so its one consumer (OfflineStatusBanner.tsx) could structurally never show a
+  // real pending-sync count. OfflineStatusBanner has been retargeted onto the real,
+  // actually-written-to offlineFirstEngine (src/lib/offline-first.ts) via the shared
+  // src/hooks/useOfflineSync.ts hooks instead. This file is now fully dead; flagging
+  // rather than deleting pending a human go-ahead (file deletion needs explicit
+  // confirmation in this environment).
+  'src/lib/offline/OfflineSyncEngine.ts'
 ]);
 
 function getAllFiles(dirPath, arrayOfFiles = []) {

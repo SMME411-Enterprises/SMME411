@@ -1,31 +1,38 @@
 // src/components/common/OfflineStatusBanner.tsx
-import React, { useState, useEffect } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Wifi, WifiOff, RefreshCw, CheckCircle, Database } from 'lucide-react';
-import { offlineSyncEngine, OfflineEngineStats } from '../../lib/offline/OfflineSyncEngine';
+import { offlineFirstEngine } from '../../lib/offline-first';
+import { useOfflineQueue, useOnlineStatus } from '../../hooks/useOfflineSync';
 
 export const OfflineStatusBanner: React.FC = () => {
-  const [stats, setStats] = useState<OfflineEngineStats>({
-    queuedCount: 0,
-    syncedToday: 0,
-    failedCount: 0,
-    lastSyncTimestamp: null,
-    isOnline: typeof navigator !== 'undefined' ? navigator.onLine : true,
-    storageType: 'indexedDB'
-  });
+  const queue = useOfflineQueue();
+  const isOnline = useOnlineStatus();
   const [isSyncing, setIsSyncing] = useState(false);
   const [expanded, setExpanded] = useState(false);
 
-  useEffect(() => {
-    const unsubscribe = offlineSyncEngine.subscribe((newStats) => {
-      setStats(newStats);
-    });
-    return () => unsubscribe();
-  }, []);
+  const stats = useMemo(() => {
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+    const synced = queue.filter(item => item.synced);
+    const syncedToday = synced.filter(item => new Date(item.timestamp) >= startOfToday).length;
+    const lastSyncTimestamp = synced.length > 0
+      ? synced.reduce((latest, item) => (item.timestamp > latest ? item.timestamp : latest), synced[0].timestamp)
+      : null;
+
+    return {
+      queuedCount: queue.filter(item => !item.synced && !item.failed).length,
+      syncedToday,
+      failedCount: queue.filter(item => item.failed).length,
+      lastSyncTimestamp,
+      isOnline,
+      storageType: 'localStorage' as const
+    };
+  }, [queue, isOnline]);
 
   const handleManualSync = async () => {
     setIsSyncing(true);
     try {
-      await offlineSyncEngine.processQueue();
+      await offlineFirstEngine.syncNow({ force: true });
     } catch (e) {
       console.warn('[OfflineStatusBanner] Manual sync trigger completed with warnings:', e);
     } finally {

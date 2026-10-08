@@ -1,5 +1,5 @@
 // src/components/command-centre/tabs/SyncDiagnosticsTab.tsx
-import React, { useState, useEffect } from 'react';
+import React, { useMemo, useState } from 'react';
 import { 
   Database, 
   RefreshCw, 
@@ -22,6 +22,7 @@ import { SyncConflictResolver } from '@/components/agent/SyncConflictResolver';
 import { BulkCertificateScannerModal } from '@/components/agent/field/BulkCertificateScannerModal';
 import { offlineFirstEngine } from '@/lib/offline-first';
 import { exportSyncDiagnosticsCsv } from '@/lib/reports/SyncDiagnosticsCsvExporter';
+import { useOfflineQueue } from '@/hooks/useOfflineSync';
 
 export interface SyncDiagnosticsTabProps {
   project?: string;
@@ -30,33 +31,13 @@ export interface SyncDiagnosticsTabProps {
 
 export function SyncDiagnosticsTab({ project, onTriggerNotification }: SyncDiagnosticsTabProps) {
   const [isBulkScannerOpen, setIsBulkScannerOpen] = useState(false);
-  const [queueSummary, setQueueSummary] = useState({
-    total: 0,
-    synced: 0,
-    failed: 0,
-    pending: 0
-  });
-
-  const loadSummary = () => {
-    const q = offlineFirstEngine.getQueue();
-    setQueueSummary({
-      total: q.length,
-      synced: q.filter(i => i.synced).length,
-      failed: q.filter(i => i.failed).length,
-      pending: q.filter(i => !i.synced && !i.failed).length
-    });
-  };
-
-  useEffect(() => {
-    loadSummary();
-    const handleUpdate = () => loadSummary();
-    window.addEventListener('offline_queue_updated', handleUpdate);
-    window.addEventListener('db_updated', handleUpdate);
-    return () => {
-      window.removeEventListener('offline_queue_updated', handleUpdate);
-      window.removeEventListener('db_updated', handleUpdate);
-    };
-  }, []);
+  const offlineQueue = useOfflineQueue();
+  const queueSummary = useMemo(() => ({
+    total: offlineQueue.length,
+    synced: offlineQueue.filter(i => i.synced).length,
+    failed: offlineQueue.filter(i => i.failed).length,
+    pending: offlineQueue.filter(i => !i.synced && !i.failed).length
+  }), [offlineQueue]);
 
   const handleExportCsv = () => {
     const q = offlineFirstEngine.getQueue();
@@ -189,10 +170,8 @@ export function SyncDiagnosticsTab({ project, onTriggerNotification }: SyncDiagn
         isOpen={isBulkScannerOpen}
         onClose={() => {
           setIsBulkScannerOpen(false);
-          loadSummary();
         }}
         onBatchProcessed={(count) => {
-          loadSummary();
           if (onTriggerNotification) {
             onTriggerNotification('Bulk Scanner', `Processed ${count} certificates in bulk batch!`, 'success');
           }

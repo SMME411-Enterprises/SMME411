@@ -1,13 +1,25 @@
 // src/lib/certificates/CertificationPricing.ts
+//
+// This module is unwired (checkAndOfferUpgrade has no caller anywhere in the
+// app -- see KNOWN_ORPHANS in scripts/check-orphaned-files.js). It used to
+// also export its own `certificationPricing` price table, duplicating and
+// directly contradicting the real, live prices in
+// src/lib/certificates/CertificationLevels.ts (R299/R599/R999 here vs the
+// real R149/R399/R999 Payfast checkout). That table was dead even within
+// this file -- checkAndOfferUpgrade never read it -- so it's been removed
+// rather than reconciled; CertificationLevels.ts is the single source of
+// truth for pricing.
+//
+// The eligibility thresholds below (ledgerCount, bankLinked, cipcRegistered,
+// complianceComplete) are this file's own invented auto-qualification
+// criteria and do NOT match CertificationLevels.ts's real, displayed
+// requirements for each tier -- reconciling them is a product decision
+// (what should actually gate an automatic upgrade offer, if anything) that
+// needs a human call, not a technical fix. The trustScore thresholds below
+// have been corrected to the live 0-1000 scale (TrustScoreEngine.ts) --
+// they previously assumed a stale 0-100 scale.
 
 import { supabase } from '../db/supabase';
-
-export const certificationPricing = {
-  member: { price: 0, renewal: 0, requirements: ['Registration complete'] },
-  verified: { price: 299, renewal: 99, requirements: ['30+ days bookkeeping', 'Bank account linked'] },
-  trusted: { price: 599, renewal: 199, requirements: ['Trust Score 60+', 'CIPC registered'] },
-  elite: { price: 999, renewal: 399, requirements: ['Trust Score 80+', 'Full compliance'] }
-};
 
 async function getBusiness(businessId: string) {
   try {
@@ -58,9 +70,9 @@ export async function checkAndOfferUpgrade(businessId: string) {
   let nextLevel = null;
   if (currentLevel === 'member' && ledgerCount >= 30 && bankLinked) {
     nextLevel = 'verified';
-  } else if (currentLevel === 'verified' && trustScore >= 60 && cipcRegistered) {
+  } else if (currentLevel === 'verified' && trustScore > 600 && cipcRegistered) {
     nextLevel = 'trusted';
-  } else if (currentLevel === 'trusted' && trustScore >= 80 && complianceComplete) {
+  } else if (currentLevel === 'trusted' && trustScore > 800 && complianceComplete) {
     nextLevel = 'elite';
   }
   

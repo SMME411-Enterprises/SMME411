@@ -1,35 +1,15 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { RefreshCw, CloudOff, CheckCircle2, AlertCircle } from 'lucide-react';
-import { offlineFirstEngine, OfflineQueueItem } from '../../lib/offline-first';
+import { offlineFirstEngine } from '../../lib/offline-first';
 import { superAppOffline } from '../../lib/offline/super-app-offline';
 import { triggerGlobalToast } from '../notifications/GlobalToast';
+import { useOfflineQueue, useOnlineStatus } from '../../hooks/useOfflineSync';
 
 export function SyncPendingToast() {
-  const [queue, setQueue] = useState<OfflineQueueItem[]>([]);
-  const [isOnline, setIsOnline] = useState(navigator.onLine);
+  const queue = useOfflineQueue();
+  const isOnline = useOnlineStatus();
   const [isSyncing, setIsSyncing] = useState(false);
-
-  useEffect(() => {
-    const handleNetworkChange = () => setIsOnline(navigator.onLine);
-    window.addEventListener('online', handleNetworkChange);
-    window.addEventListener('offline', handleNetworkChange);
-
-    const refreshQueue = () => {
-      setQueue(offlineFirstEngine.getQueue());
-    };
-
-    refreshQueue();
-    window.addEventListener('offline_queue_updated', refreshQueue);
-    window.addEventListener('db_updated', refreshQueue);
-
-    return () => {
-      window.removeEventListener('online', handleNetworkChange);
-      window.removeEventListener('offline', handleNetworkChange);
-      window.removeEventListener('offline_queue_updated', refreshQueue);
-      window.removeEventListener('db_updated', refreshQueue);
-    };
-  }, []);
 
   const pendingItems = queue.filter(item => !item.synced);
   const pendingCount = pendingItems.length;
@@ -65,7 +45,6 @@ export function SyncPendingToast() {
       );
     } finally {
       setIsSyncing(false);
-      setQueue(offlineFirstEngine.getQueue());
     }
   };
 

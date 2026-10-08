@@ -1,5 +1,5 @@
 // src/components/agent/OfflineSyncD3Chart.tsx
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as d3 from 'd3';
 import { 
   RefreshCw, 
@@ -12,7 +12,7 @@ import {
   Sliders,
   Sparkles
 } from 'lucide-react';
-import { offlineFirstEngine } from '../../lib/offline-first';
+import { useOfflineQueue } from '../../hooks/useOfflineSync';
 
 export interface SyncMetricPoint {
   timestamp: Date;
@@ -69,27 +69,14 @@ export function OfflineSyncD3Chart({ onTriggerNotification }: OfflineSyncD3Chart
   const [targetSla, setTargetSla] = useState<number>(95);
   const [hoveredPoint, setHoveredPoint] = useState<SyncMetricPoint | null>(null);
   const [tooltipPos, setTooltipPos] = useState<{ x: number; y: number } | null>(null);
-  const [liveQueueStats, setLiveQueueStats] = useState({ total: 0, pending: 0, synced: 0, failed: 0 });
-
-  // Update live queue stats from offline first engine
-  const refreshLiveStats = () => {
-    try {
-      const q = offlineFirstEngine.getQueue();
-      const total = q.length;
-      const synced = q.filter((i: any) => i.synced).length;
-      const failed = q.filter((i: any) => i.failed).length;
-      const pending = total - synced - failed;
-      setLiveQueueStats({ total, pending, synced, failed });
-    } catch (e) {
-      console.warn('OfflineSyncD3Chart queue read notice:', e);
-    }
-  };
-
-  useEffect(() => {
-    refreshLiveStats();
-    window.addEventListener('offline_queue_updated', refreshLiveStats);
-    return () => window.removeEventListener('offline_queue_updated', refreshLiveStats);
-  }, []);
+  const offlineQueue = useOfflineQueue();
+  const liveQueueStats = useMemo(() => {
+    const total = offlineQueue.length;
+    const synced = offlineQueue.filter(i => i.synced).length;
+    const failed = offlineQueue.filter(i => i.failed).length;
+    const pending = total - synced - failed;
+    return { total, pending, synced, failed };
+  }, [offlineQueue]);
 
   // Main D3 Rendering Effect
   useEffect(() => {
@@ -316,7 +303,6 @@ export function OfflineSyncD3Chart({ onTriggerNotification }: OfflineSyncD3Chart
 
           <button
             onClick={() => {
-              refreshLiveStats();
               if (onTriggerNotification) {
                 onTriggerNotification("D3 Offline Sync Time-Series dataset refreshed!", "info");
               }

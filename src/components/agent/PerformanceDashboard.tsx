@@ -23,6 +23,7 @@ import {
   RefreshCw
 } from 'lucide-react';
 import { offlineFirstEngine, SuperAppOffline } from '../../lib/offline-first';
+import { useOfflineQueue } from '../../hooks/useOfflineSync';
 import {
   ResponsiveContainer,
   BarChart,
@@ -77,24 +78,15 @@ export function PerformanceDashboard({
 }: PerformanceDashboardProps) {
   const [timeframe, setTimeframe] = useState<'this_week' | 'last_week' | 'this_month'>('this_week');
   const [activeChartTab, setActiveChartTab] = useState<'daily' | 'weekly' | 'conversion'>('daily');
-  const [queueRecords, setQueueRecords] = useState<any[]>([]);
+  const queueRecords = useOfflineQueue();
   const [itemToDelete, setItemToDelete] = useState<any | null>(null);
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
   const [syncFilterTab, setSyncFilterTab] = useState<'all' | 'synced' | 'pending' | 'failed'>('all');
-
-  const refreshQueue = () => {
-    try {
-      setQueueRecords(offlineFirstEngine.getQueue());
-    } catch (e) {
-      console.warn('Failed to load queue in PerformanceDashboard:', e);
-    }
-  };
 
   const handleManualSync = async () => {
     setIsSyncing(true);
     try {
       const res = await SuperAppOffline.syncNow({ force: true });
-      refreshQueue();
       if (onTriggerNotification) {
         onTriggerNotification(
           `Manual sync executed via SuperAppOffline! ${res.syncedCount} items synced, ${res.failedCount} failed retries.`,
@@ -107,14 +99,6 @@ export function PerformanceDashboard({
       setIsSyncing(false);
     }
   };
-
-  useEffect(() => {
-    refreshQueue();
-    window.addEventListener('offline_queue_updated', refreshQueue);
-    return () => {
-      window.removeEventListener('offline_queue_updated', refreshQueue);
-    };
-  }, []);
 
   // Sample Daily Activity Dataset
   const dailyData: PerformanceMetric[] = [
@@ -614,7 +598,7 @@ export function PerformanceDashboard({
 
             <button
               type="button"
-              onClick={refreshQueue}
+              onClick={() => window.dispatchEvent(new Event('offline_queue_updated'))}
               className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 text-xs font-mono rounded-xl transition-all flex items-center gap-1.5 cursor-pointer"
             >
               <RefreshCw className="w-3.5 h-3.5 text-indigo-400" />
@@ -772,7 +756,6 @@ export function PerformanceDashboard({
                 type="button"
                 onClick={() => {
                   offlineFirstEngine.removeQueueItem(itemToDelete.id);
-                  refreshQueue();
                   if (onTriggerNotification) {
                     onTriggerNotification(`Deleted record ${itemToDelete.id} from offline database.`, 'info');
                   }

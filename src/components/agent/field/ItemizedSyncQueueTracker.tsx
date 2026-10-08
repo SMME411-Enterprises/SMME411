@@ -41,6 +41,7 @@ import {
   REJECTION_CODES 
 } from '../../../lib/offline-first';
 import { exportSyncDiagnosticsCsv } from '../../../lib/reports/SyncDiagnosticsCsvExporter';
+import { useOfflineQueue } from '../../../hooks/useOfflineSync';
 import { BulkCertificateScannerModal } from './BulkCertificateScannerModal';
 
 export interface ItemizedSyncQueueTrackerProps {
@@ -63,7 +64,7 @@ export function ItemizedSyncQueueTracker({
   onSelectFailedRecordForEdit,
   syncState
 }: ItemizedSyncQueueTrackerProps) {
-  const [queue, setQueue] = useState<OfflineQueueItem[]>([]);
+  const queue = useOfflineQueue();
   const [itemProgressMap, setItemProgressMap] = useState<Record<string, ItemSyncStatus>>({});
   const [isBatchSyncing, setIsBatchSyncing] = useState(false);
   const [isRetryingFailedOnly, setIsRetryingFailedOnly] = useState(false);
@@ -84,16 +85,7 @@ export function ItemizedSyncQueueTracker({
     area: 'Soweto (Gauteng)'
   });
 
-  // Load current offline queue
-  const refreshQueue = () => {
-    const currentQueue = offlineFirstEngine.getQueue();
-    setQueue(currentQueue);
-  };
-
   useEffect(() => {
-    refreshQueue();
-
-    const handleQueueUpdate = () => refreshQueue();
     const handleProgress = (e: any) => {
       const detail: SyncItemProgressEvent = e.detail;
       if (!detail || !detail.itemId) return;
@@ -117,13 +109,9 @@ export function ItemizedSyncQueueTracker({
       }
     };
 
-    window.addEventListener('offline_queue_updated', handleQueueUpdate);
-    window.addEventListener('db_updated', handleQueueUpdate);
     window.addEventListener('offline_sync_item_progress', handleProgress);
 
     return () => {
-      window.removeEventListener('offline_queue_updated', handleQueueUpdate);
-      window.removeEventListener('db_updated', handleQueueUpdate);
       window.removeEventListener('offline_sync_item_progress', handleProgress);
     };
   }, []);
@@ -273,7 +261,6 @@ export function ItemizedSyncQueueTracker({
 
     const currentQueue = offlineFirstEngine.getQueue();
     offlineFirstEngine.saveQueue([...currentQueue, sample1, sample2, sample3]);
-    refreshQueue();
 
     if (onTriggerNotification) {
       onTriggerNotification('Added field registration test records with simulated CIPC and phone validation telemetry.', 'info');
@@ -307,8 +294,6 @@ export function ItemizedSyncQueueTracker({
           }));
         }
       });
-
-      refreshQueue();
 
       if (result.failedCount > 0) {
         if (onTriggerNotification) {
@@ -356,8 +341,6 @@ export function ItemizedSyncQueueTracker({
           }));
         }
       });
-
-      refreshQueue();
 
       if (result.syncedCount > 0 && result.failedCount === 0) {
         if (onTriggerNotification) {
@@ -414,7 +397,6 @@ export function ItemizedSyncQueueTracker({
           }
         }
       });
-      refreshQueue();
       if (onTriggerNotification) {
         onTriggerNotification(`Processed record ${item.data?.businessName || item.id}.`, 'info');
       }
@@ -454,7 +436,6 @@ export function ItemizedSyncQueueTracker({
       delete target.nonRetryable;
 
       offlineFirstEngine.saveQueue(currentQueue);
-      refreshQueue();
 
       // Reset progress state for this item
       setItemProgressMap(prev => ({
@@ -479,7 +460,6 @@ export function ItemizedSyncQueueTracker({
     const currentQueue = offlineFirstEngine.getQueue();
     const updated = currentQueue.filter(q => q.id !== itemId);
     offlineFirstEngine.saveQueue(updated);
-    refreshQueue();
     if (onTriggerNotification) {
       onTriggerNotification(`Removed record from local sync queue.`, 'info');
     }
@@ -1097,10 +1077,8 @@ export function ItemizedSyncQueueTracker({
         isOpen={isBulkScannerOpen}
         onClose={() => {
           setIsBulkScannerOpen(false);
-          refreshQueue();
         }}
         onBatchProcessed={(count) => {
-          refreshQueue();
           if (onTriggerNotification) {
             onTriggerNotification(`Bulk scanning batch completed: ${count} certificate record(s) queued for sync.`, 'success');
           }

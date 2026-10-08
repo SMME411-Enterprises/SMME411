@@ -1,5 +1,5 @@
 // src/components/agent/SyncConflictResolver.tsx
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { 
   AlertTriangle, 
   GitMerge, 
@@ -24,6 +24,9 @@ import {
   FileCheck
 } from 'lucide-react';
 import { offlineFirstEngine, OfflineQueueItem, OfflineConflict } from '../../lib/offline-first';
+import { useOfflineSyncEvent } from '../../hooks/useOfflineSync';
+
+const CONFLICT_DETECTION_EVENTS = ['offline_queue_updated', 'offline_conflicts_updated'];
 
 export interface SyncConflictItem {
   id: string;
@@ -241,15 +244,7 @@ export function SyncConflictResolver({
     });
   };
 
-  useEffect(() => {
-    detectConflicts();
-    window.addEventListener('offline_queue_updated', detectConflicts);
-    window.addEventListener('offline_conflicts_updated', detectConflicts);
-    return () => {
-      window.removeEventListener('offline_queue_updated', detectConflicts);
-      window.removeEventListener('offline_conflicts_updated', detectConflicts);
-    };
-  }, []);
+  useOfflineSyncEvent(detectConflicts, CONFLICT_DETECTION_EVENTS);
 
   const handleSelectConflict = (conflict: SyncConflictItem) => {
     setActiveConflictId(conflict.id);

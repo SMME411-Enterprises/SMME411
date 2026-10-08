@@ -628,44 +628,38 @@ router.get('/whatchimp/handoff-queue', (req, res) => {
 
 /**
  * WhatChimp Status & Health Analytics
+ *
+ * This used to also return activeTier (dailyLimit, currentUsageToday,
+ * qualityRating, complaintRate, escalationStatus), analytics (adToChatCtr,
+ * chatReplyRate, qualificationRate, timeToFirstHuman, costPerQualifiedLead),
+ * and hardcoded connectedNumber/displaySender strings -- all fixed, specific-
+ * looking numbers with no real data source behind any of them (no WhatChimp
+ * analytics API call exists anywhere in this codebase, and no message-log
+ * table tracks delivery/complaint/reply data). n8nIntegration.model also
+ * named "OpenAI GPT-4o Mini" -- a provider this file never actually calls;
+ * its real AI replies go through generateGeminiResponse (see the real
+ * handler above, line ~202). Removed the fabricated fields; what's left is
+ * only what this server can actually verify.
  */
 router.get('/whatchimp/status', async (req, res) => {
   const apiKey = process.env.WHATCHIMP_API_KEY;
   const isConfigured = !!(apiKey && apiKey !== 'your_whatchimp_api_key');
   const optOutCount = (await getOptOutList()).length;
+  const n8nWebhookUrl = process.env.N8N_WEBHOOK_URL;
 
   res.json({
     success: true,
     configured: isConfigured,
     environment: process.env.NODE_ENV || 'development',
-    phoneNumberId: process.env.WHATCHIMP_PHONE_NUMBER_ID || 'RSA-SMME411-WHATCHIMP-01',
-    connectedNumber: '+27 76 888 3000 (SMME411 Verified Business Line)',
-    displaySender: 'noreply@smme411.biz (SMME411 Official)',
-    activeTier: {
-      tier: 'Tier 1',
-      dailyLimit: 1000,
-      currentUsageToday: 184,
-      qualityRating: 'HIGH',
-      complaintRate: '0.02%',
-      escalationStatus: '7-day qualification in progress (54% average daily limit utilization)'
-    },
-    analytics: {
-      adToChatCtr: '6.4%',
-      chatReplyRate: '42.8%',
-      qualificationRate: '28.1%',
-      timeToFirstHuman: '2m 14s',
-      costPerQualifiedLead: '$3.40'
-    },
+    phoneNumberId: process.env.WHATCHIMP_PHONE_NUMBER_ID || null,
     compliance: {
       popiaCompliant: true,
       stopOptOutActive: true,
       totalOptedOutUsers: optOutCount
     },
     n8nIntegration: {
-      enabled: true,
-      webhookUrl: process.env.N8N_WEBHOOK_URL || 'https://n8n.smme411.biz/webhook/whatsapp',
-      memoryContextWindow: 5,
-      model: 'OpenAI GPT-4o Mini / Gemini Flash'
+      configured: !!n8nWebhookUrl,
+      webhookUrl: n8nWebhookUrl || null
     }
   });
 });

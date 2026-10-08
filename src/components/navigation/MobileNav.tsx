@@ -70,7 +70,9 @@ export function MobileNav({ onNavigate, activeTab }: MobileNavProps) {
   ];
 
   const backendItems: NavItem[] = [
-    { label: 'Agent Network & Orchestrator', icon: <Bot className="w-4 h-4 text-indigo-400" />, href: '/admin?tab=agents', badge: 'AI Agents', description: 'Multi-agent orchestration & cluster' },
+    // Used to point at '/admin?tab=agents', which the admin Command
+    // Centre never reads -- see Header.tsx's identical fix for this link.
+    { label: 'Agent Network & Orchestrator', icon: <Bot className="w-4 h-4 text-indigo-400" />, href: '/agents', badge: 'AI Agents', description: 'Multi-agent orchestration & cluster' },
     { label: 'Command Centre', icon: <Terminal className="w-4 h-4 text-emerald-400" />, href: '/admin', badge: 'Director', description: 'Executive server telemetry & monitoring' },
     { label: 'Automation Engine', icon: <Cpu className="w-4 h-4 text-purple-400" />, href: '/automations', badge: 'Backend', description: 'Webhooks & automated triggers' },
   ];

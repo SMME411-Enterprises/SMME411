@@ -185,8 +185,13 @@ const NAV_GROUPS: NavGroup[] = [
         badge: 'Owner',
       },
       {
+        // Used to point at '/admin?tab=agents' -- the admin Command
+        // Centre never reads a `tab` query param, so this always landed
+        // on its generic dashboard. The real AI agent workforce panel
+        // lives at the ungated '/agents' route (see App.tsx's comment on
+        // that route for why).
         label: 'Agent Network & Orchestrator',
-        href: '/admin?tab=agents',
+        href: '/agents',
         icon: <Bot className="w-4 h-4 text-indigo-400" />,
         description: 'Multi-agent orchestration, cluster telemetry & dispatch',
         badge: 'AI Agents',

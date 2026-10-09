@@ -34,19 +34,25 @@ export interface QrComplianceRecord {
   businessName: string;
   registrationNumber: string;
   ownerName: string;
-  idNumber: string;
   province: string;
   city: string;
-  sarsPin: string;
   sarsActive: boolean;
   cipcActive: boolean;
   idVerified: boolean;
   bankVerified: boolean;
-  trustScore: number; // 0-100
-  status: 'ELITE' | 'GOLD' | 'PENDING';
-  bbbeeLevel: string;
-  popiaCompliant: boolean;
+  trustScore: number;
+  trustLevel: string;
   lastAuditDate: string;
+  // True only for the hardcoded "Quick Scan Sample" entries below, used to
+  // test the camera/UI flow. Never set for a real backend-resolved lookup.
+  // The compliance breakdown and "Approve & Record Audit" action used to
+  // show identically for both -- a field agent could approve a completely
+  // invented compliance record for whatever they scanned, since any
+  // unmatched QR payload silently fell back to a fabricated record (a copy
+  // of the first sample, relabeled with the scanned text and a trustScore
+  // of 92). This flag lets the UI refuse to let demo data be "approved" as
+  // a real audit.
+  isDemo: boolean;
 }
 
 interface QrComplianceScannerModalProps {
@@ -56,65 +62,137 @@ interface QrComplianceScannerModalProps {
   onTriggerNotification?: (msg: string, type: 'info' | 'success' | 'alert') => void;
 }
 
+// For testing the scanner/camera flow only -- never returned as the result
+// of a real scan. See isDemo above.
 const SAMPLE_QR_RECORDS: QrComplianceRecord[] = [
   {
-    businessId: 'b-gugulethu-trader',
-    businessName: 'Gugulethu Spaza Traders',
+    businessId: 'demo-gugulethu-trader',
+    businessName: 'Gugulethu Spaza Traders (Demo)',
     registrationNumber: '2023/485938/07',
     ownerName: 'Thokozani Nkwanyana',
-    idNumber: '8804125089083',
     province: 'Western Cape',
     city: 'Cape Town (Gugulethu)',
-    sarsPin: '9847291048',
     sarsActive: true,
     cipcActive: true,
     idVerified: true,
     bankVerified: true,
     trustScore: 94,
-    status: 'ELITE',
-    bbbeeLevel: 'Level 1 (135% Recognition)',
-    popiaCompliant: true,
-    lastAuditDate: new Date().toLocaleDateString()
+    trustLevel: 'ELITE',
+    lastAuditDate: new Date().toLocaleDateString(),
+    isDemo: true
   },
   {
-    businessId: 'b-soweto-fresh',
-    businessName: 'Soweto Fresh Produce Co-op',
+    businessId: 'demo-soweto-fresh',
+    businessName: 'Soweto Fresh Produce Co-op (Demo)',
     registrationNumber: '2022/104928/07',
     ownerName: 'Lindiwe Dube',
-    idNumber: '8509144829081',
     province: 'Gauteng',
     city: 'Johannesburg (Soweto)',
-    sarsPin: '9182736450',
     sarsActive: true,
     cipcActive: true,
     idVerified: true,
     bankVerified: true,
     trustScore: 88,
-    status: 'ELITE',
-    bbbeeLevel: 'Level 1 (135% Recognition)',
-    popiaCompliant: true,
-    lastAuditDate: '2026-07-28'
+    trustLevel: 'ELITE',
+    lastAuditDate: '2026-07-28',
+    isDemo: true
   },
   {
-    businessId: 'b-diepkloof-bakery',
-    businessName: 'Diepkloof Artisanal Bakery',
+    businessId: 'demo-diepkloof-bakery',
+    businessName: 'Diepkloof Artisanal Bakery (Demo)',
     registrationNumber: '2024/991823/07',
     ownerName: 'Sipho Zuma',
-    idNumber: '9103125091084',
     province: 'Gauteng',
     city: 'Soweto (Diepkloof)',
-    sarsPin: '9482019384',
     sarsActive: true,
     cipcActive: true,
     idVerified: true,
     bankVerified: false,
     trustScore: 76,
-    status: 'GOLD',
-    bbbeeLevel: 'Level 2 (125% Recognition)',
-    popiaCompliant: true,
-    lastAuditDate: '2026-07-25'
+    trustLevel: 'GOLD',
+    lastAuditDate: '2026-07-25',
+    isDemo: true
   }
 ];
+
+const COMPLIANCE_LABELS = {
+  cipc: 'CIPC Registration',
+  sars: 'SARS Tax Clearance',
+  id: 'Owner ID Verification',
+  bank: 'Bank Account Verified'
+};
+
+// Resolves a scanned/typed payload to a real business record via the
+// backend (GET /api/business/:id for the profile fields, GET
+// /api/business/health-check/:id for the real compliance booleans -- both
+// read the same Supabase-backed businesses table). Falls back to a search
+// by registration number / name when the payload isn't a direct business
+// id (e.g. a CIPC number typed into the manual lookup box). Returns null
+// if nothing real matches -- the caller must show an honest "not found"
+// state rather than inventing a record.
+async function resolveBusinessRecord(payload: string): Promise<QrComplianceRecord | null> {
+  const urlMatch = payload.match(/\/business\/([A-Za-z0-9_-]+)/);
+  const directId = urlMatch ? urlMatch[1] : payload.trim();
+
+  let businessId: string | null = null;
+  try {
+    const directRes = await fetch(`/api/business/${encodeURIComponent(directId)}`);
+    if (directRes.ok) {
+      businessId = directId;
+    }
+  } catch {
+    // network error -- fall through to search
+  }
+
+  if (!businessId) {
+    try {
+      const searchRes = await fetch(`/api/business/search?q=${encodeURIComponent(payload)}`);
+      if (searchRes.ok) {
+        const searchJson = await searchRes.json();
+        const first = searchJson?.businesses?.[0];
+        if (first?.id) businessId = first.id;
+      }
+    } catch {
+      // network error -- treat as not found
+    }
+  }
+
+  if (!businessId) return null;
+
+  const bizRes = await fetch(`/api/business/${encodeURIComponent(businessId)}`);
+  if (!bizRes.ok) return null;
+  const bizJson = await bizRes.json();
+  const biz = bizJson.business || bizJson;
+
+  let missingDocuments: string[] = [];
+  try {
+    const healthRes = await fetch(`/api/business/health-check/${encodeURIComponent(businessId)}`);
+    if (healthRes.ok) {
+      const healthJson = await healthRes.json();
+      missingDocuments = healthJson?.health?.missingDocuments || [];
+    }
+  } catch {
+    // if the health check fails, conservatively treat all items as unverified
+    missingDocuments = Object.values(COMPLIANCE_LABELS);
+  }
+
+  return {
+    businessId,
+    businessName: biz.business_name || biz.name || 'Unregistered Business',
+    registrationNumber: biz.registration_number || 'Not registered with CIPC',
+    ownerName: biz.owner_name || 'Not on file',
+    province: biz.province || 'Unknown',
+    city: biz.city || biz.location || 'Unknown',
+    sarsActive: !missingDocuments.includes(COMPLIANCE_LABELS.sars),
+    cipcActive: !missingDocuments.includes(COMPLIANCE_LABELS.cipc),
+    idVerified: !missingDocuments.includes(COMPLIANCE_LABELS.id),
+    bankVerified: !missingDocuments.includes(COMPLIANCE_LABELS.bank),
+    trustScore: typeof biz.trust_score === 'number' ? biz.trust_score : 0,
+    trustLevel: biz.trust_level || 'UNRANKED',
+    lastAuditDate: new Date().toLocaleDateString(),
+    isDemo: false
+  };
+}
 
 export function QrComplianceScannerModal({
   isOpen,
@@ -128,6 +206,8 @@ export function QrComplianceScannerModal({
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [scannedRecord, setScannedRecord] = useState<QrComplianceRecord | null>(null);
   const [scanning, setScanning] = useState<boolean>(false);
+  const [resolving, setResolving] = useState<boolean>(false);
+  const [lookupError, setLookupError] = useState<string | null>(null);
   const [manualQuery, setManualQuery] = useState<string>('');
   const [auditNote, setAuditNote] = useState<string>('');
   const animationFrameRef = useRef<number | null>(null);
@@ -197,31 +277,44 @@ export function QrComplianceScannerModal({
     animationFrameRef.current = requestAnimationFrame(scanFrame);
   };
 
-  // Decode payload & pull up compliance record
-  const handleQrDecoded = (payload: string) => {
-    // Trigger subtle tactile haptic feedback immediately upon QR or manual match
+  // Decode payload & pull up compliance record. Looks up the real business
+  // via the backend -- an unmatched scan now honestly reports "not found"
+  // instead of fabricating a record the agent could approve as real.
+  const handleQrDecoded = async (payload: string) => {
     hapticScanSuccess();
-
     setScanning(false);
-    // Try matching sample record or payload
-    let matched = SAMPLE_QR_RECORDS.find(r => 
-      payload.includes(r.businessId) || 
-      payload.includes(r.registrationNumber) || 
+    setLookupError(null);
+
+    const demoMatch = SAMPLE_QR_RECORDS.find(r =>
+      payload.includes(r.businessId) ||
+      payload.includes(r.registrationNumber) ||
       payload.toLowerCase().includes(r.businessName.toLowerCase())
     );
-
-    if (!matched) {
-      matched = {
-        ...SAMPLE_QR_RECORDS[0],
-        businessName: `Scanned Entity: ${payload.substring(0, 24)}`,
-        registrationNumber: '2026/894102/07',
-        trustScore: 92
-      };
+    if (demoMatch) {
+      setScannedRecord(demoMatch);
+      if (onTriggerNotification) {
+        onTriggerNotification(`📷 Demo record loaded: ${demoMatch.businessName}`, 'info');
+      }
+      return;
     }
 
-    setScannedRecord(matched);
-    if (onTriggerNotification) {
-      onTriggerNotification(`📷 QR Code scanned! pulled up record for ${matched.businessName}`, 'success');
+    setResolving(true);
+    try {
+      const record = await resolveBusinessRecord(payload);
+      if (!record) {
+        setLookupError(`No verified business found for "${payload.substring(0, 60)}". Confirm the code or registration number and try again.`);
+        hapticWarning();
+        return;
+      }
+      setScannedRecord(record);
+      if (onTriggerNotification) {
+        onTriggerNotification(`📷 QR Code scanned! Pulled up record for ${record.businessName}`, 'success');
+      }
+    } catch (err: any) {
+      setLookupError(`Lookup failed: ${err.message || 'network error'}. Try again once connected.`);
+      hapticWarning();
+    } finally {
+      setResolving(false);
     }
   };
 
@@ -254,6 +347,7 @@ export function QrComplianceScannerModal({
   useEffect(() => {
     if (isOpen) {
       setScannedRecord(null);
+      setLookupError(null);
       startCamera();
     } else {
       stopCamera();
@@ -296,6 +390,14 @@ export function QrComplianceScannerModal({
             <X className="w-5 h-5" />
           </button>
         </div>
+
+        {/* Lookup error -- an unmatched scan/search, shown instead of a fabricated record */}
+        {lookupError && !scannedRecord && (
+          <div className="bg-amber-950/40 border border-amber-800 rounded-2xl p-3.5 flex items-start gap-2.5">
+            <AlertTriangle className="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5" />
+            <p className="text-xs text-amber-200">{lookupError}</p>
+          </div>
+        )}
 
         {/* Camera Feed / Scanner View */}
         {!scannedRecord ? (
@@ -368,22 +470,25 @@ export function QrComplianceScannerModal({
                 </div>
                 <button
                   type="submit"
-                  disabled={!manualQuery.trim()}
-                  className={`px-4 py-2 rounded-xl text-xs font-bold font-mono transition cursor-pointer ${
-                    manualQuery.trim()
+                  disabled={!manualQuery.trim() || resolving}
+                  className={`px-4 py-2 rounded-xl text-xs font-bold font-mono transition cursor-pointer flex items-center gap-1.5 ${
+                    manualQuery.trim() && !resolving
                       ? 'bg-indigo-600 hover:bg-indigo-500 text-white'
                       : 'bg-slate-800 text-slate-500 cursor-not-allowed'
                   }`}
                 >
-                  Lookup
+                  {resolving && <Loader2 className="w-3 h-3 animate-spin" />}
+                  {resolving ? 'Looking up...' : 'Lookup'}
                 </button>
               </form>
             </div>
 
-            {/* Quick Sample Selector for Field Audits */}
+            {/* Quick Sample Selector -- for testing the scanner flow only. These are
+                never real businesses; isDemo on the resulting record disables the
+                "Approve & Record Audit" action below. */}
             <div className="space-y-2">
               <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
-                Quick Scan Sample Verification Passports:
+                Demo Passports (scanner testing only, not real businesses):
               </span>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 {SAMPLE_QR_RECORDS.map((record) => (
@@ -409,41 +514,56 @@ export function QrComplianceScannerModal({
         ) : (
           /* Scanned Compliance Verification Record View */
           <div className="space-y-5 animate-fade-in">
+            {scannedRecord.isDemo && (
+              <div className="bg-amber-950/40 border border-amber-800 rounded-2xl p-3 flex items-center gap-2.5">
+                <AlertTriangle className="w-4 h-4 text-amber-400 flex-shrink-0" />
+                <p className="text-[11px] text-amber-200 font-bold">
+                  DEMO DATA -- this is a sample record for testing the scanner, not a real business. It cannot be approved as a real audit.
+                </p>
+              </div>
+            )}
+
             {/* Record Summary Banner */}
-            <div className="bg-slate-950 border border-emerald-900/60 rounded-2xl p-4 space-y-3">
+            <div className={`bg-slate-950 border rounded-2xl p-4 space-y-3 ${scannedRecord.isDemo ? 'border-amber-900/60' : 'border-emerald-900/60'}`}>
               <div className="flex justify-between items-start">
                 <div>
-                  <span className="text-[10px] uppercase font-mono tracking-widest text-emerald-400 bg-emerald-950 px-2 py-0.5 rounded border border-emerald-800">
-                    VERIFIED COMPLIANCE AUDIT
+                  <span className={`text-[10px] uppercase font-mono tracking-widest px-2 py-0.5 rounded border ${scannedRecord.isDemo ? 'text-amber-400 bg-amber-950 border-amber-800' : 'text-emerald-400 bg-emerald-950 border-emerald-800'}`}>
+                    {scannedRecord.isDemo ? 'DEMO RECORD' : 'VERIFIED COMPLIANCE AUDIT'}
                   </span>
                   <h4 className="text-lg font-bold text-white mt-1">{scannedRecord.businessName}</h4>
                   <p className="text-xs text-slate-400">{scannedRecord.city}, {scannedRecord.province}</p>
                 </div>
 
                 <div className="text-right">
-                  <div className="text-2xl font-black text-emerald-400">{scannedRecord.trustScore}/100</div>
-                  <span className="text-[10px] font-bold text-emerald-300">{scannedRecord.status} STANDING</span>
+                  <div className="text-2xl font-black text-emerald-400">{scannedRecord.trustScore}</div>
+                  <span className="text-[10px] font-bold text-emerald-300">{scannedRecord.trustLevel} STANDING</span>
                 </div>
               </div>
 
-              {/* Compliance Breakdown Grid */}
+              {/* Compliance Breakdown Grid -- each badge reflects the real
+                  cipc_active/sars_active/id_verified/bank_account_opened
+                  columns on the businesses table (via health-check), not a
+                  hardcoded "Active" shown regardless of actual status. */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-slate-800 text-[11px]">
                 <div className="bg-slate-900 p-2.5 rounded-xl border border-slate-800">
                   <span className="text-[10px] text-slate-400 block">CIPC Status</span>
-                  <span className="font-bold text-emerald-400 flex items-center gap-1 mt-0.5">
-                    <CheckCircle2 className="w-3.5 h-3.5" /> Active
+                  <span className={`font-bold flex items-center gap-1 mt-0.5 ${scannedRecord.cipcActive ? 'text-emerald-400' : 'text-amber-400'}`}>
+                    {scannedRecord.cipcActive ? <CheckCircle2 className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />}
+                    {scannedRecord.cipcActive ? 'Active' : 'Not Verified'}
                   </span>
                 </div>
                 <div className="bg-slate-900 p-2.5 rounded-xl border border-slate-800">
-                  <span className="text-[10px] text-slate-400 block">SARS Tax Pin</span>
-                  <span className="font-bold text-emerald-400 flex items-center gap-1 mt-0.5">
-                    <CheckCircle2 className="w-3.5 h-3.5" /> Good Standing
+                  <span className="text-[10px] text-slate-400 block">SARS Tax Status</span>
+                  <span className={`font-bold flex items-center gap-1 mt-0.5 ${scannedRecord.sarsActive ? 'text-emerald-400' : 'text-amber-400'}`}>
+                    {scannedRecord.sarsActive ? <CheckCircle2 className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />}
+                    {scannedRecord.sarsActive ? 'Good Standing' : 'Not Verified'}
                   </span>
                 </div>
                 <div className="bg-slate-900 p-2.5 rounded-xl border border-slate-800">
-                  <span className="text-[10px] text-slate-400 block">RSA DHA Identity</span>
-                  <span className="font-bold text-emerald-400 flex items-center gap-1 mt-0.5">
-                    <User className="w-3.5 h-3.5" /> Verified Owner
+                  <span className="text-[10px] text-slate-400 block">Owner ID</span>
+                  <span className={`font-bold flex items-center gap-1 mt-0.5 ${scannedRecord.idVerified ? 'text-emerald-400' : 'text-amber-400'}`}>
+                    {scannedRecord.idVerified ? <User className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />}
+                    {scannedRecord.idVerified ? 'Verified' : 'Not Verified'}
                   </span>
                 </div>
                 <div className="bg-slate-900 p-2.5 rounded-xl border border-slate-800">
@@ -464,32 +584,35 @@ export function QrComplianceScannerModal({
                 onChange={(e) => setAuditNote(e.target.value)}
                 placeholder="Enter field observation notes (e.g., Physical signage confirmed, SARS certificate verified on site)..."
                 rows={3}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-indigo-500 font-sans"
+                disabled={scannedRecord.isDemo}
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-indigo-500 font-sans disabled:opacity-50"
               />
             </div>
 
             {/* Actions */}
             <div className="flex flex-col sm:flex-row gap-2 justify-end pt-2 border-t border-slate-800">
               <button
-                onClick={() => setScannedRecord(null)}
+                onClick={() => { setScannedRecord(null); setLookupError(null); }}
                 className="px-4 py-2 bg-slate-800 hover:bg-slate-800 border border-slate-700 text-slate-300 text-xs font-bold rounded-xl transition cursor-pointer"
               >
                 Scan Another Code
               </button>
 
-              <button
-                onClick={() => {
-                  if (onAuditApproved) onAuditApproved(scannedRecord);
-                  if (onTriggerNotification) {
-                    onTriggerNotification(`Field Audit Approved for ${scannedRecord.businessName}`, 'success');
-                  }
-                  onClose();
-                }}
-                className="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl transition flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-emerald-950"
-              >
-                <Check className="w-4 h-4" />
-                <span>Approve & Record Audit</span>
-              </button>
+              {!scannedRecord.isDemo && (
+                <button
+                  onClick={() => {
+                    if (onAuditApproved) onAuditApproved(scannedRecord);
+                    if (onTriggerNotification) {
+                      onTriggerNotification(`Field Audit Approved for ${scannedRecord.businessName}`, 'success');
+                    }
+                    onClose();
+                  }}
+                  className="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl transition flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-emerald-950"
+                >
+                  <Check className="w-4 h-4" />
+                  <span>Approve & Record Audit</span>
+                </button>
+              )}
             </div>
           </div>
         )}

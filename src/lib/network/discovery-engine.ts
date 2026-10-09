@@ -78,13 +78,11 @@ export class BusinessDiscoveryEngine {
   }
 
   private async getBusiness(businessId: string): Promise<any> {
-    try {
-      const res = await fetch(`/api/business/${businessId}`);
-      if (res.ok) return await res.json();
-    } catch {
-      // fallback
+    const res = await fetch(`/api/business/${businessId}`);
+    if (!res.ok) {
+      throw new Error(`Could not load business record for discovery (HTTP ${res.status})`);
     }
-    return { id: businessId, name: 'Gugulethu Spaza Traders', sector: 'Retail' };
+    return await res.json();
   }
 }
 

@@ -175,19 +175,19 @@ const syncFromSupabase = async () => {
 syncFromSupabase().catch(() => {});
 
 // GET /public/:id
+//
+// Used to fall back to a fabricated "Verified SMME Enterprise" record
+// (fake 750 trust score, fake "SILVER" level) for ANY id that wasn't in
+// the in-memory cache -- any caller querying a mistyped, deleted, or not-
+// yet-synced business id silently got a fictitious business back with no
+// indication it wasn't real. Now honestly 404s instead.
 router.get('/public/:id', async (req, res) => {
   await syncFromSupabase().catch(() => {});
   const { id } = req.params;
-  const biz = global.businessStore[id] || {
-    id,
-    name: 'Verified SMME Enterprise',
-    business_name: 'Verified SMME Enterprise',
-    location: 'Gauteng, South Africa',
-    province: 'Gauteng',
-    trust_score: 750,
-    trust_level: 'SILVER',
-    industry: 'Retail & Services'
-  };
+  const biz = global.businessStore[id];
+  if (!biz) {
+    return res.status(404).json({ success: false, error: `No business found with id "${id}"` });
+  }
   res.json(biz);
 });
 
@@ -536,10 +536,22 @@ router.get('/health-check/:id/detailed', async (req, res) => {
 });
 
 // GET /:id
+//
+// Used to silently fall back to global.businessStore['b-gugulethu-trader']
+// -- a completely different, real business's full record -- for ANY
+// unmatched id. A caller looking up a mistyped, deleted, or not-yet-synced
+// business id got back someone else's real name, owner, revenue and trust
+// score with no indication it wasn't the business they asked for. This is
+// reachable from live code (super-app-offline.ts, beautiful-reports.ts,
+// discovery-engine.ts, ai/forecasting.ts all call GET /api/business/:id).
+// Now honestly 404s instead.
 router.get('/:id', async (req, res) => {
   await syncFromSupabase().catch(() => {});
   const { id } = req.params;
-  const biz = global.businessStore[id] || global.businessStore['b-gugulethu-trader'];
+  const biz = global.businessStore[id];
+  if (!biz) {
+    return res.status(404).json({ success: false, error: `No business found with id "${id}"` });
+  }
   res.json({ success: true, business: biz });
 });
 

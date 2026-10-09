@@ -53,20 +53,12 @@ export class BusinessForecasting {
   }
 
   private async getBusinessData(businessId: string): Promise<any> {
-    try {
-      const res = await fetch(`/api/business/${businessId}`);
-      if (res.ok) {
-        const json = await res.json();
-        return json.business || json;
-      }
-    } catch {
-      // fallback
+    const res = await fetch(`/api/business/${businessId}`);
+    if (!res.ok) {
+      throw new Error(`Could not load business record for forecasting (HTTP ${res.status})`);
     }
-    return {
-      businessName: 'Gugulethu Spaza Traders',
-      revenue: 24500,
-      trustScore: 785
-    };
+    const json = await res.json();
+    return json.business || json;
   }
 }
 

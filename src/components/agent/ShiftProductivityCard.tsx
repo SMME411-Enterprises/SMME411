@@ -45,6 +45,17 @@ interface ShiftProductivityCardProps {
   territory?: string;
   agentName?: string;
   onTriggerNotification?: (msg: string, type: 'info' | 'success' | 'alert') => void;
+  // Real GPS patrol waypoints and onboarding timing logs, supplied by a
+  // parent once a real shift-telemetry data source exists. This codebase
+  // currently only tracks the agent's single most-recent GPS reading
+  // (FieldAgentApp's `currentGps`, overwritten on every refresh) and does
+  // not log a sequence of patrol waypoints or real onboarding durations
+  // anywhere, so there is nothing real to default these to. They default
+  // to empty and the component shows an honest "not yet connected" state
+  // instead of the previous fixed GPS coordinates and timestamps run
+  // through a real Haversine calculation to look like live telemetry.
+  gpsLogs?: GpsLogPoint[];
+  onboardingLogs?: OnboardingEventLog[];
 }
 
 // Haversine distance calculator between two GPS coordinates in kilometers
@@ -63,90 +74,11 @@ function calculateHaversineDistanceKm(lat1: number, lon1: number, lat2: number, 
 export function ShiftProductivityCard({
   territory = 'Soweto Central',
   agentName = 'Officer Gugulethu',
-  onTriggerNotification
+  onTriggerNotification,
+  gpsLogs: dailyGpsLogs = [],
+  onboardingLogs = []
 }: ShiftProductivityCardProps) {
   const [selectedShiftView, setSelectedShiftView] = useState<'today' | 'yesterday' | 'weekly_avg'>('today');
-
-  // Realistic Daily GPS Patrol Logs recorded by the officer
-  const dailyGpsLogs: GpsLogPoint[] = useMemo(() => [
-    { id: 'gps-1', latitude: -26.248501, longitude: 27.854012, timestamp: '2026-08-13T07:45:00', locationName: 'Soweto Zone 4 Base', accuracyMeters: 3.2 },
-    { id: 'gps-2', latitude: -26.249820, longitude: 27.859210, timestamp: '2026-08-13T08:30:00', locationName: 'Vilakazi St Commercial Corridor', accuracyMeters: 2.8 },
-    { id: 'gps-3', latitude: -26.254100, longitude: 27.865400, timestamp: '2026-08-13T09:40:00', locationName: 'Orlando West Market Plaza', accuracyMeters: 3.5 },
-    { id: 'gps-4', latitude: -26.261200, longitude: 27.872100, timestamp: '2026-08-13T10:55:00', locationName: 'Phefeni Station Taxi Ranks', accuracyMeters: 4.1 },
-    { id: 'gps-5', latitude: -26.269400, longitude: 27.879800, timestamp: '2026-08-13T12:15:00', locationName: 'Diepkloof Zone 3 Hub', accuracyMeters: 3.0 },
-    { id: 'gps-6', latitude: -26.273500, longitude: 27.886400, timestamp: '2026-08-13T13:40:00', locationName: 'Meadowlands Wholesale Gate', accuracyMeters: 2.5 },
-    { id: 'gps-7', latitude: -26.258900, longitude: 27.861200, timestamp: '2026-08-13T14:50:00', locationName: 'Koma Road Trading Sector', accuracyMeters: 3.4 }
-  ], []);
-
-  // Today's Onboarding Timestamps and Registration Duration Log
-  const onboardingLogs: OnboardingEventLog[] = useMemo(() => [
-    {
-      id: 'onb-101',
-      businessName: 'Mama Thabo Fresh Corner Spaza',
-      ownerName: 'Thabo Ndlovu',
-      startTime: '2026-08-13T08:12:00',
-      completedTime: '2026-08-13T08:16:18',
-      durationSeconds: 258, // 4m 18s
-      gpsCoordinates: '-26.248501, 27.854012',
-      locationName: 'Soweto Zone 4',
-      status: 'VERIFIED'
-    },
-    {
-      id: 'onb-102',
-      businessName: 'Soweto Green Grocery Hub',
-      ownerName: 'Nomvula Sithole',
-      startTime: '2026-08-13T09:05:00',
-      completedTime: '2026-08-13T09:09:42',
-      durationSeconds: 282, // 4m 42s
-      gpsCoordinates: '-26.254100, 27.865400',
-      locationName: 'Orlando West',
-      status: 'VERIFIED'
-    },
-    {
-      id: 'onb-103',
-      businessName: 'Gugulethu Express Butchery',
-      ownerName: 'Mandla Khumalo',
-      startTime: '2026-08-13T10:20:00',
-      completedTime: '2026-08-13T10:23:55',
-      durationSeconds: 235, // 3m 55s
-      gpsCoordinates: '-26.261200, 27.872100',
-      locationName: 'Phefeni Sector',
-      status: 'VERIFIED'
-    },
-    {
-      id: 'onb-104',
-      businessName: 'Kasi Telecom & Solar Depot',
-      ownerName: 'Sipho Dlamini',
-      startTime: '2026-08-13T11:40:00',
-      completedTime: '2026-08-13T11:45:10',
-      durationSeconds: 310, // 5m 10s
-      gpsCoordinates: '-26.269400, 27.879800',
-      locationName: 'Diepkloof Zone 3',
-      status: 'VERIFIED'
-    },
-    {
-      id: 'onb-105',
-      businessName: 'Lindiwe Bakery & Hot Takeaway',
-      ownerName: 'Lindiwe Zulu',
-      startTime: '2026-08-13T13:10:00',
-      completedTime: '2026-08-13T13:14:05',
-      durationSeconds: 245, // 4m 05s
-      gpsCoordinates: '-26.273500, 27.886400',
-      locationName: 'Meadowlands Gate',
-      status: 'VERIFIED'
-    },
-    {
-      id: 'onb-106',
-      businessName: 'Ekhaya Hardware & Cement',
-      ownerName: 'Bongani Mthembu',
-      startTime: '2026-08-13T14:25:00',
-      completedTime: '2026-08-13T14:29:15',
-      durationSeconds: 255, // 4m 15s
-      gpsCoordinates: '-26.258900, 27.861200',
-      locationName: 'Koma Road',
-      status: 'VERIFIED'
-    }
-  ], []);
 
   // 1. Calculate Average Registration Time dynamically
   const { avgRegistrationSeconds, avgRegMinutesStr, speedBenchPercent } = useMemo(() => {
@@ -247,6 +179,35 @@ export function ShiftProductivityCard({
       onTriggerNotification('Shift Productivity & GPS Coverage report downloaded as CSV!', 'success');
     }
   };
+
+  // No real shift telemetry source is wired in yet (see the `gpsLogs` /
+  // `onboardingLogs` prop comments above) -- show an honest empty state
+  // instead of the previous fixed GPS waypoints and onboarding timestamps
+  // run through a real Haversine calculation to look like live telemetry.
+  if (dailyGpsLogs.length === 0 && onboardingLogs.length === 0) {
+    return (
+      <div className="bg-slate-950 border border-slate-800 rounded-2xl p-5 space-y-3 font-mono text-slate-100 shadow-2xl">
+        <div className="flex items-center gap-2.5">
+          <Zap className="w-4 h-4 text-slate-500" />
+          <h3 className="text-sm font-black text-white uppercase tracking-wider">
+            Shift Productivity Summary
+          </h3>
+        </div>
+        <div className="p-5 rounded-xl bg-slate-900/80 border border-slate-800 space-y-2">
+          <div className="flex items-center gap-2">
+            <Info className="w-4 h-4 text-amber-400" />
+            <h4 className="text-sm font-bold text-white">Location tracking not yet connected</h4>
+          </div>
+          <p className="text-xs text-slate-400 font-sans leading-relaxed">
+            {agentName} has no GPS patrol waypoints or onboarding timing logs recorded for {territory} yet.
+            This app only tracks the agent's single most-recent GPS reading today, not a logged sequence of
+            patrol waypoints, so a coverage radius and patrol distance cannot be calculated. This panel will
+            populate once real shift telemetry is captured.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-slate-950 border border-slate-800 rounded-2xl p-5 space-y-6 font-mono text-slate-100 shadow-2xl relative overflow-hidden">

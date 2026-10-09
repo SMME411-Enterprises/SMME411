@@ -27,116 +27,26 @@ export interface ZoneComplianceData {
   lastAuditTs: string;
 }
 
-const DEFAULT_ZONES: ZoneComplianceData[] = [
-  {
-    id: 'z1',
-    name: 'Orlando East Hub',
-    lat: -26.2280,
-    lng: 27.9020,
-    eliteCount: 36,
-    totalMerchants: 42,
-    complianceDensity: 94,
-    status: 'ELITE',
-    topMerchantType: 'Spaza Grocery & Butchery',
-    lastAuditTs: '10 mins ago'
-  },
-  {
-    id: 'z2',
-    name: 'Soweto Central Zone',
-    lat: -26.2450,
-    lng: 27.8580,
-    eliteCount: 48,
-    totalMerchants: 82,
-    complianceDensity: 88,
-    status: 'ELITE',
-    topMerchantType: 'Wholesale & Spaza Mart',
-    lastAuditTs: '4 mins ago'
-  },
-  {
-    id: 'z3',
-    name: 'Diepkloof Zone 4',
-    lat: -26.2320,
-    lng: 27.9150,
-    eliteCount: 32,
-    totalMerchants: 64,
-    complianceDensity: 86,
-    status: 'ELITE',
-    topMerchantType: 'Fresh Produce & Corner Store',
-    lastAuditTs: '18 mins ago'
-  },
-  {
-    id: 'z4',
-    name: 'Meadowlands West',
-    lat: -26.2150,
-    lng: 27.8820,
-    eliteCount: 28,
-    totalMerchants: 38,
-    complianceDensity: 82,
-    status: 'ELITE',
-    topMerchantType: 'Fast Food & Beverage Spaza',
-    lastAuditTs: '25 mins ago'
-  },
-  {
-    id: 'z5',
-    name: 'Pimville Zone 6',
-    lat: -26.2620,
-    lng: 27.8990,
-    eliteCount: 22,
-    totalMerchants: 30,
-    complianceDensity: 78,
-    status: 'ELITE',
-    topMerchantType: 'General Spaza Retail',
-    lastAuditTs: '1 hour ago'
-  },
-  {
-    id: 'z6',
-    name: 'Kliptown Heritage',
-    lat: -26.2780,
-    lng: 27.8920,
-    eliteCount: 24,
-    totalMerchants: 35,
-    complianceDensity: 72,
-    status: 'GOLD',
-    topMerchantType: 'Informal Trader Market',
-    lastAuditTs: '2 hours ago'
-  },
-  {
-    id: 'z7',
-    name: 'Dobsonville Hub',
-    lat: -26.2050,
-    lng: 27.8620,
-    eliteCount: 19,
-    totalMerchants: 28,
-    complianceDensity: 68,
-    status: 'GOLD',
-    topMerchantType: 'Household Hardware Spaza',
-    lastAuditTs: '3 hours ago'
-  },
-  {
-    id: 'z8',
-    name: 'Eldorado Park Border',
-    lat: -26.2850,
-    lng: 27.9250,
-    eliteCount: 15,
-    totalMerchants: 25,
-    complianceDensity: 60,
-    status: 'SILVER',
-    topMerchantType: 'Corner Tuckshop',
-    lastAuditTs: '4 hours ago'
-  }
-];
-
 interface GeographicComplianceHeatmapProps {
   territoryName?: string;
   onSelectZone?: (zone: ZoneComplianceData) => void;
+  // Real per-zone compliance density data, supplied by a parent once a
+  // zone-level audit data source exists. No backend endpoint or stored
+  // audit table currently aggregates compliance density by geographic zone
+  // anywhere in this codebase, so this defaults to empty and the component
+  // shows an honest "not enough audit data yet" state rather than the
+  // previous hardcoded 8-zone fixture (specific densities, merchant counts
+  // and a fake "10 mins ago" audit timestamp presented as live D3 data).
+  zones?: ZoneComplianceData[];
 }
 
 export function GeographicComplianceHeatmap({
   territoryName = 'Soweto Catchment',
-  onSelectZone
+  onSelectZone,
+  zones: zonesProp = []
 }: GeographicComplianceHeatmapProps) {
   const [filterMode, setFilterMode] = useState<'all' | 'elite_only' | 'high_volume'>('all');
-  const [selectedZone, setSelectedZone] = useState<ZoneComplianceData | null>(DEFAULT_ZONES[0]);
+  const [selectedZone, setSelectedZone] = useState<ZoneComplianceData | null>(null);
   const [hoveredZone, setHoveredZone] = useState<ZoneComplianceData | null>(null);
 
   // SVG viewport dimensions
@@ -146,13 +56,13 @@ export function GeographicComplianceHeatmap({
   // Filtered dataset
   const zones = useMemo(() => {
     if (filterMode === 'elite_only') {
-      return DEFAULT_ZONES.filter(z => z.complianceDensity >= 80);
+      return zonesProp.filter(z => z.complianceDensity >= 80);
     }
     if (filterMode === 'high_volume') {
-      return DEFAULT_ZONES.filter(z => z.totalMerchants >= 35);
+      return zonesProp.filter(z => z.totalMerchants >= 35);
     }
-    return DEFAULT_ZONES;
-  }, [filterMode]);
+    return zonesProp;
+  }, [filterMode, zonesProp]);
 
   // D3 Projection and Path Generator
   const projection = useMemo(() => {
@@ -202,7 +112,34 @@ export function GeographicComplianceHeatmap({
     return '#64748b'; // Slate 500
   };
 
-  const activeZone = hoveredZone || selectedZone || DEFAULT_ZONES[0];
+  // No zone-level compliance density source exists yet (see the `zones`
+  // prop comment above) -- show an honest empty state instead of the
+  // D3 heatmap, which has nothing real to render.
+  if (zones.length === 0) {
+    return (
+      <div className="bg-slate-950 border border-slate-800 rounded-2xl p-5 space-y-3 font-mono text-slate-100 shadow-2xl">
+        <div className="flex items-center gap-2">
+          <Flame className="w-4 h-4 text-slate-500" />
+          <h3 className="text-xs font-black text-white uppercase tracking-wider">
+            Geographic Compliance Heatmap
+          </h3>
+        </div>
+        <div className="p-5 rounded-xl bg-slate-900/80 border border-slate-800 space-y-2">
+          <div className="flex items-center gap-2">
+            <Info className="w-4 h-4 text-amber-400" />
+            <h4 className="text-sm font-bold text-white">Not enough audit data yet for a density map</h4>
+          </div>
+          <p className="text-xs text-slate-400 font-sans leading-relaxed">
+            No zone-level compliance audit data source exists for {territoryName} yet -- there is no backend
+            endpoint or stored audit table that aggregates ELITE compliance density by geographic zone. This panel
+            will populate once that data source exists; it will not show placeholder zones in the meantime.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  const activeZone = hoveredZone || selectedZone || zones[0];
 
   return (
     <div className="bg-slate-950 border border-slate-800 rounded-2xl p-5 space-y-4 font-mono text-slate-100 shadow-2xl relative overflow-hidden">
@@ -238,7 +175,7 @@ export function GeographicComplianceHeatmap({
                 : 'text-slate-400 hover:text-slate-200'
             }`}
           >
-            All Zones ({DEFAULT_ZONES.length})
+            All Zones ({zonesProp.length})
           </button>
           <button
             onClick={() => setFilterMode('elite_only')}

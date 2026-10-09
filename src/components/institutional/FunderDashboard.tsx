@@ -14,6 +14,7 @@ import {
   ShieldCheck, 
   Percent 
 } from 'lucide-react';
+import { TRUST_SCORE_MAX, formatTrustScore } from '../../lib/score/trustScale';
 
 export function FunderDashboard({ funderId, onTriggerNotification }: { funderId?: string; onTriggerNotification?: (msg: string, type: 'success' | 'alert' | 'info') => void }) {
   const [loading, setLoading] = useState(false);
@@ -88,7 +89,7 @@ export function FunderDashboard({ funderId, onTriggerNotification }: { funderId?
           <div>
             <span className="text-[10px] text-slate-500 uppercase font-mono tracking-widest block">Average Score</span>
             <span className="text-2xl font-black text-amber-500 mt-1 block">
-              {pipelineData ? pipelineData.avgScore : "645"}/100
+              {pipelineData ? pipelineData.avgScore : "645"}/{TRUST_SCORE_MAX}
             </span>
             <span className="text-[10px] text-emerald-500 font-mono mt-1 block flex items-center gap-1">
               ↑ 12 pts this month
@@ -246,7 +247,7 @@ export function FunderDashboard({ funderId, onTriggerNotification }: { funderId?
                     <td className="p-3 font-semibold text-slate-100">{item.name}</td>
                     <td className="p-3 text-center">
                       <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-950 text-indigo-300 border border-indigo-500/35">
-                        {item.trustScore}/100 Rating
+                        {formatTrustScore(item.trustScore)} Rating
                       </span>
                     </td>
                     <td className="p-3 font-bold text-slate-200">R {item.fundingAmountRequested?.toLocaleString() || "15,000"}</td>

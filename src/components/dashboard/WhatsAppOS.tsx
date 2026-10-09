@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Send, User, Check, CheckCheck, Phone, Video, Search, MessageSquare, AlertCircle, RefreshCw, SendHorizontal, Zap, FileText, Package, Landmark, ArrowRight, Eye, Sparkles } from 'lucide-react';
 import { BusinessInfo, SaleItem } from '../../types';
+import { formatTrustScore, isFundingReady } from '../../lib/score/trustScale';
 
 interface Message {
   sender: 'user' | 'gemini' | 'system';
@@ -25,7 +26,7 @@ export default function WhatsAppOS({ businessInfo, salesList }: WhatsAppOSProps)
   const [messages, setMessages] = useState<Message[]>([
     {
       sender: 'system',
-      text: `⚡ SMME411 • WhatsApp OS Active\n🤖 Thokozani chatbot initialized.\n🌟 Business DNA Level: ${businessInfo.stage.toUpperCase()}\n📋 Live Ledger Count: ${salesList.length} logged records.\n📈 Trust Score: ${businessInfo.trustScore}%`,
+      text: `⚡ SMME411 • WhatsApp OS Active\n🤖 Thokozani chatbot initialized.\n🌟 Business DNA Level: ${businessInfo.stage.toUpperCase()}\n📋 Live Ledger Count: ${salesList.length} logged records.\n📈 Trust Score: ${formatTrustScore(businessInfo.trustScore)}`,
       time: '09:00'
     },
     {
@@ -88,13 +89,13 @@ export default function WhatsAppOS({ businessInfo, salesList }: WhatsAppOSProps)
     } catch (err) {
       // High fidelity fallback response
       setTimeout(() => {
-        let replyText = `Thanks for sharing. Let's look at your Gulethu Spaza stats! Since your Trust DNA level is ${businessInfo.trustScore}%, we should immediately focus on stabilizing ledger consistency.`;
+        let replyText = `Thanks for sharing. Let's look at your Gulethu Spaza stats! Since your Trust Score is ${formatTrustScore(businessInfo.trustScore)}, we should immediately focus on stabilizing ledger consistency.`;
         const low = textToSend.toLowerCase();
 
         if (low.includes('cipc') || low.includes('register')) {
           replyText = `🇿🇦 **CIPC Incorporation Strategy**:\n\n1. Use the **Compliance Tracker** tab in the OS.\n2. Complete the automated CIPC Wizard.\n3. The application is completely free and automatically issues a B-BBEE level affidavit declaring you 100% township-owned.\n\nThis will instantly boost your Trust Score by **+15%**!`;
         } else if (low.includes('loan') || low.includes('credit') || low.includes('qualify') || low.includes('funding')) {
-          replyText = `💵 **Micro-Loan Assessment**:\n\n• **Current Trust Score**: ${businessInfo.trustScore}%\n• **Status**: ${businessInfo.trustScore >= 75 ? '🔥 High Readiness' : '⚠️ Formative Stage'}\n\n**Action Steps** to unlock loan pools:\n- Reach 15 sales records logged (operational velocity proof).\n- Complete banking credentials link. \n\nOur cooperative finance partner (SEFA) accepts this digital passport as a substitute for traditional collateral!`;
+          replyText = `💵 **Micro-Loan Assessment**:\n\n• **Current Trust Score**: ${formatTrustScore(businessInfo.trustScore)}\n• **Status**: ${isFundingReady(businessInfo.trustScore) ? '🔥 High Readiness' : '⚠️ Formative Stage'}\n\n**Action Steps** to unlock loan pools:\n- Reach 15 sales records logged (operational velocity proof).\n- Complete banking credentials link. \n\nOur cooperative finance partner (SEFA) accepts this digital passport as a substitute for traditional collateral!`;
         } else if (low.includes('bread') || low.includes('markup') || low.includes('price')) {
           replyText = `🍞 **White Bread Economics**:\n\n• Average wholesale price per loaf: **R13.50**\n• Recommended retail markup: **25% - 33%**\n• Suggested retail listing: **R17.00 - R18.00**\n\n*Pro Tip*: Pair bread with essential butter/margarine listings on lower shelves to drive cart cross-selling!`;
         } else if (low.includes('affidavit') || low.includes('bee')) {
@@ -104,7 +105,7 @@ export default function WhatsAppOS({ businessInfo, salesList }: WhatsAppOSProps)
         } else if (low.includes('cooperative') || low.includes('bulk procurement')) {
           replyText = `📦 **Cooperative Bulk Booking Processed**:\n\nI have evaluated your collaborative bulk logistics request for Metro Wholesalers (R${bulkCooperativeValue}). By pooling space allocation with regular neighbors in the Gugulethu corridor, you successfully save an estimated **R185 in fuel logistics overheads**!`;
         } else if (low.includes('sefa') || low.includes('turnover')) {
-          replyText = `🏛️ **SEFA Attestation Evaluation**:\n\nVerified credentials verified! Your trust scorecard of **${businessInfo.trustScore}%** with **${salesList.length} registered sales** logs matches the threshold for the SEFA Informal Trader Grant evaluation. Proceeding application with our digital audit trails.`;
+          replyText = `🏛️ **SEFA Attestation Evaluation**:\n\nVerified credentials verified! Your Trust Score of **${formatTrustScore(businessInfo.trustScore)}** with **${salesList.length} registered sales** logs matches the threshold for the SEFA Informal Trader Grant evaluation. Proceeding application with our digital audit trails.`;
         }
 
         setMessages(prev => [...prev, {
@@ -125,7 +126,7 @@ export default function WhatsAppOS({ businessInfo, salesList }: WhatsAppOSProps)
     } else if (activeTemplate === 'bulk_proc') {
       return `*COOPERATIVE WHOLESALER ORDER REQ* 📦\n*Bulk Procurement Booking*\n---------------------------------------\n*To:* Metro Cash & Carry (Gugulethu Annex)\n*From:* ${businessInfo.name}\n---------------------------------------\n*Order Specification:*\n• Maize Meal 10kg x 5 (R900)\n• Cooking Oil 2L x 8 (R600)\n• White Bread (Crates of 10) x 2 (R270)\n---------------------------------------\n*Aggregate Value:* *R${bulkCooperativeValue}*\n*Verification SLA Score:* 94% ✓\n*Instruction Note:* ${bulkCooperativeNote}\n---------------------------------------\n_Cooperative Logistics Collective Hub_`;
     } else {
-      return `*STATE SMME DEVELOPMENT AGENCY (SEFA)* 🏛\n*Digital Proof of Turnover & Passport*\n---------------------------------------\n*Enterprise Name:* ${businessInfo.name}\n*Owner:* ${businessInfo.owner}\n*Trust Passport Score:* *${businessInfo.trustScore}%* ✓\n---------------------------------------\n*Verified 30-Day Velocity:*\n• Logged Ledgers: ${salesList.length} logs\n• Estimated Monthly Revenue: R${businessInfo.monthlyRevenue.toLocaleString()}\n---------------------------------------\n*Status:* *RECOMMENDED CAP CONSTRAINTS REMOVAL*\n*Indicated Capital Eligibility:* *R${Math.round(businessInfo.trustScore * 1800).toLocaleString()}*\n---------------------------------------\n_SMME411 Double Ledger Attestation_`;
+      return `*STATE SMME DEVELOPMENT AGENCY (SEFA)* 🏛\n*Digital Proof of Turnover & Passport*\n---------------------------------------\n*Enterprise Name:* ${businessInfo.name}\n*Owner:* ${businessInfo.owner}\n*Trust Passport Score:* *${formatTrustScore(businessInfo.trustScore)}* ✓\n---------------------------------------\n*Verified 30-Day Velocity:*\n• Logged Ledgers: ${salesList.length} logs\n• Estimated Monthly Revenue: R${businessInfo.monthlyRevenue.toLocaleString()}\n---------------------------------------\n*Status:* *RECOMMENDED CAP CONSTRAINTS REMOVAL*\n*Indicated Capital Eligibility:* *R${Math.round(businessInfo.trustScore * 180).toLocaleString()}*\n---------------------------------------\n_SMME411 Double Ledger Attestation_`;
     }
   };
 
@@ -390,7 +391,7 @@ export default function WhatsAppOS({ businessInfo, salesList }: WhatsAppOSProps)
                 </div>
                 <span className="text-[10px] font-extrabold text-slate-200 block">SMME411 Attestation Auto-fill</span>
                 <p className="text-[9.5px] font-sans text-slate-400 leading-relaxed text-center">
-                  Synthesizes your Trust DNA rating **({businessInfo.trustScore}%)** alongside your validated ledger registers seamlessly. Ready to dispatch.
+                  Synthesizes your Trust Score **({formatTrustScore(businessInfo.trustScore)})** alongside your validated ledger registers seamlessly. Ready to dispatch.
                 </p>
               </div>
             )}

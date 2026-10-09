@@ -1,5 +1,6 @@
 // src/lib/verification/VerifiedDNA.ts
 import { supabase } from '../db/supabase';
+import { TRUST_SCORE_BASELINE } from '../score/trustScale';
 
 export interface VerificationSource {
   type: 'cipc' | 'bank' | 'sars' | 'gps' | 'photo' | 'utility';
@@ -46,7 +47,7 @@ export class BusinessVerificationEngine {
       phone: "+27834921011",
       email: "thoko@spaza411.co.za",
       address: "Soweto Zone 1, House 992",
-      trustScore: 45
+      trustScore: TRUST_SCORE_BASELINE
     };
   }
 
@@ -194,9 +195,8 @@ export class BusinessVerificationEngine {
     const totalPossible = 700; // Adjusted based on weight sum (200 + 150 + 150 + 50 + 50 + 100)
     const confidence = Math.round((verifiedScore / totalPossible) * 100);
     
-    // Generate scale score 0-1000
-    const trustScoreMultiplier = 10;
-    const selfReportedScore = (business.trustScore || 45) * trustScoreMultiplier; 
+    // Trust Score is already on the 0-1000 scale
+    const selfReportedScore = business.trustScore || TRUST_SCORE_BASELINE;
     
     // Verified score = self-reported * confidence
     const verifiedOverall = Math.round(selfReportedScore * (confidence / 100));

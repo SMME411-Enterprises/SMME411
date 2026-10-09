@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import { SLAContract } from '../../types';
 import { supabase } from '../../lib/db/supabase';
+import { TRUST_SCORE_BASELINE, formatTrustScore } from '../../lib/score/trustScale';
 
 interface BusinessSupportPageProps {
   score: number;
@@ -166,7 +167,7 @@ export function BusinessSupportPage({
       setTimeout(() => {
         let text = `Hey there! Coach Thokozani here. About "${interestInput}": It's actually very simple! 
 
-Your shop, ${businessName}, has a Trust Score of ${score || 45}/100. 
+Your shop, ${businessName}, has a Trust Score of ${formatTrustScore(score || TRUST_SCORE_BASELINE)}. 
 
 Think of this like your school report card. When you write down every sale you make, and buy food in bulk with your neighbors, banks see that you're responsible and say: "Wow, they work hard! Let's give them a business loan." 
 

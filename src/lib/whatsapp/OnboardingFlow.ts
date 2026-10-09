@@ -1,4 +1,5 @@
 // src/lib/whatsapp/OnboardingFlow.ts
+import { TRUST_SCORE_FLOOR, TRUST_SCORE_MAX } from '../score/trustScale';
 
 export interface WhatsAppSession {
   step: 'none' | 'business_name' | 'business_type' | 'location' | 'monthly_sales' | 'complete';
@@ -71,7 +72,7 @@ export class WhatsAppOnboarding {
           vatRegistered: false,
           established: new Date().getFullYear().toString(),
           employees: 1,
-          trustScore: 40, // Base level with initial inputs
+          trustScore: 400, // Base level with initial inputs
           stage: "informal",
           bankAccountOpened: false,
           bankName: "None",
@@ -99,10 +100,10 @@ export class WhatsAppOnboarding {
   }
 
   async calculateInitialScore(session: WhatsAppSession): Promise<number> {
-    let score = 20; // base score starts at 20
-    if (session.location) score += 10; // location provided
-    if (session.businessType) score += 10; // group segment identified
-    if (session.monthlySales && session.monthlySales > 5000) score += 10; // revenue threshold
+    let score = TRUST_SCORE_FLOOR; // base score starts at the floor
+    if (session.location) score += 100; // location provided
+    if (session.businessType) score += 100; // group segment identified
+    if (session.monthlySales && session.monthlySales > 5000) score += 100; // revenue threshold
     return score;
   }
 
@@ -154,7 +155,7 @@ export class WhatsAppOnboarding {
         // Generate initial trust score
         const initialScore = await this.calculateInitialScore(session);
         
-        reply = `✅ *Account created successfully!*\n\n📊 *Your initial Trust Score: ${initialScore}/100*\n\n💡 *Immediate Next Steps:*\n• Log your first sale (\`sale 150\`) (+2 points)\n• Open a business wallet to collect client payments\n• Upload a photo of stock to expand buying pools\n\n_Type "help" to display all operational commands._`;
+        reply = `✅ *Account created successfully!*\n\n📊 *Your initial Trust Score: ${initialScore}/${TRUST_SCORE_MAX}*\n\n💡 *Immediate Next Steps:*\n• Log your first sale (\`sale 150\`) (+20 points)\n• Open a business wallet to collect client payments\n• Upload a photo of stock to expand buying pools\n\n_Type "help" to display all operational commands._`;
         break;
         
       default:

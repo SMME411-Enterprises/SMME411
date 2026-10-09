@@ -136,6 +136,9 @@ import { UpgradePrompt } from './components/tiers/UpgradePrompt';
 import { TierComparison } from './components/tiers/TierComparison';
 import { AcademyDashboard } from './components/academy/AcademyDashboard';
 import { PathSelection } from './components/onboarding/PathSelection';
+import { TRUST_SCORE_BASELINE, clampTrustScore, formatTrustScore } from './lib/score/trustScale';
+
+const FREE_TIER_SCORE_CAP = 500;
 
 
 // --- INITIAL STATE DATA PARSING ---
@@ -151,7 +154,7 @@ const DEFAULT_BUSINESS_INFO: BusinessInfo = {
   vatRegistered: false,
   established: "2021",
   employees: 4,
-  trustScore: 45,
+  trustScore: TRUST_SCORE_BASELINE,
   stage: "idea",
   bankAccountOpened: false,
   bankName: "None",
@@ -288,8 +291,9 @@ export default function App() {
   useEffect(() => {
     const checks = getVerificationList(businessInfo, salesList, contracts);
     let score = calculateTrustScore(checks);
-    if (businessTier === 'tier1' && score > 50) {
-      score = 50;
+    // Free tier is capped below funding-ready until the business upgrades
+    if (businessTier === 'tier1' && score > FREE_TIER_SCORE_CAP) {
+      score = FREE_TIER_SCORE_CAP;
     }
     setBusinessInfo(prev => {
       if (prev.trustScore !== score) {
@@ -692,7 +696,7 @@ export default function App() {
               <span className="text-[9px] text-slate-400 font-bold uppercase tracking-wider">Trust DNA Score:</span>
               <span className="text-xs font-black text-blue-400 flex items-center gap-1">
                 <Sparkles className="w-3.5 h-3.5 text-yellow-500 animate-pulse" />
-                {businessInfo.trustScore}%
+                {formatTrustScore(businessInfo.trustScore)}
               </span>
             </div>
 
@@ -1485,7 +1489,7 @@ export default function App() {
                 onAdvanceTrustScore={(increase) => {
                   setBusinessInfo(prev => ({
                     ...prev,
-                    trustScore: Math.min(100, prev.trustScore + increase)
+                    trustScore: clampTrustScore(prev.trustScore + increase)
                   }));
                 }}
               />
@@ -1507,7 +1511,7 @@ export default function App() {
                 onAdvanceTrustScore={(increase) => {
                   setBusinessInfo(prev => ({
                     ...prev,
-                    trustScore: Math.min(100, prev.trustScore + increase)
+                    trustScore: clampTrustScore(prev.trustScore + increase)
                   }));
                 }}
                 triggerNotification={triggerNotification}

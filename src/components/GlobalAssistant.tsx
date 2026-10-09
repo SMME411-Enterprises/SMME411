@@ -222,7 +222,7 @@ export default function GlobalAssistant({
         
         // reward Trust DNA Score
         if (onAdvanceTrustScore) {
-          onAdvanceTrustScore(5); // Grant +5% trust DNA credentials!
+          onAdvanceTrustScore(50); // Grant +50 Trust Score points
         }
         
         if (triggerNotification) {

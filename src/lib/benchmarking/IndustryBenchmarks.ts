@@ -2,6 +2,7 @@
 
 import { supabase } from '../db/supabase';
 import { BusinessInfo } from '../../types';
+import { TRUST_SCORE_BASELINE, clampTrustScore, isFundingReady, trustScorePercent } from '../score/trustScale';
 
 export interface BenchmarkData {
   metric: string;
@@ -53,7 +54,7 @@ export class BenchmarkingEngine {
       vatRegistered: false,
       established: "2021",
       employees: 4,
-      trustScore: 45,
+      trustScore: TRUST_SCORE_BASELINE,
       stage: "idea",
       bankAccountOpened: false,
       permitStatus: 'none',
@@ -66,7 +67,7 @@ export class BenchmarkingEngine {
     // Create 15 realistic simulated peer businesses in the same sector/location
     const peers: BusinessInfo[] = [];
     const baseRevenue = business.monthlyRevenue || 15000;
-    const baseScore = business.trustScore || 45;
+    const baseScore = business.trustScore || TRUST_SCORE_BASELINE;
     
     for (let i = 1; i <= 15; i++) {
       const scale = 0.5 + (i * 0.12); // spreads revenue and score nicely
@@ -80,7 +81,7 @@ export class BenchmarkingEngine {
         vatRegistered: i > 10,
         established: '2022',
         employees: Math.max(1, (i % 4) + 1),
-        trustScore: Math.min(100, Math.max(30, Math.round(baseScore * (0.6 + (i * 0.08))))),
+        trustScore: clampTrustScore(Math.max(300, Math.round(baseScore * (0.6 + (i * 0.08))))),
         stage: i > 10 ? 'compliant' : (i > 5 ? 'registered' : 'informal'),
         bankAccountOpened: i > 3,
         monthlyRevenue: Math.round(baseRevenue * scale),
@@ -97,7 +98,7 @@ export class BenchmarkingEngine {
     
     // Helper to extract nested or computed values from business & peer groups
     const userCompliance = business.registered ? 80 : 35;
-    const userReadiness = business.trustScore >= 70 ? 85 : Math.round((business.trustScore / 100) * 80);
+    const userReadiness = isFundingReady(business.trustScore) ? 85 : Math.round((trustScorePercent(business.trustScore) / 100) * 80);
     const userTurnover = business.stage === 'idea' ? 1.5 : (business.stage === 'informal' ? 2.8 : 4.2);
     const userRetention = 62; // 62% starting retention
 
@@ -106,7 +107,7 @@ export class BenchmarkingEngine {
     const peerRevenues = peerGroup.map(p => p.monthlyRevenue);
     
     const peerComplianceScores = peerGroup.map(p => p.registered ? 80 : 35);
-    const peerFundingReadiness = peerGroup.map(p => p.trustScore >= 70 ? 85 : Math.round((p.trustScore / 100) * 80));
+    const peerFundingReadiness = peerGroup.map(p => isFundingReady(p.trustScore) ? 85 : Math.round((trustScorePercent(p.trustScore) / 100) * 80));
     
     const peerInventoryTurnover = peerGroup.map((p, idx) => {
       const base = p.registered ? 3.5 : 2.0;

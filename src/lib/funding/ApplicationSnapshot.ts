@@ -1,5 +1,6 @@
 // src/lib/funding/ApplicationSnapshot.ts
 import { supabase } from '../db/supabase';
+import { TRUST_SCORE_BASELINE, isFundingReady } from '../score/trustScale';
 
 export interface FundingApplication {
   id: string;
@@ -78,14 +79,14 @@ export class FundingApplicationService {
   }
 
   private evaluateApplication(snapshot: FundingApplication['snapshot']): ReviewResult {
-    if (snapshot.trustScore < 45) {
+    if (snapshot.trustScore < TRUST_SCORE_BASELINE) {
       return { 
         decision: 'declined', 
         reason: 'SME trust scorecard falls below baseline qualification risk margin.', 
         underwrittenRate: 'N/A' 
       };
     }
-    if (snapshot.trustScore < 70) {
+    if (!isFundingReady(snapshot.trustScore)) {
       return {
         decision: 'referred',
         reason: 'Standard risk bracket. Assigned to local Ward Captain for creditworthiness review.',
@@ -108,7 +109,7 @@ export class FundingApplicationService {
 
     if (!data) {
       return {
-        trustScore: 45,
+        trustScore: TRUST_SCORE_BASELINE,
         complianceScore: 15,
         monthlyRevenue: 15000,
         businessAge: 3,
@@ -125,7 +126,7 @@ export class FundingApplicationService {
     if (data.permitStatus === 'approved') comp += 25;
 
     return {
-      trustScore: Number(data.trustScore || 45),
+      trustScore: Number(data.trustScore || TRUST_SCORE_BASELINE),
       complianceScore: comp,
       monthlyRevenue: Number(data.monthlyRevenue || 15000),
       businessAge: Number(new Date().getFullYear()) - Number(data.established || '2021'),

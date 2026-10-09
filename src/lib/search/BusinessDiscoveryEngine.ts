@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/db/supabase';
+import { isFundingReady } from '../score/trustScale';
 
 export interface SearchFilters {
   query?: string;
@@ -88,7 +89,7 @@ export class BusinessDiscoveryEngine {
     // Funding ready filter
     if (filters.fundingReady) {
       filteredList = filteredList.filter((b: any) => 
-        (b.trustScore || b.trust_score || 0) >= 600
+        isFundingReady(b.trustScore || b.trust_score || 0)
       );
     }
     
@@ -105,7 +106,7 @@ export class BusinessDiscoveryEngine {
       industry: business.industry || '',
       trustScore: business.trustScore || business.trust_score || 0,
       verificationLevel: business.registered ? 'fully_verified' : 'informal',
-      fundingReady: (business.trustScore || business.trust_score || 0) >= 600,
+      fundingReady: isFundingReady(business.trustScore || business.trust_score || 0),
       products: business.products || [],
       contactEmail: business.contact_email || 'contact@smme411.biz',
       contactPhone: business.contact_phone || '+27 12 345 6789'
@@ -141,7 +142,7 @@ export class BusinessDiscoveryEngine {
       industry: business.industry || '',
       trustScore: business.trustScore || business.trust_score || 0,
       verificationLevel: business.registered ? 'fully_verified' : 'informal',
-      fundingReady: (business.trustScore || business.trust_score || 0) >= 600,
+      fundingReady: isFundingReady(business.trustScore || business.trust_score || 0),
       products: business.products || []
     }));
   }
@@ -167,7 +168,7 @@ export class BusinessDiscoveryEngine {
       industry: business.industry || '',
       trustScore: business.trustScore || business.trust_score || 0,
       verificationLevel: 'fully_verified',
-      fundingReady: (business.trustScore || business.trust_score || 0) >= 600,
+      fundingReady: isFundingReady(business.trustScore || business.trust_score || 0),
       products: business.products || []
     }));
   }
@@ -177,7 +178,7 @@ export class BusinessDiscoveryEngine {
     const { data } = await query;
     
     let filtered = data || [];
-    filtered = filtered.filter((b: any) => (b.trustScore || b.trust_score || 0) >= 600);
+    filtered = filtered.filter((b: any) => isFundingReady(b.trustScore || b.trust_score || 0));
     
     if (location) {
       const loc = location.toLowerCase();

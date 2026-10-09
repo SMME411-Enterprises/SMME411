@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { Mail, Phone, MapPin, CheckCircle2, Circle, Send, Sparkles, Building2, ExternalLink } from 'lucide-react';
 import { verificationEngine, VerifiedBusinessDNA } from '../../lib/verification/VerifiedDNA';
 import { VerificationBadge } from '../verification/VerificationBadge';
+import { isFundingReady } from '../../lib/score/trustScale';
 
 interface PublicBusinessProfileProps {
   businessId?: string;
@@ -63,7 +64,7 @@ export default function PublicBusinessProfile({
     );
   }
 
-  const isEligibleForFunding = verifiedDNA.verified.trustScore >= 350; // flexible check depending on 0-1000 scale
+  const isEligibleForFunding = isFundingReady(verifiedDNA.verified.trustScore);
 
   return (
     <div className="bg-slate-950 border border-slate-900 rounded-3xl overflow-hidden font-sans text-slate-200">

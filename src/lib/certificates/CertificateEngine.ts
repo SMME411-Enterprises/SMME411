@@ -118,7 +118,7 @@ export class CertificateEngine {
       }
 
       const normalizedReq = req.toLowerCase();
-      const scaledScore = (business.trustScore || 0) * 10;
+      const scaledScore = business.trustScore || 0;
 
       // Part 1: Member requirements
       if (normalizedReq.includes('registered account')) {

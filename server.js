@@ -9,6 +9,20 @@ const __dirname = path.dirname(__filename);
 
 const PORT = process.env.PORT || 3000;
 
+// Trust Score scale (0-1000). Mirrors src/lib/score/trustScale.ts; keep the two in sync.
+const TRUST_SCORE_MAX = 1000;
+const TRUST_SCORE_BASELINE = 450;
+const FUNDING_READY_SCORE = 700;
+const TRUST_TIERS = [
+  { name: 'Diamond', min: 950 },
+  { name: 'Platinum', min: 850 },
+  { name: 'Gold', min: 750 },
+  { name: 'Silver', min: 600 },
+  { name: 'Bronze', min: 0 }
+];
+const clampTrustScore = (score) => Math.round(Math.min(TRUST_SCORE_MAX, Math.max(0, Number(score) || 0)));
+const trustTierName = (score) => TRUST_TIERS.find(t => clampTrustScore(score) >= t.min).name;
+
 // Resolve API Keys from credential JSON securely
 let geminiApiKey = '';
 try {
@@ -129,7 +143,7 @@ const server = http.createServer(async (req, res) => {
           global.waStore = {
             salesTotal: 4200,
             salesCount: 16,
-            trustScore: 45,
+            trustScore: TRUST_SCORE_BASELINE,
             tickets: [],
             businessName: ''
           };
@@ -181,9 +195,9 @@ const server = http.createServer(async (req, res) => {
           
           // Seed to main store stats
           global.waStore.businessName = session.businessName;
-          global.waStore.trustScore = 40;
+          global.waStore.trustScore = 400;
           
-          responseText = `✅ *Account created successfully!*\n\n📊 *Your initial Trust Score: 40/100*\n\n💡 *Immediate Next Steps:*\n• Log your first sale (\`sale 150\`) (+2 points)\n• Open a business wallet to collect client payments\n• Join bulk wholesale buyouts to save 15% on stock\n\n_Type "help" to display all available WhatsApp operations._`;
+          responseText = `✅ *Account created successfully!*\n\n📊 *Your initial Trust Score: 400/${TRUST_SCORE_MAX}*\n\n💡 *Immediate Next Steps:*\n• Log your first sale (\`sale 150\`) (+20 points)\n• Open a business wallet to collect client payments\n• Join bulk wholesale buyouts to save 15% on stock\n\n_Type "help" to display all available WhatsApp operations._`;
         }
         
         // 2. AUTHENTICATION FLOW (LOGIN or code parsing)
@@ -319,8 +333,8 @@ const server = http.createServer(async (req, res) => {
                       } else {
                         global.waStore.salesTotal += saleVal;
                         global.waStore.salesCount += 1;
-                        global.waStore.trustScore = Math.min(100, global.waStore.trustScore + 2);
-                        responseText = `✅ *Sale recorded: R ${saleVal.toLocaleString()}*\n📊 *Trust Score: ${global.waStore.trustScore}/100 [Gold Tier]* (+2 points earned for bookkeeping activity!)`;
+                        global.waStore.trustScore = clampTrustScore(global.waStore.trustScore + 20);
+                        responseText = `✅ *Sale recorded: R ${saleVal.toLocaleString()}*\n📊 *Trust Score: ${global.waStore.trustScore}/${TRUST_SCORE_MAX} [${trustTierName(global.waStore.trustScore)} Tier]* (+20 points earned for bookkeeping activity!)`;
                       }
                     } else {
                       session.step = 'sales_context_menu';
@@ -344,18 +358,18 @@ const server = http.createServer(async (req, res) => {
                   case 'status':
                     session.step = 'score_context_menu';
                     global.waSessions[sender] = session;
-                    responseText = `📊 *Your Trust Score: ${global.waStore.trustScore}/100*\n📈 *Weekly Change*: ↑ +15 points\n\n📟 *Select an action:*\n• *Improve Score*\n• *View Benefits*`;
+                    responseText = `📊 *Your Trust Score: ${global.waStore.trustScore}/${TRUST_SCORE_MAX}*\n📈 *Weekly Change*: ↑ +150 points\n\n📟 *Select an action:*\n• *Improve Score*\n• *View Benefits*`;
                     break;
                     
                   case 'funding':
                   case 'loan':
                   case 'finance':
                   case 'capital':
-                    if (global.waStore.trustScore < 50) {
-                      responseText = `🏦 *Funding Position Report*\n\n❌ *Status: Pre-Qualified: NO*\n\nMissing metrics:\n• Active ledger frequency (Requires score >= 50)\n• Valid registered tax clearance PIN\n\n💡 _Tip: Record more daily sales via WhatsApp to qualify._`;
+                    if (global.waStore.trustScore < FUNDING_READY_SCORE) {
+                      responseText = `🏦 *Funding Position Report*\n\n❌ *Status: Pre-Qualified: NO*\n\nMissing metrics:\n• Active ledger frequency (Requires score >= ${FUNDING_READY_SCORE})\n• Valid registered tax clearance PIN\n\n💡 _Tip: Record more daily sales via WhatsApp to qualify._`;
                     } else {
-                      const limit = global.waStore.trustScore >= 85 ? 150000 : 25000;
-                      responseText = `🏦 *Funding Position Report*\n\n✅ *Status: PRE-QUALIFIED!*\n💰 *Pre-approved limit*: Up to R ${limit.toLocaleString()}\n📊 *Score Weight*: ${global.waStore.trustScore}/100\n\n_Reply "apply" to start your immediate 5-minute payout credit authorization request!_`;
+                      const limit = global.waStore.trustScore >= 850 ? 150000 : 25000;
+                      responseText = `🏦 *Funding Position Report*\n\n✅ *Status: PRE-QUALIFIED!*\n💰 *Pre-approved limit*: Up to R ${limit.toLocaleString()}\n📊 *Score Weight*: ${global.waStore.trustScore}/${TRUST_SCORE_MAX}\n\n_Reply "apply" to start your immediate 5-minute payout credit authorization request!_`;
                     }
                     break;
                     
@@ -495,7 +509,7 @@ const server = http.createServer(async (req, res) => {
           if (global.waStore) {
             global.waStore.salesTotal = (global.waStore.salesTotal || 4200) + 1200;
             global.waStore.salesCount = (global.waStore.salesCount || 16) + 5;
-            global.waStore.trustScore = Math.min(100, (global.waStore.trustScore || 45) + 1);
+            global.waStore.trustScore = clampTrustScore((global.waStore.trustScore || TRUST_SCORE_BASELINE) + 10);
           }
         } else if (scenario === 'performance') {
           global.lastPerformanceAudit = {
@@ -573,7 +587,7 @@ Dear SMME411 Township Trader community,
 In this week's round-up, we are highlighting our verified cooperation with SEFA and Cape Town business development ward counselors. 
 
 🏦 EXCLUSIVE CAPITAL DISPATCH
-If your bookkeeping register on our WhatsApp portal has maintained a Gold Trust score (70+ points) for at least 30 consecutive days, you are eligible for up to R15,000 in immediate liquidity matching. 
+If your bookkeeping register on our WhatsApp portal has maintained a funding-ready Trust Score (700+ points) for at least 30 consecutive days, you are eligible for up to R15,000 in immediate liquidity matching. 
 
 🛒 CURRENT BULK ORDERS OPEN
 • Selati Sugar (10kg packs): R 120 (Saves 14% on typical retail wholesale rates)
@@ -689,7 +703,7 @@ Automatic Dispatch queue for newly registered compliant CIPC traders.
             }));
           } else {
             res.end(JSON.stringify({ 
-              reply: `Hello! I am your AI Coach Thokozani. Your current Trust Score is ${score || 0}/100. Let's focus on logging daily sales, validating CIPC registered accounts, and setting up bulletproof wholesale supplier networks inside the applet!` 
+              reply: `Hello! I am your AI Coach Thokozani. Your current Trust Score is ${score || 0}/${TRUST_SCORE_MAX}. Let's focus on logging daily sales, validating CIPC registered accounts, and setting up bulletproof wholesale supplier networks inside the applet!` 
             }));
           }
           return;
@@ -717,7 +731,7 @@ Provide an expert, professional analysis structured with these exact sections (a
           queryMessage = `Formulate my township launch playbook and success prospects for my company: ${ideaDetails.name}`;
         } else {
           systemPrompt = `You are Coach Thokozani, a friendly, extremely knowledgeable, and practical township retail and growth advisor for Township Trader OS.
-The user's registered business is named "${name || 'Gugulethu Spaza Traders'}". Their Trust DNA Score is currently at ${score || 'unknown'}/100.
+The user's registered business is named "${name || 'Gugulethu Spaza Traders'}". Their Trust Score is currently at ${score || 'unknown'}/${TRUST_SCORE_MAX}.
 Always offer extremely actionable, practical, and highly empathetic cash flow, inventory management, registration, B-BBEE level compliance, and local micro-loan tips in short, scannable bullet points suited for township retailers. Let's keep answers brief (under 120 words).`;
         }
 
@@ -775,7 +789,7 @@ Always offer extremely actionable, practical, and highly empathetic cash flow, i
       global.waStore = {
         salesTotal: 4200,
         salesCount: 16,
-        trustScore: 45,
+        trustScore: TRUST_SCORE_BASELINE,
         tickets: [],
         businessName: 'Gugulethu Spaza Traders'
       };
@@ -788,7 +802,7 @@ Always offer extremely actionable, practical, and highly empathetic cash flow, i
       is_registered_cipc: true,
       permit_status: "approved",
       bank_account_opened: true,
-      tier: global.waStore.trustScore >= 85 ? 'Diamond Tier' : (global.waStore.trustScore >= 70 ? 'Gold Tier' : 'Bronze Starter')
+      tier: `${trustTierName(global.waStore.trustScore)} Tier`
     }));
     return;
   }
@@ -801,13 +815,13 @@ Always offer extremely actionable, practical, and highly empathetic cash flow, i
       try {
         const payload = JSON.parse(body);
         if (!global.waStore) {
-          global.waStore = { salesTotal: 4200, salesCount: 16, trustScore: 45, tickets: [], businessName: 'Gugulethu Spaza Traders' };
+          global.waStore = { salesTotal: 4200, salesCount: 16, trustScore: TRUST_SCORE_BASELINE, tickets: [], businessName: 'Gugulethu Spaza Traders' };
         }
         const amt = parseFloat(payload.amount);
         if (!isNaN(amt)) {
           global.waStore.salesTotal += amt;
           global.waStore.salesCount += 1;
-          global.waStore.trustScore = Math.min(100, global.waStore.trustScore + 2);
+          global.waStore.trustScore = clampTrustScore(global.waStore.trustScore + 20);
         }
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({
@@ -874,7 +888,7 @@ Always offer extremely actionable, practical, and highly empathetic cash flow, i
         name: global.waStore ? (global.waStore.businessName || "Gugulethu Spaza Traders") : "Gugulethu Spaza Traders",
         owner: "Thokozani Nkwanyana",
         location: "Gugulethu, Cape Town, ZA",
-        trustScore: global.waStore ? global.waStore.trustScore : 45,
+        trustScore: global.waStore ? global.waStore.trustScore : TRUST_SCORE_BASELINE,
         monthlyRevenue: global.waStore ? global.waStore.salesTotal : 4200,
         tenant_id: "default-tenant-uuid"
       }
@@ -890,13 +904,13 @@ Always offer extremely actionable, practical, and highly empathetic cash flow, i
       try {
         const payload = JSON.parse(body);
         if (!global.waStore) {
-          global.waStore = { salesTotal: 4200, salesCount: 16, trustScore: 45, tickets: [], businessName: 'Gugulethu Spaza Traders' };
+          global.waStore = { salesTotal: 4200, salesCount: 16, trustScore: TRUST_SCORE_BASELINE, tickets: [], businessName: 'Gugulethu Spaza Traders' };
         }
         const amt = parseFloat(payload.amount);
         if (!isNaN(amt)) {
           global.waStore.salesTotal += amt;
           global.waStore.salesCount += 1;
-          global.waStore.trustScore = Math.min(100, global.waStore.trustScore + 2);
+          global.waStore.trustScore = clampTrustScore(global.waStore.trustScore + 20);
         }
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({
@@ -1009,13 +1023,13 @@ Always offer extremely actionable, practical, and highly empathetic cash flow, i
           account.verified_at = new Date().toISOString();
           
           if (global.waStore) {
-            global.waStore.trustScore = Math.min(100, global.waStore.trustScore + 15);
+            global.waStore.trustScore = clampTrustScore(global.waStore.trustScore + 150);
           }
           
           res.writeHead(200, { 'Content-Type': 'application/json' });
           res.end(JSON.stringify({
             success: true,
-            message: 'Bank account verified successfully! +15 Trust Score points.'
+            message: 'Bank account verified successfully! +150 Trust Score points.'
           }));
         } else {
           account.verification_attempts = (account.verification_attempts || 0) + 1;
@@ -1042,8 +1056,8 @@ Always offer extremely actionable, practical, and highly empathetic cash flow, i
     res.end(JSON.stringify({
       status: "success",
       businessId: "b-gugulethu-trader",
-      trustScore: global.waStore ? global.waStore.trustScore : 45,
-      ratingGrade: (global.waStore && global.waStore.trustScore >= 85) ? "AAA+" : ((global.waStore && global.waStore.trustScore >= 70) ? "AA" : "BB")
+      trustScore: global.waStore ? global.waStore.trustScore : TRUST_SCORE_BASELINE,
+      ratingGrade: (global.waStore && global.waStore.trustScore >= 850) ? "AAA+" : ((global.waStore && global.waStore.trustScore >= FUNDING_READY_SCORE) ? "AA" : "BB")
     }));
     return;
   }
@@ -1072,7 +1086,7 @@ Always offer extremely actionable, practical, and highly empathetic cash flow, i
           status: 'success',
           applicationId: app.id,
           application: app,
-          preApprovedLimit: (global.waStore && global.waStore.trustScore >= 85) ? 150000 : 25000
+          preApprovedLimit: (global.waStore && global.waStore.trustScore >= 850) ? 150000 : 25000
         }));
       } catch (e) {
         res.writeHead(400, { 'Content-Type': 'application/json' });
@@ -1104,7 +1118,7 @@ Always offer extremely actionable, practical, and highly empathetic cash flow, i
         { 
           id: "b-gugulethu-trader", 
           name: global.waStore ? (global.waStore.businessName || "Gugulethu Spaza Traders") : "Gugulethu Spaza Traders", 
-          trustScore: global.waStore ? global.waStore.trustScore : 45, 
+          trustScore: global.waStore ? global.waStore.trustScore : TRUST_SCORE_BASELINE, 
           verificationStatus: "verified",
           fundingAmountRequested: 15000,
           applications: global.fundingApps || []
@@ -1126,7 +1140,7 @@ Always offer extremely actionable, practical, and highly empathetic cash flow, i
         avgScore: 645,
         totalDemand: 47200000,
         pipeline: [
-          { id: "b-gugulethu-trader", name: global.waStore ? (global.waStore.businessName || "Gugulethu Spaza Traders") : "Gugulethu Spaza Traders", trustScore: global.waStore ? global.waStore.trustScore : 45, fundingAmountRequested: 25000, verificationStatus: "verified" },
+          { id: "b-gugulethu-trader", name: global.waStore ? (global.waStore.businessName || "Gugulethu Spaza Traders") : "Gugulethu Spaza Traders", trustScore: global.waStore ? global.waStore.trustScore : TRUST_SCORE_BASELINE, fundingAmountRequested: 25000, verificationStatus: "verified" },
           { id: "b-soweto-shop", name: "Soweto Retail Hub", trustScore: 710, fundingAmountRequested: 150000, verificationStatus: "verified" },
           { id: "b-khayelitsha-spaza", name: "Khayelitsha General Spaza", trustScore: 590, fundingAmountRequested: 35000, verificationStatus: "verified" }
         ]
@@ -1139,7 +1153,7 @@ Always offer extremely actionable, practical, and highly empathetic cash flow, i
         highRisk: 0,
         distribution: [
           { scoreRange: "700+", segment: "Gold/Platinum", count: 248, recommendation: "De-risked Auto-Disburse" },
-          { scoreRange: "500-700", segment: "Bronze/Silver", count: 999, recommendation: "Verify with Zone Captain Ledger" },
+          { scoreRange: "500-699", segment: "Bronze/Silver", count: 999, recommendation: "Verify with Zone Captain Ledger" },
           { scoreRange: "<500", segment: "Sub-Standard", count: 0, recommendation: "Redirect to Academy" }
         ]
       }));
@@ -1258,11 +1272,11 @@ Always offer extremely actionable, practical, and highly empathetic cash flow, i
         const payload = JSON.parse(body);
         const amt = parseFloat(payload.amount) || 500;
         if (!global.waStore) {
-          global.waStore = { salesTotal: 4200, salesCount: 16, trustScore: 45, tickets: [], businessName: 'Gugulethu Spaza Traders' };
+          global.waStore = { salesTotal: 4200, salesCount: 16, trustScore: TRUST_SCORE_BASELINE, tickets: [], businessName: 'Gugulethu Spaza Traders' };
         }
         global.waStore.salesTotal += amt;
         global.waStore.salesCount += 1;
-        global.waStore.trustScore = Math.min(100, global.waStore.trustScore + 3);
+        global.waStore.trustScore = clampTrustScore(global.waStore.trustScore + 30);
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({
           status: 'success',

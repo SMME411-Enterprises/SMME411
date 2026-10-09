@@ -148,7 +148,7 @@ export class AgencyDistributionNetwork {
       cipcNumber: "None",
       established: "2026",
       employees: businessData.employees || 2,
-      trustScore: 35,
+      trustScore: 350,
       monthlyRevenue: businessData.revenue || 8000,
       referrals: 0,
       localSpend: 0,

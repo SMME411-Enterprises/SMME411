@@ -1,6 +1,7 @@
 // src/lib/banking/BankVerificationService.ts
 
 import { supabase } from '../db/supabase';
+import { TRUST_SCORE_BASELINE, clampTrustScore } from '../score/trustScale';
 
 export interface BankAccount {
   id: string;
@@ -94,12 +95,12 @@ class BankVerificationService {
       // Verify business table status
       const { data: biz } = await supabase.from('businesses').eq('id', businessId).single();
       if (biz) {
-        const currentTrustScore = biz.trustScore || 45;
+        const currentTrustScore = biz.trustScore || TRUST_SCORE_BASELINE;
         await supabase.from('businesses').update({
           bankAccountOpened: true,
           bankName: account.bank_name,
           bankAccountNumber: account.account_number,
-          trustScore: Math.min(100, currentTrustScore + 15) // +15 Trust Score boost for linking bank
+          trustScore: clampTrustScore(currentTrustScore + 150) // +150 Trust Score boost for linking bank
         }).eq('id', businessId);
       }
 

@@ -27,6 +27,7 @@ import {
   Bar, 
   Cell 
 } from 'recharts';
+import { TRUST_SCORE_BASELINE } from '../../lib/score/trustScale';
 
 interface CohortAnalysisItem {
   month: string;
@@ -123,7 +124,7 @@ export function CohortPerformanceDashboard() {
             const target = activeTrackers[mIdx];
             if (target) {
               target.addedCount++;
-              target.addedTrustScoreCumulative += (b.trustScore || 45);
+              target.addedTrustScoreCumulative += (b.trustScore || TRUST_SCORE_BASELINE);
               if (b.registered || (b.cipcNumber && b.cipcNumber !== 'None')) {
                 target.addedRegisteredCount++;
               }
@@ -142,7 +143,7 @@ export function CohortPerformanceDashboard() {
             
             let finalCurrentScore = template.currentScore;
             if (ac.addedCount > 0) {
-              const avgAddedScore = Math.round((ac.addedTrustScoreCumulative / ac.addedCount) * 10);
+              const avgAddedScore = Math.round(ac.addedTrustScoreCumulative / ac.addedCount);
               finalCurrentScore = Math.round(
                 (template.currentScore * template.baseSize + avgAddedScore * ac.addedCount) / finalSize
               );

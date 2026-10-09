@@ -12,11 +12,6 @@ import {
 } from '../lib/score/trustScale';
 import { calculateTrustScore, getTrustLevelLabel, VerificationCheck } from '../lib/TrustScoreEngine';
 
-// Declare type safety for unit testing globals
-declare const describe: (name: string, fn: () => void) => void;
-declare const it: (name: string, fn: () => void) => void;
-declare const expect: (actual: any) => { toBe: (expected: any) => void; toEqual: (expected: any) => void };
-
 const check = (weight: number, isVerified: boolean): VerificationCheck => ({
   id: `c-${weight}-${isVerified}`,
   name: 'check',

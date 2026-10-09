@@ -30,6 +30,6 @@ Ordered by what unblocks pilots and fundraising:
 3. **WhatsApp verification flow end-to-end** (`src/lib/whatsapp/`): register → ID → business → passport → readiness, in 15 minutes, on a low-end Android phone.
 4. **Municipality register dashboard** (`src/components/municipality/MunicipalityOS.tsx`): ward-level register and CSV export. This is the pilot deliverable in `cowork/proposal-municipality-pilot.md`.
 5. **Split `server.js`** (1,674 lines) into route modules before adding the Partner API.
-6. **Make CI run real tests.** `src/__tests__/app.test.ts` now tests the real Trust Score module, but Jest isn't installed and `package.json` has no `test` or `type-check` script, so the Test workflow can't run them.
+6. ~~**Make CI run real tests.**~~ Done: `npm test` (Jest), `npm run type-check` and `npm run test:e2e` (Cypress) run in CI on Node 22.
 
 Park until after the first paid pilot: marketplace, academy, stokvels, awards, multi-agent automation.

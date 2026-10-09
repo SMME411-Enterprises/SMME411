@@ -47,24 +47,6 @@ import { SyncQueueReduction30DayChart } from './SyncQueueReduction30DayChart';
 import { ShiftProductivityCard } from './ShiftProductivityCard';
 
 
-export interface PerformanceMetric {
-  date: string;
-  day: string;
-  visits: number;
-  onboardings: number;
-  targetVisits: number;
-  targetOnboardings: number;
-  conversionRate: number;
-}
-
-export interface WeeklyPerformanceData {
-  week: string;
-  visits: number;
-  onboardings: number;
-  conversionRate: number;
-  territory: string;
-}
-
 interface PerformanceDashboardProps {
   territory?: string;
   agentName?: string;
@@ -76,8 +58,6 @@ export function PerformanceDashboard({
   agentName = 'Officer Gugulethu',
   onTriggerNotification
 }: PerformanceDashboardProps) {
-  const [timeframe, setTimeframe] = useState<'this_week' | 'last_week' | 'this_month'>('this_week');
-  const [activeChartTab, setActiveChartTab] = useState<'daily' | 'weekly' | 'conversion'>('daily');
   const queueRecords = useOfflineQueue();
   const [itemToDelete, setItemToDelete] = useState<any | null>(null);
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
@@ -100,67 +80,6 @@ export function PerformanceDashboard({
     }
   };
 
-  // Sample Daily Activity Dataset
-  const dailyData: PerformanceMetric[] = [
-    { date: '2026-07-20', day: 'Mon', visits: 28, onboardings: 14, targetVisits: 25, targetOnboardings: 12, conversionRate: 50 },
-    { date: '2026-07-21', day: 'Tue', visits: 34, onboardings: 19, targetVisits: 30, targetOnboardings: 15, conversionRate: 55.8 },
-    { date: '2026-07-22', day: 'Wed', visits: 22, onboardings: 12, targetVisits: 25, targetOnboardings: 12, conversionRate: 54.5 },
-    { date: '2026-07-23', day: 'Thu', visits: 38, onboardings: 24, targetVisits: 30, targetOnboardings: 15, conversionRate: 63.1 },
-    { date: '2026-07-24', day: 'Fri', visits: 42, onboardings: 27, targetVisits: 35, targetOnboardings: 18, conversionRate: 64.2 },
-    { date: '2026-07-25', day: 'Sat', visits: 31, onboardings: 18, targetVisits: 25, targetOnboardings: 12, conversionRate: 58.0 },
-    { date: '2026-07-26', day: 'Sun', visits: 18, onboardings: 10, targetVisits: 15, targetOnboardings: 8, conversionRate: 55.5 }
-  ];
-
-  // Weekly Activity Trend Dataset
-  const weeklyData: WeeklyPerformanceData[] = [
-    { week: 'Week 1 (Jul 1-7)', visits: 145, onboardings: 78, conversionRate: 53.7, territory: 'Soweto Central' },
-    { week: 'Week 2 (Jul 8-14)', visits: 168, onboardings: 92, conversionRate: 54.7, territory: 'Soweto East' },
-    { week: 'Week 3 (Jul 15-21)', visits: 184, onboardings: 108, conversionRate: 58.6, territory: 'Soweto West' },
-    { week: 'Week 4 (Jul 22-28)', visits: 213, onboardings: 124, conversionRate: 58.2, territory: 'Soweto Central' },
-  ];
-
-  // Territory Breakdown
-  const territoryData = [
-    { name: 'Soweto Central', visits: 82, onboardings: 48, rate: '58.5%' },
-    { name: 'Diepkloof', visits: 64, onboardings: 36, rate: '56.2%' },
-    { name: 'Orlando East', visits: 42, onboardings: 26, rate: '61.9%' },
-    { name: 'Meadowlands', visits: 25, onboardings: 14, rate: '56.0%' },
-  ];
-
-  // Calculated Metrics
-  const totalVisits = dailyData.reduce((acc, curr) => acc + curr.visits, 0);
-  const totalOnboardings = dailyData.reduce((acc, curr) => acc + curr.onboardings, 0);
-  const avgConversionRate = (totalOnboardings / totalVisits * 100).toFixed(1);
-  const targetAchievement = Math.round((totalVisits / dailyData.reduce((acc, curr) => acc + curr.targetVisits, 0)) * 100);
-
-  const handleExportPerformanceCSV = () => {
-    const headers = ['Date', 'Day', 'Visits', 'Target Visits', 'Successful Onboardings', 'Target Onboardings', 'Conversion Rate (%)'];
-    const rows = dailyData.map(d => [
-      d.date,
-      d.day,
-      d.visits,
-      d.targetVisits,
-      d.onboardings,
-      d.targetOnboardings,
-      `${d.conversionRate}%`
-    ]);
-
-    const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `field_agent_performance_report_${timeframe}_${new Date().toISOString().split('T')[0]}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-
-    if (onTriggerNotification) {
-      onTriggerNotification("Field agent performance data exported to CSV!", "success");
-    }
-  };
-
   return (
     <div className="performance-dashboard bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-6 font-mono text-slate-100 shadow-xl">
       
@@ -174,125 +93,33 @@ export function PerformanceDashboard({
             <div>
               <h3 className="text-sm font-extrabold text-white tracking-wide uppercase flex items-center gap-2">
                 Field Agent Performance Dashboard
-                <span className="text-[10px] px-2 py-0.5 rounded-md bg-emerald-950 border border-emerald-800/60 text-emerald-400 font-bold">
-                  ACTIVE SHIFT METRICS
-                </span>
               </h3>
               <p className="text-[11px] text-slate-400 mt-0.5 font-sans">
-                Real-time tracking of merchant visit volume, spaza onboardings, conversion efficiency, and territory coverage.
+                Shift productivity, compliance coverage, and offline sync status for {territory}.
               </p>
             </div>
           </div>
         </div>
-
-        <div className="flex items-center gap-2 flex-wrap shrink-0">
-          <div className="flex items-center bg-slate-950 border border-slate-800 rounded-xl p-1 text-xs">
-            <button
-              onClick={() => setTimeframe('this_week')}
-              className={`px-3 py-1.5 rounded-lg font-bold transition-all ${
-                timeframe === 'this_week' 
-                  ? 'bg-indigo-600 text-white shadow-md' 
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              This Week
-            </button>
-            <button
-              onClick={() => setTimeframe('last_week')}
-              className={`px-3 py-1.5 rounded-lg font-bold transition-all ${
-                timeframe === 'last_week' 
-                  ? 'bg-indigo-600 text-white shadow-md' 
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              Last Week
-            </button>
-            <button
-              onClick={() => setTimeframe('this_month')}
-              className={`px-3 py-1.5 rounded-lg font-bold transition-all ${
-                timeframe === 'this_month' 
-                  ? 'bg-indigo-600 text-white shadow-md' 
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              This Month
-            </button>
-          </div>
-
-          <button
-            type="button"
-            onClick={handleExportPerformanceCSV}
-            className="px-3.5 py-2 bg-slate-950 hover:bg-slate-800 border border-slate-800 text-emerald-400 hover:text-emerald-300 text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
-          >
-            <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Export CSV</span>
-          </button>
-        </div>
       </div>
 
-      {/* KPI Cards Grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-        
-        {/* Card 1: Total Visits */}
-        <div className="bg-slate-950 p-4 border border-slate-800 rounded-xl space-y-1.5">
-          <div className="flex justify-between items-center text-[10px] text-slate-400 uppercase font-black tracking-wider">
-            <span>TOTAL VISITS</span>
-            <Compass className="w-4 h-4 text-indigo-400" />
-          </div>
-          <div className="text-2xl font-black text-white flex items-baseline gap-2">
-            <span>{totalVisits}</span>
-            <span className="text-xs font-semibold text-emerald-400">+{targetAchievement}% Target</span>
-          </div>
-          <div className="text-[10px] text-slate-500 font-sans">
-            Target: {dailyData.reduce((acc, curr) => acc + curr.targetVisits, 0)} field visits
-          </div>
+      {/* Visit volume, onboarding counts, conversion rate and territory breakdown used to come from
+          a dailyData/weeklyData/territoryData set of fixed arrays (a week of "Mon"-"Sun" visit/onboarding
+          counts, 4 weeks of trend numbers, and 4 fixed territory rows) presented under an "ACTIVE SHIFT
+          METRICS" / "Real-time tracking" banner -- none of it backed by any visit log, onboarding-count
+          table or per-territory aggregation in this codebase. The only real, live data this dashboard has
+          is the offline sync queue below (via useOfflineQueue()), which reflects actual queued submissions,
+          not a field-visit or territory breakdown. Shown honestly instead of fabricated KPI cards and charts. */}
+      <div className="bg-slate-950 border border-slate-800 rounded-xl p-5 flex items-center gap-3">
+        <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0" />
+        <div>
+          <h5 className="text-sm font-bold text-white">Visit, onboarding and territory trends not yet tracked</h5>
+          <p className="text-xs text-slate-400 font-sans mt-1 leading-relaxed">
+            This codebase doesn't yet persist a log of field visits, daily/weekly onboarding counts, or
+            per-territory onboarding breakdowns. This panel will populate once that data is tracked; it will
+            not show placeholder numbers in the meantime. The offline sync queue below reflects real queued
+            submissions.
+          </p>
         </div>
-
-        {/* Card 2: Successful Onboardings */}
-        <div className="bg-slate-950 p-4 border border-emerald-900/40 rounded-xl space-y-1.5">
-          <div className="flex justify-between items-center text-[10px] text-emerald-400 uppercase font-black tracking-wider">
-            <span>SUCCESSFUL ONBOARDINGS</span>
-            <UserCheck className="w-4 h-4 text-emerald-400" />
-          </div>
-          <div className="text-2xl font-black text-emerald-400 flex items-baseline gap-2">
-            <span>{totalOnboardings}</span>
-            <span className="text-xs font-semibold text-slate-400">Spaza Shops</span>
-          </div>
-          <div className="text-[10px] text-slate-500 font-sans">
-            Fully verified with CIPC & Popia
-          </div>
-        </div>
-
-        {/* Card 3: Conversion Rate */}
-        <div className="bg-slate-950 p-4 border border-indigo-900/40 rounded-xl space-y-1.5">
-          <div className="flex justify-between items-center text-[10px] text-indigo-300 uppercase font-black tracking-wider">
-            <span>CONVERSION EFFICIENCY</span>
-            <TrendingUp className="w-4 h-4 text-indigo-400" />
-          </div>
-          <div className="text-2xl font-black text-indigo-300 flex items-baseline gap-2">
-            <span>{avgConversionRate}%</span>
-            <span className="text-xs font-semibold text-emerald-400">High Yield</span>
-          </div>
-          <div className="text-[10px] text-slate-500 font-sans">
-            Visits converted to registered merchants
-          </div>
-        </div>
-
-        {/* Card 4: Territory Focus */}
-        <div className="bg-slate-950 p-4 border border-slate-800 rounded-xl space-y-1.5">
-          <div className="flex justify-between items-center text-[10px] text-amber-400 uppercase font-black tracking-wider">
-            <span>PRIMARY TERRITORY</span>
-            <MapPin className="w-4 h-4 text-amber-400" />
-          </div>
-          <div className="text-lg font-black text-white truncate">
-            {territory}
-          </div>
-          <div className="text-[10px] text-slate-400 font-sans flex items-center gap-1">
-            <Award className="w-3 h-3 text-amber-400 shrink-0" />
-            <span>Top Hub: Soweto Central</span>
-          </div>
-        </div>
-
       </div>
 
       {/* SHIFT PRODUCTIVITY & GEOGRAPHIC COVERAGE CARD */}

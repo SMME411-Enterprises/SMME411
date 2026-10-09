@@ -6691,5 +6691,26 @@ CREATE POLICY "bank_accounts_owner_all" ON bank_accounts
 CREATE POLICY "bank_accounts_service_role_all" ON bank_accounts
   FOR ALL TO service_role USING (true) WITH CHECK (true);
 
+-- ===================================================================
+-- FILE: 422_fix_overpermissive_rls_policies.sql
+-- ===================================================================
+
+-- supabase/migrations/422_fix_overpermissive_rls_policies.sql
+-- Closes three RLS policies that granted unrestricted write access to any
+-- caller holding the public anon key, not just the app's own authenticated
+-- flows. See the migration file itself for the full rationale per table.
+
+DROP POLICY IF EXISTS "Allow write access to business trust stack" ON public.business_trust_stack;
+
+DROP POLICY IF EXISTS "Public insert workflow_instances" ON workflow_instances;
+DROP POLICY IF EXISTS "Public update workflow_instances" ON workflow_instances;
+DROP POLICY IF EXISTS "Public delete workflow_instances" ON workflow_instances;
+
+DROP POLICY IF EXISTS "Public insert business_rules" ON business_rules;
+DROP POLICY IF EXISTS "Public update business_rules" ON business_rules;
+DROP POLICY IF EXISTS "Public delete business_rules" ON business_rules;
+
+DROP POLICY IF EXISTS "Allow insert access to certificate audit logs" ON certificate_audit_logs;
+
 
 COMMIT;

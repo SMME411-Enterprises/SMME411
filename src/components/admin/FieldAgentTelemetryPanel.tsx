@@ -56,8 +56,10 @@ export const FieldAgentTelemetryPanel: React.FC<FieldAgentTelemetryPanelProps> =
     setSessions(GeoFenceVerificationEngine.getSessions());
     setSelectedSession(newSession);
 
+    // Demo only: no real GPS/EXIF/DHA check ran and no trust score changed --
+    // see GeoFenceVerificationEngine's module comment.
     if (triggerNotification) {
-      triggerNotification("Field Audit Verified 📍", "Proof-of-presence geo-fence verified at 8m radius with DHA biometric match.", "success");
+      triggerNotification("Demo Audit Added 📍", "Simulated session added for UI testing -- no real GPS, EXIF, or DHA biometric check was performed, and no trust score was changed.", "info");
     }
   };
 
@@ -71,12 +73,12 @@ export const FieldAgentTelemetryPanel: React.FC<FieldAgentTelemetryPanelProps> =
               <MapPin className="w-4 h-4" />
             </div>
             <h2 className="text-lg font-black text-white tracking-tight">Field Agent Geo-Fencing & Proof-of-Presence Telemetry</h2>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
-              GPS + EXIF Anti-Tamper
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-amber-500/20 text-amber-300 border border-amber-500/30">
+              DEMO -- NOT CONNECTED TO REAL GPS/EXIF/DHA
             </span>
           </div>
           <p className="text-xs text-slate-400">
-            Real-time tracking of on-site township business audits with strict GPS geo-fencing (50m bounds), camera EXIF header inspection, and DHA biometrics.
+            Preview of planned on-site audit tracking (GPS geo-fencing, camera EXIF inspection, DHA biometric matching). None of these checks are wired to a real device, photo, or government API yet -- every session below is simulated and does not affect any business's real Trust Passport.
           </p>
         </div>
 
@@ -99,7 +101,7 @@ export const FieldAgentTelemetryPanel: React.FC<FieldAgentTelemetryPanelProps> =
             className="flex items-center gap-2 px-3 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold transition-all shadow-lg shadow-indigo-900/30"
           >
             <Navigation className="w-3.5 h-3.5" />
-            Dispatch Field Audit
+            Add Demo Audit Session
           </button>
         </div>
       </div>
@@ -111,12 +113,12 @@ export const FieldAgentTelemetryPanel: React.FC<FieldAgentTelemetryPanelProps> =
           <div className="bg-slate-900/70 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
             <div className="p-4 border-b border-slate-800 flex items-center justify-between">
               <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                <Radio className="w-4 h-4 text-emerald-400" />
-                Live Proof-of-Presence Audit Sessions
+                <Radio className="w-4 h-4 text-amber-400" />
+                Demo Proof-of-Presence Sessions
               </h3>
-              <span className="text-[10px] font-mono text-emerald-400 flex items-center gap-1">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-                Active GPS Stream
+              <span className="text-[10px] font-mono text-amber-400 flex items-center gap-1">
+                <AlertTriangle className="w-3 h-3" />
+                No Live GPS Stream Connected
               </span>
             </div>
 
@@ -167,11 +169,11 @@ export const FieldAgentTelemetryPanel: React.FC<FieldAgentTelemetryPanelProps> =
                       </td>
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-1.5 text-[10px]">
-                          <span className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 flex items-center gap-1">
-                            <Camera className="w-2.5 h-2.5 text-indigo-400" /> EXIF OK
+                          <span className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 flex items-center gap-1" title="Demo data -- no real photo was inspected">
+                            <Camera className="w-2.5 h-2.5" /> EXIF (demo)
                           </span>
-                          <span className="px-1.5 py-0.5 rounded bg-emerald-950/40 text-emerald-300 border border-emerald-500/30 flex items-center gap-1">
-                            <UserCheck className="w-2.5 h-2.5" /> DHA OK
+                          <span className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700 flex items-center gap-1" title="Demo data -- no real DHA biometric check ran">
+                            <UserCheck className="w-2.5 h-2.5" /> DHA (demo)
                           </span>
                         </div>
                       </td>
@@ -213,10 +215,10 @@ export const FieldAgentTelemetryPanel: React.FC<FieldAgentTelemetryPanelProps> =
             <div className="flex items-center justify-between pb-3 border-b border-slate-800 mb-4">
               <h4 className="text-sm font-bold text-white flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-indigo-400" />
-                Proof-of-Presence Dossier
+                Proof-of-Presence Dossier (Demo)
               </h4>
-              <span className="text-[10px] font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
-                Tamper Verified
+              <span className="text-[10px] font-mono text-amber-300 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20">
+                Simulated Session
               </span>
             </div>
 
@@ -251,7 +253,7 @@ export const FieldAgentTelemetryPanel: React.FC<FieldAgentTelemetryPanelProps> =
                   </div>
                   <div className="flex justify-between">
                     <span className="text-slate-500">DHA Live Biometrics:</span>
-                    <span className="text-emerald-400 font-bold">MATCH CONFIRMED</span>
+                    <span className="text-amber-300 font-bold">NOT CHECKED (demo)</span>
                   </div>
                 </div>
 
@@ -270,9 +272,9 @@ export const FieldAgentTelemetryPanel: React.FC<FieldAgentTelemetryPanelProps> =
           </div>
 
           <div className="pt-4 border-t border-slate-800 mt-4">
-            <div className="flex items-center gap-2 text-[11px] text-slate-400 font-mono">
-              <CheckCircle className="w-3.5 h-3.5 text-emerald-400" />
-              Directly updates Level 4/5 Passport trust weights
+            <div className="flex items-center gap-2 text-[11px] text-amber-300 font-mono">
+              <AlertTriangle className="w-3.5 h-3.5" />
+              Demo only -- does not change any business's real Trust Passport
             </div>
           </div>
         </div>

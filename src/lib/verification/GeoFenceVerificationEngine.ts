@@ -1,8 +1,18 @@
 // src/lib/verification/GeoFenceVerificationEngine.ts
 /**
  * SMME411 Field Verification Geo-Fencing & Proof-of-Presence Engine
- * Ensures on-the-ground compliance verification agents physically visit the registered township
- * business premises before signing off on Level 4/5 Trust Passport milestones.
+ *
+ * SIMULATION ONLY. This is not wired to any real GPS capture, EXIF photo
+ * inspection, or DHA (Department of Home Affairs) biometric API -- no such
+ * integration exists anywhere in this codebase. mockSessions below are
+ * fabricated example sessions for exercising the admin UI, and
+ * createVerificationAudit() only appends to that in-memory array; it does
+ * not read a real device location, inspect a real photo, call any real
+ * biometric service, or write anything to the businesses/trust-score
+ * tables. Treat every FieldVerificationSession this engine produces as
+ * demo data until a real GPS/EXIF/DHA integration replaces it. The
+ * Haversine distance math (calculateDistanceMeters/evaluateProofOfPresence)
+ * is real and can be reused once real coordinates are available.
  */
 
 export interface TownshipWardBoundary {

@@ -9,6 +9,7 @@ import {
   Award,
   Share2
 } from 'lucide-react';
+import { BusinessInfo } from '../../types';
 
 const DiscoveryTab = lazy(() => import('./DiscoveryTab').then(m => ({ default: m.DiscoveryTab })));
 const StokvelsTab = lazy(() => import('./StokvelsTab').then(m => ({ default: m.StokvelsTab })));
@@ -18,10 +19,11 @@ const ReferralTab = lazy(() => import('./ReferralTab').then(m => ({ default: m.R
 const AwardsTab = lazy(() => import('./AwardsTab').then(m => ({ default: m.AwardsTab })));
 
 interface CommunityHubProps {
+  businessInfo?: BusinessInfo;
   triggerNotification?: (title: string, message: string, type: 'info' | 'success' | 'alert') => void;
 }
 
-export function CommunityHub({ triggerNotification }: CommunityHubProps) {
+export function CommunityHub({ businessInfo, triggerNotification }: CommunityHubProps) {
   const [activeTab, setActiveTab] = useState<
     'discovery' | 'stokvels' | 'mentorship' | 'forum' | 'referrals' | 'awards'
   >('discovery');
@@ -173,7 +175,7 @@ export function CommunityHub({ triggerNotification }: CommunityHubProps) {
           Loading SMME411 Community Module...
         </div>
       }>
-        {activeTab === 'discovery' && <DiscoveryTab triggerNotification={triggerNotification} />}
+        {activeTab === 'discovery' && <DiscoveryTab businessInfo={businessInfo} triggerNotification={triggerNotification} />}
         {activeTab === 'stokvels' && <StokvelsTab triggerNotification={triggerNotification} />}
         {activeTab === 'mentorship' && <MentorshipTab triggerNotification={triggerNotification} />}
         {activeTab === 'forum' && <ForumTab triggerNotification={triggerNotification} />}

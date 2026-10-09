@@ -2054,7 +2054,7 @@ export default function HomePortal({
 
       {localActiveTab === 'community' && (
         <div className="animate-slide-up w-full">
-          <CommunityHub triggerNotification={triggerNotification} />
+          <CommunityHub businessInfo={businessInfo} triggerNotification={triggerNotification} />
         </div>
       )}
 

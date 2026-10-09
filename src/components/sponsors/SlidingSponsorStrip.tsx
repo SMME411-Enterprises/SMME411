@@ -57,7 +57,7 @@ export function SlidingSponsorStrip({
   const [isAnalyticsOpen, setIsAnalyticsOpen] = useState(false);
   const [selectedAdForReport, setSelectedAdForReport] = useState<string>('sp-demo');
   const [analyticsRecord, setAnalyticsRecord] = useState<AdAnalyticsRecord | null>(null);
-  const [automatedReportSent, setAutomatedReportSent] = useState(false);
+  const [reportEmailNoticeShown, setReportEmailNoticeShown] = useState(false);
 
   const [name, setName] = useState('');
   const [url, setUrl] = useState('');
@@ -130,17 +130,21 @@ export function SlidingSponsorStrip({
     }
   };
 
+  // No sponsor email is ever captured (SponsorLink has no email field) and
+  // no backend route sends this report -- this used to pop a success toast
+  // claiming the report was "Sent to registered business email" when
+  // nothing was ever sent. Being honest instead: point the sponsor to the
+  // PDF download above, which does actually work.
   const handleSendAutomatedReportNotification = (adId: string) => {
-    setAutomatedReportSent(true);
-    const rec = adAnalyticsDB.getAnalytics(adId);
+    setReportEmailNoticeShown(true);
     if (triggerNotification) {
       triggerNotification(
-        "📊 Automated Traffic Report Dispatched!",
-        `Weekly report for ${rec?.businessName || 'Business'}: ${rec?.views || 0} views, ${rec?.clicks || 0} direct visits. Sent to registered business email.`,
-        "success"
+        "Email Delivery Not Connected",
+        "Report generation is not yet connected to email delivery. Use \"Download PDF Report\" above to get this report now.",
+        "info"
       );
     }
-    setTimeout(() => setAutomatedReportSent(false), 4000);
+    setTimeout(() => setReportEmailNoticeShown(false), 4000);
   };
 
   const calculateFee = (days: string) => {
@@ -788,11 +792,12 @@ export function SlidingSponsorStrip({
 
                     <button
                       onClick={() => handleSendAutomatedReportNotification(analyticsRecord.adId)}
-                      disabled={automatedReportSent}
+                      disabled={reportEmailNoticeShown}
+                      title="Weekly report emailing isn't wired up yet -- use Download PDF Report above instead."
                       className="flex items-center gap-1.5 px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-mono font-bold transition-all border border-slate-700 cursor-pointer disabled:opacity-50"
                     >
                       <Send size={13} className="text-indigo-400" />
-                      <span>{automatedReportSent ? 'Report Dispatched!' : 'Send Weekly Report'}</span>
+                      <span>{reportEmailNoticeShown ? 'Notice Shown' : 'Email Report (Not Connected)'}</span>
                     </button>
                   </div>
                 </div>

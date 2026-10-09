@@ -17,6 +17,45 @@ export interface AdAnalyticsRecord {
 
 const STORAGE_KEY = 'smme411_ad_analytics_v1';
 
+// Real, in-browser signal for the device that made a click -- read from the
+// clicking browser's own navigator.userAgent at the moment of the click,
+// not fabricated. There is no equivalent real signal for location in this
+// click-recording path: this is a client-only localStorage store with no
+// server request to inspect headers/IP against, and no Geolocation API
+// consent is requested here, so location is labeled honestly as not
+// tracked instead (see recordClick below).
+function detectDeviceFromUserAgent(ua: string): string {
+  const isTablet = /iPad|Tablet/i.test(ua);
+  const isMobile = !isTablet && /Mobi|Android|iPhone/i.test(ua);
+  const formFactor = isTablet ? 'Tablet' : isMobile ? 'Mobile' : 'Desktop';
+
+  const platform = /Android/i.test(ua)
+    ? 'Android'
+    : /iPhone|iPad|iPod/i.test(ua)
+    ? 'iOS'
+    : /Windows/i.test(ua)
+    ? 'Windows'
+    : /Macintosh|Mac OS/i.test(ua)
+    ? 'Mac'
+    : /Linux/i.test(ua)
+    ? 'Linux'
+    : null;
+
+  if (platform) return `${formFactor} ${platform}`;
+
+  const browser = /Edg\//i.test(ua)
+    ? 'Edge'
+    : /Chrome\//i.test(ua)
+    ? 'Chrome'
+    : /Firefox\//i.test(ua)
+    ? 'Firefox'
+    : /Safari\//i.test(ua)
+    ? 'Safari'
+    : 'Browser';
+
+  return `${formFactor} ${browser}`;
+}
+
 class AdAnalyticsDB {
   private records: Map<string, AdAnalyticsRecord> = new Map();
 
@@ -149,18 +188,22 @@ class AdAnalyticsDB {
       dayEntry.clicks += 1;
     }
 
-    // Add recent visit record
-    const locations = ['Soweto, GP', 'Khayelitsha, WC', 'Umlazi, KZN', 'Mamelodi, GP', 'Mdantsane, EC'];
-    const devices = ['Mobile Android', 'Desktop Web', 'Mobile iOS', 'Tablet Chrome'];
-    const loc = locations[Math.floor(Math.random() * locations.length)];
-    const dev = devices[Math.floor(Math.random() * devices.length)];
+    // Add recent visit record. Device is real (derived from the clicking
+    // browser's own navigator.userAgent); location has no real signal
+    // available here, so it's labeled honestly rather than assigned a
+    // random township -- this used to inject a fake location AND device
+    // into every real sponsor click shown to paying sponsors as if it were
+    // genuine visitor analytics.
+    const dev = typeof navigator !== 'undefined' && navigator.userAgent
+      ? detectDeviceFromUserAgent(navigator.userAgent)
+      : 'Unknown Device';
 
     record.recentVisits.unshift({
       id: `v-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
       timestamp: new Date().toISOString(),
       referrer,
       device: dev,
-      location: loc
+      location: 'Not tracked'
     });
 
     if (record.recentVisits.length > 20) {

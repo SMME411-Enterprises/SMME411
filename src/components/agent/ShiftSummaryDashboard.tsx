@@ -93,9 +93,17 @@ export function ShiftSummaryDashboard({ visits, onboardedSpazas }: ShiftSummaryD
     ? Math.round((totalRegisteredCount / totalAttemptedCount) * 100) 
     : 0;
 
-  // Compute manifest summary text
+  // Compute manifest summary text. This used to also read out "Total
+  // referral bounty accumulated: R {totalRegisteredCount * 350}" -- an
+  // invented R350-per-onboarding rate presented as a factual payout figure
+  // to the field agent. No real per-onboarding bounty/commission rate is
+  // configured anywhere in this codebase (the referral system in
+  // src/lib/acquisition/referral-system.ts and the agency partner
+  // commissions in src/lib/partners/AgencyDistribution.ts are both
+  // unrelated to field-agent spaza onboarding), so that figure is removed
+  // rather than invented.
   const getManifestSummaryText = () => {
-    return `Daily Shift Summary Manifest for Field Agent Officer Gugulethu. Total attempted visits completed: ${totalAttemptedCount}. High-trust SMMEs registered offline: ${totalRegisteredCount}. Onboarding conversion rate: ${conversionRate} percent. Total referral bounty accumulated: R ${totalRegisteredCount * 350}. Offline sync status: All registration payloads securely queued with GPS coordinates tag. Sector verification bounds normal.`;
+    return `Daily Shift Summary Manifest for Field Agent Officer Gugulethu. Total attempted visits completed: ${totalAttemptedCount}. High-trust SMMEs registered offline: ${totalRegisteredCount}. Onboarding conversion rate: ${conversionRate} percent. Offline sync status: All registration payloads securely queued with GPS coordinates tag. Sector verification bounds normal.`;
   };
 
   const handleStartTts = () => {

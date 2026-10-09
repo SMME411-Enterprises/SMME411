@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { FileSpreadsheet, Download, Upload, AlertCircle, CheckCircle2, Wifi, WifiOff, RefreshCw, Trash2, Database, ShieldCheck } from 'lucide-react';
+import { api } from '../../lib/api/APIClient';
 
 export interface OfflineSpazaRegistration {
   id: string;
@@ -9,9 +10,11 @@ export interface OfflineSpazaRegistration {
   sector: string;
   area: string;
   address?: string;
-  status: 'queued_offline' | 'synced';
+  status: 'queued_offline' | 'synced' | 'sync_failed';
   createdAt: string;
   gpsTagged?: boolean;
+  // Set only when status is 'sync_failed', so the agent can see why.
+  syncError?: string;
 }
 
 export interface CsvBatchResults {
@@ -61,42 +64,18 @@ export function CsvBatchImporter({
   const csvParseError = propCsvParseError ?? internalError;
   const csvBatchResults = propCsvBatchResults ?? internalResults;
 
-  // Load offline queue from localStorage on mount
+  // Load offline queue from localStorage on mount. This used to seed two
+  // fake offline registrations (Sipho Dlamini, Nomvula Khumalo) into
+  // localStorage with no "sample data" label -- a field agent could sync
+  // them to the real business-registration backend as if they were real
+  // people. This is a real field tool, not a demo surface, so the queue
+  // now honestly starts empty until the agent actually imports or scans
+  // something.
   useEffect(() => {
     try {
       const stored = localStorage.getItem(OFFLINE_STORAGE_KEY);
       if (stored) {
         setOfflineQueue(JSON.parse(stored));
-      } else {
-        // Seed default sample offline entries if empty for immediate visibility
-        const seedEntries: OfflineSpazaRegistration[] = [
-          {
-            id: 'spaza-off-101',
-            ownerName: 'Sipho Dlamini',
-            businessName: 'Dlamini Spaza & Corner Store',
-            phone: '+27 82 555 1234',
-            sector: 'Spaza & General Retail',
-            area: 'Soweto - Zone 4',
-            address: '142 Vilakazi St, Soweto',
-            status: 'queued_offline',
-            createdAt: new Date().toISOString(),
-            gpsTagged: true
-          },
-          {
-            id: 'spaza-off-102',
-            ownerName: 'Nomvula Khumalo',
-            businessName: 'Nomvula Fresh Produce Spaza',
-            phone: '+27 83 444 9876',
-            sector: 'Township Grocery & Bakery',
-            area: 'Gugulethu - Section 2',
-            address: '44 NY 1, Gugulethu',
-            status: 'queued_offline',
-            createdAt: new Date(Date.now() - 3600000).toISOString(),
-            gpsTagged: true
-          }
-        ];
-        localStorage.setItem(OFFLINE_STORAGE_KEY, JSON.stringify(seedEntries));
-        setOfflineQueue(seedEntries);
       }
     } catch (e) {
       console.warn('Failed to access localStorage for offline spaza registrations', e);
@@ -213,16 +192,43 @@ export function CsvBatchImporter({
     }, 800);
   });
 
-  // Manual trigger to sync offline registrations
-  const handleSyncOfflineQueue = () => {
-    if (offlineQueue.length === 0) return;
+  // Manual trigger to sync offline registrations. This used to just flip
+  // every item's status to 'synced' in localStorage after a fake 1200ms
+  // delay, with no backend call at all, then claimed "Synced to Cloud".
+  // It now really POSTs each queued record to the real field-agent
+  // business-registration endpoint (POST /api/business/register, gated by
+  // requireFieldAgentRole) and only marks a record synced once the backend
+  // actually confirms it; a record the server rejects or can't reach is
+  // marked sync_failed with the real error so the agent can retry it.
+  const handleSyncOfflineQueue = async () => {
+    const pending = offlineQueue.filter(item => item.status === 'queued_offline' || item.status === 'sync_failed');
+    if (pending.length === 0) return;
     setIsSyncing(true);
 
-    setTimeout(() => {
-      const synced = offlineQueue.map(item => ({ ...item, status: 'synced' as const }));
-      saveOfflineQueue(synced);
-      setIsSyncing(false);
-    }, 1200);
+    const results = await Promise.all(
+      pending.map(async (item) => {
+        try {
+          const res = await api.post<{ success: boolean; error?: string }>('/business/register', {
+            name: item.businessName,
+            owner_name: item.ownerName,
+            phone: item.phone,
+            sector: item.sector,
+            province: item.area
+          });
+          if (res?.success) {
+            return { id: item.id, status: 'synced' as const, syncError: undefined };
+          }
+          return { id: item.id, status: 'sync_failed' as const, syncError: res?.error || 'Server rejected the registration' };
+        } catch (err: any) {
+          return { id: item.id, status: 'sync_failed' as const, syncError: err?.message || 'Network error while syncing' };
+        }
+      })
+    );
+
+    const resultById = new Map(results.map(r => [r.id, r]));
+    const updatedQueue = offlineQueue.map(item => resultById.get(item.id) ? { ...item, ...resultById.get(item.id) } : item);
+    saveOfflineQueue(updatedQueue);
+    setIsSyncing(false);
   };
 
   const handleClearOfflineQueue = () => {
@@ -232,7 +238,7 @@ export function CsvBatchImporter({
     }
   };
 
-  const queuedCount = offlineQueue.filter(x => x.status === 'queued_offline').length;
+  const queuedCount = offlineQueue.filter(x => x.status === 'queued_offline' || x.status === 'sync_failed').length;
 
   return (
     <div className="space-y-5 font-mono text-xs bg-slate-950 p-6 border border-slate-800 rounded-2xl shadow-2xl">
@@ -429,6 +435,13 @@ export function CsvBatchImporter({
                       {item.status === 'synced' ? (
                         <span className="text-emerald-400 bg-emerald-950/60 border border-emerald-800 px-2 py-0.5 rounded text-[9px]">
                           ✓ Synced to Cloud
+                        </span>
+                      ) : item.status === 'sync_failed' ? (
+                        <span
+                          className="text-rose-400 bg-rose-950/60 border border-rose-800 px-2 py-0.5 rounded text-[9px]"
+                          title={item.syncError || 'Sync failed'}
+                        >
+                          ✗ Sync Failed
                         </span>
                       ) : (
                         <span className="text-amber-400 bg-amber-950/60 border border-amber-800 px-2 py-0.5 rounded text-[9px]">

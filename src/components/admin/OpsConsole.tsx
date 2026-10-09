@@ -50,15 +50,7 @@ import { FieldAgentTelemetryPanel } from './FieldAgentTelemetryPanel';
 import { DeadLetterQueuePanel } from './DeadLetterQueuePanel';
 import { supabase } from '../../lib/db/supabase';
 import { api } from '../../lib/api/APIClient';
-import {
-  ResponsiveContainer, 
-  AreaChart, 
-  Area, 
-  XAxis, 
-  YAxis, 
-  Tooltip as RechartsTooltip, 
-  CartesianGrid
-} from 'recharts';
+import { getInvestorEvidence, InvestorEvidence } from '../../lib/investor/InvestorCommitments';
 
 interface LogEntry {
   id: string;
@@ -200,86 +192,26 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
     queueLength: 4
   });
 
-  // Founder Command Centre Metrics (Part 5)
-  const [founderMetrics, setFounderMetrics] = useState({
-    mrr: 125500,
-    arr: 1506000,
-    businesses: { total: 412, active: 380, new: 24 },
-    funding: { applications: 48, approved: 36, totalValue: 4500000 },
-    municipalities: { total: 3, active: 3, revenue: 120000 },
-    agencies: { total: 4, active: 4, revenue: 85000 },
-    churn: 1.8,
-    revenuePerUser: 420,
-    trustScoreGrowth: 84
-  });
+  // Founder Command Centre Metrics (Part 5) -- this used to be a hardcoded
+  // mrr/arr/municipalities/agencies/churn/revenuePerUser/trustScoreGrowth
+  // object presented as "Real-time financial status", with no API call
+  // behind any of it (GET /api/command-centre/metrics turned out to return
+  // that exact same hardcoded object, so it wasn't a real source either).
+  // The only genuinely real aggregate this platform has is the impact
+  // warehouse's investor_impact_summary view, already exposed at
+  // GET /api/impact/investor-evidence and consumed the same way by
+  // InvestorDashboard.tsx. null means "not loaded yet / unavailable" --
+  // metrics with no real backing source (MRR/ARR, municipalities, agencies,
+  // churn, revenue-per-SMME, trust score growth, funding application
+  // counts) are rendered as honestly unavailable below rather than
+  // fabricated.
+  const [founderEvidence, setFounderEvidence] = useState<InvestorEvidence | null>(null);
 
-  // 30-day active SMME trend data state
-  const [smmeTrendData, setSmmeTrendData] = useState([
-    { day: '06-20', activeSMMEs: 320, newlyOnboarded: 4 },
-    { day: '06-21', activeSMMEs: 322, newlyOnboarded: 2 },
-    { day: '06-22', activeSMMEs: 324, newlyOnboarded: 2 },
-    { day: '06-23', activeSMMEs: 328, newlyOnboarded: 4 },
-    { day: '06-24', activeSMMEs: 330, newlyOnboarded: 2 },
-    { day: '06-25', activeSMMEs: 332, newlyOnboarded: 2 },
-    { day: '06-26', activeSMMEs: 335, newlyOnboarded: 3 },
-    { day: '06-27', activeSMMEs: 336, newlyOnboarded: 1 },
-    { day: '06-28', activeSMMEs: 339, newlyOnboarded: 3 },
-    { day: '06-29', activeSMMEs: 342, newlyOnboarded: 3 },
-    { day: '06-30', activeSMMEs: 344, newlyOnboarded: 2 },
-    { day: '07-01', activeSMMEs: 346, newlyOnboarded: 2 },
-    { day: '07-02', activeSMMEs: 348, newlyOnboarded: 2 },
-    { day: '07-03', activeSMMEs: 351, newlyOnboarded: 3 },
-    { day: '07-04', activeSMMEs: 352, newlyOnboarded: 1 },
-    { day: '07-05', activeSMMEs: 355, newlyOnboarded: 3 },
-    { day: '07-06', activeSMMEs: 358, newlyOnboarded: 3 },
-    { day: '07-07', activeSMMEs: 360, newlyOnboarded: 2 },
-    { day: '07-08', activeSMMEs: 363, newlyOnboarded: 3 },
-    { day: '07-09', activeSMMEs: 364, newlyOnboarded: 1 },
-    { day: '07-10', activeSMMEs: 367, newlyOnboarded: 3 },
-    { day: '07-11', activeSMMEs: 369, newlyOnboarded: 2 },
-    { day: '07-12', activeSMMEs: 372, newlyOnboarded: 3 },
-    { day: '07-13', activeSMMEs: 373, newlyOnboarded: 1 },
-    { day: '07-14', activeSMMEs: 375, newlyOnboarded: 2 },
-    { day: '07-15', activeSMMEs: 377, newlyOnboarded: 2 },
-    { day: '07-16', activeSMMEs: 378, newlyOnboarded: 1 },
-    { day: '07-17', activeSMMEs: 379, newlyOnboarded: 1 },
-    { day: '07-18', activeSMMEs: 379, newlyOnboarded: 0 },
-    { day: '07-19', activeSMMEs: 380, newlyOnboarded: 1 },
-    { day: '07-20', activeSMMEs: 380, newlyOnboarded: 0 },
-  ]);
-
-  const [selectedMetric, setSelectedMetric] = useState<'cumulative' | 'daily'>('cumulative');
-
-  const simulateSMMEOnboarding = () => {
-    setFounderMetrics(prev => ({
-      ...prev,
-      businesses: {
-        ...prev.businesses,
-        total: prev.businesses.total + 1,
-        active: prev.businesses.active + 1,
-        new: prev.businesses.new + 1
-      }
-    }));
-
-    setSmmeTrendData(prev => {
-      const copy = [...prev];
-      const lastIdx = copy.length - 1;
-      if (lastIdx >= 0) {
-        copy[lastIdx] = {
-          ...copy[lastIdx],
-          activeSMMEs: copy[lastIdx].activeSMMEs + 1,
-          newlyOnboarded: copy[lastIdx].newlyOnboarded + 1
-        };
-      }
-      return copy;
+  useEffect(() => {
+    getInvestorEvidence().then(setFounderEvidence).catch((e) => {
+      console.warn('Investor evidence fetch notice:', e);
     });
-
-    triggerNotification(
-      "SMME Onboarded Successfully ✓",
-      "Added Cape Town Township Spaza Cooperative #042 to active registry list.",
-      "success"
-    );
-  };
+  }, []);
 
   // One-click deployment pipelines simulation states
   const [activePipelineStep, setActivePipelineStep] = useState<number>(0);
@@ -794,19 +726,21 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
     }
   };
 
-  // CPU and other monitoring metrics simulation loop
+  // CPU and other monitoring metrics refresh loop -- this used to overwrite
+  // every value with Math.random() jitter every 4s, drowning the one real
+  // sample fetched on mount (GET /command-centre/health, see initSession
+  // above) in fake noise forever after while still being presented as live
+  // ops monitoring. Re-polling the same real endpoint keeps this panel
+  // showing actual backend-reported values instead.
   useEffect(() => {
-    const timer = setInterval(() => {
-      setMetrics(prev => {
-        const change = (Math.random() - 0.5) * 4;
-        return {
-          ...prev,
-          cpu: Math.max(10, Math.min(95, Math.floor(prev.cpu + (Math.random() - 0.5) * 6))),
-          memory: Math.max(30, Math.min(90, Math.floor(prev.memory + (Math.random() - 0.5) * 2))),
-          queriesPerSec: Math.max(50, Math.floor(prev.queriesPerSec + (Math.random() - 0.5) * 15)),
-          requestsPerMinute: Math.max(400, Math.floor(prev.requestsPerMinute + (Math.random() - 0.5) * 35))
-        };
-      });
+    const timer = setInterval(async () => {
+      try {
+        const data = await api.get<{ metrics?: any; systemHealth?: any }>('/command-centre/health');
+        if (data?.metrics) setMetrics(prev => ({ ...prev, ...data.metrics }));
+        if (data?.systemHealth) setSystemHealth(prev => ({ ...prev, ...data.systemHealth }));
+      } catch (e) {
+        console.warn('Backend command centre telemetry refresh notice:', e);
+      }
     }, 4000);
     return () => clearInterval(timer);
   }, []);
@@ -1162,7 +1096,7 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
                   <span className="w-2.5 h-2.5 rounded-full bg-teal-400 animate-pulse"></span>
                   Ecosystem Financial & Business Indicators (Active)
                 </h2>
-                <p className="text-[10px] text-slate-400 font-sans mt-0.5">Real-time financial status of Cape Town SMME411 platform and partner cooperative corridors.</p>
+                <p className="text-[10px] text-slate-400 font-sans mt-0.5">Real traction evidence from the impact warehouse (GET /api/impact/investor-evidence). Metrics with no real data source are marked unavailable below rather than estimated.</p>
               </div>
               <div className="text-[10px] font-mono text-slate-500 uppercase tracking-wider bg-slate-950 px-2.5 py-1 rounded-lg border border-slate-900 border-dashed">
                 Scale Range: Live Enterprise
@@ -1172,225 +1106,147 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
             {/* Core Metrics Bento Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6 gap-3.5 font-mono text-xxs">
               
+              {/* MRR/ARR have no real backing source anywhere in this codebase --
+                  RevenueDashboard.tsx's MRR/ARR are a what-if projection calculator
+                  driven by a manual slider, not a real transaction aggregate, and
+                  GET /api/command-centre/metrics turned out to return this exact
+                  same hardcoded object rather than a real source to wire into. */}
               <div className="p-3 bg-slate-950 border border-slate-800 rounded-2xl flex flex-col justify-between h-[82px]">
                 <span className="text-[9px] text-slate-400 uppercase font-bold tracking-wider">MONTHLY REVENUE (MRR)</span>
-                <div>
-                  <span className="text-sm font-bold text-white">R {(founderMetrics.mrr).toLocaleString()}</span>
-                  <span className="text-[8px] text-emerald-400 block mt-0.5">+12.4% MoM</span>
+                <div className="flex items-center gap-1 text-amber-400">
+                  <AlertTriangle className="w-3 h-3 shrink-0" />
+                  <span className="text-[9px] font-bold">Not yet available</span>
                 </div>
               </div>
 
               <div className="p-3 bg-slate-950 border border-slate-800 rounded-2xl flex flex-col justify-between h-[82px]">
                 <span className="text-[9px] text-slate-400 uppercase font-bold tracking-wider">ANNUAL REVENUE (ARR)</span>
-                <div>
-                  <span className="text-sm font-bold text-white">R {(founderMetrics.arr).toLocaleString()}</span>
-                  <span className="text-[8px] text-emerald-400 block mt-0.5">+34.1% YoY</span>
+                <div className="flex items-center gap-1 text-amber-400">
+                  <AlertTriangle className="w-3 h-3 shrink-0" />
+                  <span className="text-[9px] font-bold">Not yet available</span>
                 </div>
               </div>
 
               <div className="p-3 bg-slate-950 border border-slate-800 rounded-2xl flex flex-col justify-between h-[82px]">
-                <span className="text-[9px] text-slate-400 uppercase font-bold tracking-wider">TOTAL SMME ONBOARDED</span>
-                <div>
-                  <span className="text-sm font-bold text-white">{founderMetrics.businesses.total} / {founderMetrics.businesses.active} Active</span>
-                  <span className="text-[8px] text-emerald-400 block mt-0.5">+{founderMetrics.businesses.new} this month</span>
-                </div>
+                <span className="text-[9px] text-slate-400 uppercase font-bold tracking-wider">TOTAL SMME REGISTERED</span>
+                {founderEvidence ? (
+                  <div>
+                    <span className="text-sm font-bold text-white">{founderEvidence.total_businesses}</span>
+                    <span className="text-[8px] text-emerald-400 block mt-0.5">+{founderEvidence.new_businesses_30d} last 30 days</span>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-1 text-amber-400">
+                    <AlertTriangle className="w-3 h-3 shrink-0" />
+                    <span className="text-[9px] font-bold">Not yet available</span>
+                  </div>
+                )}
               </div>
 
+              {/* No municipality-partner tracking exists in this codebase. */}
               <div className="p-3 bg-slate-950 border border-slate-800 rounded-2xl flex flex-col justify-between h-[82px]">
                 <span className="text-[9px] text-slate-400 uppercase font-bold tracking-wider font-sans">MUNICIPAL PARTNERS</span>
-                <div>
-                  <span className="text-sm font-bold text-white">{founderMetrics.municipalities.total} Districts</span>
-                  <span className="text-[8px] text-emerald-400 block mt-0.5">R {(founderMetrics.municipalities.revenue).toLocaleString()} pipeline</span>
+                <div className="flex items-center gap-1 text-amber-400">
+                  <AlertTriangle className="w-3 h-3 shrink-0" />
+                  <span className="text-[9px] font-bold">Not yet available</span>
                 </div>
               </div>
 
+              {/* No agency-partner tracking exists in this codebase. */}
               <div className="p-3 bg-slate-950 border border-slate-800 rounded-2xl flex flex-col justify-between h-[82px]">
                 <span className="text-[9px] text-slate-400 uppercase font-bold tracking-wider">AGENCY NETWORK</span>
-                <div>
-                  <span className="text-sm font-bold text-white">{founderMetrics.agencies.total} Active partners</span>
-                  <span className="text-[8px] text-emerald-400 block mt-0.5">R {(founderMetrics.agencies.revenue).toLocaleString()} grants val</span>
+                <div className="flex items-center gap-1 text-amber-400">
+                  <AlertTriangle className="w-3 h-3 shrink-0" />
+                  <span className="text-[9px] font-bold">Not yet available</span>
                 </div>
               </div>
 
+              {/* investor_impact_summary tracks approved funding
+                  (businesses_funded / total_funding_unlocked) but has no
+                  "pending applications" count -- no fake number shown for that. */}
               <div className="p-3 bg-slate-950 border border-slate-800 rounded-2xl flex flex-col justify-between h-[82px]">
-                <span className="text-[9px] text-slate-400 uppercase font-bold tracking-wider">FUNDING APPS</span>
-                <div>
-                  <span className="text-sm font-bold text-white">{founderMetrics.funding.applications} pending / {founderMetrics.funding.approved} ok</span>
-                  <span className="text-[8px] text-indigo-400 block mt-0.5">R {(founderMetrics.funding.totalValue / 1000000).toFixed(1)} M total value</span>
-                </div>
+                <span className="text-[9px] text-slate-400 uppercase font-bold tracking-wider">FUNDING UNLOCKED</span>
+                {founderEvidence ? (
+                  <div>
+                    <span className="text-sm font-bold text-white">{founderEvidence.businesses_funded} SMMEs funded</span>
+                    <span className="text-[8px] text-indigo-400 block mt-0.5">R {(founderEvidence.total_funding_unlocked / 1000000).toFixed(1)} M total value</span>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-1 text-amber-400">
+                    <AlertTriangle className="w-3 h-3 shrink-0" />
+                    <span className="text-[9px] font-bold">Not yet available</span>
+                  </div>
+                )}
               </div>
 
+              {/* No subscription-cancellation/churn tracking exists in this codebase. */}
               <div className="p-3 bg-slate-950 border border-slate-800 rounded-2xl flex flex-col justify-between h-[82px]">
                 <span className="text-[9px] text-slate-400 uppercase font-bold tracking-wider">PLATFORM CHURN RATE</span>
-                <div>
-                  <span className="text-sm font-bold text-slate-300">{founderMetrics.churn}%</span>
-                  <span className="text-[8px] text-indigo-400 block mt-0.5">Healthy (Limit: 5%)</span>
+                <div className="flex items-center gap-1 text-amber-400">
+                  <AlertTriangle className="w-3 h-3 shrink-0" />
+                  <span className="text-[9px] font-bold">Not yet available</span>
                 </div>
               </div>
 
               <div className="p-3 bg-slate-950 border border-slate-800 rounded-2xl flex flex-col justify-between h-[82px]">
                 <span className="text-[9px] text-slate-400 uppercase font-bold tracking-wider">REVENUE PER SMME</span>
-                <div>
-                  <span className="text-sm font-bold text-slate-300">R {founderMetrics.revenuePerUser}</span>
-                  <span className="text-[8px] text-emerald-400 block mt-0.5">+8.2% expansion</span>
+                <div className="flex items-center gap-1 text-amber-400">
+                  <AlertTriangle className="w-3 h-3 shrink-0" />
+                  <span className="text-[9px] font-bold">Not yet available</span>
                 </div>
               </div>
 
               <div className="p-3 bg-slate-950 border border-slate-800 rounded-2xl flex flex-col justify-between h-[82px] xl:col-span-2">
                 <span className="text-[9px] text-slate-400 uppercase font-bold tracking-wider">AVG DNA SCORING SPEED</span>
-                <div>
-                  <span className="text-sm font-bold text-emerald-400">+{founderMetrics.trustScoreGrowth} pts average growth</span>
-                  <span className="text-[8px] text-slate-500 block mt-0.5">Since ledger migration onboarding</span>
+                <div className="flex items-center gap-1 text-amber-400">
+                  <AlertTriangle className="w-3 h-3 shrink-0" />
+                  <span className="text-[9px] font-bold">Not yet available</span>
                 </div>
               </div>
 
+              {/* This tile previously hardcoded "R 4,500,000" directly in JSX
+                  (not even reading founderMetrics) -- the same real
+                  fact_business_funding total already shown in the Funding
+                  Unlocked tile above, now sourced from it instead of repeated
+                  as a second, independently-fabricated figure. */}
               <div className="p-3 bg-gradient-to-r from-teal-950/20 to-indigo-950/20 border border-teal-900/40 rounded-2xl flex flex-col justify-between h-[82px] xl:col-span-2">
                 <span className="text-[9px] text-slate-300 uppercase font-bold tracking-wider">COOPERATIVE DISBURSED STATUS</span>
-                <div>
-                  <span className="text-sm font-bold text-white">R 4,500,000</span>
-                  <span className="text-[8px] text-teal-400 block mt-0.5">Disbursed directly via Sefa & Partners</span>
-                </div>
+                {founderEvidence ? (
+                  <div>
+                    <span className="text-sm font-bold text-white">R {founderEvidence.total_funding_unlocked.toLocaleString()}</span>
+                    <span className="text-[8px] text-teal-400 block mt-0.5">Approved funding recorded across all funders</span>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-1 text-amber-400">
+                    <AlertTriangle className="w-3 h-3 shrink-0" />
+                    <span className="text-[9px] font-bold">Not yet available</span>
+                  </div>
+                )}
               </div>
 
             </div>
 
-            {/* Active SMMEs Onboarded 30-Day Trend Chart */}
-            <div className="bg-slate-950 p-6 border border-slate-800 rounded-2xl space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                  <span className="block text-xxs font-mono font-bold text-teal-400 uppercase tracking-widest">
-                    📈 Active SMMEs Onboarded 30-Day Growth Trend
-                  </span>
-                  <p className="text-[10px] text-slate-400 mt-1">
-                    Visualizing cumulative active SMME registrations and daily velocity cohorts in our Cape Town township hubs.
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="flex p-0.5 bg-slate-900 border border-slate-800 rounded-lg text-xxs font-mono">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedMetric('cumulative')}
-                      className={`px-3 py-1 rounded-md transition-all ${
-                        selectedMetric === 'cumulative' ? 'bg-indigo-600 text-white font-extrabold' : 'text-slate-400 hover:text-white'
-                      }`}
-                    >
-                      Cumulative
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedMetric('daily')}
-                      className={`px-3 py-1 rounded-md transition-all ${
-                        selectedMetric === 'daily' ? 'bg-indigo-600 text-white font-extrabold' : 'text-slate-400 hover:text-white'
-                      }`}
-                    >
-                      Daily Additions
-                    </button>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={simulateSMMEOnboarding}
-                    className="bg-indigo-600/10 hover:bg-indigo-600 border border-indigo-500/30 hover:border-indigo-500 text-indigo-400 hover:text-white text-xxs font-mono font-black uppercase py-1.5 px-3 rounded-lg cursor-pointer transition-all flex items-center gap-1.5 shrink-0 shadow-md active:scale-95"
-                  >
-                    ⚡ Simulate Onboard
-                  </button>
-                </div>
-              </div>
-
-              <div className="h-64 w-full bg-slate-900/30 rounded-xl border border-slate-900/60 p-2 relative">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart
-                    data={smmeTrendData}
-                    margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
-                  >
-                    <defs>
-                      <linearGradient id="colorSMMEs" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#6366f1" stopOpacity={0.4} />
-                        <stop offset="95%" stopColor="#6366f1" stopOpacity={0} />
-                      </linearGradient>
-                      <linearGradient id="colorDaily" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#14b8a6" stopOpacity={0.4} />
-                        <stop offset="95%" stopColor="#14b8a6" stopOpacity={0} />
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" opacity={0.3} />
-                    <XAxis 
-                      dataKey="day" 
-                      stroke="#475569" 
-                      fontSize={8} 
-                      tickLine={false}
-                      axisLine={false}
-                    />
-                    <YAxis 
-                      stroke="#475569" 
-                      fontSize={8} 
-                      tickLine={false}
-                      axisLine={false}
-                      domain={selectedMetric === 'cumulative' ? [300, 'auto'] : [0, 'auto']}
-                    />
-                    <RechartsTooltip
-                      content={({ active, payload }) => {
-                        if (active && payload && payload.length) {
-                          const data = payload[0].payload;
-                          return (
-                            <div className="bg-slate-950/95 border border-slate-800 p-2.5 rounded-xl shadow-xl font-mono text-[9px] text-slate-300">
-                              <p className="font-extrabold text-white mb-1">📅 Day: {data.day}</p>
-                              <p className="flex justify-between gap-4">
-                                <span>Active Register:</span>
-                                <span className="font-bold text-indigo-400">{data.activeSMMEs}</span>
-                              </p>
-                              <p className="flex justify-between gap-4">
-                                <span>Daily Cohort:</span>
-                                <span className="font-bold text-teal-400">+{data.newlyOnboarded}</span>
-                              </p>
-                            </div>
-                          );
-                        }
-                        return null;
-                      }}
-                    />
-                    {selectedMetric === 'cumulative' ? (
-                      <Area
-                        type="monotone"
-                        dataKey="activeSMMEs"
-                        stroke="#6366f1"
-                        strokeWidth={2}
-                        fillOpacity={1}
-                        fill="url(#colorSMMEs)"
-                      />
-                    ) : (
-                      <Area
-                        type="monotone"
-                        dataKey="newlyOnboarded"
-                        stroke="#14b8a6"
-                        strokeWidth={2}
-                        fillOpacity={1}
-                        fill="url(#colorDaily)"
-                      />
-                    )}
-                  </AreaChart>
-                </ResponsiveContainer>
-              </div>
-
-              <div className="grid grid-cols-3 gap-4 font-mono text-center">
-                <div className="bg-slate-900/40 p-2 rounded-xl border border-slate-800">
-                  <span className="text-[8px] text-slate-400 block uppercase">Active Base</span>
-                  <span className="text-xs font-black text-white">
-                    {smmeTrendData[smmeTrendData.length - 1]?.activeSMMEs} Registered
-                  </span>
-                </div>
-                <div className="bg-slate-900/40 p-2 rounded-xl border border-slate-800">
-                  <span className="text-[8px] text-slate-400 block uppercase">30-Day Growth</span>
-                  <span className="text-xs font-black text-teal-400">
-                    +{smmeTrendData[smmeTrendData.length - 1]?.activeSMMEs - smmeTrendData[0]?.activeSMMEs} (+{(((smmeTrendData[smmeTrendData.length - 1]?.activeSMMEs - smmeTrendData[0]?.activeSMMEs) / smmeTrendData[0]?.activeSMMEs) * 100).toFixed(1)}%)
-                  </span>
-                </div>
-                <div className="bg-slate-900/40 p-2 rounded-xl border border-slate-800">
-                  <span className="text-[8px] text-slate-400 block uppercase">Avg Daily Velocity</span>
-                  <span className="text-xs font-black text-indigo-400">
-                    {(smmeTrendData.reduce((acc, curr) => acc + curr.newlyOnboarded, 0) / smmeTrendData.length).toFixed(1)} / day
-                  </span>
-                </div>
+            {/* Active SMMEs Onboarded 30-Day Trend -- this used to be a
+                hand-authored 30-day array rendered as a real Recharts area
+                chart with computed "+X% growth"/"avg daily velocity" stats,
+                plus a "Simulate Onboard" button that mutated that fake
+                series and toasted a fabricated business event ("Added Cape
+                Town Township Spaza Cooperative #042 to active registry").
+                No real day-by-day registration time series exists anywhere
+                in this codebase -- fact_business_registrations has no
+                endpoint that groups it by day -- so this is now an honest
+                "not enough historical data" panel instead of a chart that
+                looks live but was never real. */}
+            <div className="bg-slate-950 p-6 border border-slate-800 rounded-2xl space-y-3">
+              <span className="block text-xxs font-mono font-bold text-teal-400 uppercase tracking-widest">
+                📈 Active SMMEs Onboarded -- 30-Day Growth Trend
+              </span>
+              <div className="flex items-start gap-2 p-4 bg-slate-900/60 border border-slate-800 rounded-xl">
+                <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                <p className="text-xs text-slate-400">
+                  Not enough historical data available yet. This platform doesn't track daily SMME registration
+                  counts over time, so no real day-by-day growth trend can be charted here. This panel will populate
+                  once a real registration time series exists -- it will not show placeholder numbers in the meantime.
+                </p>
               </div>
             </div>
 
@@ -1557,16 +1413,23 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
                     <div className="space-y-1 text-slate-400">
                       <div className="flex justify-between">
                         <span>API Access Level:</span>
-                        <span className="text-white font-bold">READY</span>
+                        <span className={whatsappVerifyResults?.status && whatsappVerifyResults.status !== 'disconnected' ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold'}>
+                          {whatsappVerifyResults?.status && whatsappVerifyResults.status !== 'disconnected' ? 'CONNECTED ✓' : 'DISCONNECTED ✗'}
+                        </span>
                       </div>
                       <div className="flex justify-between">
                         <span>Inbound Onboarding Flow:</span>
-                        <span className="text-emerald-400 font-bold">VERIFIED</span>
+                        <span className={whatsappVerifyResults?.status === 'error' ? 'text-rose-400 font-bold' : 'text-amber-400 font-bold'}>
+                          {whatsappVerifyResults?.status === 'error' ? 'FAILED ✗' : whatsappVerifyResults?.status === 'ready' ? 'SKIPPED (NOT IMPLEMENTED)' : 'NOT TESTED'}
+                        </span>
                       </div>
                       <div className="flex justify-between">
-                        <span>Templates (Daily summary):</span>
-                        <span className="text-emerald-400 font-bold">APPROVED ✓</span>
+                        <span>Templates Registered:</span>
+                        <span className={whatsappVerifyResults?.status === 'ready' ? 'text-emerald-400 font-bold' : whatsappVerifyResults?.status === 'partial' ? 'text-amber-400 font-bold' : 'text-slate-500 font-bold'}>
+                          {whatsappVerifyResults?.status === 'ready' ? 'ALL REGISTERED ✓' : whatsappVerifyResults?.status === 'partial' ? (whatsappVerifyResults.message || 'PARTIAL').toUpperCase() : 'UNKNOWN'}
+                        </span>
                       </div>
+                      <p className="text-[8px] text-slate-500 pt-1 border-t border-slate-800">"Registered" means present in our local template set, not a confirmed Meta approval status.</p>
                     </div>
                   </div>
 

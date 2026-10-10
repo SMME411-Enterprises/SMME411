@@ -17,6 +17,7 @@ import {
   ArrowRight
 } from 'lucide-react';
 import { BusinessInfo } from '../../types';
+import { FUNDING_READY_SCORE, TRUST_SCORE_MAX, formatTrustScore, isFundingReady } from '../../lib/score/trustScale';
 
 interface FundingPipelineProps {
   businessInfo: BusinessInfo;
@@ -59,7 +60,7 @@ export default function FundingPipeline({
         `Analyzing CIPC active directors registration Pty profile...`,
         `Evaluating POS micro-ledger margins and EBITDA projections...`,
         `Querying national debt databases for credit worthiness profile...`,
-        `Risk scoring calculation completed. Score matched: ${businessInfo.trustScore}%`
+        `Risk scoring calculation completed. Score matched: ${formatTrustScore(businessInfo.trustScore)}`
       ];
       
       let stepIndex = 0;
@@ -114,7 +115,7 @@ export default function FundingPipeline({
     {
       name: 'National Empowerment Fund (NEF)',
       description: 'Black-owned township SME equity & debt financing program.',
-      minScore: 80,
+      minScore: 800,
       offerAmount: 'R 250,000 - R 1,000,000',
       interestRate: '7.5% fixed annual',
       category: 'Institutional'
@@ -122,7 +123,7 @@ export default function FundingPipeline({
     {
       name: 'SEFA Micro-Credit Scheme',
       description: 'Government backed low-interest informal/formal merchant reordering credit line.',
-      minScore: 65,
+      minScore: FUNDING_READY_SCORE,
       offerAmount: 'R 20,000 - R 150,000',
       interestRate: '9.0% simple prime',
       category: 'Government'
@@ -130,7 +131,7 @@ export default function FundingPipeline({
     {
       name: 'Ubuntu Township Growth Fund',
       description: 'Regional community cooperative micro-grant initiative for small retail.',
-      minScore: 45,
+      minScore: 450,
       offerAmount: 'R 5,000 - R 25,000',
       interestRate: '0.0% interest-free grant',
       category: 'Cooperative'
@@ -144,7 +145,7 @@ export default function FundingPipeline({
   // Input states
   const [funName, setFunName] = useState('');
   const [funDesc, setFunDesc] = useState('');
-  const [funMinScore, setFunMinScore] = useState('60');
+  const [funMinScore, setFunMinScore] = useState('600');
   const [funAmount, setFunAmount] = useState('R 50,000 - R 200,000');
   const [funRate, setFunRate] = useState('8.5% Fixed');
   const [funCat, setFunCat] = useState('Private Funder');
@@ -293,12 +294,12 @@ export default function FundingPipeline({
                 </div>
 
                 <div className="space-y-1">
-                  <label className="font-extrabold text-slate-350">Minimum Trust Score Filter Requirement (%)</label>
+                  <label className="font-extrabold text-slate-350">Minimum Trust Score (0–1000)</label>
                   <input 
                     type="number" 
                     required
-                    min="30"
-                    max="100"
+                    min="0"
+                    max={TRUST_SCORE_MAX}
                     value={funMinScore}
                     onChange={e => setFunMinScore(e.target.value)}
                     className="w-full bg-slate-900 border border-slate-800 p-2.5 rounded-xl text-white outline-none focus:border-slate-705 font-mono"
@@ -464,7 +465,7 @@ export default function FundingPipeline({
                 <span className="text-slate-500 block">FUNDER BILLING RECORD:</span>
                 <span className="text-slate-300 block">Program: {funName}</span>
                 <span className="text-slate-300 block">Loan range cap: {funAmount}</span>
-                <span className="text-slate-300 block">Required trust score: {funMinScore}%</span>
+                <span className="text-slate-300 block">Required trust score: {funMinScore}/{TRUST_SCORE_MAX}</span>
                 <span className="text-emerald-400 block font-bold">STATUS: ENROLLED & MATCHING ✓</span>
               </div>
 
@@ -513,10 +514,10 @@ export default function FundingPipeline({
               <span className="text-slate-500 block">Step 3</span>
               <strong className="text-slate-100">Elevate Score</strong>
             </div>
-            {businessInfo.trustScore >= 70 ? (
+            {isFundingReady(businessInfo.trustScore) ? (
               <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
             ) : (
-              <span className="text-amber-500 font-bold font-mono">{businessInfo.trustScore}%</span>
+              <span className="text-amber-500 font-bold font-mono">{formatTrustScore(businessInfo.trustScore)}</span>
             )}
           </div>
 
@@ -765,7 +766,7 @@ export default function FundingPipeline({
 
               {/* ACTION FOOTER */}
               <div className="flex border-t border-slate-900/60 pt-3 justify-between items-center text-xxs gap-4 font-mono">
-                <span className="text-slate-400 font-sans">Min Score Required: <strong className="text-indigo-400">{partner.minScore}%</strong></span>
+                <span className="text-slate-400 font-sans">Min Score Required: <strong className="text-indigo-400">{partner.minScore}</strong></span>
 
                 {wasApplied ? (
                   <span className="text-emerald-400 font-bold flex items-center gap-1 bg-emerald-500/10 border border-emerald-500/20 py-1 px-3 rounded-full uppercase tracking-wider text-[10px]">

@@ -20,6 +20,7 @@ import {
   UserCheck
 } from 'lucide-react';
 import { BusinessInfo } from '../../types';
+import { clampTrustScore } from '../../lib/score/trustScale';
 
 interface IdeaValidatorToolProps {
   businessInfo: BusinessInfo;
@@ -365,7 +366,7 @@ export default function IdeaValidatorTool({
       onUpdateBusinessFields({
         name: ideaName,
         stage: 'idea',
-        trustScore: Math.min(100, businessInfo.trustScore + 10)
+        trustScore: clampTrustScore(businessInfo.trustScore + 100)
       });
       triggerNotification(
         'Venture Board Active!', 

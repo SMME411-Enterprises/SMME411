@@ -213,7 +213,7 @@ const PLAYBOOKS = {
     markdown: `This policy outlines the credit underwrite standard for private lenders and developmental finance institutions utilizing the Trust DNA Ledger system.
 
 ## 🔍 Pre-Underwriting Checks
-1. **Trust Score Validation**: Ensure the borrowing trader possesses a score >70%.
+1. **Trust Score Validation**: Ensure the borrowing trader possesses a Trust Score of 700+ (funding-ready).
 2. **SLA Verification**: Verify the existence of verified contracts with Tier-1 Suppliers.
 3. **Transaction Density Check**: View total ledger volume over the trailing 30-day period.
 

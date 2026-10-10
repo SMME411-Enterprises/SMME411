@@ -19,6 +19,7 @@ import {
   Award
 } from 'lucide-react';
 import IdeaValidatorTool from './IdeaValidatorTool';
+import { clampTrustScore } from '../../lib/score/trustScale';
 
 interface TransformationDashboardProps {
   businessInfo: BusinessInfo;
@@ -94,7 +95,7 @@ export default function TransformationDashboard({
   const handleClaimBoost = () => {
     if (hasClaimedBoost) return;
     if (onUpdateBusinessFields) {
-      onUpdateBusinessFields({ trustScore: Math.min(100, businessInfo.trustScore + 8) });
+      onUpdateBusinessFields({ trustScore: clampTrustScore(businessInfo.trustScore + 80) });
       setHasClaimedBoost(true);
       triggerNotification("Trust Score Boosted! 🚀", "Claimed compliance continuity bonus: +8% DNA rating.", "success");
     }
@@ -170,7 +171,7 @@ export default function TransformationDashboard({
                   ) : isActive ? (
                     <span className="w-2.5 h-2.5 bg-blue-500 rounded-full animate-ping"></span>
                   ) : (
-                    <span className="text-[10px] font-semibold text-slate-500">{stage.unlockedAtTrustScore}% DNA</span>
+                    <span className="text-[10px] font-semibold text-slate-500">{stage.unlockedAtTrustScore} pts</span>
                   )}
                 </div>
               </div>
@@ -446,7 +447,7 @@ export default function TransformationDashboard({
                   <span className={`font-semibold ml-auto font-mono text-xxs ${
                     businessInfo.trustScore >= nextStage.unlockedAtTrustScore ? 'text-emerald-400' : 'text-slate-500'
                   }`}>
-                    {businessInfo.trustScore}% / {nextStage.unlockedAtTrustScore}%
+                    {businessInfo.trustScore} / {nextStage.unlockedAtTrustScore}
                   </span>
                 </div>
               )}
@@ -457,7 +458,7 @@ export default function TransformationDashboard({
             <div className="pt-2 border-t border-slate-850 flex flex-col gap-2">
               <div className="flex justify-between items-center text-xs">
                 <span className="text-slate-400 text-xxs">Target Stage: <strong className="text-slate-200">{nextStage.label}</strong></span>
-                <span className="text-slate-400 text-xxs">Min Score: <strong className="text-blue-400">{nextStage.unlockedAtTrustScore}%</strong></span>
+                <span className="text-slate-400 text-xxs">Min Score: <strong className="text-blue-400">{nextStage.unlockedAtTrustScore}</strong></span>
               </div>
 
               <button

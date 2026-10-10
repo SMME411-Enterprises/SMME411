@@ -1,6 +1,7 @@
 // src/lib/events/EventStore.ts
 
 import { supabase } from '../db/supabase';
+import { TRUST_SCORE_BASELINE, clampTrustScore } from '../score/trustScale';
 
 export interface DomainEvent {
   id: string;
@@ -65,7 +66,7 @@ export class EventStore {
       sales: [],
       compliance: {},
       fundingApplications: [],
-      trustScore: 45 // start score
+      trustScore: TRUST_SCORE_BASELINE // start score
     };
     
     for (const event of events) {
@@ -82,13 +83,13 @@ export class EventStore {
         return {
           ...state,
           sales: [...(state.sales || []), event.data],
-          trustScore: Math.min(100, (state.trustScore || 45) + points)
+          trustScore: clampTrustScore((state.trustScore || TRUST_SCORE_BASELINE) + points)
         };
       case 'COMPLIANCE_COMPLETED':
         return {
           ...state,
           compliance: { ...state.compliance, [event.data.type]: true },
-          trustScore: Math.min(100, (state.trustScore || 45) + points)
+          trustScore: clampTrustScore((state.trustScore || TRUST_SCORE_BASELINE) + points)
         };
       case 'FUNDING_APPLIED':
         return {
@@ -98,7 +99,7 @@ export class EventStore {
       case 'SCORE_UPDATED':
         return {
           ...state,
-          trustScore: Math.min(100, Math.max(0, event.data.newScore))
+          trustScore: clampTrustScore(event.data.newScore)
         };
       default:
         return state;

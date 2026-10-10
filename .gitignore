@@ -1,0 +1,22 @@
+# Dependencies and build output
+node_modules/
+dist/
+build/
+coverage/
+stats.json
+*.tsbuildinfo
+
+# Local secrets: keep real keys in your host's secret settings
+.env.local
+.env.*.local
+.env
+
+# Logs and OS files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Test artifacts
+cypress/videos/
+cypress/screenshots/

@@ -107,10 +107,10 @@ export function DirectorySearch() {
               className="w-full bg-slate-955 border border-slate-800 rounded-xl pl-9 pr-3 py-1.5 text-amber-400 font-bold focus:outline-none focus:border-indigo-500 text-xxs font-mono"
             >
               <option value="0" className="text-slate-300">All Scores (Any)</option>
-              <option value="400" className="text-indigo-400">400+ (Bronze)</option>
-              <option value="600" className="text-yellow-450">600+ (Silver Class)</option>
-              <option value="700" className="text-amber-400">700+ (Gold)</option>
-              <option value="800" className="text-indigo-400">800+ (Platinum)</option>
+              <option value="600" className="text-yellow-450">600+ (Silver)</option>
+              <option value="700" className="text-emerald-400">700+ (Funding Ready)</option>
+              <option value="750" className="text-amber-400">750+ (Gold)</option>
+              <option value="850" className="text-indigo-400">850+ (Platinum)</option>
             </select>
           </div>
         </div>

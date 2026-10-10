@@ -1,5 +1,6 @@
 // src/lib/captain/ZoneCaptainNetwork.ts
 import { supabase } from '../db/supabase';
+import { TRUST_SCORE_BASELINE, isFundingReady } from '../score/trustScale';
 
 export interface ZoneCaptain {
   id: string;
@@ -87,8 +88,8 @@ export class ZoneCaptainNetworkService {
       // R 50 per referral
       commission += referrals * 50;
       
-      // Bonus for milestones (adjusted of trustScore > 70 since maximum score is 100)
-      if (trustScore > 70) {
+      // Bonus for each business the captain has brought to funding-ready
+      if (isFundingReady(trustScore)) {
         commission += 100;
       }
     }
@@ -106,7 +107,7 @@ export class ZoneCaptainNetworkService {
         location: 'Gugulethu, Cape Town',
         subscriptionFee: 250,
         referrals: 3,
-        trustScore: 45
+        trustScore: TRUST_SCORE_BASELINE
       };
     }
     return data;

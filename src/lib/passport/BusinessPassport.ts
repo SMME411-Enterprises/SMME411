@@ -1,5 +1,6 @@
 // src/lib/passport/BusinessPassport.ts
 import { supabase } from '../db/supabase';
+import { TRUST_SCORE_BASELINE, trustScorePercent } from '../score/trustScale';
 
 export interface BusinessPassportVersion {
   version: number;
@@ -155,13 +156,13 @@ export class BusinessPassportService {
       name: "Gugulethu Spaza Traders",
       cipcNumber: "None",
       registered: false,
-      trustScore: 45,
+      trustScore: TRUST_SCORE_BASELINE,
       employees: 4,
       monthlyRevenue: 15000
     };
 
     // Synthesize fields to construct detailed metrics
-    const trustScoreVal = result.trustScore || 45;
+    const trustScoreVal = result.trustScore || TRUST_SCORE_BASELINE;
     const isReg = result.registered || false;
     
     // Derived compliance score
@@ -181,7 +182,7 @@ export class BusinessPassportService {
       registered: isReg,
       trustScore: trustScoreVal,
       complianceScore: compScore,
-      fundingReadiness: Math.min(100, Math.floor(trustScoreVal * 1.1)),
+      fundingReadiness: Math.min(100, Math.floor(trustScorePercent(trustScoreVal) * 1.1)),
       supplierRating: isReg ? 4.8 : 3.2,
       registrationStatus: regState,
       complianceStatus: {
@@ -201,11 +202,11 @@ export class BusinessPassportService {
         vatFiled: isReg
       },
       fundingReadinessDetails: {
-        eligible: trustScoreVal >= 60,
-        maxAmount: trustScoreVal * 2500,
-        recommendedProducts: trustScoreVal >= 80 
+        eligible: trustScoreVal >= 600,
+        maxAmount: trustScoreVal * 250,
+        recommendedProducts: trustScoreVal >= 800 
           ? ['NEF Growth Facility', 'SEFA Merchant credit']
-          : trustScoreVal >= 60
+          : trustScoreVal >= 600
           ? ['SEFA Micro-Credit Scheme']
           : ['Ubuntu Township Growth Grant']
       }

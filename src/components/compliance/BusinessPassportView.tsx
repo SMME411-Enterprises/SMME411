@@ -16,6 +16,7 @@ import {
   AlertCircle
 } from 'lucide-react';
 import { businessPassportService, BusinessPassport } from '../../lib/passport/BusinessPassport';
+import { formatTrustScore, trustScorePercent } from '../../lib/score/trustScale';
 
 interface BusinessPassportViewProps {
   businessId: string;
@@ -195,7 +196,7 @@ export default function BusinessPassportView({ businessId, triggerNotification }
 
             <div className="text-right">
               <span className="text-slate-500 text-[9px] block uppercase font-mono tracking-widest">Trust Index</span>
-              <span className="text-lg font-black text-emerald-400 font-bold font-mono">{displayedPassport.trustScore} / 100</span>
+              <span className="text-lg font-black text-emerald-400 font-bold font-mono">{formatTrustScore(displayedPassport.trustScore)}</span>
             </div>
           </div>
 
@@ -208,7 +209,7 @@ export default function BusinessPassportView({ businessId, triggerNotification }
 
             <div className="bg-slate-950/60 p-3 rounded-xl border border-slate-900 text-center">
               <span className="text-[9px] text-slate-550 block font-mono uppercase text-slate-500">Readiness Score</span>
-              <span className="text-sm font-bold text-sky-400 font-mono">{displayedPassport.fundingReadiness || Math.min(100, Math.floor(displayedPassport.trustScore * 1.1))}%</span>
+              <span className="text-sm font-bold text-sky-400 font-mono">{displayedPassport.fundingReadiness || Math.min(100, Math.floor(trustScorePercent(displayedPassport.trustScore) * 1.1))}%</span>
             </div>
 
             <div className="bg-slate-950/60 p-3 rounded-xl border border-slate-900 text-center">

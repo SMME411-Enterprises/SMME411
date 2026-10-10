@@ -1,6 +1,7 @@
 // src/lib/stories/SuccessStoryEngine.ts
 import { supabase } from '../db/supabase';
 import { eventStream, AllEvents } from '../events/AllEvents';
+import { TRUST_SCORE_BASELINE } from '../score/trustScale';
 
 export interface SuccessStory {
   businessId: string;
@@ -50,7 +51,7 @@ export class SuccessStoryEngine {
     if (business) {
       return {
         monthlyRevenue: business.monthlyRevenue || 18000,
-        trustScore: (business.trustScore || 45) * 10,
+        trustScore: business.trustScore || TRUST_SCORE_BASELINE,
         complianceScore: business.registered ? 3 : 1,
         fundingReceived: business.fundingReceived || 50000,
         date: new Date().toISOString()

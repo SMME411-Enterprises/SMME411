@@ -1,6 +1,7 @@
 // src/lib/events/BusinessProjection.ts
 
 import { eventStore } from './EventStore';
+import { TRUST_SCORE_BASELINE, clampTrustScore, isFundingReady } from '../score/trustScale';
 
 export interface TimelineEvent {
   id: string;
@@ -24,7 +25,7 @@ export class BusinessProjection {
   
   async getTrustScore(businessId: string): Promise<number> {
     const events = await eventStore.getEvents(businessId);
-    let score = 45; // Start value
+    let score = TRUST_SCORE_BASELINE; // Start value
     
     for (const event of events) {
       if (event.eventType === 'SALE_RECORDED') {
@@ -38,7 +39,7 @@ export class BusinessProjection {
       }
     }
     
-    return Math.min(100, Math.max(0, score));
+    return clampTrustScore(score);
   }
   
   async getBusinessTimeline(businessId: string): Promise<TimelineEvent[]> {
@@ -74,7 +75,7 @@ export class BusinessProjection {
   
   async getFundingReadiness(businessId: string): Promise<FundingReadiness> {
     const events = await eventStore.getEvents(businessId);
-    let trustScore = 45;
+    let trustScore = TRUST_SCORE_BASELINE;
     let complianceCompleted = 0;
     let salesCount = 0;
     
@@ -92,15 +93,15 @@ export class BusinessProjection {
       }
     }
     
-    trustScore = Math.min(100, trustScore);
-    const ready = trustScore >= 70 && complianceCompleted >= 1;
+    trustScore = clampTrustScore(trustScore);
+    const ready = isFundingReady(trustScore) && complianceCompleted >= 1;
     
     return {
       trustScore,
       complianceCompleted,
       salesCount,
       ready,
-      recommendedAmount: ready ? trustScore * 300 : 0
+      recommendedAmount: ready ? trustScore * 30 : 0
     };
   }
 
@@ -131,7 +132,7 @@ export class BusinessProjection {
       case 'COMPLIANCE_COMPLETED': return `Registered checklist criteria [${event.data.type || 'Standard'}] completed under NYDA/SEDA rules. Added +${event.data.points || 0} points.`;
       case 'FUNDING_APPLIED': return `Application filed to ${event.data.lender || 'SEFA'} requesting R${event.data.amount?.toLocaleString()} development capital.`;
       case 'FUNDING_APPROVED': return `Cooperative matching funder approved R${event.data.amount?.toLocaleString()} loan release.`;
-      case 'SCORE_UPDATED': return `Trust reputation level updated from ${event.data.oldScore}% to ${event.data.newScore}% because of: "${event.data.reason}".`;
+      case 'SCORE_UPDATED': return `Trust reputation level updated from ${event.data.oldScore} to ${event.data.newScore} because of: "${event.data.reason}".`;
       default: return 'Internal state updated.';
     }
   }

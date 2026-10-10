@@ -14,6 +14,7 @@ import {
   X 
 } from 'lucide-react';
 import PublicBusinessProfile from './PublicBusinessProfile';
+import { getTrustTier } from '../../lib/score/trustScale';
 
 interface Business {
   id: string;
@@ -143,9 +144,10 @@ export function BusinessDirectory() {
   const distinctIndustries = Array.from(new Set(SAMPLE_BUSINESSES.map(b => b.industry)));
 
   const scoreTheme = (score: number) => {
-    if (score >= 800) return { text: "text-indigo-400", bg: "bg-indigo-500/10", border: "border-indigo-500/20", tag: "Platinum" };
-    if (score >= 700) return { text: "text-amber-400", bg: "bg-amber-500/10", border: "border-amber-500/20", tag: "Gold" };
-    return { text: "text-emerald-400", bg: "bg-emerald-500/10", border: "border-emerald-500/20", tag: "Premium" };
+    const tier = getTrustTier(score);
+    if (tier.id === 'platinum' || tier.id === 'diamond') return { text: "text-indigo-400", bg: "bg-indigo-500/10", border: "border-indigo-500/20", tag: tier.name };
+    if (tier.id === 'gold') return { text: "text-amber-400", bg: "bg-amber-500/10", border: "border-amber-500/20", tag: tier.name };
+    return { text: "text-emerald-400", bg: "bg-emerald-500/10", border: "border-emerald-500/20", tag: tier.name };
   };
 
   return (
@@ -228,9 +230,10 @@ export function BusinessDirectory() {
           className="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xxs text-amber-400 font-bold focus:outline-none focus:border-indigo-500 font-mono"
         >
           <option value={0} className="text-slate-300">Min Trust Score (Any)</option>
-          <option value={600} className="text-emerald-400">600+ (Funding Ready)</option>
-          <option value={700} className="text-amber-400">700+ (Gold Class)</option>
-          <option value={800} className="text-indigo-400">800+ (Platinum Class)</option>
+          <option value={600} className="text-emerald-400">600+ (Silver)</option>
+          <option value={700} className="text-emerald-400">700+ (Funding Ready)</option>
+          <option value={750} className="text-amber-400">750+ (Gold)</option>
+          <option value={850} className="text-indigo-400">850+ (Platinum)</option>
         </select>
 
       </div>

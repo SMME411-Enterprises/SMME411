@@ -16,6 +16,7 @@ import {
   Filter
 } from 'lucide-react';
 import { supabase } from '../../lib/db/supabase';
+import { TRUST_SCORE_BASELINE, isFundingReady, trustScorePercent } from '../../lib/score/trustScale';
 
 interface AgencyPortalProps {
   agencyId?: string;
@@ -31,10 +32,10 @@ export function AgencyPortal({ agencyId = 'agency-khanya', onTriggerNotification
   });
 
   const [clients, setClients] = useState<any[]>([
-    { id: 'c-1', name: "Dube Grocery Mart", status: "Active (Tier 2)", trustScore: 82, fundingReceived: 120000, commission: 2400 },
-    { id: 'c-2', name: "Sive's Fruits Stall", status: "Active (Tier 1)", trustScore: 61, fundingReceived: 0, commission: 100 },
-    { id: 'c-3', name: "Soweto Zone 4 Braai", status: "Compliances Completed", trustScore: 78, fundingReceived: 45000, commission: 1000 },
-    { id: 'c-4', name: "Lindiwe Logistics Co", status: "Onboarding Incomplete", trustScore: 40, fundingReceived: 0, commission: 0 }
+    { id: 'c-1', name: "Dube Grocery Mart", status: "Active (Tier 2)", trustScore: 820, fundingReceived: 120000, commission: 2400 },
+    { id: 'c-2', name: "Sive's Fruits Stall", status: "Active (Tier 1)", trustScore: 610, fundingReceived: 0, commission: 100 },
+    { id: 'c-3', name: "Soweto Zone 4 Braai", status: "Compliances Completed", trustScore: 780, fundingReceived: 45000, commission: 1000 },
+    { id: 'c-4', name: "Lindiwe Logistics Co", status: "Onboarding Incomplete", trustScore: 400, fundingReceived: 0, commission: 0 }
   ]);
 
   const [leads, setLeads] = useState<any[]>([
@@ -65,7 +66,7 @@ export function AgencyPortal({ agencyId = 'agency-khanya', onTriggerNotification
               id: b.id || `b-${idx}`,
               name: b.name || "Unnamed Spaza",
               status: b.stage ? `Active (${b.stage.toUpperCase()})` : "Active Partner",
-              trustScore: b.trustScore || 50,
+              trustScore: b.trustScore || TRUST_SCORE_BASELINE,
               fundingReceived: fundingVal,
               commission: computedComm
             };
@@ -242,10 +243,10 @@ export function AgencyPortal({ agencyId = 'agency-khanya', onTriggerNotification
                       <div className="w-16 bg-slate-950 h-1.5 rounded-full overflow-hidden border border-slate-900">
                         <div 
                           className={`h-full rounded-full ${
-                            client.trustScore >= 75 ? 'bg-emerald-500' :
-                            client.trustScore >= 50 ? 'bg-amber-400' : 'bg-red-500'
+                            isFundingReady(client.trustScore) ? 'bg-emerald-500' :
+                            client.trustScore >= TRUST_SCORE_BASELINE ? 'bg-amber-400' : 'bg-red-500'
                           }`}
-                          style={{ width: `${client.trustScore}%` }}
+                          style={{ width: `${trustScorePercent(client.trustScore)}%` }}
                         ></div>
                       </div>
                       <span className="text-[10px] text-slate-400 font-mono font-semibold">{client.trustScore}</span>

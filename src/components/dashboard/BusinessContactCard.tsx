@@ -22,6 +22,7 @@ import {
   Download
 } from 'lucide-react';
 import { BusinessInfo } from '../../types';
+import { formatTrustScore } from '../../lib/score/trustScale';
 
 interface BusinessContactCardProps {
   businessInfo: BusinessInfo;
@@ -104,7 +105,7 @@ export default function BusinessContactCard({ businessInfo, triggerNotification 
   };
 
   const handleGenerateVCard = () => {
-    const vCardData = `BEGIN:VCARD\nVERSION:3.0\nFN:${businessInfo.owner}\nORG:${businessInfo.name}\nTITLE:SME Principal Owner\nADR;TYPE=WORK,POSTAL:${businessInfo.location}\nNOTE:Trust DNA Certified Spaza (Score: ${businessInfo.trustScore}%) - Level 1 B-BBEE contributor\nEND:VCARD`;
+    const vCardData = `BEGIN:VCARD\nVERSION:3.0\nFN:${businessInfo.owner}\nORG:${businessInfo.name}\nTITLE:SME Principal Owner\nADR;TYPE=WORK,POSTAL:${businessInfo.location}\nNOTE:Trust DNA Certified Spaza (Score: ${formatTrustScore(businessInfo.trustScore)}) - Level 1 B-BBEE contributor\nEND:VCARD`;
     const blob = new Blob([vCardData], { type: 'text/vcard' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -180,7 +181,7 @@ export default function BusinessContactCard({ businessInfo, triggerNotification 
 
                 <div className={`text-[8.5px] font-black uppercase px-2.5 py-1 rounded-full border tracking-wider flex items-center gap-1 ${selectedStyle.badgeClass}`}>
                   <Award className="w-3.5 h-3.5 text-yellow-500 fill-yellow-500 animate-pulse" />
-                  Trust Level: {businessInfo.trustScore}%
+                  Trust Score: {formatTrustScore(businessInfo.trustScore)}
                 </div>
               </div>
 
@@ -258,7 +259,7 @@ export default function BusinessContactCard({ businessInfo, triggerNotification 
 
               <div className="bg-slate-900 border border-slate-850 p-2 rounded-xl text-[8.5px] font-sans text-slate-400 leading-relaxed text-center flex items-center gap-1.5 justify-center">
                 <Sparkles className="w-3.5 h-3.5 text-yellow-500 shrink-0" />
-                <span>Double-entry ledger audited. Qualified for micro-finance routing up to **R{Math.round(businessInfo.trustScore * 1400).toLocaleString()}**.</span>
+                <span>Double-entry ledger audited. Qualified for micro-finance routing up to **R{Math.round(businessInfo.trustScore * 140).toLocaleString()}**.</span>
               </div>
 
               <div className="text-[8px] uppercase tracking-widest font-mono text-slate-650 flex justify-between pt-1 leading-none select-none pointer-events-none">
@@ -320,7 +321,7 @@ export default function BusinessContactCard({ businessInfo, triggerNotification 
 
             <button
               onClick={() => {
-                const message = `Check out my verified Digital Business Passport for *${businessInfo.name}* owned by ${businessInfo.owner}. Total Trust score: ${businessInfo.trustScore}% with verified CIPC registry! Link: https://kasidevelopment.gov.za/verify/spaza?id=b-gugulethu-trader`;
+                const message = `Check out my verified Digital Business Passport for *${businessInfo.name}* owned by ${businessInfo.owner}. Trust Score: ${formatTrustScore(businessInfo.trustScore)} with verified CIPC registry! Link: https://kasidevelopment.gov.za/verify/spaza?id=b-gugulethu-trader`;
                 window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(message)}`, '_blank');
               }}
               className="bg-slate-950 hover:bg-slate-850 border border-slate-805 text-[#00a884] flex items-center justify-center gap-2 py-2 px-3 rounded-xl font-bold uppercase tracking-wider transition-all cursor-pointer active:scale-95 sm:col-span-2"

@@ -2,16 +2,21 @@
 
 describe('Township Trader OS Municipal & Agency Portals E2E tests', () => {
   beforeEach(() => {
-    // Visit local server route
-    cy.visit('http://localhost:3000');
+    // Block the app's service worker: it serves cached HTML cache-first, which breaks
+    // Cypress's proxied page loads on every visit after the first
+    cy.visit('/', {
+      onBeforeLoad(win) {
+        delete (Object.getPrototypeOf(win.navigator) as { serviceWorker?: unknown }).serviceWorker;
+      },
+    });
   });
 
   it('navigates to Municipality OS and verifies main elements', () => {
     // Check main logo or header loading
     cy.contains('Township Trader OS', { timeout: 10000 }).should('be.visible');
 
-    // Click the Municipality OS tab button
-    cy.get('#tab-btn-municipality-os').should('be.visible').click();
+    // Click the Municipality OS tab button (scroll the overflowing tab bar to it first)
+    cy.get('#tab-btn-municipality-os').scrollIntoView().should('be.visible').click();
 
     // Verify header and badge presence
     cy.get('.municipality-os').should('be.visible');
@@ -42,8 +47,8 @@ describe('Township Trader OS Municipal & Agency Portals E2E tests', () => {
   });
 
   it('navigates to White-Label Agency Portal and tests interactive features', () => {
-    // Click the Agency CRM tab button
-    cy.get('#tab-btn-agency-portal').should('be.visible').click();
+    // Click the Agency CRM tab button (scroll the overflowing tab bar to it first)
+    cy.get('#tab-btn-agency-portal').scrollIntoView().should('be.visible').click();
 
     // Check white-label badge is listed
     cy.get('.agency-portal').should('be.visible');

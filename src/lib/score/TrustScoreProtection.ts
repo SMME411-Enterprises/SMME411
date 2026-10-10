@@ -1,5 +1,6 @@
 // src/lib/score/TrustScoreProtection.ts
 import { supabase } from '../db/supabase';
+import { TRUST_SCORE_BASELINE, clampTrustScore } from './trustScale';
 
 export interface AuditLogEntry {
   entityType: string;
@@ -35,10 +36,8 @@ export class TrustScoreProtection {
   // ONLY update based on verifiable actions
   async recordSale(businessId: string, amount: number): Promise<number> {
     const currentScore = await this.getScore(businessId);
-    const increment = Math.min(amount / 1000, 10); // Max 10 points per sale
-    
-    // Lock max score cap at 100
-    const newScore = Math.min(100, currentScore + increment);
+    const increment = Math.min(amount / 100, 100); // 1 point per R100, max 100 points per sale
+    const newScore = clampTrustScore(currentScore + increment);
     await this.persistScore(businessId, newScore, 'sale_recorded', { amount });
     
     return newScore;
@@ -49,16 +48,16 @@ export class TrustScoreProtection {
     
     // Scale increments by type
     const increments: Record<string, number> = {
-      cipc: 15,
-      tax: 15,
-      popia: 10,
-      bbbee: 10,
-      bank: 15,
-      permit: 10
+      cipc: 150,
+      tax: 150,
+      popia: 100,
+      bbbee: 100,
+      bank: 150,
+      permit: 100
     };
     
     const increment = increments[complianceType] || 0;
-    const newScore = Math.min(100, currentScore + increment);
+    const newScore = clampTrustScore(currentScore + increment);
     await this.persistScore(businessId, newScore, 'compliance_completed', { complianceType });
     
     return newScore;
@@ -72,8 +71,8 @@ export class TrustScoreProtection {
       .eq('id', businessId)
       .single();
     
-    if (!data) return 45; // Baseline
-    return Number(data.trustScore || 45);
+    if (!data) return TRUST_SCORE_BASELINE;
+    return Number(data.trustScore || TRUST_SCORE_BASELINE);
   }
   
   private async persistScore(businessId: string, newScore: number, reason: string, metadata: any): Promise<void> {

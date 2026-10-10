@@ -1,11 +1,28 @@
 // src/lib/db/supabase.ts
 import { safeStorage as localStorage } from '../safeStorage';
+import { TRUST_SCORE_MAX, migrateLegacyTrustScore } from '../score/trustScale';
 
 /**
  * A robust, type-safe local-storage backed database simulator.
  * It simulates Supabase's JS Client API structure so that your DB queries
  * execute perfectly in the browser and persist data seamlessly across reloads!
  */
+const TRUST_SCALE_FLAG = 'smme411_trust_scale';
+
+// One-time upgrade of businesses saved by older builds, which stored Trust Scores on 0-100
+function migrateStoredTrustScores(key: string, items: any[]): any[] {
+  if (localStorage.getItem(TRUST_SCALE_FLAG) === String(TRUST_SCORE_MAX)) return items;
+  const migrated = Array.isArray(items)
+    ? items.map(item => {
+        const score = migrateLegacyTrustScore(item?.trustScore);
+        return score === undefined ? item : { ...item, trustScore: score };
+      })
+    : items;
+  localStorage.setItem(key, JSON.stringify(migrated));
+  localStorage.setItem(TRUST_SCALE_FLAG, String(TRUST_SCORE_MAX));
+  return migrated;
+}
+
 class SupabaseQueryBuilder<T = any> {
   private tableName: string;
   private filters: Array<(item: any) => boolean> = [];
@@ -64,7 +81,7 @@ class SupabaseQueryBuilder<T = any> {
           vatRegistered: false,
           established: "2021",
           employees: 4,
-          trustScore: 45,
+          trustScore: 450,
           stage: "idea",
           bankAccountOpened: false,
           bankName: "None",
@@ -89,7 +106,7 @@ class SupabaseQueryBuilder<T = any> {
           vatRegistered: false,
           established: "2019",
           employees: 6,
-          trustScore: 82,
+          trustScore: 820,
           stage: "registered",
           bankAccountOpened: true,
           bankName: "FNB",
@@ -114,7 +131,7 @@ class SupabaseQueryBuilder<T = any> {
           vatRegistered: false,
           established: "2022",
           employees: 2,
-          trustScore: 61,
+          trustScore: 610,
           stage: "idea",
           bankAccountOpened: false,
           bankName: "None",
@@ -179,7 +196,11 @@ class SupabaseQueryBuilder<T = any> {
       }
       return [];
     }
-    return JSON.parse(raw);
+    const items = JSON.parse(raw);
+    if (this.tableName === 'businesses') {
+      return migrateStoredTrustScores(key, items);
+    }
+    return items;
   }
 
   private saveItems(items: T[]) {

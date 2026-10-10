@@ -1,8 +1,9 @@
 name: Deploy
 
+# Manual only until production is ready: run it from the Actions tab.
+# Add `push: branches: [main]` back to deploy on every merge.
 on:
-  push:
-    branches: [main]
+  workflow_dispatch:
 
 jobs:
   deploy:
@@ -10,10 +11,10 @@ jobs:
     environment: production
     
     steps:
-      - uses: actions/checkout@v3
-      - uses: actions/setup-node@v3
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: '18'
+          node-version: '22'
           cache: 'npm'
       
       - run: npm ci

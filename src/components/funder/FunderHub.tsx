@@ -25,6 +25,7 @@ import {
 import { supabase } from '../../lib/db/supabase';
 import { FunderTier, FunderProfile, FunderApplication, funderTierPricing } from '../../lib/funders/FunderTypes';
 import { automatedApplicationProcessor } from '../../lib/funders/ApplicationProcessor';
+import { TRUST_SCORE_BASELINE, formatTrustScore, isFundingReady } from '../../lib/score/trustScale';
 
 interface FunderHubProps {
   onTriggerNotification?: (message: string, type?: 'success' | 'info' | 'warning' | 'error') => void;
@@ -58,7 +59,7 @@ export function FunderHub({ onTriggerNotification }: FunderHubProps) {
 
   // Pipeline filter state
   const [filters, setFilters] = useState({
-    minScore: 40,
+    minScore: 400,
     loanSizeRange: 'all',
     location: 'all'
   });
@@ -173,10 +174,10 @@ export function FunderHub({ onTriggerNotification }: FunderHubProps) {
   // Seed simulated businesses as funding opportunities if queue empty
   const handleSeedOpportunities = async () => {
     const opportunities = [
-      { id: 'b-khayelitsha-coop', name: 'Khayelitsha Farmers Bakery', owner: 'Lulama Siso', location: 'Khayelitsha, Western Cape', registered: true, trustScore: 78, bankAccountOpened: true, established: '2020', monthlyRevenue: 42000, permitStatus: 'approved' },
-      { id: 'b-alex-tuckshop', name: 'Alex Spaza Wholesaler Hub', owner: 'Mogomotsi Mokone', location: 'Alexandra, Gauteng', registered: true, trustScore: 68, bankAccountOpened: true, established: '2022', monthlyRevenue: 28050, permitStatus: 'pending' },
-      { id: 'b-umla-shisa', name: 'Umlazi Premium Braai Catering', owner: 'Simangele Gumede', location: 'Umlazi, KwaZulu-Natal', registered: false, trustScore: 52, bankAccountOpened: true, established: '2023', monthlyRevenue: 19500, permitStatus: 'none' },
-      { id: 'b-soweto-salon', name: 'Soweto Youth Beauty Hive', owner: 'Lerato Phiri', location: 'Soweto, Gauteng', registered: false, trustScore: 35, bankAccountOpened: false, established: '2024', monthlyRevenue: 8400, permitStatus: 'none' }
+      { id: 'b-khayelitsha-coop', name: 'Khayelitsha Farmers Bakery', owner: 'Lulama Siso', location: 'Khayelitsha, Western Cape', registered: true, trustScore: 780, bankAccountOpened: true, established: '2020', monthlyRevenue: 42000, permitStatus: 'approved' },
+      { id: 'b-alex-tuckshop', name: 'Alex Spaza Wholesaler Hub', owner: 'Mogomotsi Mokone', location: 'Alexandra, Gauteng', registered: true, trustScore: 680, bankAccountOpened: true, established: '2022', monthlyRevenue: 28050, permitStatus: 'pending' },
+      { id: 'b-umla-shisa', name: 'Umlazi Premium Braai Catering', owner: 'Simangele Gumede', location: 'Umlazi, KwaZulu-Natal', registered: false, trustScore: 520, bankAccountOpened: true, established: '2023', monthlyRevenue: 19500, permitStatus: 'none' },
+      { id: 'b-soweto-salon', name: 'Soweto Youth Beauty Hive', owner: 'Lerato Phiri', location: 'Soweto, Gauteng', registered: false, trustScore: 350, bankAccountOpened: false, established: '2024', monthlyRevenue: 8400, permitStatus: 'none' }
     ];
 
     for (const opp of opportunities) {
@@ -363,7 +364,7 @@ export function FunderHub({ onTriggerNotification }: FunderHubProps) {
     }
 
     // Match trust score ranges
-    const score = app.businessSnapshot?.trustScore || 45;
+    const score = app.businessSnapshot?.trustScore || TRUST_SCORE_BASELINE;
     if (score < filters.minScore) return false;
 
     // Filter by capital size
@@ -884,9 +885,9 @@ export function FunderHub({ onTriggerNotification }: FunderHubProps) {
                     onChange={e => setFilters({...filters, minScore: Number(e.target.value)})}
                     className="bg-slate-900 border border-slate-805 px-2.5 py-1.5 rounded-lg focus:outline-none"
                   >
-                    <option value="40">Min Score: 40</option>
-                    <option value="60">Min Score: 60</option>
-                    <option value="80">Min Score: 80</option>
+                    <option value="400">Min Score: 400</option>
+                    <option value="600">Min Score: 600 (Silver)</option>
+                    <option value="700">Min Score: 700 (Funding Ready)</option>
                   </select>
 
                   <select 
@@ -943,9 +944,9 @@ export function FunderHub({ onTriggerNotification }: FunderHubProps) {
                               <td className="py-3.5 px-4">
                                 <div className="flex items-center gap-1.5">
                                   <span className={`w-2 h-2 rounded-full ${
-                                    (app.businessSnapshot?.trustScore || 45) >= 70 ? 'bg-emerald-400' : (app.businessSnapshot?.trustScore || 45) >= 50 ? 'bg-indigo-400' : 'bg-amber-500'
+                                    isFundingReady(app.businessSnapshot?.trustScore || TRUST_SCORE_BASELINE) ? 'bg-emerald-400' : (app.businessSnapshot?.trustScore || TRUST_SCORE_BASELINE) >= 500 ? 'bg-indigo-400' : 'bg-amber-500'
                                   }`}></span>
-                                  <span className="font-mono text-white font-extrabold">{app.businessSnapshot?.trustScore || 45}/100</span>
+                                  <span className="font-mono text-white font-extrabold">{formatTrustScore(app.businessSnapshot?.trustScore || TRUST_SCORE_BASELINE)}</span>
                                 </div>
                               </td>
                               <td className="py-3.5 px-4 font-mono text-slate-200">
@@ -1004,7 +1005,7 @@ export function FunderHub({ onTriggerNotification }: FunderHubProps) {
                           <div className="space-y-2 font-mono text-xxs">
                             <div className="flex justify-between">
                               <span className="text-slate-500">Trust Score:</span>
-                              <strong className="text-slate-100">{reviewApplication.businessSnapshot?.trustScore || 45}/100</strong>
+                              <strong className="text-slate-100">{formatTrustScore(reviewApplication.businessSnapshot?.trustScore || TRUST_SCORE_BASELINE)}</strong>
                             </div>
                             <div className="flex justify-between">
                               <span className="text-slate-500">Monthly Rev:</span>
@@ -1095,7 +1096,7 @@ export function FunderHub({ onTriggerNotification }: FunderHubProps) {
                             <p className="text-[10px] font-sans">
                               SME scorecard recommendation: 
                               <strong className="text-white block mt-0.5">
-                                {reviewApplication.businessSnapshot?.trustScore >= 70 
+                                {isFundingReady(reviewApplication.businessSnapshot?.trustScore || 0) 
                                   ? '⭐️ Subsidized tier qualifying (7.5% simple APR recommended).' 
                                   : '⚠️ Standard risk bracket tier (12.0% annual recommended).'}
                               </strong>

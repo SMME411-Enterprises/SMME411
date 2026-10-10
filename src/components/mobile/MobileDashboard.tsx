@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { offlineFirstEngine, OfflineQueueItem } from '../../lib/offline-first';
 import { OfflineIndicator } from '../offline/OfflineIndicator';
+import { TRUST_SCORE_BASELINE, TRUST_SCORE_MAX, FUNDING_READY_SCORE, getTrustTier, isFundingReady } from '../../lib/score/trustScale';
 
 interface MobileDashboardProps {
   businessId?: string;
@@ -27,7 +28,7 @@ interface MobileDashboardProps {
 
 export function MobileDashboard({ businessId = 'b-gugulethu-trader', onTriggerNotification, onNavigateToTab }: MobileDashboardProps) {
   // Global score & cache state
-  const [score, setScore] = useState(55);
+  const [score, setScore] = useState(TRUST_SCORE_BASELINE);
   const [weeklyChange, setWeeklyChange] = useState(15);
   const [sales, setSales] = useState<any[]>([]);
   const [pendingCount, setPendingCount] = useState(0);
@@ -172,7 +173,7 @@ export function MobileDashboard({ businessId = 'b-gugulethu-trader', onTriggerNo
           <span className="text-[10px] uppercase tracking-widest font-mono text-indigo-300 font-bold block">Your Credibility Score</span>
           <div className="flex items-baseline gap-2">
             <span className="text-3xl font-black text-white">{score}</span>
-            <span className="text-xs font-mono text-indigo-400">/ 100 [Gold Rank]</span>
+            <span className="text-xs font-mono text-indigo-400">/ {TRUST_SCORE_MAX} [{getTrustTier(score).name}]</span>
           </div>
           
           <div className="flex items-center gap-1.5 text-xs text-emerald-400 font-mono">
@@ -216,10 +217,10 @@ export function MobileDashboard({ businessId = 'b-gugulethu-trader', onTriggerNo
             {/* Get loan */}
             <button
               onClick={() => {
-                if (score >= 50 && onNavigateToTab) {
+                if (isFundingReady(score) && onNavigateToTab) {
                   onNavigateToTab('funding');
                 } else if (onTriggerNotification) {
-                  onTriggerNotification("Score requires to be >= 50. Keep logging WhatsApp trades!", "alert");
+                  onTriggerNotification(`Score needs to reach ${FUNDING_READY_SCORE}. Keep logging WhatsApp trades!`, "alert");
                 }
               }}
               className="p-4 bg-slate-950 border border-slate-850 hover:border-slate-800 active:bg-slate-900 text-slate-100 rounded-xl flex items-center justify-between text-left group transition-all"

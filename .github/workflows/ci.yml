@@ -12,7 +12,7 @@ jobs:
 
     strategy:
       matrix:
-        node-version: [18.x, 20.x]
+        node-version: [22.x]
 
     steps:
     - name: Checkout Code
@@ -52,7 +52,7 @@ jobs:
     - name: Setup Node.js
       uses: actions/setup-node@v4
       with:
-        node-version: 20.x
+        node-version: 22.x
         cache: 'npm'
 
     - name: Install Dependencies
@@ -61,9 +61,10 @@ jobs:
     - name: Trigger Cypress Integration Test Runs
       uses: cypress-io/github-action@v6
       with:
+        install: false
         start: npm run dev
         wait-on: 'http://localhost:3000'
-        wait-on-timeout: 60
+        wait-on-timeout: 180
         browser: chrome
 
   staging-deploy:

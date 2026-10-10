@@ -6781,5 +6781,70 @@ CREATE POLICY "mentorship_requests_mentor_update" ON public.mentorship_requests
 CREATE POLICY "mentorship_requests_service_role_all" ON public.mentorship_requests
     FOR ALL TO service_role USING (true) WITH CHECK (true);
 
+-- ===================================================================
+-- FILE: 424_stokvel_pools.sql
+-- ===================================================================
+
+-- supabase/migrations/424_stokvel_pools.sql
+-- Real cooperative bulk-buying pools, replacing StokvelsTab.tsx's 3
+-- hardcoded pools and its fake handleCreatePool(). See the migration file
+-- itself for the full rationale.
+
+CREATE TABLE IF NOT EXISTS public.stokvel_pools (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    captain_business_id UUID NOT NULL REFERENCES public.businesses(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    category TEXT NOT NULL,
+    region TEXT NOT NULL,
+    min_order TEXT,
+    next_order_date DATE,
+    savings_estimate TEXT,
+    is_active BOOLEAN NOT NULL DEFAULT true,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_stokvel_pools_active ON public.stokvel_pools(is_active);
+CREATE INDEX IF NOT EXISTS idx_stokvel_pools_captain ON public.stokvel_pools(captain_business_id);
+
+CREATE TABLE IF NOT EXISTS public.stokvel_pool_members (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    pool_id UUID NOT NULL REFERENCES public.stokvel_pools(id) ON DELETE CASCADE,
+    business_id UUID NOT NULL REFERENCES public.businesses(id) ON DELETE CASCADE,
+    joined_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT unique_pool_member UNIQUE (pool_id, business_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_stokvel_pool_members_pool ON public.stokvel_pool_members(pool_id);
+CREATE INDEX IF NOT EXISTS idx_stokvel_pool_members_business ON public.stokvel_pool_members(business_id);
+
+ALTER TABLE public.stokvel_pools ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.stokvel_pool_members ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "stokvel_pools_public_read" ON public.stokvel_pools
+    FOR SELECT USING (is_active = true);
+
+CREATE POLICY "stokvel_pools_captain_manage" ON public.stokvel_pools
+    FOR ALL TO authenticated
+    USING (captain_business_id IN (SELECT id FROM public.businesses WHERE user_id = auth.uid()))
+    WITH CHECK (captain_business_id IN (SELECT id FROM public.businesses WHERE user_id = auth.uid()));
+
+CREATE POLICY "stokvel_pools_service_role_all" ON public.stokvel_pools
+    FOR ALL TO service_role USING (true) WITH CHECK (true);
+
+CREATE POLICY "stokvel_pool_members_public_read" ON public.stokvel_pool_members
+    FOR SELECT USING (true);
+
+CREATE POLICY "stokvel_pool_members_self_insert" ON public.stokvel_pool_members
+    FOR INSERT TO authenticated
+    WITH CHECK (business_id IN (SELECT id FROM public.businesses WHERE user_id = auth.uid()));
+
+CREATE POLICY "stokvel_pool_members_self_delete" ON public.stokvel_pool_members
+    FOR DELETE TO authenticated
+    USING (business_id IN (SELECT id FROM public.businesses WHERE user_id = auth.uid()));
+
+CREATE POLICY "stokvel_pool_members_service_role_all" ON public.stokvel_pool_members
+    FOR ALL TO service_role USING (true) WITH CHECK (true);
+
 
 COMMIT;

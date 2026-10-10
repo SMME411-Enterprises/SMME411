@@ -53,6 +53,7 @@ but enforced in code -- requests are rejected if missing):
 | Variable | Purpose |
 |---|---|
 | `PAYFAST_PASSPHRASE` | PayFast ITN webhook signature passphrase. Payfast treats this as optional, but without it the webhook signature is just a hash of attacker-controlled data -- `backend/routes/pos-gateway.js`, `certificates.js`, and `sponsors.js` all reject their Payfast webhooks in production if this is unset. |
+| `CERT_SIGNING_PRIVATE_KEY` / `CERT_SIGNING_PUBLIC_KEY` | Base64-encoded PEM RSA keypair real certificates are signed with (`src/lib/certificates/CertificateEngine.ts`, `backend/lib/certificate-signing.js`). Generate with `node scripts/generate-cert-signing-key.js`. Without these, `backend/routes/certificates.js` refuses to issue certificates in production rather than silently signing with a throwaway per-process key nobody could ever verify against. |
 
 Also set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` to the same
 values as `SUPABASE_URL`/`SUPABASE_ANON_KEY` -- the `VITE_`-prefixed copies

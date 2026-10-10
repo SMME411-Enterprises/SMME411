@@ -161,9 +161,50 @@ const ENV_SCHEMA = {
     INTERNAL_SIGNING_KEY: {
         required: false,
         type: 'string',
-        description: 'Internal HMAC signing key',
+        description: 'Internal CSRF double-submit-cookie signing secret (NOT the certificate signing key below)',
         example: 'your-secret-key-here',
         validate: (value) => value.length >= 32
+    },
+
+    // Certificate Signing
+    // Without these, certificates are still issued but signed with an
+    // ephemeral per-process key (CertificateEngine.ts) that doesn't survive
+    // a restart -- backend/routes/certificates.js refuses to issue in
+    // production without a real key, the same fail-closed pattern as
+    // PAYFAST_PASSPHRASE above, so this stays optional here rather than
+    // CI-gated.
+    CERT_SIGNING_PRIVATE_KEY: {
+        required: false,
+        type: 'string',
+        description: 'Base64-encoded PKCS8 PEM private key for real certificate signing (scripts/generate-cert-signing-key.js)',
+        example: 'base64_encoded_pkcs8_pem_private_key',
+        validate: (value) => {
+            try {
+                return Buffer.from(value, 'base64').toString('utf8').includes('-----BEGIN PRIVATE KEY-----');
+            } catch {
+                return false;
+            }
+        }
+    },
+    CERT_SIGNING_PUBLIC_KEY: {
+        required: false,
+        type: 'string',
+        description: 'Base64-encoded SPKI PEM public key matching CERT_SIGNING_PRIVATE_KEY',
+        example: 'base64_encoded_spki_pem_public_key',
+        validate: (value) => {
+            try {
+                return Buffer.from(value, 'base64').toString('utf8').includes('-----BEGIN PUBLIC KEY-----');
+            } catch {
+                return false;
+            }
+        }
+    },
+    CERT_SIGNING_KEY_VERSION: {
+        required: false,
+        type: 'string',
+        description: 'Identifier for the current certificate signing key, stored on each signed certificate',
+        example: '1',
+        default: '1'
     },
 
     // SMS Gateway
@@ -406,6 +447,9 @@ function validateEnvironment() {
         }
         if (!mergedEnv.DOCUSIGN_SECRET) {
             console.log(`  📄 Set DOCUSIGN_SECRET for document signing`);
+        }
+        if (!mergedEnv.CERT_SIGNING_PRIVATE_KEY || !mergedEnv.CERT_SIGNING_PUBLIC_KEY) {
+            console.log(`  🔏 Set CERT_SIGNING_PRIVATE_KEY + CERT_SIGNING_PUBLIC_KEY for real certificate signing (currently falls back to an ephemeral per-process key)`);
         }
         return true;
     }

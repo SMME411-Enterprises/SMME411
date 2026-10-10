@@ -6968,5 +6968,21 @@ CREATE POLICY "forum_post_comments_author_insert" ON public.forum_post_comments
 CREATE POLICY "forum_post_comments_service_role_all" ON public.forum_post_comments
     FOR ALL TO service_role USING (true) WITH CHECK (true);
 
+-- ===================================================================
+-- FILE: 427_certificate_signing.sql
+-- ===================================================================
+
+-- supabase/migrations/427_certificate_signing.sql
+-- Real RSA-SHA256 certificate signing. Nullable columns: a certificate
+-- issued before this migration has no signature at all (treated as "not
+-- cryptographically verifiable", still valid by status/expiry); one that
+-- carries a signature but fails to verify is treated as tampered. See the
+-- migration file itself for the full rationale.
+
+ALTER TABLE certifications
+    ADD COLUMN IF NOT EXISTS signature TEXT,
+    ADD COLUMN IF NOT EXISTS signature_algorithm TEXT,
+    ADD COLUMN IF NOT EXISTS signing_key_version TEXT;
+
 
 COMMIT;

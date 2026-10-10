@@ -21,9 +21,14 @@ import { supabase } from '../shared.js';
 import { CertificateEngine } from '../../src/lib/certificates/CertificateEngine.ts';
 import { impactWarehouse } from '../../src/lib/warehouse/ImpactWarehouse.ts';
 import { logWarn } from '../../src/lib/logger.js';
+import { getCertificateSigner } from '../lib/certificate-signing.js';
 
 const router = Router();
-const engine = new CertificateEngine(supabase);
+// Same real signer certificates.js issues with, so /verify/:hash can
+// actually check a certificate's RSA signature instead of just looking it
+// up by hash and trusting whatever columns come back -- see
+// CertificateEngine.verifyCertificate() for what this unlocks.
+const engine = new CertificateEngine(supabase, getCertificateSigner() || undefined);
 
 function mapListing(row) {
   return {

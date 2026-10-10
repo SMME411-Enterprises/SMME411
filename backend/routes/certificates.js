@@ -40,10 +40,27 @@ import { CertificateEngine } from '../../src/lib/certificates/CertificateEngine.
 import { certificationLevels } from '../../src/lib/certificates/CertificationLevels.ts';
 import { PaymentGatewayService } from '../../src/lib/revenue/PaymentGateways.ts';
 import { logInfo, logWarn, logError } from '../../src/lib/logger.js';
+import { getCertificateSigner, hasRealSigningKey } from '../lib/certificate-signing.js';
 
 const router = Router();
-const engine = new CertificateEngine(supabase);
+const engine = new CertificateEngine(supabase, getCertificateSigner() || undefined);
 const paymentGateway = new PaymentGatewayService();
+
+// Outside production, a missing CERT_SIGNING_PRIVATE_KEY/PUBLIC_KEY just
+// means `engine` falls back to CertificateEngine's own ephemeral per-
+// process signing key -- fine for local dev/test. In production, issuing
+// a certificate that only *claims* to be cryptographically signed (by
+// silently using a throwaway ephemeral key nobody can ever verify against)
+// would be exactly the kind of fabricated trust guarantee this system
+// exists to prevent, so issuance refuses outright instead.
+function refuseIfSigningNotConfiguredInProduction(res) {
+  if (process.env.NODE_ENV === 'production' && !hasRealSigningKey()) {
+    logError('[Certificates] CERT_SIGNING_PRIVATE_KEY/CERT_SIGNING_PUBLIC_KEY not configured in production; refusing to issue an unsigned certificate.');
+    res.status(503).json({ success: false, error: 'Certificate signing is not configured' });
+    return true;
+  }
+  return false;
+}
 
 function findLevel(level) {
   return certificationLevels.find((l) => l.level === level);
@@ -100,6 +117,8 @@ router.post('/issue', requireAuthenticatedUser, async (req, res) => {
       });
     }
 
+    if (refuseIfSigningNotConfiguredInProduction(res)) return;
+
     const business = await getOrCreateOwnBusiness(req.user.id);
     const certificate = await engine.issueCertificate(business.id, level);
     logInfo(`[Certificates] Issued free ${level} certificate for business ${business.id}`);
@@ -132,6 +151,7 @@ router.post('/purchase/initiate', requireAuthenticatedUser, async (req, res) => 
     if (levelDef.price <= 0) {
       // MEMBER (or any future zero-cost tier) routed here by mistake --
       // issue directly instead of building a R0 Payfast charge.
+      if (refuseIfSigningNotConfiguredInProduction(res)) return;
       const certificate = await engine.issueCertificate(business.id, level);
       return res.json({ success: true, free: true, certificate });
     }
@@ -270,6 +290,17 @@ router.post('/payfast-itn', async (req, res) => {
       }).eq('id', m_payment_id);
       logWarn(`[Certificates ITN] Business ${purchase.business_id} no longer eligible for ${purchase.level} at payment time; refunds must be handled manually.`);
       return res.status(200).send('OK');
+    }
+
+    // Payment is confirmed real at this point -- do NOT mark the purchase
+    // 'failed' just because signing isn't configured (that would require
+    // the customer to pay again). Leave it 'pending' and respond with a
+    // retryable error; Payfast redelivers ITNs that don't get a 200, so
+    // once a real key is configured the next retry issues the certificate
+    // normally.
+    if (process.env.NODE_ENV === 'production' && !hasRealSigningKey()) {
+      logError(`[Certificates ITN] CERT_SIGNING_PRIVATE_KEY/CERT_SIGNING_PUBLIC_KEY not configured in production; cannot issue a signed certificate for already-paid purchase ${m_payment_id}. Will retry on next Payfast ITN redelivery.`);
+      return res.status(503).send('Certificate signing not configured');
     }
 
     await supabase.from('certificate_purchases').update({

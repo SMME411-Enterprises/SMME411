@@ -13,6 +13,80 @@ export interface Certificate {
   status: 'active' | 'expired' | 'revoked';
   qrCodeUrl: string;
   pdfUrl: string;
+  // RSA-SHA256 signature over buildCertificateSigningPayload(this cert),
+  // base64-encoded. Absent on certificates issued before signing existed
+  // (see 427_certificate_signing.sql) -- verifyCertificate() treats that as
+  // "not cryptographically verifiable" rather than invalid, for backward
+  // compatibility.
+  signature?: string;
+  signatureAlgorithm?: string;
+  signingKeyVersion?: string;
+}
+
+// Deliberately not Node's `crypto` module -- this file is imported by both
+// backend routes (with a real injected signer) and frontend code, and
+// Node's `crypto` module doesn't bundle into a browser build. Every actual
+// cryptographic operation goes through the global Web Crypto API
+// (`crypto.subtle`), which is natively available in both Node 19+ and every
+// browser -- same reasoning as this file's existing `crypto.randomUUID()`
+// usage above.
+export interface CertificateSigner {
+  sign(payload: string): Promise<{ signature: string; algorithm: string; keyVersion: string }>;
+  verify(payload: string, signature: string, algorithm: string, keyVersion: string): Promise<boolean>;
+}
+
+// The exact, deterministic string that gets signed -- both issuance and
+// verification must build this identically from the same stored fields, or
+// a correctly-signed certificate would fail to verify.
+export function buildCertificateSigningPayload(
+  cert: Pick<Certificate, 'id' | 'businessId' | 'level' | 'issueDate' | 'expiryDate' | 'verificationHash'>
+): string {
+  return [cert.id, cert.businessId, cert.level, cert.issueDate, cert.expiryDate, cert.verificationHash].join('|');
+}
+
+function arrayBufferToBase64(buf: ArrayBuffer): string {
+  const bytes = new Uint8Array(buf);
+  if (typeof Buffer !== 'undefined') {
+    return Buffer.from(bytes).toString('base64');
+  }
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+  return btoa(binary);
+}
+
+function base64ToArrayBuffer(b64: string): ArrayBuffer {
+  if (typeof Buffer !== 'undefined') {
+    const buf = Buffer.from(b64, 'base64');
+    return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
+  }
+  const binary = atob(b64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes.buffer;
+}
+
+const EPHEMERAL_KEY_VERSION = 'ephemeral-dev';
+
+// Lazily generated once per process and shared by every CertificateEngine
+// instance that wasn't given a real signer. This is a dev/test convenience
+// ONLY -- signatures made with it stop verifying the moment the process
+// restarts, and backend/routes/certificates.js refuses to issue certificates
+// in production unless a real signer (backend/lib/certificate-signing.js,
+// backed by CERT_SIGNING_PRIVATE_KEY/CERT_SIGNING_PUBLIC_KEY) is configured,
+// so this fallback is never reached there.
+let ephemeralKeyPairPromise: Promise<CryptoKeyPair> | null = null;
+function getEphemeralSigningKeyPair(): Promise<CryptoKeyPair> {
+  if (!ephemeralKeyPairPromise) {
+    console.warn(
+      '[CertificateEngine] No certificate signing key configured -- generating an ephemeral in-memory RSA key for this process only (dev/test use). Signatures made with it will not verify after a restart; this must never happen in production.'
+    );
+    ephemeralKeyPairPromise = crypto.subtle.generateKey(
+      { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
+      true,
+      ['sign', 'verify']
+    ) as Promise<CryptoKeyPair>;
+  }
+  return ephemeralKeyPairPromise;
 }
 
 export interface Badge {
@@ -33,6 +107,10 @@ export interface VerificationResult {
   issueDate?: string;
   expiryDate?: string;
   badge?: string;
+  // Whether this certificate record carries a signature at all (false for
+  // ones issued before signing existed) and, if so, whether it verified.
+  signaturePresent?: boolean;
+  signatureVerified?: boolean;
 }
 
 export interface CertificationReadiness {
@@ -53,7 +131,56 @@ export class CertificateEngine {
   // and issuance logic runs there with elevated write privileges -- there
   // is only one implementation of "what counts as certified," never a
   // duplicated/divergent server-side copy.
-  constructor(private db: any = supabase) {}
+  // signer is the real production-grade signing key (backend/lib/
+  // certificate-signing.js), injected by the backend routes. Left
+  // undefined, this.signCertificate/verifySignature fall back to the
+  // ephemeral per-process key above -- fine for frontend reads and local
+  // dev/test, never used for a real production issuance (see
+  // backend/routes/certificates.js's explicit production guard).
+  constructor(private db: any = supabase, private signer?: CertificateSigner) {}
+
+  // Returns null (never throws) when there is no way to sign in this
+  // environment -- e.g. a test/browser-like environment without the Web
+  // Crypto API's `subtle` (real Node and every real browser have it; this
+  // only matters for environments like jsdom that simulate `crypto` without
+  // implementing all of it). issueCertificate() then honestly leaves the
+  // certificate unsigned rather than crashing, the same "signaturePresent:
+  // false" state a pre-signing legacy certificate already has.
+  private async signCertificate(payload: string): Promise<{ signature: string; algorithm: string; keyVersion: string } | null> {
+    if (this.signer) {
+      return this.signer.sign(payload);
+    }
+    if (typeof crypto === 'undefined' || !crypto.subtle) {
+      console.warn('[CertificateEngine] Web Crypto (crypto.subtle) is not available in this environment -- issuing this certificate without a signature.');
+      return null;
+    }
+    const keyPair = await getEphemeralSigningKeyPair();
+    const sig = await crypto.subtle.sign({ name: 'RSASSA-PKCS1-v1_5' }, keyPair.privateKey, new TextEncoder().encode(payload));
+    return { signature: arrayBufferToBase64(sig), algorithm: 'RSA-SHA256', keyVersion: EPHEMERAL_KEY_VERSION };
+  }
+
+  private async verifySignature(payload: string, signature: string, algorithm: string, keyVersion: string): Promise<boolean> {
+    if (this.signer) {
+      return this.signer.verify(payload, signature, algorithm, keyVersion);
+    }
+    if (keyVersion !== EPHEMERAL_KEY_VERSION || typeof crypto === 'undefined' || !crypto.subtle) {
+      // Signed with a real key this engine instance doesn't have (no
+      // signer was injected), or this environment can't do Web Crypto at
+      // all -- cannot be verified here, not necessarily invalid.
+      return false;
+    }
+    try {
+      const keyPair = await getEphemeralSigningKeyPair();
+      return await crypto.subtle.verify(
+        { name: 'RSASSA-PKCS1-v1_5' },
+        keyPair.publicKey,
+        base64ToArrayBuffer(signature),
+        new TextEncoder().encode(payload)
+      );
+    } catch {
+      return false;
+    }
+  }
 
   private async getBusiness(businessId: string): Promise<any> {
     // .eq()/.single() only exist on the filter builder returned by
@@ -116,7 +243,10 @@ export class CertificateEngine {
       verification_hash: cert.verificationHash,
       status: cert.status,
       qr_code_url: cert.qrCodeUrl,
-      pdf_url: cert.pdfUrl
+      pdf_url: cert.pdfUrl,
+      signature: cert.signature || null,
+      signature_algorithm: cert.signatureAlgorithm || null,
+      signing_key_version: cert.signingKeyVersion || null
     };
   }
 
@@ -130,7 +260,10 @@ export class CertificateEngine {
       verificationHash: row.verification_hash || row.verificationHash,
       status: row.status,
       qrCodeUrl: row.qr_code_url || row.qrCodeUrl,
-      pdfUrl: row.pdf_url || row.pdfUrl
+      pdfUrl: row.pdf_url || row.pdfUrl,
+      signature: row.signature || undefined,
+      signatureAlgorithm: row.signature_algorithm || undefined,
+      signingKeyVersion: row.signing_key_version || undefined
     };
   }
 
@@ -290,7 +423,19 @@ export class CertificateEngine {
       qrCodeUrl,
       pdfUrl
     };
-    
+
+    // Cryptographically sign the certificate's own fields, not just a
+    // random lookup token -- verifyCertificate() can now detect a row that
+    // was altered after issuance, not just look it up by hash and trust
+    // whatever columns come back.
+    const signingPayload = buildCertificateSigningPayload(certificate);
+    const signResult = await this.signCertificate(signingPayload);
+    if (signResult) {
+      certificate.signature = signResult.signature;
+      certificate.signatureAlgorithm = signResult.algorithm;
+      certificate.signingKeyVersion = signResult.keyVersion;
+    }
+
     const { error: insertCertError } = await this.db.from('certifications').insert(this.toCertificationRow(certificate));
     if (insertCertError) {
       throw new Error(`Failed to persist certificate: ${insertCertError.message}`);
@@ -336,17 +481,40 @@ export class CertificateEngine {
       return { valid: false, message: 'Certificate has expired' };
     }
 
+    // A certificate issued before signing existed (see 427_certificate_
+    // signing.sql) has no signature at all -- that's a legacy record, not
+    // a tampered one, so it stays valid by status/expiry alone with
+    // signatureVerified: false. One WITH a signature that fails to verify
+    // means the row's own fields were altered after issuance -- that must
+    // invalidate it outright, not just report it as "unverified."
+    const signaturePresent = !!(cert.signature && cert.signatureAlgorithm && cert.signingKeyVersion);
+    let signatureVerified = false;
+    if (signaturePresent) {
+      const payload = buildCertificateSigningPayload(cert);
+      signatureVerified = await this.verifySignature(payload, cert.signature!, cert.signatureAlgorithm!, cert.signingKeyVersion!);
+      if (!signatureVerified) {
+        return {
+          valid: false,
+          message: 'Certificate signature is invalid -- this record may have been altered after issuance',
+          signaturePresent: true,
+          signatureVerified: false
+        };
+      }
+    }
+
     const business = await this.getBusiness(cert.businessId);
     const levelDef = certificationLevels.find(l => l.level === cert.level);
 
     return {
       valid: true,
-      businessName: business.name || business.business_name || 'Gugulethu Spaza Traders',
+      businessName: business.name || business.business_name,
       level: levelDef?.name,
       trustScore: business.trustScore,
       issueDate: cert.issueDate,
       expiryDate: cert.expiryDate,
-      badge: levelDef?.badge
+      badge: levelDef?.badge,
+      signaturePresent,
+      signatureVerified
     };
   }
 

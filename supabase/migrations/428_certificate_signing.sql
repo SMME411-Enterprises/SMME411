@@ -1,4 +1,4 @@
--- supabase/migrations/427_certificate_signing.sql
+-- supabase/migrations/428_certificate_signing.sql
 -- Real RSA-SHA256 certificate signing, replacing the honestly-documented
 -- gap noted in 006_certifications.sql/CertificateEngine.ts: verification_
 -- hash was always a random, unguessable lookup token, never a signature

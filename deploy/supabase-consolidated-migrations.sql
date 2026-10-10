@@ -6969,10 +6969,10 @@ CREATE POLICY "forum_post_comments_service_role_all" ON public.forum_post_commen
     FOR ALL TO service_role USING (true) WITH CHECK (true);
 
 -- ===================================================================
--- FILE: 427_certificate_signing.sql
+-- FILE: 428_certificate_signing.sql
 -- ===================================================================
 
--- supabase/migrations/427_certificate_signing.sql
+-- supabase/migrations/428_certificate_signing.sql
 -- Real RSA-SHA256 certificate signing. Nullable columns: a certificate
 -- issued before this migration has no signature at all (treated as "not
 -- cryptographically verifiable", still valid by status/expiry); one that

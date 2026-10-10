@@ -1,4 +1,4 @@
-import React, { useState, Suspense, lazy } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import {
   Users,
   Search,
@@ -7,9 +7,11 @@ import {
   MessageSquare,
   Gift,
   Award,
-  Share2
+  Share2,
+  AlertTriangle
 } from 'lucide-react';
 import { BusinessInfo } from '../../types';
+import { getInvestorEvidence, InvestorEvidence } from '../../lib/investor/InvestorCommitments';
 
 const DiscoveryTab = lazy(() => import('./DiscoveryTab').then(m => ({ default: m.DiscoveryTab })));
 const StokvelsTab = lazy(() => import('./StokvelsTab').then(m => ({ default: m.StokvelsTab })));
@@ -27,6 +29,27 @@ export function CommunityHub({ businessInfo, triggerNotification }: CommunityHub
   const [activeTab, setActiveTab] = useState<
     'discovery' | 'stokvels' | 'mentorship' | 'forum' | 'referrals' | 'awards'
   >('discovery');
+
+  // The hero stats bar below used to hardcode all four tiles ("1,480+
+  // Verified Peers", "28 Live" stokvel pools, "45 Leaders" mentors,
+  // "R245k Dispatched" referral rewards) under a "Real-time Community
+  // Stats" label -- none of it backed by any real count. "Verified Peers"
+  // is now wired to the real investor_impact_summary view's
+  // compliance_achieved count (the same aggregate OpsConsole.tsx's founder
+  // metrics panel uses). The other three stay honestly unavailable: the
+  // stokvel pools (StokvelsTab), mentors (MentorshipTab's mentorship.ts),
+  // and referral rewards (ReferralTab) they'd summarize are themselves not
+  // backed by real persistence yet -- a separate, larger gap than this
+  // stats bar.
+  const [evidence, setEvidence] = useState<InvestorEvidence | null>(null);
+  const [evidenceLoading, setEvidenceLoading] = useState(true);
+
+  useEffect(() => {
+    getInvestorEvidence()
+      .then(setEvidence)
+      .catch((e) => console.warn('Investor evidence fetch notice:', e))
+      .finally(() => setEvidenceLoading(false));
+  }, []);
 
   return (
     <div className="w-full max-w-7xl mx-auto space-y-6 text-slate-100 p-2 sm:p-4" id="community-hub-root">
@@ -67,23 +90,42 @@ export function CommunityHub({ businessInfo, triggerNotification }: CommunityHub
           </div>
         </div>
 
-        {/* Real-time Community Stats Bar */}
+        {/* Community Stats Bar -- only "Verified Peers" has a real backing
+            source today; the rest are honestly unavailable (see comment above). */}
         <div className="mt-6 pt-6 border-t border-slate-800/80 grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
           <div className="bg-slate-950/60 p-3 rounded-2xl border border-slate-800">
             <span className="text-xs font-mono text-slate-400 block font-semibold uppercase">Verified Peers</span>
-            <span className="text-lg font-extrabold text-indigo-400 font-mono">1,480+</span>
+            {evidence ? (
+              <span className="text-lg font-extrabold text-indigo-400 font-mono">{evidence.compliance_achieved.toLocaleString()}</span>
+            ) : evidenceLoading ? (
+              <span className="text-[10px] font-bold text-slate-500 mt-1 block">Loading...</span>
+            ) : (
+              <span className="flex items-center justify-center gap-1 text-amber-400 mt-1">
+                <AlertTriangle className="w-3.5 h-3.5" />
+                <span className="text-[10px] font-bold">Not yet available</span>
+              </span>
+            )}
           </div>
           <div className="bg-slate-950/60 p-3 rounded-2xl border border-slate-800">
             <span className="text-xs font-mono text-slate-400 block font-semibold uppercase">Active Stokvel Pools</span>
-            <span className="text-lg font-extrabold text-emerald-400 font-mono">28 Live</span>
+            <span className="flex items-center justify-center gap-1 text-amber-400 mt-1">
+              <AlertTriangle className="w-3.5 h-3.5" />
+              <span className="text-[10px] font-bold">Not yet available</span>
+            </span>
           </div>
           <div className="bg-slate-950/60 p-3 rounded-2xl border border-slate-800">
             <span className="text-xs font-mono text-slate-400 block font-semibold uppercase">Mentors Available</span>
-            <span className="text-lg font-extrabold text-amber-400 font-mono">45 Leaders</span>
+            <span className="flex items-center justify-center gap-1 text-amber-400 mt-1">
+              <AlertTriangle className="w-3.5 h-3.5" />
+              <span className="text-[10px] font-bold">Not yet available</span>
+            </span>
           </div>
           <div className="bg-slate-950/60 p-3 rounded-2xl border border-slate-800">
             <span className="text-xs font-mono text-slate-400 block font-semibold uppercase">Referral Rewards</span>
-            <span className="text-lg font-extrabold text-teal-400 font-mono">R245k Dispatched</span>
+            <span className="flex items-center justify-center gap-1 text-amber-400 mt-1">
+              <AlertTriangle className="w-3.5 h-3.5" />
+              <span className="text-[10px] font-bold">Not yet available</span>
+            </span>
           </div>
         </div>
       </div>

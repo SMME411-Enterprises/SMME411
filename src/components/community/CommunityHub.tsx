@@ -41,8 +41,11 @@ export function CommunityHub({ businessInfo, triggerNotification }: CommunityHub
   // metrics panel uses). "Mentors Available" is wired to the real mentors
   // directory (backend/routes/mentorship.js), and "Active Stokvel Pools"
   // to the real buying-pool directory (backend/routes/stokvels.js).
-  // Referral rewards stays honestly unavailable until ReferralTab gets the
-  // same real-backend treatment.
+  // "Referral Rewards" stays honestly unavailable here -- ReferralTab now
+  // has a real backend (backend/routes/peer-referrals.js), but referral
+  // records are private per-business (RLS-scoped to their own referrer),
+  // not a public directory, so there is no real platform-wide total to
+  // show in this public hero bar.
   const [evidence, setEvidence] = useState<InvestorEvidence | null>(null);
   const [evidenceLoading, setEvidenceLoading] = useState(true);
   const [mentorCount, setMentorCount] = useState<number | null>(null);
@@ -251,7 +254,7 @@ export function CommunityHub({ businessInfo, triggerNotification }: CommunityHub
         {activeTab === 'stokvels' && <StokvelsTab businessInfo={businessInfo} triggerNotification={triggerNotification} />}
         {activeTab === 'mentorship' && <MentorshipTab businessInfo={businessInfo} triggerNotification={triggerNotification} />}
         {activeTab === 'forum' && <ForumTab triggerNotification={triggerNotification} />}
-        {activeTab === 'referrals' && <ReferralTab triggerNotification={triggerNotification} />}
+        {activeTab === 'referrals' && <ReferralTab businessInfo={businessInfo} triggerNotification={triggerNotification} />}
         {activeTab === 'awards' && <AwardsTab triggerNotification={triggerNotification} />}
       </Suspense>
     </div>

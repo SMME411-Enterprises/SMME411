@@ -6846,5 +6846,47 @@ CREATE POLICY "stokvel_pool_members_self_delete" ON public.stokvel_pool_members
 CREATE POLICY "stokvel_pool_members_service_role_all" ON public.stokvel_pool_members
     FOR ALL TO service_role USING (true) WITH CHECK (true);
 
+-- ===================================================================
+-- FILE: 425_business_referrals.sql
+-- ===================================================================
+
+-- supabase/migrations/425_business_referrals.sql
+-- Real SMME-to-SMME peer referrals, replacing ReferralTab.tsx's hardcoded
+-- stats and referrals.ts's trackReferral(), which never persisted
+-- anywhere. Distinct from partner_referrals (agency/field-agent commission
+-- pipeline) -- this is peer-to-peer, no agent involved. See the migration
+-- file itself for the full rationale.
+
+CREATE TABLE IF NOT EXISTS public.business_referrals (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    referrer_business_id UUID NOT NULL REFERENCES public.businesses(id) ON DELETE CASCADE,
+    referred_business_name TEXT NOT NULL,
+    referred_phone TEXT NOT NULL,
+    referred_phone_normalized TEXT NOT NULL,
+    referred_business_id UUID REFERENCES public.businesses(id) ON DELETE SET NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'converted')),
+    reward_amount NUMERIC(10, 2) NOT NULL DEFAULT 100,
+    whatsapp_notified BOOLEAN NOT NULL DEFAULT false,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    converted_at TIMESTAMP WITH TIME ZONE
+);
+
+CREATE INDEX IF NOT EXISTS idx_business_referrals_referrer ON public.business_referrals(referrer_business_id);
+CREATE INDEX IF NOT EXISTS idx_business_referrals_phone ON public.business_referrals(referred_phone_normalized);
+CREATE INDEX IF NOT EXISTS idx_business_referrals_status ON public.business_referrals(status);
+
+ALTER TABLE public.business_referrals ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "business_referrals_referrer_read" ON public.business_referrals
+    FOR SELECT TO authenticated
+    USING (referrer_business_id IN (SELECT id FROM public.businesses WHERE user_id = auth.uid()));
+
+CREATE POLICY "business_referrals_referrer_insert" ON public.business_referrals
+    FOR INSERT TO authenticated
+    WITH CHECK (referrer_business_id IN (SELECT id FROM public.businesses WHERE user_id = auth.uid()));
+
+CREATE POLICY "business_referrals_service_role_all" ON public.business_referrals
+    FOR ALL TO service_role USING (true) WITH CHECK (true);
+
 
 COMMIT;

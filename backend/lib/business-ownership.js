@@ -57,5 +57,41 @@ export async function getOrCreateOwnBusiness(userId, seed = {}) {
   if (createErr) {
     throw new Error(`Failed to create business record: ${createErr.message}`);
   }
+
+  await matchPendingReferral(userId, created.id);
   return created;
+}
+
+// A new business just got created -- if a peer referred this person
+// (backend/routes/peer-referrals.js), this is the one real signal that
+// the referral actually converted. No speculation: only an exact match on
+// the referred person's own profiles.phone marks a referral as converted,
+// and only the first unconverted match for this phone number is used.
+async function matchPendingReferral(userId, newBusinessId) {
+  try {
+    const { data: profile } = await supabase.from('profiles').select('phone').eq('id', userId).maybeSingle();
+    const phone = profile?.phone;
+    if (!phone) return;
+
+    const normalized = String(phone).replace(/\D/g, '');
+    if (!normalized) return;
+
+    const { data: pending } = await supabase
+      .from('business_referrals')
+      .select('id')
+      .eq('referred_phone_normalized', normalized)
+      .eq('status', 'pending')
+      .order('created_at', { ascending: true })
+      .limit(1)
+      .maybeSingle();
+
+    if (!pending) return;
+
+    await supabase
+      .from('business_referrals')
+      .update({ status: 'converted', referred_business_id: newBusinessId, converted_at: new Date().toISOString() })
+      .eq('id', pending.id);
+  } catch (err) {
+    logWarn('[BusinessOwnership] Referral conversion check failed:', err.message);
+  }
 }

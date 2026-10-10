@@ -253,7 +253,7 @@ export function CommunityHub({ businessInfo, triggerNotification }: CommunityHub
         {activeTab === 'discovery' && <DiscoveryTab businessInfo={businessInfo} triggerNotification={triggerNotification} />}
         {activeTab === 'stokvels' && <StokvelsTab businessInfo={businessInfo} triggerNotification={triggerNotification} />}
         {activeTab === 'mentorship' && <MentorshipTab businessInfo={businessInfo} triggerNotification={triggerNotification} />}
-        {activeTab === 'forum' && <ForumTab triggerNotification={triggerNotification} />}
+        {activeTab === 'forum' && <ForumTab businessInfo={businessInfo} triggerNotification={triggerNotification} />}
         {activeTab === 'referrals' && <ReferralTab businessInfo={businessInfo} triggerNotification={triggerNotification} />}
         {activeTab === 'awards' && <AwardsTab triggerNotification={triggerNotification} />}
       </Suspense>

@@ -19,3 +19,12 @@ data/*.json
 .env.production
 .env.*.local
 !.env.example
+
+# Build, coverage, logs and test artifacts
+build/
+coverage/
+*.log
+npm-debug.log*
+Thumbs.db
+cypress/videos/
+cypress/screenshots/

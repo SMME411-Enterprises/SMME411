@@ -2,6 +2,7 @@
 import { Router } from 'express';
 import crypto from 'crypto';
 import { supabase, isValidProviderKey } from '../../shared.js';
+import { TRUST_SCORE_BASELINE, getTrustTier } from '../../../src/lib/score/trustScale.js';
 import { TrustStackService } from '../../../src/lib/trust/trust-stack-service.js';
 import { logInfo, logWarn, logError } from '../../../src/lib/logger.js';
 import { requireAuthenticatedUser } from '../../middleware/adminAuth.js';
@@ -540,12 +541,10 @@ router.post('/verify', async (req, res) => {
     }
 
     const biz = businesses[0];
-    const score = biz.trust_score || biz.trustScore || 45;
-    
-    let level = 'BRONZE';
-    if (score >= 95) level = 'PLATINUM';
-    else if (score >= 75) level = 'GOLD';
-    else if (score >= 50) level = 'SILVER';
+    const score = biz.trust_score || biz.trustScore || TRUST_SCORE_BASELINE;
+    // This endpoint's consumers (VerifyPage) know four levels, so Diamond reports as Platinum
+    const tierId = getTrustTier(score).id;
+    const level = tierId === 'diamond' ? 'PLATINUM' : tierId.toUpperCase();
 
     // No per-tier verification-history table exists to source real dates
     // each milestone was actually reached (see trust/scoring.js's

@@ -5,6 +5,7 @@ import { getWhatsAppSessionService } from '../../src/lib/whatsapp/session-servic
 import { supabase } from '../shared.js';
 import { generateGeminiResponse } from '../../src/lib/ai/gemini-config.js';
 import { logInfo, logWarn, logError } from '../../src/lib/logger.js';
+import { TRUST_SCORE_BASELINE, TRUST_SCORE_MAX, clampTrustScore } from '../../src/lib/score/trustScale.js';
 import { processWhatsAppMessage, getHandoffQueue, triggerAgentHandoff, getBusinessByPhone } from '../../src/lib/whatsapp/message-processor.js';
 import { sendWhatsAppMessage, sendBroadcastCampaign, getOptOutList } from '../../src/lib/whatsapp/whatchimp-client.js';
 import { WHATCHIMP_TEMPLATES } from '../../src/lib/whatsapp/templates.js';
@@ -120,7 +121,7 @@ const handleWhatsAppMessage = async (from, text) => {
       session_data: {},
       step: 'none',
       auth_verified: false,
-      trust_score: 45,
+      trust_score: TRUST_SCORE_BASELINE,
       sales_total: 0,
       sales_count: 0,
       last_active: new Date(),
@@ -160,9 +161,9 @@ const handleWhatsAppMessage = async (from, text) => {
     const amt = parseFloat(userInput.replace(/[^0-9.]/g, ''));
     session.monthly_sales = isNaN(amt) ? 8000 : amt;
     session.step = 'complete';
-    session.trust_score = 60;
+    session.trust_score = 600;
     await sessionService.saveSession(session);
-    responseText = `✅ *Account created!*\n\n📊 *Trust Score: ${session.trust_score}/100*\n\nType "help" for all commands.`;
+    responseText = `✅ *Account created!*\n\n📊 *Trust Score: ${session.trust_score}/${TRUST_SCORE_MAX}*\n\nType "help" for all commands.`;
   }
   else if (normalizedInput === 'login') {
     const otp = await sessionService.generateOTP(sender);
@@ -182,9 +183,9 @@ const handleWhatsAppMessage = async (from, text) => {
     if (!isNaN(amount) && amount > 0) {
       session.sales_total = (session.sales_total || 0) + amount;
       session.sales_count = (session.sales_count || 0) + 1;
-      session.trust_score = Math.min(100, (session.trust_score || 45) + 2);
+      session.trust_score = clampTrustScore((session.trust_score || TRUST_SCORE_BASELINE) + 20);
       await sessionService.saveSession(session);
-      responseText = `✅ *Sale recorded: R${amount.toLocaleString()}*\n📊 *Trust Score: ${session.trust_score}/100* (+2 points!)`;
+      responseText = `✅ *Sale recorded: R${amount.toLocaleString()}*\n📊 *Trust Score: ${session.trust_score}/${TRUST_SCORE_MAX}* (+20 points!)`;
     } else {
       responseText = `❌ *Invalid amount*\nUse: \`sale [amount]\``;
     }
@@ -197,7 +198,7 @@ You are speaking directly to an entrepreneur via WhatsApp.
 Keep your response warm, friendly, and practical. Speak with South African township relevance (use terms like "Molo", "eFiling", "SARS PIN", "Bizportal", etc.).
 Always format your response using standard WhatsApp styling: use asterisks for bold (*text*), underscores for italic (_text_), and bullet points for lists.
 Ensure your response is concise (under 120 words) and directly answers their question: "${userInput}".
-Business: "${session.business_name || 'Gugulethu Trader'}", Trust Score: ${session.trust_score || 45}/100.`;
+Business: "${session.business_name || 'Gugulethu Trader'}", Trust Score: ${session.trust_score || TRUST_SCORE_BASELINE}/${TRUST_SCORE_MAX}.`;
         
         responseText = await generateGeminiResponse(userInput, systemPrompt, 0.7);
       } catch (geminiErr) {

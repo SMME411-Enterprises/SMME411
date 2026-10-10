@@ -313,7 +313,7 @@ export class CertificateEngine {
       // every requirement below is evaluated only against real business data.
 
       const normalizedReq = req.toLowerCase();
-      const scaledScore = (business.trustScore || 0) * 10;
+      const scaledScore = business.trustScore || 0;
 
       // Part 1: Member requirements
       if (normalizedReq.includes('registered account')) {

@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/db/supabase';
+import { isFundingReady } from '../score/trustScale';
 
 export interface SearchFilters {
   query?: string;
@@ -88,7 +89,7 @@ export class BusinessDiscoveryEngine {
       industry: business.industry || '',
       trustScore: business.trust_score || business.trustScore || 0,
       verificationLevel: business.verification_state || (business.registered ? 'fully_verified' : 'informal'),
-      fundingReady: (business.trust_score || business.trustScore || 0) >= 600,
+      fundingReady: isFundingReady(business.trust_score || business.trustScore || 0),
       products: business.products || [],
       contactEmail: business.contact_email || 'contact@smme411.biz',
       contactPhone: business.contact_phone || '+27 12 345 6789'
@@ -124,7 +125,7 @@ export class BusinessDiscoveryEngine {
       industry: business.industry || '',
       trustScore: business.trust_score || business.trustScore || 0,
       verificationLevel: business.verification_state || (business.registered ? 'fully_verified' : 'informal'),
-      fundingReady: (business.trust_score || business.trustScore || 0) >= 600,
+      fundingReady: isFundingReady(business.trust_score || business.trustScore || 0),
       products: business.products || []
     }));
   }
@@ -152,7 +153,7 @@ export class BusinessDiscoveryEngine {
       industry: business.industry || '',
       trustScore: business.trust_score || business.trustScore || 0,
       verificationLevel: 'fully_verified',
-      fundingReady: (business.trust_score || business.trustScore || 0) >= 600,
+      fundingReady: isFundingReady(business.trust_score || business.trustScore || 0),
       products: business.products || []
     }));
   }

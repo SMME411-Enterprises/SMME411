@@ -15,6 +15,7 @@ import {
   Sparkles,
   ExternalLink
 } from 'lucide-react';
+import { TRUST_SCORE_BASELINE, formatTrustScore, trustScorePercent } from '../../lib/score/trustScale';
 
 interface BusinessCardProps {
   businessName: string;
@@ -35,7 +36,7 @@ export function BusinessCard({
   employees,
   revenue,
   status,
-  trustScore = 55,
+  trustScore = TRUST_SCORE_BASELINE,
   businessId = 'bz-generic',
   onClose
 }: BusinessCardProps) {
@@ -51,7 +52,7 @@ export function BusinessCard({
   };
 
   const handleCopy = () => {
-    const text = `SMME Passport ID Verification: ${businessId}\nBusiness: ${businessName}\nOwner: ${ownerName}\nLocation: ${location}\nTrust Score: ${trustScore}% Verified\nKasi Connected Double Ledger Attestation Check Verified ✓`;
+    const text = `SMME Passport ID Verification: ${businessId}\nBusiness: ${businessName}\nOwner: ${ownerName}\nLocation: ${location}\nTrust Score: ${formatTrustScore(trustScore)} Verified\nKasi Connected Double Ledger Attestation Check Verified ✓`;
     navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
@@ -165,10 +166,10 @@ export function BusinessCard({
                 <div className="w-full bg-slate-900 h-1.5 rounded-full overflow-hidden border border-slate-800">
                   <div 
                     className="h-full bg-indigo-500 rounded-full" 
-                    style={{ width: `${trustScore}%` }}
+                    style={{ width: `${trustScorePercent(trustScore)}%` }}
                   />
                 </div>
-                <span className="font-extrabold text-white font-mono">{trustScore}%</span>
+                <span className="font-extrabold text-white font-mono">{formatTrustScore(trustScore)}</span>
               </div>
             </div>
 
@@ -220,7 +221,7 @@ export function BusinessCard({
 
         <button
           onClick={() => {
-            const url = `https://wa.me/?text=${encodeURIComponent(`Check out our SEDA Verified SMME digital Business Card!\nBusiness Name: ${businessName}\nVerified trust score: ${trustScore}% on South African SMME Hub`)}`;
+            const url = `https://wa.me/?text=${encodeURIComponent(`Check out our SEDA Verified SMME digital Business Card!\nBusiness Name: ${businessName}\nVerified trust score: ${formatTrustScore(trustScore)} on South African SMME Hub`)}`;
             window.open(url, '_blank');
           }}
           className="py-2.5 px-3 bg-[#075e54] hover:bg-[#096d61] hover:text-white border border-emerald-900/60 rounded-xl text-teal-100 transition-colors uppercase tracking-wider font-extrabold text-xxs flex items-center justify-center gap-1.5 cursor-pointer active:scale-95"

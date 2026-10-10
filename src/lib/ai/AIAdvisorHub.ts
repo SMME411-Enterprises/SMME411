@@ -1,4 +1,5 @@
 import { safeStorage as localStorage } from '../safeStorage';
+import { FUNDING_READY_SCORE, TRUST_SCORE_BASELINE, isFundingReady } from '../score/trustScale';
 
 /**
  * AI Advisor Hub - Orchestrates personalized guidance checklists, Trust Scores calibrations,
@@ -36,7 +37,7 @@ export class AIAdvisorHub {
   
   public async getAdvice(advisorType: AdvisorType): Promise<AdvisorResponse> {
     // Dynamic values stored locally inside standard app state
-    const score = parseInt(localStorage.getItem('smme411_trust_score') || '425');
+    const score = parseInt(localStorage.getItem('smme411_trust_score') || String(TRUST_SCORE_BASELINE));
     const cashInHand = parseFloat(localStorage.getItem('smme411_cash_drawer_v1') || '1480');
     const walletBalance = parseFloat(localStorage.getItem('smme411_wallet_balance_v1') || '7850');
     
@@ -61,12 +62,12 @@ export class AIAdvisorHub {
   }
 
   private fundingAdvisor(score: number, walletBalance: number): AdvisorResponse {
-    if (score < 600) {
+    if (!isFundingReady(score)) {
       return {
-        recommendation: `Gain ${600 - score} more Trust Score points to automatically unlock Tier 2 micro-capital options.`,
+        recommendation: `Gain ${FUNDING_READY_SCORE - score} more Trust Score points to become funding-ready and unlock micro-capital options.`,
         confidence: 96,
         reasoning: [
-          `Your active Trust Score index is currently ${score} (Requires 600+ for institutional funding matchers)`,
+          `Your active Trust Score index is currently ${score} (Requires ${FUNDING_READY_SCORE}+ for institutional funding matchers)`,
           'Failing to submit active SARS tax clearance or CIPC status drops qualification potential by 40%',
           'Once index stabilizes, you qualify for R25,000 in short-term cooperative credit lines.'
         ],

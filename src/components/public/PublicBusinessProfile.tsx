@@ -6,6 +6,7 @@ import {
   Send, Sparkles, Building2, ExternalLink, ArrowLeft, 
   Award, Star, Crown, Gem, Shield, Share2, Clipboard, Bookmark, QrCode, Download
 } from 'lucide-react';
+import { isFundingReady, TRUST_SCORE_BASELINE } from '../../lib/score/trustScale';
 import { verificationEngine, VerifiedBusinessDNA } from '../../lib/verification/VerifiedDNA';
 import { TrustBadgeSet } from '../trust/TrustBadge';
 import { BusinessProfileSEO } from '../seo/BusinessProfileSEO';
@@ -116,7 +117,7 @@ export default function PublicBusinessProfile({
     );
   }
 
-  const score = verifiedDNA.verified.trustScore || 45;
+  const score = verifiedDNA.verified.trustScore || TRUST_SCORE_BASELINE;
   const isEligibleForFunding = score >= 650;
 
   // Real per-source verification status (src/lib/verification/VerifiedDNA.ts)

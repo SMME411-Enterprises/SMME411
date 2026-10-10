@@ -1428,7 +1428,7 @@ export default function HomePortal({
 
       {/* DYNAMIC UPGRADE PROMPT */}
       <UpgradePrompt 
-        currentScore={businessInfo.trustScore * 10} 
+        currentScore={businessInfo.trustScore} 
         tier={businessTier} 
         onUpgrade={() => setActiveTab('tiers')} 
         onViewComparison={() => setActiveTab('tiers')} 

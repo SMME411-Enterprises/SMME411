@@ -1,6 +1,7 @@
 // src/lib/funders/ApplicationProcessor.ts
 import { supabase } from '../db/supabase';
 import { api } from '../api/APIClient';
+import { TRUST_SCORE_BASELINE } from '../score/trustScale';
 import { FunderProfile, FunderApplication, RepaymentScheduleItem } from './FunderTypes';
 
 // The real funder_profiles/funding_applications/funder_transactions tables
@@ -132,7 +133,7 @@ class AutomatedApplicationProcessor {
     if (business?.permitStatus === 'approved') compScore += 25;
 
     const snapshot = {
-      trustScore: Number(business?.trustScore || 45),
+      trustScore: Number(business?.trustScore || TRUST_SCORE_BASELINE),
       monthlyRevenue: Number(business?.monthlyRevenue || 15000),
       businessAge: age,
       complianceScore: compScore,

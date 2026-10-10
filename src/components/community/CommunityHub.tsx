@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { BusinessInfo } from '../../types';
 import { getInvestorEvidence, InvestorEvidence } from '../../lib/investor/InvestorCommitments';
+import { mentorshipNetwork } from '../../lib/network/mentorship';
 
 const DiscoveryTab = lazy(() => import('./DiscoveryTab').then(m => ({ default: m.DiscoveryTab })));
 const StokvelsTab = lazy(() => import('./StokvelsTab').then(m => ({ default: m.StokvelsTab })));
@@ -34,21 +35,28 @@ export function CommunityHub({ businessInfo, triggerNotification }: CommunityHub
   // Verified Peers", "28 Live" stokvel pools, "45 Leaders" mentors,
   // "R245k Dispatched" referral rewards) under a "Real-time Community
   // Stats" label -- none of it backed by any real count. "Verified Peers"
-  // is now wired to the real investor_impact_summary view's
+  // is wired to the real investor_impact_summary view's
   // compliance_achieved count (the same aggregate OpsConsole.tsx's founder
-  // metrics panel uses). The other three stay honestly unavailable: the
-  // stokvel pools (StokvelsTab), mentors (MentorshipTab's mentorship.ts),
-  // and referral rewards (ReferralTab) they'd summarize are themselves not
-  // backed by real persistence yet -- a separate, larger gap than this
-  // stats bar.
+  // metrics panel uses). "Mentors Available" is now wired to the real
+  // mentors directory (backend/routes/mentorship.js). Stokvel pools and
+  // referral rewards stay honestly unavailable until those tabs get the
+  // same real-backend treatment.
   const [evidence, setEvidence] = useState<InvestorEvidence | null>(null);
   const [evidenceLoading, setEvidenceLoading] = useState(true);
+  const [mentorCount, setMentorCount] = useState<number | null>(null);
+  const [mentorCountLoading, setMentorCountLoading] = useState(true);
 
   useEffect(() => {
     getInvestorEvidence()
       .then(setEvidence)
       .catch((e) => console.warn('Investor evidence fetch notice:', e))
       .finally(() => setEvidenceLoading(false));
+
+    mentorshipNetwork
+      .findMentors()
+      .then((mentors) => setMentorCount(mentors.length))
+      .catch((e) => console.warn('Mentor count fetch notice:', e))
+      .finally(() => setMentorCountLoading(false));
   }, []);
 
   return (
@@ -115,10 +123,16 @@ export function CommunityHub({ businessInfo, triggerNotification }: CommunityHub
           </div>
           <div className="bg-slate-950/60 p-3 rounded-2xl border border-slate-800">
             <span className="text-xs font-mono text-slate-400 block font-semibold uppercase">Mentors Available</span>
-            <span className="flex items-center justify-center gap-1 text-amber-400 mt-1">
-              <AlertTriangle className="w-3.5 h-3.5" />
-              <span className="text-[10px] font-bold">Not yet available</span>
-            </span>
+            {mentorCount !== null ? (
+              <span className="text-lg font-extrabold text-amber-400 font-mono">{mentorCount.toLocaleString()}</span>
+            ) : mentorCountLoading ? (
+              <span className="text-[10px] font-bold text-slate-500 mt-1 block">Loading...</span>
+            ) : (
+              <span className="flex items-center justify-center gap-1 text-amber-400 mt-1">
+                <AlertTriangle className="w-3.5 h-3.5" />
+                <span className="text-[10px] font-bold">Not yet available</span>
+              </span>
+            )}
           </div>
           <div className="bg-slate-950/60 p-3 rounded-2xl border border-slate-800">
             <span className="text-xs font-mono text-slate-400 block font-semibold uppercase">Referral Rewards</span>
@@ -219,7 +233,7 @@ export function CommunityHub({ businessInfo, triggerNotification }: CommunityHub
       }>
         {activeTab === 'discovery' && <DiscoveryTab businessInfo={businessInfo} triggerNotification={triggerNotification} />}
         {activeTab === 'stokvels' && <StokvelsTab triggerNotification={triggerNotification} />}
-        {activeTab === 'mentorship' && <MentorshipTab triggerNotification={triggerNotification} />}
+        {activeTab === 'mentorship' && <MentorshipTab businessInfo={businessInfo} triggerNotification={triggerNotification} />}
         {activeTab === 'forum' && <ForumTab triggerNotification={triggerNotification} />}
         {activeTab === 'referrals' && <ReferralTab triggerNotification={triggerNotification} />}
         {activeTab === 'awards' && <AwardsTab triggerNotification={triggerNotification} />}

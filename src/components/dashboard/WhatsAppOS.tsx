@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import BackButton from '../ui/BackButton';
+import { formatTrustScore } from '../../lib/score/trustScale';
 import { Send, User, Check, CheckCheck, Phone, Video, Search, MessageSquare, AlertCircle, RefreshCw, SendHorizontal, Zap, FileText, Package, Landmark, ArrowRight, Eye, Sparkles, ArrowLeft, X, Command } from 'lucide-react';
 import { BusinessInfo, SaleItem } from '../../types';
 import { WHATSAPP_COMMANDS } from '../../lib/whatsapp/full-interface';
@@ -55,7 +56,7 @@ export default function WhatsAppOS({
   const [messages, setMessages] = useState<Message[]>([
     {
       sender: 'system',
-      text: `⚡ SMME411 • WhatsApp OS Active\n🤖 Thokozani chatbot initialized.\n🌟 Business DNA Level: ${businessInfo.stage.toUpperCase()}\n📋 Live Ledger Count: ${salesList.length} logged records.\n📈 Trust Score: ${businessInfo.trustScore}%`,
+      text: `⚡ SMME411 • WhatsApp OS Active\n🤖 Thokozani chatbot initialized.\n🌟 Business DNA Level: ${businessInfo.stage.toUpperCase()}\n📋 Live Ledger Count: ${salesList.length} logged records.\n📈 Trust Score: ${formatTrustScore(businessInfo.trustScore)}`,
       time: '09:00'
     },
     {
@@ -145,7 +146,7 @@ export default function WhatsAppOS({
     } else if (activeTemplate === 'bulk_proc') {
       return `*COOPERATIVE WHOLESALER ORDER REQ* 📦\n*Bulk Procurement Booking*\n---------------------------------------\n*To:* Metro Cash & Carry (Gugulethu Annex)\n*From:* ${businessInfo.name}\n---------------------------------------\n*Order Specification:*\n• Maize Meal 10kg x 5 (R900)\n• Cooking Oil 2L x 8 (R600)\n• White Bread (Crates of 10) x 2 (R270)\n---------------------------------------\n*Aggregate Value:* *R${bulkCooperativeValue}*\n*Verification SLA Score:* 94% ✓\n*Instruction Note:* ${bulkCooperativeNote}\n---------------------------------------\n_Cooperative Logistics Collective Hub_`;
     } else {
-      return `*STATE SMME DEVELOPMENT AGENCY (SEFA)* 🏛\n*Digital Proof of Turnover & Passport*\n---------------------------------------\n*Enterprise Name:* ${businessInfo.name}\n*Owner:* ${businessInfo.owner}\n*Trust Passport Score:* *${businessInfo.trustScore}%* ✓\n---------------------------------------\n*Verified 30-Day Velocity:*\n• Logged Ledgers: ${salesList.length} logs\n• Estimated Monthly Revenue: R${businessInfo.monthlyRevenue.toLocaleString()}\n---------------------------------------\n*Status:* *RECOMMENDED CAP CONSTRAINTS REMOVAL*\n*Indicated Capital Eligibility:* *R${Math.round(businessInfo.trustScore * 1800).toLocaleString()}*\n---------------------------------------\n_SMME411 Double Ledger Attestation_`;
+      return `*STATE SMME DEVELOPMENT AGENCY (SEFA)* 🏛\n*Digital Proof of Turnover & Passport*\n---------------------------------------\n*Enterprise Name:* ${businessInfo.name}\n*Owner:* ${businessInfo.owner}\n*Trust Passport Score:* *${formatTrustScore(businessInfo.trustScore)}* ✓\n---------------------------------------\n*Verified 30-Day Velocity:*\n• Logged Ledgers: ${salesList.length} logs\n• Estimated Monthly Revenue: R${businessInfo.monthlyRevenue.toLocaleString()}\n---------------------------------------\n*Status:* *RECOMMENDED CAP CONSTRAINTS REMOVAL*\n*Indicated Capital Eligibility:* *R${Math.round(businessInfo.trustScore * 180).toLocaleString()}*\n---------------------------------------\n_SMME411 Double Ledger Attestation_`;
     }
   };
 
@@ -458,7 +459,7 @@ export default function WhatsAppOS({
                 </div>
                 <span className="text-[10px] font-extrabold text-slate-200 block">SMME411 Attestation Auto-fill</span>
                 <p className="text-[9.5px] font-sans text-slate-400 leading-relaxed text-center">
-                  Synthesizes your Trust DNA rating **({businessInfo.trustScore}%)** alongside your validated ledger registers seamlessly. Ready to dispatch.
+                  Synthesizes your Trust Score **({formatTrustScore(businessInfo.trustScore)})** alongside your validated ledger registers seamlessly. Ready to dispatch.
                 </p>
               </div>
             )}

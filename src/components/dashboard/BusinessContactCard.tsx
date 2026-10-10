@@ -28,6 +28,7 @@ import { useQRCode } from '../../lib/qr/useQRCode';
 import { downloadQRCodePNG, getBusinessProfileUrl } from '../../lib/qr/qrUtility';
 import { AnimatedTrustScore } from '../trust/AnimatedTrustScore';
 import { WebShareButton } from '../common/WebShareButton';
+import { formatTrustScore } from '../../lib/score/trustScale';
 
 interface BusinessContactCardProps {
   businessInfo: BusinessInfo;
@@ -123,7 +124,7 @@ export default function BusinessContactCard({ businessInfo, triggerNotification 
   };
 
   const handleGenerateVCard = () => {
-    const vCardData = `BEGIN:VCARD\nVERSION:3.0\nFN:${businessInfo.owner}\nORG:${businessInfo.name}\nTITLE:SMME Principal Owner\nADR;TYPE=WORK,POSTAL:${businessInfo.location}\nNOTE:Trust DNA Certified Spaza (Score: ${businessInfo.trustScore}%) - Level 1 B-BBEE contributor\nURL:${profileUrl}\nEND:VCARD`;
+    const vCardData = `BEGIN:VCARD\nVERSION:3.0\nFN:${businessInfo.owner}\nORG:${businessInfo.name}\nTITLE:SMME Principal Owner\nADR;TYPE=WORK,POSTAL:${businessInfo.location}\nNOTE:Trust DNA Certified Spaza (Score: ${formatTrustScore(businessInfo.trustScore)}) - Level 1 B-BBEE contributor\nURL:${profileUrl}\nEND:VCARD`;
     const blob = new Blob([vCardData], { type: 'text/vcard' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -290,7 +291,7 @@ export default function BusinessContactCard({ businessInfo, triggerNotification 
 
               <div className="bg-slate-900 border border-slate-800 p-2 rounded-xl text-[8.5px] font-sans text-slate-400 leading-relaxed text-center flex items-center gap-1.5 justify-center">
                 <Sparkles className="w-3.5 h-3.5 text-yellow-500 shrink-0" />
-                <span>Double-entry ledger audited. Qualified for micro-finance routing up to **R{Math.round(businessInfo.trustScore * 1400).toLocaleString()}**.</span>
+                <span>Double-entry ledger audited. Qualified for micro-finance routing up to **R{Math.round(businessInfo.trustScore * 140).toLocaleString()}**.</span>
               </div>
 
               <div className="text-[8px] uppercase tracking-widest font-mono text-slate-600 flex justify-between pt-1 leading-none select-none pointer-events-none">
@@ -391,7 +392,7 @@ export default function BusinessContactCard({ businessInfo, triggerNotification 
 
             <WebShareButton
               title={`${businessInfo.name} - Verified SMME Profile`}
-              text={`Check out the verified digital business profile for ${businessInfo.name} (Trust Score: ${businessInfo.trustScore}%):`}
+              text={`Check out the verified digital business profile for ${businessInfo.name} (Trust Score: ${formatTrustScore(businessInfo.trustScore)}):`}
               url={profileUrl}
               variant="whatsapp"
               className="w-full"

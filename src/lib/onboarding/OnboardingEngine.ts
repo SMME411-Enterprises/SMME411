@@ -16,7 +16,7 @@ export const STAGES: StageDetails[] = [
     label: 'Idea Validator',
     subLabel: 'Concept Formulation & Local Surveying',
     description: 'The foundation of a future township pillar. Test demand locally, map basic price structures, and refine the core product pitch.',
-    unlockedAtTrustScore: 20,
+    unlockedAtTrustScore: 200,
     milestonesNeeded: ['Submit first local concept survey', 'Log at least 1 mock transaction']
   },
   {
@@ -24,7 +24,7 @@ export const STAGES: StageDetails[] = [
     label: 'Informal Trader',
     subLabel: 'Ledger Logging & Street level Trading',
     description: 'Active trading but operating in cash without state enrollment. Focus on digitalizing the cash book ledger to gain business rhythm.',
-    unlockedAtTrustScore: 35,
+    unlockedAtTrustScore: 350,
     milestonesNeeded: ['Log 5 transactions', 'Reach overall trust score of 40%']
   },
   {
@@ -32,7 +32,7 @@ export const STAGES: StageDetails[] = [
     label: 'Registered Entity',
     subLabel: 'Formal Incorporation & Tax Setup',
     description: 'Completing the official CIPC incorporation. This unlocks enterprise supplier pricing, state support grants, and bank credibility.',
-    unlockedAtTrustScore: 50,
+    unlockedAtTrustScore: 500,
     milestonesNeeded: ['Complete automated CIPC Wizard registration', 'Earn Level 1 B-BBEE affidavit badge']
   },
   {
@@ -40,7 +40,7 @@ export const STAGES: StageDetails[] = [
     label: 'Banked Entity',
     subLabel: 'Commercial SMME Bank Account Integrated',
     description: 'Shifting transaction flow to a business-specific account. Generates clean bank statements that banks require for credit application.',
-    unlockedAtTrustScore: 60,
+    unlockedAtTrustScore: 600,
     milestonesNeeded: ['Open SMME bank account using banking wizard', 'Link account with micro-deposit verification']
   },
   {
@@ -48,7 +48,7 @@ export const STAGES: StageDetails[] = [
     label: 'Compliant Operator',
     subLabel: 'Municipal Permits & Safe SLA Operations',
     description: 'Obtaining municipal licenses (e.g., informal trading permit) and locking secure Service Level Agreements with wholesalers and landlords.',
-    unlockedAtTrustScore: 70,
+    unlockedAtTrustScore: 700,
     milestonesNeeded: ['Obtain City Municipal informal trading permit', 'Draft active wholesaler supply chain SLA']
   },
   {
@@ -56,7 +56,7 @@ export const STAGES: StageDetails[] = [
     label: 'Fundable Business',
     subLabel: 'Investor Seed Readiness & Digital Pitch',
     description: 'Opening the professional Investor Dataroom. Compile real-time income flows and projected margins to pitch to local SEFA/NEF channels.',
-    unlockedAtTrustScore: 80,
+    unlockedAtTrustScore: 800,
     milestonesNeeded: ['Configure standard Investor Pitch Deck', 'Sync live bookkeeping statements']
   },
   {
@@ -64,7 +64,7 @@ export const STAGES: StageDetails[] = [
     label: 'Employing Enterprise',
     subLabel: 'Team Payroll & Labor Standards SLA',
     description: 'Transitioning from self-employment to active team leadership. Safeguard operational growth by drafting clear, fair labor templates.',
-    unlockedAtTrustScore: 85,
+    unlockedAtTrustScore: 850,
     milestonesNeeded: ['Hire at least 2 active township employees', 'Draft official labor/payroll SLA contract']
   },
   {
@@ -72,7 +72,7 @@ export const STAGES: StageDetails[] = [
     label: 'Scaling Champion',
     subLabel: 'Multi-shop Integrations & Franchise Model',
     description: 'Supercharging procurement. Connect multiple container shops together, coordinate bulk ordering networks, and act as a regional anchor.',
-    unlockedAtTrustScore: 90,
+    unlockedAtTrustScore: 900,
     milestonesNeeded: ['Initiate collaborative Shop-to-Shop bulk purchase', 'Aggregate supply metrics to central cloud portal']
   }
 ];
@@ -191,7 +191,7 @@ export const getMissionsForStage = (stage: BusinessStage, business: BusinessInfo
     description: 'Assemble dynamic revenue trend charts and cash flow indexes for direct SEFA link-ups.',
     stage: 'fundable',
     rewardValue: 25,
-    isCompleted: bookkeeping.length >= 2 && business.trustScore >= 80,
+    isCompleted: bookkeeping.length >= 2 && business.trustScore >= 800,
     actionLabel: 'Build Dataroom Deck',
     type: 'finance'
   });

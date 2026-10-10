@@ -1,5 +1,6 @@
 // src/lib/funding/ApplicationSnapshot.ts
 import { createServerSupabaseClient } from '../supabase/serverClient';
+import { TRUST_SCORE_BASELINE, isFundingReady } from '../score/trustScale';
 
 const supabase = createServerSupabaseClient();
 
@@ -148,7 +149,7 @@ export class FundingApplicationService {
   }
 
   private evaluateApplication(snapshot: FundingApplication['snapshot']): ReviewResult {
-    if (snapshot.trustScore < 45) {
+    if (snapshot.trustScore < TRUST_SCORE_BASELINE) {
       return {
         decision: 'declined',
         reason: 'SMME trust scorecard falls below baseline qualification risk margin.',
@@ -156,7 +157,7 @@ export class FundingApplicationService {
         rateNumeric: 0
       };
     }
-    if (snapshot.trustScore < 70) {
+    if (!isFundingReady(snapshot.trustScore)) {
       return {
         decision: 'referred',
         reason: 'Standard risk bracket. Assigned to local Ward Captain for creditworthiness review.',
@@ -182,7 +183,7 @@ export class FundingApplicationService {
   // business's actual real state. Reading the real columns instead.
   private async getBusinessState(businessId: string) {
     const empty = {
-      trustScore: 45,
+      trustScore: TRUST_SCORE_BASELINE,
       complianceScore: 15,
       monthlyRevenue: 0,
       businessAge: 0,

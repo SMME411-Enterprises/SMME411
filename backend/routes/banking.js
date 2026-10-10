@@ -2,6 +2,7 @@
 import { Router } from 'express';
 import { supabase } from '../shared.js';
 import { logInfo, logError } from '../../src/lib/logger.js';
+import { TRUST_SCORE_BASELINE, clampTrustScore } from '../../src/lib/score/trustScale.js';
 import { allSql, runSql, getSql } from '../db/sqlite.js';
 import { BankOperatingLayer } from '../../src/lib/banking/bank-operating-layer.js';
 import { requireAuthenticatedUser } from '../middleware/adminAuth.js';
@@ -433,7 +434,7 @@ router.post('/verify-amounts', async (req, res) => {
 
       const { data: biz } = await supabase.from('businesses').select('*').eq('id', businessId).single();
       if (biz) {
-        const currentScore = biz.trust_score || biz.trustScore || 45;
+        const currentScore = biz.trust_score || biz.trustScore || TRUST_SCORE_BASELINE;
         await supabase.from('businesses').update({
           bank_account_opened: true,
           bankAccountOpened: true,
@@ -441,8 +442,8 @@ router.post('/verify-amounts', async (req, res) => {
           bankName: account.bank_name,
           bank_account_number: account.account_number,
           bankAccountNumber: account.account_number,
-          trust_score: Math.min(100, currentScore + 15),
-          trustScore: Math.min(100, currentScore + 15)
+          trust_score: clampTrustScore(currentScore + 150),
+          trustScore: clampTrustScore(currentScore + 150)
         }).eq('id', businessId);
       }
     } catch (err) {

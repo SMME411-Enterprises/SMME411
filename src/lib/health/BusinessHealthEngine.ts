@@ -1,6 +1,7 @@
 // src/lib/health/BusinessHealthEngine.ts
 
 import { supabase } from '../db/supabase';
+import { trustScorePercent } from '../score/trustScale';
 
 export interface BusinessHealth {
   overall: 'green' | 'amber' | 'red';
@@ -123,7 +124,7 @@ export class BusinessHealthEngine {
     try {
       const { data } = await supabase.from('businesses').select('*').eq('id', businessId).single();
       if (data && data.trustScore) {
-        return Math.min(100, data.trustScore * 1.5);
+        return Math.min(100, trustScorePercent(data.trustScore) * 1.5);
       }
     } catch (e) {}
     return 75; // default 75%

@@ -76,31 +76,8 @@ jest.mock('../lib/db/supabase', () => {
   };
 });
 
-// Test of Trust Score calculations
-function calculateTrustTier(score: number): 'Bronze Starter' | 'Gold Tier' | 'Platinum Tier' | 'Diamond Tier' {
-  if (score >= 85) return 'Diamond Tier';
-  if (score >= 70) return 'Platinum Tier';
-  if (score >= 50) return 'Gold Tier';
-  return 'Bronze Starter';
-}
-
 describe('South African SMME Trust Scoring Engine', () => {
-  it('should evaluate Bronze Starter status for low trust scores', () => {
-    expect(calculateTrustTier(40)).toBe('Bronze Starter');
-  });
-
-  it('should evaluate Gold status for intermediate trust scores', () => {
-    expect(calculateTrustTier(65)).toBe('Gold Tier');
-  });
-
-  it('should evaluate Platinum status for high trust scores', () => {
-    expect(calculateTrustTier(75)).toBe('Platinum Tier');
-  });
-
-  it('should evaluate Diamond status for pristine credit scores', () => {
-    expect(calculateTrustTier(90)).toBe('Diamond Tier');
-  });
-
+  // Tier boundaries on the 0-1000 scale are covered in trustScale.test.ts
   it('should map score value to correct levels in TrustScoreEngine mapping helper', () => {
     const engine = new TrustScoreEngine();
     expect(engine).toBeDefined();

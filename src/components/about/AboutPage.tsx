@@ -311,7 +311,7 @@ export default function AboutPage({ onNavigate, triggerNotification, showChrome 
               <div className="space-y-2 border-t border-slate-800 pt-4 text-xxs font-mono">
                 <div className="flex justify-between">
                   <span className="text-slate-500">TRUST SCORE DNA</span>
-                  <span className="text-emerald-400 font-bold">94 / 100 Verified</span>
+                  <span className="text-emerald-400 font-bold">940 / 1000 Verified</span>
                 </div>
                 <div className="w-full bg-slate-950 h-2 rounded-full overflow-hidden border border-slate-800">
                   <div className="bg-emerald-400 h-full w-[94%]"></div>

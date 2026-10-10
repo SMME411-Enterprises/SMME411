@@ -25,6 +25,7 @@ import {
   Share2,
   Play
 } from 'lucide-react';
+import { TRUST_SCORE_BASELINE, formatTrustScore, getTrustTier, trustScorePercent } from '../../lib/score/trustScale';
 
 const StakeholderOutreach = React.lazy(() => import('./StakeholderOutreach'));
 
@@ -112,7 +113,7 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && parsed.length > 0) {
-          setTrustScore(parsed[0].trustScore || 45);
+          setTrustScore(parsed[0].trustScore || TRUST_SCORE_BASELINE);
           setRevenueTotal(parsed[0].monthlyRevenue || 4200);
         }
       }
@@ -145,7 +146,7 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed && parsed.length > 0) {
-            setTrustScore(parsed[0].trustScore || 45);
+            setTrustScore(parsed[0].trustScore || TRUST_SCORE_BASELINE);
             setRevenueTotal(parsed[0].monthlyRevenue || 4200);
           }
         }
@@ -470,10 +471,10 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
           <div className="grid grid-cols-3 gap-4">
             <div className="bg-slate-950 border border-slate-800 p-4 rounded-2xl relative overflow-hidden">
               <span className="text-[9px] text-slate-500 block uppercase font-mono">Trust Score</span>
-              <span className="text-xl font-black text-white mt-0.5 block">{trustScore}/100</span>
+              <span className="text-xl font-black text-white mt-0.5 block">{formatTrustScore(trustScore)}</span>
               <div className="flex items-center gap-1 mt-1 text-[8px] text-indigo-400 font-mono font-bold">
                 <Award className="w-3.5 h-3.5" />
-                {trustScore >= 85 ? 'Platinum Tier' : trustScore >= 50 ? 'Gold Tier' : 'Bronze Starter'}
+                {getTrustTier(trustScore).name} Tier
               </div>
             </div>
 
@@ -516,7 +517,7 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
                   { label: 'Week 1', height: '40%', score: 35 },
                   { label: 'Week 2', height: '45%', score: 38 },
                   { label: 'Week 3', height: '55%', score: 45 },
-                  { label: 'Week 4', height: `${Math.min(100, trustScore)}%`, score: trustScore }
+                  { label: 'Week 4', height: `${trustScorePercent(trustScore)}%`, score: trustScore }
                 ].map((pt, index) => (
                   <div key={index} className="flex-1 flex flex-col items-center gap-2 group relative z-10">
                     <div className="text-[8px] font-mono text-blue-400 bg-blue-500/10 px-1.5 py-0.5 rounded opacity-0 group-hover:opacity-100 transition-opacity absolute -top-5">

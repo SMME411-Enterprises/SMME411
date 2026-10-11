@@ -2,10 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import BackButton from '../ui/BackButton';
 import { 
-  Activity, 
-  Settings, 
-  Users, 
-  Zap, 
+  Activity,
+  Settings,
+  Zap,
   Database, 
   Shield, 
   Bell, 
@@ -32,7 +31,7 @@ import {
   X
 } from 'lucide-react';
 
-import { CommandRole, ccAuth, CommandCentreAccess, CommandCentreUser } from '../../lib/auth/CommandCentreAuth';
+import { CommandRole, CommandCentreAccess, CommandCentreUser } from '../../lib/auth/CommandCentreAuth';
 import { deploymentEngine, DeploymentStepResult } from '../../lib/deployment/DeploymentEngine';
 import { PaymentVerification } from '../../lib/payments/payment-verification';
 import { WhatsAppVerification } from '../../lib/whatsapp/whatsapp-verification';
@@ -88,12 +87,12 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   // Navigation
-  const [activeTab, setActiveTab ] = useState<'overview' | 'agents' | 'deploy' | 'monitor' | 'logs' | 'settings' | 'terminal_os' | 'scheduler' | 'revenue' | 'reconciliation' | 'field_telemetry' | 'dlq_mesh' | 'trust_stack' | 'comms' | 'users' | 'nfc_audit' | 'obsidian'>('overview');
+  const [activeTab, setActiveTab ] = useState<'overview' | 'agents' | 'deploy' | 'monitor' | 'logs' | 'settings' | 'terminal_os' | 'scheduler' | 'revenue' | 'reconciliation' | 'field_telemetry' | 'dlq_mesh' | 'trust_stack' | 'comms' | 'nfc_audit' | 'obsidian'>('overview');
 
   useEffect(() => {
     const tabParam = searchParams.get('tab');
     if (tabParam) {
-      const validTabs = ['overview', 'agents', 'deploy', 'monitor', 'logs', 'settings', 'terminal_os', 'scheduler', 'revenue', 'reconciliation', 'field_telemetry', 'dlq_mesh', 'trust_stack', 'comms', 'users', 'nfc_audit', 'obsidian'];
+      const validTabs = ['overview', 'agents', 'deploy', 'monitor', 'logs', 'settings', 'terminal_os', 'scheduler', 'revenue', 'reconciliation', 'field_telemetry', 'dlq_mesh', 'trust_stack', 'comms', 'nfc_audit', 'obsidian'];
       if (tabParam === 'agent_orchestrator' || tabParam === 'orchestrator' || tabParam === 'network') {
         setActiveTab('agents');
       } else if (tabParam === 'reconcile' || tabParam === 'escrow') {
@@ -112,21 +111,7 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
   const [currentUser, setCurrentUser] = useState<CommandCentreUser | null>(null);
   const [loadingSession, setLoadingSession] = useState<boolean>(true);
   
-  // Login Form states
-  const [loginUsername, setLoginUsername] = useState('');
-  const [loginPassword, setLoginPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [loginError, setLoginError] = useState('');
-
-  // Register Form states
-  const [regUsername, setRegUsername] = useState('');
-  const [regName, setRegName] = useState('');
-  const [regPassword, setRegPassword] = useState('');
-  const [regError, setRegError] = useState('');
-  const [regSuccess, setRegSuccess] = useState('');
-  const [registeredAdmins, setRegisteredAdmins] = useState<CommandCentreUser[]>([]);
-
-  // State 
+  // State
   const [access, setAccess] = useState<CommandCentreAccess | null>(null);
   const [currentRoleName, setCurrentRoleName] = useState<string>('');
 
@@ -645,33 +630,6 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
     initSession();
   }, []);
 
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoginError('');
-    if (!loginUsername || !loginPassword) {
-      setLoginError('Please fill in all fields.');
-      return;
-    }
-    const user = await ccAuth.login(loginUsername, loginPassword);
-    if (user) {
-      setCurrentUser(user);
-      const acc = await ccAuth.getCommandCentreAccess(user.username);
-      setAccess(acc);
-      setCurrentRoleName(user.role.toUpperCase());
-      if (user.role === CommandRole.DIRECTOR) {
-        const admins = await ccAuth.getRegisteredAdmins();
-        setRegisteredAdmins(admins);
-      }
-      setLoginUsername('');
-      setLoginPassword('');
-      if (triggerNotification) {
-        triggerNotification("Authentication Successful ✓", `Welcome back, ${user.name}! Access role configured.`, "success");
-      }
-    } else {
-      setLoginError('Invalid administrative username or password.');
-    }
-  };
-
   const handleLogout = async () => {
     try {
       await supabase.auth.signOut();
@@ -684,45 +642,6 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
     setActiveTab('overview');
     if (triggerNotification) {
       triggerNotification("Logged Out 🔐", "Command Centre session terminated successfully.", "info");
-    }
-  };
-
-  const handleRegisterAdmin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setRegError('');
-    setRegSuccess('');
-    if (!regUsername || !regName || !regPassword) {
-      setRegError('All fields are required.');
-      return;
-    }
-    const result = await ccAuth.registerAdmin(regUsername, regName, regPassword);
-    if (result.success) {
-      setRegSuccess(`Admin "${regName}" registered successfully!`);
-      setRegUsername('');
-      setRegName('');
-      setRegPassword('');
-      const admins = await ccAuth.getRegisteredAdmins();
-      setRegisteredAdmins(admins);
-      if (triggerNotification) {
-        triggerNotification("Admin Registered ✓", `Created new monitoring profile for ${regName}`, "success");
-      }
-    } else {
-      setRegError(result.error || 'Failed to register admin user.');
-    }
-  };
-
-  const handleDeleteAdmin = async (username: string) => {
-    const result = await ccAuth.deleteUser(username);
-    if (result.success) {
-      const admins = await ccAuth.getRegisteredAdmins();
-      setRegisteredAdmins(admins);
-      if (triggerNotification) {
-        triggerNotification("Profile Terminated 🗑️", `Admin profile for "${username}" deleted.`, "success");
-      }
-    } else {
-      if (triggerNotification) {
-        triggerNotification("Action Failed ⚠️", result.error || "Cannot delete user.", "alert");
-      }
     }
   };
 
@@ -1042,15 +961,7 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
             >
               💎 Obsidian & White-Label
             </button>
-            {currentUser?.role === 'director' && (
-              <button 
-                onClick={() => setActiveTab('users')} 
-                className={`px-3 py-1.5 rounded-lg font-bold uppercase transition-all ${activeTab === 'users' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'}`}
-              >
-                👥 Admin Registry
-              </button>
-            )}
-            <button 
+            <button
               onClick={() => setActiveTab('settings')} 
               className={`px-3 py-1.5 rounded-lg font-bold uppercase transition-all ${activeTab === 'settings' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'}`}
             >
@@ -2203,151 +2114,6 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
       {activeTab === 'obsidian' && (
         <div className="space-y-6 animate-fade-in" id="cmd-obsidian-tab">
           <ObsidianAdminHub />
-        </div>
-      )}
-
-      {/* ADMINS REGISTRY TAB */}
-      {activeTab === 'users' && currentUser?.role === 'director' && (
-        <div className="bg-slate-950 border border-slate-800 p-6 rounded-3xl space-y-6 animate-fade-in" id="cmd-users-tab">
-          <div className="border-b border-slate-800 pb-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-            <div className="space-y-1">
-              <h2 className="text-sm font-black text-white uppercase tracking-wider font-mono flex items-center gap-2">
-                <Users className="w-5 h-5 text-indigo-400" /> Admin Profile Registry
-              </h2>
-              <p className="text-xxs text-slate-400">
-                Register, audit, and manage credentialed Administrator profiles. Registered admins have monitoring rights.
-              </p>
-            </div>
-            <div className="bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 py-1 px-3 rounded-full text-[9px] font-mono uppercase font-bold">
-              Director Privilege Active
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* Registration Form */}
-            <div className="bg-slate-900 border border-slate-800 p-5 rounded-2xl space-y-4">
-              <h3 className="text-slate-100 font-extrabold text-xs uppercase font-mono tracking-wider">Register New System Admin</h3>
-              <form onSubmit={handleRegisterAdmin} className="space-y-3 font-mono text-xxs">
-                <div className="space-y-1">
-                  <label className="block text-[9px] uppercase tracking-wider text-slate-400 font-black">Admin Full Name</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. Sihle Ngcobo"
-                    value={regName}
-                    onChange={(e) => setRegName(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl text-xxs text-white p-2.5 focus:outline-none focus:border-indigo-500"
-                    required
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="block text-[9px] uppercase tracking-wider text-slate-400 font-black">Username</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. sihle_admin"
-                    value={regUsername}
-                    onChange={(e) => setRegUsername(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl text-xxs text-white p-2.5 focus:outline-none focus:border-indigo-500"
-                    required
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="block text-[9px] uppercase tracking-wider text-slate-400 font-black">Password Clearance Key</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. adminSecureKey123"
-                    value={regPassword}
-                    onChange={(e) => setRegPassword(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl text-xxs text-white p-2.5 focus:outline-none focus:border-indigo-500"
-                    required
-                  />
-                </div>
-
-                {regError && (
-                  <div className="p-2 bg-rose-500/15 border border-rose-500/20 rounded-xl text-rose-400 text-xxs font-semibold">
-                    {regError}
-                  </div>
-                )}
-                {regSuccess && (
-                  <div className="p-2 bg-emerald-500/15 border border-emerald-500/20 rounded-xl text-emerald-400 text-xxs font-semibold">
-                    {regSuccess}
-                  </div>
-                )}
-
-                <button
-                  type="submit"
-                  className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-black uppercase rounded-xl transition-all font-mono text-[10px]"
-                >
-                  Create Admin Credentials
-                </button>
-              </form>
-            </div>
-
-            {/* Admins List */}
-            <div className="lg:col-span-2 bg-slate-900 border border-slate-800 p-5 rounded-2xl space-y-4">
-              <h3 className="text-slate-100 font-extrabold text-xs uppercase font-mono tracking-wider">Active Credentials Registry</h3>
-              <div className="space-y-3 font-mono text-xxs">
-                <div className="border border-slate-800 rounded-xl overflow-hidden">
-                  <table className="w-full text-left border-collapse">
-                    <thead>
-                      <tr className="bg-slate-950 border-b border-slate-800 text-[9px] text-slate-400 font-black uppercase tracking-wider">
-                        <th className="p-3">Name</th>
-                        <th className="p-3">Username</th>
-                        <th className="p-3">Access Clearance</th>
-                        <th className="p-3">Status</th>
-                        <th className="p-3 text-right">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-800">
-                      {/* Prebuilt Director row */}
-                      <tr className="hover:bg-slate-950/40">
-                        <td className="p-3 font-bold text-white flex items-center gap-1.5">
-                          <span>Coach Thokozani</span>
-                          <span className="bg-teal-500/10 text-teal-400 border border-teal-500/20 px-1.5 py-0.5 rounded text-[7px] font-black uppercase">Pre-built</span>
-                        </td>
-                        <td className="p-3 text-slate-400">director</td>
-                        <td className="p-3 text-indigo-400 font-black">👑 DIRECTOR (Full)</td>
-                        <td className="p-3">
-                          <span className="flex items-center gap-1 text-emerald-400 font-bold">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> SYSTEM ROOT
-                          </span>
-                        </td>
-                        <td className="p-3 text-right text-slate-500 italic text-[9px]">Protected</td>
-                      </tr>
-                      {/* Registered Admins */}
-                      {registeredAdmins.length === 0 ? (
-                        <tr>
-                          <td colSpan={5} className="p-4 text-center text-slate-500 italic">
-                            No secondary administrator accounts registered yet. Use the panel on the left to create credentials.
-                          </td>
-                        </tr>
-                      ) : (
-                        registeredAdmins.map((admin) => (
-                          <tr key={admin.username} className="hover:bg-slate-950/40">
-                            <td className="p-3 font-semibold text-slate-200">{admin.name}</td>
-                            <td className="p-3 text-slate-400">{admin.username}</td>
-                            <td className="p-3 text-slate-400 font-medium">👁️ ADMIN (Monitor)</td>
-                            <td className="p-3">
-                              <span className="flex items-center gap-1 text-slate-400">
-                                <span className="w-1.5 h-1.5 rounded-full bg-slate-400"></span> REGISTERED
-                              </span>
-                            </td>
-                            <td className="p-3 text-right">
-                              <button
-                                onClick={() => handleDeleteAdmin(admin.username)}
-                                className="text-rose-400 hover:text-rose-300 font-black uppercase hover:underline text-[9px]"
-                              >
-                                Terminate Access
-                              </button>
-                            </td>
-                          </tr>
-                        ))
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-          </div>
         </div>
       )}
 

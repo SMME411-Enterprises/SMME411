@@ -41,6 +41,7 @@ import {
   CheckSquare,
   Radio,
   Wifi,
+  WifiOff,
   Volume2,
   Activity,
   PhoneCall,
@@ -86,6 +87,7 @@ import { AgentQueueModalsAndToasts } from './field/AgentQueueModalsAndToasts';
 const PerformanceDashboard = React.lazy(() => import('./PerformanceDashboard').then(m => ({ default: m.PerformanceDashboard })));
 const NfcScannerModal = React.lazy(() => import('./NfcScannerModal').then(m => ({ default: m.NfcScannerModal })));
 const QrComplianceScannerModal = React.lazy(() => import('./QrComplianceScannerModal').then(m => ({ default: m.QrComplianceScannerModal })));
+const OfflineCertScannerModal = React.lazy(() => import('./OfflineCertScannerModal').then(m => ({ default: m.OfflineCertScannerModal })));
 const PttDispatchComms = React.lazy(() => import('./PttDispatchComms').then(m => ({ default: m.PttDispatchComms })));
 
 function LazyModuleFallback({ name }: { name: string }) {
@@ -148,6 +150,7 @@ export function FieldAgentApp({
 
   // QR Code Compliance Scanner & Background Sync Fail Toast states
   const [isQrScannerOpen, setIsQrScannerOpen] = useState(false);
+  const [isOfflineCertScannerOpen, setIsOfflineCertScannerOpen] = useState(false);
   const [showSyncFailToast, setShowSyncFailToast] = useState(true);
   const [lastScannedComplianceRecord, setLastScannedComplianceRecord] = useState<any | null>(null);
 
@@ -1681,6 +1684,15 @@ export function FieldAgentApp({
               <span>Audit QR Scanner</span>
             </button>
 
+            <button
+              onClick={() => setIsOfflineCertScannerOpen(true)}
+              className="px-3 py-1.5 bg-slate-950 hover:bg-slate-900 border border-indigo-400/50 hover:border-indigo-300 text-indigo-300 rounded-xl text-xs font-mono font-bold flex items-center gap-1.5 transition cursor-pointer shadow-md"
+              title="Verify a certificate's signature with zero network access"
+            >
+              <WifiOff className="w-4 h-4 text-indigo-400" />
+              <span>Offline Cert Scanner</span>
+            </button>
+
             <Smartphone className="w-8 h-8 text-emerald-200 shrink-0" />
           </div>
         </div>
@@ -2005,6 +2017,18 @@ export function FieldAgentApp({
           onAuditApproved={(record) => {
             setLastScannedComplianceRecord(record);
           }}
+          onTriggerNotification={onTriggerNotification}
+        />
+      </Suspense>
+
+      {/* Offline Certificate Scanner Modal -- real RSA-SHA256 signature
+          verification with zero network access (src/lib/security/
+          OfflineQRVerifier.ts), for field agents working in cell network
+          outages. */}
+      <Suspense fallback={null}>
+        <OfflineCertScannerModal
+          isOpen={isOfflineCertScannerOpen}
+          onClose={() => setIsOfflineCertScannerOpen(false)}
           onTriggerNotification={onTriggerNotification}
         />
       </Suspense>

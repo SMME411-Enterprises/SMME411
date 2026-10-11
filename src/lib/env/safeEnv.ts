@@ -69,8 +69,17 @@ export function getSafeEnv(name: string, fallback: string = ''): string {
               : undefined;
           case 'API_URL':
           case 'VITE_API_URL':
-            return typeof process !== 'undefined' && process.env 
-              ? (process.env.API_URL || process.env.VITE_API_URL) 
+            return typeof process !== 'undefined' && process.env
+              ? (process.env.API_URL || process.env.VITE_API_URL)
+              : undefined;
+          case 'CERT_SIGNING_PUBLIC_KEY':
+          case 'VITE_CERT_SIGNING_PUBLIC_KEY':
+            // The public half of the certificate signing keypair -- not a
+            // secret (see backend/lib/certificate-signing.js), safe to ship
+            // in the browser bundle so OfflineQRVerifier.ts can verify a
+            // certificate's signature with zero network access.
+            return typeof process !== 'undefined' && process.env
+              ? (process.env.CERT_SIGNING_PUBLIC_KEY || process.env.VITE_CERT_SIGNING_PUBLIC_KEY)
               : undefined;
           case 'DEV':
             return typeof process !== 'undefined' && process.env && process.env.NODE_ENV === 'development' ? 'true' : 'false';

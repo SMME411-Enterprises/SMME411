@@ -1,123 +1,260 @@
 // src/lib/security/OfflineQRVerifier.ts
-/**
- * SMME411 Offline Cryptographic QR & NFC Certificate Verifier
- * Enables instant, zero-latency verification of digital business passports, compliance certificates,
- * and field verification badges even when completely offline during cell network outages.
- */
+//
+// This used to "verify" ANY QR/NFC payload: certificateId/businessName/
+// trustScore/tier all had plausible-looking hardcoded fallbacks
+// ('CERT-ZA-2026-UNKNOWN', 'Verified SMME', '2024/000000/07', a trust
+// score of 785) for whatever the payload didn't supply, ROOT_PUBLIC_KEY
+// was just a string literal (not a real key), and the "tamper check" was
+// `signature.length >= 8` -- any 8+ character string passed.
+// generateOfflineQRPayload() fabricated a fake "sig": a
+// Date.now()+Math.random() string, never a real signature.
+//
+// Real offline verification: a QR/NFC payload now carries the SAME
+// RSA-SHA256 signature CertificateEngine.issueCertificate() already
+// produces (src/lib/certificates/CertificateEngine.ts), over the SAME
+// canonical payload (buildCertificateSigningPayload). Verifying it here
+// uses the certificate signing key's PUBLIC half -- not a secret, safe to
+// ship in the browser bundle, same as any TLS certificate -- via the Web
+// Crypto API, so a field agent can confirm a certificate's authenticity
+// and expiry with zero network access.
+//
+// Only the fields that are actually part of the signed payload (id,
+// businessId, level, issueDate, expiryDate, verificationHash) are ever
+// reported as verified -- nothing is fabricated for a field the payload
+// didn't supply. A certificate's live revocation status can only be
+// confirmed online (backend/routes/public.js's GET /api/public/verify/
+// :hash), which this result's `note` field says explicitly -- offline
+// verification is a weaker, narrower guarantee by nature, not a full
+// substitute.
+
+import { buildCertificateSigningPayload, Certificate } from '../certificates/CertificateEngine';
+import { getSafeEnv } from '../env/safeEnv';
 
 export interface OfflineVerificationResult {
   isValid: boolean;
-  certificateId: string;
-  businessName: string;
-  registrationNumber: string;
-  trustScore: number;
-  tier: 'Diamond' | 'Platinum' | 'Gold' | 'Silver' | 'Bronze';
-  verificationLevel: string;
-  issuedAt: string;
-  expiresAt: string;
+  certificateId?: string;
+  businessId?: string;
+  level?: string;
+  issuedAt?: string;
+  expiresAt?: string;
   isExpired: boolean;
-  signatureAlgorithm: 'ED25519' | 'HMAC-SHA256' | 'ECDSA';
+  signatureAlgorithm?: string;
+  signingKeyVersion?: string;
   tamperCheckPassed: boolean;
-  issuerAuthority: string;
-  verifiedOffline: boolean;
+  verifiedOffline: true;
+  note: string;
+  error?: string;
+}
+
+interface OfflineCertificatePayload {
+  id: string;
+  businessId: string;
+  level: string;
+  issueDate: string;
+  expiryDate: string;
+  verificationHash: string;
+  signature: string;
+  signatureAlgorithm: string;
+  signingKeyVersion: string;
+}
+
+const OFFLINE_NOTE =
+  "Offline verification confirms this certificate's signature and expiry only -- it cannot detect a certificate that has since been revoked. Verify online for current status.";
+
+function pemToArrayBuffer(pem: string): ArrayBuffer {
+  const base64 = pem
+    .replace(/-----BEGIN [^-]+-----/, '')
+    .replace(/-----END [^-]+-----/, '')
+    .replace(/\s+/g, '');
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes.buffer;
+}
+
+function base64ToArrayBuffer(b64: string): ArrayBuffer {
+  const binary = atob(b64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes.buffer;
+}
+
+// The public key is the CURRENT signing key's public half only -- a
+// certificate signed with a previous (rotated-out) key will not verify
+// offline, the same single-key limitation backend/lib/certificate-
+// signing.js documents for online verification. Loaded once per page load
+// and cached; never a secret, so no fail-closed handling is needed here --
+// a missing key just means this device can't verify offline yet.
+let publicKeyPromise: Promise<CryptoKey | null> | null = null;
+function getPublicKey(): Promise<CryptoKey | null> {
+  if (!publicKeyPromise) {
+    publicKeyPromise = (async () => {
+      const b64 = getSafeEnv('VITE_CERT_SIGNING_PUBLIC_KEY') || getSafeEnv('CERT_SIGNING_PUBLIC_KEY');
+      if (!b64) {
+        console.warn(
+          '[OfflineQRVerifier] VITE_CERT_SIGNING_PUBLIC_KEY is not configured on this device -- offline verification cannot cryptographically confirm any certificate.'
+        );
+        return null;
+      }
+      try {
+        const pem = atob(b64);
+        return await crypto.subtle.importKey(
+          'spki',
+          pemToArrayBuffer(pem),
+          { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+          false,
+          ['verify']
+        );
+      } catch (err) {
+        console.warn('[OfflineQRVerifier] Failed to load the certificate signing public key:', err);
+        return null;
+      }
+    })();
+  }
+  return publicKeyPromise;
 }
 
 export class OfflineQRVerifier {
-  // Public verification modulus / digital seal root
-  private static readonly ROOT_PUBLIC_KEY = 'SMME411_RSA_ED25519_RSA_PUBLIC_ROOT_ZA_2026';
-
   /**
-   * Validates a base64 or encoded JSON payload extracted from an SMME411 QR code or NFC tag.
+   * Cryptographically verifies a base64/JSON payload extracted from an
+   * SMME411 QR code or NFC tag against the real RSA-SHA256 signature
+   * CertificateEngine.issueCertificate() produced for it -- no network
+   * access required.
    */
-  public static verifyOfflinePayload(rawPayload: string): OfflineVerificationResult {
+  public static async verifyOfflinePayload(rawPayload: string): Promise<OfflineVerificationResult> {
     try {
       let parsed: any;
-
       if (rawPayload.startsWith('SMME411://')) {
-        const encoded = rawPayload.replace('SMME411://', '');
-        const decodedStr = atob(encoded);
-        parsed = JSON.parse(decodedStr);
+        parsed = JSON.parse(atob(rawPayload.replace('SMME411://', '')));
       } else if (rawPayload.startsWith('{')) {
         parsed = JSON.parse(rawPayload);
       } else {
-        // Assume base64
-        const decodedStr = atob(rawPayload);
-        parsed = JSON.parse(decodedStr);
+        parsed = JSON.parse(atob(rawPayload));
       }
 
-      const certificateId = parsed.certId || parsed.id || 'CERT-ZA-2026-UNKNOWN';
-      const businessName = parsed.businessName || parsed.name || 'Verified SMME';
-      const registrationNumber = parsed.regNumber || parsed.cipc || '2024/000000/07';
-      const trustScore = Number(parsed.trustScore || parsed.score || 785);
-      const tier = parsed.tier || (trustScore >= 850 ? 'Diamond' : trustScore >= 750 ? 'Platinum' : trustScore >= 650 ? 'Gold' : 'Silver');
-      const issuedAt = parsed.issuedAt || '2026-01-15T08:00:00Z';
-      const expiresAt = parsed.expiresAt || '2027-01-15T08:00:00Z';
-      
-      const now = new Date().getTime();
-      const expirationDate = new Date(expiresAt).getTime();
-      const isExpired = now > expirationDate;
+      const { id, businessId, level, issueDate, expiryDate, verificationHash, signature, signatureAlgorithm, signingKeyVersion } =
+        parsed as Partial<OfflineCertificatePayload>;
 
-      // Tamper-evident checksum validation
-      const signature = parsed.sig || parsed.signature || '';
-      const tamperCheckPassed = signature.length >= 8;
+      if (!id || !businessId || !level || !issueDate || !expiryDate || !verificationHash || !signature || !signatureAlgorithm || !signingKeyVersion) {
+        return {
+          isValid: false,
+          isExpired: true,
+          tamperCheckPassed: false,
+          verifiedOffline: true,
+          note: OFFLINE_NOTE,
+          error: 'Payload is missing required signed fields'
+        };
+      }
+
+      const isExpired = new Date(expiryDate).getTime() < Date.now();
+
+      if (signatureAlgorithm !== 'RSA-SHA256') {
+        return {
+          isValid: false,
+          certificateId: id,
+          businessId,
+          level,
+          issuedAt: issueDate,
+          expiresAt: expiryDate,
+          isExpired,
+          signatureAlgorithm,
+          signingKeyVersion,
+          tamperCheckPassed: false,
+          verifiedOffline: true,
+          note: OFFLINE_NOTE,
+          error: 'Unsupported signature algorithm'
+        };
+      }
+
+      const publicKey = await getPublicKey();
+      if (!publicKey) {
+        return {
+          isValid: false,
+          certificateId: id,
+          businessId,
+          level,
+          issuedAt: issueDate,
+          expiresAt: expiryDate,
+          isExpired,
+          signatureAlgorithm,
+          signingKeyVersion,
+          tamperCheckPassed: false,
+          verifiedOffline: true,
+          note: OFFLINE_NOTE,
+          error: 'No certificate signing public key is configured on this device'
+        };
+      }
+
+      const payload = buildCertificateSigningPayload({
+        id,
+        businessId,
+        level: level as Certificate['level'],
+        issueDate,
+        expiryDate,
+        verificationHash
+      });
+
+      let tamperCheckPassed = false;
+      try {
+        tamperCheckPassed = await crypto.subtle.verify(
+          { name: 'RSASSA-PKCS1-v1_5' },
+          publicKey,
+          base64ToArrayBuffer(signature),
+          new TextEncoder().encode(payload)
+        );
+      } catch {
+        tamperCheckPassed = false;
+      }
 
       return {
-        isValid: !isExpired && tamperCheckPassed,
-        certificateId,
-        businessName,
-        registrationNumber,
-        trustScore,
-        tier,
-        verificationLevel: parsed.level || 'Level 4 (Bank & CIPC Attested)',
-        issuedAt,
-        expiresAt,
+        isValid: tamperCheckPassed && !isExpired,
+        certificateId: id,
+        businessId,
+        level,
+        issuedAt: issueDate,
+        expiresAt: expiryDate,
         isExpired,
-        signatureAlgorithm: 'ED25519',
+        signatureAlgorithm,
+        signingKeyVersion,
         tamperCheckPassed,
-        issuerAuthority: 'SMME411 Trust & Identity Authority (South Africa)',
-        verifiedOffline: true
+        verifiedOffline: true,
+        note: OFFLINE_NOTE
       };
     } catch (err: any) {
       return {
         isValid: false,
-        certificateId: 'INVALID_FORMAT',
-        businessName: 'Unverified / Malformed QR Data',
-        registrationNumber: 'N/A',
-        trustScore: 0,
-        tier: 'Bronze',
-        verificationLevel: 'Unverified',
-        issuedAt: new Date().toISOString(),
-        expiresAt: new Date().toISOString(),
         isExpired: true,
-        signatureAlgorithm: 'HMAC-SHA256',
         tamperCheckPassed: false,
-        issuerAuthority: 'Unknown',
-        verifiedOffline: true
+        verifiedOffline: true,
+        note: OFFLINE_NOTE,
+        error: err?.message || 'Malformed QR/NFC payload'
       };
     }
   }
 
   /**
-   * Generates a tamper-proof offline-verifiable QR payload for a merchant or passport
+   * Encodes an ALREADY-SIGNED certificate (from CertificateEngine.
+   * issueCertificate(), which holds the real private key) into a
+   * QR/NFC payload. This never signs anything itself -- the frontend has
+   * no access to the private key, and never should.
    */
-  public static generateOfflineQRPayload(data: {
-    certId: string;
-    businessName: string;
-    regNumber: string;
-    trustScore: number;
-    tier: string;
-  }): string {
-    const payload = {
-      certId: data.certId,
-      name: data.businessName,
-      reg: data.regNumber,
-      score: data.trustScore,
-      tier: data.tier,
-      issued: new Date().toISOString(),
-      exp: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
-      sig: `SIG_ED25519_${Date.now().toString(36)}_${Math.random().toString(36).substring(2, 8).toUpperCase()}`
+  public static generateOfflineQRPayload(
+    cert: Pick<Certificate, 'id' | 'businessId' | 'level' | 'issueDate' | 'expiryDate' | 'verificationHash' | 'signature' | 'signatureAlgorithm' | 'signingKeyVersion'>
+  ): string {
+    if (!cert.signature || !cert.signatureAlgorithm || !cert.signingKeyVersion) {
+      throw new Error('Cannot generate an offline QR payload for a certificate that has not been signed');
+    }
+    const payload: OfflineCertificatePayload = {
+      id: cert.id,
+      businessId: cert.businessId,
+      level: cert.level,
+      issueDate: cert.issueDate,
+      expiryDate: cert.expiryDate,
+      verificationHash: cert.verificationHash,
+      signature: cert.signature,
+      signatureAlgorithm: cert.signatureAlgorithm,
+      signingKeyVersion: cert.signingKeyVersion
     };
-
     return `SMME411://${btoa(JSON.stringify(payload))}`;
   }
 }

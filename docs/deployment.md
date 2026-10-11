@@ -56,8 +56,12 @@ but enforced in code -- requests are rejected if missing):
 | `CERT_SIGNING_PRIVATE_KEY` / `CERT_SIGNING_PUBLIC_KEY` | Base64-encoded PEM RSA keypair real certificates are signed with (`src/lib/certificates/CertificateEngine.ts`, `backend/lib/certificate-signing.js`). Generate with `node scripts/generate-cert-signing-key.js`. Without these, `backend/routes/certificates.js` refuses to issue certificates in production rather than silently signing with a throwaway per-process key nobody could ever verify against. |
 
 Also set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` to the same
-values as `SUPABASE_URL`/`SUPABASE_ANON_KEY` -- the `VITE_`-prefixed copies
-are what Vite inlines into the browser bundle (see `.env.example`).
+values as `SUPABASE_URL`/`SUPABASE_ANON_KEY`, and `VITE_CERT_SIGNING_PUBLIC_KEY`
+to the same value as `CERT_SIGNING_PUBLIC_KEY` -- the `VITE_`-prefixed
+copies are what Vite inlines into the browser bundle (see `.env.example`).
+A public key is not a secret, so shipping it client-side is intentional:
+it's what lets `src/lib/security/OfflineQRVerifier.ts` verify a
+certificate's signature with zero network access.
 
 ### Optional integrations
 

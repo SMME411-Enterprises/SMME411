@@ -111,7 +111,7 @@ export default function SupplierNetwork({
     {
       id: 'c-maize',
       item: 'Maize Meal 10kg',
-      supplier: 'Metro Cash & Carry',
+      supplier: 'Kasi Bulk Traders',
       totalTarget: 10,
       currentLogged: 7,
       contributorCount: 4,
@@ -207,7 +207,7 @@ export default function SupplierNetwork({
   // Form states for creating a custom campaign pool
   const [isCreatingCampaign, setIsCreatingCampaign] = useState(false);
   const [newCampaignItem, setNewCampaignItem] = useState('');
-  const [newCampaignWholesaler, setNewCampaignWholesaler] = useState('Metro Cash & Carry');
+  const [newCampaignWholesaler, setNewCampaignWholesaler] = useState('Kasi Bulk Traders');
   const [newCampaignTarget, setNewCampaignTarget] = useState(10);
   const [newCampaignCost, setNewCampaignCost] = useState(250);
   const [newCampaignDiscount, setNewCampaignDiscount] = useState(20);
@@ -237,7 +237,7 @@ export default function SupplierNetwork({
 
   // Cooperative Bulletin Board state
   const [bulletinMessages, setBulletinMessages] = useState<any[]>([
-    { id: 1, author: "Thoko's Food Stalls", avatar: "👑", location: "Gugulethu NY 115", content: "Sourcing maize meal from Tiger Brands. If anyone wants to join my pallet share, I have extra storage space in NY 115! Let's split.", time: "2 mins ago" },
+    { id: 1, author: "Thoko's Food Stalls", avatar: "👑", location: "Gugulethu NY 115", content: "Sourcing maize meal from a bulk wholesaler. If anyone wants to join my pallet share, I have extra storage space in NY 115! Let's split.", time: "2 mins ago" },
     { id: 2, author: "Granny's Hot Cafe", avatar: "👤", location: "Heideveld Zone 3", content: "NY 108 spazas, let's group order cooking oil. We only need 4 more cases to lock the 28% discount floor! Who's in?", time: "15 mins ago" },
     { id: 3, author: "Lindiwe Dube", avatar: "🛍️", location: "Dube Grocery Mart", content: "Anyone heading to the depot tomorrow? I need to carry 5 bags of sugar but don't have a bakkie. Happy to split fuel costs.", time: "1 hour ago" }
   ]);
@@ -458,7 +458,19 @@ export default function SupplierNetwork({
 
   return (
     <div className="space-y-6" id="supplier-network-workspace">
-      
+
+      {/* HONEST DISCLOSURE: every pool, leaderboard, GPS tracker, and macro
+          stat below lives only in this component's local state. Nothing
+          here is persisted, linked to real suppliers, or wired to a real
+          payment/escrow/logistics provider -- it previously presented all
+          of this as live platform data with no indication otherwise. */}
+      <div className="bg-amber-500/10 border border-amber-500/30 text-amber-200 p-3 rounded-2xl flex items-start gap-2.5 text-xxs" id="supplier-network-disclosure">
+        <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+        <p className="leading-relaxed">
+          <strong>Interactive Preview:</strong> The co-op pools, contributions, leaderboard, trust scores, savings figures, live activity feed, GPS tracker, and macro-economic stats in this module are illustrative and session-local. They reset on reload, are not saved to your account, and are not connected to real suppliers, payments, escrow, or logistics providers.
+        </p>
+      </div>
+
       {/* SOCIAL LIVE TICKER BAR */}
       <div className="bg-slate-950 border border-indigo-900 p-3 rounded-2xl flex items-center justify-between text-xxs gap-4 overflow-hidden relative" id="live-proof-bar">
         <div className="flex items-center gap-2 shrink-0">

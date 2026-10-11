@@ -48,7 +48,7 @@ const WhatsAppOS = React.lazy(() => import('./dashboard/WhatsAppOS'));
 const InvestorPitchHub = React.lazy(() => import('./investor/InvestorPitchHub').then(m => ({ default: m.InvestorPitchHub })));
 const InvestorHub = React.lazy(() => import('./investor/InvestorHub').then(m => ({ default: m.InvestorHub })));
 const StakeholderOutreach = React.lazy(() => import('./dashboard/StakeholderOutreach'));
-const FunderHub = React.lazy(() => import('./funding/FunderHub').then(m => ({ default: m.FunderHub })));
+const FundingPipeline = React.lazy(() => import('./dashboard/FundingPipeline'));
 const PartnerPortal = React.lazy(() => import('./partners/PartnerPortal').then(m => ({ default: m.PartnerPortal })));
 const CommunityHub = React.lazy(() => import('./community/CommunityHub').then(m => ({ default: m.CommunityHub })));
 const AboutPage = React.lazy(() => import('./about/AboutPage'));
@@ -2064,15 +2064,16 @@ export default function HomePortal({
         </div>
       )}
 
+      {/* The "Funding" primary nav item (id: 'funding') used to mount
+          FunderHub here -- the institutional-funder-side review/
+          disbursement portal (application approval, subscription
+          onboarding, "Seed Opportunities" demo button), not anything a
+          trader should see. FunderHub already has its own real,
+          auth-guarded route (/funder/*); traders get the real SMME-side
+          funding tool here instead. */}
       {localActiveTab === 'funding' && (
         <div className="animate-slide-up w-full">
-          <FunderHub
-            onTriggerNotification={(msg, type) => {
-              const mappedType = type === 'error' || type === 'warning' ? 'alert' : type === 'success' ? 'success' : 'info';
-              triggerNotification("Funding Hub Update", msg, mappedType);
-            }}
-            showChrome={false}
-          />
+          <FundingPipeline />
         </div>
       )}
 

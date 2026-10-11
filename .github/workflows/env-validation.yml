@@ -35,8 +35,17 @@ jobs:
         echo "NODE_ENV=test" >> .env.local
         echo "PORT=3000" >> .env.local
     
-    - name: Validate environment
-      run: npm run validate-env
+    # Informational only: production variables are managed in Railway, not in
+    # GitHub Actions secrets, so missing secrets are reported as a warning
+    # instead of failing the PR. Remove the if/else to make this a hard gate.
+    - name: Validate environment (informational)
+      run: |
+        if npm run validate-env; then
+          echo "✅ Environment validation passed." >> "$GITHUB_STEP_SUMMARY"
+        else
+          echo "::warning title=Environment validation::Required variables are missing from GitHub Actions secrets (see the log above). This check is informational and does not block merging."
+          echo "⚠️ Environment validation found missing or invalid variables (see the step log). Informational only; it does not block merging." >> "$GITHUB_STEP_SUMMARY"
+        fi
     
     - name: Generate environment summary
       run: npm run env-summary

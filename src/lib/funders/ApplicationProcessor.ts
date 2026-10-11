@@ -12,37 +12,7 @@ import { FunderProfile, FunderApplication, RepaymentScheduleItem } from './Funde
 // same bug class fixed for certifications in CertificateEngine.ts). These
 // mappers sit at the DB boundary so the rest of the app keeps using the
 // camelCase shape.
-function toFunderProfileRow(p: FunderProfile): Record<string, any> {
-  return {
-    id: p.id,
-    name: p.name,
-    tier: p.tier,
-    registration_number: p.registrationNumber,
-    ncr_registration: p.ncrRegistration,
-    contact_person: p.contactPerson,
-    email: p.email,
-    phone: p.phone,
-    min_loan: p.minLoan,
-    max_loan: p.maxLoan,
-    interest_rate_min: p.interestRateRange?.min,
-    interest_rate_max: p.interestRateRange?.max,
-    term_min: p.termRange?.min,
-    term_max: p.termRange?.max,
-    preferred_sectors: p.preferredSectors,
-    preferred_locations: p.preferredLocations,
-    kyc_status: p.kycStatus,
-    agreement_signed: p.agreementSigned,
-    subscription_active: p.subscriptionActive,
-    subscription_end_date: p.subscriptionEndDate,
-    applications_received: p.applicationsReceived,
-    applications_approved: p.applicationsApproved,
-    total_disbursed: p.totalDisbursed,
-    default_rate: p.defaultRate,
-    avg_response_time: p.avgResponseTime
-  };
-}
-
-function fromFunderProfileRow(row: any): FunderProfile {
+export function fromFunderProfileRow(row: any): FunderProfile {
   return {
     id: row.id,
     name: row.name,
@@ -86,7 +56,7 @@ function toApplicationRow(a: FunderApplication): Record<string, any> {
   };
 }
 
-function fromApplicationRow(row: any): FunderApplication {
+export function fromApplicationRow(row: any): FunderApplication {
   return {
     id: row.id,
     businessId: row.business_id,
@@ -112,8 +82,15 @@ class AutomatedApplicationProcessor {
     return data ? fromFunderProfileRow(data) : null;
   }
 
+  // funder_profiles carries a service-role-only RLS policy (no
+  // authenticated INSERT/UPDATE policy exists -- see
+  // supabase/migrations/408_funding_real_tables_and_disbursement.sql's own
+  // comments on why), so this has to go through a backend endpoint rather
+  // than writing directly from the browser with the signed-in user's own
+  // client. Admin-gated for now, same as disbursement confirmation --
+  // there's no real funder-user identity mapping yet.
   async saveFunder(profile: FunderProfile): Promise<FunderProfile> {
-    await supabase.from('funder_profiles').upsert(toFunderProfileRow(profile));
+    await api.post('/funders/profile', profile);
     return profile;
   }
 
@@ -168,6 +145,11 @@ class AutomatedApplicationProcessor {
     return application;
   }
 
+  // funding_applications only grants authenticated INSERT to the business
+  // that owns the application (never UPDATE), so a funder's review
+  // decision has to go through the same admin-gated backend endpoint as
+  // saveFunder above -- it owns applying the decision AND bumping
+  // funder.applicationsApproved server-side.
   async processApplication(
     applicationId: string,
     decision: {
@@ -178,56 +160,17 @@ class AutomatedApplicationProcessor {
       rejectionReason?: string;
     }
   ): Promise<{ decided: boolean }> {
-    const { data: appRow } = await supabase.from('funding_applications').select('*').eq('id', applicationId).single();
-    if (!appRow) throw new Error('Application not found');
+    const result = await api.post<{ success: boolean; decided: boolean }>(
+      `/funders/applications/${applicationId}/review`,
+      decision
+    );
+    return { decided: !!result.decided };
+  }
 
-    const application = fromApplicationRow(appRow);
-    const funder = await this.getFunder(application.funderId);
-
-    if (decision.approved) {
-      const approvedAmount = decision.approvedAmount || application.amount;
-      const approvedRate = decision.approvedRate || application.interestRate;
-      const approvedTerm = decision.approvedTerm || application.termMonths;
-
-      await supabase
-        .from('funding_applications')
-        .update({
-          status: 'approved',
-          funder_decision: {
-            approvedAmount,
-            approvedRate,
-            approvedTerm,
-            decisionDate: new Date().toISOString()
-          }
-        })
-        .eq('id', applicationId);
-
-      // NOTE: business.funding_received and funder.totalDisbursed are NOT
-      // updated here -- approval is only an underwriting decision, not money
-      // actually moving. Real disbursement (a bank-payment-batch file + an
-      // admin-confirmed bank reference) happens through
-      // backend/routes/disbursements.js, which is the only place these
-      // numbers change now -- see requestDisbursementBatch/
-      // confirmDisbursement below.
-      if (funder) {
-        funder.applicationsApproved = (funder.applicationsApproved || 0) + 1;
-        await this.saveFunder(funder);
-      }
-
-      return { decided: true };
-    } else {
-      await supabase
-        .from('funding_applications')
-        .update({
-          status: 'rejected',
-          funder_decision: {
-            rejectionReason: decision.rejectionReason || 'Fails to meet customized underwriting yield curve parameters.',
-            decisionDate: new Date().toISOString()
-          }
-        })
-        .eq('id', applicationId);
-      return { decided: true };
-    }
+  // funder_transactions is service-role-only under RLS -- see the comment
+  // on saveFunder above.
+  async logTransaction(transaction: { id?: string; funderId: string; amount: number; type: 'success_fee' | 'subscription' | 'other'; description?: string }): Promise<void> {
+    await api.post('/funders/transactions', transaction);
   }
 
   // Generates a real, bank-compatible bulk-EFT batch file for an approved

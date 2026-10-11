@@ -44,6 +44,7 @@ const MunicipalityOS = lazyWithRetry(() => import('./components/municipality/Mun
 const AgencyPortal = lazyWithRetry(() => import('./components/agency/AgencyPortal').then(m => ({ default: m.AgencyPortal })));
 const FieldAgentApp = lazyWithRetry(() => import('./components/agent/FieldAgentApp').then(m => ({ default: m.FieldAgentApp })));
 const FieldAgentAccessGuard = lazyWithRetry(() => import('./components/agent/FieldAgentAccessGuard').then(m => ({ default: m.FieldAgentAccessGuard })));
+const RequireSignedIn = lazyWithRetry(() => import('./components/auth/RequireSignedIn').then(m => ({ default: m.RequireSignedIn })));
 const WhatsAppOS = lazyWithRetry(() => import('./components/dashboard/WhatsAppOS'));
 const AboutPage = lazyWithRetry(() => import('./components/about/AboutPage'));
 const VerifyPage = lazyWithRetry(() => import('./components/verification/VerifyPage'));
@@ -155,8 +156,37 @@ export default function App() {
                 <Route path="/reset-password" element={<ResetPasswordPage />} />
                 <Route path="/verify/u/:uuid" element={<VerifyCertificatePage />} />
                 <Route path="/business/:id" element={<PublicBusinessProfile />} />
-                <Route path="/funder/*" element={<FunderHub />} />
-                <Route path="/municipality/*" element={<MunicipalityOS />} />
+                {/* Both routes used to be fully open -- anyone, signed in
+                    or not, could load the funder/municipality pipelines.
+                    Funder/municipal portal writes are admin-gated
+                    server-side for now (see backend/routes/funders.js),
+                    so this gate is deliberately a floor (must be signed
+                    in, ideally as investor/municipal/admin), not a
+                    guarantee every action here will succeed. */}
+                <Route
+                  path="/funder/*"
+                  element={
+                    <RequireSignedIn
+                      allowedRoles={['investor']}
+                      title="Funder Sign-In Required"
+                      description="This funder portal requires a signed-in account. If you're a funding partner without an account yet, contact SMME411 support to get set up."
+                    >
+                      <FunderHub />
+                    </RequireSignedIn>
+                  }
+                />
+                <Route
+                  path="/municipality/*"
+                  element={
+                    <RequireSignedIn
+                      allowedRoles={['municipal']}
+                      title="Municipal Sign-In Required"
+                      description="This municipal dashboard requires a signed-in municipal account."
+                    >
+                      <MunicipalityOS />
+                    </RequireSignedIn>
+                  }
+                />
                 <Route path="/agency" element={<AgencyPortal />} />
                 <Route path="/agency/:agencyId" element={<AgencyPortal />} />
                 <Route

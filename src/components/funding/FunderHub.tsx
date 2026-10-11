@@ -32,7 +32,7 @@ import { supabase } from '../../lib/db/supabase';
 import { FunderTier, FunderProfile, FunderApplication, funderTierPricing } from '../../lib/funders/FunderTypes';
 import FundingPipeline from '../dashboard/FundingPipeline';
 import FundingPassport from './FundingPassport';
-import { automatedApplicationProcessor } from '../../lib/funders/ApplicationProcessor';
+import { automatedApplicationProcessor, fromFunderProfileRow, fromApplicationRow } from '../../lib/funders/ApplicationProcessor';
 import { TRUST_SCORE_BASELINE, formatTrustScore, isFundingReady } from '../../lib/score/trustScale';
 
 interface FunderHubProps {
@@ -180,11 +180,16 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
   useEffect(() => {
     loadDatabase();
     
-    // Check if there is an active funder in local storage database
+    // Check if there is an active funder in local storage database.
+    // funder_profiles is a real snake_case table; this used to cast the raw
+    // row straight to the camelCase FunderProfile shape, so every field
+    // read as undefined (row.registrationNumber doesn't exist -- the
+    // column is registration_number) the moment this ran against a real
+    // Supabase project.
     const fetchFunderProfile = async () => {
       const { data } = await supabase.from('funder_profiles').select('*');
       if (data && data.length > 0) {
-        setActiveFunder(data[0] as FunderProfile);
+        setActiveFunder(fromFunderProfileRow(data[0]));
       }
     };
     fetchFunderProfile();
@@ -201,15 +206,19 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
     const { data: listData } = await supabase.from('businesses').select('*');
     setBusinesses(listData || []);
 
-    // Applications
+    // Applications -- funding_applications is a real snake_case table;
+    // casting the raw row straight to FunderApplication left
+    // businessName/businessSnapshot/funderId etc. undefined (the columns
+    // are business_name/business_snapshot/funder_id) the moment this ran
+    // against a real Supabase project.
     const { data: appData } = await supabase.from('funding_applications').select('*');
     if (appData) {
-      setApplications(appData as FunderApplication[]);
+      setApplications(appData.map(fromApplicationRow));
     }
 
-    // Transactions
+    // Transactions (funder_transactions.created_at, read below as tx.createdAt)
     const { data: txData } = await supabase.from('funder_transactions').select('*');
-    setTransactions(txData || []);
+    setTransactions((txData || []).map((row: any) => ({ ...row, createdAt: row.created_at })));
   };
 
   // Seed simulated businesses as funding opportunities if queue empty
@@ -323,22 +332,32 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
       updatedAt: new Date().toISOString()
     };
 
-    // Save profile to db
-    await automatedApplicationProcessor.saveFunder(newProfile);
-
-    // Save transaction for record
-    await supabase.from('funder_transactions').insert({
-      id: `tx-${Date.now()}`,
-      funderId: newProfile.id,
-      amount: fee,
-      type: 'subscription',
-      description: `Annual subscription fee for ${newProfile.name} (${selectedTier.toUpperCase()})`,
-      createdAt: new Date().toISOString()
-    });
+    // Funder onboarding writes (funder_profiles/funder_transactions) are
+    // admin-gated server-side for now -- see the comment on saveFunder in
+    // ApplicationProcessor.ts. A signed-in non-admin user hits a 403 here;
+    // surface that honestly instead of leaving an unhandled rejection.
+    try {
+      await automatedApplicationProcessor.saveFunder(newProfile);
+      await automatedApplicationProcessor.logTransaction({
+        id: `tx-${Date.now()}`,
+        funderId: newProfile.id,
+        amount: fee,
+        type: 'subscription',
+        description: `Annual subscription fee for ${newProfile.name} (${selectedTier.toUpperCase()})`
+      });
+    } catch (err: any) {
+      if (onTriggerNotification) {
+        onTriggerNotification(
+          'Funder onboarding currently requires platform admin assistance -- please contact SMME411 support to finish setting up your organization.',
+          'warning'
+        );
+      }
+      return;
+    }
 
     setActiveFunder(newProfile);
     setOnboardStep(4);
-    
+
     if (onTriggerNotification) {
       onTriggerNotification(`Organization subscription paid successfully! Welcome aboard.`, 'success');
     }

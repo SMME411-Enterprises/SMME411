@@ -32,8 +32,19 @@ export interface HandoffTicket {
   priority: 'HIGH' | 'MEDIUM' | 'URGENT';
 }
 
-const HANDOFF_TICKETS: HandoffTicket[] = [];
 const UNKNOWN_COUNT_MAP: Record<string, number> = {};
+
+function fromHandoffRow(row: any): HandoffTicket {
+  return {
+    id: row.id,
+    from: row.phone_number,
+    businessName: row.business_name || 'Unregistered Entrepreneur',
+    reason: row.reason,
+    timestamp: row.created_at,
+    status: row.status,
+    priority: row.priority
+  };
+}
 
 // Used to be two hardcoded fake businesses ("Zulu Kasi Spaza"/"Sipho Zulu",
 // "Gugulethu Fresh Produce"/"Nandi Mokoena") keyed by two literal phone
@@ -165,7 +176,11 @@ export async function getLatestCertificate(businessId: string): Promise<{ id: st
   }
 }
 
-export function triggerAgentHandoff(from: string, reason: string, businessData?: any): HandoffTicket {
+// Persisted to whatsapp_handoff_tickets (migration 430) -- this used to
+// live in a single in-process array, wiped by every backend restart or
+// redeploy, including tickets raised by an active billing dispute or a
+// user stuck for two consecutive unrecognized messages.
+export async function triggerAgentHandoff(from: string, reason: string, businessData?: any): Promise<HandoffTicket> {
   const ticket: HandoffTicket = {
     id: `HD-${Date.now().toString().slice(-6)}`,
     from,
@@ -176,13 +191,36 @@ export function triggerAgentHandoff(from: string, reason: string, businessData?:
     priority: reason.toLowerCase().includes('billing') ? 'URGENT' : 'HIGH'
   };
 
-  HANDOFF_TICKETS.unshift(ticket);
+  try {
+    await supabase.from('whatsapp_handoff_tickets').insert({
+      id: ticket.id,
+      phone_number: ticket.from,
+      business_name: ticket.businessName,
+      reason: ticket.reason,
+      status: ticket.status,
+      priority: ticket.priority,
+      created_at: ticket.timestamp
+    });
+  } catch (err) {
+    console.warn('[WhatsApp] Failed to persist handoff ticket:', (err as Error).message);
+  }
+
   console.log(`🚨 [WhatChimp Handoff] Human agent alerted for ${from} (Ticket: ${ticket.id}). Reason: ${reason}`);
   return ticket;
 }
 
-export function getHandoffQueue(): HandoffTicket[] {
-  return [...HANDOFF_TICKETS];
+export async function getHandoffQueue(): Promise<HandoffTicket[]> {
+  try {
+    const { data, error } = await supabase
+      .from('whatsapp_handoff_tickets')
+      .select('*')
+      .order('created_at', { ascending: false });
+    if (error || !data) return [];
+    return data.map(fromHandoffRow);
+  } catch (err) {
+    console.warn('[WhatsApp] Failed to load handoff queue:', (err as Error).message);
+    return [];
+  }
 }
 
 export function classifyIntent(message: string): 'trust_score' | 'funding' | 'passport' | 'certificate' | 'verify' | 'help' | 'handoff' | 'opt_out' | 'opt_in' | 'greeting' | 'unknown' {
@@ -378,7 +416,7 @@ Already registered on the web or app? Add this WhatsApp number to your profile t
 
     case 'handoff': {
       UNKNOWN_COUNT_MAP[normalizedPhone] = 0;
-      const ticket = triggerAgentHandoff(normalizedPhone, `User requested human advisor: "${message}"`, business);
+      const ticket = await triggerAgentHandoff(normalizedPhone, `User requested human advisor: "${message}"`, business);
       return {
         response: `👨‍💼 *Live Advisor Alerted (Ticket #${ticket.id})*\n\n` +
           `A senior SMME411 business advisor has been assigned to your case.\n` +
@@ -416,7 +454,7 @@ Type *STOP* at any time to opt out.`,
 
       if (currentCount >= 2) {
         UNKNOWN_COUNT_MAP[normalizedPhone] = 0;
-        const ticket = triggerAgentHandoff(normalizedPhone, `Automated 2-strike fallback trigger: "${message}"`, business);
+        const ticket = await triggerAgentHandoff(normalizedPhone, `Automated 2-strike fallback trigger: "${message}"`, business);
         return {
           response: `🤖 I'm having trouble understanding your request. I've automatically routed you to a human business advisor (Ticket #${ticket.id}).\n\nAn agent will assist you shortly.`,
           handoffAlert: true,

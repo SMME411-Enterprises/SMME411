@@ -514,8 +514,8 @@ router.get('/whatchimp/templates', (req, res) => {
  * all, meaning anyone could read every customer's phone number, business
  * name, and handoff reason (which can include free-text complaint details).
  */
-router.get('/whatchimp/handoff-queue', requireWhatsAppAdminOrAuth, (req, res) => {
-  const queue = getHandoffQueue();
+router.get('/whatchimp/handoff-queue', requireWhatsAppAdminOrAuth, async (req, res) => {
+  const queue = await getHandoffQueue();
   res.json({ success: true, count: queue.length, queue });
 });
 

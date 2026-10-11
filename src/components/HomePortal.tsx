@@ -2094,9 +2094,18 @@ export default function HomePortal({
 
       {localActiveTab === 'my_passport' && (
         <div className="animate-slide-up w-full text-white">
-          <BusinessPassport 
+          <BusinessPassport
             businessInfo={{
-              id: businessInfo.cipcNumber || 'unregistered-smme',
+              // The real business id -- this used to send cipcNumber (or
+              // the literal string 'unregistered-smme' for every business
+              // without one), which gets embedded directly into this
+              // passport's QR code and WhatsApp/LinkedIn share links
+              // (EnhancedBusinessPassport.tsx -> https://smme411.biz/passport/{id}).
+              // Every unregistered business shared the exact same dead
+              // link, and even a real CIPC number doesn't resolve to
+              // anything -- the businesses table is keyed by id, not by
+              // registration number.
+              id: businessInfo.id || '',
               name: businessInfo.name,
               cipcNumber: businessInfo.cipcNumber,
               registered: businessInfo.registered,

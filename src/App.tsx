@@ -112,6 +112,15 @@ export default function App() {
                 <Route path="/pos" element={<HomePortal activeTabOverride="pos" />} />
                 <Route path="/tax-calculator" element={<HomePortal activeTabOverride="tax_calculator" />} />
                 <Route path="/passport" element={<HomePortal activeTabOverride="my_passport" />} />
+                {/* The passport's own QR code and WhatsApp/LinkedIn share
+                    links (EnhancedBusinessPassport.tsx) point at
+                    /passport/{businessId} -- there was no route for that
+                    at all, only the exact path "/passport" (which opens
+                    the signed-in user's own tab, not a public view of
+                    whoever's id was shared). PublicBusinessProfile is
+                    already the real public passport view (same one
+                    /business/:id uses). */}
+                <Route path="/passport/:id" element={<PublicBusinessProfile />} />
                 <Route path="/academy" element={<HomePortal activeTabOverride="academy" />} />
                 <Route path="/directory" element={<HomePortal activeTabOverride="directory_search" />} />
                 <Route path="/community" element={<HomePortal activeTabOverride="community" />} />

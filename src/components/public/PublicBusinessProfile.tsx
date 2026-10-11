@@ -12,7 +12,6 @@ import { TrustBadgeSet } from '../trust/TrustBadge';
 import { BusinessProfileSEO } from '../seo/BusinessProfileSEO';
 import { PolishedPublicProfile } from './PolishedPublicProfile';
 import BusinessContactCard from '../dashboard/BusinessContactCard';
-import { PublicTrustProfile } from './PublicTrustProfile';
 import { BusinessQRCardModal } from './BusinessQRCardModal';
 import { WebShareButton } from '../common/WebShareButton';
 import { AnimatedTrustScore } from '../trust/AnimatedTrustScore';
@@ -39,6 +38,7 @@ export default function PublicBusinessProfile({
   const [loading, setLoading] = useState(true);
   const [verifiedDNA, setVerifiedDNA] = useState<VerifiedBusinessDNA | null>(null);
   const [business, setBusiness] = useState<any>(null);
+  const [certificates, setCertificates] = useState<any[]>([]);
   const [introRequested, setIntroRequested] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
   const [profileMode, setProfileMode] = useState<'standard' | 'executive'>('standard');
@@ -52,6 +52,14 @@ export default function PublicBusinessProfile({
         const biz = await verificationEngine.getBusiness(finalBusinessId);
         setVerifiedDNA(dna);
         setBusiness(biz);
+
+        const { data: certRows } = await supabase
+          .from('certificates')
+          .select('certificate_number, level, issue_date, expiry_date, status')
+          .eq('business_id', finalBusinessId)
+          .eq('status', 'active')
+          .order('issue_date', { ascending: false });
+        setCertificates(certRows || []);
       } catch (err) {
         console.error("Error setting up public business profile data:", err);
       } finally {
@@ -133,11 +141,10 @@ export default function PublicBusinessProfile({
     siteVisit: sourceStatus('gps')
   };
 
-  // Custom mock certificates to enrich profile content
-  const mockCertificates = [
-    { code: `CERT-CIPC-${finalBusinessId.toUpperCase().slice(-6)}`, level: score >= 850 ? 'GOLD' : 'SILVER', status: 'ACTIVE', issuedDate: '2026-01-10', expiryDate: '2027-01-10' },
-    ...(score >= 750 ? [{ code: `CERT-SARS-${finalBusinessId.toUpperCase().slice(-6)}`, level: 'PLATINUM', status: 'ACTIVE', issuedDate: '2026-02-15', expiryDate: '2027-02-15' }] : [])
-  ];
+  // Real certificates issued to this business (certificates table, status
+  // 'active') -- this used to invent one or two certificate codes from the
+  // trust score alone, with made-up issue/expiry dates, regardless of
+  // whether the business had ever actually been issued a certificate.
 
   return (
     <>
@@ -333,25 +340,29 @@ export default function PublicBusinessProfile({
               {/* Active Certificates Showcase */}
               <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 md:p-8 space-y-4">
                 <h3 className="font-bold text-xs text-white uppercase tracking-wider font-mono">Issued Trust Certificates</h3>
-                
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {mockCertificates.map(cert => (
-                    <div key={cert.code} className="p-4 bg-slate-950 border border-slate-800 rounded-2xl relative overflow-hidden space-y-2 text-xs">
-                      <div className="flex justify-between items-start">
-                        <span className="px-1.5 py-0.5 bg-indigo-500/10 text-indigo-400 text-[9px] font-mono font-extrabold rounded">
-                          {cert.level} ISSUANCE
-                        </span>
-                        <span className="text-emerald-400 font-bold uppercase text-[9px] font-mono flex items-center gap-1">
-                          <CheckCircle className="w-3 h-3 text-emerald-400" /> ACTIVE
-                        </span>
+
+                {certificates.length === 0 ? (
+                  <p className="text-[10px] text-slate-500 font-mono">No active certificates have been issued to this business yet.</p>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {certificates.map(cert => (
+                      <div key={cert.certificate_number} className="p-4 bg-slate-950 border border-slate-800 rounded-2xl relative overflow-hidden space-y-2 text-xs">
+                        <div className="flex justify-between items-start">
+                          <span className="px-1.5 py-0.5 bg-indigo-500/10 text-indigo-400 text-[9px] font-mono font-extrabold rounded">
+                            {cert.level?.toUpperCase()} ISSUANCE
+                          </span>
+                          <span className="text-emerald-400 font-bold uppercase text-[9px] font-mono flex items-center gap-1">
+                            <CheckCircle className="w-3 h-3 text-emerald-400" /> ACTIVE
+                          </span>
+                        </div>
+                        <div className="space-y-0.5 font-mono">
+                          <p className="text-white font-bold text-[10px] select-all">{cert.certificate_number}</p>
+                          <p className="text-[9px] text-slate-500">Issued: {cert.issue_date} • Expires: {cert.expiry_date}</p>
+                        </div>
                       </div>
-                      <div className="space-y-0.5 font-mono">
-                        <p className="text-white font-bold text-[10px] select-all">{cert.code}</p>
-                        <p className="text-[9px] text-slate-500">Issued: {cert.issuedDate} • Expires: {cert.expiryDate}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
             </div>

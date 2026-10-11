@@ -6,7 +6,6 @@ import { motion } from 'motion/react';
 import { useNavigate, useParams } from 'react-router-dom';
 import jsQR from 'jsqr';
 import QRCodeLib from 'qrcode';
-import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip } from 'recharts';
 import { supabase } from '../../../../lib/db/supabase';
 import { milestoneReportGenerator } from '../../../../lib/reports/MilestoneReportGenerator';
 import { scanHistoryDB } from '../../../../lib/storage/scan-history-db';
@@ -23,6 +22,8 @@ import { ComplianceCoveragePanel } from '../../../../components/certificates/Com
 import { ShareCertificateModal } from '../../../../components/certificates/ShareCertificateModal';
 import { RenewalWorkflow } from '../../../../components/verification/RenewalWorkflow';
 import { TrustScoreQuickActions } from '../../../../components/trust/TrustScoreQuickActions';
+import { verificationEngine, VerifiedBusinessDNA } from '../../../../lib/verification/VerifiedDNA';
+import { TRUST_SCORE_BASELINE } from '../../../../lib/score/trustScale';
 
 const AnimatedTrustScore = ({ value }: { value: number }) => {
   const [count, setCount] = useState(0);
@@ -111,10 +112,26 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
   const [auditsLoading, setAuditsLoading] = useState(false);
   const [auditStatus, setAuditStatus] = useState<'Fully Compliant' | 'Audit Pending' | 'Requires Update'>('Audit Pending');
 
-  // CIPC Visual Progress Indicator states
-  const [cipcStatus, setCipcStatus] = useState<'fetching' | 'verified'>('fetching');
-  const [cipcProgress, setCipcProgress] = useState<number>(0);
-  const [cipcStepMsg, setCipcStepMsg] = useState<string>('Initializing CIPC registry gateway...');
+  // Real per-source verification status, sourced from VerifiedDNA.ts (the
+  // same engine PublicBusinessProfile.tsx uses) -- this used to be a
+  // setInterval that incremented a random amount every 250ms and always
+  // finished at "CIPC Enterprise Standing Verified & Active" after a couple
+  // of seconds, for every certificate, regardless of whether the business
+  // had ever actually been checked against anything.
+  const [verifiedDNA, setVerifiedDNA] = useState<VerifiedBusinessDNA | null>(null);
+  const [cipcStatus, setCipcStatus] = useState<'fetching' | 'checked'>('fetching');
+
+  const runVerificationCheck = async (businessId: string) => {
+    setCipcStatus('fetching');
+    try {
+      const dna = await verificationEngine.verifyBusiness(businessId);
+      setVerifiedDNA(dna);
+    } catch (err) {
+      console.error('Failed to load verification status:', err);
+    } finally {
+      setCipcStatus('checked');
+    }
+  };
 
   // Online / Offline connectivity state
   const [isOnline, setIsOnline] = useState<boolean>(() => {
@@ -125,16 +142,8 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
   });
 
   useEffect(() => {
-    const handleOnline = () => {
-      setIsOnline(true);
-      if (cipcStatus === 'fetching') {
-        setCipcStepMsg('Network restored. Resuming CIPC live status check...');
-      }
-    };
-    const handleOffline = () => {
-      setIsOnline(false);
-      setCipcStepMsg('⚠️ Network Offline: CIPC Live Check paused.');
-    };
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
 
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
@@ -143,7 +152,7 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
     };
-  }, [cipcStatus]);
+  }, []);
 
   // Settings & Push Notifications states
   const [showSettingsModal, setShowSettingsModal] = useState<boolean>(false);
@@ -155,38 +164,6 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
   });
   const [notificationMsg, setNotificationMsg] = useState<string>('');
   const [testNotificationAlert, setTestNotificationAlert] = useState<string | null>(null);
-
-  const startCipcCheck = () => {
-    if (typeof window !== 'undefined' && typeof navigator !== 'undefined' && !navigator.onLine) {
-      setIsOnline(false);
-      setCipcStepMsg('⚠️ Network Offline: Active internet connection required for live CIPC check.');
-      return;
-    }
-    setCipcStatus('fetching');
-    setCipcProgress(0);
-    setCipcStepMsg('Connecting to CIPC Live Government Registry...');
-
-    let current = 0;
-    const interval = setInterval(() => {
-      current += Math.floor(Math.random() * 15) + 10;
-      if (current >= 100) {
-        current = 100;
-        setCipcProgress(100);
-        setCipcStatus('verified');
-        setCipcStepMsg('✓ CIPC Enterprise Standing Verified & Active');
-        clearInterval(interval);
-      } else {
-        setCipcProgress(current);
-        if (current > 75) {
-          setCipcStepMsg('Verifying SARS Tax Clearance & Annual Returns...');
-        } else if (current > 45) {
-          setCipcStepMsg('Auditing Enterprise Registration & Director Records...');
-        } else if (current > 20) {
-          setCipcStepMsg('Parsing CIPC Official Registry Data...');
-        }
-      }
-    }, 250);
-  };
 
   const togglePushNotifications = async () => {
     const nextState = !pushNotificationsEnabled;
@@ -311,8 +288,7 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
         date: a.audit_date || new Date().toISOString().split('T')[0],
         actor: a.auditor || 'SMME411 Compliance Officer',
         status: a.status || 'VERIFIED_OK'
-      })) : undefined,
-      trustScoreHistory: trendData
+      })) : undefined
     });
     setNotificationMsg('Generated & Downloaded Full Statutory Audit PDF!');
   };
@@ -387,19 +363,15 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [showLevelTooltip]);
 
-  // Renew Now Workflow states
+  // Renew Now Workflow state -- the actual renewal itself is handled by
+  // the real <RenewalWorkflow> modal below (backend-driven, via
+  // certificationRevenue.processCertificatePurchase). This used to also
+  // carry two separate fake setTimeout-driven "wizard" and "1-click"
+  // renewal flows that ran in parallel to it, fabricating CIPC/SARS check
+  // logs and extending certificate.expiry_date in local state only, with
+  // no backend call at all.
   const [isRenewing, setIsRenewing] = useState(false);
   const [isExpeditedRenewal, setIsExpeditedRenewal] = useState(false);
-  const [renewStep, setRenewStep] = useState(1);
-  const [renewProgress, setRenewProgress] = useState(0);
-  const [renewLogs, setRenewLogs] = useState<string[]>([]);
-  const [renewComplete, setRenewComplete] = useState(false);
-
-  // Automated 1-Click Renewal states
-  const [isOneClickRenewing, setIsOneClickRenewing] = useState(false);
-  const [oneClickRenewProgress, setOneClickRenewProgress] = useState(0);
-  const [oneClickRenewStep, setOneClickRenewStep] = useState('');
-  const [oneClickRenewSuccess, setOneClickRenewSuccess] = useState<string | null>(null);
 
   // Centralized Timer Manager for automatic unmount cleanup
   const { safeSetTimeout } = useTimerManager();
@@ -411,184 +383,14 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
     10000
   );
 
-  // Automated 24h Compliance Heartbeat for ELITE-level Businesses
-  const [lastHeartbeatRun, setLastHeartbeatRun] = useState<string>(() => {
-    if (typeof window !== 'undefined') {
-      return localStorage.getItem('elite_last_hb') || new Date().toLocaleString();
-    }
-    return new Date().toLocaleString();
-  });
-
-  const [selectedTrajectoryMonthIndex, setSelectedTrajectoryMonthIndex] = useState<number>(5);
-
-  const runComplianceHeartbeat = (isManual = false) => {
-    if (!certificate || certificate.level !== 'elite') return;
-    const nowStr = new Date().toLocaleString();
-    setLastHeartbeatRun(nowStr);
-    if (typeof window !== 'undefined') {
-      localStorage.setItem(`elite_last_hb_${certificate.business_id}`, nowStr);
-    }
-    setAuditStatus('Fully Compliant');
-
-    const hbAudit = {
-      id: `hb-${Date.now()}`,
-      business_id: certificate.business_id,
-      auditor_name: 'AUTOMATED ELITE BOT',
-      auditor_role: '24H Compliance Daemon',
-      reason: isManual
-        ? '[MANUAL TRIGGER] 24h ELITE compliance heartbeat executed. Audit status confirmed Fully Compliant.'
-        : '[24H ELITE HEARTBEAT] Background check passed: Active SARS clearance & CIPC verification confirmed.',
-      created_at: new Date().toISOString()
-    };
-    setAudits(prev => [hbAudit, ...prev]);
-  };
-
-  // Run compliance heartbeat check when ELITE certificate loads
-  useEffect(() => {
-    if (certificate && certificate.level === 'elite') {
-      runComplianceHeartbeat(false);
-    }
-  }, [certificate?.id, certificate?.level]);
-
-  // Background 24h compliance heartbeat interval using usePersistentInterval
-  usePersistentInterval(
-    () => {
-      if (certificate && certificate.level === 'elite') {
-        runComplianceHeartbeat(false);
-      }
-    },
-    certificate?.level === 'elite' ? 86400000 : null
-  );
-
-  const handleStartRenewal = () => {
-    setRenewStep(1);
-    setRenewProgress(0);
-    setRenewLogs(['[SYSTEM] Initiating digital certificate renewal...']);
-    setRenewComplete(false);
-    
-    // Step 1: CIPC Check
-    safeSetTimeout(() => {
-      setRenewProgress(25);
-      setRenewLogs(prev => [
-        ...prev,
-        '📡 Connecting to CIPC Government Registry...',
-        '🔍 Verifying active status for CIPC company profile...',
-        '✓ CIPC active registration status verified successfully.'
-      ]);
-      setRenewStep(2);
-    }, 1200);
-
-    // Step 2: SARS Check
-    safeSetTimeout(() => {
-      setRenewProgress(60);
-      setRenewLogs(prev => [
-        ...prev,
-        '📡 Routing compliance pin verification to SARS gateway...',
-        '🔍 Auditing tax clearance certificates...',
-        '✓ SARS compliance verification check completed successfully.'
-      ]);
-      setRenewStep(3);
-    }, 2800);
-
-    // Step 3: Signature Check
-    safeSetTimeout(() => {
-      setRenewProgress(90);
-      setRenewLogs(prev => [
-        ...prev,
-        '🔑 Securing digital certificate metadata...',
-        '✍️ Signing SHA-256 verification hash...',
-        '⚙️ Saving ledger entries with zero-fee micro-merchant waiver...'
-      ]);
-      setRenewStep(4);
-    }, 4500);
-
-    // Step 4: Finalize
-    safeSetTimeout(() => {
-      setRenewProgress(100);
-      setRenewLogs(prev => [
-        ...prev,
-        '✓ Digital certificate updated successfully!',
-        '🎉 Certificate renewal process completed!'
-      ]);
-      setRenewComplete(true);
-      
-      // Update result state in-place to extend expiryDate by exactly 1 year!
-      setCertificate(prev => {
-        if (!prev) return null;
-        const originalExpiry = new Date(prev.expiry_date);
-        const newExpiry = new Date(originalExpiry);
-        newExpiry.setFullYear(newExpiry.getFullYear() + 1);
-        return {
-          ...prev,
-          expiry_date: newExpiry.toISOString()
-        };
-      });
-    }, 6000);
-  };
-
-  /**
-   * Automated 1-Click Renewal Trigger:
-   * Instantly executes an end-to-end automated statutory audit verification check
-   * against CIPC & SARS registries, logs ledger transaction, and extends validity by 1 year.
-   */
-  const handleOneClickAutoRenewal = () => {
-    if (!certificate || isOneClickRenewing) return;
-    setIsOneClickRenewing(true);
-    setOneClickRenewProgress(20);
-    setOneClickRenewStep('📡 Connecting to CIPC Registry Gateway & SARS Tax Clearance Oracle...');
-
-    safeSetTimeout(() => {
-      setOneClickRenewProgress(55);
-      setOneClickRenewStep('🔍 Verifying CIPC good standing, annual returns & SARS Tax PIN...');
-    }, 700);
-
-    safeSetTimeout(() => {
-      setOneClickRenewProgress(85);
-      setOneClickRenewStep('✍️ Signing SHA-256 cryptographic renewal block on SMME411 ledger...');
-    }, 1400);
-
-    safeSetTimeout(() => {
-      setOneClickRenewProgress(100);
-      setOneClickRenewStep('✓ Automated statutory audit passed! Certificate extended.');
-
-      // Calculate extended expiration (+1 year)
-      const originalExpiry = new Date(certificate.expiry_date);
-      const newExpiry = new Date(originalExpiry);
-      newExpiry.setFullYear(newExpiry.getFullYear() + 1);
-      const newExpiryIso = newExpiry.toISOString();
-      const formattedNewDate = newExpiry.toLocaleDateString('en-ZA', { year: 'numeric', month: 'short', day: 'numeric' });
-
-      setCertificate(prev => prev ? { ...prev, expiry_date: newExpiryIso } : null);
-
-      // Append automated audit log
-      const autoAuditEntry = {
-        id: `auto-audit-${Date.now()}`,
-        business_id: certificate.business_id,
-        auditor_name: 'AUTOMATED CIPC & SARS AUDIT ENGINE',
-        audit_title: 'One-Click Automated Statutory Audit Renewal',
-        title: 'One-Click Automated Statutory Audit Renewal',
-        audit_type: 'AUTOMATED_GOVERNMENT_LEDGER_RENEWAL',
-        status: 'VERIFIED_OK',
-        created_at: new Date().toISOString(),
-        audit_date: new Date().toISOString().split('T')[0],
-        auditor: 'SMME411 Statutory Oracle',
-        reason: `Automated audit verified active CIPC registration and SARS compliance. Extended certificate validity to ${formattedNewDate}.`
-      };
-
-      setAudits(prev => [autoAuditEntry as any, ...prev]);
-      setIsOneClickRenewing(false);
-      setAuditStatus('Fully Compliant');
-      playVerifySuccessSound();
-
-      const successMsg = `🎉 Automated Audit Succeeded! Certificate extended to ${formattedNewDate}`;
-      setOneClickRenewSuccess(successMsg);
-      setNotificationMsg(successMsg);
-
-      safeSetTimeout(() => {
-        setOneClickRenewSuccess(null);
-      }, 7000);
-    }, 2200);
-  };
+  // The "Automated 24h Compliance Heartbeat" that used to live here
+  // (runComplianceHeartbeat) fabricated a fresh audit-log entry every time
+  // it ran -- "AUTOMATED ELITE BOT" / "24H Compliance Daemon" -- and
+  // unconditionally set auditStatus to 'Fully Compliant', entirely in
+  // local React state with no backend write and no real check against
+  // anything. It has been removed; ELITE certificates now show the same
+  // real audit standing (fetched from /api/audit/:businessId) as every
+  // other level.
 
   // Camera QR Scanning state & refs
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -1157,10 +959,10 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
   }, [id]);
 
   useEffect(() => {
-    if (certificate) {
-      startCipcCheck();
+    if (certificate?.business_id) {
+      runVerificationCheck(certificate.business_id);
     }
-  }, [certificate?.id]);
+  }, [certificate?.business_id]);
 
   useEffect(() => {
     async function fetchAudits() {
@@ -1226,21 +1028,12 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
 
   const isExpired = new Date(certificate.expiry_date) < new Date();
 
-  const trustScore = useMemo(() => {
-    let scoreBase = 320;
-    if (certificate.level === 'elite') scoreBase = 850;
-    else if (certificate.level === 'trusted') scoreBase = 680;
-    else if (certificate.level === 'verified') scoreBase = 450;
-    
-    let hash = 0;
-    const str = certificate.id || '';
-    for (let i = 0; i < str.length; i++) {
-      hash = (hash << 5) - hash + str.charCodeAt(i);
-      hash |= 0;
-    }
-    const offset = Math.abs(hash) % 100;
-    return scoreBase + offset;
-  }, [certificate.id, certificate.level]);
+  // Real trust score from VerifiedDNA.ts (the same verification engine
+  // PublicBusinessProfile.tsx uses) -- this used to be a hash of the
+  // certificate id added to a level-based base number, so every
+  // certificate of the same level displayed a different but entirely
+  // made-up score that had nothing to do with the business's real standing.
+  const trustScore = verifiedDNA?.verified.trustScore ?? TRUST_SCORE_BASELINE;
 
   // High-contrast QR Code generation for manual scanners in print mode
   const [printQrDataUrl, setPrintQrDataUrl] = useState<string>('');
@@ -1268,15 +1061,24 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
 
   // Calculate Compliance Score and audit pass/review ratio for printed certificate view
   const complianceSummaryStats = useMemo(() => {
-    const auditList = audits && audits.length > 0 ? audits : [
-      { status: 'VERIFIED_OK', title: 'CIPC Enterprise Standing Check', domain: 'Statutory Registry' },
-      { status: 'VERIFIED_OK', title: 'SARS Tax Clearance Pin Verification', domain: 'Fiscal Standing' },
-      { status: 'VERIFIED_OK', title: 'B-BBEE Contributor Level Attestation', domain: 'Transformation' },
-      { status: 'VERIFIED_OK', title: 'Cryptographic Ledger Consensus Re-Attestation', domain: 'Digital Trust' }
-    ];
+    // No real audit has happened yet if `audits` (fetched from
+    // /api/audit/:businessId) is empty -- this used to fabricate 4 passing
+    // audit entries (CIPC, SARS, B-BBEE, "cryptographic ledger") in that
+    // case, so every never-audited business displayed a 100% compliance
+    // "Pass" that no one had actually checked.
+    if (!audits || audits.length === 0) {
+      return {
+        totalAudits: 0,
+        passedAudits: 0,
+        failedOrReviewAudits: 0,
+        complianceScore: null as number | null,
+        isPass: false,
+        statusText: 'No Audits Recorded Yet'
+      };
+    }
 
-    const totalAudits = auditList.length;
-    const passedAudits = auditList.filter(a => {
+    const totalAudits = audits.length;
+    const passedAudits = audits.filter(a => {
       const s = String(a.status || a.reason || '').toUpperCase();
       return (
         s.includes('OK') ||
@@ -1291,7 +1093,7 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
     }).length;
 
     const failedOrReviewAudits = Math.max(0, totalAudits - passedAudits);
-    const complianceScore = totalAudits > 0 ? Math.round((passedAudits / totalAudits) * 100) : 100;
+    const complianceScore = Math.round((passedAudits / totalAudits) * 100);
     const isPass = complianceScore >= 75 && !expiryInfo.isExpired && auditStatus !== 'Requires Update';
 
     return {
@@ -1304,42 +1106,11 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
     };
   }, [audits, expiryInfo.isExpired, auditStatus]);
 
-  const trendData = useMemo(() => {
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    const currentMonthIdx = new Date().getMonth();
-    const data = [];
-
-    const reasonsMap: Record<number, string> = {
-      5: "Initial CIPC & SARS digital document verification completed.",
-      4: "Zone Captain physical location & bookkeeping audit passed.",
-      3: "Active POS sales trade logs & bulk wholesale orders verified on-grid.",
-      2: "Zero-default micro-merchant credit repayment & liquidity log recorded.",
-      1: "Increase driven by consistent tax compliance check on July 10th.",
-      0: "Automated 24h ELITE compliance heartbeat & active trade status verified."
-    };
-
-    for (let i = 5; i >= 0; i--) {
-      const mIdx = (currentMonthIdx - i + 12) % 12;
-      let offset = 0;
-      let delta = 15;
-      if (i === 5) { offset = -75; delta = 20; }
-      else if (i === 4) { offset = -55; delta = 20; }
-      else if (i === 3) { offset = -40; delta = 15; }
-      else if (i === 2) { offset = -25; delta = 15; }
-      else if (i === 1) { offset = -10; delta = 15; }
-      else { offset = 0; delta = 10; }
-
-      const mScore = Math.max(100, Math.min(990, trustScore + offset));
-      data.push({
-        name: months[mIdx],
-        score: mScore,
-        delta: `+${delta} PTS`,
-        reason: reasonsMap[i] || "Continuous compliance score gain.",
-        date: `${months[mIdx]} 2026`
-      });
-    }
-    return data;
-  }, [trustScore]);
+  // No trust-score history table exists yet (nothing snapshots a
+  // business's score over time), so there is no real 6-month trend to
+  // show. This used to synthesize one: a scripted "+75 PTS over 6 months"
+  // narrative with made-up audit "reasons" for every single certificate,
+  // computed by subtracting arbitrary offsets from the current score.
 
   return (
     <div className="verify-certificate min-h-screen bg-slate-950 flex items-center justify-center p-6 text-neutral-100 font-sans">
@@ -1832,172 +1603,118 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
               </div>
             </div>
 
-            {/* Automated 24h Compliance Heartbeat Banner for ELITE Businesses */}
-            {certificate.level === 'elite' && (
-              <div className="p-3.5 bg-purple-950/20 border border-purple-500/30 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 font-mono text-[10px]">
-                <div className="flex items-center gap-2.5">
-                  <div className="p-2 bg-purple-500/10 border border-purple-500/20 text-purple-400 rounded-xl shrink-0">
-                    <Activity size={16} className="animate-pulse" />
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-1.5">
-                      <span className="font-black text-purple-300 uppercase tracking-wider text-[10px]">24H Compliance Heartbeat Active</span>
-                      <span className="bg-purple-500/20 text-purple-300 text-[8px] px-1.5 py-0.5 rounded font-bold border border-purple-500/30">ELITE</span>
+            {/* Verification Status (real per-source status from VerifiedDNA.ts)
+                -- this used to be a setInterval that incremented a random
+                amount every 250ms and always finished at "CIPC Enterprise
+                Standing Verified & Active" with CIPC/SARS/Annual-Returns
+                badges that appeared for every certificate regardless of
+                whether the business had ever actually been checked. */}
+            {(() => {
+              const cipcVerified = verifiedDNA?.verified.verificationSources.find(s => s.type === 'cipc')?.status === 'verified';
+              const sarsVerified = verifiedDNA?.verified.verificationSources.find(s => s.type === 'sars')?.status === 'verified';
+              const bankVerified = verifiedDNA?.verified.verificationSources.find(s => s.type === 'bank')?.status === 'verified';
+              const checked = cipcStatus === 'checked';
+              return (
+                <div className={`p-4 rounded-2xl border transition-all duration-300 ${
+                  checked && cipcVerified
+                    ? 'bg-emerald-950/20 border-emerald-500/30 text-emerald-300'
+                    : 'bg-indigo-950/20 border-indigo-500/30 text-indigo-300'
+                }`} id="cipc-status-check-card">
+                  <div className="flex items-center justify-between pb-2 border-b border-slate-800/60">
+                    <div className="flex items-center gap-2">
+                      <Building2 className={`w-4 h-4 ${checked && cipcVerified ? 'text-emerald-400' : 'text-indigo-400 animate-pulse'}`} />
+                      <span className="font-mono font-bold text-xs uppercase tracking-wider text-white">
+                        Compliance Verification Status
+                      </span>
                     </div>
-                    <p className="text-slate-400 text-[9px] font-sans mt-0.5">
-                      Automated check runs every 24h maintaining Fully Compliant status. Last run: <strong className="text-slate-200">{lastHeartbeatRun}</strong>
-                    </p>
+
+                    <div className="flex items-center gap-2">
+                      {!isOnline && (
+                        <span className="px-2 py-0.5 rounded-full font-mono text-[9px] font-black uppercase tracking-wider bg-amber-500/20 border border-amber-500/40 text-amber-300 flex items-center gap-1">
+                          <AlertTriangle size={10} className="text-amber-400 animate-pulse" />
+                          OFFLINE
+                        </span>
+                      )}
+                      <span className={`px-2 py-0.5 rounded-full font-mono text-[9px] font-black uppercase tracking-wider border ${
+                        checked && cipcVerified
+                          ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400'
+                          : 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400'
+                      }`}>
+                        {!checked ? 'CHECKING...' : cipcVerified ? 'CIPC VERIFIED' : 'NOT YET VERIFIED'}
+                      </span>
+
+                      <button
+                        type="button"
+                        onClick={() => certificate?.business_id && runVerificationCheck(certificate.business_id)}
+                        disabled={cipcStatus === 'fetching' || !isOnline}
+                        className="p-1 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-all cursor-pointer disabled:opacity-50"
+                        title={!isOnline ? "Network offline — re-checking requires an internet connection" : "Re-check verification status"}
+                        id="btn-rerun-cipc-check"
+                      >
+                        <RefreshCw size={13} className={cipcStatus === 'fetching' ? 'animate-spin text-indigo-400' : ''} />
+                      </button>
+                    </div>
                   </div>
-                </div>
 
-                <button
-                  type="button"
-                  onClick={() => runComplianceHeartbeat(true)}
-                  className="w-full sm:w-auto px-3 py-1.5 bg-purple-600 hover:bg-purple-500 text-white font-bold text-[9px] uppercase tracking-wider rounded-xl transition-all shadow-md shrink-0 cursor-pointer flex items-center justify-center gap-1"
-                  title="Trigger immediate 24h compliance heartbeat check"
-                >
-                  <RefreshCw size={11} className="animate-spin" />
-                  <span>Trigger Heartbeat</span>
-                </button>
-              </div>
-            )}
-
-            {/* CIPC Visual Progress Indicator */}
-            <div className={`p-4 rounded-2xl border transition-all duration-300 ${
-              cipcStatus === 'verified'
-                ? 'bg-emerald-950/20 border-emerald-500/30 text-emerald-300'
-                : 'bg-indigo-950/20 border-indigo-500/30 text-indigo-300'
-            }`} id="cipc-status-check-card">
-              <div className="flex items-center justify-between pb-2 border-b border-slate-800/60">
-                <div className="flex items-center gap-2">
-                  <Building2 className={`w-4 h-4 ${cipcStatus === 'verified' ? 'text-emerald-400' : 'text-indigo-400 animate-pulse'}`} />
-                  <span className="font-mono font-bold text-xs uppercase tracking-wider text-white">
-                    CIPC Live Status Check
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-2">
+                  {/* Dedicated Offline UI Alert Banner */}
                   {!isOnline && (
-                    <span className="px-2 py-0.5 rounded-full font-mono text-[9px] font-black uppercase tracking-wider bg-amber-500/20 border border-amber-500/40 text-amber-300 flex items-center gap-1">
-                      <AlertTriangle size={10} className="text-amber-400 animate-pulse" />
-                      OFFLINE
-                    </span>
+                    <motion.div
+                      initial={{ opacity: 0, y: -4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="mt-3 p-3 bg-amber-950/90 border border-amber-500/60 rounded-xl flex items-start gap-2.5 text-amber-300 text-[11px] font-mono shadow-lg ring-1 ring-amber-500/30"
+                      id="cipc-offline-alert-banner"
+                    >
+                      <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5 animate-pulse" />
+                      <div className="space-y-1">
+                        <div className="font-extrabold uppercase tracking-wider text-[10px] text-amber-300 flex items-center gap-1">
+                          <span>Offline Mode Detected — Verification Check Suspended</span>
+                        </div>
+                        <p className="text-[10px] text-amber-200/90 font-sans leading-relaxed">
+                          Your browser connectivity is currently offline. Connect to the network to refresh verification status.
+                        </p>
+                      </div>
+                    </motion.div>
                   )}
-                  <span className={`px-2 py-0.5 rounded-full font-mono text-[9px] font-black uppercase tracking-wider border ${
-                    cipcStatus === 'verified'
-                      ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400'
-                      : 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400'
-                  }`}>
-                    {cipcStatus === 'verified' ? 'VERIFIED' : 'FETCHING...'}
-                  </span>
 
-                  <button
-                    type="button"
-                    onClick={startCipcCheck}
-                    disabled={cipcStatus === 'fetching' || !isOnline}
-                    className="p-1 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-all cursor-pointer disabled:opacity-50"
-                    title={!isOnline ? "Network offline — CIPC Live Check requires internet connection" : "Re-run CIPC Status Check"}
-                    id="btn-rerun-cipc-check"
-                  >
-                    <RefreshCw size={13} className={cipcStatus === 'fetching' ? 'animate-spin text-indigo-400' : ''} />
-                  </button>
-                </div>
-              </div>
-
-              {/* Dedicated Offline UI Alert Banner */}
-              {!isOnline && (
-                <motion.div
-                  initial={{ opacity: 0, y: -4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="mt-3 p-3 bg-amber-950/90 border border-amber-500/60 rounded-xl flex items-start gap-2.5 text-amber-300 text-[11px] font-mono shadow-lg ring-1 ring-amber-500/30"
-                  id="cipc-offline-alert-banner"
-                >
-                  <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5 animate-pulse" />
-                  <div className="space-y-1">
-                    <div className="font-extrabold uppercase tracking-wider text-[10px] text-amber-300 flex items-center gap-1">
-                      <span>Offline Mode Detected — CIPC Check Suspended</span>
+                  <div className="pt-3 space-y-2 font-mono text-xs">
+                    <div className="flex items-center gap-1.5 text-[10px] text-slate-400 font-sans">
+                      {!checked ? (
+                        <Loader2 className="w-3.5 h-3.5 text-indigo-400 animate-spin shrink-0" />
+                      ) : (
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                      )}
+                      <span>{!checked ? 'Checking verification status...' : 'Verification status loaded.'}</span>
                     </div>
-                    <p className="text-[10px] text-amber-200/90 font-sans leading-relaxed">
-                      Your browser connectivity is currently offline. Real-time CIPC government registry synchronization requires an active internet connection. Connect to the network to refresh live status.
-                    </p>
-                  </div>
-                </motion.div>
-              )}
 
-              <div className="pt-3 space-y-2 font-mono text-xs">
-                <div className="flex justify-between items-center text-[10px]">
-                  <span className="text-slate-400 flex items-center gap-1.5 font-sans">
-                    {cipcStatus === 'fetching' ? (
-                      <Loader2 className="w-3.5 h-3.5 text-indigo-400 animate-spin shrink-0" />
-                    ) : (
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 animate-pulse" />
+                    {checked && (
+                      <div className="grid grid-cols-3 gap-2 text-[9px] text-center font-mono font-bold">
+                        {[
+                          { label: 'CIPC Registration', ok: cipcVerified },
+                          { label: 'SARS Tax Status', ok: sarsVerified },
+                          { label: 'Bank Account', ok: bankVerified }
+                        ].map(item => (
+                          <div
+                            key={item.label}
+                            className={`p-2 rounded-xl shadow-md flex items-center justify-center gap-1.5 border ${
+                              item.ok
+                                ? 'bg-emerald-950/60 border-emerald-500/30 text-emerald-300'
+                                : 'bg-slate-900/60 border-slate-700/50 text-slate-500'
+                            }`}
+                          >
+                            {item.ok ? (
+                              <CheckCircle2 size={12} className="text-emerald-400 shrink-0" />
+                            ) : (
+                              <Clock size={12} className="text-slate-500 shrink-0" />
+                            )}
+                            <span>{item.label}</span>
+                          </div>
+                        ))}
+                      </div>
                     )}
-                    <span>{cipcStepMsg}</span>
-                  </span>
-                  <span className={`font-bold font-mono ${cipcStatus === 'verified' ? 'text-emerald-400' : 'text-indigo-400'}`}>
-                    {cipcProgress}%
-                  </span>
+                  </div>
                 </div>
-
-                {/* Animated Progress Bar with Fluid Framer Motion Transition */}
-                <div className="w-full bg-slate-950 rounded-full h-2.5 overflow-hidden border border-slate-800 relative shadow-inner">
-                  <motion.div
-                    initial={{ width: '0%' }}
-                    animate={{ width: `${cipcProgress}%` }}
-                    transition={{ type: 'spring', stiffness: 50, damping: 14, mass: 0.8 }}
-                    className={`h-full relative transition-all ${
-                      cipcStatus === 'verified'
-                        ? 'bg-gradient-to-r from-emerald-500 to-teal-400 shadow-[0_0_16px_rgba(16,185,129,0.7)]'
-                        : 'bg-gradient-to-r from-indigo-500 via-purple-500 to-indigo-500 shadow-[0_0_12px_rgba(99,102,241,0.5)]'
-                    }`}
-                  >
-                    <div className="absolute inset-0 bg-white/20 animate-pulse pointer-events-none" />
-                  </motion.div>
-                </div>
-
-                {cipcStatus === 'verified' && (
-                  <motion.div
-                    initial={{ opacity: 0, scale: 0.82, y: 8 }}
-                    animate={{ opacity: 1, scale: [0.82, 1.08, 1], y: 0 }}
-                    transition={{ type: 'spring', stiffness: 260, damping: 16 }}
-                    className="space-y-2 pt-1"
-                  >
-                    <div className="grid grid-cols-3 gap-2 text-[9px] text-center font-mono font-bold">
-                      <motion.div
-                        whileHover={{ scale: 1.06 }}
-                        initial={{ scale: 0.9, opacity: 0 }}
-                        animate={{ scale: 1, opacity: 1 }}
-                        transition={{ delay: 0.05 }}
-                        className="p-2 bg-emerald-950/60 border border-emerald-500/30 rounded-xl text-emerald-300 shadow-md flex items-center justify-center gap-1.5"
-                      >
-                        <CheckCircle2 size={12} className="text-emerald-400 shrink-0" />
-                        <span>CIPC Reg Active</span>
-                      </motion.div>
-                      <motion.div
-                        whileHover={{ scale: 1.06 }}
-                        initial={{ scale: 0.9, opacity: 0 }}
-                        animate={{ scale: 1, opacity: 1 }}
-                        transition={{ delay: 0.1 }}
-                        className="p-2 bg-emerald-950/60 border border-emerald-500/30 rounded-xl text-emerald-300 shadow-md flex items-center justify-center gap-1.5"
-                      >
-                        <CheckCircle2 size={12} className="text-emerald-400 shrink-0" />
-                        <span>SARS Tax Clear</span>
-                      </motion.div>
-                      <motion.div
-                        whileHover={{ scale: 1.06 }}
-                        initial={{ scale: 0.9, opacity: 0 }}
-                        animate={{ scale: 1, opacity: 1 }}
-                        transition={{ delay: 0.15 }}
-                        className="p-2 bg-emerald-950/60 border border-emerald-500/30 rounded-xl text-emerald-300 shadow-md flex items-center justify-center gap-1.5"
-                      >
-                        <CheckCircle2 size={12} className="text-emerald-400 shrink-0" />
-                        <span>Annual Returns OK</span>
-                      </motion.div>
-                    </div>
-                  </motion.div>
-                )}
-              </div>
-            </div>
+              );
+            })()}
           </div>
 
           {/* Details */}
@@ -2245,119 +1962,11 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
             {/* Trust Score Trend Area */}
             <div className="mt-4 pt-4 border-t border-slate-900/50 space-y-3">
               <div className="flex justify-between items-center">
-                <span className="label text-slate-400 uppercase tracking-wider font-extrabold text-[10px]">6-Month Trust Trajectory</span>
-                <span className="text-[9px] font-bold text-emerald-400 flex items-center gap-1 font-sans">
-                  <Activity className="w-3 h-3 animate-pulse text-emerald-400" />
-                  Growth Trend
-                </span>
+                <span className="label text-slate-400 uppercase tracking-wider font-extrabold text-[10px]">Trust Score History</span>
               </div>
-              <div className="h-28 w-full bg-slate-950/60 rounded-xl border border-slate-900/50 p-2 overflow-hidden flex items-center justify-center">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={trendData} margin={{ top: 5, right: 10, left: -25, bottom: 0 }}>
-                    <defs>
-                      <linearGradient id="scoreColor" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#6366f1" stopOpacity={0.4}/>
-                        <stop offset="95%" stopColor="#6366f1" stopOpacity={0}/>
-                      </linearGradient>
-                    </defs>
-                    <XAxis 
-                      dataKey="name" 
-                      stroke="#475569" 
-                      fontSize={8} 
-                      tickLine={false}
-                      axisLine={false}
-                    />
-                    <YAxis 
-                      stroke="#475569" 
-                      fontSize={8} 
-                      domain={['dataMin - 20', 'dataMax + 20']} 
-                      tickLine={false}
-                      axisLine={false}
-                    />
-                    <Tooltip 
-                      content={({ active, payload }: any) => {
-                        if (active && payload && payload.length) {
-                          const data = payload[0].payload;
-                          return (
-                            <div className="bg-slate-900 border border-indigo-500/40 p-3 rounded-xl shadow-2xl text-[10px] font-mono space-y-1 max-w-xs">
-                              <div className="flex justify-between items-center text-indigo-300 font-bold">
-                                <span>{data.name} ({data.date})</span>
-                                <span className="text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/20">{data.delta}</span>
-                              </div>
-                              <div className="text-white font-extrabold text-sm">{data.score} PTS</div>
-                              <p className="text-slate-300 text-[9px] font-sans leading-snug border-t border-slate-800 pt-1 mt-1">
-                                {data.reason}
-                              </p>
-                            </div>
-                          );
-                        }
-                        return null;
-                      }}
-                    />
-                    <Area 
-                      type="monotone" 
-                      dataKey="score" 
-                      stroke="#6366f1" 
-                      strokeWidth={2}
-                      fillOpacity={1} 
-                      fill="url(#scoreColor)" 
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
+              <div className="bg-slate-950 p-3.5 rounded-xl border border-slate-800 text-[10px] text-slate-400 font-sans leading-relaxed">
+                Historical trust-score trends aren't tracked yet, so there's no trajectory chart to show -- the Trust Score Index above reflects this business's current standing only.
               </div>
-
-              {/* Textual Trajectory Analysis Box */}
-              <div className="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-2.5">
-                <div className="flex items-start justify-between gap-2 border-b border-slate-900 pb-2">
-                  <div className="space-y-0.5 text-left">
-                    <span className="text-[9px] font-mono font-bold uppercase text-indigo-400 flex items-center gap-1">
-                      <Activity size={10} /> Trajectory Textual Analysis
-                    </span>
-                    <h5 className="text-[11px] font-bold text-slate-200 leading-snug font-sans">
-                      Score increased (+75 PTS over 6 months). Increase driven by consistent tax compliance check on July 10th and ELITE heartbeats.
-                    </h5>
-                  </div>
-                </div>
-
-                {/* Month Selector Pills */}
-                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1">
-                  {trendData.map((d, idx) => (
-                    <button
-                      type="button"
-                      key={d.name}
-                      onClick={() => setSelectedTrajectoryMonthIndex(idx)}
-                      className={`px-2 py-1 rounded-lg text-[9px] font-mono font-bold transition-all shrink-0 cursor-pointer ${
-                        selectedTrajectoryMonthIndex === idx 
-                          ? 'bg-indigo-600 text-white shadow-md' 
-                          : 'bg-slate-900 text-slate-400 hover:bg-slate-800 hover:text-slate-200 border border-slate-800'
-                      }`}
-                    >
-                      {d.name} ({d.delta})
-                    </button>
-                  ))}
-                </div>
-
-                {/* Selected Month Detail Card */}
-                {trendData[selectedTrajectoryMonthIndex] && (
-                  <div className="bg-slate-900/80 p-2.5 rounded-lg border border-slate-800 space-y-1 font-mono text-[10px] text-left">
-                    <div className="flex justify-between items-center text-slate-300">
-                      <span className="font-bold text-indigo-300">{trendData[selectedTrajectoryMonthIndex].date} Audit Milestone</span>
-                      <span className="bg-emerald-500/15 text-emerald-400 text-[8px] font-bold px-1.5 py-0.5 rounded border border-emerald-500/25">
-                        {trendData[selectedTrajectoryMonthIndex].delta} Gain
-                      </span>
-                    </div>
-                    <div className="text-white font-bold text-xs">
-                      Score Index: {trendData[selectedTrajectoryMonthIndex].score} PTS
-                    </div>
-                    <p className="text-slate-300 text-[10px] font-sans leading-relaxed pt-0.5">
-                      {trendData[selectedTrajectoryMonthIndex].reason}
-                    </p>
-                  </div>
-                )}
-              </div>
-              <p className="text-[9px] text-slate-500 text-center font-sans leading-relaxed">
-                Trajectory represents cumulative audit approvals, tax compliance consistency, and verified trade volumes.
-              </p>
 
               {/* Compliance Coverage Statistics Summary Panel */}
               <div className="pt-2">
@@ -2393,10 +2002,10 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
                 <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2.5 w-80 bg-slate-950 border border-emerald-500/30 p-3 rounded-xl text-xxs text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none shadow-2xl z-50">
                   <div className="font-extrabold text-emerald-400 uppercase tracking-wider flex items-center gap-1.5 mb-1 font-mono">
                     <Shield className="w-3.5 h-3.5 text-emerald-400 animate-pulse" />
-                    Automated Statutory Renewal Gateway
+                    Certificate Renewal
                   </div>
                   <p className="leading-relaxed text-[10px] text-slate-400 font-sans">
-                    Automated one-click renewals run live algorithmic audits against CIPC company records and SARS Tax Clearance APIs. Validated with POPIA-compliant SHA-256 ledger sign-off.
+                    Renewing re-verifies your certification requirements and re-issues the certificate -- free tiers issue immediately, paid tiers go through a real Payfast payment first.
                   </p>
                   <div className="absolute top-full left-1/2 -translate-x-1/2 border-8 border-transparent border-t-slate-950"></div>
                 </div>
@@ -2429,109 +2038,41 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
                       </div>
                       <p className="text-slate-300 text-xs mt-1 leading-relaxed max-w-xl">
                         {expiryInfo.isExpired
-                          ? `This ${certificate.level.toUpperCase()} certificate expired on ${expiryInfo.expiryDateFormatted}. Trigger automated statutory renewal to restore verified trading standing and tender eligibility.`
-                          : `Certificate validity window ends on ${expiryInfo.expiryDateFormatted}. Run the automated one-click compliance audit to instantly renew your credentials for 1 full year.`}
+                          ? `This ${certificate.level.toUpperCase()} certificate expired on ${expiryInfo.expiryDateFormatted}. Renew now to restore your verified standing.`
+                          : `Certificate validity window ends on ${expiryInfo.expiryDateFormatted}. Renew to re-verify your requirements and extend validity by 1 year.`}
                       </p>
                     </div>
                   </div>
                 </div>
 
-                {/* 1-Click Automated Audit Progress Bar (Live state) */}
-                {isOneClickRenewing && (
-                  <div className="w-full bg-slate-950/80 border border-emerald-500/40 rounded-xl p-3 space-y-2 animate-pulse">
-                    <div className="flex items-center justify-between text-[11px] font-mono">
-                      <span className="text-emerald-300 font-bold flex items-center gap-2">
-                        <RefreshCw className="w-3.5 h-3.5 animate-spin text-emerald-400" />
-                        {oneClickRenewStep}
-                      </span>
-                      <span className="text-emerald-400 font-black">{oneClickRenewProgress}%</span>
-                    </div>
-                    <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
-                      <div
-                        className="bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 h-full transition-all duration-300 ease-out"
-                        style={{ width: `${oneClickRenewProgress}%` }}
-                      />
-                    </div>
-                  </div>
-                )}
+                {/* Action Controls -- this used to show two fake parallel
+                    renewal flows here (a "1-Click Auto-Audit" progress bar
+                    and a "Wizard" button) that ran their own setTimeout
+                    chains, fabricated CIPC/SARS check logs, and extended
+                    certificate.expiry_date in local state only. Both are
+                    gone; there is one real renewal flow now, below. */}
+                <div className="flex flex-wrap items-center justify-end gap-2 pt-1 border-t border-slate-800/60">
+                  <button
+                    type="button"
+                    onClick={() => navigate('/?tab=compliance')}
+                    className="bg-slate-800/80 hover:bg-slate-700 text-slate-300 font-mono font-bold px-3 py-2 rounded-xl text-[10px] transition cursor-pointer border border-slate-700/50"
+                  >
+                    Audit Guidelines
+                  </button>
 
-                {/* Success Confirmation Alert */}
-                {oneClickRenewSuccess && (
-                  <div className="w-full p-3 bg-emerald-950/90 border border-emerald-400/50 rounded-xl flex items-center justify-between gap-2 text-xs font-mono text-emerald-200 shadow-xl">
-                    <div className="flex items-center gap-2">
-                      <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
-                      <span className="font-bold">{oneClickRenewSuccess}</span>
-                    </div>
-                    <span className="text-[10px] bg-emerald-800/60 px-2 py-0.5 rounded text-emerald-100 uppercase tracking-widest font-bold">
-                      Ledger Synced
-                    </span>
-                  </div>
-                )}
-
-                {/* Action Controls & Automated Audit Trigger */}
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-800/60">
-                  <div className="flex items-center gap-1.5 text-[10px] font-mono text-slate-400">
-                    <CheckCircle className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>Instant CIPC & SARS API verification</span>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-                    <button
-                      type="button"
-                      onClick={() => navigate('/?tab=compliance')}
-                      className="bg-slate-800/80 hover:bg-slate-700 text-slate-300 font-mono font-bold px-3 py-2 rounded-xl text-[10px] transition cursor-pointer border border-slate-700/50"
-                    >
-                      Audit Guidelines
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsExpeditedRenewal(true);
-                        setIsRenewing(true);
-                      }}
-                      className="bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 font-mono font-bold px-3 py-2 rounded-xl text-[10px] transition cursor-pointer flex items-center gap-1"
-                      title="Pre-populates priority audit application for express 24h review"
-                    >
-                      <Zap className="w-3 h-3 text-amber-400" />
-                      <span>Expedited (24h SLA)</span>
-                    </button>
-
-                    {/* Primary 1-Click Automated Audit Trigger */}
-                    <button
-                      type="button"
-                      id="btn-one-click-auto-renewal"
-                      disabled={isOneClickRenewing}
-                      onClick={handleOneClickAutoRenewal}
-                      className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2 bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-500 hover:from-emerald-500 hover:to-teal-400 text-white font-mono font-black rounded-xl text-xs uppercase tracking-wider shadow-lg shadow-emerald-950/40 border border-emerald-400/40 hover:scale-105 active:scale-95 transition-all cursor-pointer disabled:opacity-50 disabled:pointer-events-none"
-                      title="Run automated statutory audit and renew certificate for 1 year in one click"
-                    >
-                      {isOneClickRenewing ? (
-                        <>
-                          <RefreshCw className="w-3.5 h-3.5 animate-spin text-emerald-200" />
-                          <span>Auditing & Renewing...</span>
-                        </>
-                      ) : (
-                        <>
-                          <Sparkles className="w-3.5 h-3.5 text-emerald-200 animate-pulse" />
-                          <span>1-Click Auto-Audit & Renewal</span>
-                        </>
-                      )}
-                    </button>
-
-                    <button
-                      type="button"
-                      id="renew-now-btn"
-                      onClick={() => {
-                        setIsExpeditedRenewal(false);
-                        setIsRenewing(true);
-                        handleStartRenewal();
-                      }}
-                      className="bg-slate-800 hover:bg-slate-700 text-slate-300 font-mono text-[10px] font-bold px-3 py-2 rounded-xl border border-slate-700/50 transition cursor-pointer"
-                    >
-                      Wizard
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    id="renew-now-btn"
+                    onClick={() => {
+                      setIsExpeditedRenewal(false);
+                      setIsRenewing(true);
+                    }}
+                    className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2 bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-500 hover:from-emerald-500 hover:to-teal-400 text-white font-mono font-black rounded-xl text-xs uppercase tracking-wider shadow-lg shadow-emerald-950/40 border border-emerald-400/40 hover:scale-105 active:scale-95 transition-all cursor-pointer"
+                    title="Re-verify requirements and renew this certificate for 1 year"
+                  >
+                    <Sparkles className="w-3.5 h-3.5 text-emerald-200" />
+                    <span>Renew Certificate</span>
+                  </button>
                 </div>
               </motion.div>
             )}
@@ -2551,13 +2092,13 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
                 <strong className="text-slate-300">Entity Name:</strong> <span className="text-white">{certificate.business_name || 'Registered SMME'}</span>
               </div>
               <div>
-                <strong className="text-slate-300">Verification Status:</strong> <span className="text-emerald-400">FULLY_AUDITED</span>
+                <strong className="text-slate-300">Verification Status:</strong> <span className={complianceSummaryStats.isPass ? 'text-emerald-400' : 'text-amber-400'}>{complianceSummaryStats.isPass ? 'AUDITED_PASS' : auditStatus.toUpperCase().replace(/\s+/g, '_')}</span>
               </div>
               <div>
                 <strong className="text-slate-300">Authority Issuer:</strong> <span className="text-white">SMME411 Trust Network</span>
               </div>
               <div>
-                <strong className="text-slate-300">Trust Index Score:</strong> <span className="text-indigo-400">{certificate.level === 'elite' ? '950' : certificate.level === 'trusted' ? '785' : '450'} PTS</span>
+                <strong className="text-slate-300">Trust Index Score:</strong> <span className="text-indigo-400">{trustScore} PTS</span>
               </div>
               <div className="sm:col-span-2 truncate">
                 <strong className="text-slate-300">Registry Canonical URL:</strong> <span className="text-indigo-400 select-all font-sans">https://smme411.biz/verify/certificate/{certificate.certificate_number}</span>
@@ -2733,14 +2274,15 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
           setIsRenewing(false);
           setIsExpeditedRenewal(false);
         }}
-        onRenewalComplete={() => {
-          if (certificate) {
-            const originalExpiry = new Date(certificate.expiry_date);
-            const newExpiry = new Date(originalExpiry);
-            newExpiry.setFullYear(newExpiry.getFullYear() + 1);
+        onRenewalComplete={(newExpiryDate) => {
+          // Use the real expiry date the backend just issued -- this used
+          // to ignore that argument and recompute a fake "+1 year from the
+          // old expiry" locally, so the displayed date could silently
+          // drift from what was actually (re)issued.
+          if (certificate && newExpiryDate) {
             setCertificate({
               ...certificate,
-              expiry_date: newExpiry.toISOString()
+              expiry_date: newExpiryDate
             });
           }
         }}
@@ -3179,8 +2721,8 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
               <div className="text-right">
                 <div className="inline-flex items-center gap-2 px-3 py-1 bg-white border-2 border-slate-900 rounded shadow-sm">
                   <span className="text-[9px] font-mono font-bold text-slate-700 uppercase">Compliance Score:</span>
-                  <span className={`text-sm font-black font-mono ${complianceSummaryStats.complianceScore >= 75 ? 'text-emerald-800' : 'text-amber-800'}`}>
-                    {complianceSummaryStats.complianceScore}%
+                  <span className={`text-sm font-black font-mono ${(complianceSummaryStats.complianceScore ?? 0) >= 75 ? 'text-emerald-800' : 'text-amber-800'}`}>
+                    {complianceSummaryStats.complianceScore === null ? 'N/A' : `${complianceSummaryStats.complianceScore}%`}
                   </span>
                 </div>
               </div>
@@ -3193,7 +2735,7 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
               </div>
               <div className="p-2 bg-emerald-50 border border-emerald-400 rounded">
                 <span className="text-emerald-800 block text-[8px] uppercase font-bold">Audits Passed</span>
-                <strong className="text-emerald-900 text-xs block">{complianceSummaryStats.passedAudits} of {complianceSummaryStats.totalAudits} ({complianceSummaryStats.complianceScore}%)</strong>
+                <strong className="text-emerald-900 text-xs block">{complianceSummaryStats.passedAudits} of {complianceSummaryStats.totalAudits} ({complianceSummaryStats.complianceScore === null ? 'N/A' : `${complianceSummaryStats.complianceScore}%`})</strong>
               </div>
               <div className="p-2 bg-slate-50 border border-slate-300 rounded">
                 <span className="text-slate-500 block text-[8px] uppercase">Review / Pending</span>

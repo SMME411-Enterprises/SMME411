@@ -1,16 +1,11 @@
 // tests/unit/kazang/kazang-service.test.ts
-import { 
-  createKazangTransaction, 
-  handleKazangSuccess, 
-  getMerchantWallet, 
-  sellVAS 
+import {
+  linkMerchantTerminal,
+  getMerchantWallet,
+  sellVAS
 } from '../../../src/lib/kazang/kazang.service';
+import { api, APIError } from '../../../src/lib/api/APIClient';
 
-const mockInsert = jest.fn().mockResolvedValue({ error: null });
-const mockUpdate = jest.fn().mockImplementation(() => ({
-  eq: jest.fn().mockResolvedValue({ error: null })
-}));
-const mockUpsert = jest.fn().mockResolvedValue({ error: null });
 const mockSingle = jest.fn();
 
 const mockChain: any = {
@@ -21,15 +16,18 @@ const mockChain: any = {
 mockChain.eq = jest.fn().mockImplementation(() => mockChain);
 
 const mockSelect = jest.fn(() => mockChain);
+const mockInsert = jest.fn().mockResolvedValue({ error: null });
 
-// Mock the local supabase file which is used by the service
+// Mock the local supabase file -- only getMerchantWallet/getMerchantLink
+// still read it directly (SELECT is RLS-permitted for the caller's own
+// business). sellVAS/linkMerchantTerminal are now backend-mediated (see
+// below), since kazang_wallets/kazang_transactions/kazang_merchants only
+// grant authenticated users SELECT -- writes are service-role only.
 jest.mock('../../../src/lib/db/supabase', () => ({
   supabase: {
     from: jest.fn().mockImplementation(() => ({
       select: mockSelect,
       insert: mockInsert,
-      update: mockUpdate,
-      upsert: mockUpsert,
       eq: jest.fn().mockReturnThis(),
       single: mockSingle,
       order: jest.fn().mockReturnThis()
@@ -37,12 +35,19 @@ jest.mock('../../../src/lib/db/supabase', () => ({
   }
 }));
 
-// Mock TrustScoreEngine to avoid actual database/logic dependencies in unit tests
-jest.mock('../../../src/lib/trust/TrustScoreEngine', () => {
+// Mock the backend API client used by sellVAS/linkMerchantTerminal.
+jest.mock('../../../src/lib/api/APIClient', () => {
+  class APIError extends Error {
+    status: number;
+    constructor(status: number, message: string) {
+      super(message);
+      this.status = status;
+      this.name = 'APIError';
+    }
+  }
   return {
-    TrustScoreEngine: jest.fn().mockImplementation(() => ({
-      addPoints: jest.fn().mockResolvedValue({ success: true, new_score: 425 })
-    }))
+    APIError,
+    api: { post: jest.fn(), get: jest.fn() }
   };
 });
 
@@ -50,62 +55,6 @@ describe('Kazang Service Unit Tests', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockInsert.mockResolvedValue({ error: null });
-    mockUpdate.mockImplementation(() => ({
-      eq: jest.fn().mockResolvedValue({ error: null })
-    }));
-    mockUpsert.mockResolvedValue({ error: null });
-  });
-
-  describe('createKazangTransaction', () => {
-    test('should validate businessId input', async () => {
-      await expect(createKazangTransaction('', {
-        amount: 50,
-        service_description: 'Airtime',
-        client_reference: 'REF-001',
-        cancel_url: 'http://cancel',
-        success_url: 'http://success'
-      })).rejects.toThrow('Business ID is required to create a Kazang transaction');
-    });
-
-    test('should validate positive transaction amount', async () => {
-      await expect(createKazangTransaction('b-test', {
-        amount: -10,
-        service_description: 'Airtime',
-        client_reference: 'REF-001',
-        cancel_url: 'http://cancel',
-        success_url: 'http://success'
-      })).rejects.toThrow('Transaction amount must be a positive number greater than zero');
-    });
-
-    test('should validate presence of client reference', async () => {
-      await expect(createKazangTransaction('b-test', {
-        amount: 50,
-        service_description: 'Airtime',
-        client_reference: '',
-        cancel_url: 'http://cancel',
-        success_url: 'http://success'
-      })).rejects.toThrow('Client reference is required for audit reconciliation');
-    });
-
-    test('should return simulated URL & ID and insert transaction record in simulation mode', async () => {
-      const request = {
-        amount: 150,
-        service_description: 'AIRTIME purchase',
-        client_reference: 'REF-1234',
-        cancel_url: 'http://cancel',
-        success_url: 'http://success'
-      };
-
-      const response = await createKazangTransaction('b-test-business', request);
-
-      expect(response.ID).toMatch(/^kt-/);
-      expect(response.url).toContain('/api/kazang/pay');
-      expect(response.url).toContain('amount=150');
-      expect(response.url).toContain('desc=AIRTIME%20purchase');
-
-      // Verify DB persistence of pending transaction
-      expect(mockInsert).toHaveBeenCalled();
-    });
   });
 
   describe('getMerchantWallet', () => {
@@ -116,7 +65,7 @@ describe('Kazang Service Unit Tests', () => {
         pending_balance: 100.00,
         last_sync_at: new Date().toISOString()
       };
-      
+
       mockSingle.mockResolvedValueOnce({ data: mockWallet, error: null });
 
       const wallet = await getMerchantWallet('b-test');
@@ -124,49 +73,95 @@ describe('Kazang Service Unit Tests', () => {
       expect(wallet.business_id).toBe('b-test');
     });
 
-    test('should create and return a zero-balance default wallet when none exists', async () => {
+    test('should return a zero-balance default wallet when none exists (no client-side write)', async () => {
       mockSingle.mockResolvedValueOnce({ data: null, error: { message: 'No row found' } });
 
       const wallet = await getMerchantWallet('b-test');
       expect(wallet.balance).toBe(0);
       expect(wallet.pending_balance).toBe(0);
-      expect(mockInsert).toHaveBeenCalled();
+      // kazang_wallets INSERT is service-role only -- this must stay a
+      // read-only in-memory default, never a client-side insert attempt.
+      expect(mockInsert).not.toHaveBeenCalled();
+    });
+
+    test('should throw when businessId is missing', async () => {
+      await expect(getMerchantWallet('')).rejects.toThrow('Business ID is required to fetch merchant wallet balance');
+    });
+  });
+
+  describe('linkMerchantTerminal', () => {
+    test('should validate merchantCode and terminalId', async () => {
+      await expect(linkMerchantTerminal('b-test', '', 'TML-1', 'vas')).rejects.toThrow(
+        'Validation failed: merchantCode and terminalId are required to link a terminal'
+      );
+    });
+
+    test('should call the backend terminal/link endpoint and return the merchant row', async () => {
+      const merchantRow = { business_id: 'b-test', merchant_code: 'KZG-1', terminal_id: 'TML-1', terminal_type: 'vas' };
+      (api.post as jest.Mock).mockResolvedValueOnce({ success: true, merchant: merchantRow });
+
+      const result = await linkMerchantTerminal('b-test', 'KZG-1', 'TML-1', 'vas');
+
+      expect(api.post).toHaveBeenCalledWith('/kazang/terminal/link', {
+        merchantCode: 'KZG-1',
+        terminalId: 'TML-1',
+        terminalType: 'vas'
+      });
+      expect(result).toEqual(merchantRow);
+    });
+
+    test('should surface the backend error message on failure', async () => {
+      (api.post as jest.Mock).mockRejectedValueOnce(new APIError(500, JSON.stringify({ success: false, error: 'Database error' })));
+
+      await expect(linkMerchantTerminal('b-test', 'KZG-1', 'TML-1', 'vas')).rejects.toThrow('Database error');
     });
   });
 
   describe('sellVAS', () => {
-    test('should throw error if wallet has insufficient balance', async () => {
-      const mockWallet = {
-        business_id: 'b-test',
-        balance: 20.00,
-        pending_balance: 0.00
-      };
-      mockSingle.mockResolvedValueOnce({ data: mockWallet, error: null });
-
-      await expect(sellVAS('b-test', 'airtime', 100, '0821234567')).rejects.toThrow(
-        'Insufficient wallet balance. Available: R20, Required: R100'
+    test('should validate a positive amount', async () => {
+      await expect(sellVAS('b-test', 'airtime', 0, '0821234567')).rejects.toThrow(
+        'VAS transaction amount must be greater than zero'
       );
     });
 
-    test('should successfully record VAS sale and debit wallet balance', async () => {
-      const mockWallet = {
-        business_id: 'b-test',
-        balance: 500.00,
-        pending_balance: 0.00
-      };
-      // Mock getMerchantWallet fetch
-      mockSingle.mockResolvedValueOnce({ data: mockWallet, error: null });
-      // Mock existingTx lookup inside handleKazangSuccess
-      mockSingle.mockResolvedValueOnce({ data: { transaction_type: 'airtime', amount: 50.0 }, error: null });
-      // Mock wallet sync lookup inside handleKazangSuccess
-      mockSingle.mockResolvedValueOnce({ data: mockWallet, error: null });
+    test('should validate recipient details are provided', async () => {
+      await expect(sellVAS('b-test', 'airtime', 50, '')).rejects.toThrow(
+        'Recipient details (cell phone or account ID) must be provided'
+      );
+    });
+
+    test('should surface a backend-reported insufficient balance error', async () => {
+      (api.post as jest.Mock).mockRejectedValueOnce(
+        new APIError(400, JSON.stringify({ success: false, error: 'Insufficient wallet balance. Available: R20.00, Required: R100.00' }))
+      );
+
+      await expect(sellVAS('b-test', 'airtime', 100, '0821234567')).rejects.toThrow(
+        'Insufficient wallet balance. Available: R20.00, Required: R100.00'
+      );
+    });
+
+    test('should call the backend vas/sell endpoint and return the simulated sale result', async () => {
+      (api.post as jest.Mock).mockResolvedValueOnce({
+        success: true,
+        simulated: true,
+        transactionId: 'tx-1',
+        kazangRef: 'KZG-123456',
+        clientReference: 'REF-TXN-1',
+        commissionEarned: 2.50,
+        newBalance: 450.00
+      });
 
       const result = await sellVAS('b-test', 'airtime', 50.00, '0825551234');
 
+      expect(api.post).toHaveBeenCalledWith('/kazang/vas/sell', {
+        serviceType: 'airtime',
+        amount: 50.00,
+        customerCell: '0825551234',
+        details: undefined
+      });
       expect(result.success).toBe(true);
       expect(result.newBalance).toBe(450.00);
       expect(result.commissionEarned).toBe(2.50);
-      expect(mockUpdate).toHaveBeenCalled();
     });
   });
 });

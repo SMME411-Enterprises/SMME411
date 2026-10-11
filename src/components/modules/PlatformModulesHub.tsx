@@ -773,7 +773,7 @@ export function PlatformModulesHub({
           )}
 
           {activeModuleId === 'kazang' && (
-            <SpazaDashboard businessId={businessInfo.cipcNumber || "b-gugulethu-trader"} />
+            <SpazaDashboard businessId={businessInfo.id || "b-gugulethu-trader"} />
           )}
 
           {activeModuleId === 'ledger' && (

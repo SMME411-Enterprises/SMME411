@@ -69,19 +69,34 @@ export function KazangServices({
         { network: extraDetail, supplier: extraDetail }
       );
 
-      if (res.success) {
+      if (res.success && res.pending) {
+        // Only reached when a real KAZANG_API_KEY is configured on the
+        // backend -- the sale isn't complete yet (no commission exists to
+        // show) until Kazang's own signed webhook confirms it
+        // (backend/routes/kazang.js POST /webhook).
+        if (triggerNotification) {
+          triggerNotification(
+            "Awaiting Kazang Confirmation",
+            `Sale of R${parsedAmount} ${selectedService?.label} was sent to the Kazang network. Commission will post automatically once Kazang confirms the transaction.`,
+            "info"
+          );
+        }
+        setTargetId('');
+        if (onTxSuccess) onTxSuccess();
+      } else if (res.success) {
+        const commissionEarned = res.commissionEarned ?? 0;
         setSuccessSlip({
           id: res.transactionId,
           kazangRef: res.kazangRef,
           clientRef: res.clientReference,
           amount: parsedAmount,
-          commission: res.commissionEarned,
+          commission: commissionEarned,
           type: activeService,
           target: targetId,
           detail: extraDetail,
-          // Only false when KAZANG_API_KEY is configured and the real Kazang
-          // gateway was actually contacted -- see createKazangTransaction in
-          // src/lib/kazang/kazang.service.ts.
+          // Always true here -- a real (non-simulated) sale resolves via
+          // the "Awaiting Kazang Confirmation" branch above instead, since
+          // it can only ever complete asynchronously via Kazang's webhook.
           simulated: res.simulated !== false,
           date: new Date().toLocaleDateString('en-ZA', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
         });
@@ -89,9 +104,7 @@ export function KazangServices({
         if (triggerNotification) {
           triggerNotification(
             "Transaction Successful",
-            res.simulated !== false
-              ? `(Simulated demo) Sold R${parsedAmount} ${selectedService?.label}. Earned +R${res.commissionEarned.toFixed(2)} Kazang commission and +5 Trust Score Points! No real Kazang network was contacted.`
-              : `Sold R${parsedAmount} ${selectedService?.label}. Earned +R${res.commissionEarned.toFixed(2)} Kazang commission and +5 Trust Score Points!`,
+            `(Simulated demo) Sold R${parsedAmount} ${selectedService?.label}. Earned +R${commissionEarned.toFixed(2)} Kazang commission and +5 Trust Score Points! No real Kazang network was contacted.`,
             "success"
           );
         }

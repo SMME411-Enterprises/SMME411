@@ -2,10 +2,23 @@
 import { Router } from 'express';
 import crypto from 'crypto';
 import { supabase } from '../shared.js';
+import { requireAuthenticatedUser } from '../middleware/adminAuth.js';
+import { getOrCreateOwnBusiness } from '../lib/business-ownership.js';
+import { TrustScoreEngine } from '../../src/lib/trust/TrustScoreEngine.js';
 
 const router = Router();
+const trustScoreEngine = new TrustScoreEngine();
 
 const isProductionEnv = process.env.NODE_ENV === 'production';
+
+// Same default used client-side (src/lib/kazang/kazang.service.ts) -- kept
+// here too because the real-gateway call below now happens server-side,
+// where KAZANG_API_KEY actually lives. A browser can never read that
+// secret, so the old client-side "real API" branch could never fire in
+// practice; only this backend can actually reach Kazang's live gateway.
+const KAZANG_BASE_URL = process.env.KAZANG_BASE_URL || 'https://realtime.abc.co.zm:8443/KazangPaymentGateway/api/GateWay';
+
+const VAS_SERVICE_TYPES = ['airtime', 'electricity', 'dstv', 'bill_payment', 'card_payment', 'cash_withdrawal', 'supplier_payment'];
 
 // No real Kazang gateway is integrated anywhere in this codebase -- GET /pay
 // below renders a self-contained mock terminal that manufactures its own
@@ -165,6 +178,15 @@ async function completeKazangTransaction(id, { customerCell, customerNetwork, ka
     console.error('Failed to process trust points for Kazang transaction:', trustErr);
   }
 
+  await updateKazangDailySummary(businessId);
+
+  return { businessId, amount, commission, txType, newBalance, nextScore, alreadyProcessed: false, kazangRef: updatedTx.kazang_ref };
+}
+
+// Shared by completeKazangTransaction (real signed webhook / mock terminal
+// demo flow) and POST /vas/sell below -- previously duplicated inline in
+// just the first of those two call sites.
+async function updateKazangDailySummary(businessId) {
   try {
     const dateStr = new Date().toISOString().split('T')[0];
     const { data: txs } = await supabase
@@ -173,31 +195,29 @@ async function completeKazangTransaction(id, { customerCell, customerNetwork, ka
       .eq('business_id', businessId)
       .eq('status', 'completed');
 
-    if (txs) {
-      const todayTxs = txs.filter(t => t.created_at && t.created_at.startsWith(dateStr));
-      const totalAmount = todayTxs.reduce((sum, t) => sum + Number(t.amount || 0), 0);
-      const totalCommission = todayTxs.reduce((sum, t) => sum + Number(t.commission || 0), 0);
-      const byType = {};
-      for (const t of todayTxs) {
-        byType[t.transaction_type] = (byType[t.transaction_type] || 0) + 1;
-      }
+    if (!txs) return;
 
-      await supabase
-        .from('kazang_daily_summary')
-        .upsert({
-          business_id: businessId,
-          date: dateStr,
-          total_transactions: todayTxs.length,
-          total_amount: Number(totalAmount.toFixed(2)),
-          total_commission: Number(totalCommission.toFixed(2)),
-          by_type: byType
-        });
+    const todayTxs = txs.filter(t => t.created_at && t.created_at.startsWith(dateStr));
+    const totalAmount = todayTxs.reduce((sum, t) => sum + Number(t.amount || 0), 0);
+    const totalCommission = todayTxs.reduce((sum, t) => sum + Number(t.commission || 0), 0);
+    const byType = {};
+    for (const t of todayTxs) {
+      byType[t.transaction_type] = (byType[t.transaction_type] || 0) + 1;
     }
+
+    await supabase
+      .from('kazang_daily_summary')
+      .upsert({
+        business_id: businessId,
+        date: dateStr,
+        total_transactions: todayTxs.length,
+        total_amount: Number(totalAmount.toFixed(2)),
+        total_commission: Number(totalCommission.toFixed(2)),
+        by_type: byType
+      });
   } catch (summaryErr) {
     console.error('Failed to compile Kazang daily summary:', summaryErr);
   }
-
-  return { businessId, amount, commission, txType, newBalance, nextScore, alreadyProcessed: false, kazangRef: updatedTx.kazang_ref };
 }
 
 // 1. GET /pay - Renders the mock Kazang mobile payment terminal interface
@@ -664,6 +684,271 @@ router.post('/webhook', async (req, res) => {
   } catch (error) {
     console.error('[Kazang Webhook Error]:', error);
     return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// 5. POST /terminal/link - Links a physical/virtual Kazang merchant terminal
+// to the caller's OWN business. Moved server-side (service role) because
+// kazang_merchants only has a SELECT policy for authenticated users --
+// INSERT/UPDATE is service-role only, same as kazang_wallets/kazang_transactions
+// (see 405_fix_rls_gaps.sql) -- so the client-side upsert this used to do
+// was always rejected by RLS, and the ownership check now also can't be
+// spoofed by passing someone else's businessId.
+//
+// No real Kazang merchant-verification API is called here -- this is
+// self-service registration, the same "known gap" posture used elsewhere
+// (e.g. funder_profiles/agency_partners) where no real identity/relationship
+// verification exists yet. It does not fabricate an api_key_hash, and a
+// newly linked business's wallet starts at zero like any other new account.
+router.post('/terminal/link', requireAuthenticatedUser, async (req, res) => {
+  try {
+    const { merchantCode, terminalId, terminalType } = req.body || {};
+    if (!merchantCode || !String(merchantCode).trim() || !terminalId || !String(terminalId).trim()) {
+      return res.status(400).json({ success: false, error: 'merchantCode and terminalId are required' });
+    }
+    if (!['vas', 'card', 'both'].includes(terminalType)) {
+      return res.status(400).json({ success: false, error: 'Invalid terminal type' });
+    }
+
+    const business = await getOrCreateOwnBusiness(req.user.id);
+
+    const { data: merchant, error } = await supabase
+      .from('kazang_merchants')
+      .upsert({
+        business_id: business.id,
+        merchant_code: String(merchantCode).trim(),
+        api_key_hash: null,
+        terminal_id: String(terminalId).trim(),
+        terminal_type: terminalType,
+        is_active: true,
+        metadata: { registered_by: 'SMME411 OS Web', verified_with_kazang: false },
+        updated_at: new Date().toISOString()
+      }, { onConflict: 'business_id' })
+      .select('*')
+      .single();
+
+    if (error) {
+      console.error('[Kazang] Failed to link terminal:', error.message);
+      return res.status(500).json({ success: false, error: `Failed to link Kazang merchant: ${error.message}` });
+    }
+
+    const { data: existingWallet } = await supabase
+      .from('kazang_wallets')
+      .select('id')
+      .eq('business_id', business.id)
+      .maybeSingle();
+
+    if (!existingWallet) {
+      await supabase.from('kazang_wallets').insert({
+        business_id: business.id,
+        balance: 0.00,
+        pending_balance: 0.00,
+        last_sync_at: new Date().toISOString()
+      });
+    }
+
+    res.json({ success: true, merchant });
+  } catch (err) {
+    console.error('[Kazang] POST /terminal/link failed:', err);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// 6. POST /vas/sell - Sells a Value-Added Service (airtime, electricity,
+// DStv, bill payment, etc.) against the caller's OWN business wallet.
+// Moved server-side for the same RLS reason as /terminal/link above: a
+// real signed-in user's wallet debit/credit could never actually persist
+// when performed directly from the browser. This also closes the one
+// real financial risk in bringing that logic here -- wallet balance is now
+// only ever mutated by this service-role route (and the webhook-driven
+// completeKazangTransaction above), never by a value an authenticated
+// client could set directly.
+router.post('/vas/sell', requireAuthenticatedUser, async (req, res) => {
+  try {
+    const { serviceType, amount, customerCell, details } = req.body || {};
+    const amountNum = Number(amount);
+
+    if (!VAS_SERVICE_TYPES.includes(serviceType)) {
+      return res.status(400).json({ success: false, error: 'Invalid service type' });
+    }
+    if (!amountNum || amountNum <= 0) {
+      return res.status(400).json({ success: false, error: 'VAS transaction amount must be greater than zero' });
+    }
+    if (!customerCell || !String(customerCell).trim()) {
+      return res.status(400).json({ success: false, error: 'Recipient details (cell phone or account ID) must be provided' });
+    }
+
+    const business = await getOrCreateOwnBusiness(req.user.id);
+
+    const { data: wallet } = await supabase
+      .from('kazang_wallets')
+      .select('*')
+      .eq('business_id', business.id)
+      .maybeSingle();
+
+    const currentBalance = Number(wallet?.balance || 0);
+    if (currentBalance < amountNum) {
+      return res.status(400).json({
+        success: false,
+        error: `Insufficient wallet balance. Available: R${currentBalance.toFixed(2)}, Required: R${amountNum.toFixed(2)}`
+      });
+    }
+
+    const localId = `TXN-${Date.now().toString().slice(-6)}`;
+    const clientRef = `REF-${localId}`;
+    const debitedBalance = Number((currentBalance - amountNum).toFixed(2));
+    const apiKey = process.env.KAZANG_API_KEY;
+
+    if (wallet) {
+      await supabase.from('kazang_wallets').update({
+        balance: debitedBalance,
+        last_sync_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      }).eq('business_id', business.id);
+    } else {
+      await supabase.from('kazang_wallets').insert({
+        business_id: business.id,
+        balance: debitedBalance,
+        pending_balance: 0.00,
+        last_sync_at: new Date().toISOString()
+      });
+    }
+
+    const serviceDescription = `${serviceType.toUpperCase()} Sale for ${customerCell}`;
+    const { data: txRow, error: txInsertError } = await supabase
+      .from('kazang_transactions')
+      .insert({
+        business_id: business.id,
+        transaction_type: serviceType,
+        amount: amountNum,
+        commission: 0,
+        local_id: localId,
+        client_reference: clientRef,
+        customer_cell: customerCell,
+        status: apiKey ? 'pending' : 'completed',
+        metadata: { ...(details || {}), service_description: serviceDescription }
+      })
+      .select('*')
+      .single();
+
+    if (txInsertError || !txRow) {
+      // Roll back the debit -- there's no transaction record to reconcile
+      // it against otherwise.
+      await supabase.from('kazang_wallets').update({
+        balance: currentBalance,
+        updated_at: new Date().toISOString()
+      }).eq('business_id', business.id);
+      console.error('[Kazang] Failed to record VAS transaction:', txInsertError?.message);
+      return res.status(500).json({ success: false, error: 'Failed to record transaction' });
+    }
+
+    // Real gateway path: only reachable when a real KAZANG_API_KEY is
+    // configured, which (unlike the old client-side check) is actually
+    // possible here since this is server-side. Completion then waits for
+    // POST /webhook's real, signed callback -- never assumed here.
+    if (apiKey) {
+      try {
+        const response = await fetch(`${KAZANG_BASE_URL}/CreateTransaction`, {
+          method: 'POST',
+          headers: { 'API_KEY': apiKey, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            API_KEY: apiKey,
+            amount: amountNum,
+            service_description: serviceDescription,
+            client_reference: clientRef,
+            cancel_url: `${req.protocol}://${req.get('host')}/api/kazang/cancel`,
+            success_url: `${req.protocol}://${req.get('host')}/api/kazang/success`
+          })
+        });
+
+        if (!response.ok) {
+          throw new Error(`Kazang API error: ${response.statusText} (${response.status})`);
+        }
+        const gatewayResp = await response.json();
+
+        await supabase.from('kazang_transactions').update({
+          kazang_ref: gatewayResp.ID || null,
+          updated_at: new Date().toISOString()
+        }).eq('id', txRow.id);
+
+        return res.json({
+          success: true,
+          simulated: false,
+          pending: true,
+          transactionId: txRow.id,
+          paymentUrl: gatewayResp.url,
+          clientReference: clientRef,
+          newBalance: debitedBalance
+        });
+      } catch (gatewayErr) {
+        // A configured API key means this business expects a real
+        // transaction -- restore the debit and surface the failure instead
+        // of silently completing as if a sale happened.
+        await supabase.from('kazang_wallets').update({
+          balance: currentBalance,
+          updated_at: new Date().toISOString()
+        }).eq('business_id', business.id);
+        await supabase.from('kazang_transactions').update({
+          status: 'failed',
+          updated_at: new Date().toISOString()
+        }).eq('id', txRow.id);
+        console.error('[Kazang] Real gateway call failed:', gatewayErr.message);
+        return res.status(502).json({ success: false, error: 'Kazang payment gateway request failed' });
+      }
+    }
+
+    // Simulation path (no KAZANG_API_KEY configured): this function itself
+    // is the entire "transaction" -- complete immediately, credit the 5%
+    // commission, and award real trust score points via the same
+    // TrustScoreEngine every other route uses (not a raw businesses.trust_score
+    // bump).
+    const kazangRef = `KZG-${Math.floor(100000 + Math.random() * 900000)}`;
+    const commission = Number((amountNum * 0.05).toFixed(2));
+    const creditedBalance = Number((debitedBalance + commission).toFixed(2));
+    const networks = ['MTN', 'Vodacom', 'Cell C', 'Telkom', 'Eskom', 'Multichoice'];
+    const network = details?.network || networks[Math.floor(Math.random() * networks.length)];
+
+    await supabase.from('kazang_transactions').update({
+      status: 'completed',
+      kazang_ref: kazangRef,
+      commission,
+      customer_network: network,
+      completed_at: new Date().toISOString(),
+      updated_at: new Date().toISOString()
+    }).eq('id', txRow.id);
+
+    await supabase.from('kazang_wallets').update({
+      balance: creditedBalance,
+      last_sync_at: new Date().toISOString(),
+      updated_at: new Date().toISOString()
+    }).eq('business_id', business.id);
+
+    try {
+      await trustScoreEngine.addPoints(
+        business.id,
+        'platformActivity',
+        5,
+        `Kazang ${serviceType.toUpperCase()} sales volume R${amountNum} validated`,
+        { transactionId: txRow.id, amount: amountNum }
+      );
+    } catch (trustErr) {
+      console.error('[Kazang] Failed to award trust points:', trustErr.message);
+    }
+
+    await updateKazangDailySummary(business.id);
+
+    res.json({
+      success: true,
+      simulated: true,
+      transactionId: txRow.id,
+      kazangRef,
+      clientReference: clientRef,
+      commissionEarned: commission,
+      newBalance: creditedBalance
+    });
+  } catch (err) {
+    console.error('[Kazang] POST /vas/sell failed:', err);
+    res.status(500).json({ success: false, error: err.message });
   }
 });
 

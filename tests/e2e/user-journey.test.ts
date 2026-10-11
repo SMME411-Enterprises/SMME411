@@ -3,7 +3,18 @@ process.env.SUPABASE_URL = 'https://actual-sub.supabase.co';
 process.env.SUPABASE_SERVICE_ROLE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.dummy';
 
 import { getWhatsAppSessionService } from '../../src/lib/whatsapp/session-service';
-import { createKazangTransaction, getMerchantWallet, sellVAS } from '../../src/lib/kazang/kazang.service';
+import { getMerchantWallet, sellVAS } from '../../src/lib/kazang/kazang.service';
+import { api } from '../../src/lib/api/APIClient';
+
+// sellVAS is now backend-mediated (backend/routes/kazang.js POST
+// /vas/sell) -- kazang_wallets/kazang_transactions only grant
+// authenticated users SELECT, writes are service-role only. Mock the API
+// client instead of relying on the local Supabase mock below for the
+// sale itself.
+jest.mock('../../src/lib/api/APIClient', () => ({
+  APIError: class APIError extends Error {},
+  api: { post: jest.fn(), get: jest.fn() }
+}));
 
 // Mock @supabase/supabase-js for absolute speed and offline reliability
 jest.mock('@supabase/supabase-js', () => {
@@ -112,6 +123,16 @@ describe('E2E Full SMME User Journey Simulation', () => {
     // 3. Kazang Trade Sales & Commission Simulation
     const wallet = await getMerchantWallet('b-gugulethu-trader');
     expect(wallet.balance).toBe(1450.50);
+
+    (api.post as jest.Mock).mockResolvedValueOnce({
+      success: true,
+      simulated: true,
+      transactionId: 'tx-e2e-1',
+      kazangRef: 'KZG-100000',
+      clientReference: 'REF-TXN-100',
+      commissionEarned: 5.00,
+      newBalance: 1355.50
+    });
 
     const vasResult = await sellVAS('b-gugulethu-trader', 'airtime', 100.00, '0825550192');
     expect(vasResult.success).toBe(true);

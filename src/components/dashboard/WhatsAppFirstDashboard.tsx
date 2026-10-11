@@ -81,9 +81,9 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
   // component is passed, and never read that prop at all. Real users with
   // a real (possibly zero) trust score or revenue saw someone else's demo
   // figures instead of their own.
-  const [trustScore, setTrustScore] = useState<number>(businessInfo?.trustScore ?? 45);
-  const [salesLogged, setSalesLogged] = useState(16);
-  const [revenueTotal, setRevenueTotal] = useState<number>(businessInfo?.monthlyRevenue ?? 4200);
+  const [trustScore, setTrustScore] = useState<number>(businessInfo?.trustScore ?? TRUST_SCORE_BASELINE);
+  const [salesLogged, setSalesLogged] = useState(0);
+  const [revenueTotal, setRevenueTotal] = useState<number>(businessInfo?.monthlyRevenue ?? 0);
   const [downloadSuccess, setDownloadSuccess] = useState<string | null>(null);
 
   useEffect(() => {
@@ -114,7 +114,7 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
         const parsed = JSON.parse(raw);
         if (parsed && parsed.length > 0) {
           setTrustScore(parsed[0].trustScore || TRUST_SCORE_BASELINE);
-          setRevenueTotal(parsed[0].monthlyRevenue || 4200);
+          setRevenueTotal(parsed[0].monthlyRevenue || 0);
         }
       }
 
@@ -122,10 +122,10 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
       if (rawSales) {
         const salesList = JSON.parse(rawSales);
         if (Array.isArray(salesList)) {
-          setSalesLogged(16 + salesList.length);
+          setSalesLogged(salesList.length);
           const incrementalRev = salesList.reduce((acc, s) => acc + (s.price || 0), 0);
-          setRevenueTotal(4200 + incrementalRev);
-          
+          setRevenueTotal(incrementalRev);
+
           // Prepend formatted lists
           const newTx = salesList.map((s, idx) => ({
             id: `TX-WA${1000 + idx}`,
@@ -147,16 +147,16 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
           const parsed = JSON.parse(raw);
           if (parsed && parsed.length > 0) {
             setTrustScore(parsed[0].trustScore || TRUST_SCORE_BASELINE);
-            setRevenueTotal(parsed[0].monthlyRevenue || 4200);
+            setRevenueTotal(parsed[0].monthlyRevenue || 0);
           }
         }
         const rawSales = localStorage.getItem('supabase_sales');
         if (rawSales) {
           const salesList = JSON.parse(rawSales);
           if (Array.isArray(salesList)) {
-            setSalesLogged(16 + salesList.length);
+            setSalesLogged(salesList.length);
             const incrementalRev = salesList.reduce((acc, s) => acc + (s.price || 0), 0);
-            setRevenueTotal(4200 + incrementalRev);
+            setRevenueTotal(incrementalRev);
           }
         }
       } catch (e) {}

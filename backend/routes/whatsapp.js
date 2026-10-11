@@ -3,10 +3,8 @@ import { Router } from 'express';
 import crypto from 'crypto';
 import { getWhatsAppSessionService } from '../../src/lib/whatsapp/session-service.js';
 import { supabase } from '../shared.js';
-import { generateGeminiResponse } from '../../src/lib/ai/gemini-config.js';
 import { logInfo, logWarn, logError } from '../../src/lib/logger.js';
-import { TRUST_SCORE_BASELINE, TRUST_SCORE_MAX, clampTrustScore } from '../../src/lib/score/trustScale.js';
-import { processWhatsAppMessage, getHandoffQueue, triggerAgentHandoff, getBusinessByPhone } from '../../src/lib/whatsapp/message-processor.js';
+import { processWhatsAppMessage, getHandoffQueue, triggerAgentHandoff } from '../../src/lib/whatsapp/message-processor.js';
 import { sendWhatsAppMessage, sendBroadcastCampaign, getOptOutList } from '../../src/lib/whatsapp/whatchimp-client.js';
 import { WHATCHIMP_TEMPLATES } from '../../src/lib/whatsapp/templates.js';
 
@@ -101,128 +99,27 @@ router.get('/webhook', (req, res) => {
   return res.status(403).json({ error: 'Forbidden: Invalid verify token' });
 });
 
-// Webhook helper with persistent sessions and rich command machine
-const handleWhatsAppMessage = async (from, text) => {
-  const sender = from.trim();
-  const userInput = text.trim();
-  const normalizedInput = userInput.toLowerCase();
-  
-  let session = null;
-  try {
-    session = await sessionService.getSession(sender);
-  } catch (dbError) {
-    logWarn('⚠️ WhatsApp Database degraded or not configured:', dbError.message);
-    throw dbError;
-  }
-  
-  if (!session) {
-    session = {
-      phone_number: sender,
-      session_data: {},
-      step: 'none',
-      auth_verified: false,
-      trust_score: TRUST_SCORE_BASELINE,
-      sales_total: 0,
-      sales_count: 0,
-      last_active: new Date(),
-      created_at: new Date(),
-      updated_at: new Date()
-    };
-    await sessionService.saveSession(session);
-  }
-  
-  let responseText = '';
-  
-  if (normalizedInput === 'start') {
-    session.step = 'business_name';
-    await sessionService.saveSession(session);
-    responseText = `👋 *Welcome to SMME411!*\n\nI'm your WhatsApp business assistant. What is your *Business Name*?`;
-  }
-  else if (session.step === 'business_name') {
-    session.business_name = userInput;
-    session.step = 'business_type';
-    await sessionService.saveSession(session);
-    responseText = `Great! What type of business do you run?\n\n1️⃣ Spaza Shop\n2️⃣ Small Business\n3️⃣ Cooperative`;
-  }
-  else if (session.step === 'business_type') {
-    const typeMap = { '1': 'spaza', '2': 'small_business', '3': 'cooperative' };
-    session.business_type = typeMap[normalizedInput] || userInput || 'small_business';
-    session.step = 'location';
-    await sessionService.saveSession(session);
-    responseText = `Where is your business located?\n\n_Example: Gugulethu, Cape Town_`;
-  }
-  else if (session.step === 'location') {
-    session.location = userInput;
-    session.step = 'monthly_sales';
-    await sessionService.saveSession(session);
-    responseText = `What are your average monthly sales?\n\n_Example: 15000_`;
-  }
-  else if (session.step === 'monthly_sales') {
-    const amt = parseFloat(userInput.replace(/[^0-9.]/g, ''));
-    session.monthly_sales = isNaN(amt) ? 8000 : amt;
-    session.step = 'complete';
-    session.trust_score = 600;
-    await sessionService.saveSession(session);
-    responseText = `✅ *Account created!*\n\n📊 *Trust Score: ${session.trust_score}/${TRUST_SCORE_MAX}*\n\nType "help" for all commands.`;
-  }
-  else if (normalizedInput === 'login') {
-    const otp = await sessionService.generateOTP(sender);
-    responseText = `🔐 *Login Code*\n\nYour OTP: *${otp}*\n\nReply with this code to login.`;
-  }
-  else if (/^\d{6}$/.test(normalizedInput)) {
-    const verified = await sessionService.verifyOTP(sender, normalizedInput);
-    responseText = verified 
-      ? '✅ *Logged in successfully!*\n\nType "help" for commands.'
-      : '❌ *Invalid code.* Request new with "login".';
-  }
-  else if (['help', 'menu', '?'].includes(normalizedInput)) {
-    responseText = `📱 *SMME411 MENU*\n\n1️⃣ Order Stock\n2️⃣ Check Sales\n3️⃣ View Score\n4️⃣ Get Loan\n5️⃣ Help\n\n💰 Type: "sale [amount]" to log a sale\n📦 Type: "order [product] [qty]" to order stock\n🔐 Type: "login" to verify`;
-  }
-  else if (normalizedInput.startsWith('sale ')) {
-    const amount = parseFloat(normalizedInput.replace('sale ', '').trim());
-    if (!isNaN(amount) && amount > 0) {
-      session.sales_total = (session.sales_total || 0) + amount;
-      session.sales_count = (session.sales_count || 0) + 1;
-      session.trust_score = clampTrustScore((session.trust_score || TRUST_SCORE_BASELINE) + 20);
-      await sessionService.saveSession(session);
-      responseText = `✅ *Sale recorded: R${amount.toLocaleString()}*\n📊 *Trust Score: ${session.trust_score}/${TRUST_SCORE_MAX}* (+20 points!)`;
-    } else {
-      responseText = `❌ *Invalid amount*\nUse: \`sale [amount]\``;
-    }
-  }
-  else {
-    if (process.env.GEMINI_API_KEY) {
-      try {
-        const systemPrompt = `You are Coach Thokozani, the central AI Mentor and Business Advisor for SMME411. 
-You are speaking directly to an entrepreneur via WhatsApp.
-Keep your response warm, friendly, and practical. Speak with South African township relevance (use terms like "Molo", "eFiling", "SARS PIN", "Bizportal", etc.).
-Always format your response using standard WhatsApp styling: use asterisks for bold (*text*), underscores for italic (_text_), and bullet points for lists.
-Ensure your response is concise (under 120 words) and directly answers their question: "${userInput}".
-Business: "${session.business_name || 'Gugulethu Trader'}", Trust Score: ${session.trust_score || TRUST_SCORE_BASELINE}/${TRUST_SCORE_MAX}.`;
-        
-        responseText = await generateGeminiResponse(userInput, systemPrompt, 0.7);
-      } catch (geminiErr) {
-        logError('WhatsApp AI query failed:', geminiErr);
-        responseText = `❌ Unknown command. We couldn't reach Coach Thokozani right now. Type "help" for available commands.`;
-      }
-    } else {
-      responseText = `❌ Unknown command\n\nType "help" for available commands.`;
-    }
-  }
-  
-  session.last_active = new Date();
-  await sessionService.saveSession(session);
-  
-  return responseText;
-};
-
-// Webhook with profile onboarding sync
+// Webhook -- this used to run a completely separate, fabricated command
+// machine (handleWhatsAppMessage): it stored an onboarding "account" and a
+// "trust_score" entirely in a whatsapp_sessions row with no link to any
+// real businesses row, claimed "Account created!" with a hardcoded
+// trust_score of 600, and let anyone farm +20 trust points per message by
+// texting "sale 1" repeatedly -- a number that was never real to begin
+// with. It also never actually dispatched its reply back to a real
+// WhatsApp user: returning `reply` in this endpoint's own JSON response is
+// correct for the in-app chat simulator (WhatsAppFirstDashboard.tsx, which
+// reads that field to render the bot's bubble), but Meta's real webhook
+// infrastructure never relays an HTTP response body to the sender's phone.
+// Both callers now go through the same real pipeline the WhatChimp webhook
+// already uses (processWhatsAppMessage -- real business lookup via
+// profiles.phone -> businesses.user_id, real trust score, real
+// certificates/funding data).
 router.post('/webhook', verifyWhatsAppSignature, async (req, res) => {
   try {
     const payload = req.body;
     let from = '';
     let text = '';
-    
+
     const standardMsg = payload.entry?.[0]?.changes?.[0]?.value?.messages?.[0];
     if (standardMsg) {
       from = standardMsg.from || '';
@@ -231,27 +128,18 @@ router.post('/webhook', verifyWhatsAppSignature, async (req, res) => {
       from = payload.from || '';
       text = payload.text || payload.message || '';
     }
-    
+
     if (!from) {
       return res.status(400).json({ error: 'Missing sender' });
     }
-    
-    const replyText = await handleWhatsAppMessage(from, text);
-    let globalState = { trustScore: 45, salesCount: 0, salesTotal: 0 };
-    try {
-      globalState = await sessionService.getGlobalState();
-    } catch (gErr) {
-      logWarn('Could not load WhatsApp global state:', gErr.message);
-    }
-    
+
+    const result = await processWhatsAppMessage(from, text);
+
     res.json({
       status: 'success',
-      reply: replyText,
-      scoreInfo: {
-        score: globalState.trustScore,
-        salesLogged: globalState.salesCount,
-        revenueLogged: globalState.salesTotal
-      }
+      reply: result.response,
+      intent: result.intent,
+      handoffAlert: result.handoffAlert || false
     });
   } catch (error) {
     logError('Webhook error:', error);

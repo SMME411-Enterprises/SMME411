@@ -21,14 +21,6 @@ export interface WhatsAppSession {
   updated_at: Date;
 }
 
-export interface WhatsAppGlobalState {
-  salesTotal: number;
-  salesCount: number;
-  trustScore: number;
-  tickets: string[];
-  businessName: string;
-}
-
 export class WhatsAppSessionService {
   private supabase: any;
   private isConfigured: boolean;
@@ -138,65 +130,15 @@ export class WhatsAppSessionService {
     }
   }
 
-  async getGlobalState(): Promise<WhatsAppGlobalState> {
-    if (!this.isConfigured || !this.supabase) {
-      throw new Error('Supabase not configured');
-    }
-
-    const { data, error } = await this.supabase
-      .from('whatsapp_global_state')
-      .select('*')
-      .eq('id', 'global_store')
-      .single();
-
-    if (error) {
-      if (error.code === 'PGRST116') {
-        // Initialize default state
-        const defaultState: WhatsAppGlobalState = {
-          salesTotal: 4200,
-          salesCount: 16,
-          trustScore: 45,
-          tickets: [],
-          businessName: ''
-        };
-        await this.saveGlobalState(defaultState);
-        return defaultState;
-      }
-      console.error('Failed to get global state:', error);
-      throw error;
-    }
-
-    return {
-      salesTotal: data.sales_total || 0,
-      salesCount: data.sales_count || 0,
-      trustScore: data.trust_score || 45,
-      tickets: data.tickets || [],
-      businessName: data.business_name || ''
-    };
-  }
-
-  async saveGlobalState(state: WhatsAppGlobalState): Promise<void> {
-    if (!this.isConfigured || !this.supabase) {
-      throw new Error('Supabase not configured');
-    }
-
-    const { error } = await this.supabase
-      .from('whatsapp_global_state')
-      .upsert({
-        id: 'global_store',
-        sales_total: state.salesTotal,
-        sales_count: state.salesCount,
-        trust_score: state.trustScore,
-        tickets: state.tickets,
-        business_name: state.businessName,
-        updated_at: new Date()
-      });
-
-    if (error) {
-      console.error('Failed to save global state:', error);
-      throw error;
-    }
-  }
+  // getGlobalState()/saveGlobalState() used to live here: a single shared
+  // "global" trust_score/sales row (whatsapp_global_state, id
+  // 'global_store') across every WhatsApp user, which on first read
+  // initialized itself with invented baseline numbers -- 4200 total sales,
+  // 16 sales count, trust score 45 -- and persisted them as if they were
+  // real. There is no real concept of a single global trust score shared
+  // by every WhatsApp user (trust score is per-business, on `businesses`),
+  // so this had no honest value to fall back to; removed along with its
+  // only caller.
 
   async generateOTP(phoneNumber: string): Promise<string> {
     const otp = Math.floor(100000 + Math.random() * 900000).toString();

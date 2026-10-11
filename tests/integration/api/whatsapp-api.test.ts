@@ -15,33 +15,49 @@ jest.mock('../../../backend/shared.js', () => ({
   }
 }));
 
-jest.mock('../../../src/lib/whatsapp/session-service.js', () => {
-  const mockSaveSession = jest.fn().mockResolvedValue({ success: true });
-  const mockGetSession = jest.fn().mockResolvedValue({
-    phone_number: '+27768883000',
-    session_data: {},
-    step: 'none',
-    auth_verified: false,
-    trust_score: 45,
-    sales_total: 0,
-    sales_count: 0
-  });
+// POST /webhook now routes through processWhatsAppMessage
+// (message-processor.js), which does a real profiles.phone ->
+// businesses.user_id lookup via createServerSupabaseClient(). Without this
+// mock that lookup is a real network call to the placeholder Supabase URL,
+// which hangs rather than failing fast in this sandbox. No profile/business
+// is seeded here, matching tests/unit/whatchimp-integration.test.ts's
+// "unregistered" case.
+jest.mock('@supabase/supabase-js', () => ({
+  createClient: jest.fn().mockImplementation(() => ({
+    from: jest.fn().mockImplementation((table: string) => {
+      // profiles is queried as a list (no profile rows -> no match);
+      // every other table (whatsapp_opt_outs, businesses, certificates) is
+      // queried as a single row, so it must resolve to null, not [] --
+      // `!!([])` is true, which would wrongly mark every phone opted out.
+      const result = table === 'profiles' ? { data: [], error: null } : { data: null, error: null };
+      const builder: any = {
+        select: () => builder,
+        eq: () => builder,
+        not: () => builder,
+        is: () => builder,
+        order: () => builder,
+        limit: () => builder,
+        upsert: async () => ({ error: null }),
+        delete: () => builder,
+        maybeSingle: async () => result,
+        single: async () => result,
+        then: (resolve: any) => resolve(result)
+      };
+      return builder;
+    })
+  }))
+}));
 
-  return {
-    getWhatsAppSessionService: jest.fn().mockImplementation(() => ({
-      getSession: mockGetSession,
-      saveSession: mockSaveSession,
-      getGlobalState: jest.fn().mockResolvedValue({
-        trustScore: 65,
-        salesCount: 12,
-        salesTotal: 4500
-      }),
-      getActiveSessions: jest.fn().mockResolvedValue([
-        { phone_number: '+27768883000', step: 'complete' }
-      ])
-    }))
-  };
-});
+// session-service is now only used by GET /sessions -- POST /webhook routes
+// through processWhatsAppMessage (message-processor.js), the same real,
+// business-lookup-backed pipeline the WhatChimp webhook already uses.
+jest.mock('../../../src/lib/whatsapp/session-service.js', () => ({
+  getWhatsAppSessionService: jest.fn().mockImplementation(() => ({
+    getActiveSessions: jest.fn().mockResolvedValue([
+      { phone_number: '+27768883000', step: 'complete' }
+    ])
+  }))
+}));
 
 describe('WhatsApp Inbound Webhook Endpoints Integration', () => {
   test('WhatsApp routes module export should be valid', () => {
@@ -57,10 +73,10 @@ describe('WhatsApp Inbound Webhook Endpoints Integration', () => {
     expect(res.body.whatsapp).toBe('ready');
   });
 
-  test('POST /api/whatsapp/webhook should successfully simulate webhook message processing on main app server', async () => {
+  test('POST /api/whatsapp/webhook should route through the real business-lookup pipeline', async () => {
     const payload = {
       from: '+27768883000',
-      text: 'start'
+      text: 'hi'
     };
     const secret = process.env.WHATSAPP_WEBHOOK_SECRET || 'dev_whatsapp_secret_fallback_smme411';
     const rawBody = JSON.stringify(payload);
@@ -73,8 +89,16 @@ describe('WhatsApp Inbound Webhook Endpoints Integration', () => {
       .expect(200);
 
     expect(res.body.status).toBe('success');
+    // No real business is linked to this phone in the test environment
+    // (no Supabase credentials configured), so the real pipeline honestly
+    // prompts onboarding rather than fabricating an account -- this used
+    // to run an entirely separate, disconnected command machine that
+    // claimed "Account created!" with a hardcoded trust_score of 600 and
+    // returned a fabricated "global" score via scoreInfo.
     expect(res.body.reply).toContain('Welcome to SMME411');
-    expect(res.body.scoreInfo.score).toBe(65);
+    expect(res.body.reply).toContain('smme411.biz/onboarding');
+    expect(res.body.intent).toBe('unregistered');
+    expect(res.body.scoreInfo).toBeUndefined();
   });
 
   test('GET /api/whatsapp/sessions should list active sessions from main app server', async () => {

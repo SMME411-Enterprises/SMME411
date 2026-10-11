@@ -1,148 +1,102 @@
 // src/components/public/BusinessDirectory.tsx
-import React, { useState, useMemo } from 'react';
-import { 
-  Search, 
-  MapPin, 
-  SlidersHorizontal, 
-  Award, 
-  Sparkles, 
-  ShieldCheck, 
-  Building2, 
+//
+// This used to render 7 hardcoded SAMPLE_BUSINESSES (fake owners, trust
+// scores, employee counts) -- and this exact page (routed at /directory/
+// public) is the one SEOHead's own schema.org SearchAction target points
+// search engines and the site's own search box at, so real visitors and
+// crawlers were being funneled to entirely invented businesses. Now a
+// thin client over the real, published business_directory table via the
+// same GET /api/public/directory endpoint public-site's own directory
+// page and src/lib/network/discovery-engine.ts already use.
+import React, { useState, useEffect, useMemo } from 'react';
+import {
+  Search,
+  MapPin,
+  Award,
+  Sparkles,
+  ShieldCheck,
+  Building2,
   ArrowUpRight,
-  TrendingUp,
-  Briefcase,
-  X 
+  X
 } from 'lucide-react';
 import PublicBusinessProfile from './PublicBusinessProfile';
 import { getTrustTier } from '../../lib/score/trustScale';
 import { SEOHead } from '../seo/SEOHead';
 
-interface Business {
+interface DirectoryListing {
   id: string;
-  name: string;
-  owner: string;
-  location: string;
-  industry: 'Retail' | 'Services' | 'Manufacturing' | 'Agri-Processing';
-  township: 'Soweto' | 'Gugulethu' | 'Alexandra' | 'Khayelitsha' | 'Mitchells Plain' | 'Umlazi';
-  trustScore: number;
-  verificationState: 'verified' | 'unverified';
-  employees: number;
-  category: string;
+  businessId: string;
+  title: string;
+  description?: string;
+  industry?: string;
+  subIndustry?: string;
+  employeeCount?: number;
+  city?: string;
+  province?: string;
+  trustScore?: number;
+  trustLevel?: string;
+  isVerified?: boolean;
 }
 
-// Seed dynamic data
-const SAMPLE_BUSINESSES: Business[] = [
-  {
-    id: 'b-gugulethu-trader',
-    name: "Gugulethu Spaza Traders",
-    owner: "Thokozani Nkwanyana",
-    location: "Gugulethu, Cape Town",
-    township: "Gugulethu",
-    industry: "Retail",
-    trustScore: 785,
-    verificationState: "verified",
-    employees: 4,
-    category: "Fresh Produce & Groceries"
-  },
-  {
-    id: 'b-soweto-bakery',
-    name: "Soweto Crust & Crumb Bakery",
-    owner: "Naledi Dlamini",
-    location: "Orlando West, Soweto",
-    township: "Soweto",
-    industry: "Manufacturing",
-    trustScore: 840,
-    verificationState: "verified",
-    employees: 8,
-    category: "Baked Goods Wholesale"
-  },
-  {
-    id: 'b-alex-mechanic',
-    name: "Alex Auto-Grid Specialists",
-    owner: "Sipho Khumalo",
-    location: "Alexandra, Johannesburg",
-    township: "Alexandra",
-    industry: "Services",
-    trustScore: 690,
-    verificationState: "verified",
-    employees: 3,
-    category: "Automotive Repair"
-  },
-  {
-    id: 'b-khayelitsha-farm',
-    name: "Green-Greens Hydro Farm",
-    owner: "Luvuyo Mthembu",
-    location: "Khayelitsha, Cape Town",
-    township: "Khayelitsha",
-    industry: "Agri-Processing",
-    trustScore: 810,
-    verificationState: "verified",
-    employees: 12,
-    category: "Organic Hydroponics"
-  },
-  {
-    id: 'b-mitchells-tailor',
-    name: "Plain Elegance Garments",
-    owner: "Feroza Hendricks",
-    location: "Mitchells Plain, Cape Town",
-    township: "Mitchells Plain",
-    industry: "Manufacturing",
-    trustScore: 615,
-    verificationState: "verified",
-    employees: 5,
-    category: "Custom Fashion Design"
-  },
-  {
-    id: 'b-umlazi-shisanyama',
-    name: "Eyadini Grill House",
-    owner: "Muzi Zuma",
-    location: "Umlazi, Durban",
-    township: "Umlazi",
-    industry: "Retail",
-    trustScore: 740,
-    verificationState: "verified",
-    employees: 15,
-    category: "Food Service / BBQ"
-  },
-  {
-    id: 'b-soweto-solar',
-    name: "Kasi Solar Power Solutions",
-    owner: "Bongani Cele",
-    location: "Pimville, Soweto",
-    township: "Soweto",
-    industry: "Services",
-    trustScore: 885,
-    verificationState: "verified",
-    employees: 6,
-    category: "Renewable Off-Grid Energy"
-  }
-];
+const PROVINCES = ['Gauteng', 'Western Cape', 'KwaZulu-Natal', 'Eastern Cape', 'Free State', 'Limpopo', 'Mpumalanga', 'North West', 'Northern Cape'];
 
 export function BusinessDirectory() {
+  const [listings, setListings] = useState<DirectoryListing[]>([]);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
-  const [selectedTownship, setSelectedTownship] = useState<string>('');
-  const [selectedIndustry, setSelectedIndustry] = useState<string>('');
+  const [selectedProvince, setSelectedProvince] = useState<string>('');
   const [minTrustScore, setMinTrustScore] = useState<number>(0);
   const [selectedBusinessId, setSelectedBusinessId] = useState<string | null>(null);
 
-  // Filter listings
+  useEffect(() => {
+    let cancelled = false;
+    async function load() {
+      setLoading(true);
+      setLoadError(null);
+      try {
+        const qs = new URLSearchParams({ limit: '100' });
+        if (search.trim()) qs.set('q', search.trim());
+        if (selectedProvince) qs.set('province', selectedProvince);
+
+        const res = await fetch(`/api/public/directory?${qs.toString()}`);
+        const json = await res.json();
+        if (cancelled) return;
+
+        if (!res.ok || json.success === false) {
+          setListings([]);
+          setTotal(0);
+          setLoadError('Could not load the directory right now. Please try again shortly.');
+          return;
+        }
+
+        setListings(Array.isArray(json.listings) ? json.listings : []);
+        setTotal(typeof json.total === 'number' ? json.total : (json.listings || []).length);
+      } catch (err) {
+        if (!cancelled) {
+          setListings([]);
+          setTotal(0);
+          setLoadError('Could not load the directory right now. Please try again shortly.');
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+    load();
+    return () => { cancelled = true; };
+    // search/province are sent to the real query itself; minTrustScore is
+    // applied client-side below against whatever page of real results came back.
+  }, [search, selectedProvince]);
+
   const filteredBusinesses = useMemo(() => {
-    return SAMPLE_BUSINESSES.filter(bz => {
-      const matchQuery = bz.name.toLowerCase().includes(search.toLowerCase()) || 
-                         bz.owner.toLowerCase().includes(search.toLowerCase()) || 
-                         bz.category.toLowerCase().includes(search.toLowerCase());
-      
-      const matchTownship = !selectedTownship || bz.township === selectedTownship;
-      const matchIndustry = !selectedIndustry || bz.industry === selectedIndustry;
-      const matchScore = bz.trustScore >= minTrustScore;
+    return listings.filter(l => (l.trustScore ?? 0) >= minTrustScore);
+  }, [listings, minTrustScore]);
 
-      return matchQuery && matchTownship && matchIndustry && matchScore;
-    });
-  }, [search, selectedTownship, selectedIndustry, minTrustScore]);
-
-  // Unique townships & industries count
-  const distinctTownships = Array.from(new Set(SAMPLE_BUSINESSES.map(b => b.township)));
-  const distinctIndustries = Array.from(new Set(SAMPLE_BUSINESSES.map(b => b.industry)));
+  const distinctIndustries = useMemo(
+    () => Array.from(new Set(listings.map(l => l.industry).filter((v): v is string => !!v))),
+    [listings]
+  );
 
   const scoreTheme = (score: number) => {
     const tier = getTrustTier(score);
@@ -153,18 +107,18 @@ export function BusinessDirectory() {
 
   return (
     <div className="space-y-6" id="business-directory-root">
-      <SEOHead 
+      <SEOHead
         title="Verified South African SMME Directory | SMME411"
-        description="Search fully verified South African SMMEs, township spaza shops, and formal enterprises across Soweto, Gugulethu, Alexandra, Umlazi, and Khayelitsha filtered by CIPC status, B-BBEE level, and Trust Score."
+        description="Search published, verified South African SMMEs and informal traders filtered by province, industry, and Trust Score."
         canonicalUrl="https://smme411.biz/directory/public"
       />
-      
+
       {/* Header Panel */}
       <div className="bg-slate-950 border border-slate-800 p-6 md:p-8 rounded-3xl relative overflow-hidden">
         <div className="absolute top-0 right-0 p-8 opacity-5">
           <Building2 className="w-48 h-48 text-indigo-400" />
         </div>
-        
+
         <div className="space-y-4 max-w-3xl relative z-10">
           <div className="inline-flex items-center gap-1.5 bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-3 py-1 rounded-full text-xs font-mono font-bold tracking-wider uppercase">
             <Sparkles className="w-3.5 h-3.5" /> Public Business Ecosystem
@@ -173,64 +127,49 @@ export function BusinessDirectory() {
             SMME411 Business Directory
           </h1>
           <p className="text-xs md:text-sm text-slate-400 leading-relaxed font-sans">
-            Discover verified South African micro-enterprises and informal traders that maintain standard compliance ledgers, audited GPS operations and capital-ready Trust scores.
+            Published South African SMMEs and informal traders who have opted into the public directory, with their real Trust Score.
           </p>
 
           <div className="flex flex-wrap gap-4 pt-1 text-xxs font-mono text-slate-400 uppercase tracking-widest">
             <span className="bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-xl flex items-center gap-1.5">
-              <strong className="text-white">{SAMPLE_BUSINESSES.length}</strong> Register Base
+              <strong className="text-white">{total}</strong> Published Listings
             </span>
             <span className="bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-xl flex items-center gap-1.5">
-              <strong className="text-white">{distinctTownships.length}</strong> Townships Map
-            </span>
-            <span className="bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-xl flex items-center gap-1.5">
-              <strong className="text-white">{distinctIndustries.length}</strong> Industry Sectors
+              <strong className="text-white">{distinctIndustries.length}</strong> Industry Sectors Shown
             </span>
           </div>
         </div>
       </div>
 
       {/* Filters Hub */}
-      <div className="bg-slate-950 border border-slate-800 p-5 rounded-2xl grid grid-cols-1 md:grid-cols-4 gap-4 items-center">
-        
+      <div className="bg-slate-950 border border-slate-800 p-5 rounded-2xl grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
+
         {/* Text Search */}
         <div className="relative">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 w-4 h-4" />
-          <input 
+          <input
             type="text"
-            placeholder="Search by name, owner..."
+            placeholder="Search by name, city, industry..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full bg-slate-900 border border-slate-800 rounded-xl pl-10 pr-4 py-2 text-xxs text-white focus:outline-none focus:border-indigo-500 font-mono"
           />
         </div>
 
-        {/* Location Township Filter */}
-        <select 
-          value={selectedTownship}
-          onChange={(e) => setSelectedTownship(e.target.value)}
+        {/* Province Filter */}
+        <select
+          value={selectedProvince}
+          onChange={(e) => setSelectedProvince(e.target.value)}
           className="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xxs text-slate-300 focus:outline-none focus:border-indigo-500 font-mono"
         >
-          <option value="">All Townships</option>
-          {distinctTownships.map(val => (
-            <option key={val} value={val}>{val}</option>
-          ))}
-        </select>
-
-        {/* Industry Filter */}
-        <select 
-          value={selectedIndustry}
-          onChange={(e) => setSelectedIndustry(e.target.value)}
-          className="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xxs text-slate-300 focus:outline-none focus:border-indigo-500 font-mono"
-        >
-          <option value="">All Industries</option>
-          {distinctIndustries.map(val => (
+          <option value="">All Provinces</option>
+          {PROVINCES.map(val => (
             <option key={val} value={val}>{val}</option>
           ))}
         </select>
 
         {/* Trust Score Threshold */}
-        <select 
+        <select
           value={minTrustScore}
           onChange={(e) => setMinTrustScore(Number(e.target.value))}
           className="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xxs text-amber-400 font-bold focus:outline-none focus:border-indigo-500 font-mono"
@@ -245,62 +184,75 @@ export function BusinessDirectory() {
       </div>
 
       {/* Grid List */}
-      {filteredBusinesses.length === 0 ? (
+      {loading ? (
         <div className="border border-slate border-dashed border-slate-800 rounded-2xl py-12 text-center text-slate-500 font-mono text-xs">
-          No verified businesses found matching constraints. Check back soon.
+          Loading published directory listings...
+        </div>
+      ) : loadError ? (
+        <div className="border border-dashed border-rose-800/60 bg-rose-950/10 rounded-2xl py-12 text-center text-rose-400 font-mono text-xs">
+          {loadError}
+        </div>
+      ) : filteredBusinesses.length === 0 ? (
+        <div className="border border-slate border-dashed border-slate-800 rounded-2xl py-12 text-center text-slate-500 font-mono text-xs">
+          {search || selectedProvince || minTrustScore > 0
+            ? 'No published listings match these filters yet.'
+            : 'No published directory listings yet. Businesses appear here once their listing is verified and published.'}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="directory-grid-view">
           {filteredBusinesses.map((bz) => {
-            const theme = scoreTheme(bz.trustScore);
+            const theme = scoreTheme(bz.trustScore ?? 0);
+            const location = [bz.city, bz.province].filter(Boolean).join(', ') || 'South Africa';
             return (
-              <div 
-                key={bz.id} 
+              <div
+                key={bz.id}
                 className="bg-slate-950 border border-slate-800 hover:border-slate-800 rounded-3xl p-5 flex flex-col justify-between space-y-4 hover:shadow-xl transition-all"
                 id={`directory-card-${bz.id}`}
               >
-                
+
                 {/* Header */}
                 <div className="space-y-1">
                   <div className="flex justify-between items-start gap-4">
                     <span className="text-[10px] bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1 text-slate-400 font-mono uppercase tracking-widest leading-none">
-                      {bz.category}
+                      {bz.subIndustry || bz.industry || 'General'}
                     </span>
                     <div className="flex gap-1">
                       <span className={`text-[9px] ${theme.bg} ${theme.text} ${theme.border} border px-1.5 py-0.5 rounded uppercase font-mono font-bold leading-none`}>
                         {theme.tag}
                       </span>
-                      <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+                      {bz.isVerified && <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />}
                     </div>
                   </div>
 
                   <h3 className="text-white font-bold text-sm pt-2 hover:text-indigo-400 transition-colors leading-snug">
-                    {bz.name}
+                    {bz.title}
                   </h3>
-                  
-                  <p className="text-[10px] text-slate-400 font-sans">
-                    Owner: <strong>{bz.owner}</strong> — {bz.employees} employees
-                  </p>
+
+                  {typeof bz.employeeCount === 'number' && bz.employeeCount > 0 && (
+                    <p className="text-[10px] text-slate-400 font-sans">
+                      {bz.employeeCount} {bz.employeeCount === 1 ? 'employee' : 'employees'}
+                    </p>
+                  )}
                 </div>
 
                 {/* Score meters & meta */}
                 <div className="flex justify-between items-center bg-slate-900/60 p-3 rounded-2xl border border-slate-800">
                   <div className="flex items-center gap-1.5 text-slate-400 font-sans text-xs">
                     <MapPin className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
-                    <span className="truncate max-w-32">{bz.location}</span>
+                    <span className="truncate max-w-32">{location}</span>
                   </div>
 
                   <div className="text-right flex items-center gap-2">
                     <div className="font-mono text-right">
                       <span className="block text-[8px] text-slate-500 uppercase tracking-wider font-mono">TRUST SCORE</span>
-                      <strong className={`text-xs ${theme.text} font-bold font-mono`}>{bz.trustScore}</strong>
+                      <strong className={`text-xs ${theme.text} font-bold font-mono`}>{bz.trustScore ?? '--'}</strong>
                     </div>
                   </div>
                 </div>
 
                 {/* Button Action */}
-                <button 
-                  onClick={() => setSelectedBusinessId(bz.id)}
+                <button
+                  onClick={() => setSelectedBusinessId(bz.businessId)}
                   className="w-full bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white font-mono text-xxs font-bold py-2 rounded-xl flex items-center justify-center gap-1.5 transition-all cursor-pointer"
                 >
                   Inspect Public DNA
@@ -317,8 +269,8 @@ export function BusinessDirectory() {
       {selectedBusinessId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
           <div className="relative w-full max-w-4xl max-h-[85vh] overflow-y-auto bg-slate-900 rounded-3xl border border-slate-800 shadow-2xl p-6">
-            
-            <button 
+
+            <button
               onClick={() => setSelectedBusinessId(null)}
               className="absolute top-4 right-4 text-slate-400 hover:text-white p-1 rounded-full hover:bg-slate-800 transition-all cursor-pointer z-10"
               title="Close modal"
@@ -327,7 +279,7 @@ export function BusinessDirectory() {
             </button>
 
             <div className="mt-4">
-              <PublicBusinessProfile 
+              <PublicBusinessProfile
                 businessId={selectedBusinessId}
                 onClose={() => setSelectedBusinessId(null)}
                 triggerNotification={(msg, type) => console.log(`[Eco DNA Notify]: ${msg}`)}

@@ -1,4 +1,18 @@
 // src/lib/captain/ZoneCaptainNetwork.ts
+//
+// No real zone_captains table or businesses.zone_captain_id column exists
+// in any migration -- every Supabase call below fails silently and falls
+// back to fabricated data (4 hardcoded captains with invented earnings,
+// a commission formula that used to default to a made-up number when the
+// real one was 0, and a payout that only ever touched localStorage while
+// claiming money was "disbursed via local micro-credit rails"). The one
+// place this was ever mounted in the UI (FieldAgentApp.tsx, under a
+// hardcoded businessId="AG-411" shown to every field agent) has been
+// removed. This module is currently unreachable from any screen; it is
+// kept, with its worst fabrications fixed below, as the seed of a real
+// future zone-captain product rather than deleted outright, since
+// assignCaptain/calculateCommission/getCaptainBusinesses already
+// correctly try the real Supabase schema first.
 import { supabase } from '../db/supabase';
 import { TRUST_SCORE_BASELINE, isFundingReady } from '../score/trustScale';
 
@@ -170,21 +184,33 @@ export class ZoneCaptainNetwork {
       }
     }
     
-    return commission || 450; // default backup commission to look rich
+    // A captain with no qualifying businesses yet has genuinely earned
+    // R0 -- that's a real fact, not a reason to substitute an invented
+    // number to "look rich."
+    return commission;
   }
 
   async getTotalBusinesses(): Promise<number> {
-    // Returns number of total active portfolio businesses
-    return 1247; 
+    const { count, error } = await supabase.from('businesses').select('id', { count: 'exact', head: true });
+    if (error || count == null) return 0;
+    return count;
   }
 
   async getTopBusinesses(limit: number = 100) {
-    // mock businesses that can qualify as a captain
-    return [
-      { id: 'b-top1', name: 'Zandile Fresh Produce', location: 'Gugulethu, WC', phone: '+27825550101', tier: 'gold', score: 88, sales: 24000 },
-      { id: 'b-top2', name: 'Langa Cooperative Eggery', location: 'Langa, WC', phone: '+27825550202', tier: 'silver', score: 82, sales: 18500 },
-      { id: 'b-top3', name: 'Soweto Bulk Coldroom', location: 'Soweto, GP', phone: '+27825550303', tier: 'gold', score: 90, sales: 32000 }
-    ].slice(0, limit);
+    const { data, error } = await supabase
+      .from('businesses')
+      .select('id, business_name, name, location, phone, trust_score')
+      .order('trust_score', { ascending: false })
+      .limit(limit);
+    if (error || !data) return [];
+    return data.map((b: any) => ({
+      id: b.id,
+      name: b.business_name || b.name || 'Unnamed business',
+      location: b.location || 'Unknown',
+      phone: b.phone || '',
+      tier: this.calculateTier({ score: b.trust_score || 0 }),
+      score: b.trust_score || 0
+    }));
   }
 
   async isCaptain(businessId: string): Promise<boolean> {
@@ -332,92 +358,26 @@ export class ZoneCaptainNetwork {
       if (stored) return JSON.parse(stored);
     } catch (e) {}
 
-    // Seed defaults for mock realistic feeling
-    const baseDate = new Date();
-    const defaults: CommissionLedgerEntry[] = [
-      {
-        id: `tx-${captainId}-1`,
-        captainId,
-        amount: 450,
-        type: 'onboarding',
-        description: 'Onboarding bonus for Langa Cooperative Eggery',
-        timestamp: new Date(baseDate.getTime() - 2 * 24 * 60 * 60 * 1000).toISOString(),
-        status: 'cleared'
-      },
-      {
-        id: `tx-${captainId}-2`,
-        captainId,
-        amount: 800,
-        type: 'subscription',
-        description: 'Monthly sub commission pool - 8 spazas',
-        timestamp: new Date(baseDate.getTime() - 5 * 24 * 60 * 60 * 1000).toISOString(),
-        status: 'cleared'
-      },
-      {
-        id: `tx-${captainId}-3`,
-        captainId,
-        amount: 350,
-        type: 'bonus',
-        description: 'Bulk procurement target achievement tier bonus',
-        timestamp: new Date(baseDate.getTime() - 10 * 24 * 60 * 60 * 1000).toISOString(),
-        status: 'cleared'
-      }
-    ];
-
-    try {
-      localStorage.setItem(key, JSON.stringify(defaults));
-    } catch (e) {}
-    return defaults;
+    // A captain with no recorded transactions yet has an empty ledger --
+    // not three invented ones ("Seed defaults for mock realistic
+    // feeling" was the previous comment here).
+    return [];
   }
 
+  // No real bank/mobile-money disbursement rail is connected to captain
+  // commissions anywhere in this codebase (Payfast/Ozow integrations
+  // exist elsewhere for unrelated flows, never wired to a captain payout).
+  // This always refuses rather than claim money moved when it didn't.
   async requestPayout(
-    captainId: string, 
-    amount: number, 
-    bankName: string, 
-    accountNo: string
+    _captainId: string,
+    _amount: number,
+    _bankName: string,
+    _accountNo: string
   ): Promise<{ success: boolean; txId: string; message: string }> {
-    const captains = await this.getActiveCaptains();
-    const cap = captains.find(c => c.id === captainId);
-    if (!cap) {
-      return { success: false, txId: '', message: 'Captain not found' };
-    }
-
-    const balance = cap.unpaidBalance || 0;
-    if (amount > balance) {
-      return { success: false, txId: '', message: `Insufficient unpaid commission balance. Max cashout is R ${balance}` };
-    }
-
-    // Subtract amount
-    const updatedCaptains = captains.map(c => {
-      if (c.id === captainId) {
-        return {
-          ...c,
-          unpaidBalance: balance - amount
-        };
-      }
-      return c;
-    });
-    await this.setCaptains(updatedCaptains);
-
-    // Save to ledger
-    const ledger = await this.getLedger(captainId);
-    const newTx: CommissionLedgerEntry = {
-      id: `tx-${captainId}-payout-${Math.floor(Math.random() * 899999 + 100000)}`,
-      captainId,
-      amount: -amount,
-      type: 'payout',
-      description: `Ecosystem payout request to ${bankName} (Acc: ...${accountNo.slice(-3)})`,
-      timestamp: new Date().toISOString(),
-      status: 'paid'
-    };
-    
-    const updatedLedger = [newTx, ...ledger];
-    localStorage.setItem(`trader_os_captain_ledger_${captainId}`, JSON.stringify(updatedLedger));
-
-    return { 
-      success: true, 
-      txId: newTx.id, 
-      message: `Successfully disbursed R ${amount} to your ${bankName} account via local micro-credit rails.` 
+    return {
+      success: false,
+      txId: '',
+      message: 'Captain commission payouts are not yet connected to a real bank or mobile-money rail. This feature is coming soon.'
     };
   }
 }

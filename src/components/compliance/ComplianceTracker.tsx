@@ -66,7 +66,25 @@ export default function ComplianceTracker({
   const [auditLoading, setAuditLoading] = useState(false);
   const [feePaid, setFeePaid] = useState(false);
   const [payLoading, setPayLoading] = useState(false);
+  const [geoError, setGeoError] = useState<string | null>(null);
+  // Local-only wizard completion, deliberately never written to
+  // businessInfo (see the subtab comment above).
+  const checklistComplete = feePaid;
 
+  // This used to render as an "OFFICIAL MUNICIPAL OPERATING PERMIT &
+  // BYLAW AUTHORIZATION" titled "REPUBLIC OF SOUTH AFRICA MUNICIPAL
+  // AUTHORITY", with a fake green "MUNICIPAL COUNCIL OFFICIAL TRADING
+  // VERIFIED & ISSUED" seal and a "Director: Economic Planning & Bylaw
+  // Coordination / Department of Informal Trade Protection" signature
+  // block -- impersonating a real government permit for a checklist that
+  // is, start to finish, self-reported by the trader with no municipal
+  // backend integration anywhere in this codebase. It also claimed "a
+  // perpetual legal right to trade, fully shielded from municipal
+  // harassment or confiscation," which a real inspector would not
+  // honour and a trader should never rely on. This is now an honest
+  // summary of what the trader entered into this checklist, matching the
+  // disclosure treatment already used for the CIPC summary and B-BBEE
+  // draft affidavit in this same file.
   const handlePrintMunicipalPermit = async () => {
     try {
       const bId = businessInfo.id || 'b-gugulethu-trader';
@@ -76,43 +94,33 @@ export default function ComplianceTracker({
         format: 'a4'
       });
 
-      // Borders
-      doc.setDrawColor(5, 150, 105); // emerald color for municipality
-      doc.setLineWidth(1.0);
+      doc.setDrawColor(30, 41, 59);
+      doc.setLineWidth(0.8);
       doc.rect(8, 8, 194, 281);
-      
-      doc.setDrawColor(217, 119, 6); // amber/gold secondary border
-      doc.setLineWidth(0.3);
-      doc.rect(10, 10, 190, 277);
 
-      // Header block
-      doc.setFillColor(5, 150, 105);
-      doc.rect(12, 12, 186, 38, 'F');
+      doc.setFillColor(30, 41, 59);
+      doc.rect(12, 12, 186, 36, 'F');
 
-      // Title Text
       doc.setTextColor(255, 255, 255);
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(16);
-      doc.text('REPUBLIC OF SOUTH AFRICA MUNICIPAL AUTHORITY', 20, 22);
-      doc.setFontSize(11);
+      doc.setFontSize(17);
+      doc.text('SMME411 TRADING READINESS CHECKLIST', 20, 24);
+      doc.setFontSize(10.5);
       doc.setFont('helvetica', 'normal');
-      doc.text('COOPERATIVE AND INFORMAL BUSINESS DEVELOPMENT SECTOR', 20, 29);
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(13);
-      doc.text('OFFICIAL MUNICIPAL OPERATING PERMIT & BYLAW AUTHORIZATION', 20, 38);
+      doc.text('NOT AN OFFICIAL MUNICIPAL PERMIT', 20, 31);
+      doc.text('Self-Reported Checklist Summary', 20, 37);
 
-      // Main permit content
       doc.setTextColor(15, 23, 42);
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(12);
-      doc.text('LICENSED VENDOR INFORMATION', 15, 65);
+      doc.text('TRADER-REPORTED DETAILS', 15, 65);
 
       doc.setDrawColor(226, 232, 240);
       doc.line(15, 68, 195, 68);
 
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(10);
-      
+
       let y = 76;
       const drawField = (label: string, value: string) => {
         doc.setFont('helvetica', 'bold');
@@ -128,80 +136,55 @@ export default function ComplianceTracker({
                                muniId === 'tsh' ? 'City of Tshwane' : 'Nelson Mandela Bay';
 
       drawField('Enterprise / Trading Name:', businessInfo.name);
-      drawField('Authorized Operator:', businessInfo.owner || 'Registered Trader');
-      drawField('Municipal Region:', selectedMuniName);
-      drawField('Permit License Type:', licenceType.toUpperCase() + ' TRADING PERMIT');
-      drawField('License Reference:', `MUNI-PERMIT-${bId.toUpperCase().slice(-6)}-${muniId.toUpperCase()}`);
-      drawField('GPS Spatial Geotag:', mappedLocation ? `LAT ${mappedLocation.lat.toFixed(4)}, LNG ${mappedLocation.lng.toFixed(4)}` : 'LAT -33.9871, LNG 18.6253');
-      drawField('Ward Designation:', mappedLocation ? mappedLocation.ward : 'Gugulethu Ward 41');
-      drawField('Validity Calendar:', 'PERPETUAL (Subject to annual verification audit)');
+      drawField('Reported Operator:', businessInfo.owner || 'Registered Trader');
+      drawField('Municipal Region (self-selected):', selectedMuniName);
+      drawField('Trading Category (self-selected):', licenceType.toUpperCase());
+      drawField('SMME411 Reference:', `CHECKLIST-${bId.toUpperCase().slice(-6)}-${muniId.toUpperCase()}`);
+      drawField('Device GPS at Checklist Time:', mappedLocation ? `LAT ${mappedLocation.lat.toFixed(4)}, LNG ${mappedLocation.lng.toFixed(4)}` : 'Not captured');
+      drawField('Ward (self-reported):', mappedLocation ? mappedLocation.ward : 'Not set');
+      drawField('Checklist Generated:', new Date().toLocaleDateString('en-ZA'));
 
-      // Dynamic QR Code block
       try {
         const verifyUrl = `${window.location.origin}/business/${bId}`;
         const qrUrl = await QRCode.toDataURL(verifyUrl, { width: 100, margin: 1 });
         doc.addImage(qrUrl, 'PNG', 150, 72, 35, 35);
         doc.setFontSize(8);
         doc.setTextColor(100, 116, 139);
-        doc.text('Scan to Audit Spatial Tag', 148, 111);
+        doc.text('Scan to View Business Profile', 148, 111);
       } catch (e) {
         console.error('QR Code generation error:', e);
       }
 
-      // Bylaw Statement
-      y = 145;
+      y = 135;
       doc.setTextColor(15, 23, 42);
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(12);
-      doc.text('BYLAW AUTHORIZATION STATUTE & SAFETY POLICIES', 15, y);
+      doc.setFontSize(13);
+      doc.text('DISCLAIMER', 15, y);
       doc.line(15, y + 3, 195, y + 3);
       y += 11;
 
       doc.setFont('helvetica', 'normal');
-      doc.setFontSize(9);
+      doc.setFontSize(9.5);
       doc.setTextColor(71, 85, 105);
-      
-      const bText = `By virtue of the powers vested in the municipal planning council, the trader named above is authorized to operate a designated physical spaza kiosk, retail container, or local micro-enterprise in the mapped zone. This permit serves as compliance clearance against local zoning fines, guarantees placement on cooperative wholesale bulk ordering networks, and certifies that on-site safety and fire checks were completed successfully by the accredited Ward Captain network.`;
-      const splitBText = doc.splitTextToSize(bText, 180);
-      doc.text(splitBText, 15, y);
-      y += 26;
 
-      const securityStatement = `This permit must be prominently displayed inside the physical trading structure at all times for ward officer census. Any alterations, duplication, or spatial transfer of coordinates without municipal clearance is strictly prohibited under South African municipal regulatory codes.`;
-      const splitSecurity = doc.splitTextToSize(securityStatement, 180);
-      doc.text(splitSecurity, 15, y);
-      y += 20;
+      const p1 = "This document summarises a self-reported readiness checklist completed by the trader named above on SMME411. It is not an official municipal trading permit, has not been issued by any municipality, and was not inspected by any municipal official or accredited agent.";
+      const splitP1 = doc.splitTextToSize(p1, 180);
+      doc.text(splitP1, 15, y);
+      y += 24;
 
-      // Draw beautiful green seal
-      doc.setDrawColor(5, 150, 105);
-      doc.setLineWidth(0.5);
-      doc.circle(160, y + 20, 18);
-      doc.setFontSize(7);
-      doc.setTextColor(5, 150, 105);
-      doc.setFont('helvetica', 'bold');
-      doc.text('MUNICIPAL COUNCIL', 160, y + 16, { align: 'center' });
-      doc.text('OFFICIAL TRADING', 160, y + 20, { align: 'center' });
-      doc.text('VERIFIED & ISSUED ✓', 160, y + 24, { align: 'center' });
+      const p2 = "This checklist does not grant a legal right to trade and provides no protection from municipal enforcement, zoning fines, or confiscation. To trade legally, apply for an informal trading permit directly with your local municipality.";
+      const splitP2 = doc.splitTextToSize(p2, 180);
+      doc.text(splitP2, 15, y);
+      y += 24;
 
-      // Registrar Signature area
-      doc.setDrawColor(148, 163, 184);
-      doc.setLineWidth(0.3);
-      doc.line(15, y + 30, 85, y + 30);
-      doc.setTextColor(15, 23, 42);
-      doc.setFontSize(9);
-      doc.text('Director: Economic Planning & Bylaw Coordination', 15, y + 35);
-      doc.setFontSize(8);
       doc.setTextColor(148, 163, 184);
-      doc.text('Department of Informal Trade Protection', 15, y + 39);
+      doc.setFontSize(7.5);
+      doc.text(`SMME411 Reference: CHECKLIST-${bId.toUpperCase().slice(-8)}`, 15, 274);
+      doc.text('Generated by SMME411. Not affiliated with, issued by, or verified against any South African municipality.', 15, 279);
 
-      // Footer
-      doc.setTextColor(148, 163, 184);
-      doc.setFontSize(7);
-      doc.text(`Permit ID: CPT-TRADER-PERMIT-${bId.toUpperCase().slice(-6)}`, 15, 274);
-      doc.text('This permit has been issued in compliance with the Municipal Informal Trading Bylaw Framework of South Africa.', 15, 279);
-
-      doc.save(`Municipal_Permit_${businessInfo.name.replace(/\s+/g, '_')}.pdf`);
+      doc.save(`SMME411-Trading-Checklist-${businessInfo.name.replace(/\s+/g, '_')}.pdf`);
     } catch (err) {
-      console.error('Failed to generate Municipal Permit PDF:', err);
+      console.error('Failed to generate Trading Readiness Checklist PDF:', err);
     }
   };
 
@@ -1061,34 +1044,48 @@ export default function ComplianceTracker({
           </div>
         )}
 
-        {/* SUBTAB 3: MUNICIPAL PERMIT */}
+        {/* SUBTAB 3: MUNICIPAL PERMIT -- this whole checklist is
+            self-reported (the owner's own GPS location, their own
+            document checkboxes, a sandboxed fee step) with no real
+            municipal backend integration anywhere in this codebase. It
+            used to set businessInfo.permitStatus: 'approved' and bump the
+            real trust score shown everywhere else in the app -- that
+            value is also read as a real compliance signal by
+            CertificateEngine, ApplicationProcessor, FundingPassport,
+            TransformationDashboard and EffortlessCompliance, so this was
+            silently unlocking certificate eligibility and funding-score
+            boosts too. Completion is now tracked purely in this
+            component's own local wizard state (checklistComplete),
+            never in businessInfo, and HomePortal's onApplyPermit sets
+            permitStatus to 'pending' (self-reported, not verified)
+            rather than 'approved'. */}
         {activeSubTab === 'permit' && (
           <div className="space-y-6">
             <div className="flex flex-col md:flex-row justify-between border-b border-slate-800 pb-4 gap-4 items-start md:items-center">
               <div>
-                <h3 className="font-extrabold text-white text-base">Municipal Permit & Licensing Center</h3>
-                <p className="text-xxs text-slate-400">Formalize operations under South African city bylaws</p>
+                <h3 className="font-extrabold text-white text-base">Informal Trading Readiness Checklist</h3>
+                <p className="text-xxs text-slate-400">A self-reported checklist to help you prepare for municipal bylaw compliance -- not an official permit</p>
               </div>
 
-              {businessInfo.permitStatus === 'approved' ? (
+              {checklistComplete ? (
                 <div className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 px-3.5 py-1 rounded-full text-xxs font-bold flex items-center gap-1">
                   <CheckCircle2 className="w-3.5 h-3.5" />
-                  Municipal Local Permit Approved ✓
+                  Checklist Complete (Self-Reported)
                 </div>
               ) : (wizardStep > 1 || captainInspection.requested) ? (
                 <div className="bg-amber-500/10 text-amber-400 border border-amber-500/30 px-3.5 py-1 rounded-full text-xxs font-bold flex items-center gap-1 animate-pulse">
                   <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                  Application In Progress (Step {wizardStep}/4)
+                  Checklist In Progress (Step {wizardStep}/4)
                 </div>
               ) : (
                 <div className="bg-rose-500/15 text-rose-400 border border-rose-500/30 px-3.5 py-1 rounded-full text-xxs font-bold flex items-center gap-1">
                   <AlertTriangle className="w-3.5 h-3.5" />
-                  Permit Status: Not Applied
+                  Checklist: Not Started
                 </div>
               )}
             </div>
 
-            {businessInfo.permitStatus !== 'approved' ? (
+            {!checklistComplete ? (
               <div className="bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden">
                 {/* Wizard Header Progress Bar */}
                 <div className="bg-slate-900/60 border-b border-slate-800 px-5 py-4">
@@ -1147,26 +1144,26 @@ export default function ComplianceTracker({
                       </div>
 
                       <div className="border border-slate-800 bg-slate-900/40 rounded-xl p-4.5 space-y-3.5">
-                        <span className="text-xxs font-mono font-bold text-slate-400 uppercase tracking-wider block">Required Compliance Documents Proof</span>
-                        
+                        <span className="text-xxs font-mono font-bold text-slate-400 uppercase tracking-wider block">Self-Reported Document Checklist (no file is actually uploaded)</span>
+
                         {/* CIPC registration proof */}
                         <div className="flex items-center justify-between border-b border-slate-800 pb-2.5 text-xs">
                           <div className="flex items-center gap-2">
                             <FileCheck className={`w-4 h-4 ${uploadedDocs.cipc ? 'text-indigo-400' : 'text-slate-500'}`} />
                             <div>
                               <span className="text-slate-200 font-medium block">CIPC COR14.3 Registry Copy</span>
-                              <span className="text-[10px] text-slate-500 font-mono block">Required to verify company legal structure</span>
+                              <span className="text-[10px] text-slate-500 font-mono block">Self-confirm you have this on hand</span>
                             </div>
                           </div>
                           <button
                             onClick={() => setUploadedDocs(prev => ({ ...prev, cipc: !prev.cipc }))}
                             className={`px-2.5 py-1 rounded font-mono text-[9px] font-bold border transition-colors ${
-                              uploadedDocs.cipc 
-                                ? 'bg-indigo-500/10 border-indigo-500/30 text-indigo-400' 
+                              uploadedDocs.cipc
+                                ? 'bg-indigo-500/10 border-indigo-500/30 text-indigo-400'
                                 : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
                             }`}
                           >
-                            {uploadedDocs.cipc ? 'Uploaded ✓' : 'Upload Doc'}
+                            {uploadedDocs.cipc ? 'Confirmed ✓' : 'Confirm I Have This'}
                           </button>
                         </div>
 
@@ -1175,19 +1172,19 @@ export default function ComplianceTracker({
                           <div className="flex items-center gap-2">
                             <Users className={`w-4 h-4 ${uploadedDocs.identity ? 'text-indigo-400' : 'text-slate-500'}`} />
                             <div>
-                              <span className="text-slate-200 font-medium block">Owner RSA Certified Smart ID / Passport</span>
-                              <span className="text-[10px] text-slate-500 font-mono block">Linked securely via Home Affairs check</span>
+                              <span className="text-slate-200 font-medium block">Owner RSA Smart ID / Passport</span>
+                              <span className="text-[10px] text-slate-500 font-mono block">Self-reported -- not checked against Home Affairs</span>
                             </div>
                           </div>
                           <button
                             onClick={() => setUploadedDocs(prev => ({ ...prev, identity: !prev.identity }))}
                             className={`px-2.5 py-1 rounded font-mono text-[9px] font-bold border transition-colors ${
-                              uploadedDocs.identity 
-                                ? 'bg-indigo-500/10 border-indigo-500/30 text-indigo-400' 
+                              uploadedDocs.identity
+                                ? 'bg-indigo-500/10 border-indigo-500/30 text-indigo-400'
                                 : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
                             }`}
                           >
-                            {uploadedDocs.identity ? 'Uploaded ✓' : 'Upload ID'}
+                            {uploadedDocs.identity ? 'Confirmed ✓' : 'Confirm I Have This'}
                           </button>
                         </div>
 
@@ -1197,7 +1194,7 @@ export default function ComplianceTracker({
                             <Landmark className={`w-4 h-4 ${uploadedDocs.address ? 'text-indigo-400' : 'text-slate-500'}`} />
                             <div>
                               <span className="text-slate-200 font-medium block">Proof of Township Address / Ward Affidavit</span>
-                              <span className="text-[10px] text-slate-500 font-mono block">Verifies local municipal region jurisdiction</span>
+                              <span className="text-[10px] text-slate-500 font-mono block">Self-confirm you have this on hand</span>
                             </div>
                           </div>
                           <button
@@ -1208,7 +1205,7 @@ export default function ComplianceTracker({
                                 : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
                             }`}
                           >
-                            {uploadedDocs.address ? 'Uploaded ✓' : 'Upload Proof'}
+                            {uploadedDocs.address ? 'Confirmed ✓' : 'Confirm I Have This'}
                           </button>
                         </div>
                       </div>
@@ -1243,52 +1240,66 @@ export default function ComplianceTracker({
                         {mappedLocation ? (
                           <div className="bg-slate-950 border border-slate-800 p-4 rounded-xl max-w-sm mx-auto font-mono text-[11px] text-left space-y-2">
                             <div className="flex justify-between">
-                              <span className="text-slate-500">MAPPED LATITUDE:</span>
+                              <span className="text-slate-500">LATITUDE:</span>
                               <span className="text-emerald-400 font-semibold">{mappedLocation.lat.toFixed(6)} S</span>
                             </div>
                             <div className="flex justify-between">
-                              <span className="text-slate-500">MAPPED LONGITUDE:</span>
+                              <span className="text-slate-500">LONGITUDE:</span>
                               <span className="text-emerald-400 font-semibold">{mappedLocation.lng.toFixed(6)} E</span>
                             </div>
                             <div className="flex justify-between border-t border-slate-900 pt-2">
-                              <span className="text-slate-500">WARD JURISDICTION:</span>
+                              <span className="text-slate-500">WARD (SELF-REPORTED):</span>
                               <span className="text-indigo-400 font-bold">{mappedLocation.ward}</span>
                             </div>
                             <span className="text-[9px] text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded block text-center font-sans mt-2 font-bold">
-                              ✓ Coordinates Cleared against Local Grid mapping
+                              ✓ Real device location captured
                             </span>
                           </div>
                         ) : (
                           <button
                             onClick={() => {
                               setGeoLoading(true);
-                              setTimeout(() => {
-                                const lats = { cpt: -33.9912, jhb: -26.2481, etu: -29.8587, tsh: -25.7479, nmb: -33.9608 };
-                                const lngs = { cpt: 18.6234, jhb: 27.8543, etu: 31.0218, tsh: 28.1879, nmb: 25.6022 };
-                                const wardNames = { cpt: 'Gugulethu Ward 41', jhb: 'Soweto Ward 12', etu: 'Inanda Block C', tsh: 'Mamelodi Ward 3', nmb: 'New Brighton Zone 1' };
-                                
-                                setMappedLocation({
-                                  lat: (lats[muniId] || -33.9912) + (Math.random() - 0.5) * 0.005,
-                                  lng: (lngs[muniId] || 18.6234) + (Math.random() - 0.5) * 0.005,
-                                  ward: wardNames[muniId] || 'Local Township Ward'
-                                });
+                              const wardNames: Record<string, string> = { cpt: 'Cape Town Ward (self-reported)', jhb: 'Johannesburg Ward (self-reported)', etu: 'eThekwini Ward (self-reported)', tsh: 'Tshwane Ward (self-reported)', nmb: 'Nelson Mandela Bay Ward (self-reported)' };
+                              setGeoError(null);
+                              if (typeof navigator === 'undefined' || !navigator.geolocation) {
                                 setGeoLoading(false);
-                              }, 1200);
+                                setGeoError('Your browser or device does not support location services.');
+                                return;
+                              }
+                              navigator.geolocation.getCurrentPosition(
+                                (position) => {
+                                  setMappedLocation({
+                                    lat: position.coords.latitude,
+                                    lng: position.coords.longitude,
+                                    ward: wardNames[muniId] || 'Local Township Ward (self-reported)'
+                                  });
+                                  setGeoLoading(false);
+                                },
+                                (geoErr) => {
+                                  setGeoLoading(false);
+                                  setGeoError(`Could not get your real location: ${geoErr.message}. Please allow location access and try again.`);
+                                },
+                                { enableHighAccuracy: true, timeout: 10000 }
+                              );
                             }}
                             className="px-5 py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-xs rounded-xl inline-flex items-center gap-2 cursor-pointer transition-colors"
                           >
                             {geoLoading ? (
                               <>
                                 <RefreshCw className="w-4 h-4 animate-spin" />
-                                Geotagging Location via GPS Satellites...
+                                Requesting Device Location...
                               </>
                             ) : (
                               <>
                                 <Landmark className="w-4 h-4 text-white" />
-                                Geotag Container GPS Coordinates
+                                Capture Real GPS Coordinates
                               </>
                             )}
                           </button>
+                        )}
+
+                        {geoError && (
+                          <p className="text-rose-400 text-[10px] font-mono max-w-sm mx-auto">{geoError}</p>
                         )}
                       </div>
 
@@ -1318,9 +1329,9 @@ export default function ComplianceTracker({
                         <div className="flex items-start gap-3">
                           <Users className="w-5 h-5 text-indigo-400 shrink-0 mt-0.5" />
                           <div className="space-y-1">
-                            <h4 className="text-slate-200 font-extrabold text-xs">Accredited Ward Captain Compliance Audit</h4>
+                            <h4 className="text-slate-200 font-extrabold text-xs">Ward Captain Compliance Self-Check (Sandbox)</h4>
                             <p className="text-xxs text-slate-400 leading-relaxed font-sans">
-                              Under the decentralized Municipality OS program, an accredited local Ward Captain must physically visit and inspect your spaza kiosk. They verify structural parameters, fire-extinguisher placement, waste removal hygiene, and cross-reference with home affairs.
+                              No real Zone Captain network is live on this platform yet, so no one will actually visit and inspect your kiosk. This step lets you self-check against the same structural, fire-safety, and hygiene criteria a future in-person inspection would use.
                             </p>
                           </div>
                         </div>
@@ -1328,8 +1339,8 @@ export default function ComplianceTracker({
                         {captainInspection.requested ? (
                           <div className="bg-slate-950 p-4 border border-slate-900 rounded-xl space-y-3.5">
                             <div className="flex items-center justify-between text-xxs font-mono">
-                              <span className="text-slate-500">ASSIGNED AUDITOR:</span>
-                              <span className="text-indigo-400 font-bold">Zolani Ndlovu (Accredited Ward 41 Captain)</span>
+                              <span className="text-slate-500">AUDITOR:</span>
+                              <span className="text-indigo-400 font-bold">Self-Check (Sandbox) -- no captain has been assigned</span>
                             </div>
 
                             <div className="space-y-2 border-t border-slate-900 pt-3">
@@ -1351,7 +1362,7 @@ export default function ComplianceTracker({
 
                             {captainInspection.completed ? (
                               <div className="bg-emerald-500/5 border border-emerald-500/10 p-3 rounded-lg text-xxs text-emerald-400 font-sans">
-                                <strong>Captain Audit Report Summary:</strong> "Spaza container inspected. Grounding is stable, fire extinguisher pressure is normal. Home Affairs identity confirmed. Highly compliant operation. Standard bylaws met."
+                                <strong>Self-Check Confirmed (Sandbox):</strong> You've confirmed the structural, fire-safety, and hygiene items above yourself. No real inspection was performed.
                               </div>
                             ) : (
                               <div className="pt-2 flex justify-center">
@@ -1411,9 +1422,9 @@ export default function ComplianceTracker({
                     <div className="space-y-4">
                       <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
                         <div className="text-center space-y-1">
-                          <h4 className="text-slate-200 font-extrabold text-xs">Official Bylaw Fee settlement</h4>
+                          <h4 className="text-slate-200 font-extrabold text-xs">Sandbox Fee Step (Not a Real Payment)</h4>
                           <p className="text-xxs text-slate-400 max-w-sm mx-auto">
-                            To finalize and issue the operating license, you must clear the municipal administration and spatial reservation fee.
+                            No real municipal billing system is connected here yet -- this step only simulates what a bylaw administration fee step might look like.
                           </p>
                         </div>
 
@@ -1427,7 +1438,7 @@ export default function ComplianceTracker({
                             <span className="text-slate-200 font-semibold">{muniId.toUpperCase()} METRO</span>
                           </div>
                           <div className="flex justify-between border-t border-slate-900 pt-2 text-slate-300 font-bold">
-                            <span>Settlement Fee:</span>
+                            <span>Illustrative Fee:</span>
                             <span className="text-emerald-400">R 120.00 ZAR</span>
                           </div>
                         </div>
@@ -1435,7 +1446,7 @@ export default function ComplianceTracker({
                         <div className="text-center">
                           {feePaid ? (
                             <span className="text-xxs font-bold text-emerald-400 bg-emerald-500/10 px-3 py-1.5 rounded-full inline-block">
-                              ✓ Bylaw Fee Paid and Settled Successfully
+                              ✓ Sandbox Fee Step Marked Complete
                             </span>
                           ) : (
                             <button
@@ -1451,9 +1462,9 @@ export default function ComplianceTracker({
                               {payLoading ? (
                                 <>
                                   <RefreshCw className="w-4 h-4 animate-spin" />
-                                  Settling Municipal Bill...
+                                  Marking Sandbox Step Complete...
                                 </>
-                              ) : "Pay R120.00 Municipal Fee via Built-In Wallet"}
+                              ) : "Simulate Fee Payment (Sandbox)"}
                             </button>
                           )}
                         </div>
@@ -1476,7 +1487,7 @@ export default function ComplianceTracker({
                           className="px-6 py-2.5 bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-500 hover:to-emerald-600 disabled:opacity-50 disabled:pointer-events-none text-white font-extrabold text-xs rounded-xl flex items-center gap-1.5 cursor-pointer shadow-lg shadow-emerald-600/15 transition-all"
                         >
                           <Award className="w-4 h-4" />
-                          Issue Official Municipal Operating License
+                          Mark Checklist Complete (Self-Reported)
                         </button>
                       </div>
                     </div>
@@ -1484,9 +1495,14 @@ export default function ComplianceTracker({
                 </div>
               </div>
             ) : (
-              /* COMPLIANT LICENSED STATE CARD */
+              /* SELF-REPORTED CHECKLIST COMPLETE CARD -- this is not a real
+                 municipal permit. It used to be titled "SA MUNICIPAL
+                 TRADING PERMIT CLEARED" and claim "a perpetual legal
+                 right to trade, fully shielded from municipal harassment
+                 or confiscation" -- a dangerous claim for an informal
+                 trader to rely on, since no real municipal integration
+                 exists anywhere in this codebase to back it. */
               <div className="bg-slate-950 border border-emerald-500/25 rounded-2xl p-6 relative overflow-hidden space-y-5">
-                {/* Visual Watermark background stamp */}
                 <div className="absolute right-4 bottom-4 opacity-[0.03] text-emerald-400 pointer-events-none">
                   <Landmark className="w-48 h-48" />
                 </div>
@@ -1497,44 +1513,44 @@ export default function ComplianceTracker({
                       <ShieldCheck className="w-6 h-6" />
                     </div>
                     <div>
-                      <span className="text-[10px] font-mono font-bold text-emerald-400 uppercase tracking-widest block">SA MUNICIPAL TRADING PERMIT CLEARED</span>
-                      <h4 className="text-slate-100 font-extrabold text-base">{businessInfo.name} (Pty) Ltd</h4>
+                      <span className="text-[10px] font-mono font-bold text-emerald-400 uppercase tracking-widest block">READINESS CHECKLIST COMPLETE (SELF-REPORTED)</span>
+                      <h4 className="text-slate-100 font-extrabold text-base">{businessInfo.name}</h4>
                     </div>
                   </div>
 
                   <span className="text-[10px] font-mono text-slate-500 font-semibold bg-slate-900 border border-slate-800 px-3 py-1 rounded">
-                    REF: CPT-TRADER-PERMIT-{businessInfo.id?.toUpperCase().slice(-6) || 'TRADER'}
+                    REF: SMME411-CHECKLIST-{businessInfo.id?.toUpperCase().slice(-6) || 'TRADER'}
                   </span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 border-t border-slate-900 pt-5">
                   <div className="bg-slate-900/40 p-3 rounded-xl border border-slate-900 space-y-1">
-                    <span className="text-[9px] font-mono text-slate-500 uppercase tracking-wider block">GEOTAGGED COORDINATES</span>
+                    <span className="text-[9px] font-mono text-slate-500 uppercase tracking-wider block">YOUR CAPTURED COORDINATES</span>
                     <span className="text-[11px] font-mono font-bold text-slate-300 block">
-                      {mappedLocation ? `${mappedLocation.lat.toFixed(4)} S, ${mappedLocation.lng.toFixed(4)} E` : '-33.9912 S, 18.6234 E'}
+                      {mappedLocation ? `${mappedLocation.lat.toFixed(4)} S, ${mappedLocation.lng.toFixed(4)} E` : 'Not captured'}
                     </span>
                   </div>
 
                   <div className="bg-slate-900/40 p-3 rounded-xl border border-slate-900 space-y-1">
-                    <span className="text-[9px] font-mono text-slate-500 uppercase tracking-wider block">WARD DESIGNATION</span>
+                    <span className="text-[9px] font-mono text-slate-500 uppercase tracking-wider block">WARD (SELF-REPORTED)</span>
                     <span className="text-[11px] font-mono font-bold text-slate-300 block">
-                      {mappedLocation ? mappedLocation.ward : 'Gugulethu Ward 41'}
+                      {mappedLocation ? mappedLocation.ward : 'Not set'}
                     </span>
                   </div>
 
                   <div className="bg-slate-900/40 p-3 rounded-xl border border-slate-900 space-y-1">
-                    <span className="text-[9px] font-mono text-slate-500 uppercase tracking-wider block">BYLAW STATUS</span>
+                    <span className="text-[9px] font-mono text-slate-500 uppercase tracking-wider block">CHECKLIST STATUS</span>
                     <span className="text-[11px] font-sans font-bold text-emerald-400 flex items-center gap-1 block">
                       <Check className="w-3.5 h-3.5 stroke-[3px]" />
-                      FULLY COMPLIANT
+                      SELF-REPORTED COMPLETE
                     </span>
                   </div>
                 </div>
 
-                <div className="p-4 bg-emerald-500/5 border border-emerald-500/10 rounded-xl flex items-start gap-3 text-xxs text-slate-400 leading-relaxed font-sans">
-                  <Award className="text-emerald-400 w-5 h-5 shrink-0" />
+                <div className="p-4 bg-amber-500/5 border border-amber-500/10 rounded-xl flex items-start gap-3 text-xxs text-slate-400 leading-relaxed font-sans">
+                  <Award className="text-amber-400 w-5 h-5 shrink-0" />
                   <div>
-                    <strong>Interactive Spatial Registry Integration Active:</strong> Your trading location coordinate has been synchronized with the Municipal Planning Council and Cape Town Informal Trading directory. The business possesses a perpetual legal right to trade, fully shielded from municipal harassment or confiscation.
+                    <strong>Not an official permit:</strong> This checklist is entirely self-reported by you and has not been verified by any municipality. It does not grant a trading permit, a legal right to trade, or any protection from municipal enforcement. Apply for your actual trading permit directly with your local municipality.
                   </div>
                 </div>
 
@@ -1544,25 +1560,19 @@ export default function ComplianceTracker({
                     className="px-4 py-2.5 bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-500 hover:to-emerald-600 text-white font-extrabold text-xs rounded-xl transition-all cursor-pointer shadow-lg shadow-emerald-600/10 flex items-center gap-1.5"
                   >
                     <Printer className="w-4 h-4" />
-                    Download Official Municipal Permit PDF
+                    Download Readiness Checklist Summary PDF
                   </button>
                   <button
                     onClick={() => {
-                      if (mappedLocation) {
-                        setWizardStep(1);
-                        setUploadedDocs({ cipc: false, identity: false, address: false });
-                        setMappedLocation(null);
-                        setCaptainInspection({ requested: false, completed: false });
-                        setFeePaid(false);
-                      }
-                      // Temporary trigger resetting permit to 'none' in local component state to let user re-simulate
-                      if (errorMessage) {
-                        setSuccessMessage("Permit verification wizard reset successfully.");
-                      }
+                      setWizardStep(1);
+                      setUploadedDocs({ cipc: false, identity: false, address: false });
+                      setMappedLocation(null);
+                      setCaptainInspection({ requested: false, completed: false });
+                      setFeePaid(false);
                     }}
                     className="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-400 hover:text-slate-200 font-mono text-xs rounded-xl transition-colors cursor-pointer"
                   >
-                    Reset & Re-Run Compliance Check
+                    Reset Checklist
                   </button>
                 </div>
               </div>

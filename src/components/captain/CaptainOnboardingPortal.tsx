@@ -37,7 +37,10 @@ export function CaptainOnboardingPortal() {
     setError('');
 
     try {
-      // 1. Insert zone captain profile into system. Simulating DB persist
+      // No real zone_captains table exists in any migration yet, so this
+      // insert always fails -- it must surface that failure rather than
+      // advance to a fabricated "Referral Link Activated!" success screen
+      // regardless of what actually happened.
       const { error: dbErr } = await supabase
         .from('zone_captains')
         .insert({
@@ -51,7 +54,6 @@ export function CaptainOnboardingPortal() {
 
       if (dbErr) throw dbErr;
 
-      // 2. Format localized reference URL
       const link = `https://smme411.biz/join?ref=${captainId}`;
       setFormData(prev => ({
         ...prev,
@@ -60,13 +62,7 @@ export function CaptainOnboardingPortal() {
       setStep(3);
     } catch (err) {
       console.warn('Failed to insert zone captain record:', err);
-      // Fallback with a mock link in offline sandbox cases
-      const link = `https://smme411.biz/join?ref=${captainId}`;
-      setFormData(prev => ({
-        ...prev,
-        referralLink: link
-      }));
-      setStep(3);
+      setError('Zone Captain registration is not yet available on this platform. Please check back soon.');
     } finally {
       setLoading(false);
     }
@@ -143,10 +139,10 @@ export function CaptainOnboardingPortal() {
       
       {step === 2 && (
         <div className="step space-y-4 animate-fadeIn">
-          <div className="bg-blue-50 rounded-xl p-4 border border-blue-200/50 flex space-x-3">
-            <Shield className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
-            <div className="text-xs text-blue-900 leading-relaxed">
-              <strong>Secure Commissions</strong>: Your earnings are safely wired via Payfast or Ozow every Wednesday. Link your business bank profile below to authorize transactions.
+          <div className="bg-amber-50 rounded-xl p-4 border border-amber-200/50 flex space-x-3">
+            <Shield className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+            <div className="text-xs text-amber-900 leading-relaxed">
+              <strong>Not Yet Available</strong>: Zone Captain commission payouts are not yet connected to a real bank or mobile-money rail. You can still register your territory below, but payouts are coming soon.
             </div>
           </div>
 

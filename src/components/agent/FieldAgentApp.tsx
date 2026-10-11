@@ -7,7 +7,6 @@ import { usePersistentInterval, useGlobalSyncHeartbeat } from '../../hooks/usePe
 import { useNfcScanner } from '../../hooks/useNfcScanner';
 import { useNavigate } from 'react-router-dom';
 import BackButton from '../ui/BackButton';
-import ZoneCaptainImpact from '../dashboard/ZoneCaptainImpact';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   UserPlus, 
@@ -1585,11 +1584,6 @@ export function FieldAgentApp({
                 <Lock className="w-3.5 h-3.5" />
               </button>
             </div>
-            <h3 className="text-xl font-bold text-white mt-1">Ambassador Territory Hub</h3>
-            <div className="mt-4">
-              <ZoneCaptainImpact businessId="AG-411" />
-            </div>
-
           </div>
 
           

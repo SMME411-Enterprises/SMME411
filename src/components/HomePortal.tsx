@@ -2210,13 +2210,24 @@ export default function HomePortal({
               triggerNotification("Bank Integration Active ✓", `No-fee business portal registered at ${bankName}`, "success");
             }}
             onApplyPermit={() => {
+              // This checklist is entirely self-reported (GPS geotag +
+              // self-marked inspection/fee steps) with no real municipal
+              // backend integration anywhere in this codebase -- it used
+              // to set permitStatus: 'approved' and silently bump the
+              // trust score shown everywhere else in the app by +65 with
+              // zero backend verification. permitStatus === 'approved' is
+              // also read by CertificateEngine, ApplicationProcessor,
+              // FundingPassport, TransformationDashboard, and
+              // EffortlessCompliance as a real compliance signal, so this
+              // single unverified client-side click used to unlock
+              // certificate eligibility and funding-application scoring
+              // too. 'pending' (self-reported, not yet verified) is
+              // honest; the trust score is left untouched.
               setBusinessInfo(prev => ({
                 ...prev,
-                permitStatus: 'approved',
-                stage: 'compliant',
-                trustScore: Math.min(990, prev.trustScore + 65)
+                permitStatus: 'pending'
               }));
-              triggerNotification("Municipal Permit Active ✓", "Informal trading regulatory permit cleared in Gugulethu", "success");
+              triggerNotification("Checklist Complete", "Informal trading readiness checklist marked complete. This is a self-reported checklist, not an official municipal permit -- it does not affect your trust score.", "info");
             }}
             onSaveSLA={(newContract) => {
               const contract: SLAContract = {

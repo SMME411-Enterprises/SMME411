@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 
 import { aiAdvisorHub, AdvisorType, AdvisorResponse } from '../../lib/ai/AIAdvisorHub';
+import { TRUST_SCORE_BASELINE } from '../../lib/score/trustScale';
 import { supabase } from '../../lib/db/supabase';
 import { api, APIError } from '../../lib/api/APIClient';
 import { ExecutiveBusinessBriefing } from '../agents/ExecutiveBusinessBriefing';
@@ -28,12 +29,19 @@ import { AgentOrchestratorPanel } from '../agents/AgentOrchestratorPanel';
 import AIActionButtons from './AIActionButtons';
 
 interface AIAdvisorDashboardProps {
+  // The real signed-in trader's own business -- this component used to
+  // self-query `supabase.from('businesses').select('id').limit(1)` with no
+  // filter at all, i.e. whichever business happened to sort first in the
+  // whole platform, then read/write that business's AI chat memory
+  // (business_conversations) under that wrong id. Every caller now passes
+  // the real one down instead.
+  businessInfo?: { id?: string; trustScore?: number } | null;
   triggerNotification?: (title: string, msg: string, type: 'success' | 'alert' | 'info') => void;
   onNavigateToTab?: (tab: 'home' | 'ledger' | 'roadmap' | 'compliance' | 'procure' | 'funding' | 'help' | 'passport' | 'investor' | 'funder' | 'captain' | 'automations' | 'whatsapp' | 'tiers' | 'academy' | 'about' | 'revenue' | 'command') => void;
   defaultView?: 'coaches' | 'briefing' | 'knowledge' | 'orchestrator';
 }
 
-export function AIAdvisorDashboard({ triggerNotification, onNavigateToTab, defaultView = 'coaches' }: AIAdvisorDashboardProps) {
+export function AIAdvisorDashboard({ businessInfo, triggerNotification, onNavigateToTab, defaultView = 'coaches' }: AIAdvisorDashboardProps) {
   const [activeSubView, setActiveSubView] = useState<'coaches' | 'briefing' | 'knowledge' | 'orchestrator'>(defaultView);
   const [selectedType, setSelectedType] = useState<AdvisorType>('funding');
   const [advice, setAdvice] = useState<AdvisorResponse | null>(null);
@@ -41,34 +49,19 @@ export function AIAdvisorDashboard({ triggerNotification, onNavigateToTab, defau
 
   useEffect(() => {
     loadAdvice();
-  }, [selectedType]);
+  }, [selectedType, businessInfo?.trustScore]);
 
-  // Read score updates directly to stay fresh
-  const trustScore = localStorage.getItem('smme411_trust_score') || '425';
+  // The real, backend-persisted trust score -- this used to read a
+  // 'smme411_trust_score' localStorage shadow value that POSEngine.ts
+  // bumped independently, so it could silently diverge from the real
+  // score shown everywhere else in the app.
+  const trustScore = businessInfo?.trustScore ?? TRUST_SCORE_BASELINE;
 
   const [chatMessages, setChatMessages] = useState<Array<{ role: 'user' | 'assistant'; content: string; sources?: Array<{ title: string; uri: string }>; model?: string; latencyMs?: number }>>([]);
   const [userInput, setUserInput] = useState('');
   const [chatLoading, setChatLoading] = useState(false);
   const [chatMode, setChatMode] = useState<'fast' | 'complex' | 'general'>('fast');
-  const [businessId, setBusinessId] = useState<string>('b-gugulethu-trader');
-
-  // Load the first registered business ID on mount
-  useEffect(() => {
-    const fetchBusinessId = async () => {
-      try {
-        const { data, error } = await supabase
-          .from('businesses')
-          .select('id')
-          .limit(1);
-        if (data && data.length > 0) {
-          setBusinessId(data[0].id);
-        }
-      } catch (err) {
-        console.error('Failed to fetch business ID from Supabase:', err);
-      }
-    };
-    fetchBusinessId();
-  }, []);
+  const businessId = businessInfo?.id || '';
 
   // Load chat memory from Supabase (business_conversations table)
   useEffect(() => {
@@ -243,7 +236,7 @@ export function AIAdvisorDashboard({ triggerNotification, onNavigateToTab, defau
   const loadAdvice = async () => {
     setLoading(true);
     try {
-      const resp = await aiAdvisorHub.getAdvice(selectedType);
+      const resp = await aiAdvisorHub.getAdvice(selectedType, trustScore);
       setAdvice(resp);
     } catch (err) {
       console.error(err);

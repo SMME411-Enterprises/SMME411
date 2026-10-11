@@ -35,9 +35,18 @@ export interface AdvisorResponse {
 
 export class AIAdvisorHub {
   
-  public async getAdvice(advisorType: AdvisorType): Promise<AdvisorResponse> {
-    // Dynamic values stored locally inside standard app state
-    const score = parseInt(localStorage.getItem('smme411_trust_score') || String(TRUST_SCORE_BASELINE));
+  // trustScore is the caller's real, backend-persisted businesses.trust_score
+  // (see src/components/ai/AIAdvisorDashboard.tsx) -- this used to read a
+  // 'smme411_trust_score' localStorage shadow value that POSEngine.ts
+  // bumped independently of (and silently diverging from) the real score,
+  // so the advice shown here could reference a different trust score than
+  // the one displayed everywhere else in the app.
+  public async getAdvice(advisorType: AdvisorType, trustScore: number = TRUST_SCORE_BASELINE): Promise<AdvisorResponse> {
+    const score = trustScore;
+    // cashInHand/walletBalance remain local-only convenience values (no
+    // real backend cash-drawer/wallet ledger exists to source them from
+    // yet) -- out of scope for this fix, which is specifically about the
+    // trust score shadow diverging from the real one.
     const cashInHand = parseFloat(localStorage.getItem('smme411_cash_drawer_v1') || '1480');
     const walletBalance = parseFloat(localStorage.getItem('smme411_wallet_balance_v1') || '7850');
     

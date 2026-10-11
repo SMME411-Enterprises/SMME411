@@ -822,7 +822,8 @@ export function PlatformModulesHub({
                 onNavigateToTab={onNavigateToTab}
                 triggerNotification={(t, d, type) => notify(t, d || '', type || 'info')}
               />
-              <AIAdvisorDashboard 
+              <AIAdvisorDashboard
+                businessInfo={businessInfo}
                 triggerNotification={(t, d, type) => notify(t, d, type)}
                 onNavigateToTab={onNavigateToTab}
               />

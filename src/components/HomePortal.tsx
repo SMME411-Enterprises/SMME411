@@ -2328,7 +2328,8 @@ export default function HomePortal({
             onNavigateToTab={setActiveTab}
             triggerNotification={(title, desc, type) => triggerNotification(title, desc || '', type || 'info')}
           />
-          <AIAdvisorDashboard 
+          <AIAdvisorDashboard
+            businessInfo={businessInfo}
             triggerNotification={triggerNotification}
             onNavigateToTab={setActiveTab}
           />

@@ -1058,65 +1058,70 @@ export function BankConnectWorkspace({
         )}
       </div>
 
-      {/* UNDERWRITING & FUNDER READINESS MATRIX */}
-      <div className="bg-gradient-to-br from-indigo-950/60 via-slate-900 to-slate-900 border border-indigo-500/20 rounded-3xl p-6 sm:p-8 space-y-6" id="underwriting-matrix">
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-          <div>
-            <h2 className="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-amber-400" />
-              <span>Unlocked Institutional Funder Opportunities</span>
-            </h2>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Based on your verified banking cashflow, you pre-qualify for the following credit facilities:
-            </p>
+      {/* UNDERWRITING & FUNDER READINESS MATRIX -- illustrative examples of
+          what verified banking cashflow can unlock elsewhere in the app;
+          not a real pre-qualification decision, and only shown once at
+          least one account is actually verified. */}
+      {hasVerified && (
+        <div className="bg-gradient-to-br from-indigo-950/60 via-slate-900 to-slate-900 border border-indigo-500/20 rounded-3xl p-6 sm:p-8 space-y-6" id="underwriting-matrix">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <div>
+              <h2 className="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
+                <Sparkles className="w-5 h-5 text-amber-400" />
+                <span>Example Funder Opportunities</span>
+              </h2>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Illustrative examples of the kind of credit facilities a verified bank account can help you explore in the Funding Hub -- not a real pre-approval or guaranteed offer.
+              </p>
+            </div>
+            <button
+              onClick={() => onNavigateTab?.('funding')}
+              className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-mono text-xs font-bold rounded-xl transition flex items-center gap-2"
+            >
+              <span>Open Funding Hub</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
           </div>
-          <button
-            onClick={() => onNavigateTab?.('funding')}
-            className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-mono text-xs font-bold rounded-xl transition flex items-center gap-2"
-          >
-            <span>Open Funding Hub</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="bg-slate-950/80 p-5 rounded-2xl border border-slate-800 space-y-3">
+              <div className="flex justify-between items-center">
+                <span className="text-[10px] font-mono font-bold uppercase bg-slate-500/10 text-slate-400 px-2 py-0.5 rounded-full border border-slate-500/20">
+                  Example
+                </span>
+                <span className="text-xs font-mono text-slate-400">SEFA</span>
+              </div>
+              <div className="font-bold text-white text-sm">Township Micro-Enterprise Facility</div>
+              <div className="text-xl font-black text-amber-300 font-mono">R 50,000 – R 250,000</div>
+              <p className="text-[11px] text-slate-400">Prime - 2% subsidized interest rate for 100% Black-owned spaza shops.</p>
+            </div>
+
+            <div className="bg-slate-950/80 p-5 rounded-2xl border border-slate-800 space-y-3">
+              <div className="flex justify-between items-center">
+                <span className="text-[10px] font-mono font-bold uppercase bg-slate-500/10 text-slate-400 px-2 py-0.5 rounded-full border border-slate-500/20">
+                  Example
+                </span>
+                <span className="text-xs font-mono text-slate-400">Kazang</span>
+              </div>
+              <div className="font-bold text-white text-sm">Airtime & VAS Working Capital</div>
+              <div className="text-xl font-black text-indigo-300 font-mono">R 15,000 Float</div>
+              <p className="text-[11px] text-slate-400">Automated daily settlement deducted directly from terminal sales.</p>
+            </div>
+
+            <div className="bg-slate-950/80 p-5 rounded-2xl border border-slate-800 space-y-3">
+              <div className="flex justify-between items-center">
+                <span className="text-[10px] font-mono font-bold uppercase bg-slate-500/10 text-slate-400 px-2 py-0.5 rounded-full border border-slate-500/20">
+                  Example
+                </span>
+                <span className="text-xs font-mono text-slate-400">Supermarket</span>
+              </div>
+              <div className="font-bold text-white text-sm">Retail Supplier Trade Line</div>
+              <div className="text-xl font-black text-emerald-300 font-mono">30-Day Terms</div>
+              <p className="text-[11px] text-slate-400">Purchase bulk stock from Kasi Bulk Traders & Mzansi Wholesale Hub on verified invoice credit.</p>
+            </div>
+          </div>
         </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="bg-slate-950/80 p-5 rounded-2xl border border-slate-800 space-y-3">
-            <div className="flex justify-between items-center">
-              <span className="text-[10px] font-mono font-bold uppercase bg-emerald-500/10 text-emerald-400 px-2 py-0.5 rounded-full border border-emerald-500/20">
-                Pre-Approved
-              </span>
-              <span className="text-xs font-mono text-slate-400">SEFA</span>
-            </div>
-            <div className="font-bold text-white text-sm">Township Micro-Enterprise Facility</div>
-            <div className="text-xl font-black text-amber-300 font-mono">R 50,000 – R 250,000</div>
-            <p className="text-[11px] text-slate-400">Prime - 2% subsidized interest rate for 100% Black-owned spaza shops.</p>
-          </div>
-
-          <div className="bg-slate-950/80 p-5 rounded-2xl border border-slate-800 space-y-3">
-            <div className="flex justify-between items-center">
-              <span className="text-[10px] font-mono font-bold uppercase bg-indigo-500/10 text-indigo-400 px-2 py-0.5 rounded-full border border-indigo-500/20">
-                Instant Advance
-              </span>
-              <span className="text-xs font-mono text-slate-400">Kazang</span>
-            </div>
-            <div className="font-bold text-white text-sm">Airtime & VAS Working Capital</div>
-            <div className="text-xl font-black text-indigo-300 font-mono">R 15,000 Float</div>
-            <p className="text-[11px] text-slate-400">Automated daily settlement deducted directly from terminal sales.</p>
-          </div>
-
-          <div className="bg-slate-950/80 p-5 rounded-2xl border border-slate-800 space-y-3">
-            <div className="flex justify-between items-center">
-              <span className="text-[10px] font-mono font-bold uppercase bg-amber-500/10 text-amber-400 px-2 py-0.5 rounded-full border border-amber-500/20">
-                Procurement
-              </span>
-              <span className="text-xs font-mono text-slate-400">Supermarket</span>
-            </div>
-            <div className="font-bold text-white text-sm">Retail Supplier Trade Line</div>
-            <div className="text-xl font-black text-emerald-300 font-mono">30-Day Terms</div>
-            <p className="text-[11px] text-slate-400">Purchase bulk stock from Boxer & Makro on verified invoice credit.</p>
-          </div>
-        </div>
-      </div>
+      )}
 
       {/* OPEN BANKING "NOT YET AVAILABLE" NOTICE */}
       <AnimatePresence>

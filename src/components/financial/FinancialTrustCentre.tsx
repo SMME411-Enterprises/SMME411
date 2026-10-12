@@ -56,6 +56,7 @@ interface FinancialHealthScore {
   fraudRiskScore: number;
   fraudIndicators: Array<{ indicator: string; risk: number }>;
   requiresManualReview: boolean;
+  isFallback?: boolean;
 }
 
 interface FinancialTrustLevel {
@@ -260,6 +261,15 @@ export function FinancialTrustCentre() {
           </div>
         </div>
       </div>
+
+      {activeSubTab === 'overview' && health && health.isFallback && (
+        <div id="fc-fallback-disclosure" className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 flex items-start gap-2">
+          <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+          <p className="text-xs text-amber-200 leading-relaxed">
+            <strong className="text-amber-300 font-bold">Not yet calculated.</strong> No real financial health score has been computed for your business yet. The figures below are an illustrative example of what this score looks like once enough banking data is linked and processed.
+          </p>
+        </div>
+      )}
 
       {activeSubTab === 'overview' && health && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

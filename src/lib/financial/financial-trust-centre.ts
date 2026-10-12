@@ -22,6 +22,10 @@ export interface FinancialHealthScore {
   requiresManualReview: boolean;
   lastCalculatedAt: string;
   expiresAt: string;
+  // True when no real financial_health_scores row exists yet for this
+  // business and this is the static fallback/demo score below -- the UI
+  // must disclose this rather than presenting it as a computed result.
+  isFallback?: boolean;
 }
 
 export interface FinancialRecommendation {
@@ -108,7 +112,8 @@ const MOCK_FINANCIAL_HEALTH: FinancialHealthScore = {
   ],
   requiresManualReview: false,
   lastCalculatedAt: new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString(),
-  expiresAt: new Date(Date.now() + 29 * 24 * 60 * 60 * 1000).toISOString()
+  expiresAt: new Date(Date.now() + 29 * 24 * 60 * 60 * 1000).toISOString(),
+  isFallback: true
 };
 
 export class FinancialTrustCentreService {

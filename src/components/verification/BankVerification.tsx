@@ -109,7 +109,7 @@ export function BankVerification({ businessId, onSuccess, onClose }: BankVerific
       setScore(sc);
     } catch (err: any) {
       console.error('Failed to fetch banking requests/score:', err);
-      setError('Could not establish persistent connection to Bank Verification ledger. Sandbox simulations active.');
+      setError('Could not load your bank verification data. Please check your connection and try again.');
     } finally {
       setLoading(false);
     }
@@ -196,7 +196,7 @@ export function BankVerification({ businessId, onSuccess, onClose }: BankVerific
         await fetchData();
         setSelectedRequest(null);
         setMicroAmounts({ amount1: '', amount2: '' });
-        setSuccess(`🎉 Congratulations! Your bank account has been securely verified. Bank Trust Score generated: ${result.trustScore || 78}/100.`);
+        setSuccess('🎉 Congratulations! Your bank account has been securely verified.');
         if (onSuccess) onSuccess();
       } else {
         setError(result.message || 'Amounts entered did not match. Please cross-check your simulated ledger.');
@@ -783,54 +783,61 @@ export function BankVerification({ businessId, onSuccess, onClose }: BankVerific
               <p className="text-[10px] text-slate-500 font-mono mt-0.5">Component audit parameters of linked account</p>
             </div>
 
-            <div className="space-y-4 font-mono text-[10px]">
-              {[
-                { 
-                  label: 'Account Age Weighting', 
-                  value: score ? score.accountAgeScore : 45, 
-                  desc: score ? `${score.accountAgeMonths} Months Transacting` : 'Requires verified transacting bank account',
-                  color: 'bg-indigo-500' 
-                },
-                { 
-                  label: 'Transaction Volume Health', 
-                  value: score ? score.transactionVolumeScore : 30, 
-                  desc: score ? `${score.transactionCount3Months} Txns past 90 days` : 'Transactional velocity analysis pending',
-                  color: 'bg-blue-500' 
-                },
-                { 
-                  label: 'Transaction Consistency Score', 
-                  value: score ? score.transactionConsistencyScore : 25, 
-                  desc: score ? 'Highly stable monthly velocity' : 'Consistent regular deposit monitoring',
-                  color: 'bg-teal-500' 
-                },
-                { 
-                  label: 'Average Balance Standing', 
-                  value: score ? score.averageBalanceScore : 15, 
-                  desc: score ? `R${(score.averageBalance).toLocaleString()} active capital` : 'Sufficient buffer margin checks',
-                  color: 'bg-emerald-500' 
-                },
-                { 
-                  label: 'Overdraft Protection History', 
-                  value: score ? score.overdraftScore : 100, 
-                  desc: score ? '0 Overdraft occurrences logged' : 'Zero payment defaults cleared',
-                  color: 'bg-violet-500' 
-                },
-              ].map((item, idx) => (
-                <div key={idx} className="space-y-1 bg-slate-950/40 p-3 rounded-xl border border-slate-800">
-                  <div className="flex justify-between font-bold">
-                    <span className="text-slate-400 text-xxs uppercase tracking-wider">{item.label}</span>
-                    <span className="text-slate-200">{item.value}%</span>
+            {score ? (
+              <div className="space-y-4 font-mono text-[10px]">
+                {[
+                  {
+                    label: 'Account Age Weighting',
+                    value: score.accountAgeScore,
+                    desc: `${score.accountAgeMonths} Months Transacting`,
+                    color: 'bg-indigo-500'
+                  },
+                  {
+                    label: 'Transaction Volume Health',
+                    value: score.transactionVolumeScore,
+                    desc: `${score.transactionCount3Months} Txns past 90 days`,
+                    color: 'bg-blue-500'
+                  },
+                  {
+                    label: 'Transaction Consistency Score',
+                    value: score.transactionConsistencyScore,
+                    desc: 'Highly stable monthly velocity',
+                    color: 'bg-teal-500'
+                  },
+                  {
+                    label: 'Average Balance Standing',
+                    value: score.averageBalanceScore,
+                    desc: `R${(score.averageBalance).toLocaleString()} active capital`,
+                    color: 'bg-emerald-500'
+                  },
+                  {
+                    label: 'Overdraft Protection History',
+                    value: score.overdraftScore,
+                    desc: '0 Overdraft occurrences logged',
+                    color: 'bg-violet-500'
+                  },
+                ].map((item, idx) => (
+                  <div key={idx} className="space-y-1 bg-slate-950/40 p-3 rounded-xl border border-slate-800">
+                    <div className="flex justify-between font-bold">
+                      <span className="text-slate-400 text-xxs uppercase tracking-wider">{item.label}</span>
+                      <span className="text-slate-200">{item.value}%</span>
+                    </div>
+                    <div className="w-full bg-slate-900 h-1.5 rounded-full overflow-hidden border border-slate-800">
+                      <div
+                        className={`h-full rounded-full transition-all duration-700 ${item.color}`}
+                        style={{ width: `${item.value}%` }}
+                      />
+                    </div>
+                    <span className="text-[8px] text-slate-500 block leading-tight">{item.desc}</span>
                   </div>
-                  <div className="w-full bg-slate-900 h-1.5 rounded-full overflow-hidden border border-slate-800">
-                    <div
-                      className={`h-full rounded-full transition-all duration-700 ${item.color}`}
-                      style={{ width: `${item.value}%` }}
-                    />
-                  </div>
-                  <span className="text-[8px] text-slate-500 block leading-tight">{item.desc}</span>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            ) : (
+              <div className="bg-slate-950/40 p-4 rounded-xl border border-dashed border-slate-800 text-center space-y-1">
+                <p className="text-[10px] text-slate-400 font-mono font-bold uppercase tracking-wider">Not Yet Calculated</p>
+                <p className="text-[9px] text-slate-500 leading-relaxed">Verify a bank account to generate your real cashflow trust breakdown. These component scores are not computed until then.</p>
+              </div>
+            )}
           </div>
 
           <div className="bg-slate-900 border border-slate-800/80 rounded-3xl p-6 shadow-xl space-y-4">

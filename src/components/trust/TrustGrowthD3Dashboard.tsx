@@ -414,7 +414,7 @@ export const TrustGrowthD3Dashboard: React.FC = () => {
         eventTitle: chosen.title,
         eventCategory: chosen.cat,
         description: chosen.desc,
-        verifiedBy: 'Live Verification Engine'
+        verifiedBy: 'Simulated Event (Demo)'
       };
 
       setCustomPoints(prev => ({
@@ -440,9 +440,8 @@ export const TrustGrowthD3Dashboard: React.FC = () => {
               <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-blue-500/20 text-blue-400 border border-blue-500/30 flex items-center gap-1">
                 <D3Icon className="w-3 h-3" /> D3 Visual Engine v7.9
               </span>
-              <span className="text-[10px] font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 rounded-full flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                Real-Time Telemetry
+              <span className="text-[10px] font-mono text-amber-400 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded-full flex items-center gap-1">
+                Illustrative Sample Data
               </span>
             </div>
             <h2 className="text-2xl font-black text-white tracking-tight flex items-center gap-2">
@@ -451,6 +450,9 @@ export const TrustGrowthD3Dashboard: React.FC = () => {
             </h2>
             <p className="text-slate-400 text-xs mt-1 max-w-2xl leading-relaxed">
               Interactive timeline mapping South African township SMME creditworthiness trajectory. Tracks monthly compliance actions, CIPC/SARS milestone achievements, and sudden score spikes.
+            </p>
+            <p className="text-amber-300 text-[11px] mt-2 max-w-2xl leading-relaxed">
+              These three business profiles and their timelines are illustrative sample data, not your own business or any real SMME411 trust-score history.
             </p>
           </div>
 

@@ -26,6 +26,7 @@ function LazyModuleFallback({ name }: { name: string }) {
 }
 
 export interface FieldVisitsTabProps {
+  agentName?: string;
   shiftStarted: boolean;
   totalWeeklyCompleted: number;
   totalWeeklyTarget: number;
@@ -49,6 +50,7 @@ export interface FieldVisitsTabProps {
 }
 
 export function FieldVisitsTab({
+  agentName = 'Field Agent',
   shiftStarted,
   totalWeeklyCompleted,
   totalWeeklyTarget,
@@ -103,7 +105,7 @@ export function FieldVisitsTab({
         <div className="flex justify-between items-center">
           <div>
             <h4 className="text-xs font-mono font-semibold text-slate-200 uppercase tracking-wider">
-              Officer Gugulethu - Performance Analytics
+              {agentName} - Performance Analytics
             </h4>
             <p className="text-[10px] text-slate-400 font-mono">
               Weekly Visit Targets vs. Real-Time Completed Progress
@@ -229,8 +231,8 @@ export function FieldVisitsTab({
             </div>
             <div className="bg-slate-900/60 p-2.5 rounded-lg border border-slate-900 col-span-2 sm:col-span-1">
               <span className="text-slate-500 block text-[10px] uppercase">Ref Bounty Est.</span>
-              <span className="text-teal-400 font-bold font-sans text-base">
-                R {onboardedSpazas.length * 350}
+              <span className="text-slate-500 font-bold font-sans text-base">
+                Not Live Yet
               </span>
             </div>
           </div>

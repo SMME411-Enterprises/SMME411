@@ -4,7 +4,7 @@ import { api, APIError } from './api/APIClient';
 
 export interface OfflineQueueItem {
   id: string;
-  action: 'order' | 'sale' | 'stock' | 'score';
+  action: 'order' | 'sale' | 'stock' | 'score' | 'field_visit';
   data: any;
   timestamp: string;
   retries: number;
@@ -21,7 +21,7 @@ export interface OfflineQueueItem {
 export interface OfflineConflict {
   id: string;
   queueItemId?: string;
-  action: 'order' | 'sale' | 'stock' | 'score';
+  action: 'order' | 'sale' | 'stock' | 'score' | 'field_visit';
   localData: any;
   serverData: any;
   localVersion: number;
@@ -115,8 +115,8 @@ class OfflineFirstEngine {
 
   // Queue any action to client storage when offline/online
   async queueAction(
-    action: 'order' | 'sale' | 'stock' | 'score', 
-    data: any, 
+    action: 'order' | 'sale' | 'stock' | 'score' | 'field_visit',
+    data: any,
     priority?: 'high' | 'medium' | 'low'
   ): Promise<OfflineQueueItem> {
     const queueItem: OfflineQueueItem = {
@@ -704,6 +704,26 @@ class OfflineFirstEngine {
           message: err?.message || 'Could not save the business registration record.',
           nonRetryable: err instanceof APIError && (err.status === 401 || err.status === 403),
           failedAtStep: 3
+        };
+      }
+    }
+
+    if (item.action === 'field_visit') {
+      // Real, role-gated backend/routes/business.js POST /field-visits
+      // (see 431_field_visit_logs.sql) -- each toggle persists a durable
+      // row attributed to the real signed-in agent, instead of only
+      // flipping local React state in FieldAgentApp.tsx.
+      try {
+        await api.post('/business/field-visits', {
+          businessId: item.data?.businessId,
+          visited: item.data?.visited !== false
+        });
+      } catch (err: any) {
+        throw {
+          code: err instanceof APIError && err.status === 403 ? 'ERR_AGENT_ROLE_REQUIRED' : 'ERR_FIELD_VISIT_FAILED',
+          message: err?.message || 'Could not save the field visit record.',
+          nonRetryable: err instanceof APIError && (err.status === 401 || err.status === 403),
+          failedAtStep: 1
         };
       }
     }

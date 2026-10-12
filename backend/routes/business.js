@@ -422,6 +422,59 @@ router.post('/register', requireFieldAgentRole, async (req, res) => {
   });
 });
 
+// POST /field-visits -- records a real, durable check-in against a
+// business, attributed to the real signed-in field agent (see
+// 431_field_visit_logs.sql). Logs one row per toggle rather than upserting
+// so "visited" and "undo" both leave an auditable trail; the most recent
+// row for a given business on a given day is what the UI treats as current.
+router.post('/field-visits', requireFieldAgentRole, async (req, res) => {
+  const { businessId, visited } = req.body;
+  if (!businessId) {
+    return res.status(400).json({ success: false, error: 'businessId is required' });
+  }
+
+  const row = {
+    id: `fv-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    business_id: businessId,
+    agent_id: req.agentUser.id,
+    visited: visited !== false,
+    created_at: new Date().toISOString()
+  };
+
+  try {
+    const { error } = await supabase.from('field_visit_logs').insert(row);
+    if (error) throw error;
+  } catch (err) {
+    logWarn('Field visit log insert failed:', err.message);
+    return res.status(500).json({ success: false, error: 'Could not save the field visit record.' });
+  }
+
+  res.json({ success: true, log: row });
+});
+
+// GET /field-visits -- the signed-in agent's own check-in history (RLS
+// would allow the same read directly from the client, but routing it
+// through the authenticated API keeps the agent identity resolution in
+// one place).
+router.get('/field-visits', requireFieldAgentRole, async (req, res) => {
+  const days = Math.min(30, Math.max(1, parseInt(req.query.days, 10) || 7));
+  const since = new Date(Date.now() - days * 24 * 3600 * 1000).toISOString();
+
+  try {
+    const { data, error } = await supabase
+      .from('field_visit_logs')
+      .select('*')
+      .eq('agent_id', req.agentUser.id)
+      .gte('created_at', since)
+      .order('created_at', { ascending: false });
+    if (error) throw error;
+    res.json({ success: true, logs: data || [] });
+  } catch (err) {
+    logWarn('Field visit log fetch failed:', err.message);
+    res.json({ success: true, logs: [] });
+  }
+});
+
 // POST /success-stories -- lets an authenticated business owner publish a
 // real success story for their own business (see
 // supabase/migrations/418_success_stories.sql). src/components/stories/

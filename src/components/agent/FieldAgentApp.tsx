@@ -1,5 +1,6 @@
 // src/components/agent/FieldAgentApp.tsx
-import React, { useState, Suspense } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
+import { api } from '../../lib/api/APIClient';
 import { PosCalculator, TaxCalculator } from '../../lib/modules';
 import { useEventListener } from '../../hooks/useEventListener';
 import { useTimerManager } from '../../hooks/useTimerManager';
@@ -920,36 +921,83 @@ export function FieldAgentApp({
     { ownerName: "Lindiwe Dube", businessName: "Dube Grocery Mart", phone: "+27 82 234 5678", area: "Soweto", date: new Date(Date.now() - 3 * 3600000).toLocaleDateString(), status: "queued_sync" }
   ]);
 
-  // Visited visits log
-  const [visits, setVisits] = useState([
-    { id: 1, name: "Thabo's Spaza & Paraffin", location: "Soweto Zone 3, House 492", distance: "0.4km away", status: "pending", recommendedStock: "Maize Meal 10kg, Cooking Oil 2L" },
-    { id: 2, name: "Gugulethu Co-op Staples", location: "Ny 115, Gugulethu", distance: "1.2km away", status: "visited", recommendedStock: "Selati Sugar 5 horizontal packs" },
-    { id: 3, name: "Sipho's Corner Stall", location: "Soweto Zone 4, House 102", distance: "1.8km away", status: "pending", recommendedStock: "Paraffin cans, Candles" },
-    { id: 4, name: "Mam' Esther Spaza", location: "Soweto Zone 1, House 992", distance: "2.1km away", status: "pending", recommendedStock: "White Sugar, Fine Salt" }
-  ]);
+  // Real, persisted visit log -- previously a hardcoded 4-item array of
+  // invented businesses/addresses with a toggle that only flipped local
+  // state. Now loads real unverified businesses as today's visit
+  // candidates and persists each check-in via offlineFirstEngine's
+  // 'field_visit' action (backend/routes/business.js POST /field-visits,
+  // see 431_field_visit_logs.sql).
+  const [visits, setVisits] = useState<Array<{ id: string; name: string; location: string; distance: string; status: 'pending' | 'visited'; recommendedStock: string }>>([]);
+  const [isLoadingVisits, setIsLoadingVisits] = useState(true);
 
-  // Weekly visit metrics and targets for the logged-in officer (Officer Gugulethu)
+  // Weekly visit metrics for the logged-in agent. Target is a disclosed,
+  // fixed assumption (5/day) -- there is no real per-agent target-setting
+  // backend yet -- but "completed" is a real daily count of this agent's
+  // own field_visit_logs rows, not a fabricated series.
   const daysOfWeek = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const todayIndex = new Date().getDay();
-  const todayDayName = daysOfWeek[todayIndex];
+  const DAILY_VISIT_TARGET = 5;
+  const [weeklyProgressData, setWeeklyProgressData] = useState(
+    Array.from({ length: 7 }, (_, i) => ({ day: daysOfWeek[(todayIndex - 6 + i + 7) % 7], target: DAILY_VISIT_TARGET, completed: 0 }))
+  );
 
-  const weeklyProgressData = [
-    { day: 'Mon', target: 4, completed: 3 },
-    { day: 'Tue', target: 5, completed: 5 },
-    { day: 'Wed', target: 4, completed: 4 },
-    { day: 'Thu', target: 5, completed: 2 },
-    { day: 'Fri', target: 6, completed: 5 },
-    { day: 'Sat', target: 4, completed: 3 },
-    { day: 'Sun', target: 2, completed: 1 },
-  ].map(item => {
-    if (item.day === todayDayName) {
-      return {
-        ...item,
-        completed: visits.filter(v => v.status === 'visited').length
-      };
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadVisitsAndHistory() {
+      setIsLoadingVisits(true);
+      try {
+        const bizRes = await api.get<{ success: boolean; businesses: any[] }>('/business');
+        const candidates = (bizRes.businesses || [])
+          .filter((b: any) => b.is_verified === false)
+          .slice(0, 8);
+
+        const historyRes = await api.get<{ success: boolean; logs: any[] }>('/business/field-visits?days=7');
+        const logs = historyRes.logs || [];
+
+        // Most recent log per business today decides its current status.
+        const todayStr = new Date().toISOString().slice(0, 10);
+        const latestStatusByBusiness: Record<string, boolean> = {};
+        for (const log of logs) {
+          if (log.created_at?.slice(0, 10) !== todayStr) continue;
+          if (!(log.business_id in latestStatusByBusiness)) {
+            latestStatusByBusiness[log.business_id] = log.visited;
+          }
+        }
+
+        if (!cancelled) {
+          setVisits(candidates.map((b: any) => ({
+            id: b.id,
+            name: b.name || b.business_name || 'Unregistered Business',
+            location: b.location || `${b.province || 'Unknown province'}, South Africa`,
+            // No real agent/business GPS coordinates are tracked, so there is
+            // no basis for a distance figure, and no demand-prediction model
+            // backs a "recommended stock" claim -- shown honestly instead of
+            // the invented distances/product lists this used to hardcode.
+            distance: 'Distance unavailable',
+            recommendedStock: b.sector || b.industry || 'No sector data available',
+            status: (latestStatusByBusiness[b.id] ? 'visited' : 'pending') as 'pending' | 'visited'
+          })));
+
+          const countsByDay: Record<string, number> = {};
+          for (const log of logs) {
+            if (!log.visited) continue;
+            const day = daysOfWeek[new Date(log.created_at).getDay()];
+            countsByDay[day] = (countsByDay[day] || 0) + 1;
+          }
+          setWeeklyProgressData(prev => prev.map(d => ({ ...d, completed: countsByDay[d.day] || 0 })));
+        }
+      } catch (err) {
+        console.warn('[FieldAgentApp] Could not load real visit data:', err);
+        if (!cancelled) setVisits([]);
+      } finally {
+        if (!cancelled) setIsLoadingVisits(false);
+      }
     }
-    return item;
-  });
+
+    loadVisitsAndHistory();
+    return () => { cancelled = true; };
+  }, []);
 
   const totalWeeklyTarget = weeklyProgressData.reduce((acc, curr) => acc + curr.target, 0);
   const totalWeeklyCompleted = weeklyProgressData.reduce((acc, curr) => acc + curr.completed, 0);
@@ -1439,8 +1487,18 @@ export function FieldAgentApp({
     }
   };
 
-  const handleToggleVisit = (id: number) => {
-    setVisits(prev => prev.map(v => v.id === id ? { ...v, status: v.status === 'visited' ? 'pending' : 'visited' } : v));
+  const handleToggleVisit = (id: string) => {
+    const current = visits.find(v => v.id === id);
+    if (!current) return;
+    const nextVisited = current.status !== 'visited';
+
+    setVisits(prev => prev.map(v => v.id === id ? { ...v, status: nextVisited ? 'visited' : 'pending' } : v));
+    setWeeklyProgressData(prev => prev.map((d, i) => i === prev.length - 1 ? { ...d, completed: d.completed + (nextVisited ? 1 : -1) } : d));
+
+    offlineFirstEngine.queueAction('field_visit', { businessId: id, visited: nextVisited }, 'low').catch(err => {
+      console.warn('[FieldAgentApp] Failed to queue field visit:', err);
+    });
+
     if (onTriggerNotification) {
       onTriggerNotification("Visit status updated", "info");
     }
@@ -1466,7 +1524,6 @@ export function FieldAgentApp({
                                 `Generated At  : ${dateStr} - ${timeStr}\n` +
                                 `Operator Catch: Gugulethu & Soweto South Central Catchment (Zone 4)\n` +
                                 `Database Sync : OFFLINE ENCRYPTED QUEUE STATUS\n` +
-                                `Verification  : BOUNTY ELIGIBLE INTEGRITY LOG\n` +
                                 `------------------------------------------------------------------------\n\n` +
                                 `[1] DAILY VISITOR FIELD CHECK-INS\n` +
                                 `------------------------------------------------------------------------\n` +
@@ -1479,7 +1536,7 @@ export function FieldAgentApp({
                                          `  Location: ${v.location}\n` +
                                          `  Distance: ${v.distance}\n` +
                                          `  Status  : ${v.status.toUpperCase() === 'VISITED' ? '✅ CHECKED OUT' : '⏳ PENDING VISIT'}\n` +
-                                         `  Procurement Recommendation: ${v.recommendedStock}\n`;
+                                         `  Sector  : ${v.recommendedStock}\n`;
                                 }).join('\n------------------------------------------------------------------------\n') + '\n' +
                                 `========================================================================\n\n` +
                                 `[2] SPARK PROTOCOL RETAIL ONBOARDINGS\n` +
@@ -1820,6 +1877,7 @@ export function FieldAgentApp({
         {/* Territory Visits */}
         {activeSegment === 'visits' && (
           <FieldVisitsTab
+            agentName={agentName}
             shiftStarted={shiftStarted}
             totalWeeklyCompleted={totalWeeklyCompleted}
             totalWeeklyTarget={totalWeeklyTarget}

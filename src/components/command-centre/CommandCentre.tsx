@@ -19,13 +19,23 @@ import { VerificationReviewQueue } from '../admin/VerificationReviewQueue';
 import { AICopilotDrawer } from './AICopilotDrawer';
 import { Sparkles } from 'lucide-react';
 import BackButton from '@/components/ui/BackButton';
+import { triggerGlobalToast } from '../notifications/GlobalToast';
 
 export interface CommandCentreProps {
   userId?: string;
   triggerNotification?: (title: string, msg: string, type?: 'success' | 'alert' | 'info') => void;
 }
 
-export function CommandCentre({ userId = 'admin1', triggerNotification }: CommandCentreProps) {
+export function CommandCentre({ userId = 'admin1', triggerNotification: propTriggerNotification }: CommandCentreProps) {
+  // App.tsx mounts CommandCentre directly on /admin, /admin/command-centre,
+  // /admin/agents and /admin/login with no triggerNotification prop -- every
+  // onTriggerNotification call this component passes down to OwnerGovernanceHub,
+  // AIPredictionsTab, SyncDiagnosticsTab and AICopilotDrawer was silently
+  // no-op'ing on all those routes, with no feedback for 15+ admin actions
+  // (deploys, agent runs, sync retries, copilot replies). Defaulting to the
+  // same GlobalToastContainer dispatch OpsConsole.tsx already uses for this
+  // exact situation.
+  const triggerNotification = propTriggerNotification || triggerGlobalToast;
   const [activeTab, setActiveTab] = useState('dashboard');
   const [currentProject, setCurrentProject] = useState('smme411');
   const [userRole, setUserRole] = useState('owner');

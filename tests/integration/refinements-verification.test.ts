@@ -165,12 +165,12 @@ describe('Refinements & Hardening Test Suite', () => {
       expect(res.body.success).toBe(true);
       expect(res.body.investor.name).toBe(newInvestor.name);
 
-      // Verify immediate retrieval from local SQLite store
+      // GET /api/investors is admin-gated (investor rows carry
+      // name/email/phone with no real investor-user identity mapping to
+      // scope a self-service list by) -- an unauthenticated request must
+      // be rejected, not handed the full investor list.
       const listRes = await request(app).get('/api/investors');
-      expect(listRes.status).toBe(200);
-      expect(listRes.body.success).toBe(true);
-      const found = listRes.body.investors.find((i: any) => i.name === newInvestor.name);
-      expect(found).toBeDefined();
+      expect(listRes.status).toBe(401);
     });
 
     test('Creating and fetching SMMEs persists to SQLite store seamlessly', async () => {

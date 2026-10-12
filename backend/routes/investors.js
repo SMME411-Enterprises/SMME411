@@ -1,6 +1,14 @@
 // backend/routes/investors.js
+//
+// GET / is admin-gated: investor rows carry name/email/phone, and this
+// schema has no real investor-user identity mapping to scope a
+// self-service list by -- the same "known gap" posture already applied
+// to agency_partners (see backend/routes/partners.js). POST / stays
+// public as a self-service "register as an investor" lead form, the
+// same pattern already used for smmes.js/sponsors.js self-service forms.
 import { Router } from 'express';
 import { supabase } from '../shared.js';
+import { requireAdminRole } from '../middleware/adminAuth.js';
 import { logInfo, logError } from '../../src/lib/logger.js';
 import { allSql, runSql, getSql } from '../db/sqlite.js';
 
@@ -24,7 +32,7 @@ function mapRowToInvestor(row) {
 }
 
 // GET /api/investors or /api/investor - List investors
-router.get('/', async (_req, res) => {
+router.get('/', requireAdminRole, async (_req, res) => {
   try {
     const { data, error } = await supabase
       .from('investors')

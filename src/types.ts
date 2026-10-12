@@ -8,7 +8,7 @@ export type BusinessStage =
   | 'employing' // Employing Enterprise
   | 'scaling'; // Scaling Champion
 
-export type UserRole = 'trader' | 'smme_owner' | 'small_business' | 'investor' | 'municipal' | 'admin';
+export type UserRole = 'trader' | 'smme_owner' | 'small_business' | 'investor' | 'municipal' | 'agency' | 'admin';
 
 export interface User {
   id: string;

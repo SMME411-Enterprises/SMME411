@@ -57,10 +57,15 @@ export function PartnerPortal() {
   const [newPartnerContact, setNewPartnerContact] = useState('');
   const [newPartnerEmail, setNewPartnerEmail] = useState('');
   const [newPartnerPhone, setNewPartnerPhone] = useState('');
+  const [newPartnerUserId, setNewPartnerUserId] = useState('');
 
   // Interactive Webhooks & API states
   const [partnerWebhookUrl, setPartnerWebhookUrl] = useState('');
   const [partnerApiKey, setPartnerApiKey] = useState('');
+  // The real SMME411 user account linked to this partner (435_agency_
+  // partner_accounts.sql's user_id) -- lets that agency contact sign in
+  // and see their own /agency dashboard via GET /partners/me.
+  const [partnerUserId, setPartnerUserId] = useState('');
   const [webhookLogs, setWebhookLogs] = useState<string[]>([
     '🟢 System: SLA Event Dispatcher initialized.',
     '📡 Ready to stream transactional events to configured Webhook URI.'
@@ -107,6 +112,7 @@ export function PartnerPortal() {
         
         setPartnerWebhookUrl(activePartner.webhookUrl || '');
         setPartnerApiKey(activePartner.apiKey || '');
+        setPartnerUserId(activePartner.userId || '');
         setReferrals(refs);
         try {
           setCommissionSummary(await agencyDistributionNetwork.getCommissionSummary(activePartner.id));
@@ -185,7 +191,8 @@ export function PartnerPortal() {
         email: newPartnerEmail || `info@${newPartnerType}-capetown.gov.za`,
         phone: newPartnerPhone || '+27 21 555 ' + Math.floor(Math.random() * 9000 + 1000),
         commission: newPartnerType === 'seda' ? 350 : 500,
-        monthlyMinimum: 8
+        monthlyMinimum: 8,
+        userId: newPartnerUserId.trim() || undefined
       });
       setSelectedPartnerId(newPartner.id);
       setIsAddingPartner(false);
@@ -193,6 +200,7 @@ export function PartnerPortal() {
       setNewPartnerContact('');
       setNewPartnerEmail('');
       setNewPartnerPhone('');
+      setNewPartnerUserId('');
       await loadData();
     } catch (e: any) {
       console.error('Partner addition error:', e);
@@ -401,6 +409,20 @@ export function PartnerPortal() {
                 onChange={(e) => setNewPartnerPhone(e.target.value)}
                 className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-slate-200 text-xxs focus:outline-none focus:border-indigo-500"
               />
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-slate-400">Link SMME411 User ID (optional)</label>
+              <input
+                type="text"
+                placeholder="UUID of the agency contact's own account"
+                value={newPartnerUserId}
+                onChange={(e) => setNewPartnerUserId(e.target.value)}
+                className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-slate-200 text-xxs focus:outline-none focus:border-indigo-500"
+              />
+              <p className="text-[10px] text-slate-500">
+                If the agency's own contact already has an SMME411 account, link it here so they can sign in and see their own /agency dashboard. Leave blank to link later.
+              </p>
             </div>
           </div>
 
@@ -1003,6 +1025,39 @@ export function PartnerPortal() {
                     className="bg-emerald-600 hover:bg-emerald-500 text-white text-xxs font-mono font-bold uppercase tracking-wider px-4 rounded-lg flex items-center gap-1 transition-all shrink-0 active:scale-95 cursor-pointer"
                   >
                     Save URL
+                  </button>
+                </div>
+              </div>
+
+              {/* Linked agency user account */}
+              <div className="bg-slate-900 p-4 rounded-xl border border-slate-800 space-y-3">
+                <div>
+                  <span className="text-[10px] font-bold text-slate-300 uppercase tracking-wider font-mono block">Linked SMME411 User Account</span>
+                  <p className="text-xxs text-slate-500 mt-0.5">The agency contact's own account, so they can sign in and see this dashboard at /agency.</p>
+                </div>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    placeholder="User UUID (blank = not linked)"
+                    value={partnerUserId}
+                    onChange={(e) => setPartnerUserId(e.target.value)}
+                    className="w-full bg-slate-950 font-mono text-xxs text-slate-300 border border-slate-800 rounded-lg px-3 py-1.5 focus:outline-none focus:border-indigo-600"
+                  />
+                  <button
+                    onClick={async () => {
+                      try {
+                        await agencyDistributionNetwork.updatePartner(selectedPartnerId, { userId: partnerUserId.trim() || null });
+                        window.dispatchEvent(new CustomEvent('toast_notification', {
+                          detail: { title: "Agency Account Linked", desc: "This partner's dashboard access has been updated.", type: "success" }
+                        }));
+                        await loadData();
+                      } catch (e: any) {
+                        setActionError(e?.message || 'Could not link agency user account. This action requires admin privileges.');
+                      }
+                    }}
+                    className="bg-emerald-600 hover:bg-emerald-500 text-white text-xxs font-mono font-bold uppercase tracking-wider px-4 rounded-lg flex items-center gap-1 transition-all shrink-0 active:scale-95 cursor-pointer"
+                  >
+                    Save Link
                   </button>
                 </div>
               </div>

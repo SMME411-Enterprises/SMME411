@@ -86,6 +86,48 @@ export async function requireFieldAgentRole(req, res, next) {
   }
 }
 
+// Same shape again, for a real agency-partner contact (SEDA/SEFA/NYDA/dti/
+// municipality) managing their OWN referral dashboard (profiles.role =
+// 'agency') -- distinct from requireAdminRole's full partner-directory
+// access. Routes using this still resolve the caller's own agency_partners
+// row via its user_id column (435_agency_partner_accounts.sql); this
+// middleware only proves who they are, not which partner they are.
+export async function requireAgencyRole(req, res, next) {
+  const authHeader = req.headers['authorization'];
+  const token = authHeader && authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : null;
+
+  if (!token) {
+    return res.status(401).json({ success: false, error: 'Unauthorized: missing bearer token' });
+  }
+
+  try {
+    const { data: userData, error: userError } = await supabase.auth.getUser(token);
+    if (userError || !userData?.user) {
+      return res.status(401).json({ success: false, error: 'Unauthorized: invalid or expired session' });
+    }
+
+    const { data: profile, error: profileError } = await supabase
+      .from('profiles')
+      .select('role')
+      .eq('id', userData.user.id)
+      .maybeSingle();
+
+    if (profileError) {
+      logWarn('[Agency Auth] Failed to look up profile role:', profileError.message);
+    }
+
+    if (!profile || (profile.role !== 'agency' && profile.role !== 'admin')) {
+      return res.status(403).json({ success: false, error: 'Forbidden: agency partner role required' });
+    }
+
+    req.agencyUser = { id: userData.user.id, email: userData.user.email, role: profile.role };
+    return next();
+  } catch (err) {
+    logWarn('[Agency Auth] Verification failed:', err.message);
+    return res.status(401).json({ success: false, error: 'Unauthorized: session verification failed' });
+  }
+}
+
 // Lighter-weight than requireAdminRole: any signed-in Supabase user passes,
 // no role check. Used by routes that act on the caller's own data (e.g. a
 // trader managing their own business record) rather than admin surfaces.

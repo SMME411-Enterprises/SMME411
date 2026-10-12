@@ -25,6 +25,11 @@ export interface AgencyPartner {
   phone: string;
   apiKey?: string;
   webhookUrl?: string;
+  // The real SMME411 user account (profiles.role = 'agency') linked to this
+  // partner, if any -- lets that user see their own /agency dashboard via
+  // GET /partners/me (435_agency_partner_accounts.sql). Still null/undefined
+  // until an admin links it via PartnerPortal.tsx.
+  userId?: string | null;
 
   commission: number; // per verified referral
   monthlyMinimum: number;
@@ -107,12 +112,12 @@ export class AgencyDistributionNetwork {
     return fromPartnerJson(res.partner);
   }
 
-  async onboardPartner(partner: Pick<AgencyPartner, 'name' | 'type' | 'region' | 'contactPerson' | 'email' | 'phone' | 'commission' | 'monthlyMinimum'>): Promise<AgencyPartner> {
+  async onboardPartner(partner: Pick<AgencyPartner, 'name' | 'type' | 'region' | 'contactPerson' | 'email' | 'phone' | 'commission' | 'monthlyMinimum'> & Partial<Pick<AgencyPartner, 'userId'>>): Promise<AgencyPartner> {
     const res = await api.post<{ success: boolean; partner: any }>('/partners', partner);
     return fromPartnerJson(res.partner);
   }
 
-  async updatePartner(partnerId: string, updates: Partial<Pick<AgencyPartner, 'webhookUrl' | 'bankAccountNumber' | 'bankName' | 'bankBranchCode' | 'status'>>): Promise<AgencyPartner> {
+  async updatePartner(partnerId: string, updates: Partial<Pick<AgencyPartner, 'webhookUrl' | 'bankAccountNumber' | 'bankName' | 'bankBranchCode' | 'status' | 'userId'>>): Promise<AgencyPartner> {
     const res = await api.request<{ success: boolean; partner: any }>(`/partners/${partnerId}`, {
       method: 'PATCH',
       body: JSON.stringify(updates)
@@ -200,6 +205,42 @@ export class AgencyDistributionNetwork {
       return await api.post(`/partners/commission-payouts/${payoutId}/confirm`, { bankReference });
     } catch (err: any) {
       return { success: false, error: err?.message || 'Could not confirm commission payout' };
+    }
+  }
+
+  // ---- Self-service (signed-in agency user, backend/routes/partners.js' /me routes) ----
+
+  async getMyPartner(): Promise<AgencyPartner> {
+    const res = await api.get<{ success: boolean; partner: any }>('/partners/me');
+    return fromPartnerJson(res.partner);
+  }
+
+  async getMyReferrals(): Promise<PartnerReferral[]> {
+    const res = await api.get<{ success: boolean; referrals: any[] }>('/partners/me/referrals');
+    return (res.referrals || []).map(fromReferralJson);
+  }
+
+  async getMyCommissionSummary(): Promise<CommissionSummary> {
+    const res = await api.get<{ success: boolean } & CommissionSummary>('/partners/me/commission');
+    return res;
+  }
+
+  // ---- Public referral-link landing page (unauthenticated) ----
+
+  async getPublicPartnerInfo(partnerId: string): Promise<{ id: string; name: string; type: string; status: string }> {
+    const res = await api.get<{ success: boolean; partner: any }>(`/partners/${partnerId}/public`);
+    return res.partner;
+  }
+
+  // Credits the caller's own (real, already-created) business to this
+  // partner's referral pipeline -- see POST /:partnerId/attribute's guards
+  // (partner must be active, business must be <24h old, idempotent).
+  async attributeReferral(partnerId: string): Promise<{ success: boolean; alreadyAttributed?: boolean; referral?: PartnerReferral; error?: string }> {
+    try {
+      const res = await api.post<{ success: boolean; alreadyAttributed?: boolean; referral?: any }>(`/partners/${partnerId}/attribute`, {});
+      return { success: res.success, alreadyAttributed: res.alreadyAttributed, referral: res.referral ? fromReferralJson(res.referral) : undefined };
+    } catch (err: any) {
+      return { success: false, error: err?.message || 'Could not record referral attribution' };
     }
   }
 }

@@ -9,6 +9,7 @@ import { OfflineStatusBanner } from './components/common/OfflineStatusBanner';
 import { SuperAppOffline, superAppOffline } from './lib/offline/super-app-offline';
 import { platformOrchestrator } from './lib/platform-orchestrator';
 import type { FieldAgentSession } from './components/agent/FieldAgentAccessGuard';
+import { ReferralAttributionCapture } from './components/agency/ReferralAttributionCapture';
 
 // Directly import core HomePortal to prevent dynamic import chunk failure on root route
 import HomePortal from './components/HomePortal';
@@ -41,6 +42,7 @@ function lazyWithRetry<T extends React.ComponentType<any>>(
 const FunderHub = lazyWithRetry(() => import('./components/funding/FunderHub').then(m => ({ default: m.FunderHub })));
 const MunicipalityOS = lazyWithRetry(() => import('./components/municipality/MunicipalityOS').then(m => ({ default: m.MunicipalityOS })));
 const AgencyPortal = lazyWithRetry(() => import('./components/agency/AgencyPortal').then(m => ({ default: m.AgencyPortal })));
+const ReferralLanding = lazyWithRetry(() => import('./components/agency/ReferralLanding'));
 const FieldAgentApp = lazyWithRetry(() => import('./components/agent/FieldAgentApp').then(m => ({ default: m.FieldAgentApp })));
 const FieldAgentAccessGuard = lazyWithRetry(() => import('./components/agent/FieldAgentAccessGuard').then(m => ({ default: m.FieldAgentAccessGuard })));
 const RequireSignedIn = lazyWithRetry(() => import('./components/auth/RequireSignedIn').then(m => ({ default: m.RequireSignedIn })));
@@ -96,9 +98,11 @@ export default function App() {
       <ErrorBoundary>
         <Suspense fallback={<LoadingSpinner />}>
           <div className="flex flex-col min-h-screen bg-slate-950">
+            <ReferralAttributionCapture />
 
             <div className="flex-grow">
               <Routes>
+                <Route path="/ref/:partnerId" element={<ReferralLanding />} />
                 <Route path="/" element={<HomePortal />} />
                 <Route path="/growth" element={<HomePortal activeTabOverride="growth_journey" />} />
                 <Route path="/growth-journey" element={<HomePortal activeTabOverride="growth_journey" />} />
@@ -194,8 +198,30 @@ export default function App() {
                     </RequireSignedIn>
                   }
                 />
-                <Route path="/agency" element={<AgencyPortal />} />
-                <Route path="/agency/:agencyId" element={<AgencyPortal />} />
+                <Route
+                  path="/agency"
+                  element={
+                    <RequireSignedIn
+                      allowedRoles={['agency']}
+                      title="Agency Sign-In Required"
+                      description="This agency partner dashboard requires a signed-in agency account. Admins can also inspect any partner's dashboard via /agency/:agencyId."
+                    >
+                      <AgencyPortal />
+                    </RequireSignedIn>
+                  }
+                />
+                <Route
+                  path="/agency/:agencyId"
+                  element={
+                    <RequireSignedIn
+                      allowedRoles={['agency']}
+                      title="Agency Sign-In Required"
+                      description="This agency partner dashboard requires a signed-in agency or admin account."
+                    >
+                      <AgencyPortal />
+                    </RequireSignedIn>
+                  }
+                />
                 <Route
                   path="/agent/*"
                   element={

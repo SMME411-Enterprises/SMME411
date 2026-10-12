@@ -12,11 +12,19 @@
 // live payout channel, and fabricated a "next payout in 7 days" date.
 //
 // Real fix: reads the real agency_partners/partner_referrals/
-// agency_commission_payouts tables (supabase/migrations/
-// 409_agency_partners_and_referrals.sql, the same real schema
-// AgencyDistribution.ts uses) for the partner identified by `agencyId`,
-// honestly reporting "not found" / empty states rather than a fabricated
-// default identity or fabricated client roster.
+// agency_commission_payouts tables via backend/routes/partners.js (the
+// same real schema AgencyDistribution.ts talks to) rather than direct
+// Supabase client reads -- agency_commission_payouts has no "authenticated
+// select" RLS policy at all, so the old direct read of it always silently
+// returned empty, and agency_partners/partner_referrals' old "any
+// authenticated user" policies let any signed-in user read another
+// partner's bank details/API keys/pipeline (tightened in
+// 435_agency_partner_accounts.sql). Two modes: with no :agencyId route
+// param, this is the signed-in agency user's own dashboard (GET
+// /partners/me*); with :agencyId present, it's an admin inspecting a
+// specific partner by id (GET /partners/:partnerId*, admin-gated
+// server-side). Honestly reports "not found" / empty states rather than a
+// fabricated default identity or fabricated client roster.
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import {
@@ -32,69 +40,50 @@ import {
   Search,
   Loader2,
 } from 'lucide-react';
-import { supabase } from '../../lib/db/supabase';
+import { agencyDistributionNetwork, AgencyPartner, PartnerReferral, CommissionSummary } from '../../lib/partners/AgencyDistribution';
 
 interface AgencyPortalProps {
   agencyId?: string;
   onTriggerNotification?: (msg: string, type: 'success' | 'info' | 'alert') => void;
 }
 
-interface RealPartner {
-  id: string;
-  name: string;
-  type: string;
-  commission: number;
-  status: string;
-}
-
-interface RealReferral {
-  id: string;
-  submitted_business_name: string;
-  status: 'pending' | 'onboarded' | 'funded' | 'rejected';
-  commission: number;
-  business_id: string | null;
-}
-
 export function AgencyPortal({ agencyId: agencyIdProp, onTriggerNotification }: AgencyPortalProps) {
   const params = useParams<{ agencyId?: string }>();
   const agencyId = agencyIdProp || params.agencyId;
 
-  const [loading, setLoading] = useState(!!agencyId);
-  const [partner, setPartner] = useState<RealPartner | null>(null);
-  const [referrals, setReferrals] = useState<RealReferral[]>([]);
-  const [confirmedPayoutTotal, setConfirmedPayoutTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [partner, setPartner] = useState<AgencyPartner | null>(null);
+  const [referrals, setReferrals] = useState<PartnerReferral[]>([]);
+  const [commissionSummary, setCommissionSummary] = useState<CommissionSummary | null>(null);
   const [copied, setCopied] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
 
   useEffect(() => {
-    if (!agencyId) {
-      setLoading(false);
-      return;
-    }
     async function loadRealAgencyData() {
       setLoading(true);
+      setLoadError(null);
       try {
-        const { data: partnerRow } = await supabase
-          .from('agency_partners')
-          .select('*')
-          .eq('id', agencyId)
-          .single();
-        setPartner(partnerRow || null);
-
-        const { data: referralRows } = await supabase
-          .from('partner_referrals')
-          .select('*')
-          .eq('partner_id', agencyId);
-        setReferrals(referralRows || []);
-
-        const { data: payoutRows } = await supabase
-          .from('agency_commission_payouts')
-          .select('amount, status')
-          .eq('partner_id', agencyId)
-          .eq('status', 'confirmed');
-        setConfirmedPayoutTotal((payoutRows || []).reduce((sum: number, p: any) => sum + Number(p.amount || 0), 0));
-      } catch (err) {
+        const [partnerRow, referralRows, summary] = agencyId
+          ? await Promise.all([
+              agencyDistributionNetwork.getPartner(agencyId),
+              agencyDistributionNetwork.getCompletedReferrals(agencyId),
+              agencyDistributionNetwork.getCommissionSummary(agencyId),
+            ])
+          : await Promise.all([
+              agencyDistributionNetwork.getMyPartner(),
+              agencyDistributionNetwork.getMyReferrals(),
+              agencyDistributionNetwork.getMyCommissionSummary(),
+            ]);
+        setPartner(partnerRow);
+        setReferrals(referralRows);
+        setCommissionSummary(summary);
+      } catch (err: any) {
         console.warn('[AgencyPortal] Failed to load real agency data:', err);
+        setPartner(null);
+        setReferrals([]);
+        setCommissionSummary(null);
+        setLoadError(err?.message || 'Could not load agency data.');
       } finally {
         setLoading(false);
       }
@@ -102,10 +91,15 @@ export function AgencyPortal({ agencyId: agencyIdProp, onTriggerNotification }: 
     loadRealAgencyData();
   }, [agencyId]);
 
-  const referralCode = agencyId;
-  const totalCommissionPending = referrals
-    .filter(r => r.status !== 'rejected')
-    .reduce((sum, r) => sum + Number(r.commission || 0), 0);
+  const referralCode = partner?.id;
+  // lifetimeCommission counts every verified (onboarded/funded) referral's
+  // commission, paid or not; unpaidCommission is the subset not yet
+  // batched/confirmed -- so their difference is what's actually been paid
+  // to date, without needing a dedicated "list confirmed payouts" read.
+  const confirmedPayoutTotal = commissionSummary
+    ? Math.max(0, commissionSummary.lifetimeCommission - commissionSummary.unpaidCommission)
+    : 0;
+  const totalCommissionPending = commissionSummary?.unpaidCommission ?? 0;
 
   const handleCopyLink = () => {
     const linkText = `https://smme411.biz/ref/${referralCode}`;
@@ -141,7 +135,7 @@ export function AgencyPortal({ agencyId: agencyIdProp, onTriggerNotification }: 
   };
 
   const filteredReferrals = referrals.filter((r) =>
-    r.submitted_business_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    r.businessName.toLowerCase().includes(searchTerm.toLowerCase()) ||
     r.status.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
@@ -153,20 +147,15 @@ export function AgencyPortal({ agencyId: agencyIdProp, onTriggerNotification }: 
     );
   }
 
-  if (!agencyId) {
-    return (
-      <div className="agency-portal bg-slate-900 border border-slate-800 rounded-3xl p-10 text-center space-y-2">
-        <p className="text-sm text-slate-300 font-bold">No agency partner ID provided.</p>
-        <p className="text-xs text-slate-500">Visit this page via your unique /agency/&lt;your-partner-id&gt; link, provided when you were onboarded as an SMME411 partner.</p>
-      </div>
-    );
-  }
-
   if (!partner) {
     return (
       <div className="agency-portal bg-slate-900 border border-slate-800 rounded-3xl p-10 text-center space-y-2">
-        <p className="text-sm text-slate-300 font-bold">No agency partner found for "{agencyId}".</p>
-        <p className="text-xs text-slate-500">Agency partners are onboarded by SMME411 admin -- check your partner ID or contact your account manager.</p>
+        <p className="text-sm text-slate-300 font-bold">
+          {agencyId ? `No agency partner found for "${agencyId}".` : 'No agency partner account is linked to this user yet.'}
+        </p>
+        <p className="text-xs text-slate-500">
+          {loadError || 'Agency partners are onboarded by SMME411 admin -- contact your account manager to get your dashboard linked.'}
+        </p>
       </div>
     );
   }
@@ -241,7 +230,7 @@ export function AgencyPortal({ agencyId: agencyIdProp, onTriggerNotification }: 
             <tbody className="divide-y divide-slate-800">
               {filteredReferrals.map((r) => (
                 <tr key={r.id} className="hover:bg-slate-900/40 transition-colors">
-                  <td className="py-3 px-4 font-semibold text-slate-200">{r.submitted_business_name}</td>
+                  <td className="py-3 px-4 font-semibold text-slate-200">{r.businessName}</td>
                   <td className="py-3 px-4">
                     <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-mono font-medium bg-indigo-950/50 text-indigo-300 border border-indigo-900/40 status-badge capitalize">
                       {r.status}

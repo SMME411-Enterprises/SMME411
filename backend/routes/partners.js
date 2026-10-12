@@ -34,7 +34,8 @@ import { Router } from 'express';
 import crypto from 'crypto';
 import dns from 'dns';
 import { supabase } from '../shared.js';
-import { requireAdminRole, requireAuthenticatedUser } from '../middleware/adminAuth.js';
+import { requireAdminRole, requireAuthenticatedUser, requireAgencyRole } from '../middleware/adminAuth.js';
+import { getOrCreateOwnBusiness } from '../lib/business-ownership.js';
 import { logInfo, logWarn, logError } from '../../src/lib/logger.js';
 
 const router = Router();
@@ -59,9 +60,49 @@ function toPartnerJson(row) {
     bankAccountNumber: row.bank_account_number,
     bankName: row.bank_name,
     bankBranchCode: row.bank_branch_code,
+    userId: row.user_id,
     joinedAt: row.joined_at,
     lastActive: row.last_active
   };
+}
+
+// Shared by GET /:partnerId/commission (admin) and GET /me/commission
+// (the partner's own self-service view) -- same real computation, not
+// duplicated.
+async function computeCommissionSummary(partner) {
+  const { data: referrals, error: refErr } = await supabase.from('partner_referrals').select('*').eq('partner_id', partner.id);
+  if (refErr) throw refErr;
+
+  const verified = (referrals || []).filter(r => r.status === 'onboarded' || r.status === 'funded');
+  let unpaidTotal = 0;
+  let lifetimeTotal = 0;
+  for (const r of verified) {
+    let amount = Number(partner.commission) || 0;
+    if (r.status === 'funded' && r.business_id) {
+      const { data: business } = await supabase.from('businesses').select('funding_received').eq('id', r.business_id).maybeSingle();
+      const funded = Number(business?.funding_received) || 0;
+      amount += funded * 0.01;
+    }
+    lifetimeTotal += amount;
+    if (!r.commission_payout_id) unpaidTotal += amount;
+  }
+
+  return {
+    partnerId: partner.id,
+    referralsCount: (referrals || []).length,
+    verifiedCount: verified.length,
+    lifetimeCommission: Math.round(lifetimeTotal * 100) / 100,
+    unpaidCommission: Math.round(unpaidTotal * 100) / 100
+  };
+}
+
+// Resolves the agency_partners row owned by the signed-in agency user
+// (435_agency_partner_accounts.sql's user_id column) -- never trusts a
+// client-supplied partnerId for the self-service routes below.
+async function getOwnAgencyPartner(userId) {
+  const { data, error } = await supabase.from('agency_partners').select('*').eq('user_id', userId).maybeSingle();
+  if (error) throw error;
+  return data || null;
 }
 
 function toReferralJson(row) {
@@ -139,6 +180,144 @@ async function isUnsafeWebhookUrl(urlString) {
   return false;
 }
 
+// ---- Self-service agency routes (requireAgencyRole) ----
+// Registered before the generic /:partnerId routes below -- Express
+// matches routes in registration order, and "/me" would otherwise be
+// captured by "/:partnerId" (partnerId = "me"). These never trust a
+// client-supplied partner id; the caller's own row is resolved from their
+// signed-in user id via agency_partners.user_id.
+
+router.get('/me', requireAgencyRole, async (req, res) => {
+  try {
+    const partner = await getOwnAgencyPartner(req.agencyUser.id);
+    if (!partner) {
+      return res.status(404).json({ success: false, error: 'No agency partner account is linked to this user yet -- contact your SMME411 account manager.' });
+    }
+    res.json({ success: true, partner: toPartnerJson(partner) });
+  } catch (err) {
+    logError('[Partners] GET /me failed:', err.message);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.get('/me/referrals', requireAgencyRole, async (req, res) => {
+  try {
+    const partner = await getOwnAgencyPartner(req.agencyUser.id);
+    if (!partner) {
+      return res.status(404).json({ success: false, error: 'No agency partner account is linked to this user yet.' });
+    }
+    const { data, error } = await supabase
+      .from('partner_referrals')
+      .select('*')
+      .eq('partner_id', partner.id)
+      .order('referred_at', { ascending: false });
+    if (error) throw error;
+    res.json({ success: true, referrals: (data || []).map(toReferralJson) });
+  } catch (err) {
+    logError('[Partners] GET /me/referrals failed:', err.message);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.get('/me/commission', requireAgencyRole, async (req, res) => {
+  try {
+    const partner = await getOwnAgencyPartner(req.agencyUser.id);
+    if (!partner) {
+      return res.status(404).json({ success: false, error: 'No agency partner account is linked to this user yet.' });
+    }
+    const summary = await computeCommissionSummary(partner);
+    res.json({ success: true, ...summary });
+  } catch (err) {
+    logError('[Partners] GET /me/commission failed:', err.message);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// Public, unauthenticated -- deliberately returns only the minimum needed
+// for a referral-link landing page (src/components/agency/
+// ReferralLanding.tsx) to say "you're joining via <name>". Never includes
+// api_key/webhook_url/bank_*/email/phone/contactPerson/commission -- those
+// stay admin- or self-only via the routes above/below.
+router.get('/:partnerId/public', async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from('agency_partners')
+      .select('id, name, type, status')
+      .eq('id', req.params.partnerId)
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) return res.status(404).json({ success: false, error: 'Partner not found' });
+    res.json({ success: true, partner: { id: data.id, name: data.name, type: data.type, status: data.status } });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// The real signup-attribution event: a signed-in user who followed a
+// partner's referral link (ReferralLanding.tsx stores the partnerId, then
+// this is called once they're signed in) gets their own, already-real
+// business credited to that partner -- never a fabricated business, and
+// never backdated onto an account that existed before the referral link
+// was followed.
+router.post('/:partnerId/attribute', requireAuthenticatedUser, async (req, res) => {
+  try {
+    const { partnerId } = req.params;
+
+    const { data: partner, error: partnerErr } = await supabase.from('agency_partners').select('*').eq('id', partnerId).maybeSingle();
+    if (partnerErr) throw partnerErr;
+    if (!partner) return res.status(404).json({ success: false, error: 'Partner not found' });
+    if (partner.status !== 'active' || !partner.can_refer) {
+      return res.status(403).json({ success: false, error: 'This partner is not currently active for referrals' });
+    }
+
+    const business = await getOrCreateOwnBusiness(req.user.id);
+
+    const ageMs = Date.now() - new Date(business.created_at).getTime();
+    const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+    if (ageMs > ONE_DAY_MS) {
+      return res.status(409).json({ success: false, error: 'This business was already registered before following this referral link -- attribution only applies to new signups.' });
+    }
+
+    const { data: existingReferral, error: existingErr } = await supabase
+      .from('partner_referrals')
+      .select('id, partner_id')
+      .eq('business_id', business.id)
+      .maybeSingle();
+    if (existingErr) throw existingErr;
+    if (existingReferral) {
+      // Idempotent: calling this more than once (e.g. the attribution
+      // effect firing again) is a no-op, not an error -- and a business
+      // already attributed to a different partner is never silently
+      // re-attributed (first referral link followed wins).
+      return res.json({ success: true, alreadyAttributed: true, partnerId: existingReferral.partner_id });
+    }
+
+    const id = `ref-${crypto.randomUUID()}`;
+    const row = {
+      id,
+      partner_id: partnerId,
+      business_id: business.id,
+      submitted_business_name: business.business_name,
+      submitted_owner_name: null,
+      status: 'onboarded',
+      commission: Number(partner.commission) || 0,
+      submitted_by: req.user.id,
+      verified_by: null,
+      verified_at: new Date().toISOString(),
+      referred_at: new Date().toISOString()
+    };
+
+    const { data, error } = await supabase.from('partner_referrals').insert(row).select('*').single();
+    if (error) throw error;
+
+    logInfo(`[Partners] Real signup attribution: business ${business.id} credited to partner ${partnerId} via referral link.`);
+    res.json({ success: true, referral: toReferralJson(data) });
+  } catch (err) {
+    logError('[Partners] POST /:partnerId/attribute failed:', err.message);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 // ---- Partner directory ----
 
 // Admin-gated: agency_partners rows carry api_key and bank_* fields
@@ -193,6 +372,7 @@ router.post('/', requireAdminRole, async (req, res) => {
       can_view_reports: body.canViewReports !== false,
       can_refer: body.canRefer !== false,
       status: 'active',
+      user_id: body.userId || null,
       joined_at: new Date().toISOString(),
       last_active: new Date().toISOString()
     };
@@ -217,6 +397,13 @@ router.patch('/:partnerId', requireAdminRole, async (req, res) => {
     if (body.bankName !== undefined) updates.bank_name = body.bankName;
     if (body.bankBranchCode !== undefined) updates.bank_branch_code = body.bankBranchCode;
     if (body.status !== undefined) updates.status = body.status;
+    // Links this partner row to a real, already-existing SMME411 user
+    // account (e.g. once the agency's own contact has signed up) so they
+    // can view their own /agency dashboard via GET /me. Each user can be
+    // linked to at most one partner (idx_agency_partners_user is a unique
+    // partial index) -- a conflicting link surfaces as a real DB error
+    // below rather than silently overwriting the other partner's link.
+    if (body.userId !== undefined) updates.user_id = body.userId || null;
 
     const { data, error } = await supabase
       .from('agency_partners')
@@ -228,6 +415,7 @@ router.patch('/:partnerId', requireAdminRole, async (req, res) => {
     if (!data) return res.status(404).json({ success: false, error: 'Partner not found' });
     res.json({ success: true, partner: toPartnerJson(data) });
   } catch (err) {
+    logError('[Partners] PATCH /:partnerId failed:', err.message);
     res.status(500).json({ success: false, error: err.message });
   }
 });
@@ -429,36 +617,14 @@ router.get('/:partnerId/commission', requireAdminRole, async (req, res) => {
     if (partnerErr) throw partnerErr;
     if (!partner) return res.status(404).json({ success: false, error: 'Partner not found' });
 
-    const { data: referrals, error: refErr } = await supabase.from('partner_referrals').select('*').eq('partner_id', partnerId);
-    if (refErr) throw refErr;
-
     // Only referrals that progressed past self-submission (verified as
     // onboarded, or gone on to receive funding) earn commission, and the
     // rate always comes from the partner's own admin-controlled record --
     // never from whatever a client wrote into a referral row at
-    // submission time.
-    const verified = (referrals || []).filter(r => r.status === 'onboarded' || r.status === 'funded');
-    let unpaidTotal = 0;
-    let lifetimeTotal = 0;
-    for (const r of verified) {
-      let amount = Number(partner.commission) || 0;
-      if (r.status === 'funded' && r.business_id) {
-        const { data: business } = await supabase.from('businesses').select('funding_received').eq('id', r.business_id).maybeSingle();
-        const funded = Number(business?.funding_received) || 0;
-        amount += funded * 0.01;
-      }
-      lifetimeTotal += amount;
-      if (!r.commission_payout_id) unpaidTotal += amount;
-    }
-
-    res.json({
-      success: true,
-      partnerId,
-      referralsCount: (referrals || []).length,
-      verifiedCount: verified.length,
-      lifetimeCommission: Math.round(lifetimeTotal * 100) / 100,
-      unpaidCommission: Math.round(unpaidTotal * 100) / 100
-    });
+    // submission time. See computeCommissionSummary (also used by the
+    // partner's own GET /me/commission).
+    const summary = await computeCommissionSummary(partner);
+    res.json({ success: true, ...summary });
   } catch (err) {
     logError('[Partners] GET /commission failed:', err.message);
     res.status(500).json({ success: false, error: err.message });

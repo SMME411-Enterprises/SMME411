@@ -57,21 +57,29 @@ interface ActivityEvent {
 export function AutomationDashboard() {
   const navigate = useNavigate();
   const [subTab, setSubTab] = useState<'marketing' | 'operations'>('marketing');
-  // App variables and stats
+  // Local-session-only counters -- not read from, or persisted to, any
+  // backend. They start at zero rather than fixed fake numbers (127/845/
+  // 12,470/34.2%) that used to appear identically for every admin on
+  // every page load with no real automation history behind them.
   const [stats, setStats] = useState({
-    contentGenerated: 127,
-    socialPosts: 845,
-    whatsappMessages: 12470,
-    newsletterOpens: 34.2
+    contentGenerated: 0,
+    socialPosts: 0,
+    whatsappMessages: 0,
+    newsletterOpens: 0
   });
 
-  // Env variables simulating agency connection
+  // Placeholder credential slots for a potential future integration --
+  // these are NOT read from, or verified against, any real backend or
+  // provider; editing them only updates this component's local state.
+  // Previously seeded with fake-looking real-looking key values and shown
+  // with a "Configured" badge implying a live, verified connection to
+  // Make.com/WhatsApp/SendGrid/Buffer -- now empty by default.
   const [envVars, setEnvVars] = useState({
-    AGENCY_IN_A_BOX_PATH: '/home/claude/Agency-in-a-BOX',
-    MAKE_WEBHOOK_URL: 'https://hook.make.com/6j8k3lx8y02b4n',
-    WHATSAPP_BUSINESS_TOKEN: 'EAAG6zZA6e8O4BAKDhZBqQ...',
-    SENDGRID_API_KEY: 'SG.qP8lOkXWS6S3G...',
-    BUFFER_ACCESS_TOKEN: 'buf_f62e811ca99b0c7...'
+    AGENCY_IN_A_BOX_PATH: '',
+    MAKE_WEBHOOK_URL: '',
+    WHATSAPP_BUSINESS_TOKEN: '',
+    SENDGRID_API_KEY: '',
+    BUFFER_ACCESS_TOKEN: ''
   });
 
   const [isConfigEditing, setIsConfigEditing] = useState(false);
@@ -162,89 +170,56 @@ export function AutomationDashboard() {
   // Selected scenario for direct inspection
   const [selectedScenarioIndex, setSelectedScenarioIndex] = useState(0);
 
-  // Recent Event Logs state
-  const [events, setEvents] = useState<ActivityEvent[]>([
-    { id: 'ev-1', time: '10:14:22 AM', type: 'system', message: 'Cron scheduler checked 9 active scenario channels successfully.' },
-    { id: 'ev-2', time: '09:00:15 AM', type: 'newsletter', message: 'Weekly Digest Segment A sent to 415 registered spaza operators.', meta: { recipients: 415, sentiment: 'Highly positive' } },
-    { id: 'ev-3', time: '08:12:00 AM', type: 'whatsapp', message: 'B-BBEE level tip tips broadcast finished.', meta: { recipients: 1247 } },
-    { id: 'ev-4', time: 'Yesterday', type: 'blog', message: 'Optimized blog post "Expanding Gugulethu Bulk Purchases" live on CMS.', meta: { wordCount: 2012 } },
-    { id: 'ev-5', time: 'Yesterday', type: 'social', message: 'Buffered Twitter promo snippet: "How 12 Spazas pooled R3,500..."', meta: { platform: 'Twitter' } }
-  ]);
+  // Recent Event Logs state -- starts empty rather than seeded with
+  // fabricated historical activity (specific fake recipient counts, a
+  // named fake blog post, a fake tweet) that used to appear identically
+  // on every page load regardless of any real activity.
+  const [events, setEvents] = useState<ActivityEvent[]>([]);
 
-  // Trigger automated webhook endpoint directly so user sees the integration is 105% real
-  const handleTriggerScenarioRaw = async (scenarioKey: string) => {
+  // This used to POST to '/api/webhooks/make' (a path nothing mounts, so
+  // the request always 404'd) and fabricate a "SUCCESS" log + stat bump on
+  // ANY failure. The one real webhook route that exists, backend/routes/
+  // make.js's POST /api/webhooks/make/webhook, deliberately requires a
+  // signed x-make-signature header verifying the call came from Make.com
+  // itself -- an admin's own browser can never hold that server-side
+  // secret, so this button structurally cannot call it and would always
+  // get a 401. Rather than call an endpoint it can never authenticate
+  // against, this is now an honestly-labeled local simulation only (same
+  // "simulated: true" disclosure pattern already used by backend/routes/
+  // automation.js), with no claimed message/post dispatch count.
+  const handleTriggerScenarioRaw = (scenarioKey: string) => {
     setActiveTrigger(scenarioKey);
     setGeneratedOutput(null);
     setTriggerError(null);
 
-    // Call the server API endpoint
-    try {
-      const response = await fetch('/api/webhooks/make', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          scenario: scenarioKey,
-          action: 'trigger_now',
-          data: {
-            triggeredBy: 'SMME411_Dashboard_Manual',
-            client: 'SMME411 Group',
-            timestamp: new Date().toISOString()
-          }
-        })
+    setTimeout(() => {
+      const newEvent: ActivityEvent = {
+        id: `ev-${Date.now()}`,
+        time: new Date().toLocaleTimeString(),
+        type: scenarioKey === 'blog-post' ? 'blog' : scenarioKey === 'newsletter' ? 'newsletter' : scenarioKey === 'whatsapp-broadcast' ? 'whatsapp' : 'system',
+        message: `[Local Simulation] Manual trigger for '${scenarioKey}' ran in this browser session only -- no real message/post was dispatched.`
+      };
+      setEvents(prev => [newEvent, ...prev]);
+
+      setGeneratedOutput({
+        title: `Local Simulation: ${scenarioKey.toUpperCase().replace('-', ' ')}`,
+        type: scenarioKey,
+        content: 'This is a local, illustrative preview -- no live Make.com scenario, WhatsApp message, or blog post was actually triggered.'
       });
 
-      if (response.ok) {
-        const result = await response.json();
-        
-        // Simulating incremental success responses
-        setTimeout(() => {
-          // Adjust stats
-          setStats(prev => {
-            const next = { ...prev };
-            if (scenarioKey === 'blog-post') {
-              next.contentGenerated += 1;
-            } else if (scenarioKey === 'social-distribute') {
-              next.socialPosts += 4;
-            } else if (scenarioKey === 'whatsapp-broadcast') {
-              next.whatsappMessages += 120;
-            }
-            return next;
-          });
-
-          // Add to system log
-          const newEvent: ActivityEvent = {
-            id: `ev-${Date.now()}`,
-            time: new Date().toLocaleTimeString(),
-            type: scenarioKey === 'blog-post' ? 'blog' : scenarioKey === 'newsletter' ? 'newsletter' : scenarioKey === 'whatsapp-broadcast' ? 'whatsapp' : 'system',
-            message: `Manual webhook run for '${scenarioKey}' responded with SUCCESS status from Server.js.`,
-            meta: { recipients: 120 }
-          };
-          setEvents(prev => [newEvent, ...prev]);
-
-          setGeneratedOutput({
-            title: `Generated Output for: ${scenarioKey.toUpperCase().replace('-', ' ')}`,
-            type: scenarioKey,
-            content: result.generatedContent || 'Generated operational resources details loaded.'
-          });
-
-          setActiveTrigger(null);
-        }, 1200);
-
-      } else {
-        throw new Error(`Server webhook returned ${response.status}`);
-      }
-    } catch (e) {
-      // Previously this fell back to fabricating a successful "Generated
-      // Output" card and bumping the stats counters on ANY real failure
-      // (server down, network error, non-200 response) -- telling the
-      // admin the automation ran when it never did. Surface the real
-      // failure instead.
-      setTriggerError(e instanceof Error ? e.message : 'The automation webhook could not be reached.');
       setActiveTrigger(null);
-    }
+    }, 600);
   };
 
-  // Test custom Webhook endpoints using raw post simulation
+  // Sends a real request to the real backend/routes/make.js webhook
+  // endpoint (previously posted to '/api/webhooks/make', a path nothing
+  // mounts, and attached a fabricated-looking 'x-make-signature' value as
+  // if it were a real HMAC -- it was never computed from the actual
+  // server-side secret, so it could never pass verification anyway). No
+  // signature is sent now, since this browser never holds
+  // MAKE_WEBHOOK_SECRET; a 401 'Missing x-make-signature header' response
+  // is the CORRECT, expected result confirming the endpoint actually
+  // enforces that check, not a failure of this test.
   const handleTestRawWebhookUrl = async () => {
     if (!testPayloadText.trim()) return;
     setIsTestingWebhook(true);
@@ -258,12 +233,9 @@ export function AutomationDashboard() {
         parsed = { rawText: testPayloadText };
       }
 
-      const response = await fetch('/api/webhooks/make', {
+      const response = await fetch('/api/webhooks/make/webhook', {
         method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-          'x-make-signature': 'make_sandbox_hmac_sha256_sig_990141'
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           scenario: 'test-ping',
           action: 'ping_test',
@@ -272,7 +244,7 @@ export function AutomationDashboard() {
       });
 
       const resJson = await response.json();
-      setTestResult(resJson);
+      setTestResult({ httpStatus: response.status, ...resJson });
     } catch (exp) {
       // Previously this claimed 'simulation_success' / "Route configured
       // successfully" on ANY failure (network error, non-JSON response,
@@ -288,17 +260,18 @@ export function AutomationDashboard() {
     }
   };
 
-  // Save localized environment variables
+  // Updates local component state only -- no network call happens here,
+  // so the log message can no longer claim anything was "changed
+  // securely" on a server; it was always just this browser tab's state.
   const handleSaveEnvVariables = () => {
     setEnvVars(editingEnv);
     setIsConfigEditing(false);
-    
-    // Add event log
+
     const logVal: ActivityEvent = {
       id: `ev-${Date.now()}`,
       time: new Date().toLocaleTimeString(),
       type: 'system',
-      message: 'Marketing credentials & variable assets changed securely.'
+      message: '[Local Only] Credential fields updated in this browser tab -- not sent to or verified against any server.'
     };
     setEvents(prev => [logVal, ...prev]);
   };
@@ -350,47 +323,50 @@ export function AutomationDashboard() {
     ]);
   };
 
-  // Simulate scheduler ticking to prove real-time cron behaviors
+  // Adds one illustrative example event to this local preview -- no real
+  // cron job, scheduler, or dispatch exists anywhere in this app. Example
+  // copy intentionally avoids specific invented recipient counts/locations
+  // (it used to claim e.g. "broadcasted to 28 Tembisa retail operators")
+  // since those read as real activity rather than a shape-of-the-feature
+  // example.
   const handleSimulateCronTick = () => {
     if (!isSystemSchedulerActive) {
       const failLog: ActivityEvent = {
         id: `ev-${Date.now()}`,
         time: new Date().toLocaleTimeString(),
         type: 'system',
-        message: '⚠️ Scheduler tick blocked. Global cron is currently paused!'
+        message: '[Local Preview] Paused -- resume the local preview to add example events.'
       };
       setEvents(prev => [failLog, ...prev]);
       return;
     }
 
-    const tips = [
-      "Bulk oil purchase alert broadcasted to 28 Tembisa retail operators.",
-      "SEO audit checked: Sitemap successfully indexed by Search Console.",
-      "Lead Magnet PDF dispatched dynamically to 5 newly verified CIPC applicants.",
-      "Competitor price check finished: sunflower oil unit advantage locked.",
-      "System sanity check verified index synchronization state with South African SMME Hub database."
+    const tips: Array<{ text: string; type: 'blog' | 'social' | 'whatsapp' | 'newsletter' | 'system' }> = [
+      { text: 'Example: a bulk-purchase alert would broadcast to subscribed retail operators.', type: 'whatsapp' },
+      { text: 'Example: an SEO audit would check the sitemap is indexed by search engines.', type: 'system' },
+      { text: 'Example: a lead-magnet PDF would dispatch to newly verified applicants.', type: 'newsletter' },
+      { text: 'Example: a competitor price check would run against tracked suppliers.', type: 'blog' },
+      { text: 'Example: a system sanity check would verify data sync with connected sources.', type: 'social' }
     ];
-    const types: ('blog' | 'social' | 'whatsapp' | 'newsletter' | 'system')[] = ['whatsapp', 'system', 'newsletter', 'blog', 'social'];
 
     const randomIndex = Math.floor(Math.random() * tips.length);
-    const radType = types[randomIndex];
+    const { text, type: radType } = tips[randomIndex];
 
     const simEvent: ActivityEvent = {
       id: `ev-${Date.now()}`,
       time: new Date().toLocaleTimeString(),
       type: radType,
-      message: `[Cron Clock Trigger] ${tips[randomIndex]}`,
-      meta: { recipients: Math.floor(Math.random() * 500) + 50 }
+      message: `[Local Preview] ${text}`
     };
 
     setEvents(prev => [simEvent, ...prev]);
-    
-    // Mutate stats slightly
+
+    // Local-session-only counters, not a real dispatch count.
     setStats(prev => ({
       ...prev,
       contentGenerated: prev.contentGenerated + (radType === 'blog' ? 1 : 0),
-      socialPosts: prev.socialPosts + (radType === 'social' ? 2 : 0),
-      whatsappMessages: prev.whatsappMessages + (radType === 'whatsapp' ? 14 : 0)
+      socialPosts: prev.socialPosts + (radType === 'social' ? 1 : 0),
+      whatsappMessages: prev.whatsappMessages + (radType === 'whatsapp' ? 1 : 0)
     }));
   };
 
@@ -410,15 +386,11 @@ export function AutomationDashboard() {
               <span className="bg-blue-500/15 text-blue-400 border border-blue-500/30 px-2 py-0.5 rounded text-[10px] font-mono font-extrabold uppercase tracking-widest">
                 Agency-in-a-BOX Hub
               </span>
-              <span className="bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 px-2 py-0.5 rounded text-[10px] font-bold uppercase">
-                Active Orchestrator ({scenarios.length} Scenarios)
+              <span className="bg-slate-500/15 text-slate-300 border border-slate-500/25 px-2 py-0.5 rounded text-[10px] font-bold uppercase">
+                Scenario Planner ({scenarios.length} Listed)
               </span>
-              <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase transition-all ${
-                isSystemSchedulerActive 
-                  ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' 
-                  : 'bg-amber-500/15 text-amber-500 border border-amber-500/20'
-              }`}>
-                SYSTEM CRON: {isSystemSchedulerActive ? 'RUNNING' : 'PAUSED'}
+              <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase bg-amber-500/15 text-amber-500 border border-amber-500/20">
+                No Real Scheduler Connected
               </span>
             </div>
             <h1 className="text-2xl font-black text-white tracking-tight">
@@ -431,21 +403,21 @@ export function AutomationDashboard() {
 
           <div className="flex items-center gap-4 bg-slate-950/60 p-3 rounded-2xl border border-slate-800 shrink-0">
             <div className="flex items-center gap-2">
-              <button 
+              <button
                 onClick={() => setIsSystemSchedulerActive(!isSystemSchedulerActive)}
                 className={`px-3 py-1.5 rounded-xl font-mono text-[10px] font-black uppercase tracking-wider transition-all cursor-pointer ${
-                  isSystemSchedulerActive 
-                    ? 'bg-amber-600 hover:bg-amber-700 text-white' 
+                  isSystemSchedulerActive
+                    ? 'bg-amber-600 hover:bg-amber-700 text-white'
                     : 'bg-emerald-600 hover:bg-emerald-700 text-white'
                 }`}
               >
-                {isSystemSchedulerActive ? 'Pause Cron Engine' : 'Resume Cron Engine'}
+                {isSystemSchedulerActive ? 'Pause Local Preview' : 'Resume Local Preview'}
               </button>
-              
-              <button 
+
+              <button
                 onClick={handleSimulateCronTick}
                 className="p-1.5 bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-300 hover:text-white rounded-xl transition-all"
-                title="Force a real-time cron check tick"
+                title="Add one simulated example event (local only, no real cron runs)"
               >
                 <RefreshCw className="w-3.5 h-3.5 animate-spin-slow" />
               </button>
@@ -461,12 +433,12 @@ export function AutomationDashboard() {
                 }`}></span>
               </span>
               <div className="text-left font-mono">
-                <div className="text-[9px] text-slate-500 uppercase font-black">Orchestrator Heartbeat</div>
+                <div className="text-[9px] text-slate-500 uppercase font-black">Local Preview State</div>
                 <div className="text-xs font-black tracking-wider transition-all duration-300">
                   {isSystemSchedulerActive ? (
-                    <span className="text-emerald-400">ONLINE</span>
+                    <span className="text-emerald-400">ACTIVE</span>
                   ) : (
-                    <span className="text-amber-400">STANDBY</span>
+                    <span className="text-amber-400">PAUSED</span>
                   )}
                 </div>
               </div>
@@ -503,6 +475,13 @@ export function AutomationDashboard() {
         <AutomationRate />
       ) : (
         <>
+          <div className="bg-amber-950/20 border border-amber-800/40 rounded-2xl p-4 text-xs font-sans leading-relaxed">
+            <strong className="text-amber-300 font-bold">Local preview only.</strong>{' '}
+            <span className="text-amber-200/90">
+              The counters, scenario list, and activity log below live in this browser tab only -- no real scheduler, Make.com scenario, WhatsApp dispatch, newsletter send, or social post is connected yet. Nothing here is persisted to a server or sent to any real recipient.
+            </span>
+          </div>
+
           {/* STATS COUNT GRID */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4" id="automation-stats-panel">
         <div className="bg-slate-950 border border-slate-800 p-4.5 rounded-2xl relative overflow-hidden">
@@ -513,8 +492,8 @@ export function AutomationDashboard() {
           <span className="text-2xl font-black text-white mt-1 block">
             {stats.contentGenerated}
           </span>
-          <span className="text-[9px] text-emerald-400 font-mono mt-1 block font-bold">
-            +23 generated this week
+          <span className="text-[9px] text-slate-500 font-mono mt-1 block font-bold">
+            This browser session only
           </span>
         </div>
 
@@ -526,8 +505,8 @@ export function AutomationDashboard() {
           <span className="text-2xl font-black text-white mt-1 block">
             {stats.socialPosts}
           </span>
-          <span className="text-[9px] text-emerald-400 font-mono mt-1 block font-bold">
-            +12 scheduled queues active
+          <span className="text-[9px] text-slate-500 font-mono mt-1 block font-bold">
+            This browser session only
           </span>
         </div>
 
@@ -539,8 +518,8 @@ export function AutomationDashboard() {
           <span className="text-2xl font-black text-white mt-1 block">
             {stats.whatsappMessages.toLocaleString()}
           </span>
-          <span className="text-[9px] text-emerald-400 font-mono mt-1 block font-bold">
-            +470 sent since Thursday
+          <span className="text-[9px] text-slate-500 font-mono mt-1 block font-bold">
+            This browser session only
           </span>
         </div>
 
@@ -552,8 +531,8 @@ export function AutomationDashboard() {
           <span className="text-2xl font-black text-white mt-1 block">
             {stats.newsletterOpens}%
           </span>
-          <span className="text-[9px] text-emerald-400 font-mono mt-1 block font-bold">
-            +5% above regional benchmark
+          <span className="text-[9px] text-slate-500 font-mono mt-1 block font-bold">
+            Not yet tracked
           </span>
         </div>
       </div>
@@ -1014,9 +993,13 @@ export function AutomationDashboard() {
                 <div key={key} className="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-1">
                   <div className="flex items-center justify-between text-[8px]">
                     <span className="text-slate-400 font-black tracking-wider uppercase">{key}</span>
-                    <span className="text-emerald-400 font-black uppercase flex items-center gap-1">
-                      <ShieldCheck className="w-3 h-3" /> Configured
-                    </span>
+                    {value ? (
+                      <span className="text-amber-400 font-black uppercase flex items-center gap-1">
+                        <ShieldCheck className="w-3 h-3" /> Saved Locally (Unverified)
+                      </span>
+                    ) : (
+                      <span className="text-slate-600 font-black uppercase">Not Set</span>
+                    )}
                   </div>
                   
                   {isConfigEditing ? (
@@ -1038,10 +1021,10 @@ export function AutomationDashboard() {
               ))}
             </div>
             
-            <div className="p-3 bg-indigo-950/20 border border-indigo-900/30 rounded-2xl flex items-start gap-2 text-xxs leading-relaxed">
-              <AlertTriangle className="w-4 h-4 text-indigo-400 mt-0.5 shrink-0" />
-              <span className="text-indigo-300 font-sans">
-                Never upload actual business keys to public branches. All credentials here are safely handled through our server environment file proxy blocks.
+            <div className="p-3 bg-amber-950/20 border border-amber-900/30 rounded-2xl flex items-start gap-2 text-xxs leading-relaxed">
+              <AlertTriangle className="w-4 h-4 text-amber-400 mt-0.5 shrink-0" />
+              <span className="text-amber-300 font-sans">
+                These values are stored in this browser tab only -- they are never sent to, or verified against, any server. Do not paste real API keys or secrets here.
               </span>
             </div>
           </div>

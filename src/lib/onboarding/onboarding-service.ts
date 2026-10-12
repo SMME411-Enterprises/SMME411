@@ -218,11 +218,24 @@ export class OnboardingService {
       const dirService = getDirectoryService();
       const existing = await dirService.getListing(businessId);
       if (!existing) {
+        // Completing onboarding (basic info collection) is not the same as
+        // being independently verified -- this used to mark every single
+        // listing isVerified: true unconditionally, which BusinessDirectory.tsx
+        // then renders as a public "✓ Verified" badge for every business on
+        // the public directory regardless of real CIPC/SARS status.
+        const { data: business } = await supabase
+          .from('businesses')
+          .select('verification_state')
+          .eq('id', businessId)
+          .single();
+        const isVerified = business?.verification_state === 'fully_verified';
         await dirService.createListing(businessId, {
           listingTitle: 'Registered SMME Enterprise',
-          listingDescription: 'Verified South African township business on SMME411 directory.',
+          listingDescription: isVerified
+            ? 'Verified South African township business on SMME411 directory.'
+            : 'South African township business on SMME411 directory (verification pending).',
           isPublished: true,
-          isVerified: true
+          isVerified
         });
       }
     } catch (e) {

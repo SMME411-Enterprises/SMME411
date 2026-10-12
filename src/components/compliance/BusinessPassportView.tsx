@@ -102,9 +102,16 @@ export default function BusinessPassportView({ businessId, triggerNotification }
 
   const handleDownloadPDFReportCard = () => {
     if (!displayedPassport) return;
-    
+
     const printWindow = window.open('', '_blank', 'width=900,height=1000');
     if (!printWindow) return;
+
+    const tierLabel = getTierLabel(displayedPassport.trustScore);
+
+    const statusTag = (verified: boolean, verifiedLabel: string) =>
+      verified
+        ? `<span class="status-tag">${verifiedLabel}</span>`
+        : `<span class="status-tag" style="background:#fef3c7;color:#92400e;">NOT VERIFIED</span>`;
 
     const htmlContent = `
       <!DOCTYPE html>
@@ -136,13 +143,13 @@ export default function BusinessPassportView({ businessId, triggerNotification }
               <div class="logo">SMME411 CREDIT & COMPLIANCE PASSPORT</div>
               <div class="subtitle">NATIONAL VERIFIED BUSINESS REPORT CARD</div>
             </div>
-            <div class="seal">VERIFIED GOLD STANDING</div>
+            <div class="seal">${tierLabel}</div>
           </div>
 
           <h1 class="title">${displayedPassport.businessName}</h1>
           <div class="subtitle">
-            CIPC REG: ${displayedPassport.registrationNumber || '2024/000111/07'} &nbsp;|&nbsp; 
-            VERSION: #${displayedPassport.version} &nbsp;|&nbsp; 
+            CIPC REG: ${displayedPassport.registrationNumber || 'Not Yet Registered'} &nbsp;|&nbsp;
+            VERSION: #${displayedPassport.version} &nbsp;|&nbsp;
             ISSUED: ${new Date(displayedPassport.createdAt).toLocaleDateString()}
           </div>
 
@@ -150,7 +157,7 @@ export default function BusinessPassportView({ businessId, triggerNotification }
             <div class="card">
               <div class="label">Compliance Trust Score</div>
               <div class="val" style="color: #10b981;">${displayedPassport.trustScore} <span style="font-size: 14px; color: #64748b;">/ 100</span></div>
-              <div style="font-size: 11px; margin-top: 6px; color: #334155;">Tier: Verified Enterprise (High Solvency Index)</div>
+              <div style="font-size: 11px; margin-top: 6px; color: #334155;">Tier: ${tierLabel}</div>
             </div>
             <div class="card">
               <div class="label">Underwriting Disbursal Cap</div>
@@ -159,48 +166,41 @@ export default function BusinessPassportView({ businessId, triggerNotification }
             </div>
           </div>
 
-          <h3 style="font-size: 12px; text-transform: uppercase; color: #0f172a; margin-top: 20px; font-family: monospace;">Verified Regulatory Credentials</h3>
+          <h3 style="font-size: 12px; text-transform: uppercase; color: #0f172a; margin-top: 20px; font-family: monospace;">Regulatory Credentials (Self-Reported Status)</h3>
           <table>
             <thead>
               <tr>
                 <th>Regulatory Body</th>
                 <th>Credential Type</th>
-                <th>Validation Protocol</th>
                 <th>Status</th>
               </tr>
             </thead>
             <tbody>
               <tr>
                 <td><strong>CIPC SA</strong></td>
-                <td>CoR 14.3 Enterprise Status</td>
-                <td>Direct Registry Handshake</td>
-                <td><span class="status-tag">ACTIVE & COMPLIANT</span></td>
+                <td>Enterprise Registration</td>
+                <td>${statusTag(displayedPassport.complianceStatus.cipc, 'ACTIVE & COMPLIANT')}</td>
               </tr>
               <tr>
                 <td><strong>SARS eFiling</strong></td>
-                <td>Tax Compliance Status PIN</td>
-                <td>eFiling PIN Auth Verified</td>
-                <td><span class="status-tag">GOOD STANDING</span></td>
+                <td>Tax Compliance Status</td>
+                <td>${statusTag(displayedPassport.complianceStatus.tax, 'GOOD STANDING')}</td>
               </tr>
               <tr>
-                <td><strong>B-BBEE SANAS</strong></td>
-                <td>Sworn Affidavit / Level 1</td>
-                <td>Empowerment Score Check</td>
-                <td><span class="status-tag">LEVEL 1 EME</span></td>
+                <td><strong>B-BBEE</strong></td>
+                <td>Empowerment Level</td>
+                <td>${displayedPassport.complianceStatus.bbbee ? `<span class="status-tag">LEVEL ${displayedPassport.complianceStatus.bbbee}</span>` : statusTag(false, '')}</td>
               </tr>
               <tr>
-                <td><strong>ZA Banking Node</strong></td>
-                <td>30-Day Account Confirmation</td>
-                <td>Bank Ownership Match</td>
-                <td><span class="status-tag">VERIFIED</span></td>
+                <td><strong>POPIA</strong></td>
+                <td>Data Protection Compliance</td>
+                <td>${statusTag(displayedPassport.complianceStatus.popia, 'COMPLIANT')}</td>
               </tr>
             </tbody>
           </table>
 
           <div style="margin-top: 24px; padding: 14px; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; font-size: 10px; color: #475569; font-family: monospace;">
-            <strong>Cryptographic SHA-256 Signature Seal:</strong><br />
-            <code>0x7f8a3b2c9e1d04586a7f1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e</code><br />
-            This report card was generated directly from the SMME411 consensus ledger network under South Africa Act 4 of 2013 (POPIA).
+            This report card reflects self-reported compliance status recorded in the business's SMME411 profile. It is not an independently audited or cryptographically signed document, and is not issued by CIPC, SARS, SANAS, or any bank.
           </div>
 
           <div class="footer">
@@ -227,6 +227,14 @@ export default function BusinessPassportView({ businessId, triggerNotification }
 
   // Inspect the current loaded snapshot
   const displayedPassport = historyList.find(p => p.version === selectedVer) || activePassport;
+
+  // Real tier, derived from this business's actual trustScore -- never a
+  // hardcoded "GOLD STANDING" shown regardless of score.
+  const getTierLabel = (score: number) =>
+    score >= 90 ? 'GOLD STANDING'
+    : score >= 70 ? 'SILVER STANDING'
+    : score >= 50 ? 'BRONZE STANDING'
+    : 'UNVERIFIED STANDING';
 
   if (!displayedPassport) {
     return (
@@ -452,7 +460,7 @@ export default function BusinessPassportView({ businessId, triggerNotification }
 
           {/* POPIA STATEMENT BAR */}
           <div className="p-2.5 bg-slate-950/80 border border-slate-900 rounded-xl flex items-center justify-between text-[9px] font-mono text-slate-500 uppercase">
-            <span>✓ SHA-256 Checksum Secured</span>
+            <span>Self-Reported Compliance Status</span>
             <span>PROTECTED UNDER ZA ACT 4 OF 2013</span>
           </div>
 
@@ -467,9 +475,9 @@ export default function BusinessPassportView({ businessId, triggerNotification }
           onClose={() => setIsShareModalOpen(false)}
           certificate={{
             id: displayedPassport.registrationNumber || `PASSPORT-V${displayedPassport.version}`,
-            businessName: displayedPassport.businessName || 'Gugulethu Spaza Co-op',
-            trustLevel: 'GOLD STANDING',
-            trustScore: displayedPassport.trustScore || 880,
+            businessName: displayedPassport.businessName,
+            trustLevel: getTierLabel(displayedPassport.trustScore),
+            trustScore: displayedPassport.trustScore,
             category: 'Credit & Compliance Passport',
             issuedAt: new Date(displayedPassport.createdAt).toISOString(),
             verifyUrl: `https://smme411.biz/verify/passport/${displayedPassport.registrationNumber || businessId}`

@@ -47,6 +47,7 @@ import {
 } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import { CohortMetrics } from './CohortMetrics';
+import { ILLUSTRATIVE_TRUST_TIERS } from '../../lib/investor/illustrativePortfolioSample';
 
 export interface InvestorHubProps {
   onTriggerNotification?: (title: string, desc: string, type: 'success' | 'alert' | 'info') => void;
@@ -102,13 +103,15 @@ const REGIONAL_GROWTH_DATA: Record<string, Array<{ month: string; verifiedRevenu
   ]
 };
 
-// Trust score tier distribution across portfolio
-const TRUST_TIER_DISTRIBUTION = [
-  { name: 'Platinum (800+)', count: 412, percentage: '33%', color: '#10B981', readiness: 'Grant + Bank Micro-Loan + Equity' },
-  { name: 'Gold (700-799)', count: 528, percentage: '42%', color: '#006A4E', readiness: 'SEFA Grant + Bank Micro-Loan' },
-  { name: 'Silver (500-699)', count: 224, percentage: '18%', color: '#3B82F6', readiness: 'Seda Technical Assistance + Seed Pool' },
-  { name: 'Bronze (<500)', count: 83, percentage: '7%', color: '#F59E0B', readiness: 'Compliance Incubator Program' },
-];
+// Trust score tier distribution across portfolio -- counts sourced from
+// ILLUSTRATIVE_TRUST_TIERS (shared with InvestorPitchHub.tsx's risk
+// profile breakdown) so both dashboards describe the same sample
+// population's tiers with the same numbers instead of drifting apart.
+const TIER_COLORS = ['#10B981', '#006A4E', '#3B82F6', '#F59E0B'];
+const TRUST_TIER_DISTRIBUTION = ILLUSTRATIVE_TRUST_TIERS.map((tier, idx) => ({
+  ...tier,
+  color: TIER_COLORS[idx % TIER_COLORS.length]
+}));
 
 // Funding readiness breakdown
 const FUNDING_READINESS_STAGES = [

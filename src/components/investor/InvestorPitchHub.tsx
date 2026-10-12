@@ -47,6 +47,7 @@ import { InvestmentCalculator } from '../investment/InvestmentCalculator';
 import { CohortPerformanceDashboard } from './CohortPerformanceDashboard';
 import { BusinessDNADisplay } from '../dna/BusinessDNADisplay';
 import { InvestorDashboard } from './InvestorDashboard';
+import { ILLUSTRATIVE_PORTFOLIO_TOTAL, ILLUSTRATIVE_TRUST_TIERS } from '../../lib/investor/illustrativePortfolioSample';
 
 interface InvestorPitchHubProps {
   onTriggerNotification?: (title: string, desc: string, type: 'success' | 'alert' | 'info') => void;
@@ -72,11 +73,19 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
   const [selectedRiskFilter, setSelectedRiskFilter] = useState<string>('All');
   const [exportLoading, setExportLoading] = useState<string | null>(null);
 
-  // Old mock dataset for the Dataroom dashboard (fully integrated)
+  // Old mock dataset for the Dataroom dashboard (fully integrated).
+  // portfolio.total and riskProfiles' counts are sourced from the same
+  // ILLUSTRATIVE_PORTFOLIO_TOTAL/ILLUSTRATIVE_TRUST_TIERS InvestorHub.tsx
+  // uses, rather than this file's own separate, non-reconciling copy of
+  // "the same" population's trust-tier breakdown (previously 345/512/290/100
+  // here vs 412/528/224/83 there, for what's meant to be the same 1,247
+  // businesses). capitalDeployed is derived from a stated average ticket
+  // size so it no longer coincidentally equals InvestorHub's unrelated
+  // single-month verified-revenue figure.
   const [metrics, setMetrics] = useState({
-    portfolio: { total: 1247, active: 892, growth: 0.23, capitalDeployed: 5420000 },
+    portfolio: { total: ILLUSTRATIVE_PORTFOLIO_TOTAL, active: 892, growth: 0.23, capitalDeployed: ILLUSTRATIVE_PORTFOLIO_TOTAL * 29500 },
     cohorts: [
-      { month: 'Month 1', retentionRate: 100, activeBusinesses: 1247 },
+      { month: 'Month 1', retentionRate: 100, activeBusinesses: ILLUSTRATIVE_PORTFOLIO_TOTAL },
       { month: 'Month 2', retentionRate: 94, activeBusinesses: 1172 },
       { month: 'Month 3', retentionRate: 88, activeBusinesses: 1097 },
       { month: 'Month 4', retentionRate: 85, activeBusinesses: 1059 },
@@ -84,10 +93,10 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
       { month: 'Month 6', retentionRate: 81, activeBusinesses: 1010 }
     ],
     riskProfiles: [
-      { name: 'Pristine (Score 80-100)', value: 345, color: '#10b981', desc: 'Pre-qualified low-coupon commercial capital' },
-      { name: 'Moderate (Score 60-79)', value: 512, color: '#3b82f6', desc: 'Standard cooperative microcredit lines' },
-      { name: 'Substandard (Score 45-59)', value: 290, color: '#f59e0b', desc: 'Assigned mentorship guidance' },
-      { name: 'High-Risk (Score <45)', value: 100, color: '#ef4444', desc: 'Restricted matching pending literacy' }
+      { name: ILLUSTRATIVE_TRUST_TIERS[0].name, value: ILLUSTRATIVE_TRUST_TIERS[0].count, color: '#10b981', desc: 'Pre-qualified low-coupon commercial capital' },
+      { name: ILLUSTRATIVE_TRUST_TIERS[1].name, value: ILLUSTRATIVE_TRUST_TIERS[1].count, color: '#3b82f6', desc: 'Standard cooperative microcredit lines' },
+      { name: ILLUSTRATIVE_TRUST_TIERS[2].name, value: ILLUSTRATIVE_TRUST_TIERS[2].count, color: '#f59e0b', desc: 'Assigned mentorship guidance' },
+      { name: ILLUSTRATIVE_TRUST_TIERS[3].name, value: ILLUSTRATIVE_TRUST_TIERS[3].count, color: '#ef4444', desc: 'Restricted matching pending literacy' }
     ],
     scoreDistribution: [
       { range: '0-20', count: 18 },

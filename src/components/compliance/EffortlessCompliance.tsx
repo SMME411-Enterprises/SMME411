@@ -29,6 +29,7 @@ import { jsPDF } from 'jspdf';
 import { VerificationPipeline } from '../verification/VerificationPipeline';
 import { ComplianceStatusBadge } from './ComplianceStatusBadge';
 import { TaxComplianceHistoryChart } from './TaxComplianceHistoryChart';
+import { triggerGlobalToast } from '../notifications/GlobalToast';
 
 interface EffortlessComplianceProps {
   businessInfo: BusinessInfo;
@@ -53,7 +54,12 @@ export default function EffortlessCompliance({
   businessInfo,
   businessTier = 'tier1',
   onCIPCRegister,
-  triggerNotification = (title, desc) => console.log(title, desc)
+  // ComplianceTracker.tsx is this component's only mount point and never
+  // passes triggerNotification, so this default used to be the only path
+  // ever taken -- every filing-status update, PDF generation success/error,
+  // and the TaxComplianceHistoryChart passthrough logged to the devtools
+  // console instead of showing the business owner anything at all.
+  triggerNotification = triggerGlobalToast
 }: EffortlessComplianceProps) {
   
   // Dashboard overall status

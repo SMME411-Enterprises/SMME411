@@ -33,7 +33,7 @@ export default function HumanEscalation({ contracts, onEscalateSLA }: HumanEscal
 
   const triggerAvatarSpeak = () => {
     setAvatarVideoPlaying(true);
-    setAvatarMessage("Generating video avatar stream. 'Hello Lwazi, I have analyzed your Gugulethu Spaza SLA violation. Connecting directly with Komani FMCG regional managers to resolve. Status is updated to escalated on municipal ledger.'");
+    setAvatarMessage("Demo preview only -- no real video is generated and no real contact is made. 'Hi, I'm Thabile. This is an example of how a future virtual agent response could look for an SLA escalation.'");
     setTimeout(() => {
       setAvatarVideoPlaying(false);
     }, 4000);
@@ -58,7 +58,7 @@ export default function HumanEscalation({ contracts, onEscalateSLA }: HumanEscal
 
         {successMsg && (
           <div className="bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xxs p-3 rounded-lg font-bold flex items-center gap-1.5">
-            <CheckCircle2 className="w-4 h-4" /> SLA contract escalated successfully. Municipal mediators notified.
+            <CheckCircle2 className="w-4 h-4" /> Escalation saved. This is not yet connected to a real mediation process or any municipal body.
           </div>
         )}
 
@@ -116,8 +116,8 @@ export default function HumanEscalation({ contracts, onEscalateSLA }: HumanEscal
           
           {/* Avatar visual proxy */}
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-900/40 to-slate-950 flex flex-col justify-end p-4">
-            <span className="text-[9px] bg-emerald-500/15 text-emerald-400 border border-emerald-500/35 px-2 py-0.5 rounded-full uppercase tracking-wider font-extrabold w-max">
-              Agent Thabile live
+            <span className="text-[9px] bg-amber-500/15 text-amber-400 border border-amber-500/35 px-2 py-0.5 rounded-full uppercase tracking-wider font-extrabold w-max">
+              Demo Preview
             </span>
           </div>
 

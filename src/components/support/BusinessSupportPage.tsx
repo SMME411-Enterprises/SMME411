@@ -199,7 +199,7 @@ export function BusinessSupportPage({
     setTicketDescription('');
 
     if (triggerNotification) {
-      triggerNotification("Support Ticket Saved!", `Ticket ${newTicket.id} has been dispatched to Cape Town Zone Captain. We'll assist within 2 hours.`, "success");
+      triggerNotification("Support Ticket Saved", `Ticket ${newTicket.id} has been saved in this browser. This support flow is not yet connected to a live help desk.`, "info");
     }
   };
 
@@ -216,7 +216,7 @@ export function BusinessSupportPage({
     setEscalateSlaId('');
 
     if (triggerNotification) {
-      triggerNotification("Breach Escalate Logged ✓", "SLA dispute transmitted on blockchain ledger of municipal trade cooperative.", "success");
+      triggerNotification("Escalation Logged", "This escalation is saved in this browser only -- it has not been sent to any real support desk or municipal body.", "info");
     }
 
     setTimeout(() => {
@@ -226,7 +226,7 @@ export function BusinessSupportPage({
 
   const triggerAvatarSpeak = () => {
     setAvatarVideoPlaying(true);
-    setAvatarMessage("Generating video avatar feed... 'Hi, Thabile here! I analyzed your Gugulethu Spaza SLA violation. I am immediately talking with Komani FMCG & Kasi Bulk Traders managers to fix your delivery delay. Hold tight!'");
+    setAvatarMessage("Demo preview only -- no real video is generated and no real contact is made. 'Hi, Thabile here! This is an example of how a future virtual agent response could look for a delivery SLA issue.'");
     setTimeout(() => {
       setAvatarVideoPlaying(false);
     }, 3500);
@@ -265,7 +265,7 @@ export function BusinessSupportPage({
 
         <div className="flex bg-slate-950 p-1 rounded-xl border border-slate-800 text-xxs font-mono relative z-10 text-slate-400">
           <span className="px-3 py-1 bg-blue-500/10 text-blue-400 border border-blue-500/15 rounded-lg font-bold">
-            Average response: 5 mins
+            Self-service tools below
           </span>
         </div>
       </div>
@@ -628,8 +628,8 @@ export function BusinessSupportPage({
                 <HelpCircle className="w-5 h-5" />
               </div>
               <div>
-                <h2 className="text-sm font-black text-white uppercase tracking-wider">Cape Town SMME Support Helpline</h2>
-                <p className="text-xxs text-slate-400">File an official support case. Your ward captain will follow up via WhatsApp within 2 hours</p>
+                <h2 className="text-sm font-black text-white uppercase tracking-wider">SMME Support Ticket Log</h2>
+                <p className="text-xxs text-slate-400">Save a support case in this browser. This log is not yet connected to a live help desk.</p>
               </div>
             </div>
 
@@ -741,7 +741,7 @@ export function BusinessSupportPage({
                       <span className="font-extrabold">You are Subscribed! 🎉</span>
                     </div>
                     <p className="text-slate-300 font-sans leading-relaxed">
-                      We sent your free <strong>Kasi Spaza Growth Handbook</strong> to <strong>{newsEmail}</strong>. Look out for weekly tips on Tuesdays!
+                      Thanks for your interest! This newsletter signup isn't connected to a real mailing list yet, so no email was actually sent to <strong>{newsEmail}</strong>.
                     </p>
                     <button 
                       onClick={() => { setNewsSuccess(false); setNewsEmail(''); setNewsName(''); }}
@@ -758,9 +758,9 @@ export function BusinessSupportPage({
                       setNewsSuccess(true);
                       if (triggerNotification) {
                         triggerNotification(
-                          "Joined Spaza Bulletin! 🚀", 
-                          `Check your inbox ${newsEmail} for your growth handbook!`, 
-                          "success"
+                          "Signup Saved",
+                          "This newsletter signup is not yet connected to a real mailing list.",
+                          "info"
                         );
                       }
                     }} 
@@ -821,7 +821,7 @@ export function BusinessSupportPage({
                   <span className="bg-blue-500/10 text-blue-400 border border-blue-500/20 px-2 rounded-full text-[9px] font-bold uppercase font-mono">Talk and Message Us</span>
                   <h3 className="font-extrabold text-sm text-slate-100 font-sans">Send Us a Direct Message</h3>
                   <p className="text-xxs text-slate-400 leading-relaxed font-sans mt-1">
-                    Have a question or request about spaza permits, municipal listings, or CIPC applications? Type a message and our Zone Captain will reply on WhatsApp in under 2 hours!
+                    Have a question or request about spaza permits, municipal listings, or CIPC applications? This form is not yet connected to a live support team -- it saves your message locally.
                   </p>
                 </div>
 
@@ -832,7 +832,7 @@ export function BusinessSupportPage({
                       <span className="font-extrabold">Inquiry Sent! 📲</span>
                     </div>
                     <p className="text-slate-300 font-sans leading-relaxed">
-                      Thank you, <strong>{contactName}</strong>. Your question about <strong>{contactTopic}</strong> was dispatched. We'll ping your number (<strong>{contactPhone}</strong>) directly on WhatsApp!
+                      Thank you, <strong>{contactName}</strong>. Your message about <strong>{contactTopic}</strong> was saved in this browser. This form is not yet connected to a real support team, so no one will contact you on <strong>{contactPhone}</strong> about it.
                     </p>
                     <button 
                       onClick={() => { setContactSuccess(false); setContactMessage(''); }}
@@ -849,9 +849,9 @@ export function BusinessSupportPage({
                       setContactSuccess(true);
                       if (triggerNotification) {
                         triggerNotification(
-                          "Message Dispatched! 📲", 
-                          `Cape Town Captain has been pinged for ${contactName}!`, 
-                          "success"
+                          "Message Saved",
+                          "This form is not yet connected to a real support team.",
+                          "info"
                         );
                       }
                     }} 

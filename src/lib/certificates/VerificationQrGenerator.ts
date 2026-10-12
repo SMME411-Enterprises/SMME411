@@ -10,6 +10,12 @@ export interface VerificationQrData {
   issueDate?: string;
   expiryDate?: string;
   verifyUrl?: string;
+  // Real per-source verification status (src/lib/verification/VerifiedDNA.ts).
+  // These printable/shareable images must never claim a compliance status
+  // that wasn't actually confirmed.
+  cipcVerified?: boolean;
+  sarsVerified?: boolean;
+  bankVerified?: boolean;
 }
 
 /**
@@ -28,7 +34,10 @@ export async function generateVerificationQrCanvas(data: VerificationQrData): Pr
   const businessName = (data.businessName || 'Verified Enterprise').toUpperCase();
   const trustLevel = (data.trustLevel || 'VERIFIED').toUpperCase();
   const certNumber = data.certificateNumber || 'CERT-411-TRUST';
-  const trustScore = data.trustScore || 850;
+  // A missing/zero trustScore used to fall back to 850 -- a fabricated
+  // high score printed onto a real, downloadable/printable PNG.
+  const hasScore = typeof data.trustScore === 'number' && data.trustScore > 0;
+  const trustScore = hasScore ? (data.trustScore as number) : 0;
 
   // 1. Crisp White Background with Micro Grid Border
   ctx.fillStyle = '#ffffff';
@@ -60,10 +69,11 @@ export async function generateVerificationQrCanvas(data: VerificationQrData): Pr
   ctx.font = '900 34px sans-serif';
   ctx.fillText('PUBLIC LEDGER VERIFICATION QR', canvas.width / 2, 142);
 
-  // Subtitle Tag
+  // Subtitle Tag -- no cryptographic signature is rendered on this image
+  // (verificationHash is not displayed here), so this must not claim one.
   ctx.fillStyle = '#38bdf8';
   ctx.font = 'bold 18px monospace';
-  ctx.fillText('OFFICIAL CRYPTOGRAPHIC PROOF OF BUSINESS TRUST', canvas.width / 2, 182);
+  ctx.fillText('SCAN TO VIEW LIVE VERIFICATION STATUS', canvas.width / 2, 182);
 
   // 3. Business Name & Certificate Details
   ctx.fillStyle = '#0f172a';
@@ -92,7 +102,7 @@ export async function generateVerificationQrCanvas(data: VerificationQrData): Pr
 
   ctx.fillStyle = '#ffffff';
   ctx.font = 'bold 22px sans-serif';
-  ctx.fillText(`🛡️ ${trustLevel} LEVEL (${trustScore} PTS)`, canvas.width / 2, pillY + 34);
+  ctx.fillText(hasScore ? `🛡️ ${trustLevel} LEVEL (${trustScore} PTS)` : `🛡️ ${trustLevel} LEVEL (NOT YET SCORED)`, canvas.width / 2, pillY + 34);
 
   // 4. Generate QR Code Matrix in Canvas
   const qrSize = 480;
@@ -195,7 +205,8 @@ export async function generateCertifiedTrustedBusinessSocialCard(data: Verificat
   const businessName = (data.businessName || 'Verified SMME Enterprise').toUpperCase();
   const trustLevel = (data.trustLevel || 'VERIFIED').toUpperCase();
   const certNumber = data.certificateNumber || 'CERT-411-TRUST';
-  const trustScore = data.trustScore || 850;
+  const hasScore = typeof data.trustScore === 'number' && data.trustScore > 0;
+  const trustScore = hasScore ? (data.trustScore as number) : 0;
 
   // 1. Background Gradient (Deep Navy Slate to Obsidian)
   const bgGrad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
@@ -266,11 +277,17 @@ export async function generateCertifiedTrustedBusinessSocialCard(data: Verificat
   ctx.lineTo(leftX + 640, 268);
   ctx.stroke();
 
-  // Verification Highlights Grid (3 Pills on Left)
+  // Verification Highlights Grid (3 Pills on Left) -- these used to be
+  // hardcoded "✓ ... VERIFIED" claims shown for every business regardless
+  // of real status, including a "POPIA SECURE LEDGER CONSENSUS PROOF" pill
+  // for which no verification source of that kind exists anywhere in this
+  // codebase (see src/lib/verification/VerifiedDNA.ts's real source types:
+  // cipc, bank, sars, gps, photo, utility). Each pill now reflects the real
+  // per-source status passed in, defaulting to "not yet verified".
   const pills = [
-    { label: '✓ CIPC STATUS: ACTIVE & VERIFIED', color: '#10b981' },
-    { label: '✓ SARS TAX CLEARANCE IN GOOD STANDING', color: '#10b981' },
-    { label: '✓ POPIA SECURE LEDGER CONSENSUS PROOF', color: '#38bdf8' }
+    { label: data.cipcVerified ? '✓ CIPC REGISTRATION VERIFIED' : '○ CIPC Registration Not Yet Verified', color: data.cipcVerified ? '#10b981' : '#64748b' },
+    { label: data.sarsVerified ? '✓ SARS TAX STATUS VERIFIED' : '○ SARS Tax Status Not Yet Verified', color: data.sarsVerified ? '#10b981' : '#64748b' },
+    { label: data.bankVerified ? '✓ BANK ACCOUNT VERIFIED' : '○ Bank Account Not Yet Verified', color: data.bankVerified ? '#38bdf8' : '#64748b' }
   ];
 
   pills.forEach((p, idx) => {
@@ -313,7 +330,7 @@ export async function generateCertifiedTrustedBusinessSocialCard(data: Verificat
 
   ctx.fillStyle = '#ffffff';
   ctx.font = '900 28px monospace';
-  ctx.fillText(`${trustScore} / 1000 PTS`, leftX + 380, 532);
+  ctx.fillText(hasScore ? `${trustScore} / 1000 PTS` : 'NOT YET SCORED', leftX + 380, 532);
 
   // 4. Right QR Code & Seal Card Container
   const rightCardX = 770;

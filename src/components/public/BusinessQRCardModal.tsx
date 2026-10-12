@@ -58,8 +58,13 @@ export function BusinessQRCardModal({
     window.print();
   };
 
-  const score = businessData.trustScore ?? 850;
-  const levelLabel = score >= 750 ? 'ELITE VETTED' : score >= 650 ? 'GOLD COMPLIANT' : score >= 500 ? 'SILVER VERIFIED' : 'MEMBER';
+  // A missing/zero trustScore used to fall back to 850 ("ELITE VETTED") in
+  // this preview, which then matched the same fabricated fallback the PDF
+  // generator used to apply -- both now show an honest "not yet scored"
+  // state instead.
+  const hasScore = typeof businessData.trustScore === 'number' && businessData.trustScore > 0;
+  const score = hasScore ? businessData.trustScore! : 0;
+  const levelLabel = !hasScore ? 'NOT YET SCORED' : score >= 750 ? 'ELITE VETTED' : score >= 650 ? 'GOLD COMPLIANT' : score >= 500 ? 'SILVER VERIFIED' : 'MEMBER';
 
   return (
     <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-fadeIn">
@@ -177,7 +182,7 @@ export function BusinessQRCardModal({
                   </span>
                   <div className="px-2.5 py-1 rounded-full bg-slate-900 border border-emerald-500/40 text-emerald-400 font-bold flex items-center gap-1">
                     <ShieldCheck className="w-3 h-3 text-emerald-400" />
-                    <span>SCORE: {score}</span>
+                    <span>{hasScore ? `SCORE: ${score}` : 'SCORE: PENDING'}</span>
                   </div>
                 </div>
               </>

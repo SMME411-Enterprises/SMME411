@@ -56,7 +56,9 @@ export function SocialMediaShareWidget({ certificate, onNotification }: SocialMe
 
   const businessName = certificate.businessName || 'Our Business';
   const trustLevel = (certificate.trustLevel || 'VERIFIED').toUpperCase();
-  const trustScore = certificate.trustScore || 850;
+  // A missing/zero trustScore used to fall back to 850 -- a fabricated
+  // high score on a real, shareable social media image.
+  const trustScore = certificate.trustScore && certificate.trustScore > 0 ? certificate.trustScore : 0;
   const certId = certificate.certificateNumber || 'CERT-411';
   const origin = typeof window !== 'undefined' ? window.location.origin : 'https://smme411.biz';
   const verifyUrl = certificate.verifyUrl || `${origin}/verify/certificate/${certId}`;

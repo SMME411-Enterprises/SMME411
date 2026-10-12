@@ -41,8 +41,13 @@ export async function generateAndDownloadBusinessQRCardPDF(data: BusinessQRCardD
   // Generate high-resolution QR code data URL
   const qrDataUrl = await QRCode.toDataURL(verifyUrl, { margin: 1, width: 300, color: { dark: '#0f172a', light: '#ffffff' } });
 
-  const score = data.trustScore ?? 850;
-  const levelLabel = score >= 750 ? 'ELITE VETTED' : score >= 650 ? 'GOLD COMPLIANT' : score >= 500 ? 'SILVER VERIFIED' : 'MEMBER';
+  // A missing trustScore used to fall back to 850 ("ELITE VETTED") -- a
+  // fabricated high score printed onto a real, downloadable/printable
+  // card. 0/undefined now prints as an honest "not yet scored" state
+  // instead of inventing a rating.
+  const hasScore = typeof data.trustScore === 'number' && data.trustScore > 0;
+  const score = hasScore ? (data.trustScore as number) : 0;
+  const levelLabel = !hasScore ? 'NOT YET SCORED' : score >= 750 ? 'ELITE VETTED' : score >= 650 ? 'GOLD COMPLIANT' : score >= 500 ? 'SILVER VERIFIED' : 'MEMBER';
 
   // ==========================================
   // PAGE 1: FRONT SIDE
@@ -132,7 +137,7 @@ export async function generateAndDownloadBusinessQRCardPDF(data: BusinessQRCardD
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(5.5);
   doc.setTextColor(52, 211, 153);
-  doc.text(`TRUST SCORE: ${score}`, 71, 47, { align: 'center' });
+  doc.text(hasScore ? `TRUST SCORE: ${score}` : 'TRUST SCORE: PENDING', 71, 47, { align: 'center' });
   doc.setFontSize(4);
   doc.setTextColor(148, 163, 184);
   doc.text(levelLabel, 71, 49.5, { align: 'center' });

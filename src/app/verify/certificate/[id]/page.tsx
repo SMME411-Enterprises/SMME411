@@ -2199,7 +2199,10 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
                 verificationHash: certificate.verification_hash,
                 issueDate: certificate.issue_date,
                 expiryDate: certificate.expiry_date,
-                verifyUrl: `https://smme411.biz/verify/certificate/${certificate.certificate_number || certificate.id}`
+                verifyUrl: `https://smme411.biz/verify/certificate/${certificate.certificate_number || certificate.id}`,
+                cipcVerified: verifiedDNA?.verified.verificationSources.find(s => s.type === 'cipc')?.status === 'verified',
+                sarsVerified: verifiedDNA?.verified.verificationSources.find(s => s.type === 'sars')?.status === 'verified',
+                bankVerified: verifiedDNA?.verified.verificationSources.find(s => s.type === 'bank')?.status === 'verified'
               }}
               onNotification={(msg) => setNotificationMsg(msg)}
             />

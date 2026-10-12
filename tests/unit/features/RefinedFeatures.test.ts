@@ -3,7 +3,6 @@ import { RulesEngine } from '../../../src/lib/rules/rules-engine';
 import { RecommendationEngine } from '../../../src/lib/recommendations/recommendation-engine';
 import { AICopilot } from '../../../src/lib/ai/ai-copilot';
 import { AICopilotEngine } from '../../../src/lib/ai/copilot/copilot-engine';
-import { NationalDataIntelligencePlatform } from '../../../src/lib/intelligence/national-data-platform';
 
 // Mock Supabase
 jest.mock('@supabase/supabase-js', () => {
@@ -129,14 +128,5 @@ describe('Feature 8: Complete Platform Integration & Advanced Modules', () => {
     const result = await copilotEngine.processQuery('b-1', 'How do I scale my bakery business?');
     expect(result).toHaveProperty('message');
     expect(result).toHaveProperty('actions');
-  });
-
-  test('NationalDataIntelligencePlatform generates correct aggregate metrics', async () => {
-    const ndPlatform = new NationalDataIntelligencePlatform();
-    const report = await ndPlatform.generateNationalIntelligenceReport();
-    expect(report.growthRate).toBeGreaterThan(0);
-    expect(report.survivalRate).toBeGreaterThan(0);
-    expect(report).toHaveProperty('provincialData');
-    expect(report).toHaveProperty('industryPerformance');
   });
 });

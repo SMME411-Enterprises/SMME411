@@ -72,45 +72,13 @@ class AdAnalyticsDB {
         Object.entries(parsed).forEach(([id, rec]) => {
           this.records.set(id, rec);
         });
-      } else {
-        this.seedInitialData();
       }
+      // No fabricated starting record -- a sponsor listing has zero
+      // real views/clicks until recordImpression()/recordClick() below
+      // are actually called by a real page view.
     } catch (e) {
       console.warn('Failed to load ad analytics from localStorage:', e);
-      this.seedInitialData();
     }
-  }
-
-  private seedInitialData() {
-    const today = new Date().toISOString().split('T')[0];
-    const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0];
-    const prevDay = new Date(Date.now() - 86400000 * 2).toISOString().split('T')[0];
-
-    const defaultRecords: AdAnalyticsRecord[] = [
-      {
-        adId: 'sp-demo',
-        businessName: 'Kasi Bulk Traders Wholesale',
-        url: 'https://kasibulktraders.co.za',
-        views: 1240,
-        clicks: 86,
-        lastViewedAt: new Date().toISOString(),
-        lastClickedAt: new Date().toISOString(),
-        ctr: 6.94,
-        dailyStats: [
-          { date: prevDay, views: 380, clicks: 24 },
-          { date: yesterday, views: 420, clicks: 31 },
-          { date: today, views: 440, clicks: 31 },
-        ],
-        recentVisits: [
-          { id: 'v-1', timestamp: new Date(Date.now() - 1000 * 60 * 15).toISOString(), referrer: 'Certificate Verification Hub', device: 'Mobile Android', location: 'Soweto, Gauteng' },
-          { id: 'v-2', timestamp: new Date(Date.now() - 1000 * 60 * 45).toISOString(), referrer: 'Township Trade Directory', device: 'Desktop Chrome', location: 'Khayelitsha, Western Cape' },
-          { id: 'v-3', timestamp: new Date(Date.now() - 1000 * 60 * 120).toISOString(), referrer: 'Procurement Exchange', device: 'Mobile iOS', location: 'Umlazi, KwaZulu-Natal' }
-        ]
-      }
-    ];
-
-    defaultRecords.forEach(r => this.records.set(r.adId, r));
-    this.saveToStorage();
   }
 
   private saveToStorage() {

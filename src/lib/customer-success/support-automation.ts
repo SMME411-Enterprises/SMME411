@@ -14,7 +14,9 @@ export interface SupportResponse {
 }
 
 export class SupportAutomation {
-  // AI-powered support
+  // Keyword-based intent routing with canned responses -- not a trained
+  // model. `confidence` below is a static per-intent estimate, not
+  // computed from any real classifier.
   async handleSupportRequest(request: SupportRequest): Promise<SupportResponse> {
     const intent = await this.classifyIntent(request);
     
@@ -67,7 +69,7 @@ export class SupportAutomation {
     return {
       requestId: request.id,
       intent: 'funding',
-      answer: 'Your business qualifies for 3 active grant programs (NYDA, SEFA, SEDA). Generate your Business Passport to auto-fill applications.',
+      answer: 'Check your Funding Hub to see which grant programs your business currently qualifies for based on your actual profile. Generate your Business Passport to auto-fill applications.',
       actions: ['View Grant Matches', 'Generate Business Passport'],
       confidence: 0.94,
     };
@@ -97,7 +99,7 @@ export class SupportAutomation {
     return {
       requestId: request.id,
       intent: 'certificate',
-      answer: 'Verified SMME Digital Certificates are cryptographic proofs of your business standing recognized by municipal ESD programs.',
+      answer: 'Verified SMME Digital Certificates are cryptographic proofs of your business standing, verifiable via the public Verify page.',
       actions: ['Download Certificate PDF', 'Verify Certificate ID'],
       confidence: 0.97,
     };

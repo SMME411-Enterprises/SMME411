@@ -74,7 +74,7 @@ export default function WhatsAppOS({
   const [receiptCustomer, setReceiptCustomer] = useState('Siya Bikitsha');
   const [receiptTotal, setReceiptTotal] = useState(275);
   const [receiptItems, setReceiptItems] = useState('White Bread x2 (R36), Maize Meal 10kg x1 (R185), Coke 2L x2 (R54)');
-  const [bulkCooperativeNote, setBulkCooperativeNote] = useState('Metro Cash & Carry Hub Order - urgent morning restock');
+  const [bulkCooperativeNote, setBulkCooperativeNote] = useState('Kasi Bulk Traders Hub Order - urgent morning restock');
   const [bulkCooperativeValue, setBulkCooperativeValue] = useState(1770);
 
   useEffect(() => {
@@ -144,7 +144,7 @@ export default function WhatsAppOS({
     if (activeTemplate === 'receipt') {
       return `*${businessInfo.name.toUpperCase()}* 🏪\n*TAX SALES RECEIPT*\n---------------------------------------\n*Receipt No:* #REC-${Date.now().toString().slice(-6)}\n*Date:* ${dateStr}\n*Customer:* ${receiptCustomer}\n---------------------------------------\n*Items Sold:*\n• ${receiptItems.split(', ').join('\n• ')}\n---------------------------------------\n*Grand Total:* *R${receiptTotal}*\n*Payment Mode:* Cash Drawer Sync 💸\n---------------------------------------\n_SMME411 OS Trust-Verified Ledger_`;
     } else if (activeTemplate === 'bulk_proc') {
-      return `*COOPERATIVE WHOLESALER ORDER REQ* 📦\n*Bulk Procurement Booking*\n---------------------------------------\n*To:* Metro Cash & Carry (Gugulethu Annex)\n*From:* ${businessInfo.name}\n---------------------------------------\n*Order Specification:*\n• Maize Meal 10kg x 5 (R900)\n• Cooking Oil 2L x 8 (R600)\n• White Bread (Crates of 10) x 2 (R270)\n---------------------------------------\n*Aggregate Value:* *R${bulkCooperativeValue}*\n*Verification SLA Score:* 94% ✓\n*Instruction Note:* ${bulkCooperativeNote}\n---------------------------------------\n_Cooperative Logistics Collective Hub_`;
+      return `*COOPERATIVE WHOLESALER ORDER REQ* 📦\n*Bulk Procurement Booking*\n---------------------------------------\n*To:* Kasi Bulk Traders (Gugulethu Annex)\n*From:* ${businessInfo.name}\n---------------------------------------\n*Order Specification:*\n• Maize Meal 10kg x 5 (R900)\n• Cooking Oil 2L x 8 (R600)\n• White Bread (Crates of 10) x 2 (R270)\n---------------------------------------\n*Aggregate Value:* *R${bulkCooperativeValue}*\n*Verification SLA Score:* 94% ✓\n*Instruction Note:* ${bulkCooperativeNote}\n---------------------------------------\n_Cooperative Logistics Collective Hub_`;
     } else {
       return `*STATE SMME DEVELOPMENT AGENCY (SEFA)* 🏛\n*Digital Proof of Turnover & Passport*\n---------------------------------------\n*Enterprise Name:* ${businessInfo.name}\n*Owner:* ${businessInfo.owner}\n*Trust Passport Score:* *${formatTrustScore(businessInfo.trustScore)}* ✓\n---------------------------------------\n*Verified 30-Day Velocity:*\n• Logged Ledgers: ${salesList.length} logs\n• Estimated Monthly Revenue: R${businessInfo.monthlyRevenue.toLocaleString()}\n---------------------------------------\n*Status:* *RECOMMENDED CAP CONSTRAINTS REMOVAL*\n*Indicated Capital Eligibility:* *R${Math.round(businessInfo.trustScore * 180).toLocaleString()}*\n---------------------------------------\n_SMME411 Double Ledger Attestation_`;
     }

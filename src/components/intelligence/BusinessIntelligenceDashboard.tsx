@@ -90,7 +90,7 @@ interface NetworkIntelligenceData {
 const fallbackNetworkData: NetworkIntelligenceData = {
   suppliers: [
     { id: 'sup-1', name: 'Soweto Wholesale Foods', region: 'Gauteng', reliability: 96, avgDeliveryDays: 1.1, pricingIndex: 'Highly Competitive', category: 'Food & Groceries', recommendations: 42 },
-    { id: 'sup-2', name: 'Metro Cash & Carry Cape Town', region: 'Western Cape', reliability: 97, avgDeliveryDays: 0.8, pricingIndex: 'Competitive', category: 'General Merchandise', recommendations: 56 },
+    { id: 'sup-2', name: 'Kasi Bulk Traders Cape Town', region: 'Western Cape', reliability: 97, avgDeliveryDays: 0.8, pricingIndex: 'Competitive', category: 'General Merchandise', recommendations: 56 },
     { id: 'sup-3', name: 'Ezemvelo Farm Collective', region: 'KwaZulu-Natal', reliability: 91, avgDeliveryDays: 1.8, pricingIndex: 'Very Cheap', category: 'Agriculture & Fresh Produce', recommendations: 31 },
     { id: 'sup-4', name: 'Umlazi Bulk Logistics', region: 'KwaZulu-Natal', reliability: 94, avgDeliveryDays: 1.2, pricingIndex: 'Moderate', category: 'Logistics & Packaging', recommendations: 28 },
     { id: 'sup-5', name: 'Khayelitsha Spaza Distributors', region: 'Western Cape', reliability: 95, avgDeliveryDays: 1.0, pricingIndex: 'Competitive', category: 'Food & Groceries', recommendations: 49 },

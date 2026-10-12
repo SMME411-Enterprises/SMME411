@@ -80,15 +80,15 @@ const WORKFLOWS: WorkflowDefinition[] = [
     category: 'smme',
     price: 'R 199/once or R 999/month (unlimited)',
     details: 'Equips spaza shop collectives with data-backed bargaining templates to bypass middlemen. AI coordinates bulk volumes of nearby shops to demand manufacturer discounts.',
-    inputDescription: 'Wholesaler name (e.g., Tiger Brands), consolidated buying pool demand data.',
+    inputDescription: 'Wholesaler name (e.g., Komani FMCG), consolidated buying pool demand data.',
     outputList: [
       '📞 Script: "We represent 50 spazas buying R 500k monthly"',
       '📉 Competitive local price intelligence grid',
-      '📈 Volume-guarantee switch offer templates (Tiger Brands / Premier Food)'
+      '📈 Volume-guarantee switch offer templates (Komani FMCG / Premier Food)'
     ],
     successMetric: '10% recurring fee on achieved first-year purchase discounts.',
     margin: '90% + Shared performance upside',
-    actionCommand: 'workflow negotiation-assistant --supplier="Tiger Brands"',
+    actionCommand: 'workflow negotiation-assistant --supplier="Komani FMCG"',
     icon: Scale
   },
   {
@@ -169,7 +169,7 @@ const WORKFLOWS: WorkflowDefinition[] = [
     name: 'SMME Demand Forecaster',
     category: 'supplier',
     price: 'R 5,000/month (Basic) to R 15,000/month (Pro)',
-    details: 'Uses aggregated, fully anonymized SMME411 bulk purchasing indicators to predict next month’s FMCG stock velocity. Helps major suppliers (Tiger Brands) avoid costly out-of-stocks.',
+    details: 'Uses aggregated, fully anonymized SMME411 bulk purchasing indicators to predict next month’s FMCG stock velocity. Helps major suppliers (Komani FMCG) avoid costly out-of-stocks.',
     inputDescription: 'Aggregated regional order archives, co-op velocities, local weather trends.',
     outputList: [
       '🔮 Soweto Ward-indexed oil & flour demand forecasting charts',
@@ -178,7 +178,7 @@ const WORKFLOWS: WorkflowDefinition[] = [
     ],
     successMetric: 'Provides suppliers safe, raw indicators to shift logistics ahead of peaks.',
     margin: '95% (Compute & database orchestration overhead is minimal)',
-    actionCommand: 'workflow demand-forecast --supplier="Tiger Brands" --area="Soweto"',
+    actionCommand: 'workflow demand-forecast --supplier="Komani FMCG" --area="Soweto"',
     icon: LineChart
   },
   {
@@ -348,7 +348,7 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
   const [simulatedBusinessId, setSimulatedBusinessId] = useState('b-gugulethu-trader');
   const [targetTerritory, setTargetTerritory] = useState('Soweto Ward 45');
   const [commoditySpec, setCommoditySpec] = useState('Sunflower Cooking Oil');
-  const [brandSpec, setBrandSpec] = useState('Tiger Brands');
+  const [brandSpec, setBrandSpec] = useState('Komani FMCG');
   const [isRunning, setIsRunning] = useState(false);
   const [consoleLogs, setConsoleLogs] = useState<string[]>([
     "📂 [Paid Workflows Vault] Subsystem initiated.",
@@ -368,7 +368,7 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
   ]);
 
   // subscriptions, executions, and invoices all used to pre-seed fake rows
-  // (three "active" subscriptions incl. "Tiger Brands Direct", two
+  // (three "active" subscriptions incl. "Komani FMCG Direct", two
   // "completed" executions with invented s3:// output paths, three paid
   // invoices incl. one against the real bank "TymeBank South Africa") in
   // tables labeled "ACTIVE REPLICATED" / "SYSTEM LOGS" / "Auditable cash

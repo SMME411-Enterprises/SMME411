@@ -541,7 +541,7 @@ export default function ComplianceTracker({
 
   // SLA Form State
   const [slaForm, setSlaForm] = useState({
-    partnerName: 'Tiger Brands Cape Logistics',
+    partnerName: 'Komani FMCG Cape Logistics',
     type: 'Bulk Supply' as 'Delivery' | 'Bulk Supply' | 'Store Rental',
     slaParameters: '98% on-time logistics; bulk rate fixed at 15% discount for 6 months.',
   });
@@ -1603,7 +1603,7 @@ export default function ComplianceTracker({
                   required
                   value={slaForm.partnerName}
                   onChange={e => setSlaForm({...slaForm, partnerName: e.target.value})}
-                  placeholder="e.g. Metro Cash & Carry Cape Town"
+                  placeholder="e.g. Kasi Bulk Traders Cape Town"
                   className="w-full bg-slate-900 border border-slate-800 rounded-md p-2 text-xs text-slate-100"
                 />
               </div>

@@ -259,20 +259,20 @@ export default function HomePortal({
   ]);
 
   const [contracts, setContracts] = useState<SLAContract[]>([
-    { id: 'c-1', partnerName: 'Metro Cash & Carry', type: 'Delivery', slaParameters: 'Delivery within 24 hours of payment. Penalty of 5% per hour delay.', status: 'active', lastAuditTime: '2026-06-25' },
+    { id: 'c-1', partnerName: 'Kasi Bulk Traders', type: 'Delivery', slaParameters: 'Delivery within 24 hours of payment. Penalty of 5% per hour delay.', status: 'active', lastAuditTime: '2026-06-25' },
     { id: 'c-2', partnerName: 'Township Wholesale Ltd', type: 'Bulk Supply', slaParameters: 'Pallet pricing locked for 6 months. Minimum 98% fulfillment rate.', status: 'active', lastAuditTime: '2026-06-26' }
   ]);
 
   const initialSuppliers: Supplier[] = [
-    { id: 'su-1', name: 'Metro Cash & Carry', distance: '1.5km', minOrder: 500, deliveryTime: 'Same Day', rating: 4.8 },
+    { id: 'su-1', name: 'Kasi Bulk Traders', distance: '1.5km', minOrder: 500, deliveryTime: 'Same Day', rating: 4.8 },
     { id: 'su-2', name: 'Township Wholesale Ltd', distance: '2.8km', minOrder: 1000, deliveryTime: '1-2 Days', rating: 4.6 },
     { id: 'su-3', name: 'Solly\'s Hardware Wholesalers', distance: '4.2km', minOrder: 1500, deliveryTime: '2 Days', rating: 4.5 }
   ];
 
   const initialWholesalers: WholesaleItem[] = [
     { id: 'w-1', item: 'White Bread (Crate of 10)', supplier: 'Township Wholesale Ltd', price: 135, costPerUnit: 13.5, category: 'Bakery', packSize: '10 units' },
-    { id: 'w-2', item: 'Maize Meal 10kg', supplier: 'Metro Cash & Carry', price: 142, costPerUnit: 142, category: 'Dry Goods', packSize: '1 unit' },
-    { id: 'w-3', item: 'Cooking Oil 2L (Box of 6)', supplier: 'Metro Cash & Carry', price: 348, costPerUnit: 58, category: 'Groceries', packSize: '6 units' }
+    { id: 'w-2', item: 'Maize Meal 10kg', supplier: 'Kasi Bulk Traders', price: 142, costPerUnit: 142, category: 'Dry Goods', packSize: '1 unit' },
+    { id: 'w-3', item: 'Cooking Oil 2L (Box of 6)', supplier: 'Kasi Bulk Traders', price: 348, costPerUnit: 58, category: 'Groceries', packSize: '6 units' }
   ];
 
   // Resolved values (prop or local fallback)

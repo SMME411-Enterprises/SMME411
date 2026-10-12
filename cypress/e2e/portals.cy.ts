@@ -29,36 +29,16 @@ describe('SMME411 Portals E2E tests', () => {
     cy.contains('Township Trader OS').should('not.exist');
   });
 
-  it('navigates to Municipality OS and verifies main elements', () => {
-    // Municipality OS is a routed portal (/municipality), not an in-page tab
+  it('navigates to Municipality OS and shows a sign-in gate for anonymous visitors', () => {
+    // Municipality OS is a routed portal (/municipality), not an in-page tab.
+    // /municipality/* is now wrapped in RequireSignedIn (municipal/admin
+    // role only), so an anonymous visit no longer reaches .municipality-os
+    // at all -- it used to render the dashboard (with fabricated heatmap/
+    // license-fee/GVA figures) to anyone, signed in or not.
     visitApp('/municipality');
 
-    // Verify header and badge presence
-    cy.get('.municipality-os').should('be.visible');
-    cy.contains('Municipality OS').should('be.visible');
-    cy.contains('Active License: R 75,000/year').should('be.visible');
-
-    // Verify stats grid cards are mounted
-    cy.get('.stats-grid').within(() => {
-      cy.contains('Businesses in Ward').should('be.visible');
-      cy.contains('Compliance Rate').should('be.visible');
-      cy.contains('Funding Unlocked').should('be.visible');
-      cy.contains('Jobs Supported').should('be.visible');
-    });
-
-    // Interact with informal business density heatmap zone selector
-    cy.get('.business-heatmap').within(() => {
-      cy.contains('Informal Business Density Map').should('be.visible');
-      cy.get('button').first().click();
-    });
-
-    // Check report preview section lists GVA
-    cy.get('.report-preview').within(() => {
-      cy.contains('Est. Monthly GVA Loop').should('be.visible');
-    });
-
-    // Trigger full quarterly report compilation
-    cy.contains('Generate Full Economic Report').click();
+    cy.contains('Municipal Sign-In Required').should('be.visible');
+    cy.contains('Go to Sign In').should('be.visible');
   });
 
   it('navigates to White-Label Agency Portal and shows an honest empty state with no partner ID', () => {

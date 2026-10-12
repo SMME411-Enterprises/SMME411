@@ -12,14 +12,6 @@
 // backs the claim.
 import { createServerSupabaseClient } from '../supabase/serverClient';
 
-export interface VerificationSummary {
-  certificates: number;
-  badges: number;
-  directory: number;
-  passport: number;
-  verification: number;
-}
-
 export interface PublishSummary {
   blog: boolean;
   video: boolean;
@@ -41,19 +33,6 @@ export interface ExecutiveReport {
 export class AfternoonOperations {
   private supabase = createServerSupabaseClient();
 
-  // 2 PM: Operations - Verification (real table counts)
-  async operationsVerification(): Promise<VerificationSummary> {
-    const [certificates, badges, directory, passport, verification] = await Promise.all([
-      this.verifyCertificates(),
-      this.verifyBadges(),
-      this.verifyDirectoryListings(),
-      this.verifyBusinessPassport(),
-      this.verifyVerifications(),
-    ]);
-
-    return { certificates, badges, directory, passport, verification };
-  }
-
   // 4 PM: Content Publishing -- no real CMS, video hosting, or newsletter
   // integration exists yet, so every channel honestly reports false
   // rather than a fabricated "published" claim.
@@ -72,33 +51,6 @@ export class AfternoonOperations {
       tomorrow: await this.getTomorrowsPriorities(),
       timestamp: new Date(),
     };
-  }
-
-  private async verifyCertificates(): Promise<number> {
-    const { count } = await this.supabase.from('certifications').select('id', { count: 'exact', head: true });
-    return count || 0;
-  }
-  private async verifyBadges(): Promise<number> {
-    const { count } = await this.supabase.from('badges').select('id', { count: 'exact', head: true });
-    return count || 0;
-  }
-  private async verifyDirectoryListings(): Promise<number> {
-    const { count } = await this.supabase
-      .from('business_directory')
-      .select('id', { count: 'exact', head: true })
-      .eq('is_published', true);
-    return count || 0;
-  }
-  private async verifyBusinessPassport(): Promise<number> {
-    const { count } = await this.supabase.from('business_passports').select('id', { count: 'exact', head: true });
-    return count || 0;
-  }
-  private async verifyVerifications(): Promise<number> {
-    const { count } = await this.supabase
-      .from('businesses')
-      .select('id', { count: 'exact', head: true })
-      .eq('id_verified', true);
-    return count || 0;
   }
 
   private async getDailySummary(): Promise<any> {

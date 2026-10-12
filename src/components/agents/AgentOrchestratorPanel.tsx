@@ -41,7 +41,7 @@ export function AgentOrchestratorPanel({
   
   // Intent State
   const [selectedIntent, setSelectedIntent] = useState<'morning_briefing' | 'funding_help' | 'compliance_check' | 'sales_content' | 'general_coaching'>('morning_briefing');
-  const [contentType, setContentType] = useState<'facebook_post' | 'whatsapp_promo' | 'flyer_script'>('facebook_post');
+  const [contentType, setContentType] = useState<'facebook_post' | 'whatsapp_promotion' | 'flyer'>('facebook_post');
   const [intentLoading, setIntentLoading] = useState(false);
   const [intentResponse, setIntentResponse] = useState<AgentResponse | null>(null);
 
@@ -123,7 +123,10 @@ export function AgentOrchestratorPanel({
     } catch (err) {
       console.error('Error running daily orchestration:', err);
       if (triggerNotification) {
-        triggerNotification('Orchestration Warning', 'Executed fallback agent parameters', 'info');
+        // The request genuinely failed and dailySummary was never set --
+        // this used to claim "Executed fallback agent parameters," implying
+        // something ran and partially succeeded when nothing did.
+        triggerNotification('Agent Error', 'Failed to run daily multi-agent sync', 'alert');
       }
     } finally {
       setDailyLoading(false);
@@ -269,8 +272,8 @@ export function AgentOrchestratorPanel({
                   className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2 text-xs font-mono text-white outline-none"
                 >
                   <option value="facebook_post">Facebook Promotion</option>
-                  <option value="whatsapp_promo">WhatsApp Direct Broadcast</option>
-                  <option value="flyer_script">Print Flyer Script</option>
+                  <option value="whatsapp_promotion">WhatsApp Direct Broadcast</option>
+                  <option value="flyer">Print Flyer Script</option>
                 </select>
               </div>
             )}

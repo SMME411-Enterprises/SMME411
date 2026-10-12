@@ -260,9 +260,10 @@ export class AutomaticBusinessCoach {
   private async storeAlerts(businessId: string, alerts: CoachAlert[]): Promise<void> {
     for (const alert of alerts) {
       try {
-        await this.supabase
+        const { error } = await this.supabase
           .from('coach_alerts')
           .upsert({
+            id: alert.id,
             business_id: alert.businessId,
             type: alert.type,
             severity: alert.severity,
@@ -273,8 +274,11 @@ export class AutomaticBusinessCoach {
             created_at: alert.createdAt.toISOString(),
             is_resolved: alert.isResolved
           });
+        if (error) {
+          console.error('Failed to persist coach alert:', error.message);
+        }
       } catch (e) {
-        console.log('Skipping db upsert for coach alert in sandbox environment.');
+        console.error('Failed to persist coach alert:', e instanceof Error ? e.message : e);
       }
     }
   }

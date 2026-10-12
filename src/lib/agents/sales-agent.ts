@@ -198,7 +198,7 @@ Items:
 1. ${data.product || 'Bulk Staple Supply'} x ${data.qty || 1} = R${data.price || '500'}
 
 Total Due: R${data.price || '500'}
-Payment Terms: Cash / Kazang POS / WhatsApp Pay on Delivery.`;
+Payment Terms: Cash / Card Machine / WhatsApp Pay on Delivery.`;
   }
 
   private async generateInvoice(business: any, data: any): Promise<string> {

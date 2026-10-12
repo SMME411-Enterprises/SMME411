@@ -319,14 +319,12 @@ export class ExecutiveBriefingAgent {
       });
     }
 
-    if (inventory.suppliers && inventory.suppliers.cheaperAvailable) {
-      priorities.push({
-        icon: '🏷️',
-        task: 'Leverage Kazang Wholesale co-op discount (Save 15% on Maize)',
-        urgency: 'medium',
-        category: 'finance',
-      });
-    }
+    // getInventoryStatus() always returns suppliers.cheaperAvailable: false
+    // (no real supplier price-comparison signal exists), so a branch here
+    // could never fire. It used to invent a specific real-brand "Kazang
+    // Wholesale co-op discount" claim dormant in this dead code -- removed
+    // rather than replaced, since nothing computes a real cheaper-supplier
+    // signal to gate it on.
 
     return priorities.slice(0, 5);
   }

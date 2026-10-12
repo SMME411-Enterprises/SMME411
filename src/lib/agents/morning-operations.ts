@@ -51,7 +51,7 @@ export interface OutreachSummary {
 }
 
 export interface AnalyticsReport {
-  topProvinces: string[];
+  topLocations: string[];
   mostActiveUsers: number;
   requestedFeatures: string[];
   revenue: number;
@@ -124,7 +124,7 @@ export class MorningOperations {
   // 12 PM: AI Analytics
   async analyticsReport(): Promise<AnalyticsReport> {
     return {
-      topProvinces: await this.getTopProvinces(),
+      topLocations: await this.getTopLocations(),
       mostActiveUsers: await this.getMostActiveUsers(),
       requestedFeatures: await this.getRequestedFeatures(),
       revenue: await this.getRevenue(),
@@ -200,13 +200,18 @@ export class MorningOperations {
   private async generateFundingUpdate(): Promise<string> { return 'Reminder: SEFA and NYDA both run recurring funding windows -- check their official sites for current application dates.'; }
   private async scheduleContent(_content: ContentBatch): Promise<void> { /* no real content-scheduling integration exists yet */ }
 
-  private async getTopProvinces(): Promise<string[]> {
-    const { data } = await this.supabase.from('businesses').select('province');
+  // businesses has no province column (only free-text location, e.g.
+  // "Soweto, Gauteng") -- this used to select('province'), a column that
+  // doesn't exist, so the query's error was discarded and this always
+  // silently returned [] regardless of real business activity. Groups by
+  // the real location string instead; renamed topLocations to match.
+  private async getTopLocations(): Promise<string[]> {
+    const { data } = await this.supabase.from('businesses').select('location');
     const counts = new Map<string, number>();
     for (const row of data || []) {
-      const p = (row as any).province;
-      if (!p) continue;
-      counts.set(p, (counts.get(p) || 0) + 1);
+      const loc = (row as any).location;
+      if (!loc) continue;
+      counts.set(loc, (counts.get(loc) || 0) + 1);
     }
     return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([name]) => name);
   }

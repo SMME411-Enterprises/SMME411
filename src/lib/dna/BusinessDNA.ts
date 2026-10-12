@@ -270,11 +270,11 @@ export class BusinessDNAEngine {
   async generateActions(businessId: string, comp: BusinessDNA['components']): Promise<string[]> {
     const actions: string[] = [];
     if (comp.compliance < 200) actions.push("Link dynamic SARS Tax PIN to finalize 100% Compliance Score");
-    if (comp.financial < 200) actions.push("Join Selati Sugar wholesale bulk pool (save 18%) to boost financial scores");
+    if (comp.financial < 200) actions.push("Join Mzansi Sugar Co-op wholesale bulk pool (save 18%) to boost financial scores");
     if (comp.trust < 200) actions.push("Sync bank feeds via secure payment gateway to verify historical cash velocity");
     
     if (actions.length === 0) {
-      actions.push("Download formal Business DNA™ Accredited Certificate PDF");
+      actions.push("Download Business DNA™ Report PDF");
     }
     return actions;
   }

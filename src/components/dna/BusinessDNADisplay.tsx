@@ -64,12 +64,17 @@ export function BusinessDNADisplay({ businessId, onTriggerNotification }: Busine
     }
   };
 
+  // There is no real PDF export or cryptographic signing wired up here --
+  // this used to claim an "official cryptographically signed... certificate"
+  // was "transferred to your secure wallet... under CIPC guidelines", none
+  // of which is true (no file is produced, no CIPC process is involved,
+  // there is no wallet). Being honest that this is a preview-only action.
   const handleDownloadReport = () => {
     setGeneratingCertificate(true);
     if (onTriggerNotification) {
       onTriggerNotification(
-        "Compiling Document...",
-        "Generating official cryptographically signed SMME411 Business DNA™ certificate PDF.",
+        "Preparing Summary...",
+        "This is a self-reported SMME411 Business DNA™ summary, not an official or cryptographically signed certificate.",
         "info"
       );
     }
@@ -77,9 +82,9 @@ export function BusinessDNADisplay({ businessId, onTriggerNotification }: Busine
       setGeneratingCertificate(false);
       if (onTriggerNotification) {
         onTriggerNotification(
-          "Certificate Downloaded ✓",
-          "Official accreditation has been transferred to your secure wallet. Valid for 90 days under CIPC guidelines.",
-          "success"
+          "Preview Only",
+          "PDF export isn't wired up yet in this demo -- nothing was saved to a wallet or filed with CIPC.",
+          "info"
         );
       }
     }, 1800);
@@ -133,14 +138,14 @@ export function BusinessDNADisplay({ businessId, onTriggerNotification }: Busine
               </span>
             </div>
             
-            <div className="absolute -bottom-1 -right-1 bg-emerald-500/5 text-emerald-400 text-[10px] p-2 py-1 rounded-lg border border-emerald-950/45 font-mono flex items-center gap-1.5 animate-pulse">
-              <ShieldCheck className="w-4 h-4 text-emerald-400" />
-              Accredited
+            <div className="absolute -bottom-1 -right-1 bg-slate-900/80 text-slate-400 text-[10px] p-2 py-1 rounded-lg border border-slate-800 font-mono flex items-center gap-1.5">
+              <ShieldCheck className="w-4 h-4 text-slate-400" />
+              Self-Reported
             </div>
           </div>
 
           <div className="text-xxs text-slate-400 leading-normal border-t border-slate-900 pt-3">
-            <strong>Single score. Complete picture.</strong> Fully structured dataset trusted by South African commercial registers.
+            <strong>Single score. Complete picture.</strong> Combines this business's own verification, compliance, and financial signals -- not an independently audited rating.
           </div>
         </div>
 
@@ -208,7 +213,7 @@ export function BusinessDNADisplay({ businessId, onTriggerNotification }: Busine
           </ul>
 
           <div className="p-2 border border-slate-900 bg-slate-900/40 rounded-lg text-[8.5px] text-slate-500">
-            *Insights are calculated daily based on localized Western Cape and Gauteng cluster performance registries.
+            *Insights are calculated from this business's own verification, compliance, and financial component scores above.
           </div>
         </div>
 
@@ -241,7 +246,7 @@ export function BusinessDNADisplay({ businessId, onTriggerNotification }: Busine
             className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-900 text-white font-extrabold text-xxs uppercase tracking-widest rounded-xl transition-all shadow-md flex items-center justify-center gap-1.5"
           >
             <Download className="w-3.5 h-3.5" />
-            {generatingCertificate ? 'Generating Accredited Report...' : 'Download Verified Certificate Report'}
+            {generatingCertificate ? 'Preparing Summary...' : 'Preview DNA Report (Demo)'}
           </button>
         </div>
 
@@ -254,12 +259,12 @@ export function BusinessDNADisplay({ businessId, onTriggerNotification }: Busine
             <Award className="w-5 h-5 text-emerald-400" />
           </div>
           <div>
-            <strong className="text-white text-xs block font-bold leading-none">Verified by SMME411 DNA™ Audit</strong>
-            <span className="text-[9.5px] text-slate-400 block mt-1">Official B-BBEE Level-Accredited Ledgering Status</span>
+            <strong className="text-white text-xs block font-bold leading-none">SMME411 Business DNA™ Score</strong>
+            <span className="text-[9.5px] text-slate-400 block mt-1">Self-reported, not an official B-BBEE certificate</span>
           </div>
         </div>
         <div className="text-[10px] text-emerald-400/80 font-mono text-center sm:text-right">
-          Trusted by: <strong>Municipalities, Suppliers, Banks & Corporate Funders</strong>
+          Not endorsed by any municipality, bank, or funder.
         </div>
       </div>
 

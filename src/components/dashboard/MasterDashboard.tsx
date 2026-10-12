@@ -17,6 +17,7 @@ import { MobileDashboard } from './MobileDashboard';
 import { WhatsAppFirstDashboard } from './WhatsAppFirstDashboard';
 import BookkeepingModule from './BookkeepingModule';
 import BusinessPlanBuilder from './BusinessPlanBuilder';
+import DistributionChannelsDashboard from './DistributionChannelsDashboard';
 import { ProgressTimeline } from '../progress/ProgressTimeline';
 
 export type DashboardMode = 'widgets' | 'simplified' | 'value' | 'business' | 'mobile' | 'whatsapp';
@@ -147,6 +148,7 @@ export function MasterDashboard({
               onLogSale={onLogSale}
               onDeleteSale={onDeleteSale}
             />
+            <DistributionChannelsDashboard />
             <BookkeepingModule triggerNotification={triggerNotification as any} />
             <BusinessPlanBuilder businessInfo={businessInfo} triggerNotification={triggerNotification as any} />
           </div>

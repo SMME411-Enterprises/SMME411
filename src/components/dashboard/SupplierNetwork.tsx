@@ -1905,53 +1905,59 @@ export default function SupplierNetwork({
                 </div>
               </div>
 
-              {/* LIVE SIMULATED GPS GPS PROGRESS BAR */}
+              {/* No real GPS/fleet tracking integration exists anywhere in
+                  this codebase -- this block always was, and remains, a
+                  locally-animated progress bar with invented driver/plate/
+                  coordinate details. It now says so plainly (matching the
+                  "Illustrative" disclosure pattern used elsewhere, e.g.
+                  NetworkInsights.tsx, CohortMetrics.tsx) instead of
+                  labeling its own start button "Real-time GPS Tracker". */}
               <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 flex flex-col justify-between gap-4 font-mono text-[10.5px]">
-                
+
                 <div className="space-y-2">
-                  <span className="text-[9.5px] text-sky-400 font-black block uppercase tracking-widest leading-none">Live Dispatch Road-Routing Simulator</span>
+                  <span className="text-[9.5px] text-sky-400 font-black block uppercase tracking-widest leading-none">Dispatch Road-Routing Preview (Illustrative Demo)</span>
                   <span className="text-slate-400 block font-normal leading-normal font-sans text-xxs">
-                    Simulate real-time package delivery transit across townships directly based on consolidated pool milestones.
+                    No real GPS or fleet-tracking integration is connected yet -- this is an animated example of what a live delivery tracker could show, not an actual truck's position.
                   </span>
 
                   <div className="bg-slate-900 border border-slate-800 rounded-xl p-3 space-y-2 relative">
                     <div className="flex justify-between text-[10px] pb-1 border-b border-indigo-950/40">
-                      <span className="text-slate-500">Active Driver Agent:</span>
-                      <span className="text-slate-200">Themba Khumalo (Co-op Courier Hub)</span>
+                      <span className="text-slate-500">Example Driver Agent:</span>
+                      <span className="text-slate-200">Co-op Courier Hub Driver</span>
                     </div>
                     <div className="flex justify-between text-[10px]">
-                      <span className="text-slate-500">Assigned Truck Plate:</span>
-                      <span className="text-slate-200 font-bold">CA 249-182 ZAR</span>
+                      <span className="text-slate-500">Example Truck Plate:</span>
+                      <span className="text-slate-200 font-bold">Not yet assigned</span>
                     </div>
 
-                    {/* Active routing progress bar line */}
+                    {/* Animated example progress bar -- not a real position feed */}
                     <div className="space-y-1.5 pt-2">
                       <div className="flex justify-between text-[9px] text-slate-500">
-                        <span>Cape Town Wholesalers</span>
+                        <span>Wholesaler Pickup</span>
                         <span>Delivered</span>
                       </div>
-                      
+
                       <div className="w-full bg-slate-950 h-2 rounded-full overflow-hidden border border-slate-800 relative flex items-center">
-                        <div 
-                          className="h-full bg-gradient-to-r from-blue-500 to-emerald-400 transition-all duration-1000" 
+                        <div
+                          className="h-full bg-gradient-to-r from-blue-500 to-emerald-400 transition-all duration-1000"
                           style={{ width: `${gpsProgress}%` }}
                         />
                         {/* Pulse dot moving along the progress */}
-                        <div 
+                        <div
                           className="w-3 h-3 rounded-full bg-indigo-400 absolute border border-white animate-pulse"
                           style={{ left: `calc(${gpsProgress}% - 6px)` }}
                         />
                       </div>
 
                       <div className="flex justify-between text-[8px] text-slate-500 font-mono">
-                        <span>Lat -33.9482, Lon 18.6304</span>
-                        <span>Ward 40 Depot</span>
+                        <span>No live coordinates connected</span>
+                        <span>Example Ward Depot</span>
                       </div>
                     </div>
                   </div>
                 </div>
 
-                <div className="pt-2">
+                <div className="pt-2 space-y-1.5">
                   <button
                     onClick={() => {
                       setIsTrackingLive(!isTrackingLive);
@@ -1959,8 +1965,9 @@ export default function SupplierNetwork({
                     }}
                     className={`w-full py-2 rounded-xl text-xxs font-extrabold uppercase tracking-widest text-center cursor-pointer transition-all ${isTrackingLive ? 'bg-red-950 text-red-400 border border-red-500/30' : 'bg-sky-600 hover:bg-sky-600 border border-sky-500 text-white'}`}
                   >
-                    {isTrackingLive ? '⏸ Stop Cargo Simulator' : '▶ Start Real-time GPS Tracker'}
+                    {isTrackingLive ? '⏸ Stop Illustrative Preview' : '▶ Play Illustrative Delivery Preview'}
                   </button>
+                  <p className="text-[8px] text-slate-500 font-sans text-center">Illustrative animation only -- not a real-time GPS feed.</p>
                 </div>
               </div>
 

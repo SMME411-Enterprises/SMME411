@@ -217,4 +217,40 @@ router.get('/status/:localTransactionId', requireAuthenticatedUser, async (req, 
   }
 });
 
+// GET /api/pos-gateway/transactions -- real per-business Payfast "Pay by
+// Link" summary for the Distribution Channels dashboard, scoped the same
+// way as /status/:localTransactionId above. POSEngine's 'card'/'mobile'
+// sales never touch this table (they settle on an external channel the
+// trader already owns), so this intentionally reports only the
+// gateway_link rail this table actually tracks.
+router.get('/transactions', requireAuthenticatedUser, async (req, res) => {
+  try {
+    const business = await getOrCreateOwnBusiness(req.user.id);
+
+    const { data: payments, error } = await supabase
+      .from('pos_gateway_payments')
+      .select('*')
+      .eq('business_id', business.id)
+      .order('created_at', { ascending: false })
+      .limit(200);
+
+    if (error) {
+      return res.status(500).json({ success: false, error: error.message });
+    }
+
+    const completed = (payments || []).filter(p => p.status === 'completed');
+    res.json({
+      success: true,
+      payments: payments || [],
+      summary: {
+        totalPayments: (payments || []).length,
+        completedPayments: completed.length,
+        totalVolume: completed.reduce((sum, p) => sum + Number(p.amount || 0), 0)
+      }
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 export { router as posGatewayRoutes };

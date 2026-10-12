@@ -952,4 +952,47 @@ router.post('/vas/sell', requireAuthenticatedUser, async (req, res) => {
   }
 });
 
+// GET /api/kazang/transactions -- real per-business VAS sales summary for
+// the Distribution Channels dashboard, scoped server-side the same way as
+// /vas/sell (no client-supplied businessId). Reads the actual
+// kazang_transactions/kazang_wallets rows those routes write to, rather
+// than fabricating a channel figure.
+router.get('/transactions', requireAuthenticatedUser, async (req, res) => {
+  try {
+    const business = await getOrCreateOwnBusiness(req.user.id);
+
+    const { data: transactions, error: txError } = await supabase
+      .from('kazang_transactions')
+      .select('*')
+      .eq('business_id', business.id)
+      .order('created_at', { ascending: false })
+      .limit(200);
+
+    if (txError) {
+      return res.status(500).json({ success: false, error: txError.message });
+    }
+
+    const { data: wallet } = await supabase
+      .from('kazang_wallets')
+      .select('*')
+      .eq('business_id', business.id)
+      .maybeSingle();
+
+    const completed = (transactions || []).filter(t => t.status === 'completed');
+    res.json({
+      success: true,
+      transactions: transactions || [],
+      wallet: wallet || null,
+      summary: {
+        totalTransactions: (transactions || []).length,
+        completedTransactions: completed.length,
+        totalVolume: completed.reduce((sum, t) => sum + Number(t.amount || 0), 0),
+        totalCommission: completed.reduce((sum, t) => sum + Number(t.commission || 0), 0)
+      }
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 export { router as kazangRoutes };

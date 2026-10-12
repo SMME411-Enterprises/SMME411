@@ -164,131 +164,17 @@ class OfflineFirstEngine {
       if (raw) {
         return JSON.parse(raw);
       }
-      
-      // Default initial sample dataset for field registration queue telemetry
-      const now = new Date();
-      const defaultQueue: OfflineQueueItem[] = [
-        {
-          id: 'queue_reg_1001',
-          action: 'score',
-          data: {
-            businessName: 'Zola Superette & Spaza',
-            ownerName: 'Zola Mthembu',
-            phone: '0825551234',
-            area: 'Soweto (Gauteng)',
-            businessDescription: 'Corner grocery retail store supplying fresh bread, milk, and prepaid airtime.',
-            category: 'Spaza Shop',
-            score: 84
-          },
-          timestamp: new Date(now.getTime() - 25 * 60000).toISOString(),
-          retries: 1,
-          synced: true,
-          failed: false,
-          priority: 'high'
-        },
-        {
-          id: 'queue_reg_1002',
-          action: 'score',
-          data: {
-            businessName: 'Soweto Shisanyama & Grill',
-            ownerName: 'Bongani Sithole',
-            phone: '0829876543',
-            area: 'Soweto (Gauteng)',
-            businessDescription: 'Traditional township open-flame braai and butchery offering fresh cuts.',
-            category: 'Food & Beverage',
-            score: 79
-          },
-          timestamp: new Date(now.getTime() - 14 * 60000).toISOString(),
-          retries: 0,
-          synced: false,
-          failed: false,
-          priority: 'high'
-        },
-        {
-          id: 'queue_reg_1003',
-          action: 'score',
-          data: {
-            businessName: 'Khayelitsha Spaza & Cold Storage',
-            ownerName: 'Nomsa Ndlovu',
-            phone: '0714445566',
-            area: 'Khayelitsha (Western Cape)',
-            businessDescription: 'Bulk chilled dairy and poultry distribution hub for informal tuck shops.',
-            category: 'Logistics & Retail',
-            score: 88
-          },
-          timestamp: new Date(now.getTime() - 8 * 60000).toISOString(),
-          retries: 0,
-          synced: false,
-          failed: false,
-          priority: 'medium'
-        },
-        {
-          id: 'queue_reg_1004',
-          action: 'score',
-          data: {
-            businessName: 'Fail-Safe Bakery Holdings',
-            ownerName: 'Fail Thabo Khumalo',
-            phone: '0834449876',
-            area: 'Alexandra (Gauteng)',
-            businessDescription: 'Commercial bakery producing artisanal township buns and confectionary.',
-            category: 'Manufacturing',
-            score: 72
-          },
-          timestamp: new Date(now.getTime() - 35 * 60000).toISOString(),
-          retries: 2,
-          synced: false,
-          failed: true,
-          nonRetryable: true,
-          errorCode: 'ERR_CIPC_MISMATCH',
-          errorMessage: 'CIPC Gateway API 422: Director legal name "Fail Thabo Khumalo" failed validation against registered CIPC enterprise record (ID 8501015800083).',
-          priority: 'medium'
-        },
-        {
-          id: 'queue_reg_1005',
-          action: 'score',
-          data: {
-            businessName: 'Umlazi Quick Car Wash',
-            ownerName: 'Sipho Dlamini',
-            phone: '082',
-            area: 'Umlazi (KwaZulu-Natal)',
-            businessDescription: 'Eco water-saving automotive valet & detailing service for local commuter taxis.',
-            category: 'Automotive',
-            score: 68
-          },
-          timestamp: new Date(now.getTime() - 42 * 60000).toISOString(),
-          retries: 3,
-          synced: false,
-          failed: true,
-          nonRetryable: true,
-          errorCode: 'ERR_ZA_PHONE_INVALID',
-          errorMessage: 'Database Ingress 400: Mobile subscriber number "082" failed South African E.164 phone format validation (minimum 9 digits required).',
-          priority: 'low'
-        },
-        {
-          id: 'queue_reg_1006',
-          action: 'score',
-          data: {
-            businessName: 'Thembisa Hardware & Building Supply',
-            ownerName: 'Lindiwe Zulu',
-            phone: '0843332211',
-            area: 'Thembisa (Gauteng)',
-            businessDescription: 'Local supplier of cement, corrugated iron sheeting, and plumbing fixtures.',
-            category: 'Construction',
-            score: 76
-          },
-          timestamp: new Date(now.getTime() - 19 * 60000).toISOString(),
-          retries: 2,
-          synced: false,
-          failed: true,
-          nonRetryable: false,
-          errorCode: 'ERR_NET_TIMEOUT',
-          errorMessage: 'Remote Database Ingress 504: Gateway connection timed out on PostgreSQL cluster node za-south-1 after 3 transmission attempts.',
-          priority: 'high'
-        }
-      ];
 
-      localStorage.setItem(this.STORAGE_KEY, JSON.stringify(defaultQueue));
-      return defaultQueue;
+      // A fresh agent/browser with no stored queue has an empty queue --
+      // this used to fabricate six plausible-looking "already registered"
+      // businesses (including fake CIPC-mismatch/phone-validation/network-
+      // timeout sync failures with invented error codes) and persist them
+      // to localStorage on first load, indistinguishable from real synced
+      // or failed registrations. Beyond being fabricated telemetry, a
+      // fake "failed" record could be opened in AgentSelfCorrectionModal
+      // and resubmitted, turning invented seed data into a real business
+      // registration attempt against the live backend.
+      return [];
     } catch {
       return [];
     }

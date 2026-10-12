@@ -12,7 +12,6 @@ import {
   ChevronRight,
   Filter,
   Search,
-  Sparkles,
   Zap,
   Check,
   X,
@@ -189,81 +188,6 @@ export function ItemizedSyncQueueTracker({
     });
     if (onTriggerNotification) {
       onTriggerNotification(`Exported ${result.totalExported} registration records to CSV (${result.filename})`, 'success');
-    }
-  };
-
-  // Seed sample test records into offline queue for testing diagnostics
-  const handleSeedTestData = () => {
-    const timestamp = new Date().toISOString();
-    const sample1: OfflineQueueItem = {
-      id: `queue_reg_${Date.now()}_1`,
-      action: 'score',
-      data: {
-        businessName: 'Zola Superette & Spaza',
-        ownerName: 'Zola Mthembu',
-        phone: '0825551234',
-        area: 'Soweto (Gauteng)',
-        businessDescription: 'Corner grocery retail store supplying fresh bread, milk, and prepaid airtime.',
-        category: 'Spaza Shop',
-        score: 84
-      },
-      timestamp,
-      retries: 0,
-      synced: false,
-      priority: 'high'
-    };
-
-    // Record with intentional CIPC name discrepancy to demonstrate stuck state
-    const sample2: OfflineQueueItem = {
-      id: `queue_reg_${Date.now()}_2`,
-      action: 'score',
-      data: {
-        businessName: 'Fail-Safe Bakery Holdings',
-        ownerName: 'Fail Thabo Khumalo',
-        phone: '0834449876',
-        area: 'Alexandra (Gauteng)',
-        businessDescription: 'Commercial bakery producing artisanal township buns and confectionary.',
-        category: 'Manufacturing',
-        score: 72
-      },
-      timestamp,
-      retries: 2,
-      synced: false,
-      failed: true,
-      nonRetryable: true,
-      errorCode: 'ERR_CIPC_MISMATCH',
-      errorMessage: 'CIPC Gateway API 422: Director legal name "Fail Thabo Khumalo" failed validation against registered CIPC enterprise record (ID 8501015800083).',
-      priority: 'medium'
-    };
-
-    // Record with invalid phone format
-    const sample3: OfflineQueueItem = {
-      id: `queue_reg_${Date.now()}_3`,
-      action: 'score',
-      data: {
-        businessName: 'Umlazi Quick Car Wash',
-        ownerName: 'Sipho Dlamini',
-        phone: '082', // Invalid short phone
-        area: 'Umlazi (KwaZulu-Natal)',
-        businessDescription: 'Eco water-saving automotive valet & detailing service for local commuter taxis.',
-        category: 'Automotive',
-        score: 68
-      },
-      timestamp,
-      retries: 1,
-      synced: false,
-      failed: true,
-      nonRetryable: true,
-      errorCode: 'ERR_ZA_PHONE_INVALID',
-      errorMessage: 'Database Ingress 400: Mobile subscriber number "082" failed South African E.164 phone format validation (minimum 9 digits required).',
-      priority: 'low'
-    };
-
-    const currentQueue = offlineFirstEngine.getQueue();
-    offlineFirstEngine.saveQueue([...currentQueue, sample1, sample2, sample3]);
-
-    if (onTriggerNotification) {
-      onTriggerNotification('Added field registration test records with simulated CIPC and phone validation telemetry.', 'info');
     }
   };
 
@@ -513,18 +437,6 @@ export function ItemizedSyncQueueTracker({
             <span>Export CSV</span>
           </button>
 
-          {/* Seed Sample Test Data Button */}
-          <button
-            type="button"
-            id="seed-sync-queue-btn"
-            onClick={handleSeedTestData}
-            className="px-3 py-2 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl border border-slate-700 transition-colors flex items-center gap-1.5 cursor-pointer"
-            title="Add sample registration records with simulated CIPC and phone errors"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-            <span>Seed Test Queue</span>
-          </button>
-
           {/* 'Retry Failed Syncs' Button */}
           <button
             type="button"
@@ -681,18 +593,8 @@ export function ItemizedSyncQueueTracker({
           <Database className="w-8 h-8 text-slate-600 mx-auto mb-2" />
           <h4 className="text-sm font-bold text-slate-300">No Queue Records Found</h4>
           <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-            {searchQuery ? 'No items match your search query.' : 'Your offline synchronization queue is currently empty. Click "Seed Test Queue" to populate registration records.'}
+            {searchQuery ? 'No items match your search query.' : 'Your offline synchronization queue is currently empty. Register a business or import a CSV batch to see it here.'}
           </p>
-          {!searchQuery && (
-            <button
-              type="button"
-              onClick={handleSeedTestData}
-              className="mt-4 px-4 py-2 text-xs font-bold bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-400 border border-emerald-600/30 rounded-xl cursor-pointer inline-flex items-center gap-1.5"
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Seed Test Registration Queue</span>
-            </button>
-          )}
         </div>
       ) : (
         <div className="space-y-3.5">

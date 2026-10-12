@@ -49,7 +49,7 @@ export function SlidingSponsorStrip({
   // Initial demo sponsors
   const [sponsors, setSponsors] = useState<SponsorLink[]>([
     { id: 'sp-demo', name: 'Kasi Bulk Traders Wholesale', url: 'https://kasibulktraders.co.za', logoText: 'KBT', logoBg: 'bg-indigo-600', expiryDate: '2030-12-31', durationDays: 365, feePaid: 299 },
-    { id: 'sp-sefa', name: 'SEFA SMME Credit Portal', url: 'https://sefa.org.za', logoText: 'SEF', logoBg: 'bg-emerald-600', expiryDate: '2030-12-31', durationDays: 365, feePaid: 450 },
+    { id: 'sp-credit', name: 'Mzansi SMME Credit Portal', url: 'https://mzansismmecredit.co.za', logoText: 'MSC', logoBg: 'bg-emerald-600', expiryDate: '2030-12-31', durationDays: 365, feePaid: 450 },
   ]);
 
   const [isModalOpen, setIsModalOpen] = useState(false);

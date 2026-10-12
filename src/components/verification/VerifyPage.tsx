@@ -5,7 +5,6 @@ import { Search, Shield, CheckCircle, XCircle, AlertCircle, Camera, VideoOff, Up
 import { motion } from 'motion/react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip } from 'recharts';
-import { supabase } from '../../lib/db/supabase';
 import { api, APIError } from '../../lib/api/APIClient';
 import { milestoneReportGenerator } from '../../lib/reports/MilestoneReportGenerator';
 import { complianceAuditReportGenerator } from '../../lib/reports/ComplianceAuditReportGenerator';
@@ -585,8 +584,8 @@ export default function VerifyPage() {
   const { percent, stageLabel } = getVerificationProgress();
 
   const [stats, setStats] = useState({
-    verifiedCount: 2500,
-    accuracy: 98.0,
+    verifiedCount: 0,
+    complianceAchieved: 0,
     timeActive: "24/7"
   });
 
@@ -624,22 +623,23 @@ export default function VerifyPage() {
   }, []);
 
   useEffect(() => {
+    // Real, unauthenticated aggregate platform numbers -- replaces an
+    // invented formula (2450 + data.length*15 + registeredCount*8) that
+    // inflated a fixed baseline by an arbitrary multiplier instead of
+    // reporting any real verified-business count or measured accuracy.
     async function fetchDynamicStats() {
       try {
-        const { data } = await supabase.from('businesses').select('*');
-        if (data && Array.isArray(data)) {
-          const registeredCount = data.filter((b: any) => b.registered || b.verification_state === 'fully_verified').length;
-          // Dynamically scale/offset stats using live database properties to secure real-time fidelity
-          const calculatedVerified = 2450 + (data.length * 15) + (registeredCount * 8);
-          const calculatedAccuracy = Math.min(99.9, 98.0 + (data.length * 0.05));
+        const res = await fetch('/api/public/stats');
+        const data = await res.json();
+        if (data?.success) {
           setStats({
-            verifiedCount: calculatedVerified,
-            accuracy: calculatedAccuracy,
+            verifiedCount: data.total_businesses || 0,
+            complianceAchieved: data.compliance_achieved || 0,
             timeActive: "24/7"
           });
         }
       } catch (e) {
-        console.warn('Error fetching dynamic verifying stats:', e);
+        console.warn('Error fetching public verification stats:', e);
       }
     }
     fetchDynamicStats();
@@ -1960,15 +1960,15 @@ export default function VerifyPage() {
       <div className="verify-stats grid grid-cols-1 md:grid-cols-3 gap-6 text-center pt-8 border-t border-slate-900 font-sans">
         <div className="border border-slate-800 p-5 rounded-2xl bg-slate-950/40">
           <span className="block text-xl md:text-2xl font-black text-indigo-400 font-mono">
-            {stats.verifiedCount.toLocaleString()}+
+            {stats.verifiedCount.toLocaleString()}
           </span>
-          <span className="text-[10px] text-slate-500 uppercase tracking-widest font-mono">Verified Businesses</span>
+          <span className="text-[10px] text-slate-500 uppercase tracking-widest font-mono">Businesses Registered</span>
         </div>
         <div className="border border-slate-800 p-5 rounded-2xl bg-slate-950/40">
           <span className="block text-xl md:text-2xl font-black text-indigo-400 font-mono">
-            {stats.accuracy.toFixed(1)}%
+            {stats.complianceAchieved.toLocaleString()}
           </span>
-          <span className="text-[10px] text-slate-500 uppercase tracking-widest font-mono">Verification Accuracy</span>
+          <span className="text-[10px] text-slate-500 uppercase tracking-widest font-mono">Compliance Achieved</span>
         </div>
         <div className="border border-slate-800 p-5 rounded-2xl bg-slate-950/40">
           <span className="block text-xl md:text-2xl font-black text-indigo-400 font-mono">

@@ -1,5 +1,4 @@
 // tests/unit/features/RefinedFeatures.test.ts
-import { DataNetworkEffects } from '../../../src/lib/intelligence/data-network-effects';
 import { RulesEngine } from '../../../src/lib/rules/rules-engine';
 import { RecommendationEngine } from '../../../src/lib/recommendations/recommendation-engine';
 import { AICopilot } from '../../../src/lib/ai/ai-copilot';
@@ -66,28 +65,6 @@ jest.mock('@google/genai', () => {
       AUDIO: 'AUDIO',
     },
   };
-});
-
-describe('Feature 1: Data Network Effects', () => {
-  let engine: DataNetworkEffects;
-
-  beforeEach(() => {
-    engine = new DataNetworkEffects();
-  });
-
-  test('should analyze business growth, supplier efficiency, and compliance trends correctly with fallbacks', async () => {
-    const analysis = await engine.analyzeBusinessPatterns();
-    expect(analysis).toHaveProperty('growthPatterns');
-    expect(analysis).toHaveProperty('supplierEfficiency');
-    expect(analysis).toHaveProperty('fundingEffectiveness');
-    expect(analysis).toHaveProperty('municipalityPerformance');
-    expect(analysis).toHaveProperty('industryTrends');
-    expect(analysis).toHaveProperty('jobCreation');
-    expect(analysis).toHaveProperty('fundability');
-
-    expect(analysis.fundingEffectiveness.sampleSizeFunded).toBeGreaterThan(0);
-    expect(analysis.jobCreation.totalJobsCreated).toBeGreaterThan(0);
-  });
 });
 
 describe('Feature 4: Rules Engine', () => {

@@ -90,15 +90,10 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
     // 1. Load Enrollments
     try {
       const raw = localStorage.getItem('supabase_academy_enrollments');
-      if (raw) {
-        setEnrollments(JSON.parse(raw));
-      } else {
-        const defaultSet = [{ id: 'f101', progress: 50 }];
-        localStorage.setItem('supabase_academy_enrollments', JSON.stringify(defaultSet));
-        setEnrollments(defaultSet);
-      }
+      // No fabricated starting progress -- a brand-new user has enrolled in nothing.
+      setEnrollments(raw ? JSON.parse(raw) : []);
     } catch (e) {
-      setEnrollments([{ id: 'f101', progress: 50 }]);
+      setEnrollments([]);
     }
 
     // 2. Load Spazas & Bounties
@@ -732,7 +727,7 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
                       {completedCourses.map(course => (
                         <div key={course.id} className="bg-slate-950 border border-emerald-500/20 p-4 rounded-xl flex items-center justify-between gap-3">
                           <div className="space-y-1">
-                            <span className="text-[8px] font-mono text-emerald-400 uppercase tracking-widest font-black block">VERIFIED REDEEMABLE</span>
+                            <span className="text-[8px] font-mono text-emerald-400 uppercase tracking-widest font-black block">COURSE COMPLETE</span>
                             <h4 className="text-xxs font-black text-white leading-snug">{course.title}</h4>
                             <span className="text-[8px] text-slate-500 block font-mono">ID: {course.id.toUpperCase()}-SME411</span>
                           </div>

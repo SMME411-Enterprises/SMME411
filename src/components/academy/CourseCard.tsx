@@ -21,13 +21,18 @@ export function CourseCard({
   onDownloadCertificate 
 }: CourseCardProps) {
   const [downloadSuccess, setDownloadSuccess] = useState(false);
+  const [downloadUnavailable, setDownloadUnavailable] = useState(false);
 
   const handleDownload = () => {
     if (onDownloadCertificate) {
       onDownloadCertificate(course.title);
-    } else {
       setDownloadSuccess(true);
       setTimeout(() => setDownloadSuccess(false), 3000);
+    } else {
+      // No real certificate-generation handler was wired by the caller --
+      // say so honestly instead of claiming a download that never happened.
+      setDownloadUnavailable(true);
+      setTimeout(() => setDownloadUnavailable(false), 3000);
     }
   };
 
@@ -146,6 +151,11 @@ export function CourseCard({
             {downloadSuccess && (
               <p className="text-[7.5px] text-emerald-400 font-mono text-center animate-fade-in pt-0.5">
                 ✓ Certificate downloaded successfully!
+              </p>
+            )}
+            {downloadUnavailable && (
+              <p className="text-[7.5px] text-amber-400 font-mono text-center animate-fade-in pt-0.5">
+                Certificate downloads aren't available yet.
               </p>
             )}
           </div>

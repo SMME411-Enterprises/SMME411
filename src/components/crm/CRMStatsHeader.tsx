@@ -152,7 +152,7 @@ export function CRMStatsHeader({
             R{metrics.closedWonRevenue.toLocaleString()}
           </div>
           <div className="text-[10px] text-slate-500 mt-0.5 font-mono">
-            88% Retention
+            {metrics.customerRetentionRate}% Retention
           </div>
         </div>
 
@@ -165,8 +165,8 @@ export function CRMStatsHeader({
           <div className="text-xl font-black text-white font-mono">
             {metrics.popiaConsentRate}%
           </div>
-          <div className="text-[10px] text-emerald-400 mt-0.5 font-mono">
-            Full Compliance
+          <div className={`text-[10px] mt-0.5 font-mono ${metrics.popiaConsentRate >= 100 ? 'text-emerald-400' : 'text-amber-400'}`}>
+            {metrics.popiaConsentRate >= 100 ? 'Full Compliance' : 'Consent Outstanding'}
           </div>
         </div>
 

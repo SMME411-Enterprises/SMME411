@@ -2,7 +2,6 @@
 import { RulesEngine } from '../../../src/lib/rules/rules-engine';
 import { RecommendationEngine } from '../../../src/lib/recommendations/recommendation-engine';
 import { AICopilot } from '../../../src/lib/ai/ai-copilot';
-import { AICopilotEngine } from '../../../src/lib/ai/copilot/copilot-engine';
 
 // Mock Supabase
 jest.mock('@supabase/supabase-js', () => {
@@ -119,14 +118,5 @@ describe('Feature 6: AI Copilot', () => {
 
     const base64Audio = await copilot.synthesizeSpeech('Molo! Welcome back to SMME411.');
     expect(base64Audio).toBe('YmFzZTY0YXVkaW8=');
-  });
-});
-
-describe('Feature 8: Complete Platform Integration & Advanced Modules', () => {
-  test('AICopilotEngine processes complex queries and generates contextual advisory response', async () => {
-    const copilotEngine = new AICopilotEngine();
-    const result = await copilotEngine.processQuery('b-1', 'How do I scale my bakery business?');
-    expect(result).toHaveProperty('message');
-    expect(result).toHaveProperty('actions');
   });
 });

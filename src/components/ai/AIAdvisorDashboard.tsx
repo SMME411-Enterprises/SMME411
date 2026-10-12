@@ -415,20 +415,29 @@ export function AIAdvisorDashboard({ businessInfo, triggerNotification, onNaviga
                   </div>
                 </div>
 
-                <div className="flex flex-col items-end gap-1 font-mono shrink-0">
-                  <span className="text-[9px] text-slate-400">CHECKLIST MATCH:</span>
-                  <span className={`text-[11px] font-black tracking-wider ${coach.text}`}>
-                    ★ {advice?.confidence}%
-                  </span>
-                </div>
+                {typeof advice?.confidence === 'number' && (
+                  <div className="flex flex-col items-end gap-1 font-mono shrink-0">
+                    <span className="text-[9px] text-slate-400">MATCH TO YOUR TRUST SCORE:</span>
+                    <span className={`text-[11px] font-black tracking-wider ${coach.text}`}>
+                      ★ {advice.confidence}%
+                    </span>
+                  </div>
+                )}
               </div>
 
               {/* Central Recommendation */}
               <div className="bg-slate-950/70 p-5 border border-slate-800 rounded-2xl space-y-2">
-                <span className="text-[9px] uppercase tracking-wider text-slate-400 font-mono block">Rule-Based Checklist Recommendation (not AI-generated -- chat with your Coach below for a real AI-generated answer):</span>
+                <span className="text-[9px] uppercase tracking-wider text-slate-400 font-mono block">Rule-Based Checklist Recommendation (not AI-generated):</span>
                 <p className="text-xs md:text-sm tracking-tight text-white font-mono leading-relaxed">
                   "{advice?.recommendation}"
                 </p>
+                <button
+                  type="button"
+                  onClick={() => advice && handleSendMessage(`Can you expand on this recommendation with a personalized plan for my business? Context: "${advice.recommendation}"`)}
+                  className="mt-2 inline-flex items-center gap-1.5 text-[10px] font-mono font-bold text-indigo-400 hover:text-indigo-300 cursor-pointer"
+                >
+                  <Send className="w-3 h-3" /> Ask AI Coach To Elaborate (real AI, below)
+                </button>
               </div>
 
               {/* Reasoning (Part 2.2 Specs) */}

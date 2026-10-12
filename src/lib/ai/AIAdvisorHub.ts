@@ -6,12 +6,12 @@ import { FUNDING_READY_SCORE, TRUST_SCORE_BASELINE, isFundingReady } from '../sc
  * and next-step actions matching specific South African Township development frameworks.
  */
 
-export type AdvisorType = 
-  | 'funding' 
-  | 'compliance' 
-  | 'procurement' 
-  | 'growth' 
-  | 'health' 
+export type AdvisorType =
+  | 'funding'
+  | 'compliance'
+  | 'procurement'
+  | 'growth'
+  | 'health'
   | 'grant'
   | 'research';
 
@@ -27,14 +27,29 @@ export interface Resource {
 
 export interface AdvisorResponse {
   recommendation: string;
-  confidence: number;
+  // A real, computed match strength (how far the business's actual trust
+  // score sits from the relevant threshold for this advisor), not a
+  // fabricated constant -- undefined where no scoring input exists for
+  // this advisor type, rather than a made-up number with false precision.
+  confidence?: number;
   reasoning: string[];
   actionItems: ActionItem[];
   resources: Resource[];
 }
 
+// Converts a trust-score distance from a threshold into a 0-100 "how
+// strongly does this apply" match strength -- the closer to (or further
+// past) the threshold, the stronger the match, clamped to a sane range.
+// This replaces the fixed confidence constants (96, 98, 100, etc.) that
+// used to be hardcoded per branch regardless of the actual score.
+function matchStrengthFromThreshold(score: number, threshold: number, spread = 200): number {
+  const distance = score - threshold;
+  const raw = 50 + (distance / spread) * 50;
+  return Math.round(Math.max(55, Math.min(99, raw)));
+}
+
 export class AIAdvisorHub {
-  
+
   // trustScore is the caller's real, backend-persisted businesses.trust_score
   // (see src/components/ai/AIAdvisorDashboard.tsx) -- this used to read a
   // 'smme411_trust_score' localStorage shadow value that POSEngine.ts
@@ -49,7 +64,7 @@ export class AIAdvisorHub {
     // trust score shadow diverging from the real one.
     const cashInHand = parseFloat(localStorage.getItem('smme411_cash_drawer_v1') || '1480');
     const walletBalance = parseFloat(localStorage.getItem('smme411_wallet_balance_v1') || '7850');
-    
+
     switch (advisorType) {
       case 'funding':
         return this.fundingAdvisor(score, walletBalance);
@@ -74,11 +89,11 @@ export class AIAdvisorHub {
     if (!isFundingReady(score)) {
       return {
         recommendation: `Gain ${FUNDING_READY_SCORE - score} more Trust Score points to become funding-ready and unlock micro-capital options.`,
-        confidence: 96,
+        confidence: matchStrengthFromThreshold(score, FUNDING_READY_SCORE),
         reasoning: [
           `Your active Trust Score index is currently ${score} (Requires ${FUNDING_READY_SCORE}+ for institutional funding matchers)`,
-          'Failing to submit active SARS tax clearance or CIPC status drops qualification potential by 40%',
-          'Once index stabilizes, you qualify for R25,000 in short-term cooperative credit lines.'
+          'A missing SARS tax clearance or CIPC status is one of the most common reasons funding applications stall',
+          'Closing that gap typically unlocks access to short-term cooperative credit lines'
         ],
         actionItems: [
           { text: 'Verify CIPC Enterprise filings', link: 'compliance' },
@@ -93,12 +108,12 @@ export class AIAdvisorHub {
     }
 
     return {
-      recommendation: `Congratulations! Your excellent score of ${score} qualifies your business for up to R75,000 SEFA microloans.`,
-      confidence: 90,
+      recommendation: `Your Trust Score of ${score} meets common microloan thresholds -- explore SEFA and similar funding routes.`,
+      confidence: matchStrengthFromThreshold(score, FUNDING_READY_SCORE),
       reasoning: [
-        `Trust score ${score} exceeds the prime credit baseline`,
-        `Wallet activities indicates healthy, recurring cashflow velocity (Current: R${walletBalance.toLocaleString()})`,
-        'All standard CIPC & SARS filing requirements are validated'
+        `Trust score ${score} exceeds the common funding-ready baseline of ${FUNDING_READY_SCORE}`,
+        `Wallet activity suggests recurring cashflow (Current: R${walletBalance.toLocaleString()})`,
+        'Keep CIPC & SARS filings current to maintain eligibility'
       ],
       actionItems: [
         { text: 'Draft SMME411 Funding Passport', link: 'passport' },
@@ -113,14 +128,15 @@ export class AIAdvisorHub {
   }
 
   private complianceAdvisor(score: number): AdvisorResponse {
-    if (score < 550) {
+    const threshold = 550;
+    if (score < threshold) {
       return {
         recommendation: 'Priority: Start CIPC incorporation & municipal trading permits to secure lawful status.',
-        confidence: 98,
+        confidence: matchStrengthFromThreshold(score, threshold),
         reasoning: [
           'Municipal ward officers can penalize unregistered physical Spaza containers',
-          'Informal structures lack access to bulk cash & carry supplier tax exemptions',
-          'Registering secures 80 immediate points toward your Trust Score passport'
+          'Informal structures often lack access to bulk cash & carry supplier tax exemptions',
+          'Registering is one of the fastest ways to raise your Trust Score'
         ],
         actionItems: [
           { text: 'Launch CIPC automated registration pipeline', link: 'compliance' },
@@ -134,12 +150,12 @@ export class AIAdvisorHub {
     }
 
     return {
-      recommendation: 'Your SMME is fully registered and licensed! Maintain high score with continuous compliance.',
-      confidence: 100,
+      recommendation: 'Your Trust Score reflects a well-compliant profile -- keep your filings current to maintain it.',
+      confidence: matchStrengthFromThreshold(score, threshold),
       reasoning: [
-        'CIPC registration is ACTIVE and verified',
-        'Municipal informal trading permit is submitted & valid',
-        'Tax clearance threshold currently optimized'
+        'A score at this level typically indicates CIPC registration and active tax filings are in good standing',
+        'Review your own Compliance tab for your exact CIPC/SARS/permit status',
+        'Annual renewals are the most common way this status lapses'
       ],
       actionItems: [
         { text: 'Download CIPC registration certificate', link: 'compliance' },
@@ -153,16 +169,15 @@ export class AIAdvisorHub {
 
   private procurementAdvisor(): AdvisorResponse {
     return {
-      recommendation: 'Consolidate stock orders using collective pools to shave up to 14% on core groceries.',
-      confidence: 88,
+      recommendation: 'Consolidate stock orders using collective pools to access better wholesale pricing.',
       reasoning: [
-        'Buying individual sacks of Albany bread or Selati Sugar leaks margin to local intermediate distributors',
-        'Consolidated collective pools let 5 township Spazas demand tier-1 wholesale pricing',
-        'Jumbo Cash & Carry offers free delivery to verified cooperative pools'
+        'Buying single sacks or cases from secondary distributors usually costs more per unit than bulk wholesale',
+        'Pooling orders with nearby Spazas lets a group collectively demand tier-1 wholesale pricing',
+        'Some bulk wholesalers offer free delivery to verified cooperative pools above a minimum order size'
       ],
       actionItems: [
         { text: 'Explore local SMME411 bulk buying pools', link: 'procure' },
-        { text: 'Query wholesale quotes from Jumbo/Metro', link: 'procure' }
+        { text: 'Query wholesale quotes from your regional suppliers', link: 'procure' }
       ],
       resources: [
         { title: 'A practical guide to Spaza co-op bargaining power', url: '#' }
@@ -170,14 +185,13 @@ export class AIAdvisorHub {
     };
   }
 
-  private growthAdvisor(score: number): AdvisorResponse {
+  private growthAdvisor(_score: number): AdvisorResponse {
     return {
       recommendation: 'Enable WhatsApp customer receipts and bulk broadcasts to drive a subscription loop.',
-      confidence: 90,
       reasoning: [
-        '92% of ward residents interact with businesses via active WhatsApp packages daily',
-        'Automating order confirmations builds massive local consumer confidence',
-        'WhatsApp marketing drives a repeat purchase rate uplift of 18%'
+        'WhatsApp is widely used for everyday business communication in South African townships',
+        'Automating order confirmations builds consumer confidence without extra manual work',
+        'Broadcast lists for daily specials are a low-cost way to drive repeat visits'
       ],
       actionItems: [
         { text: 'Activate WhatsApp marketing engine', link: 'whatsapp' },
@@ -192,15 +206,14 @@ export class AIAdvisorHub {
   private healthAdvisor(cashIn: number): AdvisorResponse {
     return {
       recommendation: 'Perform daily cash register reconciliations to isolate slippages and coordinate sales audits.',
-      confidence: 92,
       reasoning: [
-        `You have R${cashIn.toLocaleString()} in physical drawer currency`,
-        'Informal drawer handling without POS tickets leaks up to R300 per week to unrecorded shortages',
-        'Consistently matching physical counts with digital logs builds authentic ledger integrity for development grants'
+        `You have R${cashIn.toLocaleString()} in physical drawer currency (local estimate)`,
+        'Informal drawer handling without digital tickets makes small shortages hard to trace',
+        'Matching physical counts with your real ledger (Bookkeeping tab) builds genuine financial records for grant applications'
       ],
       actionItems: [
-        { text: 'Purge outstanding order caches', link: 'ledger' },
-        { text: 'Trigger instant financial statement sync', link: 'ledger' }
+        { text: 'Review outstanding ledger entries', link: 'ledger' },
+        { text: 'Post today\'s sales and expenses to your real ledger', link: 'ledger' }
       ],
       resources: [
         { title: 'SMME cashflow handling controls SOP', url: '#' }
@@ -210,15 +223,14 @@ export class AIAdvisorHub {
 
   private grantAdvisor(): AdvisorResponse {
     return {
-      recommendation: 'Apply for the National Youth Development Agency (NYDA) or Township Revitalisation Grants.',
-      confidence: 85,
+      recommendation: 'Explore the National Youth Development Agency (NYDA) or similar Township Revitalisation Grants.',
       reasoning: [
-        'Non-refundable grants are available for spaza traders aged between 18 and 35',
-        'Requires certified ID, proof of address, and an active business bank account or wallet statement',
-        'SMME411 system ledgers are approved formats for NYDA financial proof audits'
+        'Several non-refundable grants target spaza traders in specific age brackets -- check current eligibility directly with the agency',
+        'Most require certified ID, proof of address, and a business bank account or wallet statement',
+        'Your real SMME411 ledger entries can support financial-proof requirements for grant applications'
       ],
       actionItems: [
-        { text: 'Generate audited financial statement pdf', link: 'ledger' },
+        { text: 'Review your real ledger for a financial summary', link: 'ledger' },
         { text: 'Draft NYDA capital application draft', link: 'funder' }
       ],
       resources: [
@@ -230,12 +242,11 @@ export class AIAdvisorHub {
 
   private researchAdvisor(): AdvisorResponse {
     return {
-      recommendation: 'Use Coach Sipho to query real-time market data, fact-check policies, and cite recent economic news.',
-      confidence: 99,
+      recommendation: 'Use the AI Coach chat below to query real-time market data, fact-check policies, and cite recent economic news.',
       reasoning: [
-        'Google Search Grounding allows access to real-time events, SARS/CIPC updates, and local market trends.',
-        'Perfect for checking regional spaza wholesale shifts, fuel hikes, or youth grant announcements.',
-        'Fact-check any business concept, contract term, or government development funding news instantly.'
+        'Google Search Grounding allows the chat below to access real-time events, SARS/CIPC updates, and local market trends',
+        'Useful for checking regional wholesale price shifts, fuel hikes, or youth grant announcements',
+        'Fact-check any business concept, contract term, or government development funding news instantly'
       ],
       actionItems: [
         { text: 'Fact-Check Regulatory Requirements', link: 'compliance' },

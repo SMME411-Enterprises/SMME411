@@ -2060,7 +2060,13 @@ export default function HomePortal({
 
       {localActiveTab === 'partners' && (
         <div className="animate-slide-up w-full">
-          <PartnerPortal />
+          {user?.role === 'admin' ? (
+            <PartnerPortal />
+          ) : (
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center text-sm text-slate-400">
+              Partner Network management is restricted to admin accounts.
+            </div>
+          )}
         </div>
       )}
 

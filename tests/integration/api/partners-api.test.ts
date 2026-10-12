@@ -154,9 +154,16 @@ describe('Real Agency Partner Referral & Commission Rail (backend/routes/partner
 
     const listRes = await request(app)
       .get('/api/partners')
-      .set('Authorization', 'Bearer valid_trader_token')
+      .set('Authorization', 'Bearer valid_admin_token')
       .expect(200);
     expect(listRes.body.partners.find((p: any) => p.id === partnerId)).toBeTruthy();
+
+    // A regular authenticated user must not be able to read partner
+    // directory data (api keys, banking details) -- admin-only.
+    await request(app)
+      .get('/api/partners')
+      .set('Authorization', 'Bearer valid_trader_token')
+      .expect(403);
   });
 
   describe('referral lifecycle', () => {
@@ -189,7 +196,7 @@ describe('Real Agency Partner Referral & Commission Rail (backend/routes/partner
 
       const res = await request(app)
         .get(`/api/partners/${partnerId}/commission`)
-        .set('Authorization', 'Bearer valid_trader_token')
+        .set('Authorization', 'Bearer valid_admin_token')
         .expect(200);
 
       expect(res.body.lifetimeCommission).toBe(0);
@@ -240,7 +247,7 @@ describe('Real Agency Partner Referral & Commission Rail (backend/routes/partner
 
       const res = await request(app)
         .get(`/api/partners/${partnerId}/commission`)
-        .set('Authorization', 'Bearer valid_trader_token')
+        .set('Authorization', 'Bearer valid_admin_token')
         .expect(200);
 
       // 350 base commission -- funding bonus only applies to 'funded' status, not 'onboarded'.
@@ -323,7 +330,7 @@ describe('Real Agency Partner Referral & Commission Rail (backend/routes/partner
 
       const beforeConfirm = await request(app)
         .get(`/api/partners/${partnerId}/commission`)
-        .set('Authorization', 'Bearer valid_trader_token')
+        .set('Authorization', 'Bearer valid_admin_token')
         .expect(200);
       expect(beforeConfirm.body.unpaidCommission).toBe(350);
 
@@ -342,7 +349,7 @@ describe('Real Agency Partner Referral & Commission Rail (backend/routes/partner
 
       const afterConfirm = await request(app)
         .get(`/api/partners/${partnerId}/commission`)
-        .set('Authorization', 'Bearer valid_trader_token')
+        .set('Authorization', 'Bearer valid_admin_token')
         .expect(200);
       expect(afterConfirm.body.lifetimeCommission).toBe(350);
       expect(afterConfirm.body.unpaidCommission).toBe(0);

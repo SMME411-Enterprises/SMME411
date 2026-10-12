@@ -141,7 +141,12 @@ async function isUnsafeWebhookUrl(urlString) {
 
 // ---- Partner directory ----
 
-router.get('/', requireAuthenticatedUser, async (req, res) => {
+// Admin-gated: agency_partners rows carry api_key and bank_* fields
+// (toPartnerJson serializes them verbatim), and there is no real
+// partner-user identity mapping in this schema to scope access by --
+// any authenticated end user would otherwise be able to read every
+// partner's live API key and banking details.
+router.get('/', requireAdminRole, async (req, res) => {
   try {
     const { data, error } = await supabase.from('agency_partners').select('*').order('joined_at', { ascending: true });
     if (error) throw error;
@@ -152,7 +157,7 @@ router.get('/', requireAuthenticatedUser, async (req, res) => {
   }
 });
 
-router.get('/:partnerId', requireAuthenticatedUser, async (req, res) => {
+router.get('/:partnerId', requireAdminRole, async (req, res) => {
   try {
     const { data, error } = await supabase.from('agency_partners').select('*').eq('id', req.params.partnerId).maybeSingle();
     if (error) throw error;
@@ -289,7 +294,10 @@ router.post('/:partnerId/webhook-test', requireAdminRole, async (req, res) => {
 
 // ---- Referrals ----
 
-router.get('/:partnerId/referrals', requireAuthenticatedUser, async (req, res) => {
+// Admin-gated: exposes another partner's full referral pipeline
+// (submitted business names, locations, revenue) with no owning-user
+// scope to check against.
+router.get('/:partnerId/referrals', requireAdminRole, async (req, res) => {
   try {
     const { data, error } = await supabase
       .from('partner_referrals')
@@ -412,7 +420,9 @@ router.post('/referrals/:referralId/reject', requireAdminRole, async (req, res) 
 
 // ---- Commission ----
 
-router.get('/:partnerId/commission', requireAuthenticatedUser, async (req, res) => {
+// Admin-gated: exposes another partner's commission/funded-business
+// totals with no owning-user scope to check against.
+router.get('/:partnerId/commission', requireAdminRole, async (req, res) => {
   try {
     const { partnerId } = req.params;
     const { data: partner, error: partnerErr } = await supabase.from('agency_partners').select('*').eq('id', partnerId).maybeSingle();

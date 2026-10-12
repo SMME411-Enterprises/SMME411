@@ -24,7 +24,7 @@ interface PerformanceDashboardProps {
 
 export function PerformanceDashboard({
   territory = 'Soweto',
-  agentName = 'Officer Gugulethu',
+  agentName = 'Field Agent',
   onTriggerNotification
 }: PerformanceDashboardProps) {
   const queueRecords = useOfflineQueue();

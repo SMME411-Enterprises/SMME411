@@ -30,9 +30,10 @@ interface Visit {
 interface InteractiveVisitsMapProps {
   visits: any[];
   onToggleVisit: (id: any) => void;
+  agentName?: string;
 }
 
-export function InteractiveVisitsMap({ visits, onToggleVisit }: InteractiveVisitsMapProps) {
+export function InteractiveVisitsMap({ visits, onToggleVisit, agentName = 'Field Agent' }: InteractiveVisitsMapProps) {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [zoomLevel, setZoomLevel] = useState<number>(1);
   const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'visited'>('all');
@@ -66,7 +67,7 @@ export function InteractiveVisitsMap({ visits, onToggleVisit }: InteractiveVisit
     4: { x: 330, y: 230, zone: "Zone 1" }
   };
 
-  // Dynamic current position of the Field Ambassador (Officer Gugulethu)
+  // Dynamic current position of the signed-in field agent
   const [agentX, setAgentX] = useState<number>(100);
   const [agentY, setAgentY] = useState<number>(120);
   const currentPos = useMemo(() => ({ x: agentX, y: agentY }), [agentX, agentY]);
@@ -905,7 +906,7 @@ export function InteractiveVisitsMap({ visits, onToggleVisit }: InteractiveVisit
                       }`}>
                         {log.action}
                       </span>
-                      <span className="text-slate-300 font-bold">Officer Gugulethu</span>
+                      <span className="text-slate-300 font-bold">{agentName}</span>
                     </div>
                     <span className="text-slate-500 text-[9px]">{log.timestamp}</span>
                   </div>

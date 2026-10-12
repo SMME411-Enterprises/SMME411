@@ -186,6 +186,9 @@ export function AgentHardwareNfcModal({
                       {showAddCredForm ? "View Vault" : "Add Custom ID"}
                     </button>
                   </div>
+                  <p className="text-[9px] text-amber-400/90 leading-relaxed">
+                    Self-declared, stored only on this device -- not verified against CIPC, SARS, or any other government database.
+                  </p>
 
                   {showAddCredForm ? (
                     <form 
@@ -203,7 +206,10 @@ export function AgentHardwareNfcModal({
                           role: newRole,
                           agency: newAgency,
                           status: newStatus,
-                          keySignature: `crypto-sha256-${newOfficer.toLowerCase().replace(/\s+/g, '-')}-${Math.floor(10000 + Math.random() * 90000)}`,
+                          // A locally-generated reference string, not a real
+                          // cryptographic signature -- this vault isn't
+                          // verified against any government ID system.
+                          keySignature: `local-ref-${newOfficer.toLowerCase().replace(/\s+/g, '-')}-${Math.floor(10000 + Math.random() * 90000)}`,
                           color: newColor
                         };
                         const updated = [...vaultCredentials, newCred];
@@ -701,8 +707,8 @@ export function AgentHardwareNfcModal({
                         </h5>
                         <p className="text-[10.5px] text-slate-300 font-medium leading-relaxed max-w-xs">
                           {nfcMode === 'single'
-                            ? `NFC badge ID ${(vaultCredentials.find(c => c.id === selectedNfcBadge) || vaultCredentials[0])?.badgeId || 'ZA-OFFICER'} successfully authenticated against official CIPC security registry.`
-                            : 'Multiple officer uniform badges successfully scanned and verified against CIPC ledger.'}
+                            ? `NFC badge ID ${(vaultCredentials.find(c => c.id === selectedNfcBadge) || vaultCredentials[0])?.badgeId || 'ZA-OFFICER'} matched against your local Credential Vault. This is a local simulation only, not a real lookup against any CIPC or government registry.`
+                            : 'Multiple officer uniform badges matched against your local Credential Vault. This is a local simulation only, not a real lookup against any CIPC or government ledger.'}
                         </p>
                       </div>
                     )}

@@ -154,17 +154,19 @@ export function FieldVisitsTab({
 
       {/* Daily Shift Summary D3 Dashboard Component */}
       <Suspense fallback={<LazyModuleFallback name="Shift Summary Dashboard" />}>
-        <ShiftSummaryDashboard 
-          visits={visits} 
-          onboardedSpazas={onboardedSpazas} 
+        <ShiftSummaryDashboard
+          visits={visits}
+          onboardedSpazas={onboardedSpazas}
+          agentName={agentName}
         />
       </Suspense>
 
       {/* Interactive GPS/GIS Spaza Map HUD */}
       <Suspense fallback={<LazyModuleFallback name="Interactive Territory Map" />}>
-        <InteractiveVisitsMap 
-          visits={visits} 
-          onToggleVisit={handleToggleVisit} 
+        <InteractiveVisitsMap
+          visits={visits}
+          onToggleVisit={handleToggleVisit}
+          agentName={agentName}
         />
       </Suspense>
 

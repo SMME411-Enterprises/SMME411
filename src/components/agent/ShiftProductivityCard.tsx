@@ -73,7 +73,7 @@ function calculateHaversineDistanceKm(lat1: number, lon1: number, lat2: number, 
 
 export function ShiftProductivityCard({
   territory = 'Soweto Central',
-  agentName = 'Officer Gugulethu',
+  agentName = 'Field Agent',
   onTriggerNotification,
   gpsLogs: dailyGpsLogs = [],
   onboardingLogs = []

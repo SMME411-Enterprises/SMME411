@@ -274,60 +274,17 @@ export function FieldAgentApp({
     keySignature: string;
     color: string;
   }>>(() => {
+    // This vault is a local, self-declared badge list -- nothing in it is
+    // verified against CIPC, SARS, SEFA, or any other government database,
+    // and "keySignature" is just a locally-generated reference string, not
+    // a real cryptographic signature. It used to seed five fabricated
+    // credentials on first load, naming other real government agencies
+    // (SARS, SEFA, CoCT, DoL) and inventing specific officers who hold
+    // "verified" badges with fake crypto signatures for them -- implying a
+    // real multi-agency credential-verification system that doesn't exist.
     try {
       const saved = window.localStorage.getItem('trader_os_credential_vault');
-      return saved ? JSON.parse(saved) : [
-        {
-          id: 'cred-gugulethu',
-          badgeId: 'RSA-AMB-411-GUGULETHU',
-          officer: 'Officer Gugulethu',
-          role: 'Lead Field Captain',
-          agency: 'CIPC',
-          status: 'ACTIVE',
-          keySignature: 'crypto-sha256-gugulethu-81726',
-          color: 'emerald'
-        },
-        {
-          id: 'cred-thabo',
-          badgeId: 'RSA-AMB-509-THABO',
-          officer: 'Officer Thabo',
-          role: 'Regional Inspector',
-          agency: 'SARS',
-          status: 'ACTIVE',
-          keySignature: 'crypto-sha256-thabo-81710',
-          color: 'blue'
-        },
-        {
-          id: 'cred-zama',
-          badgeId: 'RSA-AMB-602-ZAMA',
-          officer: 'Officer Zama',
-          role: 'Senior Financial Auditor',
-          agency: 'SEFA',
-          status: 'ACTIVE',
-          keySignature: 'crypto-sha256-zama-81711',
-          color: 'indigo'
-        },
-        {
-          id: 'cred-revoked',
-          badgeId: 'RSA-AMB-999-REVOKED',
-          officer: 'Officer Sibongile',
-          role: 'Former Auditor',
-          agency: 'CoCT',
-          status: 'REVOKED',
-          keySignature: 'crypto-sha256-revoked-00000',
-          color: 'red'
-        },
-        {
-          id: 'cred-expired',
-          badgeId: 'RSA-AMB-888-EXPIRED',
-          officer: 'Officer Bongani',
-          role: 'Field Inspector',
-          agency: 'DoL',
-          status: 'EXPIRED',
-          keySignature: 'crypto-sha256-expired-22222',
-          color: 'amber'
-        }
-      ];
+      return saved ? JSON.parse(saved) : [];
     } catch {
       return [];
     }
@@ -361,89 +318,14 @@ export function FieldAgentApp({
     checkpointNumber?: number;
     distanceFromBaseKm?: number;
   }>>(() => {
+    // Same local-only caveat as vaultCredentials above -- this used to
+    // seed five fabricated "verified"/"failed" scan events on first load,
+    // complete with invented GPS coordinates, patrol sectors, and
+    // cryptographic-sounding error messages for officers and agencies that
+    // never actually scanned anything here.
     try {
       const saved = window.localStorage.getItem('trader_os_nfc_audit_trail');
-      return saved ? JSON.parse(saved) : [
-        {
-          id: 'NFC-EV-81726',
-          badgeId: 'RSA-AMB-411-GUGULETHU',
-          officer: 'Officer Gugulethu',
-          role: 'Lead Field Captain',
-          agency: 'CIPC',
-          timestamp: new Date(Date.now() - 3600000 * 2).toISOString(),
-          status: 'VERIFIED',
-          location: 'Soweto Zone 4 Field Station',
-          patrolSector: 'Soweto Sector 4A Commercial Grid',
-          gpsCoordinates: '-26.248501, 27.854012',
-          accuracyMeters: 2.8,
-          checkpointNumber: 1,
-          distanceFromBaseKm: 0.4
-        },
-        {
-          id: 'NFC-EV-81710',
-          badgeId: 'RSA-AMB-509-THABO',
-          officer: 'Officer Thabo',
-          role: 'Regional Inspector',
-          agency: 'SARS',
-          timestamp: new Date(Date.now() - 3600000 * 5).toISOString(),
-          status: 'VERIFIED',
-          location: 'Orlando East Transport Hub',
-          patrolSector: 'Orlando West Transport Corridor',
-          gpsCoordinates: '-26.230140, 27.915280',
-          accuracyMeters: 3.1,
-          checkpointNumber: 2,
-          distanceFromBaseKm: 1.8
-        },
-        {
-          id: 'NFC-EV-81799',
-          badgeId: 'RSA-AMB-999-REVOKED',
-          officer: 'Officer Sibongile',
-          role: 'Former Auditor',
-          agency: 'CoCT',
-          timestamp: new Date(Date.now() - 3600000 * 12).toISOString(),
-          status: 'FAILED',
-          errorCode: 'ERR_CRYPTO_REVOKED',
-          errorMessage: 'Access revoked by CIPC security protocol: Badge signature decommissioned.',
-          location: 'Diepkloof Square Market',
-          patrolSector: 'Diepkloof Zone 3 Trading Square',
-          gpsCoordinates: '-26.251210, 27.942390',
-          accuracyMeters: 4.0,
-          checkpointNumber: 3,
-          distanceFromBaseKm: 3.2
-        },
-        {
-          id: 'NFC-EV-81745',
-          badgeId: 'RSA-AMB-602-ZAMA',
-          officer: 'Officer Zama',
-          role: 'Senior Financial Auditor',
-          agency: 'SEFA',
-          timestamp: new Date(Date.now() - 3600000 * 18).toISOString(),
-          status: 'VERIFIED',
-          location: 'Meadowlands Wholesale Gate',
-          patrolSector: 'Meadowlands Zone 2 Industrial',
-          gpsCoordinates: '-26.273510, 27.886420',
-          accuracyMeters: 2.5,
-          checkpointNumber: 4,
-          distanceFromBaseKm: 4.6
-        },
-        {
-          id: 'NFC-EV-81788',
-          badgeId: 'RSA-AMB-888-EXPIRED',
-          officer: 'Officer Bongani',
-          role: 'Field Inspector',
-          agency: 'DoL',
-          timestamp: new Date(Date.now() - 3600000 * 28).toISOString(),
-          status: 'FAILED',
-          errorCode: 'ERR_KEY_EXPIRED',
-          errorMessage: 'Cryptographic public key token expired on 2026-08-01. Re-issuance required.',
-          location: 'Koma Road Trading Sector',
-          patrolSector: 'Koma Road Spaza Cluster',
-          gpsCoordinates: '-26.258900, 27.861200',
-          accuracyMeters: 3.6,
-          checkpointNumber: 5,
-          distanceFromBaseKm: 2.1
-        }
-      ];
+      return saved ? JSON.parse(saved) : [];
     } catch {
       return [];
     }
@@ -454,10 +336,13 @@ export function FieldAgentApp({
   const [isPttRecording, setIsPttRecording] = useState(false);
   const [pttTimer, setPttTimer] = useState(0);
   const [pttVisualizer, setPttVisualizer] = useState<number[]>([]);
+  // No real agent commission/bounty payout system exists (see task #153's
+  // removal of the Zone Captain payout system) -- this dropped a seeded
+  // "Double Bounty... double reward (R700) today only" dispatch alert that
+  // promised real money with nothing behind it.
   const [dispatchAlerts, setDispatchAlerts] = useState<Array<{ id: number; msg: string; time: string; type: 'info' | 'bounty' | 'emergency'; acknowledged?: boolean }>>([
     { id: 1, msg: "Soweto Central: Regional wholesale maize co-op pools updated with 15% discount.", time: "08:14", type: 'info', acknowledged: false },
-    { id: 2, msg: "Rain Warning: Ambient dampness alert for outdoor container traders. Ensure canvas covers are active.", time: "07:32", type: 'emergency', acknowledged: false },
-    { id: 3, msg: "Double Bounty: SEFA integrations in Gugulethu NY 115 are double reward (R700) today only.", time: "06:45", type: 'bounty', acknowledged: false }
+    { id: 2, msg: "Rain Warning: Ambient dampness alert for outdoor container traders. Ensure canvas covers are active.", time: "07:32", type: 'emergency', acknowledged: false }
   ]);
   const [transmissionLogs, setTransmissionLogs] = useState<Array<{ id: number; audioLength: string; time: string; status: string }>>([
     { id: 1, audioLength: "4.2s", time: "07:10", status: "ACKNOWLEDGED BY DISPATCH" }

@@ -40,6 +40,7 @@ interface OnboardedSpaza {
 interface ShiftSummaryDashboardProps {
   visits: VisitItem[];
   onboardedSpazas: OnboardedSpaza[];
+  agentName?: string;
 }
 
 interface TerritoryData {
@@ -48,7 +49,7 @@ interface TerritoryData {
   registered: number;
 }
 
-export function ShiftSummaryDashboard({ visits, onboardedSpazas }: ShiftSummaryDashboardProps) {
+export function ShiftSummaryDashboard({ visits, onboardedSpazas, agentName = 'Field Agent' }: ShiftSummaryDashboardProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   
@@ -103,7 +104,7 @@ export function ShiftSummaryDashboard({ visits, onboardedSpazas }: ShiftSummaryD
   // unrelated to field-agent spaza onboarding), so that figure is removed
   // rather than invented.
   const getManifestSummaryText = () => {
-    return `Daily Shift Summary Manifest for Field Agent Officer Gugulethu. Total attempted visits completed: ${totalAttemptedCount}. High-trust SMMEs registered offline: ${totalRegisteredCount}. Onboarding conversion rate: ${conversionRate} percent. Offline sync status: All registration payloads securely queued with GPS coordinates tag. Sector verification bounds normal.`;
+    return `Daily Shift Summary Manifest for Field Agent ${agentName}. Total attempted visits completed: ${totalAttemptedCount}. High-trust SMMEs registered offline: ${totalRegisteredCount}. Onboarding conversion rate: ${conversionRate} percent. Offline sync status: All registration payloads securely queued with GPS coordinates tag. Sector verification bounds normal.`;
   };
 
   const handleStartTts = () => {

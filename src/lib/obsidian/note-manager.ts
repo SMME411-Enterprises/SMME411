@@ -39,34 +39,39 @@ export class ObsidianVaultAdapter {
     }
   }
 
+  // No real Obsidian vault is reachable from a deployed web app (this
+  // talks to a LOCAL Obsidian REST API plugin on 127.0.0.1, which only
+  // exists on someone's personal desktop) -- this fallback fires on every
+  // real call in practice. It used to invent a specific real-sounding
+  // business ("Gugulethu Traders Pty Ltd") and a fake trustScore of 85,
+  // which then fed directly into an AI prompt and the UI as if it were
+  // this business's actual record. Returns an explicitly-labeled
+  // placeholder instead, with no invented score or business identity.
   private getFallbackNoteContent(path: string): string {
     if (path.includes('Business Timelines')) {
       return `---
-status: active
-trustScore: 85
+status: not_connected
 lastUpdated: ${new Date().toISOString()}
 ---
 
-# Business Timeline
+# Business Timeline (Obsidian Not Connected)
 
-## Timeline
-- 2026-01-01: Business registered with CIPC (Score: 85)
+No Obsidian vault is connected -- this is a placeholder, not this business's real timeline.
 
 ## Milestones
-- [x] Initial setup completed
-- [ ] Tax Clearance achieved
+- [ ] Connect an Obsidian vault to track real milestones here
 `;
     }
 
     if (path.includes('Compliance Status')) {
       return `---
-name: Gugulethu Traders Pty Ltd
-cipcStatus: compliant
-taxStatus: pending
+name: null
+cipcStatus: unknown
+taxStatus: unknown
 ---
 
-# Compliance Summary
-Detailed business compliance checklists and active verification trackers.
+# Compliance Summary (Obsidian Not Connected)
+No Obsidian vault is connected -- this placeholder carries no real compliance data.
 `;
     }
 
@@ -219,8 +224,8 @@ export class ObsidianNoteManager {
     const path = `Business Timelines/${businessId}.md`;
     const note = await NoteModel.load(this.adapter, path);
 
-    const status = note.properties.get('status') || 'active';
-    const score = Number(note.properties.get('trustScore') || 85);
+    const status = note.properties.get('status') || 'not_connected';
+    const score = Number(note.properties.get('trustScore') || 0);
     const timeline = note.content.getSection('Timeline');
     const milestones = note.content.getSection('Milestones');
 
@@ -247,9 +252,12 @@ export class ObsidianNoteManager {
     const template = await NoteModel.load(this.adapter, 'Document Templates/Compliance Report.md');
     const business = await NoteModel.load(this.adapter, `Agent Memory/Business/${businessId}/Compliance Status.md`);
 
+    // Unknown/missing status defaults to "Not Verified" -- this used to
+    // default both to a false positive ("Compliant" / "SARS Registered")
+    // for a business with no real record at all.
     const bName = business.properties.get('name') || 'SMME Owner';
-    const cipc = business.properties.get('cipcStatus') || 'Compliant';
-    const tax = business.properties.get('taxStatus') || 'SARS Registered';
+    const cipc = business.properties.get('cipcStatus') || 'Not Verified';
+    const tax = business.properties.get('taxStatus') || 'Not Verified';
 
     // Replace templates placeholders
     const serialized = template.serialize()

@@ -38,17 +38,20 @@ export class FundingAdvisorWithMemory {
     const businessNote = await this.obsidian.loadNote(`Agent Memory/Business/${businessId}/Compliance Status.md`);
     const timelineDetails = await this.obsidian.loadBusinessTimeline(businessId);
     
-    // 2. Fetch live data from supersonic database
-    let liveData: any = { registered: false, trustScore: 75, monthlyRevenue: 0 };
+    // 2. Fetch live data from the real businesses table. 0 (not a
+    // fabricated 75) is the honest default if no row is found or the
+    // lookup fails.
+    let liveData: any = { registered: false, trustScore: 0, monthlyRevenue: 0 };
     try {
       const { data } = await supabase.from('businesses').select('*').eq('id', businessId).single();
       if (data) {
         liveData = data;
       }
     } catch (e) {
-      console.warn("Could not fetch business status, utilizing simulation fallback:", e);
+      console.warn("Could not fetch business status:", e);
     }
-    
+    const realTrustScore = Number(liveData.trustScore ?? liveData.trust_score ?? 0);
+
     // 3. Construct intelligent prompt combining Obsidian Memory and Live relational store
     const prompt = `
 You are the SMME411 Funding Advisor with Long-Term Obsidian Memory.
@@ -60,15 +63,16 @@ OBSIDIAN LOCAL MEMORY DETAILS:
 
 LIVE TRANSACTIONAL DATA:
 - CIPC Registered: ${liveData.registered || 'No'}
-- Compliance Rating / Trust Score: ${liveData.trustScore || liveData.trust_score || 85}%
+- Trust Score: ${realTrustScore}/1000
 - Monthly Revenue: R${liveData.monthlyRevenue || 0}
 
 Generate a short 1-2 paragraph professional review of changes they must implement of high specificity to succeed in NEF, SEDA and Supplier Bridge programs.
 `;
 
     // 4. Generate recommendation leveraging gemini-3.5-flash as mandated for Basic Text Tasks
-    let recommendation = "Filing preparation recommendation review initiated.";
+    let recommendation: string;
     const client = getGeminiClient();
+    let aiGenerated = false;
     if (client) {
       try {
         const response = await client.models.generateContent({
@@ -77,20 +81,30 @@ Generate a short 1-2 paragraph professional review of changes they must implemen
         });
         if (response && response.text) {
           recommendation = response.text;
+          aiGenerated = true;
+        } else {
+          recommendation = '';
         }
       } catch (err) {
         console.error("Gemini context generation failed:", err);
-        recommendation = `Based on current metrics, your business trust score is ${liveData.trustScore || 85}%. Focus on regular beneficial ownership filings to CIPC, securing annual tax clearances, and recording sound digital financials via SMME411 invoice templates.`;
+        recommendation = '';
       }
     } else {
-      recommendation = `Based on current metrics, your business trust score is ${liveData.trustScore || 85}%. Focus on regular beneficial ownership filings to CIPC, securing annual tax clearances, and recording sound digital financials via SMME411 invoice templates.`;
+      recommendation = '';
     }
-    
+    if (!aiGenerated) {
+      // Matches the ⚠️ [Template] disclosure pattern used elsewhere
+      // (sales-agent.ts, executive-briefing.ts) when live AI generation
+      // isn't available, instead of silently passing off template text as
+      // an AI-generated assessment.
+      recommendation = `⚠️ [Template -- live AI generation unavailable] Based on current records, this business's trust score is ${realTrustScore}/1000. Focus on regular beneficial ownership filings to CIPC, securing annual tax clearances, and recording sound digital financials via SMME411 invoice templates.`;
+    }
+
     // 5. Commit assessment event back to Obsidian timeline for active versioned memory trailing
     await this.obsidian.updateBusinessTimeline(businessId, {
       date: new Date().toISOString().split('T')[0],
       description: 'Completed automated Obsidian-enhanced funding readiness assessment.',
-      newScore: liveData.trustScore || 85
+      newScore: realTrustScore
     });
     
     return {

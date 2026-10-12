@@ -156,30 +156,31 @@ export function ObsidianHub() {
   const runSimulatedAgent = async () => {
     setRunningAdvisor(true);
     setAdvisorResult(null);
-    setAdvisorLogs([
-      `[0ms] Contacting Obsidian Local REST API...`,
-      `[25ms] Loading context for business ID '${selectedBusiness}'...`,
-      `[65ms] Parsing Compliance Status properties and Timeline markdown section...`,
-      `[110ms] Pulling live relational record from Supabase...`,
-      `[195ms] Invoking Gemini API ('gemini-2.0-flash') using @google/genai SDK...`,
-      `[205ms] Telemetry HTTP Headers attached: {'User-Agent': 'aistudio-build'}`
-    ]);
+    // Previously a fixed list of fabricated millisecond timestamps
+    // ("[195ms] Invoking Gemini API...") shown before any real work had
+    // happened, and unconditionally claiming "Gemini inference finished
+    // successfully" even when assessReadiness() internally fell back to
+    // template text because the real AI call failed. Logged honestly as
+    // each real step actually completes instead.
+    setAdvisorLogs([`Loading context for business ID '${selectedBusiness}'...`]);
 
     try {
       const agent = new FundingAdvisorWithMemory();
       const output = await agent.assessReadiness(selectedBusiness);
 
+      const wasTemplateFallback = output.recommendation.startsWith('⚠️ [Template');
       setAdvisorLogs(prev => [
         ...prev,
-        `[910ms] Gemini inference finished successfully.`,
-        `[950ms] Appending event back into Obsidian Local first Business Timeline.`
+        wasTemplateFallback
+          ? 'Assessment complete (template -- live AI generation was unavailable).'
+          : 'Assessment complete (AI-generated).',
       ]);
 
       setAdvisorResult(output.recommendation);
     } catch (e) {
       console.error(e);
-      setAdvisorLogs(prev => [...prev, `[ERR] Execution failed. fallback output generated.`]);
-      setAdvisorResult(`Inference fallbacked: Secure SARS tax clearance and continue declaring natural beneficial ownership registry items (5% voting power or greater) to maintain professional funding readiness levels.`);
+      setAdvisorLogs(prev => [...prev, `Execution failed -- see console for details.`]);
+      setAdvisorResult(`⚠️ [Template -- assessment failed] Secure SARS tax clearance and continue declaring natural beneficial ownership registry items (5% voting power or greater) to maintain professional funding readiness levels.`);
     } finally {
       setRunningAdvisor(false);
     }

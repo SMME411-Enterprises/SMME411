@@ -245,6 +245,74 @@ Respond with ONLY valid JSON (no markdown code fences, no commentary before or a
   }
 });
 
+// Generates candidate business idea seeds for the entrepreneur to pick from
+// and validate -- distinct from /ideas/validate above, which analyzes ONE
+// idea the user already wrote. Same configured-vs-failure distinction: a
+// missing GEMINI_API_KEY returns configured:false so the frontend can fall
+// back to its own honestly-labeled rule-based idea templates rather than
+// silently serving placeholder "AI-generated" ideas.
+router.post('/ideas/generate', requireAuthenticatedUser, async (req, res) => {
+  if (!process.env.GEMINI_API_KEY) {
+    return res.status(503).json({ success: false, configured: false, error: 'AI-powered idea generation is not configured for this deployment (missing GEMINI_API_KEY).' });
+  }
+
+  const { sector, targetMarket, capitalAvailable, location } = req.body || {};
+
+  const prompt = `Generate realistic South African township small-business ideas matching this entrepreneur's situation:
+- Preferred sector: "${sector || 'any sector -- suggest a good mix'}"
+- Target market: "${targetMarket || 'Not specified'}"
+- Starting capital available: "${capitalAvailable || 'Not specified'}"
+- Location/area: "${location || 'Not specified, assume a South African township'}"
+
+Generate exactly 4 distinct, concrete business ideas that could realistically launch with the stated capital in that market. Avoid generic restatements of the sector name -- each idea must have a specific angle (a specific product mix, service model, or niche) that distinguishes it from the other three.
+
+Respond with ONLY valid JSON (no markdown code fences, no commentary before or after), exactly matching this shape:
+{
+  "ideas": [
+    {
+      "name": "<short catchy business name>",
+      "sector": "<one of: grocery, recycling, salon, food, tech, delivery, or general>",
+      "oneLiner": "<one sentence describing the specific angle>",
+      "description": "<2-3 sentence description specific enough to drop directly into an idea-validation form>",
+      "estimatedCapital": "<e.g. 'R 3,500 - R 6,000'>",
+      "estimatedMargin": "<e.g. '25% - 35%'>",
+      "whyItFits": "<1 sentence on why this fits the stated capital/market>"
+    }
+  ]
+}`;
+
+  try {
+    const result = await generateComplexGeminiResponse(
+      prompt,
+      'You are a Senior Township Economic Advisor for SMME411, generating realistic, specific new business idea seeds -- never vague sector restatements. Reply with ONLY the requested JSON object.',
+      0.8
+    );
+
+    const cleaned = result.text.trim().replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```\s*$/i, '');
+    const parsed = JSON.parse(cleaned);
+
+    if (!Array.isArray(parsed.ideas) || parsed.ideas.length === 0) {
+      throw new Error('Gemini response did not match the expected structure.');
+    }
+
+    const VALID_SECTORS = new Set(['grocery', 'recycling', 'salon', 'food', 'tech', 'delivery', 'general']);
+    const ideas = parsed.ideas.slice(0, 4).map((idea) => ({
+      name: String(idea.name || 'Unnamed Venture').slice(0, 80),
+      sector: VALID_SECTORS.has(idea.sector) ? idea.sector : 'general',
+      oneLiner: String(idea.oneLiner || '').slice(0, 160),
+      description: String(idea.description || '').slice(0, 600),
+      estimatedCapital: String(idea.estimatedCapital || 'Not estimated'),
+      estimatedMargin: String(idea.estimatedMargin || 'Not estimated'),
+      whyItFits: String(idea.whyItFits || '').slice(0, 200)
+    }));
+
+    res.json({ success: true, configured: true, ideas, model: result.model });
+  } catch (err) {
+    console.error('Idea generation AI call failed:', err);
+    res.status(502).json({ success: false, configured: true, error: 'Could not generate ideas right now. Please try again.' });
+  }
+});
+
 router.post('/advisor/chat', requireAuthenticatedUser, async (req, res) => {
   const { messages, advisorType, mode } = req.body;
   

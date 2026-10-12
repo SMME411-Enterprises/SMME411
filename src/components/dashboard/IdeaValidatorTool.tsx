@@ -1,20 +1,20 @@
 // src/components/dashboard/IdeaValidatorTool.tsx
 import React, { useState } from 'react';
-import { 
-  Sparkles, 
-  Compass, 
-  Lightbulb, 
-  Rocket, 
-  AlertTriangle, 
-  CheckCircle, 
-  Shield, 
-  Loader2, 
-  Gauge, 
-  ArrowRight, 
-  Calendar, 
-  Users, 
-  DollarSign, 
-  TrendingUp, 
+import {
+  Sparkles,
+  Compass,
+  Lightbulb,
+  Rocket,
+  AlertTriangle,
+  CheckCircle,
+  Shield,
+  Loader2,
+  Gauge,
+  ArrowRight,
+  Calendar,
+  Users,
+  DollarSign,
+  TrendingUp,
   Award,
   BookOpen,
   UserCheck,
@@ -31,10 +31,64 @@ import {
   FileSpreadsheet,
   Layers,
   ShieldCheck,
-  Building2
+  Building2,
+  Wand2,
+  RefreshCw
 } from 'lucide-react';
 import { BusinessInfo } from '../../types';
 import { clampTrustScore } from '../../lib/score/trustScale';
+import { api, APIError } from '../../lib/api/APIClient';
+
+const SECTOR_LABELS: Record<string, string> = {
+  grocery: 'Grocery Spaza Store',
+  recycling: 'Community Recycling Platform',
+  salon: 'Hair Salon & Spa Container',
+  food: 'Fast Food, Shisanyama, or Bakery',
+  tech: 'Internet Café & Hardware Repairs',
+  delivery: 'Township Last-Mile Cartage',
+  general: 'General Township Enterprise'
+};
+
+interface GeneratedIdea {
+  name: string;
+  sector: string;
+  oneLiner: string;
+  description: string;
+  estimatedCapital: string;
+  estimatedMargin: string;
+  whyItFits: string;
+}
+
+// Rule-based idea seeds used only when AI idea generation isn't configured
+// or the request fails -- deliberately generic "angles" rather than
+// sector-specific inventions, so the Rule-Based label stays honest about
+// what produced them (a template, not real market analysis).
+const IDEA_ANGLES: Array<{ angle: string; oneLiner: (sectorLabel: string) => string; description: (sectorLabel: string, target: string) => string; marginRange: string }> = [
+  {
+    angle: 'Bulk Buying Co-op',
+    oneLiner: (s) => `Pool orders with 2-3 nearby traders to unlock wholesale pricing in the ${s.toLowerCase()} space.`,
+    description: (s, t) => `A ${s.toLowerCase()} venture that starts by forming a small buying co-op with neighboring traders to hit wholesale minimum order quantities, passing some of the savings on to ${t || 'local customers'} while keeping a healthy margin.`,
+    marginRange: '20% - 30%'
+  },
+  {
+    angle: 'Mobile / Delivery-First',
+    oneLiner: (s) => `Skip the fixed storefront -- take the ${s.toLowerCase()} offering directly to customers on foot, bike, or WhatsApp order.`,
+    description: (s, t) => `A low-overhead ${s.toLowerCase()} concept built around mobile delivery and WhatsApp ordering rather than a fixed container, reducing rent exposure while reaching ${t || 'local customers'} directly.`,
+    marginRange: '25% - 40%'
+  },
+  {
+    angle: 'Low-Capital Bootstrap',
+    oneLiner: (s) => `A stripped-down version of the ${s.toLowerCase()} idea sized to launch on minimal starting capital.`,
+    description: (s, t) => `The smallest viable version of a ${s.toLowerCase()} business -- a narrow starting product range and manual processes, aimed at proving demand from ${t || 'local customers'} before reinvesting profit into growth.`,
+    marginRange: '15% - 25%'
+  },
+  {
+    angle: 'Niche Specialization',
+    oneLiner: (s) => `Narrow the ${s.toLowerCase()} offering to one specialty the nearest competitors don't cover well.`,
+    description: (s, t) => `Rather than competing head-on, this ${s.toLowerCase()} venture picks one underserved niche within the category to specialize in, aiming to become the default choice for ${t || 'local customers'} who want exactly that.`,
+    marginRange: '30% - 45%'
+  }
+];
 
 const PRESETS = [
   {
@@ -130,6 +184,14 @@ export default function IdeaValidatorTool({
 
   const [resultsTab, setResultsTab] = useState<'blueprint' | 'financials' | 'swot'>('blueprint');
   const [monthlySalesVolumeAdjusted, setMonthlySalesVolumeAdjusted] = useState<number | null>(null);
+
+  // Idea Generation ("Generate Ideas For Me") states -- a separate flow
+  // from handleValidate above: this one proposes candidate ideas instead
+  // of analyzing one the user already wrote.
+  const [showIdeaGenerator, setShowIdeaGenerator] = useState(false);
+  const [isGeneratingIdeas, setIsGeneratingIdeas] = useState(false);
+  const [generatedIdeas, setGeneratedIdeas] = useState<GeneratedIdea[] | null>(null);
+  const [ideaGenerationSource, setIdeaGenerationSource] = useState<'ai' | 'heuristic' | null>(null);
 
   // Business Plan Modal & Multi-format Export States
   const [showPlanModal, setShowPlanModal] = useState(false);
@@ -414,25 +476,25 @@ export default function IdeaValidatorTool({
     setMonthlySalesVolumeAdjusted(null);
 
     try {
-      const response = await fetch('/api/ideas/validate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ideaName,
-          sector,
-          description,
-          targetMarket,
-          capitalAvailable,
-          competitorDensity,
-          communityInterestLevel,
-          unitSellingPrice,
-          unitCostPrice,
-          strategicFocus
-        })
+      // Routed through the shared `api` client rather than a raw fetch() --
+      // the raw call here previously sent no Authorization header at all,
+      // so against the real backend (which requires a bearer token on this
+      // route) it silently 401'd on every single request and fell back to
+      // the rule-based estimate even when Gemini was fully configured.
+      const data = await api.post<any>('/ideas/validate', {
+        ideaName,
+        sector,
+        description,
+        targetMarket,
+        capitalAvailable,
+        competitorDensity,
+        communityInterestLevel,
+        unitSellingPrice,
+        unitCostPrice,
+        strategicFocus
       });
-      const data = await response.json();
 
-      if (response.ok && data.success) {
+      if (data.success) {
         // Real, per-idea Gemini analysis -- grounded in the actual
         // description, not a generic per-sector template.
         setValidationResult({
@@ -450,26 +512,87 @@ export default function IdeaValidatorTool({
           analysisSource: 'ai' as const
         });
         triggerNotification('AI Analysis Generated ✓', 'Venture prospects & blueprint analyzed from your actual description.', 'success');
-      } else if (data.configured === false) {
-        // AI isn't configured for this deployment -- fall back to the
-        // sector-based heuristic, but say so plainly rather than
-        // presenting it as an equivalent AI-driven result.
-        const fall = getSimulatedValidation(sector, ideaName, description, targetMarket, capitalAvailable, competitorDensity, communityInterestLevel, unitSellingPrice, unitCostPrice, strategicFocus);
-        setValidationResult({ ...fall, analysisSource: 'heuristic' as const });
-        triggerNotification('Rule-Based Estimate Loaded', 'AI analysis is not configured for this deployment -- showing a generic sector-based estimate instead.', 'info');
       } else {
         throw new Error(data.error || 'AI analysis failed');
       }
     } catch (err) {
-      // Genuine failure (network, timeout, parsing) -- still fall back to
-      // the local heuristic so the user isn't blocked, but label it
+      // Either AI isn't configured for this deployment (503, configured:false)
+      // or a genuine failure (network/timeout/auth) -- either way, fall back
+      // to the local heuristic so the user isn't blocked, but label it
       // honestly as an estimate rather than the AI result they asked for.
+      const isNotConfigured = err instanceof APIError && (() => {
+        try { return JSON.parse(err.message)?.configured === false; } catch { return false; }
+      })();
       const fall = getSimulatedValidation(sector, ideaName, description, targetMarket, capitalAvailable, competitorDensity, communityInterestLevel, unitSellingPrice, unitCostPrice, strategicFocus);
       setValidationResult({ ...fall, analysisSource: 'heuristic' as const });
-      triggerNotification('Rule-Based Estimate Loaded', 'Could not reach the AI analysis service -- showing a generic sector-based estimate instead.', 'alert');
+      triggerNotification(
+        'Rule-Based Estimate Loaded',
+        isNotConfigured
+          ? 'AI analysis is not configured for this deployment -- showing a generic sector-based estimate instead.'
+          : 'Could not reach the AI analysis service -- showing a generic sector-based estimate instead.',
+        isNotConfigured ? 'info' : 'alert'
+      );
     } finally {
       setIsValidating(false);
     }
+  };
+
+  // Deterministic, honestly-labeled fallback for idea generation when AI
+  // isn't configured or the request fails -- builds 4 angle-based
+  // suggestions from IDEA_ANGLES rather than inventing sector-specific
+  // facts it can't back up.
+  const getHeuristicIdeas = (sec: string, target: string, capital: string): GeneratedIdea[] => {
+    const sectorLabel = SECTOR_LABELS[sec] || SECTOR_LABELS.general;
+    return IDEA_ANGLES.map((a) => ({
+      name: `${sectorLabel.split(' ')[0]} ${a.angle}`,
+      sector: sec,
+      oneLiner: a.oneLiner(sectorLabel),
+      description: a.description(sectorLabel, target),
+      estimatedCapital: capital || 'Depends on scale -- start small and reinvest',
+      estimatedMargin: a.marginRange,
+      whyItFits: `A ${a.angle.toLowerCase()} approach to ${sectorLabel.toLowerCase()}, sized to the capital and market you specified.`
+    }));
+  };
+
+  const handleGenerateIdeas = async () => {
+    setIsGeneratingIdeas(true);
+    setGeneratedIdeas(null);
+    setIdeaGenerationSource(null);
+
+    try {
+      const data = await api.post<any>('/ideas/generate', { sector, targetMarket, capitalAvailable });
+      if (data.success && Array.isArray(data.ideas) && data.ideas.length > 0) {
+        setGeneratedIdeas(data.ideas);
+        setIdeaGenerationSource('ai');
+        triggerNotification('Ideas Generated ✓', 'Gemini proposed 4 venture concepts matching your sector and capital.', 'success');
+      } else {
+        throw new Error(data.error || 'Idea generation failed');
+      }
+    } catch (err) {
+      const isNotConfigured = err instanceof APIError && (() => {
+        try { return JSON.parse(err.message)?.configured === false; } catch { return false; }
+      })();
+      setGeneratedIdeas(getHeuristicIdeas(sector, targetMarket, capitalAvailable));
+      setIdeaGenerationSource('heuristic');
+      triggerNotification(
+        'Rule-Based Suggestions Loaded',
+        isNotConfigured
+          ? 'AI idea generation is not configured for this deployment -- showing generic template angles instead.'
+          : 'Could not reach the AI idea generation service -- showing generic template angles instead.',
+        isNotConfigured ? 'info' : 'alert'
+      );
+    } finally {
+      setIsGeneratingIdeas(false);
+    }
+  };
+
+  const handleUseGeneratedIdea = (idea: GeneratedIdea) => {
+    setIdeaName(idea.name);
+    setSector(idea.sector);
+    setDescription(idea.description);
+    setShowIdeaGenerator(false);
+    setGeneratedIdeas(null);
+    triggerNotification('Idea Loaded ✓', `"${idea.name}" has been loaded into the form below -- review and adjust before forecasting.`, 'info');
   };
 
   const handleStepCheck = (index: number) => {
@@ -749,6 +872,85 @@ Verified via SMME411 Pre-vettor Platform`;
                 </button>
               ))}
             </div>
+          </div>
+
+          {/* Idea Generation Panel -- proposes candidate ideas (distinct
+              from the Forecast button below, which analyzes one the user
+              already wrote). Reuses the sector/target/capital fields in the
+              form below as its own inputs, so there's nothing to fill in
+              twice. */}
+          <div className="bg-slate-950/60 border border-indigo-900/40 p-4 rounded-2xl space-y-3">
+            <button
+              type="button"
+              onClick={() => setShowIdeaGenerator(!showIdeaGenerator)}
+              className="w-full flex items-center justify-between cursor-pointer"
+            >
+              <span className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase text-indigo-300 tracking-wider">
+                <Wand2 className="w-3.5 h-3.5 text-indigo-400" />
+                No Idea Yet? Generate Some
+              </span>
+              <ArrowRight className={`w-3.5 h-3.5 text-indigo-400 transition-transform ${showIdeaGenerator ? 'rotate-90' : ''}`} />
+            </button>
+
+            {showIdeaGenerator && (
+              <div className="space-y-3 animate-fade-in">
+                <p className="text-[10px] text-slate-400 leading-relaxed">
+                  Uses the Sector, Target Customers, and Starting Capital fields below. Set those first, then generate -- you can change them any time and generate again.
+                </p>
+                <button
+                  type="button"
+                  onClick={handleGenerateIdeas}
+                  disabled={isGeneratingIdeas}
+                  className={`w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-xxs uppercase tracking-wider rounded-xl transition-all flex items-center justify-center gap-2 ${isGeneratingIdeas ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'}`}
+                >
+                  {isGeneratingIdeas ? (
+                    <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Generating ideas...</>
+                  ) : (
+                    <><Sparkles className="w-3.5 h-3.5" /> Generate 4 Idea Concepts</>
+                  )}
+                </button>
+
+                {generatedIdeas && (
+                  <div className="space-y-2.5 pt-1">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[9px] font-mono text-slate-500 uppercase">Pick one to load into the form</span>
+                      {ideaGenerationSource === 'ai' ? (
+                        <span className="px-1.5 py-0.5 rounded text-[8px] font-mono font-black uppercase bg-indigo-500/15 border border-indigo-500/30 text-indigo-300">AI Generated</span>
+                      ) : (
+                        <span className="px-1.5 py-0.5 rounded text-[8px] font-mono font-black uppercase bg-slate-800 border border-slate-700 text-slate-400" title="AI idea generation unavailable -- these are generic template angles, not tailored suggestions.">Rule-Based</span>
+                      )}
+                    </div>
+                    {generatedIdeas.map((idea, idx) => (
+                      <div key={idx} className="bg-slate-900 border border-slate-800 rounded-xl p-3 space-y-1.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <h5 className="text-xs font-extrabold text-white">{idea.name}</h5>
+                          <span className="text-[9px] font-mono text-slate-500 whitespace-nowrap">{idea.estimatedCapital}</span>
+                        </div>
+                        <p className="text-[10px] text-slate-400 leading-relaxed">{idea.oneLiner}</p>
+                        <div className="flex items-center justify-between pt-1.5 border-t border-slate-800/80">
+                          <span className="text-[9px] font-mono text-emerald-400">Est. Margin: {idea.estimatedMargin}</span>
+                          <button
+                            type="button"
+                            onClick={() => handleUseGeneratedIdea(idea)}
+                            className="text-[9px] font-extrabold uppercase text-indigo-400 hover:text-indigo-300 flex items-center gap-1 cursor-pointer"
+                          >
+                            Use This Idea <ArrowRight className="w-3 h-3" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={handleGenerateIdeas}
+                      disabled={isGeneratingIdeas}
+                      className="w-full py-1.5 text-[9px] font-extrabold uppercase text-slate-400 hover:text-white flex items-center justify-center gap-1 cursor-pointer"
+                    >
+                      <RefreshCw className="w-3 h-3" /> Generate Different Ideas
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           <div className="border border-slate-800/80 bg-slate-950/40 p-4 rounded-2xl space-y-4">

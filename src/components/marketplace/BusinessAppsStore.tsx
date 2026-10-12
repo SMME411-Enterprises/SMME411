@@ -39,8 +39,8 @@ export function BusinessAppsStore({ onTriggerNotification }: BusinessAppsStorePr
   const [vasProvider, setVasProvider] = useState<string>('MTN');
   const [vasCustomerRef, setVasCustomerRef] = useState<string>('');
   const [vasAmount, setVasAmount] = useState<number>(20);
-  const [vasWalletBalance, setVasWalletBalance] = useState<number>(350.50);
-  const [vasCommissionEarned, setVasCommissionEarned] = useState<number>(42.80);
+  const [vasWalletBalance, setVasWalletBalance] = useState<number>(0);
+  const [vasCommissionEarned, setVasCommissionEarned] = useState<number>(0);
   const [isProcessingVAS, setIsProcessingVAS] = useState(false);
   const [latestVoucher, setLatestVoucher] = useState<{
     provider: string;
@@ -52,11 +52,11 @@ export function BusinessAppsStore({ onTriggerNotification }: BusinessAppsStorePr
     timestamp: string;
   } | null>(null);
 
-  const [vasHistory, setVasHistory] = useState([
-    { id: 'v-1', provider: 'Vodacom R10 Airtime', ref: '076 324 3136', amount: 10, commission: 1.20, time: '10 mins ago', status: 'Success' },
-    { id: 'v-2', provider: 'Eskom Prepaid Elec', ref: '5412 8745 930', amount: 150, commission: 11.25, time: '2 hours ago', status: 'Success' },
-    { id: 'v-3', provider: 'MTN ZAR 50 Data', ref: '083 411 9832', amount: 50, commission: 6.00, time: '1 day ago', status: 'Success' }
-  ]);
+  // No fabricated sale history -- this VAS terminal is a client-side demo
+  // with no real telecom/VAS gateway behind it (see handleProcessVAS).
+  const [vasHistory, setVasHistory] = useState<Array<{
+    id: string; provider: string; ref: string; amount: number; commission: number; time: string; status: string;
+  }>>([]);
 
   const categories = [
     'All',
@@ -78,7 +78,6 @@ export function BusinessAppsStore({ onTriggerNotification }: BusinessAppsStorePr
       description: 'Automatically triggers automated re-order requests on WhatsApp whenever flour or paraffin drops below thresholds.', 
       tier: 'Free App (Tier 1)', 
       price: 'Free',
-      rating: '4.8 ★'
     },
     { 
       id: 'app-reorder', 
@@ -88,7 +87,6 @@ export function BusinessAppsStore({ onTriggerNotification }: BusinessAppsStorePr
       description: 'Scan FMCG barcodes with your mobile phone camera to check stock levels, margin calculations, and trigger wholesale orders.', 
       tier: 'Free App (Tier 1)', 
       price: 'Free',
-      rating: '4.7 ★'
     },
     { 
       id: 'app-vat', 
@@ -98,7 +96,6 @@ export function BusinessAppsStore({ onTriggerNotification }: BusinessAppsStorePr
       description: 'Consolidates WhatsApp bookkeeping receipts into simplified SARS tax filing forms, SBC rates, and Turnover Tax brackets.', 
       tier: 'Included (Tier 2)', 
       price: 'R 49/month',
-      rating: '4.5 ★'
     },
     { 
       id: 'app-sars-filer', 
@@ -108,7 +105,6 @@ export function BusinessAppsStore({ onTriggerNotification }: BusinessAppsStorePr
       description: 'Generates SARS eFiling-compliant CSV summaries and IT14SD pre-audit packs with 1-click verification.', 
       tier: 'Premium App (Tier 3)', 
       price: 'R 89/month',
-      rating: '4.9 ★'
     },
     { 
       id: 'app-broadcast', 
@@ -118,7 +114,6 @@ export function BusinessAppsStore({ onTriggerNotification }: BusinessAppsStorePr
       description: 'Auto-broadcasts weekly stock joint buyout discounts to mapped neighbors based on location and order history.', 
       tier: 'Included (Tier 2)', 
       price: 'R 79/month',
-      rating: '4.9 ★'
     },
     { 
       id: 'app-flyer', 
@@ -128,7 +123,6 @@ export function BusinessAppsStore({ onTriggerNotification }: BusinessAppsStorePr
       description: 'Select stock items, set discount prices, and generate high-resolution image flyers formatted for WhatsApp stories and Facebook.', 
       tier: 'Free App (Tier 1)', 
       price: 'Free',
-      rating: '4.6 ★'
     },
     { 
       id: 'app-payroll', 
@@ -138,7 +132,6 @@ export function BusinessAppsStore({ onTriggerNotification }: BusinessAppsStorePr
       description: 'Calculates daily and weekly casual worker wages, tracks overtime, prints wage slips, and logs mandatory UIF submissions.', 
       tier: 'Included (Tier 2)', 
       price: 'R 59/month',
-      rating: '4.8 ★'
     },
     { 
       id: 'app-logistics', 
@@ -148,7 +141,6 @@ export function BusinessAppsStore({ onTriggerNotification }: BusinessAppsStorePr
       description: 'Cross-analyzes Kasi Bulk Traders vs local wholesalers to fetch the cheapest daily delivery rates.',
       tier: 'Free App (Tier 1)', 
       price: 'Free',
-      rating: '4.6 ★'
     },
     { 
       id: 'app-fleet', 
@@ -158,7 +150,6 @@ export function BusinessAppsStore({ onTriggerNotification }: BusinessAppsStorePr
       description: 'Connect with local bakkie owners in your township to share transport costs for wholesale inventory runs.', 
       tier: 'Free App (Tier 1)', 
       price: 'Free',
-      rating: '4.7 ★'
     },
     { 
       id: 'app-shedding', 
@@ -168,7 +159,6 @@ export function BusinessAppsStore({ onTriggerNotification }: BusinessAppsStorePr
       description: 'Reads local Eskom loadshedding schedule APIs and predicts battery charging peaks.', 
       tier: 'Premium App (Tier 3)', 
       price: 'R 120/month',
-      rating: '4.7 ★'
     },
     { 
       id: 'app-tender-scout', 
@@ -178,7 +168,6 @@ export function BusinessAppsStore({ onTriggerNotification }: BusinessAppsStorePr
       description: 'Scans provincial procurement portals 24/7 and alerts you to sub-contracting and supply tenders matching your CIDB/B-BBEE tier.', 
       tier: 'Premium App (Tier 3)', 
       price: 'R 99/month',
-      rating: '4.9 ★'
     },
     { 
       id: 'app-legal-vault', 
@@ -188,7 +177,6 @@ export function BusinessAppsStore({ onTriggerNotification }: BusinessAppsStorePr
       description: 'Generate CIPC-aligned B-BBEE Level 1 affidavits, supplier SLAs, employment contracts, and NDA documents with digital signing.', 
       tier: 'Included (Tier 2)', 
       price: 'R 69/month',
-      rating: '4.9 ★'
     }
   ];
 
@@ -205,7 +193,7 @@ export function BusinessAppsStore({ onTriggerNotification }: BusinessAppsStorePr
     } else {
       setInstalledApps(prev => [...prev, appName]);
       if (onTriggerNotification) {
-        onTriggerNotification('Plugin Installed ✓', `Installed ${appName}! Data now synchronizes across core SMME411 ledger.`, 'success');
+        onTriggerNotification('Plugin Activated ✓', `${appName} is now shown as active in this browser. This toggle is local only -- it does not sync with a backend yet.`, 'success');
       }
     }
   };
@@ -221,7 +209,7 @@ export function BusinessAppsStore({ onTriggerNotification }: BusinessAppsStorePr
     
     setIsProcessingVAS(true);
     if (onTriggerNotification) {
-      onTriggerNotification('Connecting VAS Node', `Securing real-time pipeline connection with ${vasProvider}...`, 'info');
+      onTriggerNotification('Running Demo', `Simulating a ${vasProvider} VAS sale (no real gateway is called)...`, 'info');
     }
 
     setTimeout(() => {
@@ -275,7 +263,7 @@ export function BusinessAppsStore({ onTriggerNotification }: BusinessAppsStorePr
 
       setIsProcessingVAS(false);
       if (onTriggerNotification) {
-        onTriggerNotification('VAS Sale Completed ✓', `R${vasAmount} sold to ${vasCustomerRef}. R${commission} commission earned!`, 'success');
+        onTriggerNotification('Demo Sale Simulated', `This is a simulation only -- no real ${vasProvider} airtime/electricity was dispatched and no real commission was earned.`, 'info');
       }
     }, 1800);
   };
@@ -291,8 +279,8 @@ export function BusinessAppsStore({ onTriggerNotification }: BusinessAppsStorePr
               <span className="bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-2.5 py-0.5 rounded font-mono text-[9px] font-black uppercase tracking-wider">
                 Ecosystem Hub
               </span>
-              <span className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2.5 py-0.5 rounded font-mono text-[9px] font-black uppercase tracking-wider">
-                Real-Time VAS Terminals
+              <span className="bg-amber-500/10 text-amber-400 border border-amber-500/20 px-2.5 py-0.5 rounded font-mono text-[9px] font-black uppercase tracking-wider">
+                VAS Demo Simulation
               </span>
             </div>
             <h3 className="text-xl font-extrabold text-white flex items-center gap-2 mt-2">
@@ -364,7 +352,6 @@ export function BusinessAppsStore({ onTriggerNotification }: BusinessAppsStorePr
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="text-[10px] uppercase font-mono tracking-wider bg-slate-900 px-2 py-0.5 rounded text-indigo-400 border border-indigo-500/10">{app.category}</span>
-                      <span className="text-xs font-mono text-amber-400 font-bold">{app.rating}</span>
                     </div>
                     <h4 className="text-base font-bold text-slate-100 mt-2">{app.name}</h4>
                     <p className="text-xs text-slate-400 font-medium italic">{app.tagline}</p>
@@ -403,7 +390,17 @@ export function BusinessAppsStore({ onTriggerNotification }: BusinessAppsStorePr
       {/* TAB 2: VALUE-ADDED SERVICES (VAS) TERMINAL */}
       {activeTab === 'vas' && (
         <div className="p-6 space-y-6 animate-fadeIn" id="vas-terminal-tab">
-          
+
+          {/* DEMO DISCLAIMER -- this terminal is not connected to any real
+              telecom/VAS gateway. The real, backend-authenticated VAS flow
+              lives in the Kazang Services screen (lib/kazang/kazang.service). */}
+          <div id="vas-demo-disclosure" className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 flex items-start gap-2">
+            <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+            <p className="text-[10px] text-amber-200 leading-relaxed">
+              <strong className="text-amber-300 font-bold">Demo preview.</strong> This terminal runs entirely in your browser to demonstrate the VAS reseller flow. No real telecom/utility gateway is called, no real airtime/electricity/DSTV is dispatched, and no real commission is earned or paid out.
+            </p>
+          </div>
+
           {/* VAS Live Earnings and Balance Header */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 font-mono text-xs">
             <div className="bg-slate-950 p-4 rounded-xl border border-slate-800/60 flex items-center justify-between">
@@ -624,18 +621,18 @@ export function BusinessAppsStore({ onTriggerNotification }: BusinessAppsStorePr
 
                 {latestVoucher && (
                   <div className="bg-slate-50 p-3 rounded border border-slate-200 text-center space-y-2">
-                    <span className="text-[8px] uppercase tracking-wider text-slate-500 block">RECHARGE TOKEN PIN CODE</span>
+                    <span className="text-[8px] uppercase tracking-wider text-slate-500 block">SAMPLE PIN (NOT REAL / NOT REDEEMABLE)</span>
                     <span className="text-[13px] font-black text-slate-900 tracking-wider block font-mono bg-white border border-slate-300 p-2.5 rounded shadow-sm">
                       {latestVoucher.pin}
                     </span>
                     <p className="text-[8px] text-slate-400 font-sans leading-tight">
-                      To redeem, enter this voucher pin code on your terminal device or forward this text directly to your client.
+                      This is a randomly generated demo value for this preview only -- it is not a real recharge token and cannot be redeemed anywhere.
                     </p>
                   </div>
                 )}
 
                 <div className="text-center space-y-1 text-[8px] text-slate-400 border-t border-dashed border-slate-200 pt-2 font-mono">
-                  <p>✓ 100% SECURE VAS TRANSACTIONS</p>
+                  <p>DEMO RECEIPT -- NO REAL TRANSACTION OCCURRED</p>
                   <p>SMME411 OPERATING SYSTEM v2.0</p>
                 </div>
               </div>
@@ -671,8 +668,8 @@ export function BusinessAppsStore({ onTriggerNotification }: BusinessAppsStorePr
         <div className="p-6 space-y-6 animate-fadeIn" id="bizstore-developer-tab">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-center font-mono text-xs">
             <div className="bg-slate-950 p-4 rounded-xl border border-slate-800/50">
-              <span className="text-slate-500 block uppercase font-mono">Potential Base</span>
-              <span className="text-lg font-bold text-indigo-400">10,000+ SMMEs</span>
+              <span className="text-slate-500 block uppercase font-mono">Addressable Market</span>
+              <span className="text-lg font-bold text-indigo-400">Not Yet Measured</span>
             </div>
             <div className="bg-slate-950 p-4 rounded-xl border border-slate-800/50">
               <span className="text-slate-500 block uppercase font-mono">Commission Split</span>
@@ -699,8 +696,8 @@ export function BusinessAppsStore({ onTriggerNotification }: BusinessAppsStorePr
                   <Code className="w-4 h-4 text-indigo-400" />
                   SMME411 VS Code Developer Extension v1.4.0
                 </span>
-                <span className="text-[10px] font-mono bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded border border-emerald-500/30">
-                  Marketplace Live
+                <span className="text-[10px] font-mono bg-amber-500/20 text-amber-400 px-2 py-0.5 rounded border border-amber-500/30">
+                  Coming Soon
                 </span>
               </div>
               <p className="text-[11px] text-slate-300 leading-normal">

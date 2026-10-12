@@ -229,7 +229,7 @@ const WORKFLOWS: WorkflowDefinition[] = [
     ],
     successMetric: 'Pinpoints retail demand shift indicators with 92% geographical match accuracy.',
     margin: '95% (Fully automated query pipelines)',
-    actionCommand: 'workflow brand-heatmap --brand="Tiger-Brands" --region="Western-Cape"',
+    actionCommand: 'workflow brand-heatmap --brand="Komani-FMCG" --region="Western-Cape"',
     icon: LineChart
   },
 

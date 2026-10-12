@@ -615,183 +615,17 @@ export function FieldAgentApp({
     }
   }, [ownerName, businessName, phone, area, businessDescription, contactNotes]);
 
-  // CSV Batch Import States
+  // CSV Batch Import mode toggle (single vs batch_csv). The actual batch
+  // parsing/offline-queueing/sync logic lives entirely inside
+  // CsvBatchImporter now -- this file used to carry its own complete,
+  // separate implementation (parsing, GPS tagging, queuing to
+  // offlineFirstEngine) that FieldOnboardTab never actually wired up
+  // (it rendered <CsvBatchImporter onBatchImported={() => {}} />), so it
+  // was dead code duplicating what CsvBatchImporter already does on its
+  // own. Removed rather than kept alongside a second, unreachable
+  // implementation; see handleCsvBatchImported for the one real bridge
+  // this file still needs (feeding the shift report's onboardedSpazas list).
   const [onboardMode, setOnboardMode] = useState<'single' | 'batch_csv'>('single');
-  const [csvRawText, setCsvRawText] = useState('');
-  const [isProcessingCsv, setIsProcessingCsv] = useState(false);
-  const [csvParseError, setCsvParseError] = useState<string | null>(null);
-  const [csvBatchResults, setCsvBatchResults] = useState<{
-    total: number;
-    queued: number;
-    errors: Array<{ row: number; reason: string }>;
-  } | null>(null);
-
-  // CSV Template download helper
-  const downloadCsvTemplate = () => {
-    const headers = ['Owner Name', 'Business Name', 'Phone', 'Area', 'Business Description', 'Contact Notes', 'Latitude', 'Longitude'];
-    const sampleRows = [
-      ['Thabo Lethebe', 'Thabo Central Spaza', '+27 82 111 2233', 'Soweto', 'Container spaza selling bulk maize & paraffin', 'Prefers Wednesday morning deliveries', '-26.248501', '27.854012'],
-      ['Nompumelelo Mbeki', 'Gugulethu Co-op Staples', '+27 83 444 5566', 'Gugulethu', 'Community retail hub with high daily volume', 'Interested in SEFA micro financing', '-33.978210', '18.571430'],
-      ['Sipho Ndlovu', 'Sipho Corner Store', '+27 72 999 0000', 'Khayelitsha', 'Corner shop specializing in bread & perishables', 'Relies heavily on WhatsApp ledger', '-34.037890', '18.675310']
-    ];
-    const csvContent = [headers.join(','), ...sampleRows.map(r => r.map(v => `"${v}"`).join(','))].join('\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'smme_batch_registration_template.csv';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    if (onTriggerNotification) {
-      onTriggerNotification("SMME Batch Import CSV Template downloaded!", "success");
-    }
-  };
-
-  // CSV Parse and Process Batch
-  const handleProcessCsvBatch = async (textToParse: string) => {
-    if (!textToParse.trim()) {
-      setCsvParseError('Please paste CSV text or upload a CSV file.');
-      return;
-    }
-
-    setIsProcessingCsv(true);
-    setCsvParseError(null);
-    setCsvBatchResults(null);
-
-    try {
-      const lines = textToParse.trim().split(/\r?\n/);
-      if (lines.length < 2) {
-        setCsvParseError('CSV must contain a header row and at least one data row.');
-        setIsProcessingCsv(false);
-        return;
-      }
-
-      const parseCsvLine = (line: string): string[] => {
-        const result: string[] = [];
-        let current = '';
-        let inQuotes = false;
-        for (let i = 0; i < line.length; i++) {
-          const char = line[i];
-          if (char === '"' || char === "'") {
-            inQuotes = !inQuotes;
-          } else if (char === ',' && !inQuotes) {
-            result.push(current.trim().replace(/^["']|["']$/g, ''));
-            current = '';
-          } else {
-            current += char;
-          }
-        }
-        result.push(current.trim().replace(/^["']|["']$/g, ''));
-        return result;
-      };
-
-      const header = parseCsvLine(lines[0]).map(h => h.toLowerCase());
-      
-      const idxOwner = header.findIndex(h => h.includes('owner'));
-      const idxBusiness = header.findIndex(h => h.includes('business') || h.includes('trade') || h.includes('name'));
-      const idxPhone = header.findIndex(h => h.includes('phone') || h.includes('mobile') || h.includes('contact'));
-      const idxArea = header.findIndex(h => h.includes('area') || h.includes('town') || h.includes('location'));
-      const idxDesc = header.findIndex(h => h.includes('desc'));
-      const idxNotes = header.findIndex(h => h.includes('note'));
-      const idxLat = header.findIndex(h => h.includes('lat'));
-      const idxLng = header.findIndex(h => h.includes('lng') || h.includes('lon'));
-
-      let queuedCount = 0;
-      const errors: Array<{ row: number; reason: string }> = [];
-      const newSpazasList: any[] = [];
-
-      for (let r = 1; r < lines.length; r++) {
-        if (!lines[r].trim()) continue;
-        const row = parseCsvLine(lines[r]);
-
-        const owner = idxOwner !== -1 && row[idxOwner] ? row[idxOwner] : row[0] || '';
-        const business = idxBusiness !== -1 && row[idxBusiness] ? row[idxBusiness] : row[1] || '';
-        const phoneVal = idxPhone !== -1 && row[idxPhone] ? row[idxPhone] : row[2] || '';
-        const areaVal = idxArea !== -1 && row[idxArea] ? row[idxArea] : 'Soweto';
-        const descVal = idxDesc !== -1 && row[idxDesc] ? row[idxDesc] : 'Batch imported SMME';
-        const notesVal = idxNotes !== -1 && row[idxNotes] ? row[idxNotes] : 'CSV offline batch queue';
-        
-        let rowLat = idxLat !== -1 && row[idxLat] ? parseFloat(row[idxLat]) : currentGps.latitude;
-        let rowLng = idxLng !== -1 && row[idxLng] ? parseFloat(row[idxLng]) : currentGps.longitude;
-
-        if (isNaN(rowLat)) rowLat = currentGps.latitude;
-        if (isNaN(rowLng)) rowLng = currentGps.longitude;
-
-        if (!owner || !business) {
-          errors.push({ row: r + 1, reason: `Missing Owner Name or Business Name in row ${r + 1}` });
-          continue;
-        }
-
-        const rowGpsPayload = {
-          latitude: Number(rowLat.toFixed(6)),
-          longitude: Number(rowLng.toFixed(6)),
-          accuracy: currentGps.accuracy,
-          timestamp: new Date().toISOString(),
-          locationName: `${areaVal} Sector GPS Tag (CSV)`,
-          source: 'csv_batch_import'
-        };
-
-        // Enqueue into offline engine with GPS coordinates!
-        await offlineFirstEngine.queueAction('score', {
-          ownerName: owner,
-          businessName: business,
-          phone: phoneVal || '+27 82 000 0000',
-          area: areaVal,
-          businessDescription: descVal,
-          contactNotes: notesVal,
-          gps: rowGpsPayload,
-          status: 'new_registration',
-          importSource: 'csv_batch'
-        });
-
-        const newSpaza = {
-          ownerName: owner,
-          businessName: business,
-          phone: phoneVal || '+27 82 000 0000',
-          area: areaVal,
-          businessDescription: descVal,
-          contactNotes: notesVal,
-          gps: rowGpsPayload,
-          date: new Date().toLocaleDateString(),
-          status: 'queued_sync'
-        };
-
-        newSpazasList.push(newSpaza);
-        queuedCount++;
-      }
-
-      setOnboardedSpazas(prev => [...newSpazasList, ...prev]);
-      setCsvBatchResults({
-        total: lines.length - 1,
-        queued: queuedCount,
-        errors
-      });
-
-      setIsProcessingCsv(false);
-      setCsvRawText('');
-      if (onTriggerNotification) {
-        onTriggerNotification(`Batch CSV Import Complete! ${queuedCount} SMMEs queued offline with GPS tags.`, "success");
-      }
-    } catch (err: any) {
-      setCsvParseError(`Failed to parse CSV file: ${err.message || 'Format error'}`);
-      setIsProcessingCsv(false);
-    }
-  };
-
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (evt) => {
-      const content = evt.target?.result as string;
-      if (content) {
-        setCsvRawText(content);
-        handleProcessCsvBatch(content);
-      }
-    };
-    reader.readAsText(file);
-  };
 
   // Voice dictation states
   const [recordingField, setRecordingField] = useState<'description' | 'notes' | null>(null);
@@ -1446,6 +1280,29 @@ export function FieldAgentApp({
     }, 4000);
   };
 
+  // CsvBatchImporter owns its own real offline queue and sync flow
+  // (localStorage + a manual "Sync Queued Spazas" button posting to
+  // POST /business/register) -- this just mirrors what it actually queued
+  // into onboardedSpazas, which the Daily Shift Report reads from. Before
+  // this, FieldOnboardTab rendered <CsvBatchImporter onBatchImported={() =>
+  // {}} />, a no-op, so every CSV-batch-imported business was invisible to
+  // the shift report's "New Onboardings" count and detail list -- a batch
+  // of 20 spazas would import and sync correctly but the report would
+  // still say 0.
+  const handleCsvBatchImported = (queued: Array<{ ownerName: string; businessName: string; phone: string; sector: string; area: string; createdAt: string }>) => {
+    const newEntries = queued.map(item => ({
+      ownerName: item.ownerName,
+      businessName: item.businessName,
+      phone: item.phone,
+      area: item.area,
+      businessDescription: item.sector,
+      contactNotes: 'CSV batch import',
+      date: new Date(item.createdAt).toLocaleDateString(),
+      status: 'queued_sync'
+    }));
+    setOnboardedSpazas(prev => [...newEntries, ...prev]);
+  };
+
   const handleSelfCorrectionSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedFailedRecord) return;
@@ -1920,6 +1777,7 @@ export function FieldAgentApp({
             setPhone={setPhone}
             nfcState={nfcState}
             onboardedSpazas={onboardedSpazas}
+            onBatchImported={handleCsvBatchImported}
           />
         )}
 

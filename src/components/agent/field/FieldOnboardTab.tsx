@@ -39,6 +39,7 @@ export interface FieldOnboardTabProps {
   cipcData?: any;
   cipcError?: string | null;
   onboardedSpazas?: any[];
+  onBatchImported?: (queued: Array<{ ownerName: string; businessName: string; phone: string; sector: string; area: string; createdAt: string }>) => void;
 }
 
 export function FieldOnboardTab({
@@ -69,7 +70,8 @@ export function FieldOnboardTab({
   handleVerifyCipc,
   cipcData,
   cipcError,
-  onboardedSpazas
+  onboardedSpazas,
+  onBatchImported
 }: FieldOnboardTabProps) {
   const [touchedFields, setTouchedFields] = useState<Record<string, boolean>>({});
 
@@ -367,7 +369,7 @@ export function FieldOnboardTab({
           </button>
         </form>
       ) : (
-        <CsvBatchImporter onBatchImported={() => {}} />
+        <CsvBatchImporter onBatchImported={onBatchImported} />
       )}
     </div>
   );

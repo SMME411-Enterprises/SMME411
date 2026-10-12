@@ -32,7 +32,7 @@ export interface CsvBatchImporterProps {
   downloadCsvTemplate?: () => void;
   handleFileUpload?: (e: React.ChangeEvent<HTMLInputElement>) => void;
   handleProcessCsvBatch?: (text: string) => void;
-  onBatchImported?: () => void;
+  onBatchImported?: (queued: OfflineSpazaRegistration[]) => void;
 }
 
 const OFFLINE_STORAGE_KEY = 'smme_spaza_offline_registrations';
@@ -184,7 +184,7 @@ export function CsvBatchImporter({
 
         setInternalProcessing(false);
         setCsvRawText('');
-        if (onBatchImported) onBatchImported();
+        if (onBatchImported) onBatchImported(parsedEntries);
       } catch (err: any) {
         setInternalError(`Failed to parse CSV file: ${err.message || 'Invalid format'}`);
         setInternalProcessing(false);

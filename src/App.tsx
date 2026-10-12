@@ -5,7 +5,6 @@ import { LoadingSpinner } from './components/ui/LoadingSpinner';
 import { Footer } from './components/layout/Footer';
 import { GlobalToastContainer } from './components/notifications/GlobalToast';
 import { SyncPendingToast } from './components/offline/SyncPendingToast';
-import { CelebrationEngine } from './components/ui/CelebrationEngine';
 import { OfflineStatusBanner } from './components/common/OfflineStatusBanner';
 import { SuperAppOffline, superAppOffline } from './lib/offline/super-app-offline';
 import { platformOrchestrator } from './lib/platform-orchestrator';
@@ -65,7 +64,6 @@ const BlogPage = lazyWithRetry(() => import('./components/blog/BlogPage'));
 const OnboardingWizard = lazyWithRetry(() => import('./components/onboarding/OnboardingWizard').then(m => ({ default: m.OnboardingWizard })));
 const ObsidianAdminHub = lazyWithRetry(() => import('./components/admin/ObsidianAdminHub').then(m => ({ default: m.ObsidianAdminHub })));
 const CentralAPIGateway = lazyWithRetry(() => import('./components/dashboard/CentralAPIGateway').then(m => ({ default: m.CentralAPIGateway })));
-const GlobalAssistant = lazyWithRetry(() => import('./components/GlobalAssistant'));
 const CoreCommerceDashboard = lazyWithRetry(() => import('./components/commerce/CoreCommerceDashboard').then(m => ({ default: m.CoreCommerceDashboard })));
 const WalletDashboard = lazyWithRetry(() => import('./components/wallet/WalletDashboard').then(m => ({ default: m.WalletDashboard })));
 const BenchmarkRoute = lazyWithRetry(() => import('./components/benchmarking/BenchmarkRoute').then(m => ({ default: m.BenchmarkRoute })));
@@ -243,7 +241,6 @@ export default function App() {
                     </BackendAccessGuard>
                   }
                 />
-                <Route path="/assistant" element={<GlobalAssistant score={785} businessName="Gugulethu Spaza Traders" />} />
                 <Route path="/commerce" element={<CoreCommerceDashboard />} />
                 <Route path="/wallet" element={<WalletDashboard />} />
                 <Route path="/benchmark" element={<BenchmarkRoute />} />
@@ -328,7 +325,6 @@ export default function App() {
             </div>
             <Footer />
           </div>
-          <CelebrationEngine businessId="biz_demo_101" />
           <SyncPendingToast />
           <OfflineStatusBanner />
           <GlobalToastContainer />

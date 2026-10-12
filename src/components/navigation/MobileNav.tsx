@@ -35,23 +35,24 @@ interface NavItem {
 interface MobileNavProps {
   onNavigate?: (tab: string) => void;
   activeTab?: string;
+  trustScore?: number;
 }
 
-export function MobileNav({ onNavigate, activeTab }: MobileNavProps) {
+export function MobileNav({ onNavigate, activeTab, trustScore }: MobileNavProps) {
   const [isOpen, setIsOpen] = useState(false);
   const navigate = useNavigate();
   
   const bottomBarItems: NavItem[] = [
     { label: 'Home', icon: <Home className="w-5 h-5" />, href: '/', tab: 'home' },
     { label: 'Directory', icon: <Search className="w-5 h-5" />, href: '/directory', tab: 'directory_search' },
-    { label: 'Trust Score', icon: <Award className="w-5 h-5" />, href: '/verify', tab: 'compliance' },
+    { label: 'Trust Score', icon: <Award className="w-5 h-5" />, href: '/verify', tab: 'trust_centre' },
     { label: 'Funding', icon: <TrendingUp className="w-5 h-5" />, href: '/funder', tab: 'funding' },
   ];
 
   const mainPortalItems: NavItem[] = [
     { label: 'Dashboard Overview', icon: <Home className="w-4 h-4" />, href: '/', tab: 'home', description: 'Real-time metrics and quick actions' },
     { label: 'Verified Directory', icon: <Search className="w-4 h-4" />, href: '/directory', tab: 'directory_search', description: 'Find registered township enterprises' },
-    { label: 'Trust & Verification', icon: <Award className="w-4 h-4" />, href: '/verify', tab: 'compliance', badge: '785 Score', description: 'CIPC, POPIA & bank-verified checks' },
+    { label: 'Trust & Verification', icon: <Award className="w-4 h-4" />, href: '/verify', tab: 'trust_centre', badge: trustScore !== undefined ? `${trustScore} Score` : undefined, description: 'CIPC, POPIA & bank-verified checks' },
     { label: 'Funding & Grants Hub', icon: <TrendingUp className="w-4 h-4" />, href: '/funder', tab: 'funding', badge: 'SEFA / IDC', description: 'Match with capital providers' },
     { label: 'Digital Business Passport', icon: <Wallet className="w-4 h-4" />, href: '/passport', tab: 'my_passport', description: 'Cryptographic credentials & QR badges' },
     { label: 'WhatsApp Business OS', icon: <MessageSquare className="w-4 h-4" />, href: '/whatsapp', tab: 'whatsapp_os', badge: 'Live', description: 'AI conversational business assistant' },

@@ -34,6 +34,7 @@ import {
 } from 'lucide-react';
 import { BusinessInfo, BusinessStage } from '../types';
 import { useAuth } from '../lib/AuthContext';
+import { CelebrationEngine } from './ui/CelebrationEngine';
 import { api } from '../lib/api/APIClient';
 
 import { SEOHead } from './seo/SEOHead';
@@ -278,6 +279,17 @@ export default function HomePortal({
   // Resolved values (prop or local fallback)
   const businessInfo = propBusinessInfo || localBusinessInfo;
   const setBusinessInfo = propSetBusinessInfo || setLocalBusinessInfo;
+
+  // Real milestones this specific business has actually reached, derived
+  // from its real data -- CelebrationEngine never invents which ones are
+  // done, and this list only applies to a real signed-in user's business.
+  const completedMilestoneIds: string[] = [];
+  if (businessInfo.id) {
+    if (businessInfo.stage !== 'idea') completedMilestoneIds.push('onboarding_complete');
+    if (businessInfo.trustScore >= 500) completedMilestoneIds.push('trust_500');
+    if (businessInfo.trustScore >= 700) completedMilestoneIds.push('trust_700');
+    if (businessInfo.cipc_verified && businessInfo.sars_active) completedMilestoneIds.push('verified');
+  }
 
   // localBusinessInfo/salesList/inventoryList/contracts above are demo
   // content for an anonymous marketing visitor -- HomePortal is rendered
@@ -2570,7 +2582,9 @@ export default function HomePortal({
       />
 
       {/* MOBILE BOTTOM NAVIGATION BAR & ACCESSIBLE DRAWER */}
-      <MobileNav onNavigate={setActiveTab} activeTab={localActiveTab} />
+      <MobileNav onNavigate={setActiveTab} activeTab={localActiveTab} trustScore={businessInfo.id ? businessInfo.trustScore : undefined} />
+
+      <CelebrationEngine businessId={businessInfo.id} completedMilestoneIds={completedMilestoneIds} />
 
     </div>
   );

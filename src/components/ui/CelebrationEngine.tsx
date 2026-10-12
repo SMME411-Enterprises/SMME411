@@ -1,5 +1,5 @@
 // src/components/ui/CelebrationEngine.tsx
-import React, { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { CELEBRATIONS, MilestoneCelebration } from '../../lib/ux/celebration-engine';
 
 export function showCelebration(celebration: MilestoneCelebration) {
@@ -30,30 +30,26 @@ export function showCelebration(celebration: MilestoneCelebration) {
   });
 }
 
-export function CelebrationEngine({ businessId }: { businessId?: string }) {
-  const [, setCelebrations] = useState<MilestoneCelebration[]>([]);
-
+// `completedMilestoneIds` must be computed by the caller from that
+// business's real data (trust score, verification/onboarding status,
+// etc.) -- this component never invents which milestones are done.
+export function CelebrationEngine({ businessId, completedMilestoneIds }: { businessId?: string; completedMilestoneIds?: string[] }) {
   useEffect(() => {
-    if (businessId) {
-      checkCelebrations(businessId);
+    if (businessId && completedMilestoneIds && completedMilestoneIds.length > 0) {
+      checkCelebrations(businessId, completedMilestoneIds);
     }
-  }, [businessId]);
+  }, [businessId, completedMilestoneIds?.join(',')]);
 
-  const checkCelebrations = async (id: string) => {
+  const checkCelebrations = (id: string, completed: string[]) => {
     if (typeof window === 'undefined') return;
     const seenStorageKey = `seen_celebrations_${id}`;
     const seen: string[] = JSON.parse(localStorage.getItem(seenStorageKey) || '[]');
-    
-    // Simulate checking completed milestones for business
-    const completed: string[] = ['onboarding_complete', 'trust_500'];
-    const allCelebrations = CELEBRATIONS.milestones;
-    
-    const newCelebrations = allCelebrations.filter(
+
+    const newCelebrations = CELEBRATIONS.milestones.filter(
       c => completed.includes(c.id) && !seen.includes(c.id)
     );
-    
+
     if (newCelebrations.length > 0) {
-      setCelebrations(newCelebrations);
       newCelebrations.forEach(c => {
         showCelebration(c);
         seen.push(c.id);

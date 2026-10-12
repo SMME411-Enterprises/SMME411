@@ -46,24 +46,23 @@ export function ComplianceStatusBadge({
 }: ComplianceStatusBadgeProps) {
   const [showPopover, setShowPopover] = useState(false);
 
-  // Extract CIPC information
+  // Extract CIPC information. A business typing any CIPC/SARS number
+  // into its own profile, or self-declaring itself "registered"/
+  // "VAT registered" during onboarding, used to be enough on its own to
+  // flip this badge to "✓ VERIFIED" -- none of that is independently
+  // confirmed against CIPC or SARS. Only an explicit verified/active flag,
+  // or a status already set to a verified-equivalent value, counts now.
   const cipcNum = propCipcNumber || businessInfo?.cipcNumber || '';
-  const cipcStatusVal = (propCipcStatus || businessInfo?.cipcStatus || (businessInfo?.registered ? 'registered' : '')).toLowerCase();
-  const isCipcVerified = propCipcVerified ?? businessInfo?.cipc_verified ?? (
-    cipcStatusVal === 'verified' || 
-    cipcStatusVal === 'registered' || 
-    (cipcNum !== '' && cipcNum !== 'None' && cipcNum.length > 3)
-  );
+  const cipcStatusVal = (propCipcStatus || businessInfo?.cipcStatus || '').toLowerCase();
+  const isCipcVerified = propCipcVerified ?? businessInfo?.cipc_verified ?? (cipcStatusVal === 'verified');
   const isCipcPending = cipcStatusVal === 'pending';
   const isCipcExpired = cipcStatusVal === 'expired' || cipcStatusVal === 'deregistered';
 
   // Extract SARS information
   const sarsNum = propSarsNumber || businessInfo?.sarsNumber || '';
-  const sarsStatusVal = (propSarsStatus || businessInfo?.sarsStatus || (businessInfo?.vatRegistered ? 'compliant' : '')).toLowerCase();
+  const sarsStatusVal = (propSarsStatus || businessInfo?.sarsStatus || '').toLowerCase();
   const isSarsActive = propSarsActive ?? businessInfo?.sars_active ?? (
-    sarsStatusVal === 'compliant' || 
-    sarsStatusVal === 'active' || 
-    (sarsNum !== '' && sarsNum.length > 3)
+    sarsStatusVal === 'compliant' || sarsStatusVal === 'active'
   );
   const isSarsPending = sarsStatusVal === 'pending';
   const isSarsExpired = sarsStatusVal === 'non_compliant' || sarsStatusVal === 'expired';
@@ -332,7 +331,7 @@ export function ComplianceStatusBadge({
           </div>
 
           <p className="text-[9px] text-slate-400 leading-normal">
-            Updated live against stored CIPC registry & SARS eFiling PIN records.
+            Reflects this business's last saved CIPC & SARS verification status, not a live registry lookup.
           </p>
 
           {onNavigateToCompliance && (

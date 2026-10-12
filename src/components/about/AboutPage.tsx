@@ -26,7 +26,8 @@ import {
   Smartphone,
   Loader2,
   Check,
-  ExternalLink
+  ExternalLink,
+  AlertCircle
 } from 'lucide-react';
 import { PublicSuccessStories } from '../stories/PublicSuccessStories';
 import { Header } from '../layout/Header';
@@ -85,10 +86,31 @@ interface AboutPageProps {
   showChrome?: boolean;
 }
 
+interface PublicImpactStats {
+  total_businesses: number;
+  total_funding_unlocked: number;
+  businesses_funded: number;
+  jobs_created: number;
+  compliance_achieved: number;
+}
+
 export default function AboutPage({ onNavigate, triggerNotification, showChrome = true }: AboutPageProps) {
   const navigate = useNavigate();
   const [selectedHub, setSelectedHub] = useState<'ALL' | 'WC' | 'GP' | 'KZN' | 'EC'>('ALL');
   const [hoveredTownship, setHoveredTownship] = useState<TownshipData | null>(null);
+  const [impactStats, setImpactStats] = useState<PublicImpactStats | null>(null);
+
+  // Real, unauthenticated aggregate platform numbers -- replaces the
+  // fabricated "2,500+ Businesses Supported / R12.4M Funding Unlocked"
+  // stats that used to be hardcoded here regardless of actual usage.
+  useEffect(() => {
+    fetch('/api/public/stats')
+      .then(res => res.json())
+      .then(data => {
+        if (data?.success) setImpactStats(data);
+      })
+      .catch(() => {});
+  }, []);
 
   // Ecosystem Hub Playground states
   const [activeEcosystemTab, setActiveEcosystemTab] = useState<'sefa' | 'nyda' | 'seda' | 'tyme' | 'ozow' | null>(null);
@@ -282,10 +304,9 @@ export default function AboutPage({ onNavigate, triggerNotification, showChrome 
                 access to formal business infrastructure.
               </p>
               <p className="text-xs md:text-sm text-slate-400 leading-relaxed font-sans">
-                In 2024, we set out to change that. We built a platform that helps 
-                spaza shops and small businesses register, get compliant, access 
-                funding, and grow. Today, we've helped over 2,500 businesses across 
-                23 townships unlock R 12.4 million in funding.
+                In 2024, we set out to change that. We built a platform that helps
+                spaza shops and small businesses register, get compliant, access
+                funding, and grow across townships nationwide.
               </p>
               <p className="text-xs md:text-sm text-slate-400 leading-relaxed font-sans">
                 Our mission is to formalize the township economy and create 
@@ -296,7 +317,7 @@ export default function AboutPage({ onNavigate, triggerNotification, showChrome 
             {/* Visual Dashboard Card representing Township entrepreneurs */}
             <div className="lg:col-span-5 bg-gradient-to-br from-slate-900 to-slate-950 border border-slate-800 rounded-3xl p-6 relative shadow-lg space-y-4">
               <div className="absolute top-4 right-4">
-                <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/30 text-[9px] font-mono font-bold text-emerald-400">LIVE WARD 39</span>
+                <span className="px-2 py-0.5 rounded-md bg-slate-500/10 border border-slate-500/30 text-[9px] font-mono font-bold text-slate-400">SAMPLE PROFILE</span>
               </div>
               <div className="flex gap-3 items-center">
                 <div className="w-10 h-10 rounded-full bg-emerald-500/10 border border-emerald-500/40 font-black text-xs text-emerald-400 flex items-center justify-center">
@@ -327,7 +348,7 @@ export default function AboutPage({ onNavigate, triggerNotification, showChrome 
               </div>
 
               <div className="p-3 bg-slate-950 rounded-2xl border border-slate-800/60 text-center text-xxs">
-                <span className="text-slate-400 font-sans block">"The platform gave my spaza the corporate report card required to register with wholesalers and SEFA. R65,000 cash flow unlocked!"</span>
+                <span className="text-slate-500 font-sans block italic">Illustrative example of what a completed business profile can look like -- not a real customer testimonial.</span>
               </div>
             </div>
           </div>
@@ -436,34 +457,26 @@ export default function AboutPage({ onNavigate, triggerNotification, showChrome 
           <div className="text-center space-y-2">
             <h2 className="text-2xl font-black text-white uppercase tracking-tight font-mono">Our Tested Impact</h2>
             <p className="text-xs text-slate-400 font-sans max-w-xl mx-auto">
-              Actual business reports tracked and verified directly through local zone audits.
+              Real, platform-wide aggregate numbers -- no per-business detail is shown here.
             </p>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 text-center">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
             <div className="p-5 bg-slate-900 border border-slate-800 rounded-2xl space-y-1">
-              <div className="text-2xl font-black text-emerald-400 font-mono">2,500+</div>
-              <div className="text-[10px] text-slate-400">Businesses Supported</div>
+              <div className="text-2xl font-black text-emerald-400 font-mono">{impactStats ? impactStats.total_businesses.toLocaleString() : '—'}</div>
+              <div className="text-[10px] text-slate-400">Businesses Registered</div>
             </div>
             <div className="p-5 bg-slate-900 border border-slate-800 rounded-2xl space-y-1">
-              <div className="text-2xl font-black text-emerald-400 font-mono">R 12.4M</div>
+              <div className="text-2xl font-black text-emerald-400 font-mono">{impactStats ? `R ${impactStats.total_funding_unlocked.toLocaleString()}` : '—'}</div>
               <div className="text-[10px] text-slate-400">Funding Unlocked</div>
             </div>
             <div className="p-5 bg-slate-900 border border-slate-800 rounded-2xl space-y-1">
-              <div className="text-2xl font-black text-emerald-400 font-mono">1,800+</div>
+              <div className="text-2xl font-black text-emerald-400 font-mono">{impactStats ? impactStats.jobs_created.toLocaleString() : '—'}</div>
               <div className="text-[10px] text-slate-400">Jobs Created</div>
             </div>
             <div className="p-5 bg-slate-900 border border-slate-800 rounded-2xl space-y-1">
-              <div className="text-2xl font-black text-emerald-400 font-mono">23</div>
-              <div className="text-[10px] text-slate-400">Townships Active</div>
-            </div>
-            <div className="p-5 bg-slate-900 border border-slate-800 rounded-2xl space-y-1">
-              <div className="text-2xl font-black text-emerald-400 font-mono">892</div>
-              <div className="text-[10px] text-slate-400">Women-Owned</div>
-            </div>
-            <div className="p-5 bg-slate-900 border border-slate-800 rounded-2xl space-y-1">
-              <div className="text-2xl font-black text-emerald-400 font-mono font-mono">67%</div>
-              <div className="text-[10px] text-slate-400">Avg Improvement</div>
+              <div className="text-2xl font-black text-emerald-400 font-mono">{impactStats ? impactStats.businesses_funded.toLocaleString() : '—'}</div>
+              <div className="text-[10px] text-slate-400">Businesses Funded</div>
             </div>
           </div>
         </section>
@@ -474,11 +487,11 @@ export default function AboutPage({ onNavigate, triggerNotification, showChrome 
             <div className="space-y-2">
               <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-950/40 border border-indigo-800/40 text-[10px] font-mono font-bold text-indigo-400">
                 <Map className="w-3.5 h-3.5" />
-                ACTIVE SPATIAL REGISTERS
+                ILLUSTRATIVE MAP
               </div>
-              <h2 className="text-2xl font-black text-white uppercase tracking-tight font-mono">23 Active Townships Map</h2>
+              <h2 className="text-2xl font-black text-white uppercase tracking-tight font-mono">Townships We Aim to Serve</h2>
               <p className="text-xs text-slate-400 font-sans max-w-xl">
-                Hover over the active township coordinate nodes to view verified trader statistics, double-entry ledger audits, and credit metrics in that area.
+                A sample, illustrative map of South African townships -- the per-township figures shown here are example data, not live measurements.
               </p>
             </div>
 
@@ -716,17 +729,17 @@ export default function AboutPage({ onNavigate, triggerNotification, showChrome 
                             return val >= 1000000 ? `R ${(val / 1000000).toFixed(1)}M` : `R ${(val / 1000).toFixed(0)}k`;
                           })()}
                     </div>
-                    <span className="text-[9px] text-slate-500 font-sans block font-mono">SEFA/Matching matched</span>
+                    <span className="text-[9px] text-slate-500 font-sans block font-mono">Illustrative total</span>
                   </div>
 
                   <div className="p-4 bg-slate-950 border border-slate-800/60 rounded-xl space-y-1">
                     <span className="text-[9px] font-mono font-bold text-slate-500 uppercase block">Job Credits</span>
                     <div className="text-xl font-black text-white font-mono">
-                      {hoveredTownship 
-                        ? hoveredTownship.jobs 
+                      {hoveredTownship
+                        ? hoveredTownship.jobs
                         : TOWNSHIPS_DATA.filter(t => selectedHub === 'ALL' || t.hub === selectedHub).reduce((sum, t) => sum + t.jobs, 0)}
                     </div>
-                    <span className="text-[9px] text-slate-500 font-sans block">Verified Local Gigs</span>
+                    <span className="text-[9px] text-slate-500 font-sans block">Illustrative estimate</span>
                   </div>
 
                   <div className="p-4 bg-slate-950 border border-slate-800/60 rounded-xl space-y-1">
@@ -746,13 +759,13 @@ export default function AboutPage({ onNavigate, triggerNotification, showChrome 
               {/* Bottom explanatory callout */}
               <div className="p-4 bg-indigo-950/20 border border-indigo-900/30 rounded-2xl space-y-3">
                 <p className="text-[11px] text-slate-400 font-sans leading-relaxed">
-                  {hoveredTownship 
-                    ? `Through localized double-precision GIS registries, we connect informal spazas in ${hoveredTownship.name} directly to institutional FMCG supplier catalogs. This decreases supply friction and enables fast matching.`
-                    : `SMME411 establishes zone captains across each of these 23 townships to verify operations, execute physical bookkeeping audits, and coordinate direct matching lines from our seed sponsors.`}
+                  {hoveredTownship
+                    ? `An illustrative example of how SMME411 aims to connect informal spazas in ${hoveredTownship.name} to wholesale supplier catalogs, reducing supply friction and enabling faster matching.`
+                    : `This is a sample, illustrative dataset showing the kind of township-level view SMME411 intends to build out as real usage grows -- not live operational data.`}
                 </p>
                 <div className="pt-1 flex justify-between items-center text-xxs font-mono">
-                  <span className="text-slate-500">Live API Feeder State:</span>
-                  <span className="text-emerald-400 font-bold">● Synchronized</span>
+                  <span className="text-slate-500">Dataset:</span>
+                  <span className="text-amber-400 font-bold">Sample / Illustrative</span>
                 </div>
               </div>
 
@@ -808,7 +821,7 @@ export default function AboutPage({ onNavigate, triggerNotification, showChrome 
                   <h3 className="font-black text-sm text-white">Sipho Ndlovu</h3>
                   <span className="px-2 py-0.5 rounded-full bg-amber-500/10 text-[9px] font-mono text-amber-400 border border-amber-500/20 font-bold uppercase block w-fit mx-auto sm:mx-0">Head of Credit & Partnerships</span>
                   <p className="text-xxs text-slate-300 font-sans leading-relaxed">
-                    Sipho brings a decade of commercial microfinance matching experience, having spent six years as a senior portfolio officer at SEFA (Small Enterprise Finance Agency). He spearheads our banking API integrations and commercial underwriting pipelines. By connecting retail banks and local matching sponsors, he ensures that the continuous, verified financial metrics computed by the Trust DNA ledger translate into active lines of working capital and credit.
+                    Sipho brings a background in commercial microfinance matching and credit partnerships. He spearheads our banking API integrations and commercial underwriting pipelines. By connecting retail banks and local matching sponsors, he ensures that the continuous, verified financial metrics computed by the Trust DNA ledger translate into active lines of working capital and credit.
                   </p>
                 </div>
               </div>
@@ -838,8 +851,8 @@ export default function AboutPage({ onNavigate, triggerNotification, showChrome 
         {/* Partners Section */}
         <section className="py-16 px-6 max-w-4xl mx-auto space-y-8 text-center border-t border-slate-800">
           <div className="space-y-2">
-            <h2 className="text-xl font-black text-slate-300 uppercase tracking-tight font-mono">Integration Ecosystem Connections</h2>
-            <p className="text-xxs text-slate-500 font-sans">We cooperate with authorized financial channels and development institutions.</p>
+            <h2 className="text-xl font-black text-slate-300 uppercase tracking-tight font-mono">Integration Ecosystem Sandbox</h2>
+            <p className="text-xxs text-slate-500 font-sans">An educational, fully simulated preview of future integrations -- not affiliated with or endorsed by the named agencies/banks.</p>
           </div>
           
           <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
@@ -942,12 +955,18 @@ export default function AboutPage({ onNavigate, triggerNotification, showChrome 
               <div className="flex items-center gap-2">
                 <Shield className="w-5 h-5 text-indigo-400" />
                 <h3 className="text-sm font-black text-white uppercase tracking-wider font-mono">
-                  Ecosystem Integration Sandbox
+                  Ecosystem Integration Sandbox (Educational Demo)
                 </h3>
               </div>
               <p className="text-[10px] text-slate-400 mt-0.5 font-sans">
-                Test and simulate authorized third-party agency and banking portal ledger connectors.
+                An entirely simulated walkthrough of what a future integration could look like.
               </p>
+              <div className="mt-2 bg-amber-500/10 border border-amber-500/30 rounded-lg p-2.5 flex items-start gap-2">
+                <AlertCircle className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
+                <p className="text-[9px] text-amber-200 leading-relaxed">
+                  <strong className="text-amber-300 font-bold">Not affiliated with, endorsed by, or connected to SEFA, NYDA, SEDA, TymeBank, or Ozow.</strong> Nothing here calls a real agency or bank. No real application is submitted, no real funds move, and no real score is affected.
+                </p>
+              </div>
             </div>
 
             {/* Inner Content Area */}

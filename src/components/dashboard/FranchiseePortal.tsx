@@ -84,7 +84,7 @@ const WORKFLOWS: WorkflowDefinition[] = [
     outputList: [
       '📞 Script: "We represent 50 spazas buying R 500k monthly"',
       '📉 Competitive local price intelligence grid',
-      '📈 Volume-guarantee switch offer templates (Komani FMCG / Premier Food)'
+      '📈 Volume-guarantee switch offer templates (Komani FMCG / Delta Foods)'
     ],
     successMetric: '10% recurring fee on achieved first-year purchase discounts.',
     margin: '90% + Shared performance upside',
@@ -195,7 +195,7 @@ const WORKFLOWS: WorkflowDefinition[] = [
     ],
     successMetric: 'Improves wholesale target margins by 5% to 15% while raising market capture.',
     margin: '10% of total calculated client margin increments',
-    actionCommand: 'workflow pricing-optimize --supplier="Premier Food"',
+    actionCommand: 'workflow pricing-optimize --supplier="Delta Foods"',
     icon: Coins
   },
   {

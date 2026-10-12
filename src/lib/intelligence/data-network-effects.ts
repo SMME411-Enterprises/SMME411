@@ -319,7 +319,7 @@ export class DataNetworkEffects {
     return [
       { name: 'Soweto Wholesale Wholesalers', avgPrice: 150, reliability: 0.94, avgDeliveryTime: 1.2 },
       { name: 'Ezemvelo Farm Produce', avgPrice: 120, reliability: 0.88, avgDeliveryTime: 2.1 },
-      { name: 'Metro Cash & Carry Cape Town', avgPrice: 145, reliability: 0.97, avgDeliveryTime: 0.8 },
+      { name: 'Kasi Bulk Traders Cape Town', avgPrice: 145, reliability: 0.97, avgDeliveryTime: 0.8 },
       { name: 'Township Agro Hub', avgPrice: 130, reliability: 0.90, avgDeliveryTime: 1.5 }
     ];
   }

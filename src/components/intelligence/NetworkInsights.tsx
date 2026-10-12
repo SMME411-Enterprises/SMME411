@@ -128,8 +128,8 @@ const initialNodes: GraphNode[] = [
 
   // Regional Suppliers
   { 
-    id: 's-metro', 
-    name: 'Metro Cash & Carry', 
+    id: 's-metro',
+    name: 'Kasi Bulk Traders',
     type: 'supplier', 
     region: 'Western Cape', 
     metric: '97% Reliability', 

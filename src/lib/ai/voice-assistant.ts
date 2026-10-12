@@ -62,7 +62,7 @@ export class VoiceBusinessAssistant {
       intent: 'find_supplier',
       transcript: text,
       message: 'Found 3 verified wholesalers in Cape Town offering bulk rates with Kazang payment support.',
-      data: [{ name: 'Tiger Brands Wholesale', discount: '12% off' }]
+      data: [{ name: 'Komani FMCG Wholesale', discount: '12% off' }]
     };
   }
 

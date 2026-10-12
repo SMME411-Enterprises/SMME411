@@ -226,7 +226,7 @@ export function BusinessSupportPage({
 
   const triggerAvatarSpeak = () => {
     setAvatarVideoPlaying(true);
-    setAvatarMessage("Generating video avatar feed... 'Hi, Thabile here! I analyzed your Gugulethu Spaza SLA violation. I am immediately talking with Tiger Brands & Metro Cash managers to fix your delivery delay. Hold tight!'");
+    setAvatarMessage("Generating video avatar feed... 'Hi, Thabile here! I analyzed your Gugulethu Spaza SLA violation. I am immediately talking with Komani FMCG & Kasi Bulk Traders managers to fix your delivery delay. Hold tight!'");
     setTimeout(() => {
       setAvatarVideoPlaying(false);
     }, 3500);

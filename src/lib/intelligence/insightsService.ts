@@ -103,7 +103,7 @@ export async function fetchBusinessProactiveInsights(businessId: string): Promis
       category: 'trade',
       severity: 'info',
       title: 'Wholesale Bulk Buying Programs',
-      description: 'Pooling stock orders with other local traders can unlock bulk discounts at wholesalers like Metro Cash & Carry. Explore the Marketplace tab to find or start a pool near you.',
+      description: 'Pooling stock orders with other local traders can unlock bulk discounts at wholesalers like Kasi Bulk Traders. Explore the Marketplace tab to find or start a pool near you.',
       impactScore: 60,
       actionText: 'Explore Wholesale Pools',
       actionTab: 'kazang',

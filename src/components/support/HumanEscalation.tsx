@@ -33,7 +33,7 @@ export default function HumanEscalation({ contracts, onEscalateSLA }: HumanEscal
 
   const triggerAvatarSpeak = () => {
     setAvatarVideoPlaying(true);
-    setAvatarMessage("Generating video avatar stream. 'Hello Lwazi, I have analyzed your Gugulethu Spaza SLA violation. Connecting directly with Tiger Brands regional managers to resolve. Status is updated to escalated on municipal ledger.'");
+    setAvatarMessage("Generating video avatar stream. 'Hello Lwazi, I have analyzed your Gugulethu Spaza SLA violation. Connecting directly with Komani FMCG regional managers to resolve. Status is updated to escalated on municipal ledger.'");
     setTimeout(() => {
       setAvatarVideoPlaying(false);
     }, 4000);

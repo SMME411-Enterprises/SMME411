@@ -89,8 +89,8 @@ class AdAnalyticsDB {
     const defaultRecords: AdAnalyticsRecord[] = [
       {
         adId: 'sp-demo',
-        businessName: 'Metro Cash & Carry Wholesale',
-        url: 'https://metrocash.co.za',
+        businessName: 'Kasi Bulk Traders Wholesale',
+        url: 'https://kasibulktraders.co.za',
         views: 1240,
         clicks: 86,
         lastViewedAt: new Date().toISOString(),

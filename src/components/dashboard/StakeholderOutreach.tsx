@@ -65,7 +65,7 @@ const STAKEHOLDER_MATRIX: StakeholderMatrixItem[] = [
   {
     type: 'supplier',
     label: 'Suppliers (Partners)',
-    who: 'Komani FMCG, Premier Food, RCL, local manufacturers',
+    who: 'Komani FMCG, Delta Foods, Mzansi Foods Group, local manufacturers',
     goal: 'Sign as dynamic supply tier-1 partners',
     channel: 'B2B Email, LinkedIn, Executive Calls',
     frequency: '1-2 touches/month',
@@ -1476,7 +1476,7 @@ export default function StakeholderOutreach({ businessInfo, triggerNotification 
 
                 <div className="space-y-3.5 text-xs text-slate-300 leading-relaxed">
                   <div>
-                    <p className="font-medium text-slate-400">Translates informal purchasing power of thousands of aligned spaza shops into hard commitments that force wholesale producers (Komani FMCG, RCL Foods) to grant direct bulk supply channels.</p>
+                    <p className="font-medium text-slate-400">Translates informal purchasing power of thousands of aligned spaza shops into hard commitments that force wholesale producers (Komani FMCG, Mzansi Foods Group) to grant direct bulk supply channels.</p>
                   </div>
 
                   <div className="bg-slate-900 p-4 rounded-xl border border-slate-800 space-y-3 font-serif">

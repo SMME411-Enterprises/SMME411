@@ -330,7 +330,7 @@ export function KazangServices({
                   <option value="">-- Select Wholesaler --</option>
                   <option value="sup-metro">Kasi Bulk Traders</option>
                   <option value="sup-tiger">Komani FMCG Direct</option>
-                  <option value="sup-macro">Makro Business Hub</option>
+                  <option value="sup-macro">Mzansi Wholesale Hub</option>
                   <option value="sup-seda">SEFA Equipment Coop</option>
                 </select>
               ) : (

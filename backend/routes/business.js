@@ -109,7 +109,7 @@ const loadPersistedData = () => {
           business_id: 'b-gugulethu-trader',
           amount: 1200,
           type: 'EXPENSE',
-          description: 'Stock Inventory Purchase - Tiger Brands',
+          description: 'Stock Inventory Purchase - Komani FMCG',
           category: 'Cost of Goods',
           payment_method: 'DEBIT_CARD',
           date: new Date(Date.now() - 86400000 * 4).toISOString(),

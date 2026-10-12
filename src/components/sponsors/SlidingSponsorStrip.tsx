@@ -48,7 +48,7 @@ export function SlidingSponsorStrip({
 }: SponsorPaymentProps) {
   // Initial demo sponsors
   const [sponsors, setSponsors] = useState<SponsorLink[]>([
-    { id: 'sp-demo', name: 'Metro Cash & Carry Wholesale', url: 'https://metrocash.co.za', logoText: 'MCC', logoBg: 'bg-indigo-600', expiryDate: '2030-12-31', durationDays: 365, feePaid: 299 },
+    { id: 'sp-demo', name: 'Kasi Bulk Traders Wholesale', url: 'https://kasibulktraders.co.za', logoText: 'KBT', logoBg: 'bg-indigo-600', expiryDate: '2030-12-31', durationDays: 365, feePaid: 299 },
     { id: 'sp-sefa', name: 'SEFA SMME Credit Portal', url: 'https://sefa.org.za', logoText: 'SEF', logoBg: 'bg-emerald-600', expiryDate: '2030-12-31', durationDays: 365, feePaid: 450 },
   ]);
 

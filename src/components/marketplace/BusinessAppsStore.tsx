@@ -145,7 +145,7 @@ export function BusinessAppsStore({ onTriggerNotification }: BusinessAppsStorePr
       name: 'Supplier Rate Tracker', 
       tagline: 'Price comparison across 5 logistics carriers.', 
       category: 'Logistics & Delivery', 
-      description: 'Cross-analyzes Metro Cash & Carry vs local wholesalers to fetch the cheapest daily delivery rates.', 
+      description: 'Cross-analyzes Kasi Bulk Traders vs local wholesalers to fetch the cheapest daily delivery rates.',
       tier: 'Free App (Tier 1)', 
       price: 'Free',
       rating: '4.6 ★'

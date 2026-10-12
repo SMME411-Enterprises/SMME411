@@ -8,6 +8,7 @@ import { DashboardTab } from './tabs/DashboardTab';
 import { StrategyTab } from './tabs/StrategyTab';
 import { AIPredictionsTab } from './tabs/AIPredictionsTab';
 import { TaskManagementTab } from './tabs/TaskManagementTab';
+import { TaskItem } from './TaskList';
 import { TeamCollaborationTab } from './tabs/TeamCollaborationTab';
 import { IndustryAnalyticsTab } from './tabs/IndustryAnalyticsTab';
 import { DailyOperationsTab } from './tabs/DailyOperationsTab';
@@ -34,6 +35,17 @@ export function CommandCentre({ userId = 'admin1', triggerNotification }: Comman
     canCreateTasks: true,
     canExportData: true
   });
+  // Lifted out of TaskManagementTab so the Tasks nav badge below can
+  // reflect the real pending count instead of a hardcoded number that
+  // never matched what toggling/creating tasks in that tab actually did.
+  const [tasks, setTasks] = useState<TaskItem[]>([
+    { id: 1, title: 'Complete CIPC verification pipeline', status: 'pending', priority: 'high', assignee: 'Thabo', dueDate: '2026-08-30', category: 'Compliance' },
+    { id: 2, title: 'Prepare SEFA & NYDA funding submission', status: 'in_progress', priority: 'high', assignee: 'Nomusa', dueDate: '2026-09-05', category: 'Funding' },
+    { id: 3, title: 'Design WhatsApp merchant promotion collateral', status: 'pending', priority: 'medium', assignee: 'Sipho', dueDate: '2026-09-12', category: 'Marketing' },
+    { id: 4, title: 'Audit Trust Score weighting & algorithm', status: 'completed', priority: 'low', assignee: 'Lindiwe', dueDate: '2026-08-20', category: 'Product' },
+    { id: 5, title: 'Schedule eThekwini Municipality integration briefing', status: 'pending', priority: 'high', assignee: 'Thabo', dueDate: '2026-08-28', category: 'Partnerships' }
+  ]);
+  const pendingTaskCount = tasks.filter(t => t.status === 'pending' || t.status === 'in_progress').length;
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col font-sans">
@@ -81,7 +93,7 @@ export function CommandCentre({ userId = 'admin1', triggerNotification }: Comman
             <Tab value="strategy" icon="🎯">Strategy</Tab>
             <Tab value="predictions" icon="🔮">AI Predictions</Tab>
             <Tab value="sync" icon="📡">Sync Diagnostics</Tab>
-            <Tab value="tasks" icon="✅" badge={5}>Tasks</Tab>
+            <Tab value="tasks" icon="✅" badge={pendingTaskCount || undefined}>Tasks</Tab>
             <Tab value="team" icon="👥">Team</Tab>
             <Tab value="industry" icon="🏭">Industry Analytics</Tab>
             <Tab value="daily" icon="🌅">Daily Ops</Tab>
@@ -99,7 +111,7 @@ export function CommandCentre({ userId = 'admin1', triggerNotification }: Comman
         {activeTab === 'strategy' && <StrategyTab project={currentProject} />}
         {activeTab === 'predictions' && <AIPredictionsTab project={currentProject} onTriggerNotification={triggerNotification} />}
         {activeTab === 'sync' && <SyncDiagnosticsTab project={currentProject} onTriggerNotification={triggerNotification} />}
-        {activeTab === 'tasks' && <TaskManagementTab project={currentProject} />}
+        {activeTab === 'tasks' && <TaskManagementTab project={currentProject} tasks={tasks} setTasks={setTasks} />}
         {activeTab === 'team' && <TeamCollaborationTab project={currentProject} />}
         {activeTab === 'industry' && <IndustryAnalyticsTab project={currentProject} />}
         {activeTab === 'daily' && <DailyOperationsTab project={currentProject} />}

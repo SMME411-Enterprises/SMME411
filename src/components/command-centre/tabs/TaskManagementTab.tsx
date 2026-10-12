@@ -5,15 +5,13 @@ import { TaskFilters } from '@/components/command-centre/TaskFilters';
 import { CreateTaskModal } from '@/components/command-centre/CreateTaskModal';
 import { Plus } from 'lucide-react';
 
-export function TaskManagementTab({ project }: { project: string }) {
-  const [tasks, setTasks] = useState<TaskItem[]>([
-    { id: 1, title: 'Complete CIPC verification pipeline', status: 'pending', priority: 'high', assignee: 'Thabo', dueDate: '2026-08-30', category: 'Compliance' },
-    { id: 2, title: 'Prepare SEFA & NYDA funding submission', status: 'in_progress', priority: 'high', assignee: 'Nomusa', dueDate: '2026-09-05', category: 'Funding' },
-    { id: 3, title: 'Design WhatsApp merchant promotion collateral', status: 'pending', priority: 'medium', assignee: 'Sipho', dueDate: '2026-09-12', category: 'Marketing' },
-    { id: 4, title: 'Audit Trust Score weighting & algorithm', status: 'completed', priority: 'low', assignee: 'Lindiwe', dueDate: '2026-08-20', category: 'Product' },
-    { id: 5, title: 'Schedule eThekwini Municipality integration briefing', status: 'pending', priority: 'high', assignee: 'Thabo', dueDate: '2026-08-28', category: 'Partnerships' }
-  ]);
+interface TaskManagementTabProps {
+  project: string;
+  tasks: TaskItem[];
+  setTasks: React.Dispatch<React.SetStateAction<TaskItem[]>>;
+}
 
+export function TaskManagementTab({ project, tasks, setTasks }: TaskManagementTabProps) {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterPriority, setFilterPriority] = useState('all');

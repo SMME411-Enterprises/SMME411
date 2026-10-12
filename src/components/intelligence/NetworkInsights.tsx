@@ -363,7 +363,7 @@ const initialNotices: BulletinNotice[] = [
   {
     id: 'notice-3',
     title: 'Compliance Training Workshop next Tuesday',
-    author: 'SEDA Field Representative',
+    author: 'Township Business Support Volunteer',
     region: 'Gauteng',
     category: 'Announcement',
     content: 'Free virtual workshop on CIPC tax alignment & municipal trading permits. Click to RSVP.',
@@ -859,13 +859,13 @@ export function NetworkInsights() {
     setTimeout(() => setSuggestionSuccess(false), 4000);
   };
 
-  // Initiate WhatsApp or Wholesaler catalog contact simulated gateway trigger
+  // This network and its businesses/suppliers are illustrative sample data
+  // (see initialNodes above) -- there is no real WhatsApp dispatch or
+  // supplier catalog integration behind this button, so the status shown
+  // says plainly that nothing was actually sent to ${name}.
   const handleInitiateContact = (name: string) => {
-    setContactStatus(`Connecting to ${name}'s secure gateway hub...`);
-    setTimeout(() => {
-      setContactStatus(`Successfully synchronized! Outbox channel opened for ${name}.`);
-      setTimeout(() => setContactStatus(null), 3500);
-    }, 1500);
+    setContactStatus(`This is a demo preview -- no message was actually sent to ${name}.`);
+    setTimeout(() => setContactStatus(null), 3500);
   };
 
   // Like a bulletin notice
@@ -909,10 +909,10 @@ export function NetworkInsights() {
         <div>
           <h2 className="text-xl font-black text-white tracking-tight flex items-center">
             <Globe className="w-5.5 h-5.5 text-indigo-400 mr-2.5" />
-            Township Co-op Business & Procurement Network
+            Township Co-op Business & Procurement Network (Illustrative Demo)
           </h2>
           <p className="text-xs text-slate-400 mt-1 max-w-3xl">
-            Real-time visualization of shared suppliers, cooperative purchase pools (syndicates), and regional procurement links. Nodes shift and cluster organically based on supply chain activities.
+            An illustrative example of how shared suppliers, cooperative purchase pools (syndicates), and regional procurement links could look. The businesses, suppliers, pools, and notices shown here are sample data, not real registered SMME411 businesses or live supply chain activity.
           </p>
         </div>
         
@@ -966,7 +966,7 @@ export function NetworkInsights() {
             {/* Visual Accents & Overlays */}
             <div className="absolute top-3 left-3 bg-slate-950/85 backdrop-blur border border-slate-800/80 rounded-xl px-3 py-1.5 flex items-center gap-2 pointer-events-none z-10 text-[10px] font-mono tracking-wider font-extrabold text-indigo-400 shadow-md">
               <span className="w-2 h-2 bg-indigo-500 rounded-full animate-ping" />
-              INTERACTIVE CO-OP TOPOLOGY
+              SAMPLE CO-OP TOPOLOGY (DEMO)
             </div>
             
             <div className="absolute bottom-3 left-3 bg-slate-950/85 backdrop-blur border border-slate-800/80 rounded-xl px-3 py-1.5 pointer-events-none z-10 text-[9px] font-mono text-slate-500 flex items-center gap-3 shadow-md">
@@ -1156,7 +1156,7 @@ export function NetworkInsights() {
               {suggestionSuccess && (
                 <div className="p-2.5 bg-emerald-500/10 border border-emerald-500/25 rounded-xl flex items-center gap-2 text-[10px] font-mono text-emerald-400 animate-slide-up">
                   <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
-                  <span>Category submitted & new cooperative node injected!</span>
+                  <span>Added to this browser's view for demo purposes -- not shared with other businesses.</span>
                 </div>
               )}
             </form>
@@ -1217,7 +1217,7 @@ export function NetworkInsights() {
                     onClick={() => handleInitiateContact(selectedNode.name)}
                     className="w-full py-1.5 bg-slate-950 hover:bg-slate-900 text-slate-300 hover:text-white border border-slate-800 rounded-xl text-xxs font-mono font-bold tracking-wider uppercase cursor-pointer"
                   >
-                    💬 WhatsApp Dispatcher
+                    💬 Preview Contact (Demo)
                   </Button>
                 )}
 
@@ -1226,7 +1226,7 @@ export function NetworkInsights() {
                     onClick={() => handleInitiateContact(selectedNode.name)}
                     className="w-full py-1.5 bg-slate-950 hover:bg-slate-900 text-indigo-400 hover:text-indigo-300 border border-slate-800 rounded-xl text-xxs font-mono font-bold tracking-wider uppercase cursor-pointer"
                   >
-                    📦 Request Catalog Node
+                    📦 Preview Catalog Request (Demo)
                   </Button>
                 )}
 
@@ -1398,7 +1398,7 @@ export function NetworkInsights() {
 
               {noticeSuccess && (
                 <div className="text-[9px] font-mono text-emerald-400 text-center bg-emerald-500/5 p-1 rounded border border-emerald-500/10">
-                  ✓ Your bulletin notice was posted successfully!
+                  ✓ Added to this browser's demo view only -- not visible to other businesses.
                 </div>
               )}
             </form>

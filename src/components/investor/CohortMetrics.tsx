@@ -13,9 +13,11 @@ import {
   ShieldCheck, 
   HelpCircle,
   Sparkles,
-  ArrowRight
+  ArrowRight,
+  AlertTriangle
 } from 'lucide-react';
 import { UnitEconomicsCalculator } from '../../lib/investor/UnitEconomics';
+import { supabase } from '../../lib/db/supabase';
 
 interface CohortData {
   cohort: string;
@@ -31,10 +33,16 @@ interface CohortData {
 
 export function CohortMetrics() {
   const [cohorts, setCohorts] = useState<CohortData[]>([]);
+  const [isCohortDataIllustrative, setIsCohortDataIllustrative] = useState(true);
   const [selectedMetric, setSelectedMetric] = useState<'retention' | 'score'>('retention');
   const [isLoading, setIsLoading] = useState<boolean>(true);
-  
-  // High-fidelity fallback data in case API is loading or not configured
+  const [realBusinessCount, setRealBusinessCount] = useState<number | null>(null);
+  const [realCertifiedEventCount, setRealCertifiedEventCount] = useState<number | null>(null);
+
+  // No real cohort-retention analytics pipeline exists yet (GET
+  // /api/investor/cohorts honestly returns an empty list + demo: true,
+  // per its own code comment). This illustrative preview is shown, openly
+  // labeled as such, instead of pretending these are measured numbers.
   const staticCohortFallback: CohortData[] = [
     { cohort: 'Q1 Cohort', size: 240, retention: { month1: 98, month3: 92, month6: 86, month12: 81 }, scoreImprovement: 34 },
     { cohort: 'Q2 Cohort', size: 310, retention: { month1: 99, month3: 94, month6: 88, month12: 83 }, scoreImprovement: 38 },
@@ -44,32 +52,58 @@ export function CohortMetrics() {
 
   useEffect(() => {
     fetchCohortData();
+    loadRealCounts();
   }, []);
-  
+
   const fetchCohortData = async () => {
     setIsLoading(true);
     try {
       const res = await fetch('/api/investor/cohorts');
       if (res.ok) {
         const data = await res.json();
-        if (data && Array.isArray(data) && data.length > 0) {
-          setCohorts(data);
-        } else {
-          setCohorts(staticCohortFallback);
+        if (data && Array.isArray(data.cohorts) && data.cohorts.length > 0) {
+          setCohorts(data.cohorts);
+          setIsCohortDataIllustrative(false);
+          setIsLoading(false);
+          return;
         }
-      } else {
-        setCohorts(staticCohortFallback);
       }
     } catch (e) {
-      console.warn('Using local fallback for cohort data:', e);
-      setCohorts(staticCohortFallback);
-    } finally {
-      setIsLoading(false);
+      console.warn('Using illustrative fallback for cohort data:', e);
+    }
+    setCohorts(staticCohortFallback);
+    setIsCohortDataIllustrative(true);
+    setIsLoading(false);
+  };
+
+  // Businesses and certificate_audit_logs are the only tables this browser
+  // client can read platform-wide counts from under RLS (funding_applications
+  // and business_referrals are scoped to the owning row, not platform totals,
+  // and there is no real supplier-transaction-volume or "data moat" count
+  // tracked anywhere yet).
+  const loadRealCounts = async () => {
+    try {
+      const { count: bizCount } = await supabase.from('businesses').select('*', { count: 'exact', head: true });
+      setRealBusinessCount(bizCount ?? null);
+    } catch (e) {
+      console.warn('Could not load real business count:', e);
+    }
+    try {
+      const { count: auditCount } = await supabase.from('certificate_audit_logs').select('*', { count: 'exact', head: true });
+      setRealCertifiedEventCount(auditCount ?? null);
+    } catch (e) {
+      console.warn('Could not load real certificate audit log count:', e);
     }
   };
 
+  // UnitEconomicsCalculator has no real revenue data to compute against --
+  // `businesses` has no revenue column, and the only revenue source
+  // (fact_sales_transactions) isn't aggregated anywhere. calculate([])
+  // returns its documented default assumptions (R50k/mo marketing spend,
+  // 1000 assumed users, etc.), not a measured result -- the UI below now
+  // labels this section as modeled/illustrative rather than live metrics.
   const calculator = new UnitEconomicsCalculator();
-  const eco = calculator.calculate([]); // default calculation
+  const eco = calculator.calculate([]);
 
   return (
     <div className="space-y-6 pt-2" id="cohort-metrics-container">
@@ -105,7 +139,16 @@ export function CohortMetrics() {
           </button>
         </div>
       </div>
-      
+
+      {isCohortDataIllustrative && (
+        <div className="bg-amber-500/10 border border-amber-500/30 text-amber-200 p-3 rounded-2xl flex items-start gap-2.5 text-xxs">
+          <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+          <p className="leading-relaxed">
+            <strong>Illustrative Preview:</strong> No real cohort-retention tracking pipeline exists yet, so the retention/score chart below shows an illustrative example of the shape that data will take, not measured results. The Unit Economics card uses the calculator's documented default assumptions rather than live revenue data.
+          </p>
+        </div>
+      )}
+
       {/* Cohort Retention Chart */}
       <div className="bg-slate-950 p-5 border border-slate-800 rounded-2xl space-y-4">
         <div>
@@ -114,7 +157,7 @@ export function CohortMetrics() {
             {selectedMetric === 'retention' ? 'Merchant Retention Performance by Cohort' : 'Merchant Score Growth Performance by Cohort'}
           </h3>
           <p className="text-[10px] text-slate-500 font-sans mt-0.5">
-            {selectedMetric === 'retention' 
+            {selectedMetric === 'retention'
               ? 'Measures of underwritten informal traders logging continuous ledgers across 1, 3, 6, and 12-month frames.'
               : 'Measures the average Business DNA™ score improvement of the cohort since setup onboarding.'}
           </p>
@@ -157,7 +200,7 @@ export function CohortMetrics() {
             <Coins className="w-4 h-4" />
             Venture Unit Economics Ledger
           </h3>
-          <p className="text-[10px] text-slate-500 font-sans mt-0.5">South African informal micro-economy margins optimized by the trader OS framework</p>
+          <p className="text-[10px] text-slate-500 font-sans mt-0.5">Modeled assumptions, not live revenue data -- see note below</p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -166,8 +209,8 @@ export function CohortMetrics() {
               <span className="text-[9px] text-slate-500 block uppercase font-mono tracking-widest">Customer Acquisition Cost</span>
               <span className="text-sm font-bold text-white block mt-1 font-mono">R {eco.cac.toFixed(2)}</span>
             </div>
-            <span className="text-[9.5px] text-emerald-400 mt-2 flex items-center gap-1">
-              <TrendingDown className="w-3.5 h-3.5" /> 30% from last quarter
+            <span className="text-[9.5px] text-slate-400 mt-2">
+              Assumes R50,000/mo marketing spend
             </span>
           </div>
 
@@ -176,8 +219,8 @@ export function CohortMetrics() {
               <span className="text-[9px] text-slate-500 block uppercase font-mono tracking-widest">Avg Revenue Per User</span>
               <span className="text-sm font-bold text-white block mt-1 font-mono">R {eco.arpu.toFixed(2)}</span>
             </div>
-            <span className="text-[9.5px] text-emerald-400 mt-2 flex items-center gap-1">
-              <TrendingUp className="w-3.5 h-3.5" /> 15% from last quarter
+            <span className="text-[9.5px] text-slate-400 mt-2">
+              Modeled on an assumed 1,000 active users
             </span>
           </div>
 
@@ -201,8 +244,11 @@ export function CohortMetrics() {
             </span>
           </div>
         </div>
+        <p className="text-[9px] text-slate-500 italic leading-normal">
+          *Modeled on a fixed set of documented assumptions (R50,000/mo marketing spend, 1,000 assumed active users, 18-month average customer lifespan) -- no real revenue-aggregation pipeline is wired up yet, so these are not computed from live platform revenue.
+        </p>
       </div>
-      
+
       {/* Marketplace Liquidity & Data Moat */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         {/* Marketplace Liquidity (7 cols) */}
@@ -212,31 +258,31 @@ export function CohortMetrics() {
               <Users className="w-4 h-4 text-emerald-400" />
               Ecosystem & Marketplace Liquidity
             </h3>
-            <p className="text-[10px] text-slate-500 mt-0.5">High velocity flow metrics measured across direct cooperative and matching portals</p>
+            <p className="text-[10px] text-slate-500 mt-0.5">Platform-wide totals where a real count exists; "Not tracked" otherwise</p>
           </div>
 
           <div className="grid grid-cols-3 gap-3">
             <div className="bg-slate-900 border border-slate-800/45 p-3 rounded-xl text-center">
               <div className="text-base text-teal-400 mb-1">🔄</div>
-              <strong className="text-sm text-white font-mono block">1,247</strong>
+              <strong className="text-sm text-white font-mono block">Not Tracked</strong>
               <span className="text-[9px] text-slate-400 block mt-0.5 leading-snug">Supplier Txns (30d)</span>
             </div>
 
             <div className="bg-slate-900 border border-slate-800/45 p-3 rounded-xl text-center">
               <div className="text-base text-amber-500 mb-1">🏦</div>
-              <strong className="text-sm text-white font-mono block">347</strong>
+              <strong className="text-sm text-white font-mono block">Not Tracked</strong>
               <span className="text-[9px] text-slate-400 block mt-0.5 leading-snug">Funding Applications</span>
             </div>
 
             <div className="bg-slate-900 border border-slate-800/45 p-3 rounded-xl text-center">
               <div className="text-base text-indigo-400 mb-1">👥</div>
-              <strong className="text-sm text-white font-mono block">892</strong>
+              <strong className="text-sm text-white font-mono block">Not Tracked</strong>
               <span className="text-[9px] text-slate-400 block mt-0.5 leading-snug">Referrals (30d)</span>
             </div>
           </div>
 
           <p className="text-[9px] text-slate-500 italic leading-normal">
-            *Liquidity velocities are backed by real CIPC entity records matching municipal trade-zoning permit certificates of participating spaza associations.
+            *Funding applications and referrals are scoped per-business under row-level security; no platform-wide aggregate endpoint exists yet to total them across all businesses for this view.
           </p>
         </div>
 
@@ -247,26 +293,30 @@ export function CohortMetrics() {
               <Database className="w-4 h-4 text-purple-400" />
               The Sovereign Data Moat
             </h3>
-            <p className="text-[10px] text-slate-400 mt-0.5">Valuable, non-replicable localized township SMME metrics</p>
+            <p className="text-[10px] text-slate-400 mt-0.5">Real platform counts, where a count can be read under current RLS policies</p>
           </div>
 
           <div className="space-y-2 font-mono">
             <div className="flex justify-between items-center py-1 border-b border-indigo-900/30">
-              <span className="text-[10px] text-slate-400">Transaction Records</span>
-              <strong className="text-[11px] text-emerald-400">2.4M records</strong>
+              <span className="text-[10px] text-slate-400">Businesses Onboarded</span>
+              <strong className="text-[11px] text-emerald-400">
+                {realBusinessCount !== null ? `${realBusinessCount.toLocaleString()} businesses` : 'Loading…'}
+              </strong>
             </div>
             <div className="flex justify-between items-center py-1 border-b border-indigo-900/30">
-              <span className="text-[10px] text-slate-400">Trust Score Calculations</span>
-              <strong className="text-[11px] text-purple-400">124,000 matches</strong>
+              <span className="text-[10px] text-slate-400">Transaction Records</span>
+              <strong className="text-[11px] text-slate-500">Not Tracked</strong>
             </div>
             <div className="flex justify-between items-center py-1 pb-2">
               <span className="text-[10px] text-slate-400">Compliance Audit Events</span>
-              <strong className="text-[11px] text-amber-500">8,500 events</strong>
+              <strong className="text-[11px] text-amber-500">
+                {realCertifiedEventCount !== null ? `${realCertifiedEventCount.toLocaleString()} events` : 'Loading…'}
+              </strong>
             </div>
           </div>
 
           <div className="bg-indigo-950/50 p-2.5 rounded-lg border border-indigo-900/40 text-[9.5px] text-slate-300 leading-relaxed">
-            <strong>South Africa's largest structured informal sector dataset.</strong> Competitors cannot replicate without years of continuous ledger history.
+            Businesses Onboarded and Compliance Audit Events above are live counts from the <code>businesses</code> and <code>certificate_audit_logs</code> tables. There is no aggregated sales-transaction-volume pipeline yet, so that row is honestly marked "Not Tracked" rather than estimated.
           </div>
         </div>
       </div>

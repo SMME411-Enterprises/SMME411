@@ -237,7 +237,17 @@ export function CohortPerformanceDashboard() {
 
   return (
     <div className="space-y-6" id="cohort-performance-dashboard">
-      
+
+      {/* HONEST DISCLOSURE: the five Jan-May 2026 cohort months below are an
+          illustrative pre-launch baseline (STATIC_COHORTS/BASELINE_COHORTS)
+          blended with real signup counts and revenue pulled from the
+          businesses table -- they are not a fully audited historical
+          track record, since no cohort-tracking pipeline predates this
+          dashboard. */}
+      <div className="bg-amber-500/10 border border-amber-500/30 text-amber-200 p-3 rounded-2xl text-xxs leading-relaxed">
+        <strong>Illustrative baseline:</strong> The month-by-month cohort figures below blend real signup counts from the businesses table into an illustrative pre-launch model -- they are not yet a fully audited historical track record.
+      </div>
+
       {/* Upper Grid Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
         
@@ -246,10 +256,6 @@ export function CohortPerformanceDashboard() {
           <span className="block text-[8px] text-slate-500 uppercase tracking-widest font-mono">Traders Evaluated</span>
           <div className="flex justify-between items-baseline">
             <span className="text-xl font-black text-white font-mono">{dynamicStats.tradersCount.toLocaleString()}</span>
-            <div className="text-emerald-400 text-xxs font-mono font-bold flex items-center gap-0.5">
-              <TrendingUp className="w-3 h-3" />
-              +14%
-            </div>
           </div>
           <span className="block text-[9px] text-slate-400 font-sans">Active in Soweto & Gugs</span>
         </div>
@@ -272,10 +278,6 @@ export function CohortPerformanceDashboard() {
           <span className="block text-[8px] text-slate-500 uppercase tracking-widest font-mono">TRADER REVENUE LEVEL</span>
           <div className="flex justify-between items-baseline">
             <span className="text-xl font-black text-white font-mono">{dynamicStats.revenueGrowth}%</span>
-            <div className="text-emerald-400 text-xxs font-mono font-bold flex items-center gap-0.5">
-              <TrendingUp className="w-3 h-3" />
-              1.8x
-            </div>
           </div>
           <span className="block text-[9px] text-slate-400 font-sans">Year-over-year growth avg</span>
         </div>
@@ -285,10 +287,6 @@ export function CohortPerformanceDashboard() {
           <span className="block text-[8px] text-slate-500 uppercase tracking-widest font-mono">CIPC & TAX CERTIFIED</span>
           <div className="flex justify-between items-baseline">
             <span className="text-xl font-black text-white font-mono">{dynamicStats.complianceRate}%</span>
-            <div className="text-emerald-400 text-xxs font-mono font-bold flex items-center gap-0.5">
-              <TrendingUp className="w-3 h-3" />
-              +12%
-            </div>
           </div>
           <span className="block text-[9px] text-slate-400 font-sans">Auto SAR compliances checked</span>
         </div>
@@ -298,10 +296,6 @@ export function CohortPerformanceDashboard() {
           <span className="block text-[8px] text-slate-500 uppercase tracking-widest font-mono">FUNDINGS DISBURSED</span>
           <div className="flex justify-between items-baseline">
             <span className="text-xl font-black text-white font-mono">{dynamicStats.fundingDisbursed}</span>
-            <div className="text-emerald-400 text-xxs font-mono font-bold flex items-center gap-0.5">
-              <TrendingUp className="w-3 h-3" />
-              92%
-            </div>
           </div>
           <span className="block text-[9px] text-slate-400 font-sans">Seed vouchers & lines settled</span>
         </div>

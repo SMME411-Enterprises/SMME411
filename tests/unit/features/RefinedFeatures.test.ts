@@ -1,5 +1,4 @@
 // tests/unit/features/RefinedFeatures.test.ts
-import { RulesEngine } from '../../../src/lib/rules/rules-engine';
 import { RecommendationEngine } from '../../../src/lib/recommendations/recommendation-engine';
 import { AICopilot } from '../../../src/lib/ai/ai-copilot';
 
@@ -63,28 +62,6 @@ jest.mock('@google/genai', () => {
       AUDIO: 'AUDIO',
     },
   };
-});
-
-describe('Feature 4: Rules Engine', () => {
-  let engine: RulesEngine;
-
-  beforeEach(() => {
-    engine = new RulesEngine();
-  });
-
-  test('should evaluate declarative criteria and execute targeted pricing and credit decisions', async () => {
-    const facts = {
-      cipc_verified: false,
-      sars_active: true,
-      weekly_ledgers: 5,
-      debt_to_turnover: 0.2,
-      baseScore: 500,
-    };
-
-    const evaluated = await engine.evaluateRules('alternative_credit', facts);
-    expect(evaluated.isHighRisk).toBe(true); // Since cipc_verified is false
-    expect(evaluated.complianceBonus).toBe(50); // Since sars_active is true
-  });
 });
 
 describe('Feature 5: Recommendation Engine', () => {

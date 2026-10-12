@@ -12,7 +12,9 @@ export interface ScoreComponent {
 export interface NextActionInfo {
   needed: string;
   action: string;
-  points: number;
+  // Omitted rather than guessed -- no real per-step point value is tracked
+  // for pending verification steps, only a fixed per-component max.
+  points?: number;
 }
 
 interface TransparentTrustScoreProps {
@@ -85,7 +87,10 @@ export function TransparentTrustScore({ score, components, nextAction }: Transpa
           <span>💡 Score Boost Advice</span>
         </div>
         <p className="text-[10.5px] text-slate-300 leading-relaxed font-sans">
-          {nextAction.needed} → <span className="font-bold text-slate-100">{nextAction.action}</span> to increase your Trust Score by <span className="text-emerald-400 font-bold">+{nextAction.points} points</span> immediately.
+          {nextAction.needed} → <span className="font-bold text-slate-100">{nextAction.action}</span>
+          {typeof nextAction.points === 'number' && (
+            <> to increase your Trust Score by <span className="text-emerald-400 font-bold">+{nextAction.points} points</span></>
+          )}.
         </p>
       </div>
     </div>

@@ -77,6 +77,13 @@ const KNOWN_ORPHANS = new Set([
   // data source before re-enabling, which is a product/backend decision, not a
   // technical one.
   'src/components/notifications/ComplianceNotificationToast.tsx',
+  // A tiny generic useMobileView()/TouchButton pair -- its only caller
+  // (ValueDashboard.tsx) imported both but never actually used them in its
+  // render tree even before that file's fabricated-data fix. Tailwind's own
+  // responsive classes already cover ValueDashboard's layout, so there is
+  // nothing to wire it into there; needs a real mobile-specific interaction
+  // to attach to, which is a layout decision, not a technical one.
+  'src/components/ui/MobileOptimized.tsx',
   // A genuinely well-designed resource/action permission matrix (RBAC class, 8 roles x
   // granular resource actions) -- more sophisticated than anything currently wired in
   // the app -- but it queries the dead custom `users` table from

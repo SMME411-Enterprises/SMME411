@@ -197,25 +197,10 @@ export class TrustCentreService {
       if (error) throw error;
       return data || [];
     } catch (err) {
-      // Mocked timeline fallback
-      return [
-        {
-          id: 't-1',
-          eventType: 'identity_verified',
-          level: 1,
-          description: 'Owner digital identity verified via biometric SMS lookup.',
-          metadata: {},
-          eventDate: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString()
-        },
-        {
-          id: 't-2',
-          eventType: 'business_created',
-          level: 0,
-          description: 'SMME411 profile registered and initialized.',
-          metadata: {},
-          eventDate: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
-        }
-      ];
+      // No real timeline rows (or the query failed) -- an empty timeline is
+      // the honest answer, not two fabricated events that used to appear
+      // identically for every business regardless of its real history.
+      return [];
     }
   }
 
@@ -339,15 +324,18 @@ export class TrustCentreService {
         }
       };
     } catch (err) {
-      // Mocked status fallback
+      // No business_verifications row yet (new business, or the lookup
+      // genuinely failed) -- report honestly as not-yet-verified rather
+      // than a fabricated "mostly verified 3 days ago" fallback that used
+      // to show for every business with no real verification record.
       return {
-        identity: { verified: true, label: 'Identity Verification', icon: 'UserCheck', verifiedAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString() },
-        business: { verified: true, label: 'Business Registration (CIPC)', icon: 'Building', verifiedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString() },
+        identity: { verified: false, label: 'Identity Verification', icon: 'UserCheck' },
+        business: { verified: false, label: 'Business Registration (CIPC)', icon: 'Building' },
         sars: { verified: false, label: 'SARS Tax Compliance', icon: 'FileCheck' },
-        bank: { verified: true, label: 'Secure Bank Account', icon: 'CreditCard', verifiedAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString() },
+        bank: { verified: false, label: 'Secure Bank Account', icon: 'CreditCard' },
         address: { verified: false, label: 'Business Address', icon: 'MapPin' },
-        phone: { verified: true, label: 'Phone Number', icon: 'Phone', verifiedAt: new Date(Date.now() - 6 * 24 * 60 * 60 * 1000).toISOString() },
-        email: { verified: true, label: 'Email Address', icon: 'Mail', verifiedAt: new Date(Date.now() - 6 * 24 * 60 * 60 * 1000).toISOString() }
+        phone: { verified: false, label: 'Phone Number', icon: 'Phone' },
+        email: { verified: false, label: 'Email Address', icon: 'Mail' }
       };
     }
   }
@@ -368,23 +356,27 @@ export class TrustCentreService {
       }
 
       return {
-        overall: data.overall_score || 450,
-        level: data.current_level || 'SILVER',
+        overall: data.overall_score || 0,
+        level: data.current_level || 'BRONZE',
         components: data.component_scores || {}
       };
     } catch (error) {
-      // Smart score feedback based on static states
+      // No business_trust_scores row yet -- this business has not had any
+      // component score computed (TrustScoreEngine.addPoints() hasn't run,
+      // or its tables didn't exist until this table was added). Report a
+      // genuine zero rather than a fixed fake "785, SILVER" that used to
+      // show identically for every unscored business.
       return {
-        overall: 785,
-        level: 'SILVER',
+        overall: 0,
+        level: 'BRONZE',
         components: {
-          identityVerification: 80,
-          businessVerification: 85,
-          compliance: 40,
-          bankingVerification: 90,
-          fundingReadiness: 50,
+          identityVerification: 0,
+          businessVerification: 0,
+          compliance: 0,
+          bankingVerification: 0,
+          fundingReadiness: 0,
           certification: 0,
-          platformActivity: 60
+          platformActivity: 0
         }
       };
     }
@@ -410,11 +402,13 @@ export class TrustCentreService {
         isVerified: data.is_verified
       };
     } catch (error) {
+      // No business_directory row yet -- this business has no passport
+      // listing at all, not an "Active SILVER verified" one.
       return {
-        exists: true,
-        status: 'Active',
-        trustLevel: 'SILVER',
-        isVerified: true
+        exists: false,
+        status: 'Not Created',
+        trustLevel: 'BRONZE',
+        isVerified: false
       };
     }
   }
@@ -442,11 +436,12 @@ export class TrustCentreService {
         expiresAt: data.expiry_date
       };
     } catch (error) {
+      // No active certificate row -- do not claim one exists.
       return {
-        hasCertificate: true,
-        level: 'SILVER',
-        issuedAt: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString(),
-        expiresAt: new Date(Date.now() + 355 * 24 * 60 * 60 * 1000).toISOString()
+        hasCertificate: false,
+        level: null,
+        issuedAt: null,
+        expiresAt: null
       };
     }
   }

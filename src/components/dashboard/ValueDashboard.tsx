@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
-import { useMobileView, TouchButton } from '../ui/MobileOptimized';
+import React, { useState, useEffect, useCallback } from 'react';
 import { TransparentTrustScore, ScoreComponent, NextActionInfo } from '../trust/TransparentTrustScore';
 import { UnifiedVerificationStatus, VerificationCheck } from '../verification/UnifiedVerificationStatus';
 import { SkeletonLoader } from '../ui/UnifiedLoadingStates';
 import { EmptyState } from '../ui/UnifiedEmptyStates';
+import { api } from '../../lib/api/APIClient';
 
 interface HealthCardProps {
   title: string;
@@ -15,7 +15,7 @@ interface HealthCardProps {
 
 function HealthCard({ title, value, icon, desc, onClick }: HealthCardProps) {
   return (
-    <div 
+    <div
       onClick={onClick}
       className="bg-slate-900/60 hover:bg-slate-900 border border-slate-800 p-4.5 rounded-2xl flex flex-col justify-between transition-all cursor-pointer hover:border-indigo-500/20 active:scale-98"
     >
@@ -34,18 +34,17 @@ function HealthCard({ title, value, icon, desc, onClick }: HealthCardProps) {
 interface ActionItemProps {
   id: string;
   title: string;
-  points: number;
   completed: boolean;
   onAction?: () => void;
 }
 
-function ActionItem({ title, points, completed, onAction }: ActionItemProps) {
+function ActionItem({ title, completed, onAction }: ActionItemProps) {
   return (
     <div className="flex items-center justify-between p-3.5 bg-slate-950/60 border border-slate-800 rounded-xl font-mono text-xxs">
       <div className="flex items-center gap-2.5">
         <span className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] ${
-          completed 
-            ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/20' 
+          completed
+            ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/20'
             : 'bg-slate-900 text-slate-500 border border-slate-800'
         }`}>
           {completed ? '✓' : '•'}
@@ -58,16 +57,64 @@ function ActionItem({ title, points, completed, onAction }: ActionItemProps) {
         {completed ? (
           <span className="text-[10px] text-emerald-400 font-bold">COMPLETED</span>
         ) : (
-          <button 
+          <button
             onClick={onAction}
             className="text-[9.5px] font-bold text-indigo-400 hover:text-indigo-300 hover:underline cursor-pointer"
           >
-            +{points} PTS • START
+            START
           </button>
         )}
       </div>
     </div>
   );
+}
+
+const COMPONENT_META: Record<string, { label: string; help: string }> = {
+  identityVerification: { label: 'Identity Verification', help: 'Based on your real identity verification status' },
+  businessVerification: { label: 'Business Registration (CIPC)', help: 'Based on your real CIPC registration status' },
+  compliance: { label: 'Compliance (SARS/POPIA)', help: 'Based on your real tax and compliance checks' },
+  bankingVerification: { label: 'Bank Verified', help: 'Based on whether you have a linked, verified bank account' },
+  fundingReadiness: { label: 'Funding Readiness', help: 'Based on your funding readiness profile' },
+  certification: { label: 'Certification Level', help: 'Based on your real certification level' },
+  platformActivity: { label: 'Platform Activity', help: 'Based on your real activity on the platform' },
+};
+
+function mapComponentsToScoreComponents(components: Record<string, number> | undefined | null): ScoreComponent[] {
+  if (!components) return [];
+  return Object.entries(components)
+    .filter(([key]) => COMPONENT_META[key])
+    .map(([key, score]) => ({
+      id: key,
+      label: COMPONENT_META[key].label,
+      score: Math.max(0, Math.min(100, Number(score) || 0)),
+      max: 100,
+      help: COMPONENT_META[key].help,
+    }));
+}
+
+const LEVEL_NAMES: Record<number, string> = {
+  0: 'Registered User',
+  1: 'Identity Verified',
+  2: 'Business Verified',
+  3: 'Bank Verified',
+  4: 'SARS Verified',
+  5: 'Funding Ready',
+  6: 'SMME411 Certified',
+  7: 'Trusted Enterprise'
+};
+
+interface TrustCentreStatus {
+  progress: {
+    currentLevel: number;
+    nextLevel: number;
+    progressPercentage: number;
+    completedSteps: Array<{ step: string; label: string; completed: boolean }>;
+    pendingSteps: Array<{ step: string; label: string; action: string }>;
+    verificationTimeline: Array<{ id: string; eventType: string; description: string; eventDate: string; level?: number }>;
+  } | null;
+  verificationStatus: Record<string, { verified: boolean; label: string; verifiedAt?: string }>;
+  scoreSummary: { overall: number; level: string; components: Record<string, number> };
+  benefits: Array<{ id: string; name: string; description: string; minTrustLevel?: number; min_trust_level?: number; badge?: string }>;
 }
 
 interface ValueDashboardProps {
@@ -77,55 +124,77 @@ interface ValueDashboardProps {
 }
 
 export function ValueDashboard({ businessInfo, onNavigateToTab, triggerNotification }: ValueDashboardProps) {
-  const isMobile = useMobileView();
-  const [loading, setLoading] = useState(false);
   const [activeSubView, setActiveSubView] = useState<'summary' | 'breakdown' | 'audit'>('summary');
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [status, setStatus] = useState<TrustCentreStatus | null>(null);
 
-  // Hardcoded real-time trust state for demo fidelity
-  const trustScore = businessInfo?.trustScore ?? 685;
-  const fundingScore = businessInfo?.fundingScore ?? "74%";
-  const complianceScore = businessInfo?.complianceScore ?? "SARS Active";
-  const growthScore = "Silver Rank";
+  const loadStatus = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const result = await api.get<{ success: boolean; data: TrustCentreStatus }>('/trust-centre/status');
+      setStatus(result.data);
+      setLoadError(null);
+    } catch (err) {
+      setLoadError('Could not load your real trust & verification status right now.');
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
 
-  const trustComponents: ScoreComponent[] = [
-    { id: 'cipc', label: 'CIPC Active Registry & Filing Check', score: 250, max: 250, help: 'Automatic public ledger matching' },
-    { id: 'bank', label: 'Verifiable Bank Inflows (FNB / Absa)', score: 180, max: 250, help: 'Consistent daily retail transaction deposit' },
-    { id: 'sars', label: 'SARS Tax Compliance Check', score: 125, max: 200, help: 'Fully compliant status check on state databases' },
-    { id: 'reputation', label: 'Customer Reputation Logs & Feedback', score: 130, max: 300, help: 'Double ledger rating from local clients' }
-  ];
+  useEffect(() => {
+    loadStatus();
+  }, [loadStatus]);
 
-  const nextAction: NextActionInfo = {
-    needed: 'Incomplete Bank Stream Integration',
-    action: 'Connect retail transaction ledger',
-    points: 70
-  };
+  // The authoritative score shown everywhere else in the app
+  // (businesses.trust_score) -- not the separate component-engine score,
+  // to avoid showing two different "Trust Score" numbers for the same
+  // business depending on which tab a user is on.
+  const trustScore = typeof businessInfo?.trustScore === 'number' ? businessInfo.trustScore : 0;
+  const isFundingReadyNow = trustScore >= 700;
+  const fundingScore = businessInfo?.fundingScore ?? (isFundingReadyNow ? 'Ready' : 'Not yet');
+  const complianceScore = businessInfo?.complianceScore ?? (
+    businessInfo?.cipc_verified && businessInfo?.sars_active ? 'CIPC & SARS Active' : 'Not yet complete'
+  );
+  const verificationLevelName = status?.progress ? (LEVEL_NAMES[status.progress.currentLevel] || `Level ${status.progress.currentLevel}`) : 'Not yet scored';
 
-  const verificationsList: Record<string, VerificationCheck> = {
-    identity: { label: 'South African ID & Voice Validation', verified: true, verifiedAt: '2026-07-15T00:00:00.000Z', source: 'Department of Home Affairs' },
-    cipc: { label: 'CIPC Register Active Filing Check', verified: true, verifiedAt: '2026-07-15T00:00:00.000Z', source: 'CIPC Registrar Ledger' },
-    sars: { label: 'SARS VAT and Tax Pin Verification', verified: true, verifiedAt: '2026-07-16T00:00:00.000Z', source: 'SARS eFiling Database' },
-    banking: { label: 'Linked Retail Drawer Transaction Stream', verified: false, source: 'Regional Private Banking Interface' },
-  };
+  const trustComponents = mapComponentsToScoreComponents(status?.scoreSummary?.components);
+  const firstPending = status?.progress?.pendingSteps?.[0];
+  const nextAction: NextActionInfo = firstPending
+    ? { needed: `${firstPending.label} not yet complete`, action: firstPending.action }
+    : { needed: 'All tracked verification steps complete', action: 'Keep your filings and records up to date' };
 
   const nextActions = [
-    { id: 'act1', title: 'Upload CIPC Certificate copy', points: 40, completed: true },
-    { id: 'act2', title: 'Complete 15-Minute voice onboard', points: 80, completed: true },
-    { id: 'act3', title: 'Link retail transactions bank feed', points: 70, completed: false },
-    { id: 'act4', title: 'Add customer feedback ledger points', points: 50, completed: false }
+    ...(status?.progress?.completedSteps || []).map((s) => ({ id: s.step, title: s.label, completed: true })),
+    ...(status?.progress?.pendingSteps || []).map((s) => ({ id: s.step, title: s.label, completed: false }))
   ];
 
-  const eligibleBenefits = [
-    { title: "SMME Credit Line Access", eligibility: "Requires 700+ Score", active: false, badge: "Locked" },
-    { title: "Double-Ledger Public Passport", eligibility: "Active (Gold Standard)", active: true, badge: "Verified" },
-    { title: "SEDA Retail Grant Matcher", eligibility: "Eligible - Pending SARS Pin", active: true, badge: "Ready" }
-  ];
+  const currentLevel = status?.progress?.currentLevel ?? 0;
+  const eligibleBenefits = (status?.benefits || []).map((b) => {
+    const minLevel = typeof b.minTrustLevel === 'number' ? b.minTrustLevel : (b.min_trust_level ?? 0);
+    const active = currentLevel >= minLevel;
+    return {
+      title: b.name,
+      eligibility: active ? 'Active' : `Requires Level ${minLevel} (${LEVEL_NAMES[minLevel] || minLevel})`,
+      badge: active ? 'Unlocked' : 'Locked'
+    };
+  });
+
+  const verificationsList: Record<string, VerificationCheck> = Object.fromEntries(
+    Object.entries(status?.verificationStatus || {}).map(([key, v]) => [
+      key,
+      { label: v.label, verified: v.verified, verifiedAt: v.verifiedAt, source: 'SMME411 Platform Record' }
+    ])
+  );
+
+  const timeline = status?.progress?.verificationTimeline || [];
 
   const handleActionClick = (id: string, title: string) => {
     if (triggerNotification) {
-      triggerNotification("Milestone Started 🚀", `Now configuring verification route for: "${title}".`, "info");
+      triggerNotification('Milestone Started 🚀', `Now configuring verification route for: "${title}".`, 'info');
     }
     if (onNavigateToTab) {
-      if (id === 'act3') {
+      if (id === 'bank') {
         onNavigateToTab('trust_centre');
       } else {
         onNavigateToTab('onboarding');
@@ -133,8 +202,16 @@ export function ValueDashboard({ businessInfo, onNavigateToTab, triggerNotificat
     }
   };
 
+  if (isLoading) {
+    return <SkeletonLoader variant="list" />;
+  }
+
   return (
     <div className="space-y-6 text-left" id="value-dashboard-container">
+      {loadError && (
+        <div className="bg-rose-950/40 border border-rose-700/40 rounded-xl p-3 text-[11px] text-rose-300">{loadError}</div>
+      )}
+
       {/* Subview Nav Tab Bars */}
       <div className="flex border-b border-slate-800 pb-px gap-4.5">
         <button
@@ -178,33 +255,33 @@ export function ValueDashboard({ businessInfo, onNavigateToTab, triggerNotificat
         <div className="space-y-6 animate-fade-in">
           {/* Health Summary Cards */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <HealthCard 
-              title="Trust Score" 
-              value={`${trustScore} pts`} 
-              icon="🛡️" 
-              desc="Click to see breakdown level" 
+            <HealthCard
+              title="Trust Score"
+              value={`${trustScore} pts`}
+              icon="🛡️"
+              desc="Click to see breakdown"
               onClick={() => setActiveSubView('breakdown')}
             />
-            <HealthCard 
-              title="Funding Readiness" 
-              value={fundingScore} 
-              icon="💰" 
-              desc="SMME funding matching rate"
+            <HealthCard
+              title="Funding Readiness"
+              value={fundingScore}
+              icon="💰"
+              desc="Based on your real trust score"
               onClick={() => onNavigateToTab && onNavigateToTab('credit_ready')}
             />
-            <HealthCard 
-              title="State Compliance" 
-              value={complianceScore} 
-              icon="✅" 
-              desc="Active SARS database checks"
+            <HealthCard
+              title="State Compliance"
+              value={complianceScore}
+              icon="✅"
+              desc="Your real CIPC/SARS status"
               onClick={() => onNavigateToTab && onNavigateToTab('sars_compliance')}
             />
-            <HealthCard 
-              title="Network Rank" 
-              value={growthScore} 
-              icon="📈" 
-              desc="Double ledger co-op level"
-              onClick={() => onNavigateToTab && onNavigateToTab('distribution')}
+            <HealthCard
+              title="Verification Level"
+              value={verificationLevelName}
+              icon="📈"
+              desc="Your real verification progress"
+              onClick={() => setActiveSubView('audit')}
             />
           </div>
 
@@ -216,21 +293,22 @@ export function ValueDashboard({ businessInfo, onNavigateToTab, triggerNotificat
                   ⚡ Recommended Action Milestones
                 </h3>
                 <p className="text-xxs text-slate-500">
-                  Targeted tasks to raise compliance matching scores and trigger fast approvals
+                  Your real completed and pending verification steps
                 </p>
               </div>
 
               <div className="space-y-2.5">
-                {nextActions.map((action) => (
-                  <ActionItem 
-                    key={action.id} 
+                {nextActions.length > 0 ? nextActions.map((action) => (
+                  <ActionItem
+                    key={action.id}
                     id={action.id}
-                    title={action.title} 
-                    points={action.points} 
+                    title={action.title}
                     completed={action.completed}
                     onAction={() => handleActionClick(action.id, action.title)}
                   />
-                ))}
+                )) : (
+                  <EmptyState type="trust" />
+                )}
               </div>
             </div>
 
@@ -241,12 +319,12 @@ export function ValueDashboard({ businessInfo, onNavigateToTab, triggerNotificat
                   🎁 Eligible Benefits Checker
                 </h3>
                 <p className="text-xxs text-slate-500">
-                  Unlock free double-ledger value benefits based on verified status progress
+                  Benefits unlocked based on your real verification level
                 </p>
               </div>
 
               <div className="space-y-2.5">
-                {eligibleBenefits.map((b, idx) => (
+                {eligibleBenefits.length > 0 ? eligibleBenefits.map((b, idx) => (
                   <div key={idx} className="flex justify-between items-center p-3 bg-slate-900/40 rounded-xl border border-slate-800/55 font-mono text-xxs">
                     <div className="space-y-0.5">
                       <span className="font-bold text-slate-200 block">{b.title}</span>
@@ -254,17 +332,17 @@ export function ValueDashboard({ businessInfo, onNavigateToTab, triggerNotificat
                     </div>
                     <div>
                       <span className={`px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider ${
-                        b.badge === 'Verified' 
-                          ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/15' 
-                          : b.badge === 'Ready'
-                          ? 'bg-indigo-500/10 text-indigo-400 border border-indigo-500/15'
+                        b.badge === 'Unlocked'
+                          ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/15'
                           : 'bg-slate-950 text-slate-600 border border-slate-900'
                       }`}>
                         {b.badge}
                       </span>
                     </div>
                   </div>
-                ))}
+                )) : (
+                  <EmptyState title="No Benefits Catalog Available" description="Trust-level benefits will appear here once a benefits catalog is configured." />
+                )}
               </div>
             </div>
           </div>
@@ -272,40 +350,38 @@ export function ValueDashboard({ businessInfo, onNavigateToTab, triggerNotificat
           {/* Recent History Ledger activity */}
           <div className="bg-slate-950 p-5 rounded-2xl border border-slate-800 space-y-3">
             <h3 className="text-xs font-mono font-black uppercase text-slate-300">
-              📋 Verified Ledger Updates (What's Changed)
+              📋 Verification Timeline (What's Changed)
             </h3>
-            <div className="divide-y divide-slate-900 font-mono text-[10px] text-slate-400 max-h-[140px] overflow-y-auto">
-              <div className="py-2.5 flex justify-between">
-                <span>🟢 Webhook dispatcher connected and active</span>
-                <span className="text-slate-500">Just now</span>
+            {timeline.length > 0 ? (
+              <div className="divide-y divide-slate-900 font-mono text-[10px] text-slate-400 max-h-[140px] overflow-y-auto">
+                {timeline.map((event) => (
+                  <div key={event.id} className="py-2.5 flex justify-between gap-3">
+                    <span>{event.description}</span>
+                    <span className="text-slate-500 shrink-0">{new Date(event.eventDate).toLocaleDateString()}</span>
+                  </div>
+                ))}
               </div>
-              <div className="py-2.5 flex justify-between">
-                <span>✓ SEDA compliant voice validation completed successfully</span>
-                <span className="text-slate-500">2 days ago</span>
-              </div>
-              <div className="py-2.5 flex justify-between">
-                <span>✓ Verified CIPC filing data loaded and dual matched</span>
-                <span className="text-slate-500">4 days ago</span>
-              </div>
-            </div>
+            ) : (
+              <EmptyState title="No Verification Activity Yet" description="Real verification events will appear here as they happen." />
+            )}
           </div>
         </div>
       )}
 
       {activeSubView === 'breakdown' && (
         <div className="animate-fade-in max-w-lg mx-auto">
-          <TransparentTrustScore 
-            score={trustScore} 
-            components={trustComponents} 
-            nextAction={nextAction} 
+          <TransparentTrustScore
+            score={trustScore}
+            components={trustComponents}
+            nextAction={nextAction}
           />
         </div>
       )}
 
       {activeSubView === 'audit' && (
         <div className="animate-fade-in max-w-lg mx-auto">
-          <UnifiedVerificationStatus 
-            verifications={verificationsList} 
+          <UnifiedVerificationStatus
+            verifications={verificationsList}
           />
         </div>
       )}

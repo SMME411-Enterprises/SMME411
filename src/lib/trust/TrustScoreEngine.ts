@@ -180,14 +180,18 @@ export class TrustScoreEngine {
     // Update the specific component
     componentScores[component] = Math.min(score, this.COMPONENT_MAX_SCORES[component]);
 
-    // Save updated scores
+    // Save updated scores. onConflict must be explicit: business_trust_scores'
+    // primary key IS business_id, but without naming it here a payload that
+    // omits the PK column would just insert a fresh row every call instead
+    // of updating the existing one.
     const { error: upsertError } = await this.supabase
       .from('business_trust_scores')
       .upsert({
         business_id: businessId,
         component_scores: componentScores,
+        calculated_at: new Date(),
         updated_at: new Date()
-      });
+      }, { onConflict: 'business_id' });
 
     if (upsertError) {
       throw new Error(`Failed to update component score: ${upsertError.message}`);
@@ -309,15 +313,18 @@ export class TrustScoreEngine {
     result: TrustScoreResult
   ): Promise<void> {
     try {
-      // Get previous level
-      const { data: previous } = await this.supabase
+      // Get the two most recent history rows and compare them -- the
+      // Supabase JS query builder has no .offset(), so the previous form of
+      // this query (.limit(1).offset(1)) always threw a TypeError before it
+      // ever reached the server, meaning no level-up was ever detected.
+      const { data: recent } = await this.supabase
         .from('trust_score_history')
         .select('level')
         .eq('business_id', businessId)
         .order('calculated_at', { ascending: false })
-        .limit(1)
-        .offset(1)
-        .single();
+        .limit(2);
+
+      const previous = Array.isArray(recent) && recent.length > 1 ? recent[1] : null;
 
       if (previous && previous.level !== result.level) {
         // Level changed - log the upgrade

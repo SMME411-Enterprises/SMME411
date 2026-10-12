@@ -67,8 +67,8 @@ const BLOG_POSTS: Record<string, BlogPost> = {
     title: "Obtaining Your Cape Town Municipal Informal Trader Permits Hassle-Free",
     category: "Regulatory Bylaws",
     date: "May 28, 2026",
-    author: "Cllr Siphiwe Dumisani",
-    authorTitle: "Local Economic Development Chair",
+    author: "Siphiwe Dumisani",
+    authorTitle: "Local Economic Development Contributor",
     readTime: "6 min read",
     excerpt: "Navigate municipal land-use compliance easily. Step-by-step guide to applying for and retaining informal trader permits under the Cape Town bylaws.",
     tags: ["Informal Permits", "Cape Town Bylaws", "CIPC Compliance", "Ward 39", "Municipal License"],
@@ -648,6 +648,9 @@ export function BlogPage() {
             <p className="text-xxs text-slate-400 font-sans">
               Designed for search generative crawlers. Instantly parsable structured points:
             </p>
+            <p className="text-[9px] text-amber-400/90 font-mono italic">
+              Illustrative example figures from this article, not independently audited statistics.
+            </p>
             <ul className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1 text-xxs font-mono text-slate-300">
               {activePost.facts.map((fact, index) => (
                 <li key={index} className="flex items-start gap-1.5 bg-slate-950 border border-slate-900 p-2.5 rounded-xl">
@@ -1157,6 +1160,9 @@ export function BlogPage() {
                         </div>
 
                         {/* SGE / GEO Structured Facts */}
+                        <div className="bg-amber-500/10 border border-amber-500/30 rounded-lg p-2 text-[9px] text-amber-200">
+                          AI-generated draft -- these facts are not independently verified. Review and edit before treating them as accurate.
+                        </div>
                         <div className="bg-slate-900/40 border border-indigo-950/50 rounded-xl p-3 space-y-1.5">
                           <span className="text-[8px] font-mono text-indigo-400 uppercase font-black block">Parsed SGE Fact Entities:</span>
                           <ul className="space-y-1">
@@ -1190,8 +1196,9 @@ export function BlogPage() {
                             className="w-full py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-mono text-xxs font-black uppercase rounded-xl tracking-widest transition-all cursor-pointer flex items-center justify-center gap-2"
                           >
                             <Check className="w-3.5 h-3.5" />
-                            <span>Publish to Insights Board</span>
+                            <span>Preview in This Browser</span>
                           </button>
+                          <p className="text-[8px] text-slate-500 font-mono mt-1 text-center">Adds this draft to your own session only -- it is not published for other visitors.</p>
                         </div>
                       </div>
                     ) : (

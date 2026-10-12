@@ -293,9 +293,15 @@ router.get('/cashflow/today', requireAuthenticatedUser, async (req, res) => {
   }
 });
 
-router.get('/ledger', async (req, res) => {
+// GET /ledger -- used to take `businessId` straight from an unauthenticated
+// client query param (defaulting to a hardcoded demo id), so anyone could
+// read any business's ledger entries by guessing/enumerating ids. Scoped
+// server-side to the caller's own business now, matching POST /ledger
+// below.
+router.get('/ledger', requireAuthenticatedUser, async (req, res) => {
   await syncFromSupabase().catch(() => {});
-  const businessId = req.query.businessId || 'b-gugulethu-trader';
+  const own = await getOrCreateOwnBusiness(req.user.id);
+  const businessId = own.id;
   const entries = global.ledgerEntries[businessId] || [];
   res.json({
     success: true,
@@ -363,6 +369,36 @@ router.post('/ledger', requireAuthenticatedUser, async (req, res) => {
     entry: newEntry,
     trustScoreBonus: newEntry.trust_points_gained
   });
+});
+
+// DELETE /ledger/:id -- voids a ledger entry, scoped to the caller's own
+// business and reversing the trust_points_gained bump that POST /ledger
+// granted, so a user can't inflate their score by posting and re-posting.
+router.delete('/ledger/:id', requireAuthenticatedUser, async (req, res) => {
+  const own = await getOrCreateOwnBusiness(req.user.id);
+  const businessId = own.id;
+  const entries = global.ledgerEntries[businessId] || [];
+  const idx = entries.findIndex(e => e.id === req.params.id);
+
+  if (idx === -1) {
+    return res.status(404).json({ success: false, error: 'Ledger entry not found' });
+  }
+
+  const [removed] = entries.splice(idx, 1);
+
+  if (global.businessStore[businessId] && removed.trust_points_gained) {
+    global.businessStore[businessId].trust_score = Math.max(0, global.businessStore[businessId].trust_score - removed.trust_points_gained);
+  }
+
+  savePersistedData();
+
+  try {
+    await supabase.from('ledger_entries').delete().eq('id', removed.id);
+  } catch (dbErr) {
+    logWarn('Supabase ledger delete notice:', dbErr.message);
+  }
+
+  res.json({ success: true, message: 'Ledger entry voided', id: removed.id });
 });
 
 // POST /register -- creates a business record on behalf of SOMEONE ELSE

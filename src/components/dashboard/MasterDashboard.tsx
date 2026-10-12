@@ -146,7 +146,7 @@ export function MasterDashboard({
               onLogSale={onLogSale}
               onDeleteSale={onDeleteSale}
             />
-            <BookkeepingModule businessInfo={businessInfo} salesList={salesList} />
+            <BookkeepingModule triggerNotification={triggerNotification as any} />
           </div>
         )}
 

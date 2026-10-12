@@ -273,6 +273,7 @@ export function BusinessIntelligenceDashboard() {
     }
   });
   const [isDemoMode, setIsDemoMode] = useState(false);
+  const [isNetworkDemoMode, setIsNetworkDemoMode] = useState(false);
   const [activeTab, setActiveTab] = useState<'ledger' | 'strategy' | 'network'>('strategy');
   const [showInsights, setShowInsights] = useState(true);
   const [showMilestones, setShowMilestones] = useState(true);
@@ -318,14 +319,22 @@ export function BusinessIntelligenceDashboard() {
 
       if (netResult.success && netResult.data) {
         setNetworkData(netResult.data);
+        setIsNetworkDemoMode(false);
       } else {
+        // No real cross-business network-intelligence pipeline exists yet
+        // (see backend/routes/intelligence.js's GET /network) -- this
+        // fallback is illustrative example data, not real aggregated
+        // metrics from other businesses, and the UI must say so rather
+        // than presenting it as live collective analytics.
         setNetworkData(fallbackNetworkData);
+        setIsNetworkDemoMode(true);
       }
     } catch (error) {
       console.warn('Using interactive high-fidelity strategic simulation:', error);
       setData(fallbackDemoData);
       setNetworkData(fallbackNetworkData);
       setIsDemoMode(true);
+      setIsNetworkDemoMode(true);
     } finally {
       setLoading(false);
     }
@@ -1090,6 +1099,16 @@ export function BusinessIntelligenceDashboard() {
               transition={{ duration: 0.25 }}
               className="space-y-8"
             >
+              {/* Network data status disclosure */}
+              {isNetworkDemoMode && (
+                <Card className="p-4 bg-amber-500/5 border border-amber-500/25 rounded-xl flex items-start gap-3">
+                  <AlertCircle className="w-4.5 h-4.5 text-amber-400 shrink-0 mt-0.5" />
+                  <p className="text-xs text-amber-300 leading-relaxed">
+                    The supplier, funding, seasonal-trend, and insight cards below are illustrative example data. There is no real cross-business network intelligence pipeline live yet, so nothing here is aggregated from other SMME411 businesses.
+                  </p>
+                </Card>
+              )}
+
               {/* Network Consent & Privacy Banner */}
               <Card className="p-6 bg-slate-900 border border-slate-800/80 rounded-2xl relative overflow-hidden shadow-2xl">
                 <div className="absolute top-0 right-0 w-80 h-80 bg-indigo-500/5 rounded-full blur-3xl pointer-events-none" />
@@ -1102,7 +1121,7 @@ export function BusinessIntelligenceDashboard() {
                       <h3 className="text-lg font-black text-white tracking-tight">Anonymized Insights Consent</h3>
                     </div>
                     <p className="text-xs text-slate-400 leading-relaxed max-w-2xl">
-                      The SMME411 Business Intelligence Network leverages secure, aggregated, and fully anonymized operational metrics from thousands of local businesses. No names, phone numbers, or corporate credentials are ever shared. Contribute to train regional pricing, supplier indexes, and seasonal forecasts.
+                      The SMME411 Business Intelligence Network is designed to leverage secure, aggregated, and fully anonymized operational metrics once enough businesses opt in -- it is not yet live. No names, phone numbers, or corporate credentials would ever be shared. This toggle only saves your preference for when it launches.
                     </p>
                   </div>
                   <div className="flex items-center gap-3 bg-slate-950 p-3 rounded-xl border border-slate-800 shrink-0 w-full md:w-auto justify-between">

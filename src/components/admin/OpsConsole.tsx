@@ -1727,10 +1727,10 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
                 <Activity className="text-emerald-400 w-5 h-5" />
                 Real-Time Gauges & Sentry Stream
               </h2>
-              <p className="text-xxs text-slate-400">Live system performance, container resources and exception checks synced via WebSockets.</p>
+              <p className="text-xxs text-slate-400">System performance and container resources, polled from the backend every 4 seconds -- no WebSocket connection exists.</p>
             </div>
             <span className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-3 py-1 rounded-full text-xxs font-mono font-bold animate-pulse">
-              ● LIVE WS SIGNAL CONNECTED
+              ● POLLING EVERY 4S
             </span>
           </div>
 
@@ -1802,25 +1802,23 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
 
           </div>
 
-          {/* SENTRY SIMULATED STREAM */}
+          {/* No admin-facing API exists to query Sentry/BetterStack for real
+              alert history from this backend -- this used to render static,
+              invented-looking log lines (a fake exception, a fake "R148,000
+              reconciled" balance) with an "Auto-refresh is active" badge, as
+              if they were a live feed. Disclosing the gap instead of
+              fabricating a stream. */}
           <div className="bg-slate-900 border border-slate-800 p-5 rounded-3xl font-mono space-y-4">
             <div className="flex justify-between items-center">
               <h3 className="text-xs uppercase font-extrabold text-white flex items-center gap-1">
-                <Shield className="w-4 h-4 text-rose-500 animate-pulse" />
+                <Shield className="w-4 h-4 text-slate-500" />
                 Sentry Active Exception Alerts & BetterStack triggers
               </h3>
-              <span className="text-[8px] text-slate-500">Auto-refresh is active</span>
+              <span className="text-[8px] text-slate-500">Not connected</span>
             </div>
 
-            <div className="bg-slate-950 p-4 border border-slate-800 rounded-2xl text-[9px] text-rose-400 space-y-2 h-40 overflow-y-auto font-mono scrollbar-none leading-relaxed block">
-              <div>
-                <span className="text-slate-500 block text-[8px]">🚨 19:10:11 SAST - SENTRY WARNING alert</span>
-                <strong>[DunningEngineException] - Fallback payment route Ozow InstantEFT site-code key check was bypassed. IPN response was incomplete.</strong>
-              </div>
-              <div className="border-t border-slate-900 pt-2 text-slate-400">
-                <span className="text-slate-500 block text-[8px]">ℹ️ 18:58:34 SAST - INTEGRITY STATS</span>
-                <span className="text-emerald-400">Database health: 0 missing migrates. Row lock queue empty. Daily transaction balance R148,000 reconciled successfully.</span>
-              </div>
+            <div className="bg-slate-950 p-4 border border-slate-800 rounded-2xl text-[9px] text-slate-500 space-y-2 h-40 overflow-y-auto font-mono scrollbar-none leading-relaxed flex items-center justify-center text-center">
+              <span>No live feed wired up. backend/lib/sentry.js reports exceptions to Sentry when SENTRY_DSN is configured, but this panel has no admin API to read that history back -- view alerts directly in the Sentry/BetterStack dashboards.</span>
             </div>
           </div>
 

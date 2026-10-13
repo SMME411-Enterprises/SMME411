@@ -87,69 +87,68 @@ export function AuditLog({ limit = 50, autoRefresh = true, refreshIntervalMs = 5
     setExpandedId(prev => prev === id ? null : id);
   };
 
-  // Signed JSON File Export for professional archival purposes
+  // JSON export with a real SHA-256 digest of the exported bytes -- this
+  // used to fall back to a hardcoded fake hash constant when
+  // window.crypto.subtle was unavailable, label the digest algorithm
+  // "SHA-256-ECDSA-CONSENSUS" (this is a plain hash, not an ECDSA signature,
+  // and nothing here reaches any multi-party consensus), and stamp every
+  // record with a "checksum" field that was just the literal string
+  // "sha256-" plus the record's own id, not a hash of anything. None of
+  // that makes this a cryptographically signed document -- it's a hash of
+  // the file contents, which only proves the download wasn't corrupted in
+  // transit, nothing about who issued it.
   const handleExportSignedJSON = async () => {
     const dataToExport = filteredLogs.length > 0 ? filteredLogs : logs;
     const jsonString = JSON.stringify(dataToExport);
-    
-    // Compute simple SHA-256 signature representation
-    let hashHex = '0x7a8b9c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b';
-    try {
-      if (window.crypto && window.crypto.subtle) {
-        const encoder = new TextEncoder();
-        const buffer = encoder.encode(jsonString);
+
+    let sha256Hex: string | null = null;
+    if (window.crypto && window.crypto.subtle) {
+      try {
+        const buffer = new TextEncoder().encode(jsonString);
         const digest = await window.crypto.subtle.digest('SHA-256', buffer);
-        hashHex = '0x' + Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+        sha256Hex = Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+      } catch (e) {
+        console.error('SHA-256 digest error', e);
       }
-    } catch (e) {
-      console.error('Signature hashing error', e);
     }
 
-    const signedArchive = {
+    const archive = {
       archive_header: {
         archive_id: `SMME411-ARCHIVE-${Date.now()}`,
         issued_at: new Date().toISOString(),
-        issuer: "SMME411 National Compliance Trust Ledger",
-        regulatory_compliance: "ZA Companies Act 71 of 2008 & POPIA Act 4 of 2013",
-        digital_signature_algorithm: "SHA-256-ECDSA-CONSENSUS",
-        digital_signature: hashHex,
+        sha256_of_verification_logs: sha256Hex,
+        note: sha256Hex
+          ? 'sha256_of_verification_logs is a content-integrity hash of the verification_logs array below, computed client-side. It is not a digital signature and proves nothing about who issued this file.'
+          : 'SHA-256 digest unavailable in this browser (window.crypto.subtle not present).',
         record_count: dataToExport.length,
       },
-      verification_logs: dataToExport.map(log => ({
-        ...log,
-        archived_timestamp: new Date(log.created_at || Date.now()).getTime(),
-        checksum: `sha256-${log.id || log.request_id}`
-      }))
+      verification_logs: dataToExport
     };
 
-    const blob = new Blob([JSON.stringify(signedArchive, null, 2)], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify(archive, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `smme411-compliance-audit-trail-signed-${Date.now()}.json`;
+    a.download = `smme411-audit-trail-${Date.now()}.json`;
     a.click();
     URL.revokeObjectURL(url);
 
     if (triggerNotification) {
-      triggerNotification("Signed Audit Trail Exported", `Archived ${dataToExport.length} compliance verification logs with SHA-256 seal.`, "success");
+      triggerNotification("Audit Trail Exported", `Exported ${dataToExport.length} verification log entries.`, "success");
     }
   };
 
-  // Recharts Temporal Distribution Data Calculation
+  // Recharts Temporal Distribution Data Calculation -- this used to fall
+  // back to six entirely invented data points (12/24/38/45/52/61 "verified"
+  // counts across fixed 08:00-18:00 labels) whenever real logs produced
+  // fewer than 3 time buckets, which is the common case on a quiet system,
+  // while the chart stayed labeled "Real-Time Timeline Analysis". Grouping
+  // only real logs now; the empty state below is shown instead of invented
+  // numbers when there isn't enough real data to chart.
   const temporalData = useMemo(() => {
-    const sourceLogs = logs.length > 0 ? logs : [
-      { created_at: new Date(Date.now() - 3600000 * 5).toISOString(), status_after: 'verified', action: 'CIPC_CHECK_SUCCESS' },
-      { created_at: new Date(Date.now() - 3600000 * 4).toISOString(), status_after: 'verified', action: 'SARS_PIN_SUCCESS' },
-      { created_at: new Date(Date.now() - 3600000 * 3).toISOString(), status_after: 'failed', action: 'BBBEE_AFFIDAVIT_FAIL' },
-      { created_at: new Date(Date.now() - 3600000 * 2).toISOString(), status_after: 'verified', action: 'BANK_CONFIRM_SUCCESS' },
-      { created_at: new Date(Date.now() - 3600000 * 1).toISOString(), status_after: 'verified', action: 'CIPC_CHECK_SUCCESS' },
-      { created_at: new Date().toISOString(), status_after: 'verified', action: 'POPIA_AUDIT_SUCCESS' }
-    ];
-
     const buckets: { [key: string]: { time: string; verified: number; failed: number; checks: number } } = {};
-    
-    // Group into temporal buckets
-    sourceLogs.forEach((item: any) => {
+
+    logs.forEach((item: any) => {
       const d = new Date(item.created_at || Date.now());
       const label = `${String(d.getHours()).padStart(2, '0')}:00`;
       if (!buckets[label]) {
@@ -163,18 +162,7 @@ export function AuditLog({ limit = 50, autoRefresh = true, refreshIntervalMs = 5
       }
     });
 
-    const list = Object.values(buckets);
-    if (list.length < 3) {
-      return [
-        { time: '08:00', verified: 12, failed: 1, checks: 13 },
-        { time: '10:00', verified: 24, failed: 2, checks: 26 },
-        { time: '12:00', verified: 38, failed: 1, checks: 39 },
-        { time: '14:00', verified: 45, failed: 3, checks: 48 },
-        { time: '16:00', verified: 52, failed: 2, checks: 54 },
-        { time: '18:00', verified: 61, failed: 1, checks: 62 },
-      ];
-    }
-    return list;
+    return Object.values(buckets);
   }, [logs]);
 
   // Unique actions for filters
@@ -228,7 +216,7 @@ export function AuditLog({ limit = 50, autoRefresh = true, refreshIntervalMs = 5
             </h3>
           </div>
           <p className="text-xxs text-slate-500 font-sans leading-relaxed">
-            Real-time consensus verification pipeline logging with active regulatory API handshake monitoring.
+            Verification status-change log, polled from GET /api/verification/logs.
           </p>
         </div>
 
@@ -236,10 +224,10 @@ export function AuditLog({ limit = 50, autoRefresh = true, refreshIntervalMs = 5
           <button
             onClick={handleExportSignedJSON}
             className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white font-mono text-[10px] font-bold uppercase tracking-wider rounded-lg shadow transition flex items-center gap-1.5 cursor-pointer"
-            title="Export Signed Audit Trail (JSON)"
+            title="Export Audit Trail (JSON)"
           >
             <FileCheck className="w-3.5 h-3.5" />
-            <span>Export Signed JSON</span>
+            <span>Export JSON</span>
           </button>
           <button
             onClick={fetchLogs}
@@ -249,10 +237,12 @@ export function AuditLog({ limit = 50, autoRefresh = true, refreshIntervalMs = 5
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           </button>
-          <span className="flex items-center gap-1.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded text-[8px] font-mono font-bold uppercase">
-            <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse"></span>
-            LIVE FLOW
-          </span>
+          {autoRefresh && (
+            <span className="flex items-center gap-1.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded text-[8px] font-mono font-bold uppercase">
+              <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse"></span>
+              Polling every {Math.round(refreshIntervalMs / 1000)}s
+            </span>
+          )}
         </div>
       </div>
 
@@ -262,39 +252,45 @@ export function AuditLog({ limit = 50, autoRefresh = true, refreshIntervalMs = 5
           <div className="flex items-center gap-2">
             <TrendingUp className="w-4 h-4 text-emerald-400" />
             <h4 className="text-xs font-bold text-white uppercase font-mono tracking-wider">
-              Temporal Audit Event Distribution & Compliance Handshakes
+              Audit Event Distribution Over Time
             </h4>
           </div>
           <span className="text-[9px] font-mono text-slate-400 bg-slate-950 px-2 py-0.5 border border-slate-800 rounded">
-            Real-Time Timeline Analysis
+            From loaded logs, grouped by hour
           </span>
         </div>
 
-        <div className="h-44 w-full pt-2">
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={temporalData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-              <defs>
-                <linearGradient id="verifiedGradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#10b981" stopOpacity={0.4}/>
-                  <stop offset="95%" stopColor="#10b981" stopOpacity={0}/>
-                </linearGradient>
-                <linearGradient id="failedGradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#f43f5e" stopOpacity={0.4}/>
-                  <stop offset="95%" stopColor="#f43f5e" stopOpacity={0}/>
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="#334155" opacity={0.3} />
-              <XAxis dataKey="time" stroke="#94a3b8" fontSize={10} tickLine={false} />
-              <YAxis stroke="#94a3b8" fontSize={10} tickLine={false} />
-              <Tooltip 
-                contentStyle={{ backgroundColor: '#090d16', borderColor: '#1e293b', borderRadius: '8px', fontSize: '11px', color: '#f8fafc' }}
-                itemStyle={{ color: '#38bdf8' }}
-              />
-              <Area type="monotone" dataKey="verified" name="Verified Handshakes" stroke="#10b981" fillOpacity={1} fill="url(#verifiedGradient)" strokeWidth={2} />
-              <Area type="monotone" dataKey="failed" name="Exceptions / Retries" stroke="#f43f5e" fillOpacity={1} fill="url(#failedGradient)" strokeWidth={2} />
-            </AreaChart>
-          </ResponsiveContainer>
-        </div>
+        {temporalData.length > 0 ? (
+          <div className="h-44 w-full pt-2">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={temporalData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="verifiedGradient" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#10b981" stopOpacity={0.4}/>
+                    <stop offset="95%" stopColor="#10b981" stopOpacity={0}/>
+                  </linearGradient>
+                  <linearGradient id="failedGradient" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#f43f5e" stopOpacity={0.4}/>
+                    <stop offset="95%" stopColor="#f43f5e" stopOpacity={0}/>
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="#334155" opacity={0.3} />
+                <XAxis dataKey="time" stroke="#94a3b8" fontSize={10} tickLine={false} />
+                <YAxis stroke="#94a3b8" fontSize={10} tickLine={false} />
+                <Tooltip
+                  contentStyle={{ backgroundColor: '#090d16', borderColor: '#1e293b', borderRadius: '8px', fontSize: '11px', color: '#f8fafc' }}
+                  itemStyle={{ color: '#38bdf8' }}
+                />
+                <Area type="monotone" dataKey="verified" name="Verified" stroke="#10b981" fillOpacity={1} fill="url(#verifiedGradient)" strokeWidth={2} />
+                <Area type="monotone" dataKey="failed" name="Failed" stroke="#f43f5e" fillOpacity={1} fill="url(#failedGradient)" strokeWidth={2} />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        ) : (
+          <div className="h-44 w-full flex items-center justify-center text-xxs text-slate-500 text-center px-6">
+            No audit log entries loaded yet to chart.
+          </div>
+        )}
       </div>
 
       {/* FILTER TOOLS */}

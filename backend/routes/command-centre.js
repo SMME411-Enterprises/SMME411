@@ -7,6 +7,7 @@ import { requireAdminRole } from '../middleware/adminAuth.js';
 import { isValidProviderKey } from '../shared.js';
 import { getLaunchChecklist } from '../../src/lib/launch-readiness.ts';
 import { WhiteLabelPlatform } from '../../src/lib/white-label/white-label-platform.ts';
+import { Observability } from '../../src/lib/monitoring/observability.ts';
 
 const whiteLabelPlatform = new WhiteLabelPlatform();
 
@@ -38,27 +39,26 @@ let systemLogs = [
   { id: 'log-4', timestamp: new Date().toISOString(), level: 'info', source: 'Trust Engine', message: 'Batch recalculated trust scores for 412 registered SMMEs' }
 ];
 
-// GET /api/command-centre/health -- cpu/memory below are real host-level
-// readings (os.loadavg()/os.freemem()), not fabricated jitter. Every other
-// field here used to be Math.random()-jittered (queriesPerSec,
-// requestsPerMinute) or a flat hardcoded constant (database.connections,
-// whatsapp.messagesPerMinute, queue.pending, errorRate) presented as live
-// telemetry to an admin dashboard that polls this endpoint every 4 seconds
-// -- no request-counter, queue-depth, or WhatsApp-throughput tracking
-// pipeline is actually wired into this backend (see
-// src/lib/monitoring/observability.ts's Observability.trackRequest(),
-// which is never called from anywhere), and this app's Supabase client
-// talks over HTTPS with no traditional connection pool to report a count
-// for. Those now report null with an honest disclosure instead of a
-// plausible-looking invented number.
+// GET /api/command-centre/health -- cpu/memory are real host-level readings
+// (os.loadavg()/os.freemem()). requestsPerMinute/errorRate/responseTime now
+// come from src/lib/monitoring/observability.ts's Observability, wired as
+// Express middleware in backend/server.js (tracks every request since
+// process start; resets on restart/redeploy, so still not a durable
+// historical series). queriesPerSec/connections/whatsapp.messagesPerMinute/
+// queue.pending stay null -- no DB query counter, connection pool (the
+// Supabase client talks over HTTPS, not a pooled connection), queue, or
+// WhatsApp-throughput tracking pipeline exists on this backend yet.
 router.get('/health', (req, res) => {
   const cpuPercent = Math.min(100, Math.round((os.loadavg()[0] / Math.max(1, os.cpus().length)) * 100));
   const memPercent = Math.round((1 - os.freemem() / os.totalmem()) * 100);
+  const obsMetrics = Observability.getMetrics();
+  const uptimeMinutes = process.uptime() / 60;
+  const requestsPerMinute = uptimeMinutes > 0 ? Math.round(obsMetrics.requestCount / uptimeMinutes) : 0;
 
   res.json({
     success: true,
     systemHealth: {
-      api: { status: 'healthy', responseTime: null },
+      api: { status: 'healthy', responseTime: Math.round(obsMetrics.apiLatency) },
       database: { status: 'unknown', connections: null },
       whatsapp: { status: 'unknown', messagesPerMinute: null },
       queue: { status: 'unknown', pending: null }
@@ -68,11 +68,11 @@ router.get('/health', (req, res) => {
       memory: memPercent,
       connections: null,
       queriesPerSec: null,
-      requestsPerMinute: null,
-      errorRate: null,
+      requestsPerMinute,
+      errorRate: Math.round(obsMetrics.errorRate * 10000) / 10000,
       queueLength: null
     },
-    monitoringNote: 'cpu/memory are real host metrics. Request throughput, queue depth, DB connection pool size, WhatsApp message rate, and error rate are not tracked by any real metrics pipeline on this backend yet.'
+    monitoringNote: 'cpu/memory/requestsPerMinute/errorRate/responseTime are real, tracked since this process started (resets on restart/redeploy). queriesPerSec, DB connection pool size, queue depth, and WhatsApp message rate still have no real tracking pipeline on this backend.'
   });
 });
 

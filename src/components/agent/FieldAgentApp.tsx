@@ -344,9 +344,10 @@ export function FieldAgentApp({
     { id: 1, msg: "Soweto Central: Regional wholesale maize co-op pools updated with 15% discount.", time: "08:14", type: 'info', acknowledged: false },
     { id: 2, msg: "Rain Warning: Ambient dampness alert for outdoor container traders. Ensure canvas covers are active.", time: "07:32", type: 'emergency', acknowledged: false }
   ]);
-  const [transmissionLogs, setTransmissionLogs] = useState<Array<{ id: number; audioLength: string; time: string; status: string }>>([
-    { id: 1, audioLength: "4.2s", time: "07:10", status: "ACKNOWLEDGED BY DISPATCH" }
-  ]);
+  // No real dispatch backend exists for this -- this used to start seeded
+  // with a fake "ACKNOWLEDGED BY DISPATCH" entry implying a transmission
+  // had already been received by a real dispatch center.
+  const [transmissionLogs, setTransmissionLogs] = useState<Array<{ id: number; audioLength: string; time: string; status: string }>>([]);
   const [sosCountdown, setSosCountdown] = useState<number | null>(null);
   const [isSosActive, setIsSosActive] = useState(false);
 
@@ -1042,7 +1043,13 @@ export function FieldAgentApp({
     isPttRecording ? 150 : null
   );
 
-  // Centralized declarative interval for Emergency SOS Countdown
+  // Centralized declarative interval for Emergency SOS Countdown -- this
+  // only locks the local terminal UI. No location, alert, or message is
+  // sent to anyone: there is no dispatch backend to send it to. The
+  // notification used to claim "Local dispatch dispatched", which could
+  // make a field agent in a real emergency believe help had been notified
+  // when nothing left the device. If a real alerting pipeline is wanted,
+  // call a backend endpoint here instead.
   usePersistentInterval(
     () => {
       setSosCountdown(prev => {
@@ -1053,7 +1060,7 @@ export function FieldAgentApp({
           setShiftStarted(false);
           setChecklist({ brandedGear: false, tabletCharge: false, printedManuals: false });
           if (onTriggerNotification) {
-            onTriggerNotification("🔴 CRITICAL: Emergency Distress Beacon active. Terminal locked. Local dispatch dispatched.", "alert");
+            onTriggerNotification("🔴 Terminal locked (local safety lock only -- no alert was sent to dispatch, a supervisor, or anyone else). Use your phone to call for real help.", "alert");
           }
           return null;
         }
@@ -1062,10 +1069,15 @@ export function FieldAgentApp({
     sosCountdown !== null ? 1000 : null
   );
 
+  // Neither of these sends anything anywhere -- no microphone is captured
+  // (no MediaRecorder/getUserMedia call exists here) and no network request
+  // is made. This only times how long the PTT button was held and logs that
+  // duration locally; it used to claim the result was "ACKNOWLEDGED BY
+  // DISPATCH" and "broadcasted", which no real dispatch system ever saw.
   const startPttTransmission = () => {
     setIsPttRecording(true);
     setPttTimer(0);
-    setNfcLog(prev => [...prev, `[Comms Hub] Dispatching live audio status broadcast...`]);
+    setNfcLog(prev => [...prev, `[Comms Hub] PTT timer started (local only, no audio recorded or sent)...`]);
   };
 
   const stopPttTransmission = () => {
@@ -1076,11 +1088,11 @@ export function FieldAgentApp({
         id: Date.now(),
         audioLength: `${finalLength}s`,
         time: new Date().toLocaleTimeString().slice(0, 5),
-        status: "ACKNOWLEDGED BY DISPATCH"
+        status: "SAVED LOCALLY (not sent)"
       };
       setTransmissionLogs(prev => [newTx, ...prev]);
       if (onTriggerNotification) {
-        onTriggerNotification(`Audio report (${finalLength}s) broadcasted. Dispatch acknowledged.`, "success");
+        onTriggerNotification(`PTT timer logged (${finalLength}s) -- saved on this device only, not sent to any dispatch system.`, "info");
       }
     }
     setPttTimer(0);

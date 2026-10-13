@@ -124,10 +124,25 @@ import { referralRoutes } from './routes/referrals.js';
 import { coachRoutes } from './routes/coach.js';
 import { publicRoutes } from './routes/public.js';
 import { captureException } from './lib/sentry.js';
+import { Observability } from '../src/lib/monitoring/observability.ts';
 
 const app = express();
 app.set('trust proxy', 1);
 const PORT = process.env.PORT || 3000;
+
+Observability.init();
+
+// Request/error-rate tracking -- first middleware in the chain so every
+// request is counted exactly once (including ones later rejected by CORS
+// or CSRF), and feeds the real numbers behind GET /api/command-centre/health
+// instead of that endpoint reporting requestsPerMinute/errorRate as null.
+app.use((req, res, next) => {
+  const start = Date.now();
+  res.on('finish', () => {
+    Observability.trackRequest(req.method, req.originalUrl || req.path, res.statusCode, Date.now() - start, req.user?.id);
+  });
+  next();
+});
 
 // Security Headers with active Content Security Policy
 app.use(helmet({

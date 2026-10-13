@@ -1,8 +1,15 @@
 # .github/workflows/security-audit.yml
+#
+# Previously push-to-main/develop + nightly only -- a vulnerable dependency
+# or a leaked credential introduced in a PR could merge and only get
+# flagged after it had already landed on main. Running both jobs on
+# pull_request too catches each before merge instead of after.
 name: Security Audit
 
 on:
   push:
+    branches: ["main", "develop"]
+  pull_request:
     branches: ["main", "develop"]
   schedule:
     - cron: "0 0 * * *"
@@ -22,8 +29,12 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # --audit-level=high (was unset, i.e. implicitly "low") -- on a PR
+      # trigger, failing the build on every low/moderate transitive-dep
+      # advisory would make this gate noisy enough that a team just
+      # disables it. High/critical only keeps it meaningful.
       - name: Run security audit
-        run: npm audit --production
+        run: npm audit --production --audit-level=high
 
       - name: Run dependency check
         uses: dependency-check/Dependency-Check_Action@main
@@ -38,3 +49,25 @@ jobs:
         with:
           name: security-audit
           path: dependency-check-report.html
+
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          # Full history, not just the merge commit -- a secret committed
+          # and later deleted in the same PR is still a leaked secret
+          # (this repo has had exactly that happen once before, with a
+          # real .env.local caught only by a manual git-history audit).
+          fetch-depth: 0
+
+      - name: Install gitleaks
+        run: |
+          curl -sSL https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz -o gitleaks.tar.gz
+          tar -xzf gitleaks.tar.gz gitleaks
+          chmod +x gitleaks
+          sudo mv gitleaks /usr/local/bin/gitleaks
+
+      - name: Scan full history for committed secrets
+        run: gitleaks detect --source . --config .gitleaks.toml --redact --no-banner -v

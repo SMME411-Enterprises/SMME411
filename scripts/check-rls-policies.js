@@ -49,46 +49,27 @@ const KNOWN_RLS_RISK = new Set([
 ]);
 
 // The first real run of this script (2026, against this repo's existing
-// migration history) surfaced 48 tables that have never had RLS enabled.
-// Nineteen of them are confirmed reachable from client-side (anon-key)
-// Supabase calls -- fact_business_registrations/fact_jobs_created/
-// fact_sales_transactions/fact_compliance_completed/fact_business_funding
-// (src/lib/warehouse/ImpactWarehouse.ts, src/lib/reports/
-// ImpactReportGenerator.ts, the Municipality OS dashboards, HeroSection's
-// public funding ticker), financial_trust_levels/bank_adapters
-// (financial-trust-centre.ts), the business-intelligence-engine.ts cluster
-// (event_types/business_events/event_aggregates/business_milestones/
-// business_insights), opportunities (recommendation-engine.ts), event_store
-// (EventStore.ts), product_intelligence (marketplace-intelligence.ts),
-// certificate_renewals (renewal-system.ts), agent_knowledge/
-// agent_knowledge_cache (knowledge-loader.ts), and sessions
-// (gdpr-popia.ts) -- making this a real, not just theoretical, exposure
-// class the same shape as the certificates/certifications gap this same
-// run found and fixed in migration 438.
-//
-// This is tracked here as an explicit, DATED, UNREVIEWED backlog -- not
-// "confirmed safe" like KNOWN_RLS_RISK above -- so this new CI gate can
-// ship today (catching every NEW table/policy from this point on) without
-// either (a) blocking all CI on a full legacy audit nobody has done yet, or
-// (b) silently pretending these 48 are fine. Each one needs the same
-// individual review certificates/certifications got (confirm who should
-// read/write it, write the real policy, move it OFF this list) in a
-// dedicated follow-up pass -- this list should shrink over time, not grow.
-const UNREVIEWED_LEGACY_BASELINE = new Set([
-  'sessions', 'password_resets', 'fact_business_registrations', 'fact_jobs_created',
-  'fact_sales_transactions', 'fact_compliance_completed', 'migration_history',
-  'directory_search_logs', 'financial_trust_levels', 'bank_adapters', 'event_types',
-  'business_events', 'event_aggregates', 'business_milestones', 'business_insights',
-  'verification_templates', 'domain_events', 'event_queue', 'opportunities',
-  'workflow_step_status', 'rule_audit_log', 'automation_logs', 'intelligence_reports',
-  'intelligence_warehouse', 'graph_nodes', 'graph_edges', 'event_store',
-  'event_projections', 'product_intelligence', 'predictive_recommendations',
-  'municipality_dashboards', 'supplier_network', 'supplier_bids', 'supplier_promotions',
-  'business_timeline_events', 'timeline_templates', 'verification_dimensions',
-  'verification_instances', 'certificate_renewals', 'agent_knowledge',
-  'agent_knowledge_cache', 'agent_interactions', 'agent_performance', 'crm_contacts',
-  'crm_deals', 'crm_interactions', 'crm_campaigns', 'crm_quotes', 'fact_business_funding',
-]);
+// migration history) surfaced 49 tables that had never had RLS enabled.
+// Migration 439_triage_unreviewed_legacy_rls_baseline.sql individually
+// triaged every one of them against the actual application code (not
+// assumed) and gave each a real, reviewed outcome:
+//   - fact_business_registrations/fact_jobs_created/fact_sales_transactions/
+//     fact_compliance_completed/fact_business_funding and business_insights
+//     got real policies (public read-only warehouse facts; owner-scoped
+//     insights) and need no entry here -- they now pass this checker like
+//     any other properly-policied table.
+//   - The other 43 (28 confirmed dead code, 14 backend/service-role-only,
+//     plus the legacy pre-Supabase-Auth `sessions` table) got RLS enabled
+//     with a deliberate zero-policy deny-all posture. See that migration's
+//     header comment for the full per-table reasoning. A table with RLS
+//     enabled and no policy reports clean to this checker (hasRLS is true,
+//     there's no permissive policy to flag) -- that's the intended outcome
+//     of a reviewed "deny everyone but service_role" decision, not a gap.
+// This backlog is intentionally empty now. A future migration that adds a
+// new table without RLS, or a new permissive policy, is caught by the
+// strict CI failure path below -- nothing goes back on this list without
+// the same individual review these 49 got.
+const UNREVIEWED_LEGACY_BASELINE = new Set([]);
 
 function stripSqlComments(sql) {
   // Line comments only -- this codebase's migrations don't use /* */ block

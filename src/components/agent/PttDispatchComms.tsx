@@ -60,10 +60,10 @@ export function PttDispatchComms({
               <div className="flex items-center gap-2">
                 <Radio className="w-4 h-4 text-emerald-400" />
                 <h4 className="text-xs font-mono font-black text-slate-200 uppercase tracking-widest">
-                  Live Dispatch Comms
+                  Dispatch Comms (Local Log Only)
                 </h4>
               </div>
-              <button 
+              <button
                 onClick={() => setIsCommsOpen(false)}
                 className="text-slate-500 hover:text-slate-300 cursor-pointer"
               >
@@ -72,16 +72,19 @@ export function PttDispatchComms({
             </div>
 
             <div className="space-y-3">
+              {/* No VOIP gateway, dispatch center, or encrypted-log mirroring
+                  exists anywhere in this backend -- nothing here records
+                  real audio or sends anything over the network. The timer
+                  log below is kept on this device only. */}
               <div className="space-y-1">
                 <div className="flex justify-between items-center font-mono text-[9px]">
-                  <span className="text-slate-500">VOIP GATEWAY</span>
-                  <span className="text-emerald-400 font-bold flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse"></span>
-                    Channel 4 Active
+                  <span className="text-slate-500">STATUS</span>
+                  <span className="text-amber-400 font-bold">
+                    Not connected to any dispatch system
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-400 font-sans leading-relaxed">
-                  Hold down the PTT (Push-To-Talk) button or click to transmit a real-time voice-report to centralized dispatch. Encrypted logs are cached locally and mirrored automatically.
+                  Hold the PTT button to time a voice report. No audio is recorded and nothing is sent anywhere -- this only logs the duration locally on this device.
                 </p>
               </div>
 
@@ -128,7 +131,7 @@ export function PttDispatchComms({
                   }`}
                 >
                   <Volume2 className={`w-4 h-4 ${isPttRecording ? 'animate-bounce' : ''}`} />
-                  <span>{isPttRecording ? 'RELEASE TO DISPATCH' : 'HOLD TO TALK (PTT)'}</span>
+                  <span>{isPttRecording ? 'RELEASE TO STOP TIMER' : 'HOLD TO TIME (PTT)'}</span>
                 </button>
                 
                 {/* Alternative Toggle Button for easier mouse-free / keyboard trigger */}

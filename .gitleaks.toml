@@ -1,0 +1,45 @@
+title = "SMME411 gitleaks config"
+
+[extend]
+useDefault = true
+
+# Every finding the default generic-api-key rule produces against this
+# repo's git history (confirmed by reading each flagged line, not
+# blanket-trusted) is a false positive, not a real credential:
+#   - scripts/generate-env-example.js's own literal placeholder tokens
+#     (the "your_x", "eyJ...", "EAA..." strings it writes into the
+#     generated .env.example template on purpose)
+#   - test fixture values under tests/** (fake tokens used only to
+#     exercise signature-verification code paths in unit/integration
+#     tests, never sent anywhere real)
+#   - plain localStorage/state key *names* that happen to match the
+#     rule's "IDENTIFIER_KEY = 'string'" shape despite holding no secret
+#     at all (e.g. WalletEngine.ts's DRAWER_KEY, referral-storage.ts's
+#     REFERRAL_PARTNER_STORAGE_KEY)
+#   - AutomationDashboard.tsx/CommandCentre.tsx's envVars placeholder
+#     state, which an earlier fix in this codebase's history already
+#     emptied out to '' (the finding is against an older commit, before
+#     that fix)
+[allowlist]
+description = "Known false positives confirmed by manual review -- see comment above"
+paths = [
+  '''^tests/.*''',
+  '''^scripts/generate-env-example\.js$''',
+]
+regexTarget = "match"
+regexes = [
+  '''your_[a-zA-Z0-9_]+''',
+  '''eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9''',
+  '''EAA\.\.\.''',
+  '''smme411_[a-z0-9_]+''',
+]
+# AutomationDashboard.tsx/CommandCentre.tsx's envVars state in this single
+# commit held deliberately fake-looking (truncated with "...", never
+# real) illustrative placeholder tokens -- WHATSAPP_BUSINESS_TOKEN/
+# BUFFER_ACCESS_TOKEN/WHATSAPP_API_KEY -- that an already-landed fix later
+# emptied out to '' for real (see that file's own comment history). Not a
+# regex because the point is "this exact already-superseded commit",
+# not a string shape that could recur.
+commits = [
+  "8d702540db0c72bd519b91c167826270cdc5cfab",
+]

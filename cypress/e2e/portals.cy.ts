@@ -41,17 +41,21 @@ describe('SMME411 Portals E2E tests', () => {
     cy.contains('Go to Sign In').should('be.visible');
   });
 
-  it('navigates to White-Label Agency Portal and shows an honest empty state with no partner ID', () => {
+  it('navigates to the Agency Portal and shows a sign-in gate for anonymous visitors', () => {
     // AgencyPortal.tsx used to default to a fully fabricated agency
     // ("Khanya Development Agency") and seed fake clients/leads (Dube
     // Grocery Mart, Sive's Fruits Stall, referral code "KHANYASME411")
-    // regardless of who visited /agency with no ID at all -- this test
-    // used to assert on that fabricated data. It now reads the real
-    // agency_partners table for whatever ID is in the URL and, with none
-    // given, honestly says so instead of a fabricated brand and roster.
+    // regardless of who visited /agency with no ID at all, and the route
+    // itself was completely unauthenticated -- any signed-in user could
+    // read another partner's data via /agency/:agencyId. /agency* is now
+    // wrapped in RequireSignedIn (agency/admin role only, the same
+    // pattern as /municipality above), so an anonymous visit no longer
+    // reaches .agency-portal at all -- a real agency partner's own
+    // dashboard lives behind GET /partners/me once an admin links their
+    // account (435_agency_partner_accounts.sql).
     visitApp('/agency');
 
-    cy.get('.agency-portal').should('be.visible');
-    cy.contains('No agency partner ID provided').should('be.visible');
+    cy.contains('Agency Sign-In Required').should('be.visible');
+    cy.contains('Go to Sign In').should('be.visible');
   });
 });

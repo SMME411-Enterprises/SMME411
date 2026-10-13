@@ -3,6 +3,8 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import BackButton from '../ui/BackButton';
 import { AutomationRate } from '../scalability/AutomationRate';
+import { AgencyInABox } from '../../lib/agency';
+import { ContentPipeline } from '../../lib/marketing/content-pipeline';
 import { 
   Sparkles, 
   Settings, 
@@ -96,8 +98,65 @@ export function AutomationDashboard() {
     title: string;
     type: string;
     content: string;
+    // 'real' = actually produced by AgencyInABox/ContentPipeline (the same
+    // honest generators used elsewhere in this app); 'simulated' = the
+    // local-only illustrative preview below (handleTriggerScenarioRaw),
+    // which never calls any real generator or dispatch integration.
+    mode: 'real' | 'simulated';
+    aiGenerated?: boolean;
   } | null>(null);
   const [triggerError, setTriggerError] = useState<string | null>(null);
+
+  // Real, honest generators -- same ones AwardsTab.tsx and PartnerPortal.tsx
+  // use for award/milestone announcements, reused here instead of inventing
+  // a separate content generator for this dashboard.
+  const [agencyInABox] = useState(() => new AgencyInABox());
+  const [contentPipeline] = useState(() => new ContentPipeline());
+
+  // A real, rotating topic for on-demand blog/social generation -- no
+  // fabricated topic-queue table backs this, same honest planning-copy
+  // category as ContentPipeline's own campaign themes.
+  const ON_DEMAND_TOPICS = [
+    'Keeping Your CIPC Registration Compliant Year-Round',
+    'How a Trust Score Opens Funding Doors for Township SMMEs',
+    'Separating Business and Personal Finances as a Spaza Trader',
+    'Preparing Your Business Passport for Funders and Banks',
+  ];
+  const todaysTopic = () => ON_DEMAND_TOPICS[new Date().getDay() % ON_DEMAND_TOPICS.length];
+
+  // Calls the real content generators this app already has (no Make.com
+  // webhook secret required for these -- that's only needed for actual
+  // dispatch, which these do not attempt).
+  const handleGenerateRealContent = async (scenarioKey: 'content-calendar' | 'blog-post' | 'social-distribute') => {
+    setActiveTrigger(scenarioKey);
+    setGeneratedOutput(null);
+    setTriggerError(null);
+
+    try {
+      if (scenarioKey === 'content-calendar') {
+        const weekly = await contentPipeline.generateWeeklyContent();
+        const content = Object.entries(weekly).map(([k, v]) => `${k}: ${v}`).join('\n\n');
+        setGeneratedOutput({ title: 'Weekly Content Calendar', type: scenarioKey, content, mode: 'real', aiGenerated: false });
+      } else if (scenarioKey === 'blog-post') {
+        const topic = todaysTopic();
+        const { content, aiGenerated } = await agencyInABox.generateBlogPost(topic, 'practical & encouraging');
+        setGeneratedOutput({ title: `Blog Post: ${topic}`, type: scenarioKey, content, mode: 'real', aiGenerated });
+      } else if (scenarioKey === 'social-distribute') {
+        const topic = todaysTopic();
+        const snippets = await agencyInABox.generateSocialSnippets({
+          title: topic,
+          url: 'https://smme411.biz/blog',
+          keyPoints: ['Real, verified trust data', 'No fabricated growth numbers', 'Built for township entrepreneurs'],
+        });
+        const content = Object.entries(snippets).map(([platform, text]) => `--- ${platform.toUpperCase()} ---\n${text}`).join('\n\n');
+        setGeneratedOutput({ title: `Social Drafts: ${topic}`, type: scenarioKey, content, mode: 'real', aiGenerated: false });
+      }
+    } catch (err: any) {
+      setTriggerError(err?.message || 'Content generation failed.');
+    } finally {
+      setActiveTrigger(null);
+    }
+  };
 
   // Global scheduler switch
   const [isSystemSchedulerActive, setIsSystemSchedulerActive] = useState(true);
@@ -204,7 +263,8 @@ export function AutomationDashboard() {
       setGeneratedOutput({
         title: `Local Simulation: ${scenarioKey.toUpperCase().replace('-', ' ')}`,
         type: scenarioKey,
-        content: 'This is a local, illustrative preview -- no live Make.com scenario, WhatsApp message, or blog post was actually triggered.'
+        content: 'This is a local, illustrative preview -- no live Make.com scenario, WhatsApp message, or blog post was actually triggered.',
+        mode: 'simulated'
       });
 
       setActiveTrigger(null);
@@ -556,8 +616,8 @@ export function AutomationDashboard() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
               {/* 1. CONTENT CALENDAR */}
-              <button 
-                onClick={() => handleTriggerScenarioRaw('content-calendar')}
+              <button
+                onClick={() => handleGenerateRealContent('content-calendar')}
                 disabled={!!activeTrigger}
                 className="p-3 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-2xl text-left transition-all flex items-center justify-between group disabled:opacity-50"
               >
@@ -567,15 +627,15 @@ export function AutomationDashboard() {
                   </div>
                   <div>
                     <span className="text-[11px] font-black uppercase text-white block">Generate Calendar</span>
-                    <span className="text-[8px] text-slate-500 block mt-0.5">Plans weekly spaza co-op post themes</span>
+                    <span className="text-[8px] text-slate-500 block mt-0.5">Real weekly content plan (ContentPipeline)</span>
                   </div>
                 </div>
                 <Play className="w-3.5 h-3.5 text-slate-600 group-hover:text-white transition-colors" />
               </button>
 
               {/* 2. BLOG POST */}
-              <button 
-                onClick={() => handleTriggerScenarioRaw('blog-post')}
+              <button
+                onClick={() => handleGenerateRealContent('blog-post')}
                 disabled={!!activeTrigger}
                 className="p-3 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-2xl text-left transition-all flex items-center justify-between group disabled:opacity-50"
               >
@@ -585,15 +645,15 @@ export function AutomationDashboard() {
                   </div>
                   <div>
                     <span className="text-[11px] font-black uppercase text-white block">Generate SEO Blog</span>
-                    <span className="text-[8px] text-slate-500 block mt-0.5">Compiles 2,000 words on bypass markups</span>
+                    <span className="text-[8px] text-slate-500 block mt-0.5">Real draft: live AI, or honest fallback</span>
                   </div>
                 </div>
                 <Play className="w-3.5 h-3.5 text-slate-600 group-hover:text-white transition-colors" />
               </button>
 
               {/* 3. SOCIAL MEDIA DISTRIBUTION */}
-              <button 
-                onClick={() => handleTriggerScenarioRaw('social-distribute')}
+              <button
+                onClick={() => handleGenerateRealContent('social-distribute')}
                 disabled={!!activeTrigger}
                 className="p-3 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-2xl text-left transition-all flex items-center justify-between group disabled:opacity-50"
               >
@@ -602,8 +662,8 @@ export function AutomationDashboard() {
                     <Share2 className="w-4.5 h-4.5" />
                   </div>
                   <div>
-                    <span className="text-[11px] font-black uppercase text-white block">Distribute Social Post</span>
-                    <span className="text-[8px] text-slate-500 block mt-0.5">Queues Buffer API distributions</span>
+                    <span className="text-[11px] font-black uppercase text-white block">Draft Social Posts</span>
+                    <span className="text-[8px] text-slate-500 block mt-0.5">Real captions drafted, not sent anywhere</span>
                   </div>
                 </div>
                 <Play className="w-3.5 h-3.5 text-slate-600 group-hover:text-white transition-colors" />
@@ -723,9 +783,11 @@ export function AutomationDashboard() {
               <div className="bg-slate-950 border border-slate-800 rounded-2xl p-6 text-center space-y-3 animate-pulse">
                 <Loader2 className="w-8 h-8 animate-spin text-blue-400 mx-auto" />
                 <div>
-                  <h4 className="text-[10px] font-black tracking-widest text-white uppercase">AGENCY ROBOT GENERATING ASSETS...</h4>
+                  <h4 className="text-[10px] font-black tracking-widest text-white uppercase">GENERATING CONTENT...</h4>
                   <p className="text-[9px] text-slate-500 font-mono mt-1">
-                    Invoking /api/webhooks/make containing scenario: {activeTrigger}
+                    {['content-calendar', 'blog-post', 'social-distribute'].includes(activeTrigger || '')
+                      ? `Calling real AgencyInABox/ContentPipeline generator for: ${activeTrigger}`
+                      : `[Local Simulation] No real integration call for: ${activeTrigger}`}
                   </p>
                 </div>
               </div>
@@ -757,8 +819,12 @@ export function AutomationDashboard() {
                 </div>
                 
                 <div className="flex items-center justify-between text-[8px] font-mono text-slate-500">
-                  <span>Target Agency: SMME411</span>
-                  <span>Vetted OK ✓</span>
+                  <span>
+                    {generatedOutput.mode === 'real'
+                      ? (generatedOutput.aiGenerated === false ? 'Real template (not AI-generated)' : generatedOutput.aiGenerated ? 'Live AI-generated' : 'Real generator (fallback template -- live AI unavailable)')
+                      : 'Local simulation -- not real content'}
+                  </span>
+                  <span>Not sent/posted anywhere</span>
                 </div>
               </div>
             )}

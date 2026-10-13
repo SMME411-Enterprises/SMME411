@@ -72,6 +72,12 @@ export interface OperationsDailySummary {
   issues: any[];
   recommendations: any[];
   tasksRun?: number;
+  // What each scheduled workforce task actually produced this run (e.g.
+  // the marketing agent's real generated blog/social content) -- this
+  // used to be computed into a local `results` array and then discarded,
+  // with only its length (tasksRun) ever used. Now persisted so there's a
+  // durable, queryable record of what was actually generated/run.
+  taskResults?: Array<{ task: string; timeSlot: string; result: any }>;
 }
 
 export class AgentOrchestrator {
@@ -122,13 +128,13 @@ export class AgentOrchestrator {
   // need to change; the new scheduler (backend/server.js) passes
   // 'scheduler' explicitly.
   async runDailyOperations(triggeredBy: 'scheduler' | 'admin' = 'admin'): Promise<OperationsDailySummary> {
-    const results: any[] = [];
+    const taskResults: Array<{ task: string; timeSlot: string; result: any }> = [];
     let tasksRunCount = 0;
 
     for (const [time, tasks] of Object.entries(this.workflowSchedule)) {
       for (const task of tasks) {
         const result = await this.executeWorkforceTask(task, time);
-        if (result) results.push(result);
+        if (result) taskResults.push({ task, timeSlot: time, result });
         tasksRunCount++;
       }
     }
@@ -153,6 +159,7 @@ export class AgentOrchestrator {
       issues: afternoonExec.problems || [],
       recommendations: afternoonExec.recommendations || [],
       tasksRun: tasksRunCount,
+      taskResults,
     };
 
     await this.logOperationsRun('daily', null, summary, summary.issues.length, triggeredBy);

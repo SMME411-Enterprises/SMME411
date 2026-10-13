@@ -14,6 +14,7 @@
 // (support tickets, outreach call counts, requested-feature tracking)
 // honestly reports zero/empty instead of inventing a number.
 import { createServerSupabaseClient } from '../supabase/serverClient';
+import { AgencyInABox } from '../agency';
 
 export interface CEODashboard {
   newUsers: number;
@@ -33,6 +34,27 @@ export interface ContentBatch {
   twitter: string;
   whatsapp: string;
   funding: string;
+  // Whether `blog` came from a real Gemini call or the honest fallback
+  // template (see AgencyInABox.generateBlogPost) -- never silently hidden.
+  aiGenerated: boolean;
+}
+
+// A real, rotating content-planning calendar (no fabricated topic-queue
+// table backs this -- same category of honest planning copy as
+// ContentPipeline's campaign themes), so the daily blog isn't the exact
+// same hardcoded article forever.
+const DAILY_BLOG_TOPICS = [
+  'Keeping Your CIPC Registration Compliant Year-Round',
+  'How a Trust Score Opens Funding Doors for Township SMMEs',
+  'Separating Business and Personal Finances as a Spaza Trader',
+  'Preparing Your Business Passport for Funders and Banks',
+  'SARS Compliance Basics Every Micro-Enterprise Should Know',
+  'Turning Everyday Sales Data Into a Fundable Track Record',
+  'Building Supplier Trust Through Verified Digital Credentials',
+];
+
+function todaysBlogTopic(): string {
+  return DAILY_BLOG_TOPICS[new Date().getDay() % DAILY_BLOG_TOPICS.length];
 }
 
 export interface SupportSummary {
@@ -67,6 +89,7 @@ function startOfToday(): string {
 
 export class MorningOperations {
   private supabase = createServerSupabaseClient();
+  private agencyInABox = new AgencyInABox();
 
   // 8 AM: CEO Dashboard
   async ceoDashboard(): Promise<CEODashboard> {
@@ -92,15 +115,34 @@ export class MorningOperations {
     };
   }
 
-  // 9 AM: Marketing Agent - Create Content
+  // 9 AM: Marketing Agent - Create Content -- now actually reuses
+  // AgencyInABox (real Gemini call when GEMINI_API_KEY is configured on
+  // this server, honest fallback template otherwise) instead of returning
+  // the exact same hardcoded strings on every single run forever.
   async marketingContent(): Promise<ContentBatch> {
-    const content = {
-      blog: await this.generateBlog(),
-      facebook: await this.generateFacebookPost(),
-      linkedin: await this.generateLinkedInPost(),
-      twitter: await this.generateTweet(),
-      whatsapp: await this.generateWhatsAppBroadcast(),
+    const topic = todaysBlogTopic();
+    const { content: blogContent, aiGenerated } = await this.agencyInABox.generateBlogPost(
+      topic,
+      'practical & encouraging'
+    );
+    const snippets = await this.agencyInABox.generateSocialSnippets({
+      title: topic,
+      url: 'https://smme411.biz/blog',
+      keyPoints: [
+        'Keep CIPC annual returns and SARS compliance up to date',
+        'Track your real-time Trust Score to unlock funding opportunities',
+        'Separate business and personal finances to raise credit readiness',
+      ],
+    });
+
+    const content: ContentBatch = {
+      blog: blogContent,
+      facebook: snippets.facebook || snippets.linkedin,
+      linkedin: snippets.linkedin,
+      twitter: snippets.twitter,
+      whatsapp: snippets.whatsapp,
       funding: await this.generateFundingUpdate(),
+      aiGenerated,
     };
 
     await this.scheduleContent(content);
@@ -190,13 +232,6 @@ export class MorningOperations {
     return count || 0;
   }
 
-  // Content *ideas* -- generic template copy, not a claim about specific
-  // live data (same category as CRM's INITIAL_TEMPLATES).
-  private async generateBlog(): Promise<string> { return '5 Key Compliance Steps for Township SMMEs in 2026'; }
-  private async generateFacebookPost(): Promise<string> { return 'Is your business funding-ready? Check your SMME Trust Score today for free!'; }
-  private async generateLinkedInPost(): Promise<string> { return 'How enterprise supplier development programmes are bridging the funding gap in SA.'; }
-  private async generateTweet(): Promise<string> { return 'Boost your business trust rating with verified CIPC & SARS credentials on SMME OS 🚀'; }
-  private async generateWhatsAppBroadcast(): Promise<string> { return '📢 Reminder: Check the funding programs directory for grant and loan opportunities that match your business.'; }
   private async generateFundingUpdate(): Promise<string> { return 'Reminder: SEFA and NYDA both run recurring funding windows -- check their official sites for current application dates.'; }
   private async scheduleContent(_content: ContentBatch): Promise<void> { /* no real content-scheduling integration exists yet */ }
 

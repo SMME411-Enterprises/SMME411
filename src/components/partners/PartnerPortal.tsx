@@ -9,20 +9,23 @@ import {
   PartnerReferral,
   CommissionSummary
 } from '../../lib/partners/AgencyDistribution';
-import { 
-  Building, 
-  Coins, 
-  Award, 
-  Clock, 
-  CheckCircle, 
-  TrendingUp, 
-  Copy, 
-  Send, 
-  Plus, 
+import { AgencyInABox } from '../../lib/agency';
+import {
+  Building,
+  Coins,
+  Award,
+  Clock,
+  CheckCircle,
+  TrendingUp,
+  Copy,
+  Send,
+  Plus,
   Sliders,
   ChevronRight,
   Handshake,
-  AlertCircle
+  AlertCircle,
+  Bot,
+  Sparkles
 } from 'lucide-react';
 
 export function PartnerPortal() {
@@ -87,8 +90,19 @@ export function PartnerPortal() {
   const [bankReferenceInput, setBankReferenceInput] = useState('');
   const [payoutBusy, setPayoutBusy] = useState(false);
 
+  // Reuses the existing, honest AgencyInABox (same content generator used
+  // for award-winner PR in AwardsTab.tsx) to draft a real milestone
+  // announcement from this partner's actual referral/commission counts --
+  // no separate fabricated generator, just honest reuse with real data.
+  const [agencyInABox] = useState(() => new AgencyInABox());
+  const [milestoneAnnouncement, setMilestoneAnnouncement] = useState<Record<string, string> | null>(null);
+  const [milestonePlatform, setMilestonePlatform] = useState<'linkedin' | 'facebook' | 'twitter' | 'instagram' | 'whatsapp'>('linkedin');
+  const [isGeneratingAnnouncement, setIsGeneratingAnnouncement] = useState(false);
+  const [announcementCopied, setAnnouncementCopied] = useState(false);
+
   useEffect(() => {
     loadData();
+    setMilestoneAnnouncement(null);
     // listening for general DB updates to update referral stats dynamically
     window.addEventListener('db_updated', loadData);
     return () => window.removeEventListener('db_updated', loadData);
@@ -273,6 +287,31 @@ export function PartnerPortal() {
       }
     } finally {
       setPayoutBusy(false);
+    }
+  };
+
+  const handleGenerateMilestoneAnnouncement = async () => {
+    if (!activePartnerObj) return;
+    setIsGeneratingAnnouncement(true);
+    try {
+      const keyPoints: string[] = [
+        `${stats.referrals} businesses referred to date`,
+        `${stats.activeBusinesses} now actively onboarded and trading`,
+      ];
+      if (stats.commissionEarned > 0) {
+        keyPoints.push(`R ${stats.commissionEarned.toLocaleString()} in verified commission earned`);
+      }
+      const snippets = await agencyInABox.generateSocialSnippets({
+        title: `${activePartnerObj.name} Partners with SMME411 to Grow ${stats.referrals} Township Businesses`,
+        url: `https://smme411.biz/ref/${activePartnerObj.id}`,
+        keyPoints
+      });
+      setMilestoneAnnouncement(snippets);
+      setAnnouncementCopied(false);
+    } catch (e) {
+      console.error('Milestone announcement generation error:', e);
+    } finally {
+      setIsGeneratingAnnouncement(false);
     }
   };
 
@@ -658,8 +697,72 @@ export function PartnerPortal() {
       )}
 
       {activePartnerTab === 'pipeline' && (
+        <div className="bg-slate-950 p-5 rounded-2xl border border-slate-800 space-y-4 animate-fade-in" id="milestone-announcement-panel">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-0.5">
+              <h3 className="text-xs font-mono font-black uppercase text-indigo-400 flex items-center gap-2">
+                <Bot className="text-indigo-400" size={14} />
+                <span>Agency in a Box - Partner Milestone Announcement</span>
+              </h3>
+              <p className="text-xxs text-slate-500">
+                Drafts a real, copyable social announcement from this partner's actual referral/commission counts above -- no fabricated stats.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleGenerateMilestoneAnnouncement}
+              disabled={isGeneratingAnnouncement || !activePartnerObj}
+              className="px-4 py-2 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-mono font-bold text-xs uppercase rounded-xl shadow-lg cursor-pointer flex items-center gap-2 transition-all shrink-0"
+            >
+              <Sparkles size={14} />
+              <span>{isGeneratingAnnouncement ? 'Generating...' : 'Generate Announcement'}</span>
+            </button>
+          </div>
+
+          {milestoneAnnouncement && (
+            <div className="space-y-3">
+              <div className="flex items-center gap-2 border-b border-slate-800 pb-2 overflow-x-auto">
+                {(['linkedin', 'facebook', 'twitter', 'instagram', 'whatsapp'] as const).map((plat) => (
+                  <button
+                    type="button"
+                    key={plat}
+                    onClick={() => { setMilestonePlatform(plat); setAnnouncementCopied(false); }}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold capitalize transition-all cursor-pointer shrink-0 ${
+                      milestonePlatform === plat
+                        ? 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/40'
+                        : 'bg-slate-900 text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    {plat}
+                  </button>
+                ))}
+              </div>
+
+              <div className="p-4 bg-slate-900 rounded-xl border border-slate-800 text-xs text-slate-200 font-sans whitespace-pre-wrap leading-relaxed">
+                {milestoneAnnouncement[milestonePlatform] || milestoneAnnouncement.linkedin}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  const text = milestoneAnnouncement[milestonePlatform] || milestoneAnnouncement.linkedin || '';
+                  navigator.clipboard.writeText(text);
+                  setAnnouncementCopied(true);
+                  setTimeout(() => setAnnouncementCopied(false), 2000);
+                }}
+                className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-mono font-bold text-xs uppercase rounded-xl transition-all cursor-pointer flex items-center gap-1.5"
+              >
+                <Copy size={14} />
+                <span>{announcementCopied ? 'Copied to Clipboard!' : 'Copy Text'}</span>
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {activePartnerTab === 'pipeline' && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          
+
           {/* REFERRAL FORM COLUMN */}
           <div className="bg-slate-950 p-5 rounded-2xl border border-slate-800 space-y-4 lg:col-span-1">
             <div className="space-y-1">

@@ -26,11 +26,16 @@ export interface SocialParams {
   keyPoints: string[];
 }
 
+export interface BlogPostResult {
+  content: string;
+  aiGenerated: boolean;
+}
+
 export class AgencyInABox {
-  async generateBlogPost(params: string | BlogPostParams, tone: string = 'professional'): Promise<string> {
+  async generateBlogPost(params: string | BlogPostParams, tone: string = 'professional'): Promise<BlogPostResult> {
     const topic = typeof params === 'string' ? params : (params?.topic || 'South African SMME Growth');
     console.log(`🔄 [AgencyInABox] Generating blog post about: "${topic}"`);
-    
+
     // Check if we are running server-side/Node with an API key
     if (typeof window === 'undefined' && typeof process !== 'undefined' && process.env && process.env.GEMINI_API_KEY) {
       try {
@@ -43,7 +48,7 @@ export class AgencyInABox {
             }
           }
         });
-        
+
         const systemPrompt = `You are a professional business blog writer for SMME411, a South African business platform. Write engaging, practical content for entrepreneurs.`;
         const prompt = `Write a blog post about "${topic}" for South African small business owners.
 Tone: ${tone}
@@ -57,10 +62,10 @@ Make it relevant to South African entrepreneurs and SMMES.`;
           contents: `${systemPrompt}\n\n${prompt}`,
           config: { temperature: 0.8 }
         });
-        
+
         if (response && response.text) {
           console.log(`✅ [AgencyInABox] Successfully generated dynamic blog content for topic "${topic}" via server-side Gemini SDK.`);
-          return response.text;
+          return { content: response.text, aiGenerated: true };
         }
       } catch (err) {
         console.error('Direct server-side Gemini blog generation failed:', err);
@@ -76,16 +81,16 @@ Make it relevant to South African entrepreneurs and SMMES.`;
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ topic, tone })
       });
-      
+
       if (!response.ok) throw new Error('API request failed');
       const data = await response.json();
       if (data.success && data.content) {
-        return data.content;
+        return { content: data.content, aiGenerated: !!data.aiGenerated };
       }
       throw new Error(data.error || data.message || 'Generation failed');
     } catch (error) {
       console.error('Blog generation failed, using fallback:', error);
-      return this.generateFallbackBlog(topic);
+      return { content: this.generateFallbackBlog(topic), aiGenerated: false };
     }
   }
 
@@ -93,6 +98,8 @@ Make it relevant to South African entrepreneurs and SMMES.`;
     const date = new Date().toLocaleDateString();
     return `
 # ${topic}: A Guide for South African Entrepreneurs
+
+WARNING: Template content below. Live AI generation is unavailable right now, so this is static boilerplate, not a real AI-written article.
 
 ## Introduction
 As a South African business owner, understanding ${topic} is crucial for your success.
@@ -185,7 +192,9 @@ ${topic} is an essential part of running a successful business in South Africa.
     return {
       twitter: `🚀 New Resource: ${params.title}! Discover how digital trust scores and integrations are fueling small enterprise growth. Click here to read: ${params.url} #SMME411 #TownshipEconomy #BEE`,
       linkedin: `📈 Transforming micro-enterprise scalability requires structured operations. In our latest piece, "${params.title}", we break down how CIPC validation and automated workflows can turn local spazas into bankable investments. Read the full blueprint: ${params.url} #BusinessStrategy #Fintech`,
-      whatsapp: `*SMME411 Alert* 💡\nWe've just released a game-changing guide: *${params.title}*\n\nLearn how to:\n${params.keyPoints.map(p => `• ${p}`).join('\n')}\n\nRead now on your portal: ${params.url}`
+      whatsapp: `*SMME411 Alert* 💡\nWe've just released a game-changing guide: *${params.title}*\n\nLearn how to:\n${params.keyPoints.map(p => `• ${p}`).join('\n')}\n\nRead now on your portal: ${params.url}`,
+      facebook: `📰 ${params.title}\n\n${params.keyPoints.map(p => `✅ ${p}`).join('\n')}\n\nSMME411 is helping South African township entrepreneurs turn insights like these into real growth. Read the full story and share it with a fellow business owner: ${params.url}`,
+      instagram: `✨ ${params.title} ✨\n\n${params.keyPoints.slice(0, 3).map(p => `🔹 ${p}`).join('\n')}\n\nLink in bio 👉 ${params.url}\n\n#SMME411 #TownshipEconomy #SmallBusinessSA #BEE`
     };
   }
 }

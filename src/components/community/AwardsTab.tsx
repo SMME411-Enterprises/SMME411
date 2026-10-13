@@ -19,7 +19,6 @@ import { NON_CASH_INCENTIVES } from '../../lib/awards/prizes';
 import { awardNominationSystem, NominationRequest } from '../../lib/awards/nomination-system';
 import { awardSelectionProcess, WinnerResult } from '../../lib/awards/selection-process';
 import { prizeDeliverySystem, PrizeDeliveryTask } from '../../lib/awards/prize-delivery';
-import { SOCIAL_MEDIA_TEMPLATES } from '../../lib/marketing/award-social';
 import { AgencyInABox } from '../../lib/agency';
 
 interface AwardsTabProps {
@@ -71,6 +70,9 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
   const [aiAgencyLog, setAiAgencyLog] = useState<string[]>([]);
   const [isAiGenerating, setIsAiGenerating] = useState<boolean>(false);
   const [generatedAiArticle, setGeneratedAiArticle] = useState<string>('');
+  const [articleAiGenerated, setArticleAiGenerated] = useState<boolean>(false);
+  const [showGeneratedArticle, setShowGeneratedArticle] = useState<boolean>(false);
+  const [generatedSnippets, setGeneratedSnippets] = useState<Record<string, string> | null>(null);
 
   const [nominationsList, setNominationsList] = useState<NominationRequest[]>([]);
   const [winnersList, setWinnersList] = useState<WinnerResult[]>([]);
@@ -108,24 +110,26 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
 
     try {
       const blogTopic = `National SMME Awards Spotlight: How ${winnerName} (${provinceName}) Won ${catName}`;
-      const blogContent = await agencyInABox.generateBlogPost(blogTopic, 'inspiring & authoritative');
+      const { content: blogContent, aiGenerated } = await agencyInABox.generateBlogPost(blogTopic, 'inspiring & authoritative');
       setGeneratedAiArticle(blogContent);
+      setArticleAiGenerated(aiGenerated);
 
       const snippets = await agencyInABox.generateSocialSnippets({
         title: `${winnerName} Crowned ${catName} winner in ${provinceName}`,
         url: `https://smme411.biz/awards/winners/${targetWinner?.id || 'win-01'}`,
         keyPoints: [
           `Top performer in ${provinceName} ${targetWinner?.sector || 'Sector'}`,
-          `High Trust DNA Score of ${targetWinner?.score || 95}/100`,
+          `Trust DNA Score of ${targetWinner?.score || 95}/100`,
           `Recipients of R25,000 cash grant & executive ESD accelerator coaching`
         ]
       });
+      setGeneratedSnippets(snippets);
 
       setAiAgencyLog(prev => [
-        `✨ [AgencyInABox] Campaign generated for ${winnerName}:`,
+        `✨ [AgencyInABox] Campaign generated for ${winnerName} (${aiGenerated ? 'live AI blog' : 'fallback template blog -- live AI unavailable'}):`,
         `  • LinkedIn: "${snippets.linkedin?.slice(0, 80) || ''}..."`,
         `  • Twitter: "${snippets.twitter?.slice(0, 70) || ''}..."`,
-        `  • WhatsApp template drafted (no real broadcast list exists to send it to yet)`,
+        `  • Facebook, Instagram & WhatsApp drafts also ready (no real broadcast/posting integration exists to auto-publish them yet)`,
         ...prev
       ]);
 
@@ -676,56 +680,100 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
                       ))}
                     </div>
 
-                    {/* Generated Post Box */}
-                    {(() => {
-                      const tmpl = SOCIAL_MEDIA_TEMPLATES.winner_announcement(
-                        {
-                          name: selectedSocialWinner.businessName,
-                          trustScore: 880,
-                          growth: 52,
-                          impact: `Outstanding ${selectedSocialWinner.sector} Enterprise in ${selectedSocialWinner.province}`,
-                          employees: 6,
-                        },
-                        { name: selectedSocialWinner.categoryName }
-                      );
-                      const currentText = tmpl[socialPlatform] || tmpl.linkedin;
+                    {/* Generated Post Box -- renders the real AgencyInABox.generateSocialSnippets()
+                        output for the selected winner, instead of a separate template fed
+                        fabricated trustScore/growth/employees numbers that no WinnerResult
+                        actually carries. */}
+                    {generatedSnippets ? (
+                      (() => {
+                        const currentText = generatedSnippets[socialPlatform] || generatedSnippets.linkedin || generatedSnippets.twitter || '';
 
-                      return (
-                        <div className="space-y-3">
-                          <div className="p-4 bg-slate-900 rounded-xl border border-slate-800 text-xs text-slate-200 font-sans whitespace-pre-wrap leading-relaxed">
-                            {currentText}
+                        return (
+                          <div className="space-y-3">
+                            <div className="p-4 bg-slate-900 rounded-xl border border-slate-800 text-xs text-slate-200 font-sans whitespace-pre-wrap leading-relaxed">
+                              {currentText || `No ${socialPlatform} draft was generated for this platform.`}
+                            </div>
+
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  navigator.clipboard.writeText(currentText);
+                                  setSocialTextCopied(true);
+                                  setTimeout(() => setSocialTextCopied(false), 2000);
+                                  if (triggerNotification) {
+                                    triggerNotification('PR Announcement Copied 📋', `Ready for posting on ${socialPlatform.toUpperCase()}.`, 'info');
+                                  }
+                                }}
+                                disabled={!currentText}
+                                className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-mono font-bold text-xs uppercase rounded-xl transition-all cursor-pointer flex items-center gap-1.5"
+                              >
+                                <Copy size={14} />
+                                <span>{socialTextCopied ? 'Copied to Clipboard!' : 'Copy PR Text'}</span>
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => handleRunAiAgencyMarketing(selectedSocialWinner)}
+                                disabled={isAiGenerating}
+                                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-mono font-bold text-xs uppercase rounded-xl transition-all cursor-pointer flex items-center gap-1.5"
+                              >
+                                <Bot size={14} />
+                                <span>Regenerate Content</span>
+                              </button>
+                            </div>
+
+                            {generatedAiArticle && (
+                              <div className="pt-2 border-t border-slate-800 space-y-2">
+                                <button
+                                  type="button"
+                                  onClick={() => setShowGeneratedArticle(v => !v)}
+                                  className="text-[10px] font-mono text-amber-400 hover:text-amber-300 font-bold uppercase tracking-wider cursor-pointer flex items-center gap-1"
+                                >
+                                  <ChevronRight size={12} className={showGeneratedArticle ? 'rotate-90 transition-transform' : 'transition-transform'} />
+                                  <span>{showGeneratedArticle ? 'Hide' : 'Show'} Full Generated Blog Article ({articleAiGenerated ? 'Live AI' : 'Fallback Template -- live AI unavailable'})</span>
+                                </button>
+                                {showGeneratedArticle && (
+                                  <div className="space-y-2">
+                                    <div className="p-4 bg-slate-900 rounded-xl border border-slate-800 text-xs text-slate-200 font-sans whitespace-pre-wrap leading-relaxed max-h-80 overflow-y-auto">
+                                      {generatedAiArticle}
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        navigator.clipboard.writeText(generatedAiArticle);
+                                        if (triggerNotification) {
+                                          triggerNotification('Blog Article Copied 📋', 'Full article text copied to clipboard.', 'info');
+                                        }
+                                      }}
+                                      className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-mono font-bold text-xs uppercase rounded-xl transition-all cursor-pointer flex items-center gap-1.5"
+                                    >
+                                      <Copy size={14} />
+                                      <span>Copy Full Article</span>
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+                            )}
                           </div>
-
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                navigator.clipboard.writeText(currentText);
-                                setSocialTextCopied(true);
-                                setTimeout(() => setSocialTextCopied(false), 2000);
-                                if (triggerNotification) {
-                                  triggerNotification('PR Announcement Copied 📋', `Ready for posting on ${socialPlatform.toUpperCase()}.`, 'info');
-                                }
-                              }}
-                              className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-mono font-bold text-xs uppercase rounded-xl transition-all cursor-pointer flex items-center gap-1.5"
-                            >
-                              <Copy size={14} />
-                              <span>{socialTextCopied ? 'Copied to Clipboard!' : 'Copy PR Text'}</span>
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={() => handleRunAiAgencyMarketing(selectedSocialWinner)}
-                              disabled={isAiGenerating}
-                              className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-mono font-bold text-xs uppercase rounded-xl transition-all cursor-pointer flex items-center gap-1.5"
-                            >
-                              <Bot size={14} />
-                              <span>Regenerate Content</span>
-                            </button>
-                          </div>
+                        );
+                      })()
+                    ) : (
+                      <div className="space-y-3">
+                        <div className="p-4 bg-slate-900 rounded-xl border border-slate-800 text-xs text-slate-500 italic">
+                          No campaign generated yet for this winner. Click "Auto-Generate Campaign" above to run AgencyInABox.
                         </div>
-                      );
-                    })()}
+                        <button
+                          type="button"
+                          onClick={() => handleRunAiAgencyMarketing(selectedSocialWinner)}
+                          disabled={isAiGenerating}
+                          className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-mono font-bold text-xs uppercase rounded-xl transition-all cursor-pointer flex items-center gap-1.5"
+                        >
+                          <Bot size={14} />
+                          <span>{isAiGenerating ? 'Generating...' : 'Generate Content'}</span>
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
               )}

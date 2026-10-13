@@ -114,6 +114,21 @@ router.post('/:applicationId/generate-batch', async (req, res) => {
       return res.status(409).json({ success: false, error: 'A batch is already pending confirmation for this application', disbursementId: existing.id });
     }
 
+    // Defense in depth alongside the application.status === 'approved'
+    // check above (which ApplicationSnapshot.ts's reviewApplication() now
+    // also never downgrades back from 'disbursed') -- a confirmed
+    // disbursement for this application, however it happened, must always
+    // block a second real EFT batch from being generated.
+    const { data: existingConfirmed } = await supabase
+      .from('loan_disbursements')
+      .select('id')
+      .eq('application_id', applicationId)
+      .eq('status', 'confirmed')
+      .maybeSingle();
+    if (existingConfirmed) {
+      return res.status(409).json({ success: false, error: 'This application has already been disbursed and confirmed', disbursementId: existingConfirmed.id });
+    }
+
     const { data: business } = await supabase
       .from('businesses')
       .select('*')

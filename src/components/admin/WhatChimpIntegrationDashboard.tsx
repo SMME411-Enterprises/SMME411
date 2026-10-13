@@ -78,9 +78,16 @@ export function WhatChimpIntegrationDashboard() {
   const [outgoingStatus, setOutgoingStatus] = useState<any | null>(null);
   const [isSendingDirect, setIsSendingDirect] = useState(false);
 
-  // Phase 3: Broadcast Campaign Simulation
+  // Phase 3: Broadcast Campaign Dispatcher. There is no real opted-in
+  // subscriber list or audience-segmentation system behind this yet (no
+  // "funding-ready businesses" / "expiring compliance" query exists
+  // anywhere in the backend) -- this used to show a fixed "128 verified
+  // contacts" count and silently dispatch to 3 hardcoded numbers no
+  // matter what the UI implied the audience was. It's now an explicit,
+  // editable test-recipient list: what you see here is exactly who a
+  // real WhatChimp-configured send goes to.
   const [selectedCampaign, setSelectedCampaign] = useState<'business_tip' | 'funding_opportunity' | 'weekly_newsletter' | 'compliance_reminder'>('funding_opportunity');
-  const [broadcastRecipientsCount, setBroadcastRecipientsCount] = useState(128);
+  const [broadcastRecipientsText, setBroadcastRecipientsText] = useState('+27768883000\n+27821234567\n+27839991234');
   const [isBroadcasting, setIsBroadcasting] = useState(false);
   const [broadcastSummary, setBroadcastSummary] = useState<any | null>(null);
 
@@ -150,16 +157,39 @@ export function WhatChimpIntegrationDashboard() {
     }
   };
 
+  // Real template placeholders (src/lib/whatsapp/templates.ts): {{1}} is
+  // the topic/subject line, {{2}} is the link -- the old hardcoded
+  // mockRecipients sent the same funding-themed {{1}} text regardless of
+  // which campaign (business_tip/weekly_newsletter/compliance_reminder)
+  // was actually selected, so e.g. picking "Compliance Reminders" would
+  // dispatch a message that read like a SEFA funding alert.
+  function getSampleVariablesForCampaign(campaign: typeof selectedCampaign): string[] {
+    switch (campaign) {
+      case 'business_tip':
+        return ['Track daily cash sales in your SMME411 ledger to build a stronger Trust Score', 'https://smme411.biz/academy'];
+      case 'weekly_newsletter':
+        return ['This week\'s township wholesale deals and platform digest', 'https://smme411.biz/blog'];
+      case 'compliance_reminder':
+        return ['CIPC Annual Return', 'https://smme411.biz/compliance'];
+      case 'funding_opportunity':
+      default:
+        return ['R100,000 SEFA Facility', 'https://smme411.biz/funding'];
+    }
+  }
+
+  const parsedBroadcastRecipients = broadcastRecipientsText
+    .split(/[\n,]/)
+    .map(p => p.trim())
+    .filter(p => p.length > 0);
+
   const handleTriggerBroadcast = async () => {
+    if (parsedBroadcastRecipients.length === 0) return;
     setIsBroadcasting(true);
     try {
-      const mockRecipients = [
-        { phone: '+27768883000', variables: ['R100,000 SEFA Facility', 'https://smme411.biz/funding'] },
-        { phone: '+27821234567', variables: ['R50,000 Micro-Grant', 'https://smme411.biz/funding'] },
-        { phone: '+27839991234', variables: ['Township Retail Booster', 'https://smme411.biz/funding'] }
-      ];
+      const variables = getSampleVariablesForCampaign(selectedCampaign);
+      const recipients = parsedBroadcastRecipients.map(phone => ({ phone, variables }));
 
-      const res = await sendBroadcastCampaign(`Broadcast-${selectedCampaign}-${Date.now()}`, selectedCampaign, mockRecipients);
+      const res = await sendBroadcastCampaign(`Broadcast-${selectedCampaign}-${Date.now()}`, selectedCampaign, recipients);
       setBroadcastSummary(res);
     } catch (err: any) {
       setBroadcastSummary({ error: err.message });
@@ -763,15 +793,15 @@ export function WhatChimpIntegrationDashboard() {
                 5.2 WhatChimp Broadcast Campaign Dispatcher
               </h3>
               <p className="text-xs text-slate-400">
-                Execute scheduled bulk broadcasts to verified SMME411 WhatsApp contacts:
+                There is no real opted-in subscriber list or audience-segmentation system behind this yet -- choose a template and enter the real recipient numbers to send to below.
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
                 {[
-                  { key: 'business_tip', title: 'Daily Business Tips', freq: 'Daily', tmpl: 'business_tip', aud: 'All WhatsApp contacts' },
-                  { key: 'funding_opportunity', title: 'Funding Alerts', freq: 'Weekly', tmpl: 'funding_opportunity', aud: 'Funding-ready businesses' },
-                  { key: 'weekly_newsletter', title: 'Weekly Newsletter', freq: 'Weekly', tmpl: 'weekly_newsletter', aud: 'All active users' },
-                  { key: 'compliance_reminder', title: 'Compliance Reminders', freq: 'As needed', tmpl: 'compliance_reminder', aud: 'Expiring compliance' },
+                  { key: 'business_tip', title: 'Daily Business Tips', freq: 'Daily', tmpl: 'business_tip' },
+                  { key: 'funding_opportunity', title: 'Funding Alerts', freq: 'Weekly', tmpl: 'funding_opportunity' },
+                  { key: 'weekly_newsletter', title: 'Weekly Newsletter', freq: 'Weekly', tmpl: 'weekly_newsletter' },
+                  { key: 'compliance_reminder', title: 'Compliance Reminders', freq: 'As needed', tmpl: 'compliance_reminder' },
                 ].map(c => (
                   <div
                     key={c.key}
@@ -785,19 +815,31 @@ export function WhatChimpIntegrationDashboard() {
                     <div className="text-xs font-bold text-white">{c.title}</div>
                     <div className="text-[10px] text-slate-400 mt-1">Freq: {c.freq}</div>
                     <div className="text-[10px] font-mono text-emerald-400 mt-1">Template: {c.tmpl}</div>
-                    <div className="text-[10px] text-slate-500 mt-1">Audience: {c.aud}</div>
                   </div>
                 ))}
               </div>
 
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-mono text-slate-400 uppercase tracking-wider">
+                  Recipient numbers (one per line) -- this sends a REAL WhatsApp message to each if WhatChimp credentials are configured
+                </label>
+                <textarea
+                  value={broadcastRecipientsText}
+                  onChange={(e) => setBroadcastRecipientsText(e.target.value)}
+                  rows={3}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs font-mono text-slate-200 focus:outline-none focus:border-emerald-600"
+                  placeholder="+27XXXXXXXXX"
+                />
+              </div>
+
               <div className="flex items-center justify-between pt-2">
                 <div className="text-xs font-mono text-slate-400">
-                  Target Audience: <strong className="text-white">{broadcastRecipientsCount} verified contacts</strong>
+                  Will send to: <strong className="text-white">{parsedBroadcastRecipients.length} number{parsedBroadcastRecipients.length === 1 ? '' : 's'}</strong>
                 </div>
                 <button
                   onClick={handleTriggerBroadcast}
-                  disabled={isBroadcasting}
-                  className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl shadow-lg shadow-emerald-950 transition flex items-center gap-2"
+                  disabled={isBroadcasting || parsedBroadcastRecipients.length === 0}
+                  className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl shadow-lg shadow-emerald-950 transition flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {isBroadcasting ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Flame className="w-3.5 h-3.5" />}
                   Dispatch Broadcast Campaign
@@ -808,9 +850,9 @@ export function WhatChimpIntegrationDashboard() {
                 <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 text-xs font-mono space-y-2">
                   <div className="text-emerald-400 font-bold">BROADCAST RESULTS:</div>
                   <div className="grid grid-cols-3 gap-2 text-[11px]">
-                    <div>Total: {broadcastSummary.totalRecipients || 3}</div>
-                    <div className="text-emerald-400">Successful: {broadcastSummary.successful || 3}</div>
-                    <div>Opted-Out Blocked: {broadcastSummary.optedOutCount || 0}</div>
+                    <div>Total: {broadcastSummary.totalRecipients ?? 0}</div>
+                    <div className="text-emerald-400">Successful: {broadcastSummary.successful ?? 0}</div>
+                    <div>Opted-Out Blocked: {broadcastSummary.optedOutCount ?? 0}</div>
                   </div>
                 </div>
               )}

@@ -25,6 +25,11 @@ export interface BlogPost {
   facts: string[]; // For SGE/GEO engines
   content: string[];
   aeoFaqs: { question: string; answer: string }[]; // For Answer Engine Optimization (Voice search)
+  // false for a post built from backend/routes/agency.js's static template
+  // (no Gemini key configured, or the live call failed) or from this
+  // page's own offline fallback below -- lets the generator preview
+  // honestly say "template" instead of "AI-generated" for those.
+  aiGenerated?: boolean;
 }
 
 const BLOG_POSTS: Record<string, BlogPost> = {
@@ -405,7 +410,8 @@ export function BlogPage() {
           geoCoverage: `${blogTownship}, South Africa`,
           facts: facts,
           content: paragraphs.length > 0 ? paragraphs : ["No detailed content was returned, please refine the topic parameters."],
-          aeoFaqs: aeoFaqs
+          aeoFaqs: aeoFaqs,
+          aiGenerated: data.aiGenerated !== false
         };
 
         setGeneratedBlogPreview(newPost);
@@ -426,8 +432,12 @@ export function BlogPage() {
         title: blogTopic,
         category: blogCategory,
         date: new Date().toLocaleDateString('en-US', { month: 'long', day: '2-digit', year: 'numeric' }),
-        author: "SMME411 AI Agent",
-        authorTitle: "Automated Economic Writer",
+        // The /generate-blog request itself failed (network/server error --
+        // not even the backend's own disclosed template), so this is a
+        // second, local fallback -- "AI Agent" authorship would be
+        // dishonest here precisely because no AI call ever ran at all.
+        author: "SMME411 Platform",
+        authorTitle: "Offline Template (AI generation unavailable)",
         readTime: "4 min read",
         excerpt: `Discover the ultimate guide to ${blogTopic} for business owners operating in ${blogTownship}.`,
         tags: [blogTownship, blogCategory, 'Alternative Credit', 'Compliance'],
@@ -443,7 +453,8 @@ export function BlogPage() {
             question: `How do I optimize ${blogTopic} in ${blogTownship}?`,
             answer: `Maintain an updated digital double-entry ledger, engage with registered ward buying groups, and align with municipal land-use guidelines.`
           }
-        ]
+        ],
+        aiGenerated: false
       };
 
       setGeneratedBlogPreview(fallbackPost);
@@ -1161,7 +1172,9 @@ export function BlogPage() {
 
                         {/* SGE / GEO Structured Facts */}
                         <div className="bg-amber-500/10 border border-amber-500/30 rounded-lg p-2 text-[9px] text-amber-200">
-                          AI-generated draft -- these facts are not independently verified. Review and edit before treating them as accurate.
+                          {generatedBlogPreview.aiGenerated === false
+                            ? 'Template draft -- live AI generation was unavailable, so this content is static boilerplate, not AI-written. Review and rewrite before publishing.'
+                            : 'AI-generated draft -- these facts are not independently verified. Review and edit before treating them as accurate.'}
                         </div>
                         <div className="bg-slate-900/40 border border-indigo-950/50 rounded-xl p-3 space-y-1.5">
                           <span className="text-[8px] font-mono text-indigo-400 uppercase font-black block">Parsed SGE Fact Entities:</span>

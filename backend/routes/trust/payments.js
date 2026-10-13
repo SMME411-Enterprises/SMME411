@@ -6,6 +6,7 @@ import { runSql } from '../../db/sqlite.js';
 import { logInfo, logWarn, logError } from '../../../src/lib/logger.js';
 import { TRUST_PRICING, calculateRevenueProjection } from '../../../src/lib/pricing/trust-pricing.js';
 import { requireAuthenticatedUser } from '../../middleware/adminAuth.js';
+import { safeCompareHmac } from '../../lib/webhookAuth.js';
 
 const router = Router();
 
@@ -80,7 +81,13 @@ router.post('/payments/debicheck/initiate', requireAuthenticatedUser, (req, res)
 router.post('/payments/ozow/notify', async (req, res) => {
   try {
     const payload = req.body || {};
-    logInfo('[Ozow Webhook] Received notification:', payload);
+    // Never log BankName/AccountName/AccountNumber in cleartext -- same
+    // masking pattern already used in banking.js (last 4 digits only).
+    logInfo('[Ozow Webhook] Received notification:', {
+      ...payload,
+      AccountNumber: payload.AccountNumber ? `***${String(payload.AccountNumber).slice(-4)}` : undefined,
+      AccountName: payload.AccountName ? '[redacted]' : undefined
+    });
 
     // No hardcoded fallback key -- a committed literal here would let
     // anyone who reads this repo forge a valid signature. Without a real
@@ -156,15 +163,7 @@ router.post('/payments/ozow/notify', async (req, res) => {
       const hash2 = crypto.createHash('sha512').update(formatBank).digest('hex').toLowerCase();
       const targetHash = incomingHash.toLowerCase();
 
-      const safeCompare = (a, b) => {
-        if (!a || !b) return false;
-        const bufA = Buffer.from(a);
-        const bufB = Buffer.from(b);
-        if (bufA.length !== bufB.length) return false;
-        return crypto.timingSafeEqual(bufA, bufB);
-      };
-
-      return safeCompare(hash1, targetHash) || safeCompare(hash2, targetHash);
+      return safeCompareHmac(hash1, targetHash) || safeCompareHmac(hash2, targetHash);
     })();
     
     if (!isVerified) {

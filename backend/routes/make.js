@@ -2,6 +2,7 @@
 import { Router } from 'express';
 import crypto from 'crypto';
 import { logInfo, logError } from '../../src/lib/logger.js';
+import { safeCompareHmac, getRawBody } from '../lib/webhookAuth.js';
 
 const router = Router();
 
@@ -26,7 +27,7 @@ export const verifyMakeSignature = (req, res, next) => {
     return res.status(401).json({ error: 'Unauthorized: Missing x-make-signature header' });
   }
 
-  const rawBody = typeof req.body === 'string' ? req.body : JSON.stringify(req.body);
+  const rawBody = getRawBody(req);
   const expectedHash = crypto
     .createHmac('sha256', secret)
     .update(rawBody)
@@ -36,16 +37,8 @@ export const verifyMakeSignature = (req, res, next) => {
   // Constant-time compare only -- no plaintext !== shortcut (that leaks timing
   // information about how many leading bytes match) and no raw-secret-as-signature
   // acceptance (that would let the signing secret itself be replayed as a valid
-  // signature with no HMAC computed at all). Matches payments.js's safeCompare.
-  const safeCompare = (a, b) => {
-    if (!a || !b) return false;
-    const bufA = Buffer.from(a);
-    const bufB = Buffer.from(b);
-    if (bufA.length !== bufB.length) return false;
-    return crypto.timingSafeEqual(bufA, bufB);
-  };
-
-  if (!safeCompare(signature, expectedHash) && !safeCompare(signature, expectedSignature)) {
+  // signature with no HMAC computed at all).
+  if (!safeCompareHmac(signature, expectedHash) && !safeCompareHmac(signature, expectedSignature)) {
     return res.status(403).json({ error: 'Forbidden: Invalid Make.com webhook signature' });
   }
   next();

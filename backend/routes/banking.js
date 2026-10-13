@@ -161,7 +161,8 @@ router.post('/verify', async (req, res) => {
           accountHolderName,
           bankName,
           accountType
-        })
+        }),
+        signal: AbortSignal.timeout(15000)
       });
       if (resp.ok) {
         providerResult = await resp.json();
@@ -233,7 +234,8 @@ router.post('/verify', async (req, res) => {
             { amount: amounts[0], reference: `VER1-${payoutBatchRef}` },
             { amount: amounts[1], reference: `VER2-${payoutBatchRef}` }
           ]
-        })
+        }),
+        signal: AbortSignal.timeout(15000)
       });
       if (payoutResp.ok) {
         const payoutData = await payoutResp.json();
@@ -416,6 +418,20 @@ router.post('/verify-amounts', async (req, res) => {
     return res.status(400).json({ success: false, message: 'Invalid verification amounts submitted.' });
   }
 
+  // Two random amounts in [0.10, 0.99] is only ~8,100 combinations -- with
+  // no throttle, that's brute-forceable, and a successful guess grants a
+  // real +150 trust-score bump. bank_accounts.verification_attempts
+  // already exists in the schema for exactly this but was never read or
+  // incremented anywhere; wired up here instead of adding a new column.
+  const MAX_VERIFICATION_ATTEMPTS = 5;
+  const attemptsSoFar = Number(account.verification_attempts) || 0;
+  if (attemptsSoFar >= MAX_VERIFICATION_ATTEMPTS) {
+    return res.status(423).json({
+      success: false,
+      message: 'Too many incorrect verification attempts. Please re-initiate bank verification to receive new micro-deposit amounts.'
+    });
+  }
+
   const expected1 = Number(exp1);
   const expected2 = Number(exp2);
 
@@ -455,6 +471,11 @@ router.post('/verify-amounts', async (req, res) => {
       message: 'Bank account verified successfully'
     });
   } else {
+    try {
+      await supabase.from('bank_accounts').update({ verification_attempts: attemptsSoFar + 1 }).eq('id', accountId);
+    } catch (err) {
+      logError(err, { context: 'Incrementing verification_attempts on failed verify-amounts' });
+    }
     res.status(400).json({
       success: false,
       message: 'Incorrect verification amounts. Please try again.'

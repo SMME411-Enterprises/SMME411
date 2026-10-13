@@ -5,6 +5,7 @@ import { supabase } from '../shared.js';
 import { requireAuthenticatedUser } from '../middleware/adminAuth.js';
 import { getOrCreateOwnBusiness } from '../lib/business-ownership.js';
 import { TrustScoreEngine } from '../../src/lib/trust/TrustScoreEngine.js';
+import { safeCompareHmac, getRawBody } from '../lib/webhookAuth.js';
 
 const router = Router();
 const trustScoreEngine = new TrustScoreEngine();
@@ -33,7 +34,8 @@ const VAS_SERVICE_TYPES = ['airtime', 'electricity', 'dstv', 'bill_payment', 'ca
 // and use a constant-time compare rather than a plaintext !==.
 function verifyKazangSignature(req) {
   const secret = process.env.KAZANG_WEBHOOK_SECRET;
-  const signature = req.headers['x-kazang-signature'] || req.body?.signature;
+  const headerSignature = req.headers['x-kazang-signature'];
+  const signature = headerSignature || req.body?.signature;
   if (!secret) {
     return { ok: false, status: 503, error: 'Kazang webhook verification is not configured' };
   }
@@ -41,19 +43,21 @@ function verifyKazangSignature(req) {
     return { ok: false, status: 401, error: 'Unauthorized: Missing Kazang webhook signature' };
   }
 
-  const rawBody = typeof req.body === 'string' ? req.body : JSON.stringify({ ...req.body, signature: undefined });
+  // When the signature arrives as its own header, every byte Express
+  // received is exactly what was signed, so getRawBody() (the real bytes,
+  // captured before JSON.parse ran) is provably correct. When it's
+  // embedded in the body instead (a signature necessarily computed over
+  // the payload WITHOUT itself in it, then inserted afterward), there is
+  // no way to recover the sender's exact original byte layout from our
+  // own re-parsed object -- re-serializing with the signature field
+  // excluded remains the best available fallback for that case.
+  const rawBody = headerSignature
+    ? getRawBody(req)
+    : (typeof req.body === 'string' ? req.body : JSON.stringify({ ...req.body, signature: undefined }));
   const expectedHash = crypto.createHmac('sha256', secret).update(rawBody).digest('hex');
   const expectedSignature = `sha256=${expectedHash}`;
 
-  const safeCompare = (a, b) => {
-    if (!a || !b) return false;
-    const bufA = Buffer.from(a);
-    const bufB = Buffer.from(b);
-    if (bufA.length !== bufB.length) return false;
-    return crypto.timingSafeEqual(bufA, bufB);
-  };
-
-  if (!safeCompare(signature, expectedHash) && !safeCompare(signature, expectedSignature)) {
+  if (!safeCompareHmac(signature, expectedHash) && !safeCompareHmac(signature, expectedSignature)) {
     return { ok: false, status: 403, error: 'Forbidden: Invalid Kazang webhook signature' };
   }
   return { ok: true };
@@ -858,7 +862,10 @@ router.post('/vas/sell', requireAuthenticatedUser, async (req, res) => {
             client_reference: clientRef,
             cancel_url: `${req.protocol}://${req.get('host')}/api/kazang/cancel`,
             success_url: `${req.protocol}://${req.get('host')}/api/kazang/success`
-          })
+          }),
+          // The wallet was already debited above -- a hung Kazang call
+          // must not stall this request indefinitely.
+          signal: AbortSignal.timeout(15000)
         });
 
         if (!response.ok) {

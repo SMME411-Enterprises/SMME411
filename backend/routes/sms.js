@@ -70,7 +70,8 @@ export async function dispatchSms(recipients, message) {
       'Content-Type': 'application/x-www-form-urlencoded',
       'apiKey': apiKey
     },
-    body: params.toString()
+    body: params.toString(),
+    signal: AbortSignal.timeout(15000)
   });
 
   if (!apiResponse.ok) {

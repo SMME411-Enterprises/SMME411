@@ -14,49 +14,15 @@
 // shortcut here, because there's no external channel to defer to.
 
 import { Router } from 'express';
-import crypto from 'crypto';
 import { supabase } from '../shared.js';
 import { requireAuthenticatedUser } from '../middleware/adminAuth.js';
 import { getOrCreateOwnBusiness } from '../lib/business-ownership.js';
 import { PaymentGatewayService } from '../../src/lib/revenue/PaymentGateways.ts';
 import { logInfo, logWarn, logError } from '../../src/lib/logger.js';
+import { verifyPayfastSignature } from '../lib/webhookAuth.js';
 
 const router = Router();
 const paymentGateway = new PaymentGatewayService();
-
-// Same real Payfast ITN signature algorithm as backend/routes/certificates.js
-// and backend/routes/sponsors.js -- Payfast's own documented scheme.
-function verifyPayfastSignature(params) {
-  const keys = Object.keys(params).sort();
-  let paramString = '';
-  keys.forEach((key) => {
-    if (key !== 'signature') {
-      const val = params[key];
-      if (val !== undefined && val !== null && val !== '') {
-        paramString += `${key}=${encodeURIComponent(val.toString().trim()).replace(/%20/g, '+')}&`;
-      }
-    }
-  });
-  paramString = paramString.slice(0, -1);
-
-  const passphrase = process.env.PAYFAST_PASSPHRASE || '';
-  // Without a passphrase, this "signature" is just an MD5 hash of the
-  // request's own params, which the sender (anyone POSTing to this public
-  // webhook) already controls -- no actual secret is involved, so anyone
-  // can compute a matching signature themselves. Payfast treats the
-  // passphrase as optional, but that only makes sense for sandbox testing;
-  // require one in production so this check actually proves the request
-  // came from Payfast.
-  if (process.env.NODE_ENV === 'production' && !passphrase) {
-    return false;
-  }
-  if (passphrase) {
-    paramString += `&passphrase=${encodeURIComponent(passphrase.trim()).replace(/%20/g, '+')}`;
-  }
-
-  const calculatedSignature = crypto.createHash('md5').update(paramString).digest('hex');
-  return !!params.signature && calculatedSignature === params.signature;
-}
 
 // POST /api/pos-gateway/initiate -- starts a real Payfast payment link for
 // one POS sale. The amount is whatever the trader's own basket totalled
@@ -112,7 +78,14 @@ router.post('/initiate', requireAuthenticatedUser, async (req, res) => {
 router.post('/payfast-itn', async (req, res) => {
   try {
     const payload = req.body || {};
-    logInfo('[POS Gateway ITN] Received Payfast notification:', payload);
+    // Never log the customer's email/name in cleartext -- same masking
+    // approach as banking.js's account-number redaction.
+    logInfo('[POS Gateway ITN] Received Payfast notification:', {
+      ...payload,
+      email_address: payload.email_address ? '[redacted]' : undefined,
+      name_first: payload.name_first ? '[redacted]' : undefined,
+      name_last: payload.name_last ? '[redacted]' : undefined
+    });
 
     const isProduction = process.env.NODE_ENV === 'production';
     // '10000100' is Payfast's own public sandbox merchant ID -- only a safe

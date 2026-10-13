@@ -1,51 +1,19 @@
 import { Router } from 'express';
 import { supabase } from '../shared.js';
-import crypto from 'crypto';
 import { logInfo, logWarn, logError } from '../../src/lib/logger.js';
+import { verifyPayfastSignature } from '../lib/webhookAuth.js';
 
 const router = Router();
 
-// Verify Payfast ITN HMAC signature
-function verifyPayfastSignature(params) {
-  const keys = Object.keys(params).sort();
-  let paramString = '';
-  keys.forEach((key) => {
-    if (key !== 'signature') {
-      const val = params[key];
-      if (val !== undefined && val !== null && val !== '') {
-        paramString += `${key}=${encodeURIComponent(val.toString().trim()).replace(/%20/g, '+')}&`;
-      }
-    }
-  });
-  paramString = paramString.slice(0, -1);
-  
-  // Append passphrase if configured
-  const passphrase = process.env.PAYFAST_PASSPHRASE || '';
-  // Without a passphrase, this "signature" is just an MD5 hash of the
-  // request's own params, which the sender (anyone POSTing to this public
-  // webhook) already controls -- no actual secret is involved, so anyone
-  // can compute a matching signature themselves. Payfast treats the
-  // passphrase as optional, but that only makes sense for sandbox testing;
-  // require one in production so this check actually proves the request
-  // came from Payfast.
-  if (process.env.NODE_ENV === 'production' && !passphrase) {
-    return false;
-  }
-  if (passphrase) {
-    paramString += `&passphrase=${encodeURIComponent(passphrase.trim()).replace(/%20/g, '+')}`;
-  }
-
-  const calculatedSignature = crypto.createHash('md5').update(paramString).digest('hex');
-  // No `signature_verified` bypass -- that field came straight from the
-  // POST body of a publicly reachable webhook, so trusting it let anyone
-  // mark any sponsor listing as paid with a request like
-  // { m_payment_id: '<victim>', payment_status: 'COMPLETE',
-  // signature_verified: true }, no real Payfast signature required. A
-  // frontend sandbox helper (PaymentGatewayService.simulateGatewayResponse)
-  // set this flag for local demo logging only and never actually posts it
-  // to this endpoint, so removing the bypass doesn't touch that UI flow.
-  return calculatedSignature === params.signature;
-}
+// No `signature_verified` bypass anywhere below -- that field came straight
+// from the POST body of a publicly reachable webhook, so trusting it let
+// anyone mark any sponsor listing as paid with a request like
+// { m_payment_id: '<victim>', payment_status: 'COMPLETE',
+// signature_verified: true }, no real Payfast signature required. A
+// frontend sandbox helper (PaymentGatewayService.simulateGatewayResponse)
+// sets this flag for local demo logging only and never actually posts it
+// to this endpoint, so the real verifyPayfastSignature() check below
+// doesn't touch that UI flow.
 
 // In-memory cache for default demo sponsors and fallbacks
 let localSponsorCache = [

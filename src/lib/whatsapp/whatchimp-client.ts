@@ -133,7 +133,8 @@ export async function sendWhatsAppMessage(
           'Authorization': `Bearer ${apiKey}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(payload)
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(15000)
       });
 
       const responseData = await response.json().catch(() => ({}));

@@ -192,7 +192,19 @@ app.use(cors({
 }));
 
 app.use(compression());
-app.use(express.json());
+app.use(express.json({
+  // Captures the exact bytes Express received, before JSON.parse runs,
+  // so webhook signature verification (make.js, whatsapp.js, kazang.js)
+  // can HMAC the same bytes the sender actually signed instead of
+  // re-serializing the already-parsed req.body -- JSON.stringify(
+  // JSON.parse(x)) is not guaranteed to reproduce x byte-for-byte (key
+  // order, number formatting, whitespace), so the old approach could
+  // silently reject a legitimate webhook, and more importantly never
+  // proved the verified bytes were the same bytes that got processed.
+  verify: (req, res, buf) => {
+    req.rawBody = buf;
+  }
+}));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 app.use(csrfMiddleware);

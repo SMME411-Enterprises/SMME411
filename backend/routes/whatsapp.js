@@ -7,10 +7,33 @@ import { logInfo, logWarn, logError } from '../../src/lib/logger.js';
 import { processWhatsAppMessage, getHandoffQueue, triggerAgentHandoff } from '../../src/lib/whatsapp/message-processor.js';
 import { sendWhatsAppMessage, sendBroadcastCampaign, getOptOutList } from '../../src/lib/whatsapp/whatchimp-client.js';
 import { WHATCHIMP_TEMPLATES } from '../../src/lib/whatsapp/templates.js';
+import { safeCompareHmac, getRawBody } from '../lib/webhookAuth.js';
 
 
 const router = Router();
 const sessionService = getWhatsAppSessionService();
+
+// Best-effort replay guard for the two inbound-message webhooks below
+// (Meta's POST /webhook and WhatChimp's POST /webhook/whatchimp/incoming).
+// A redelivered webhook carries the exact same signature as the original
+// (same payload, same HMAC), so the signature check alone can't tell a
+// retry/replay apart from the first delivery -- recording the provider's
+// own message id and skipping an id we've already seen does. Returns
+// true the first time a given id is seen, false on every repeat. Missing
+// id (no messageId to key on) or an unrelated DB error both fail open --
+// a real message should never be silently dropped because this bookkeeping
+// table is briefly unavailable; the ids table only protects against exact
+// repeats, it's not the source of truth for whether the message is real.
+async function tryMarkMessageProcessed(provider, messageId) {
+  if (!messageId) return true;
+  const { error } = await supabase.from('webhook_processed_messages').insert({ id: `${provider}:${messageId}`, provider });
+  if (error) {
+    if (error.code === '23505') return false; // unique violation -- already processed
+    logWarn('[WhatsApp] Could not record processed message id (failing open):', error.message);
+    return true;
+  }
+  return true;
+}
 
 /**
  * Middleware to verify WhatsApp HMAC signature (x-hub-signature-256)
@@ -27,7 +50,7 @@ export const verifyWhatsAppSignature = (req, res, next) => {
       return res.status(500).json({ error: 'Server misconfiguration: WHATSAPP_WEBHOOK_SECRET missing' });
     }
 
-    const rawBody = typeof req.body === 'string' ? req.body : JSON.stringify(req.body);
+    const rawBody = getRawBody(req);
     const expectedHash = crypto
       .createHmac('sha256', secret)
       .update(rawBody)
@@ -35,17 +58,8 @@ export const verifyWhatsAppSignature = (req, res, next) => {
     const expectedSignature = `sha256=${expectedHash}`;
 
     // Constant-time compare only -- no plaintext !== shortcut, which leaks timing
-    // information about how many leading bytes of the signature match. Matches
-    // payments.js's safeCompare.
-    const safeCompare = (a, b) => {
-      if (!a || !b) return false;
-      const bufA = Buffer.from(a);
-      const bufB = Buffer.from(b);
-      if (bufA.length !== bufB.length) return false;
-      return crypto.timingSafeEqual(bufA, bufB);
-    };
-
-    if (!safeCompare(signature, expectedHash) && !safeCompare(signature, expectedSignature)) {
+    // information about how many leading bytes of the signature match.
+    if (!safeCompareHmac(signature, expectedHash) && !safeCompareHmac(signature, expectedSignature)) {
       return res.status(403).json({ error: 'Forbidden: Invalid WhatsApp payload signature' });
     }
   }
@@ -70,7 +84,7 @@ export const verifyWhatChimpSignature = (req, res, next) => {
       return res.status(500).json({ error: 'Server misconfiguration: WHATCHIMP_WEBHOOK_SECRET missing' });
     }
 
-    const rawBody = typeof req.body === 'string' ? req.body : JSON.stringify(req.body || {});
+    const rawBody = getRawBody(req);
     const expectedHash = crypto.createHmac('sha256', secret).update(rawBody).digest('hex');
     const expectedSignature = `sha256=${expectedHash}`;
 
@@ -133,6 +147,11 @@ router.post('/webhook', verifyWhatsAppSignature, async (req, res) => {
       return res.status(400).json({ error: 'Missing sender' });
     }
 
+    const messageId = standardMsg?.id || payload.id || payload.message_id || null;
+    if (!(await tryMarkMessageProcessed('meta', messageId))) {
+      return res.json({ status: 'success', duplicate: true });
+    }
+
     const result = await processWhatsAppMessage(from, text);
 
     res.json({
@@ -163,26 +182,11 @@ router.get('/sessions', async (req, res) => {
   }
 });
 
-/**
- * Helper to cryptographically verify HMAC signatures from Make.com or Meta/WhatsApp webhooks
- */
-function safeCompareHmac(a, b) {
-  if (!a || !b) return false;
-  try {
-    const bufA = Buffer.from(a);
-    const bufB = Buffer.from(b);
-    if (bufA.length !== bufB.length) return false;
-    return crypto.timingSafeEqual(bufA, bufB);
-  } catch {
-    return false;
-  }
-}
-
 function isCryptographicallyValidHmac(req) {
   const makeSig = req.headers['x-make-signature'] || req.headers['x-signature'];
   const hubSig = req.headers['x-hub-signature-256'] || req.headers['x-hub-signature'];
 
-  const rawBody = typeof req.body === 'string' ? req.body : JSON.stringify(req.body || {});
+  const rawBody = getRawBody(req);
 
   // Validate Make.com HMAC signature. Constant-time compare only -- no plaintext
   // shortcut, and no acceptance of the raw secret itself as a "signature" (that
@@ -336,7 +340,8 @@ router.post('/send-compliance', requireWhatsAppAdminOrAuth, async (req, res) => 
           to: phoneNumber,
           type: 'text',
           text: { body: messageText }
-        })
+        }),
+        signal: AbortSignal.timeout(15000)
       });
 
       const data = await response.json();
@@ -401,6 +406,11 @@ router.post('/webhook/whatchimp/incoming', verifyWhatChimpSignature, async (req,
     }
     const messageContent = message || text || req.body.body || '';
 
+    const messageId = req.body.message_id || req.body.id || null;
+    if (!(await tryMarkMessageProcessed('whatchimp', messageId))) {
+      return res.status(200).json({ status: 'duplicate', from: sender });
+    }
+
     logInfo(`📩 [WhatChimp Webhook] Incoming message from ${sender}: "${messageContent}" (Type: ${type || 'text'})`);
 
     // Process message through SMME411 business logic
@@ -420,7 +430,11 @@ router.post('/webhook/whatchimp/incoming', verifyWhatChimpSignature, async (req,
             intent: responseResult.intent,
             reply: responseResult.response,
             timestamp: new Date().toISOString()
-          })
+          }),
+          // Fire-and-forget already keeps this off the response path, but
+          // a hung n8n endpoint would otherwise leave the socket open
+          // indefinitely under load.
+          signal: AbortSignal.timeout(10000)
         }).catch(nErr => logWarn('⚠️ [WhatChimp -> N8N] Async forward warning:', nErr.message));
       } catch (fwdErr) {
         logWarn('⚠️ [WhatChimp -> N8N] Forward error:', fwdErr.message);

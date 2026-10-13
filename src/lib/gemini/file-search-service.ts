@@ -28,6 +28,14 @@ export interface QAResponse {
   answer: string;
   sources: SearchResult[];
   confidence: number;
+  // false when `answer` is the static fallback below (Gemini unavailable
+  // or the live call threw) rather than a real model response -- the
+  // answer text itself also carries the same disclosure visibly, matching
+  // the "⚠️ [Template -- live AI generation unavailable]" pattern used
+  // elsewhere in this codebase, so a caller that ignores this flag still
+  // shows the user an honest answer rather than passing off static text
+  // as a live AI response.
+  aiGenerated: boolean;
 }
 
 export interface BatchResult {
@@ -289,16 +297,24 @@ Answer:
           answer: answerText,
           sources: includeSources ? searchResults : [],
           confidence: searchResults.length > 0 ? (searchResults[0].relevance / 100) : 0.85,
+          aiGenerated: true,
         };
       } catch (err) {
         console.error('Failed to call Gemini model for Q&A:', err);
       }
     }
 
+    // Reached when there's no API key, or the live call above threw --
+    // this used to return the same shape as a real answer (success:true,
+    // a plausible confidence score, no disclosure anywhere), making a
+    // canned response indistinguishable from live Gemini output to
+    // POST /api/gemini/ask callers. Both the flag above and the visible
+    // prefix here now make that honest.
     return {
-      answer: `Based on SMME411 records and South African enterprise compliance guidelines: ${contextText || 'Your query relates to business registration, SARS tax clearances, and local micro-trading grants.'}`,
+      answer: `⚠️ [Template -- live AI generation unavailable] Based on SMME411 records and South African enterprise compliance guidelines: ${contextText || 'Your query relates to business registration, SARS tax clearances, and local micro-trading grants.'}`,
       sources: includeSources ? searchResults : [],
       confidence: searchResults.length > 0 ? (searchResults[0].relevance / 100) : 0.75,
+      aiGenerated: false,
     };
   }
 

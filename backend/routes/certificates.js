@@ -32,7 +32,6 @@
 // one place.
 
 import { Router } from 'express';
-import crypto from 'crypto';
 import { supabase } from '../shared.js';
 import { requireAuthenticatedUser } from '../middleware/adminAuth.js';
 import { getOrCreateOwnBusiness } from '../lib/business-ownership.js';
@@ -41,6 +40,7 @@ import { certificationLevels } from '../../src/lib/certificates/CertificationLev
 import { PaymentGatewayService } from '../../src/lib/revenue/PaymentGateways.ts';
 import { logInfo, logWarn, logError } from '../../src/lib/logger.js';
 import { getCertificateSigner, hasRealSigningKey } from '../lib/certificate-signing.js';
+import { verifyPayfastSignature } from '../lib/webhookAuth.js';
 
 const router = Router();
 const engine = new CertificateEngine(supabase, getCertificateSigner() || undefined);
@@ -64,42 +64,6 @@ function refuseIfSigningNotConfiguredInProduction(res) {
 
 function findLevel(level) {
   return certificationLevels.find((l) => l.level === level);
-}
-
-// Same real Payfast ITN signature algorithm as backend/routes/sponsors.js --
-// sorted params, URL-encoded with Payfast's space-to-'+' convention,
-// optional passphrase, MD5. This is Payfast's own documented scheme, not a
-// placeholder.
-function verifyPayfastSignature(params) {
-  const keys = Object.keys(params).sort();
-  let paramString = '';
-  keys.forEach((key) => {
-    if (key !== 'signature') {
-      const val = params[key];
-      if (val !== undefined && val !== null && val !== '') {
-        paramString += `${key}=${encodeURIComponent(val.toString().trim()).replace(/%20/g, '+')}&`;
-      }
-    }
-  });
-  paramString = paramString.slice(0, -1);
-
-  const passphrase = process.env.PAYFAST_PASSPHRASE || '';
-  // Without a passphrase, this "signature" is just an MD5 hash of the
-  // request's own params, which the sender (anyone POSTing to this public
-  // webhook) already controls -- no actual secret is involved, so anyone
-  // can compute a matching signature themselves. Payfast treats the
-  // passphrase as optional, but that only makes sense for sandbox testing;
-  // require one in production so this check actually proves the request
-  // came from Payfast.
-  if (process.env.NODE_ENV === 'production' && !passphrase) {
-    return false;
-  }
-  if (passphrase) {
-    paramString += `&passphrase=${encodeURIComponent(passphrase.trim()).replace(/%20/g, '+')}`;
-  }
-
-  const calculatedSignature = crypto.createHash('md5').update(paramString).digest('hex');
-  return !!params.signature && calculatedSignature === params.signature;
 }
 
 // POST /api/certificates/issue -- free (price === 0) tiers only.

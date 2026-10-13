@@ -93,6 +93,21 @@ export class FundingApplicationService {
     // Evaluation relies exclusively on locked snapshot data, not live mutated stats
     const decision = this.evaluateApplication(application.snapshot);
 
+    // Once this application has left 'pending' (an earlier review already
+    // approved/rejected it, or it has since been disbursed), the outcome is
+    // final -- re-running this must never overwrite the DB row again. The
+    // evaluation above is deterministic from the frozen snapshot, so
+    // `decision` is the same result either way; only the write is guarded.
+    // Without this, calling /review a second time on an already-disbursed
+    // application reset its status back to 'approved' (the decision is
+    // still 'approved'), and backend/routes/disbursements.js's generate-
+    // batch only checks for a PENDING second batch, not a prior CONFIRMED
+    // one -- so that reset let an admin generate and confirm a second real
+    // EFT payout for the same loan.
+    if (application.status !== 'pending') {
+      return decision;
+    }
+
     // funding_applications.status has a CHECK constraint allowing only
     // 'pending' | 'approved' | 'rejected' | 'disbursed' -- this service's
     // own 3-way decision ('approved' | 'referred' | 'declined') doesn't

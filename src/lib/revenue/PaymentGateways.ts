@@ -148,6 +148,27 @@ const getEnv = (key: string, fallback: string): string => {
   return fallback;
 };
 
+// For genuinely secret fields (merchant key, private key, API key,
+// passphrase) only -- deliberately never reads a VITE_-prefixed variable
+// the way getEnv() above does. This class is constructed both server-side
+// (backend/routes/pos-gateway.js, where process.env is the real thing)
+// and, for sandbox/demo checkouts, client-side (RevenueDashboard.tsx,
+// SlidingSponsorStrip.tsx) -- Vite inlines any VITE_-prefixed variable
+// verbatim into the shipped browser bundle, so a real secret must never
+// be reachable via that pathway regardless of which caller constructs
+// this service.
+const getSecret = (key: string, fallback: string): string => {
+  if (typeof process !== 'undefined' && process.env && process.env[key]) {
+    return process.env[key] as string;
+  }
+  return fallback;
+};
+
+const isProductionEnv = (): boolean => {
+  return (typeof process !== 'undefined' && process.env?.NODE_ENV === 'production') ||
+    (() => { try { return (new Function('return import.meta.env.PROD'))(); } catch (e) { return false; } })();
+};
+
 export interface PayfastConfig {
   merchantId: string;
   merchantKey: string;
@@ -186,28 +207,34 @@ export interface PaymentResponse {
 }
 
 export class PaymentGatewayService {
+  // '10000100'/'46f0ee2a074f0' are Payfast's own public sandbox test
+  // credentials -- a safe default outside production, but in production a
+  // missing real env var must fail closed (empty string) rather than
+  // silently building a live-looking payfast.co.za checkout with sandbox
+  // credentials, same as backend/routes/pos-gateway.js's own ITN
+  // verification already does for PAYFAST_MERCHANT_ID.
   private payfastConfig: PayfastConfig = {
-    merchantId: getEnv('PAYFAST_MERCHANT_ID', '10000100'),
-    merchantKey: getEnv('PAYFAST_MERCHANT_KEY', '46f0ee2a074f0'),
-    sandbox: (() => {
-      const isProd = (typeof process !== 'undefined' && process.env?.NODE_ENV === 'production') || 
-                    (() => { try { return (new Function('return import.meta.env.PROD'))(); } catch(e) { return false; } })();
-      return getEnv('PAYFAST_SANDBOX', isProd ? 'false' : 'true') !== 'false';
-    })(),
+    merchantId: getEnv('PAYFAST_MERCHANT_ID', isProductionEnv() ? '' : '10000100'),
+    merchantKey: getSecret('PAYFAST_MERCHANT_KEY', isProductionEnv() ? '' : '46f0ee2a074f0'),
+    sandbox: getEnv('PAYFAST_SANDBOX', isProductionEnv() ? 'false' : 'true') !== 'false',
     returnUrl: getEnv('PAYFAST_RETURN_URL', 'https://smme411.biz/payment-success'),
     cancelUrl: getEnv('PAYFAST_CANCEL_URL', 'https://smme411.biz/payment-cancel'),
     notifyUrl: getEnv('PAYFAST_NOTIFY_URL', 'https://smme411.biz/api/payments/payfast-itn')
   };
 
+  // Same fail-closed-in-production treatment for Ozow. Note: this Ozow
+  // branch is only ever reached from already-disclosed sandbox/demo UI
+  // (RevenueDashboard.tsx/SlidingSponsorStrip.tsx's "Simulate Callback"
+  // flows) -- generateOzowHash() below is a deterministic placeholder for
+  // that sandbox flow, not Ozow's real documented signing algorithm, and
+  // no real production caller depends on it (backend/routes/pos-
+  // gateway.js only ever constructs this service with paymentMethod:
+  // 'payfast').
   private ozowConfig: OzowConfig = {
-    siteCode: getEnv('OZOW_SITE_CODE', 'SMM-411-EFT'),
-    privateKey: getEnv('OZOW_SECRET', 'z9y8x7w6v5u4t3_fake'),
-    apiKey: getEnv('OZOW_API_KEY', 'api_ozow_securities_key_fake'),
-    isTest: (() => {
-      const isProd = (typeof process !== 'undefined' && process.env?.NODE_ENV === 'production') || 
-                    (() => { try { return (new Function('return import.meta.env.PROD'))(); } catch(e) { return false; } })();
-      return getEnv('OZOW_SANDBOX', isProd ? 'false' : 'true') !== 'false';
-    })(),
+    siteCode: getEnv('OZOW_SITE_CODE', isProductionEnv() ? '' : 'SMM-411-EFT'),
+    privateKey: getSecret('OZOW_SECRET', isProductionEnv() ? '' : 'z9y8x7w6v5u4t3_fake'),
+    apiKey: getSecret('OZOW_API_KEY', isProductionEnv() ? '' : 'api_ozow_securities_key_fake'),
+    isTest: getEnv('OZOW_SANDBOX', isProductionEnv() ? 'false' : 'true') !== 'false',
     successUrl: getEnv('OZOW_SUCCESS_URL', 'https://smme411.biz/payment-success'),
     cancelUrl: getEnv('OZOW_CANCEL_URL', 'https://smme411.biz/payment-cancel'),
     errorUrl: getEnv('OZOW_ERROR_URL', 'https://smme411.biz/payment-error')
@@ -228,7 +255,7 @@ export class PaymentGatewayService {
     pfParamString = pfParamString.slice(0, -1);
     
     // Append passphrase if configured
-    const passphrase = getEnv('PAYFAST_PASSPHRASE', '');
+    const passphrase = getSecret('PAYFAST_PASSPHRASE', '');
     if (passphrase) {
       pfParamString += `&passphrase=${encodeURIComponent(passphrase.trim()).replace(/%20/g, '+')}`;
     }
@@ -238,7 +265,14 @@ export class PaymentGatewayService {
   }
 
   /**
-   * Generates Ozow secure SHA512 hash code
+   * Sandbox/demo placeholder only -- NOT Ozow's real documented hash
+   * algorithm (that's HMAC-SHA512 over a specific field order, already
+   * correctly implemented server-side for verifying INCOMING Ozow
+   * webhooks in backend/routes/trust/payments.js). A URL built with this
+   * hash will never be accepted by the real Ozow gateway; this exists
+   * only so the sandbox "Simulate Callback" demo flow in
+   * RevenueDashboard.tsx/SlidingSponsorStrip.tsx has a deterministic
+   * value to round-trip locally.
    */
   private generateOzowHash(data: Record<string, string>): string {
     // In Ozow, we concatenate values in order: SiteCode + CountryCode + CurrencyCode + Amount + TransactionReference + SuccessUrl + PrivateKey

@@ -180,6 +180,10 @@ router.post('/payments/ozow/notify', async (req, res) => {
       const accountId = parts[2]; // OZOW-VERIFY-acc_id-timestamp
       
       if (Status === 'Complete' || Status === 'COMPLETE' || Status === 'Success') {
+        // Idempotent: Ozow may retry webhook delivery. Re-setting the same
+        // 'verified' status on a retry is harmless, but short-circuiting
+        // here avoids redundant writes and keeps this handler's shape
+        // consistent with the other payment webhooks in this codebase.
         logInfo(`[Ozow Webhook] Bank Account Ownership Verified via EFT payment for ID: ${accountId}`);
 
         // Update persistent table

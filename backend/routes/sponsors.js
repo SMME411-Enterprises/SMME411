@@ -197,6 +197,25 @@ router.post('/payments/payfast-itn', async (req, res) => {
     // silently mark a real sponsor listing as paid. Only Payfast's own
     // 'COMPLETE' is accepted now.
     if (payment_status === 'COMPLETE') {
+      // Idempotent: Payfast may retry ITN delivery. Without this check, a
+      // retried notification would re-run step 3 below and resend the
+      // payment-confirmation message to the business owner every time.
+      if (isSupabaseConfigured) {
+        try {
+          const { data: existing } = await supabase
+            .from('sponsor_listings')
+            .select('payment_confirmed')
+            .eq('id', m_payment_id)
+            .maybeSingle();
+          if (existing?.payment_confirmed) {
+            logInfo(`[Payfast Webhook] Sponsor listing ${m_payment_id} already marked paid -- skipping re-notification.`);
+            return res.status(200).send('OK');
+          }
+        } catch (checkErr) {
+          logError(`[Payfast Webhook] Idempotency check failed for sponsor listing ${m_payment_id}:`, checkErr);
+        }
+      }
+
       logInfo(`[Payfast Webhook] Payment confirmed for sponsor listing ${m_payment_id}`);
 
       // 1. Update memory cache sponsor listing

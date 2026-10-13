@@ -152,12 +152,23 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
     }
   };
   
-  // System Health state (Part 2.1 specs)
-  const [systemHealth, setSystemHealth] = useState({
-    api: { status: 'healthy', responseTime: 82 },
-    database: { status: 'healthy', connections: 28 },
-    whatsapp: { status: 'healthy', messagesPerMinute: 114 },
-    queue: { status: 'healthy', pending: 4 },
+  // System Health state (Part 2.1 specs) -- connections/messagesPerMinute/
+  // pending start null (shown as "Not tracked" until a real metrics
+  // pipeline backs them) rather than a plausible-looking placeholder
+  // number, since the real /command-centre/health endpoint now reports
+  // null for these too (no request/queue/WhatsApp-throughput counter is
+  // wired into this backend).
+  const [systemHealth, setSystemHealth] = useState<{
+    api: { status: string; responseTime: number | null };
+    database: { status: string; connections: number | null };
+    whatsapp: { status: string; messagesPerMinute: number | null };
+    queue: { status: string; pending: number | null };
+    recentActivity: Array<{ id: string; type: string; title: string; timeAgo: string; status: string }>;
+  }>({
+    api: { status: 'unknown', responseTime: null },
+    database: { status: 'unknown', connections: null },
+    whatsapp: { status: 'unknown', messagesPerMinute: null },
+    queue: { status: 'unknown', pending: null },
     recentActivity: [
       { id: 'act-1', type: 'deploy', title: 'Automated scenario deployment live on production', timeAgo: '3 mins ago', status: 'success' },
       { id: 'act-2', type: 'backup', title: 'Midnight database ledger snapshot complete', timeAgo: '7 hours ago', status: 'success' },
@@ -166,15 +177,27 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
     ]
   });
 
-  // Monitoring visual simulation inputs
-  const [metrics, setMetrics] = useState({
-    cpu: 42,
-    memory: 58,
-    connections: 28,
-    queriesPerSec: 145,
-    requestsPerMinute: 840,
-    errorRate: 1.25,
-    queueLength: 4
+  // cpu/memory are real host metrics reported by GET /command-centre/health
+  // (os.loadavg()/os.freemem() on the server). The rest start null -- no
+  // real request-counter, queue-depth, or DB-pool tracking is wired into
+  // this backend, so they stay "Not tracked" rather than showing a
+  // plausible-looking placeholder number before/without a real source.
+  const [metrics, setMetrics] = useState<{
+    cpu: number | null;
+    memory: number | null;
+    connections: number | null;
+    queriesPerSec: number | null;
+    requestsPerMinute: number | null;
+    errorRate: number | null;
+    queueLength: number | null;
+  }>({
+    cpu: null,
+    memory: null,
+    connections: null,
+    queriesPerSec: null,
+    requestsPerMinute: null,
+    errorRate: null,
+    queueLength: null
   });
 
   // Founder Command Centre Metrics (Part 5) -- this used to be a hardcoded
@@ -1381,44 +1404,44 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
             <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl flex flex-col justify-between h-28 relative overflow-hidden">
               <span className="block text-slate-400 font-bold uppercase tracking-wider text-[9px]">API Latency Status</span>
               <div className="my-2">
-                <span className="text-lg font-black block text-white">{systemHealth.api.responseTime} ms</span>
-                <span className="text-[9px] text-emerald-400 flex items-center gap-0.5">● Dynamic Gateway Live</span>
+                <span className="text-lg font-black block text-white">{systemHealth.api.responseTime != null ? `${systemHealth.api.responseTime} ms` : '—'}</span>
+                <span className="text-[9px] text-slate-500 flex items-center gap-0.5">● No response-time tracking wired yet</span>
               </div>
-              <div className="w-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 rounded p-1 text-[8px] text-center font-bold tracking-widest uppercase">
-                HEALTHY
+              <div className="w-full bg-slate-800/60 border border-slate-700 text-slate-400 rounded p-1 text-[8px] text-center font-bold tracking-widest uppercase">
+                NOT TRACKED
               </div>
             </div>
 
             <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl flex flex-col justify-between h-28 relative overflow-hidden">
               <span className="block text-slate-400 font-bold uppercase tracking-wider text-[9px]">PostgreSQL (Client count)</span>
               <div className="my-2">
-                <span className="text-lg font-black block text-white">{systemHealth.database.connections} Active client pools</span>
-                <span className="text-[9px] text-emerald-400 flex items-center gap-0.5">● Scaled to Zero Safe</span>
+                <span className="text-lg font-black block text-white">{systemHealth.database.connections != null ? `${systemHealth.database.connections} Active client pools` : '—'}</span>
+                <span className="text-[9px] text-slate-500 flex items-center gap-0.5">● HTTPS/REST client -- no pool to count</span>
               </div>
-              <div className="w-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 rounded p-1 text-[8px] text-center font-bold tracking-widest uppercase">
-                CONNECTED
+              <div className="w-full bg-slate-800/60 border border-slate-700 text-slate-400 rounded p-1 text-[8px] text-center font-bold tracking-widest uppercase">
+                NOT TRACKED
               </div>
             </div>
 
             <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl flex flex-col justify-between h-28 relative overflow-hidden">
               <span className="block text-slate-400 font-bold uppercase tracking-wider text-[9px]">WhatsApp Gateway Broker</span>
               <div className="my-2">
-                <span className="text-lg font-black block text-white">{systemHealth.whatsapp.messagesPerMinute} Msg/min inbound</span>
-                <span className="text-[9px] text-indigo-400">● Bulk Spaza Broadcast channels</span>
+                <span className="text-lg font-black block text-white">{systemHealth.whatsapp.messagesPerMinute != null ? `${systemHealth.whatsapp.messagesPerMinute} Msg/min inbound` : '—'}</span>
+                <span className="text-[9px] text-slate-500">● No message-rate counter wired yet</span>
               </div>
-              <div className="w-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 rounded p-1 text-[8px] text-center font-bold tracking-widest uppercase">
-                ACTIVE
+              <div className="w-full bg-slate-800/60 border border-slate-700 text-slate-400 rounded p-1 text-[8px] text-center font-bold tracking-widest uppercase">
+                NOT TRACKED
               </div>
             </div>
 
             <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl flex flex-col justify-between h-28 relative overflow-hidden">
               <span className="block text-slate-400 font-bold uppercase tracking-wider text-[9px]">Pending Queue Workloads</span>
               <div className="my-2">
-                <span className="text-lg font-black block text-white">{systemHealth.queue.pending} Jobs queued</span>
-                <span className="text-[9px] text-emerald-400 flex items-center gap-0.5">● Ledger Syncing Active</span>
+                <span className="text-lg font-black block text-white">{systemHealth.queue.pending != null ? `${systemHealth.queue.pending} Jobs queued` : '—'}</span>
+                <span className="text-[9px] text-slate-500 flex items-center gap-0.5">● No job-queue depth counter wired yet</span>
               </div>
-              <div className="w-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 rounded p-1 text-[8px] text-center font-bold tracking-widest uppercase">
-                HEALTHY
+              <div className="w-full bg-slate-800/60 border border-slate-700 text-slate-400 rounded p-1 text-[8px] text-center font-bold tracking-widest uppercase">
+                NOT TRACKED
               </div>
             </div>
 
@@ -1716,65 +1739,65 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
             
             <div className="p-4 bg-slate-900 border border-slate-800 rounded-3xl flex flex-col justify-between h-32 relative">
               <span className="block text-slate-400 text-[8px] uppercase font-bold text-left leading-tight">CPU Core load</span>
-              <span className="text-xl font-mono font-black text-white my-3 block">{metrics.cpu}%</span>
+              <span className="text-xl font-mono font-black text-white my-3 block">{metrics.cpu != null ? `${metrics.cpu}%` : '—'}</span>
               <div className="w-full bg-slate-950 h-1.5 rounded-full overflow-hidden border border-slate-800">
-                <div className={`h-full ${metrics.cpu > 80 ? 'bg-rose-500' : 'bg-emerald-500'}`} style={{ width: `${metrics.cpu}%` }}></div>
+                <div className={`h-full ${(metrics.cpu ?? 0) > 80 ? 'bg-rose-500' : 'bg-emerald-500'}`} style={{ width: `${metrics.cpu ?? 0}%` }}></div>
               </div>
-              <span className="text-[8px] text-slate-500 mt-2 block">Threshold max: 80%</span>
+              <span className="text-[8px] text-slate-500 mt-2 block">Real host metric (os.loadavg) -- threshold 80%</span>
             </div>
 
             <div className="p-4 bg-slate-900 border border-slate-800 rounded-3xl flex flex-col justify-between h-32 relative">
               <span className="block text-slate-400 text-[8px] uppercase font-bold text-left leading-tight">Memory Alloc</span>
-              <span className="text-xl font-mono font-black text-white my-3 block">{metrics.memory}%</span>
+              <span className="text-xl font-mono font-black text-white my-3 block">{metrics.memory != null ? `${metrics.memory}%` : '—'}</span>
               <div className="w-full bg-slate-950 h-1.5 rounded-full overflow-hidden border border-slate-800">
-                <div className={`h-full ${metrics.memory > 80 ? 'bg-rose-500' : 'bg-emerald-500'}`} style={{ width: `${metrics.memory}%` }}></div>
+                <div className={`h-full ${(metrics.memory ?? 0) > 80 ? 'bg-rose-500' : 'bg-emerald-500'}`} style={{ width: `${metrics.memory ?? 0}%` }}></div>
               </div>
-              <span className="text-[8px] text-slate-500 mt-2 block">Available RAM: 4GB</span>
+              <span className="text-[8px] text-slate-500 mt-2 block">Real host metric (os.freemem/totalmem)</span>
             </div>
 
             <div className="p-4 bg-slate-900 border border-slate-800 rounded-3xl flex flex-col justify-between h-32 relative">
               <span className="block text-slate-400 text-[8px] uppercase font-bold text-left leading-tight">DB Client Connections</span>
-              <span className="text-xl font-mono font-black text-emerald-400 my-3 block">{metrics.connections}</span>
+              <span className="text-xl font-mono font-black text-slate-400 my-3 block">{metrics.connections != null ? metrics.connections : 'Not tracked'}</span>
               <div className="w-full bg-slate-950 h-1.5 rounded-full overflow-hidden border border-slate-800">
-                <div className="h-full bg-emerald-500" style={{ width: `${Math.min(100, (metrics.connections / 100) * 100)}%` }}></div>
+                <div className="h-full bg-slate-700" style={{ width: metrics.connections != null ? `${Math.min(100, (metrics.connections / 100) * 100)}%` : '0%' }}></div>
               </div>
-              <span className="text-[8px] text-slate-500 mt-2 block">Pool threshold: 100</span>
+              <span className="text-[8px] text-slate-500 mt-2 block">HTTPS/REST client -- no pool to count</span>
             </div>
 
             <div className="p-4 bg-slate-900 border border-slate-800 rounded-3xl flex flex-col justify-between h-32 relative">
               <span className="block text-slate-400 text-[8px] uppercase font-bold text-left leading-tight">Database Queries/sec</span>
-              <span className="text-xl font-mono font-black text-white my-3 block">{metrics.queriesPerSec}</span>
+              <span className="text-xl font-mono font-black text-slate-400 my-3 block">{metrics.queriesPerSec != null ? metrics.queriesPerSec : 'Not tracked'}</span>
               <div className="w-full bg-slate-950 h-1.5 rounded-full overflow-hidden border border-slate-800">
-                <div className="h-full bg-indigo-500" style={{ width: `${Math.min(100, (metrics.queriesPerSec / 500) * 100)}%` }}></div>
+                <div className="h-full bg-slate-700" style={{ width: metrics.queriesPerSec != null ? `${Math.min(100, (metrics.queriesPerSec / 500) * 100)}%` : '0%' }}></div>
               </div>
-              <span className="text-[8px] text-slate-500 mt-2 block">Peak target: 500 qps</span>
+              <span className="text-[8px] text-slate-500 mt-2 block">No query-rate counter wired yet</span>
             </div>
 
             <div className="p-4 bg-slate-900 border border-slate-800 rounded-3xl flex flex-col justify-between h-32 relative">
               <span className="block text-slate-400 text-[8px] uppercase font-bold text-left leading-tight">API Requests/min</span>
-              <span className="text-xl font-mono font-black text-white my-3 block">{metrics.requestsPerMinute}</span>
+              <span className="text-xl font-mono font-black text-slate-400 my-3 block">{metrics.requestsPerMinute != null ? metrics.requestsPerMinute : 'Not tracked'}</span>
               <div className="w-full bg-slate-950 h-1.5 rounded-full overflow-hidden border border-slate-800">
-                <div className="h-full bg-teal-500" style={{ width: `${Math.min(100, (metrics.requestsPerMinute / 2000) * 100)}%` }}></div>
+                <div className="h-full bg-slate-700" style={{ width: metrics.requestsPerMinute != null ? `${Math.min(100, (metrics.requestsPerMinute / 2000) * 100)}%` : '0%' }}></div>
               </div>
-              <span className="text-[8px] text-slate-500 mt-2 block">Max scale: 2k requests</span>
+              <span className="text-[8px] text-slate-500 mt-2 block">No request-rate counter wired yet</span>
             </div>
 
             <div className="p-4 bg-slate-900 border border-slate-800 rounded-3xl flex flex-col justify-between h-32 relative">
               <span className="block text-slate-400 text-[8px] uppercase font-bold text-left leading-tight">API Error Rate</span>
-              <span className={`text-xl font-mono font-black my-3 block ${metrics.errorRate > 3 ? 'text-rose-500' : 'text-emerald-400'}`}>{metrics.errorRate.toFixed(2)}%</span>
+              <span className="text-xl font-mono font-black text-slate-400 my-3 block">{metrics.errorRate != null ? `${metrics.errorRate.toFixed(2)}%` : 'Not tracked'}</span>
               <div className="w-full bg-slate-950 h-1.5 rounded-full overflow-hidden border border-slate-800">
-                <div className="h-full bg-rose-500" style={{ width: `${(metrics.errorRate / 5) * 100}%` }}></div>
+                <div className="h-full bg-slate-700" style={{ width: metrics.errorRate != null ? `${(metrics.errorRate / 5) * 100}%` : '0%' }}></div>
               </div>
-              <span className="text-[8px] text-slate-500 mt-2 block">Alert trigger: &gt; 5%</span>
+              <span className="text-[8px] text-slate-500 mt-2 block">No error-rate counter wired yet</span>
             </div>
 
             <div className="p-4 bg-slate-900 border border-slate-800 rounded-3xl flex flex-col justify-between h-32 relative">
               <span className="block text-slate-400 text-[8px] uppercase font-bold text-left leading-tight">Queue Length</span>
-              <span className="text-xl font-mono font-black text-white my-3 block">{metrics.queueLength}</span>
+              <span className="text-xl font-mono font-black text-slate-400 my-3 block">{metrics.queueLength != null ? metrics.queueLength : 'Not tracked'}</span>
               <div className="w-full bg-slate-950 h-1.5 rounded-full overflow-hidden border border-slate-800">
-                <div className="h-full bg-yellow-500" style={{ width: `${(metrics.queueLength / 50) * 100}%` }}></div>
+                <div className="h-full bg-slate-700" style={{ width: metrics.queueLength != null ? `${(metrics.queueLength / 50) * 100}%` : '0%' }}></div>
               </div>
-              <span className="text-[8px] text-slate-500 mt-2 block">Dunning jobs state</span>
+              <span className="text-[8px] text-slate-500 mt-2 block">No job-queue depth counter wired yet</span>
             </div>
 
           </div>

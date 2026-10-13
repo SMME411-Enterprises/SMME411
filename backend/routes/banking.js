@@ -400,6 +400,16 @@ router.post('/verify-amounts', async (req, res) => {
     return res.status(404).json({ success: false, message: 'Bank account not found' });
   }
 
+  // Idempotent: without this, an account owner who already knows the
+  // correct micro-deposit amounts (having verified once already) could
+  // keep resubmitting them and collect another +150 trust-score bump on
+  // every call -- the brute-force throttle above limits wrong guesses, but
+  // did nothing to stop repeated CORRECT submissions from re-awarding
+  // points for a verification that already happened.
+  if (account.verification_status === 'verified') {
+    return res.json({ success: true, message: 'Bank account already verified.', alreadyVerified: true });
+  }
+
   // Retrieve stored micro-deposit amounts from database record
   let exp1 = account.micro_deposit_1 ?? account.micro_deposit_amount1 ?? account.micro_deposit_amounts?.[0];
   let exp2 = account.micro_deposit_2 ?? account.micro_deposit_amount2 ?? account.micro_deposit_amounts?.[1];

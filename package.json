@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "tsx --import ./scripts/node-ws-polyfill.mjs backend/server.js",
-    "prebuild": "npm run lint && node scripts/verify-server-security-integrity.js && node scripts/check-orphaned-files.js",
+    "prebuild": "npm run lint && node scripts/verify-server-security-integrity.js && node scripts/check-orphaned-files.js && node scripts/check-fabrication.js && node scripts/check-webhook-security.js && node scripts/check-rls-policies.js",
     "build": "npm run prebuild && vite build && esbuild backend/server.js --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=dist/server.cjs",
     "start": "node --import ./scripts/node-ws-polyfill.mjs dist/server.cjs",
     "test": "jest",
@@ -24,7 +24,10 @@
     "env:secure": "node -e \"import('./scripts/env-utils.js').then(m => m.EnvUtils.generateSecureEnv())\"",
     "env:check": "npm run validate-env && echo '✅ Environment check completed'",
     "check:orphans": "node scripts/check-orphaned-files.js",
-    "check:orphans:strict": "node scripts/check-orphaned-files.js --strict"
+    "check:orphans:strict": "node scripts/check-orphaned-files.js --strict",
+    "check:fabrication": "node scripts/check-fabrication.js",
+    "check:webhooks": "node scripts/check-webhook-security.js",
+    "check:rls": "node scripts/check-rls-policies.js"
   },
   "dependencies": {
     "@google/genai": "^2.8.0",

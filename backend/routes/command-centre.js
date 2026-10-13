@@ -1,4 +1,5 @@
 // backend/routes/command-centre.js
+import os from 'os';
 import { Router } from 'express';
 import { logInfo, logError } from '../../src/lib/logger.js';
 import { restore } from '../../src/lib/db/softDelete.js';
@@ -37,25 +38,41 @@ let systemLogs = [
   { id: 'log-4', timestamp: new Date().toISOString(), level: 'info', source: 'Trust Engine', message: 'Batch recalculated trust scores for 412 registered SMMEs' }
 ];
 
-// GET /api/command-centre/health
+// GET /api/command-centre/health -- cpu/memory below are real host-level
+// readings (os.loadavg()/os.freemem()), not fabricated jitter. Every other
+// field here used to be Math.random()-jittered (queriesPerSec,
+// requestsPerMinute) or a flat hardcoded constant (database.connections,
+// whatsapp.messagesPerMinute, queue.pending, errorRate) presented as live
+// telemetry to an admin dashboard that polls this endpoint every 4 seconds
+// -- no request-counter, queue-depth, or WhatsApp-throughput tracking
+// pipeline is actually wired into this backend (see
+// src/lib/monitoring/observability.ts's Observability.trackRequest(),
+// which is never called from anywhere), and this app's Supabase client
+// talks over HTTPS with no traditional connection pool to report a count
+// for. Those now report null with an honest disclosure instead of a
+// plausible-looking invented number.
 router.get('/health', (req, res) => {
+  const cpuPercent = Math.min(100, Math.round((os.loadavg()[0] / Math.max(1, os.cpus().length)) * 100));
+  const memPercent = Math.round((1 - os.freemem() / os.totalmem()) * 100);
+
   res.json({
     success: true,
     systemHealth: {
-      api: { status: 'healthy', responseTime: 65 },
-      database: { status: 'healthy', connections: 32 },
-      whatsapp: { status: 'healthy', messagesPerMinute: 114 },
-      queue: { status: 'healthy', pending: 2 }
+      api: { status: 'healthy', responseTime: null },
+      database: { status: 'unknown', connections: null },
+      whatsapp: { status: 'unknown', messagesPerMinute: null },
+      queue: { status: 'unknown', pending: null }
     },
     metrics: {
-      cpu: Math.floor(35 + Math.random() * 15),
-      memory: Math.floor(50 + Math.random() * 10),
-      connections: 32,
-      queriesPerSec: Math.floor(130 + Math.random() * 30),
-      requestsPerMinute: Math.floor(820 + Math.random() * 50),
-      errorRate: 0.12,
-      queueLength: 2
-    }
+      cpu: cpuPercent,
+      memory: memPercent,
+      connections: null,
+      queriesPerSec: null,
+      requestsPerMinute: null,
+      errorRate: null,
+      queueLength: null
+    },
+    monitoringNote: 'cpu/memory are real host metrics. Request throughput, queue depth, DB connection pool size, WhatsApp message rate, and error rate are not tracked by any real metrics pipeline on this backend yet.'
   });
 });
 

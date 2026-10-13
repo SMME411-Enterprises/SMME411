@@ -33,6 +33,15 @@ jobs:
     - name: Check for Orphaned Files
       run: npm run check:orphans
 
+    - name: Check for Fabricated-Data Risk
+      run: npm run check:fabrication
+
+    - name: Check Webhook/Payment Route Security
+      run: npm run check:webhooks
+
+    - name: Check RLS Policy Coverage
+      run: npm run check:rls
+
     - name: Run Jest Unit Tests
       run: npm test -- --coverage
 

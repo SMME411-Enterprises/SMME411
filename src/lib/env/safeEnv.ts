@@ -22,11 +22,6 @@ export function getSafeEnv(name: string, fallback: string = ''): string {
             return typeof process !== 'undefined' && process.env 
               ? (process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY) 
               : undefined;
-          case 'GEMINI_API_KEY':
-          case 'VITE_GEMINI_API_KEY':
-            return typeof process !== 'undefined' && process.env 
-              ? (process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY) 
-              : undefined;
           case 'WHATSAPP_API_KEY':
           case 'VITE_WHATSAPP_API_KEY':
             return typeof process !== 'undefined' && process.env 

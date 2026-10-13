@@ -221,6 +221,11 @@ app.use('/api/whatsapp/whatchimp/broadcast', sensitiveLimiter);
 app.use('/api/crm/campaigns', sensitiveLimiter);
 app.use('/api/agency/generate-blog', sensitiveLimiter);
 app.use('/api/ai/advisor/chat', sensitiveLimiter);
+// /api/email/send-test and /enqueue can relay real SMTP mail from the
+// platform's real domain to arbitrary external addresses -- admin-gated
+// already, but that alone has no per-recipient/day throttle beyond the
+// generic apiLimiter ceiling above.
+app.use('/api/email', sensitiveLimiter);
 
 // --- MOUNT MODULAR API ROUTERS ---
 app.use('/api/banking', bankingRoutes);

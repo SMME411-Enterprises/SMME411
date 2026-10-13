@@ -32,7 +32,28 @@ export interface HandoffTicket {
   priority: 'HIGH' | 'MEDIUM' | 'URGENT';
 }
 
-const UNKNOWN_COUNT_MAP: Record<string, number> = {};
+// Persisted in whatsapp_unknown_message_counts (437_whatsapp_unknown_
+// counts.sql) rather than kept in memory -- a plain module-level map
+// resets on every restart/redeploy and isn't shared across horizontally-
+// scaled instances, silently breaking the "2 consecutive unrecognized
+// messages -> auto human handoff" rule below under real deployment
+// conditions.
+async function getUnknownCount(phone: string): Promise<number> {
+  try {
+    const { data } = await supabase.from('whatsapp_unknown_message_counts').select('count').eq('phone', phone).maybeSingle();
+    return data?.count ?? 0;
+  } catch {
+    return 0;
+  }
+}
+
+async function setUnknownCount(phone: string, count: number): Promise<void> {
+  try {
+    await supabase.from('whatsapp_unknown_message_counts').upsert({ phone, count, updated_at: new Date().toISOString() });
+  } catch {
+    // Best effort -- a persistence hiccup here should never block replying to the user.
+  }
+}
 
 function fromHandoffRow(row: any): HandoffTicket {
   return {
@@ -310,7 +331,7 @@ export async function processWhatsAppMessage(from: string, message: string): Pro
 
   // If business does not exist yet, prompt onboarding
   if (!business) {
-    UNKNOWN_COUNT_MAP[normalizedPhone] = 0;
+    await setUnknownCount(normalizedPhone, 0);
     return {
       response: `👋 *Welcome to SMME411!*
 South Africa's Small Business Operating System.
@@ -328,7 +349,7 @@ Already registered on the web or app? Add this WhatsApp number to your profile t
   // Handle Intent Switching
   switch (intent) {
     case 'trust_score': {
-      UNKNOWN_COUNT_MAP[normalizedPhone] = 0;
+      await setUnknownCount(normalizedPhone, 0);
       const score = await getTrustScore(business.id);
       return {
         response: `📊 *SMME411 Trust Score: ${score}/1000*\n\n` +
@@ -344,7 +365,7 @@ Already registered on the web or app? Add this WhatsApp number to your profile t
     }
 
     case 'funding': {
-      UNKNOWN_COUNT_MAP[normalizedPhone] = 0;
+      await setUnknownCount(normalizedPhone, 0);
       const funding = await checkFundingEligibility(business.id);
       if (funding.eligible) {
         return {
@@ -368,7 +389,7 @@ Already registered on the web or app? Add this WhatsApp number to your profile t
     }
 
     case 'passport': {
-      UNKNOWN_COUNT_MAP[normalizedPhone] = 0;
+      await setUnknownCount(normalizedPhone, 0);
       return {
         response: `🛡️ *Digital Business Passport*\n\n` +
           `Enterprise: *${business.name}*\n` +
@@ -380,7 +401,7 @@ Already registered on the web or app? Add this WhatsApp number to your profile t
     }
 
     case 'certificate': {
-      UNKNOWN_COUNT_MAP[normalizedPhone] = 0;
+      await setUnknownCount(normalizedPhone, 0);
       const cert = await getLatestCertificate(business.id);
       if (!cert) {
         return {
@@ -402,7 +423,7 @@ Already registered on the web or app? Add this WhatsApp number to your profile t
     }
 
     case 'verify': {
-      UNKNOWN_COUNT_MAP[normalizedPhone] = 0;
+      await setUnknownCount(normalizedPhone, 0);
       return {
         response: `✅ *Verification Progress: ${business.name}*\n\n` +
           `• CIPC Registration: ${business.cipcRegistered ? '✅ Verified' : '❌ Pending'}\n` +
@@ -415,7 +436,7 @@ Already registered on the web or app? Add this WhatsApp number to your profile t
     }
 
     case 'handoff': {
-      UNKNOWN_COUNT_MAP[normalizedPhone] = 0;
+      await setUnknownCount(normalizedPhone, 0);
       const ticket = await triggerAgentHandoff(normalizedPhone, `User requested human advisor: "${message}"`, business);
       return {
         response: `👨‍💼 *Live Advisor Alerted (Ticket #${ticket.id})*\n\n` +
@@ -428,7 +449,7 @@ Already registered on the web or app? Add this WhatsApp number to your profile t
     }
 
     case 'help': {
-      UNKNOWN_COUNT_MAP[normalizedPhone] = 0;
+      await setUnknownCount(normalizedPhone, 0);
       return {
         response: `📱 *SMME411 WhatsApp Assistant*
 Hello ${business.owner} (${business.name})!
@@ -449,11 +470,11 @@ Type *STOP* at any time to opt out.`,
 
     default: {
       // Track consecutive unknown inputs for smart 2-strike human handoff rule
-      const currentCount = (UNKNOWN_COUNT_MAP[normalizedPhone] || 0) + 1;
-      UNKNOWN_COUNT_MAP[normalizedPhone] = currentCount;
+      const currentCount = (await getUnknownCount(normalizedPhone)) + 1;
+      await setUnknownCount(normalizedPhone, currentCount);
 
       if (currentCount >= 2) {
-        UNKNOWN_COUNT_MAP[normalizedPhone] = 0;
+        await setUnknownCount(normalizedPhone, 0);
         const ticket = await triggerAgentHandoff(normalizedPhone, `Automated 2-strike fallback trigger: "${message}"`, business);
         return {
           response: `🤖 I'm having trouble understanding your request. I've automatically routed you to a human business advisor (Ticket #${ticket.id}).\n\nAn agent will assist you shortly.`,

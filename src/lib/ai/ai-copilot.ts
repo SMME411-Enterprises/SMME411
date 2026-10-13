@@ -60,8 +60,10 @@ Style guidelines:
 
       return response.text || "I'm sorry, I couldn't process that response. Let's try again!";
     } catch (err: any) {
+      // Raw upstream SDK error text used to go straight into the user-
+      // facing chat bubble -- logged for debugging, but never echoed back.
       console.error('AICopilot Error:', err.message);
-      return `Molo! I encountered an issue connecting to my brain, but I'm still here to help. Please try sending your message again. (Error: ${err.message})`;
+      return `Molo! I encountered an issue connecting to my brain, but I'm still here to help. Please try sending your message again.`;
     }
   }
 

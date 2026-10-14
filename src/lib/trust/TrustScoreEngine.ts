@@ -1,0 +1,414 @@
+// src/lib/trust/TrustScoreEngine.ts
+import { createServerSupabaseClient } from '../supabase/serverClient';
+
+export interface TrustScoreComponents {
+  identityVerification: number;
+  businessVerification: number;
+  compliance: number;
+  bankingVerification: number;
+  fundingReadiness: number;
+  certification: number;
+  platformActivity: number;
+}
+
+export interface TrustScoreResult {
+  overall: number;
+  level: 'BRONZE' | 'SILVER' | 'GOLD' | 'PLATINUM' | 'DIAMOND';
+  components: TrustScoreComponents;
+  breakdown: Array<{
+    name: string;
+    code: string;
+    score: number;
+    maxScore: number;
+    weight: number;
+    weightedScore: number;
+  }>;
+  calculatedAt: Date;
+}
+
+export class TrustScoreEngine {
+  private supabase: any;
+  private readonly COMPONENT_WEIGHTS = {
+    identityVerification: 20,
+    businessVerification: 20,
+    compliance: 10,
+    bankingVerification: 15,
+    fundingReadiness: 15,
+    certification: 10,
+    platformActivity: 10
+  };
+
+  private readonly COMPONENT_MAX_SCORES = {
+    identityVerification: 100,
+    businessVerification: 100,
+    compliance: 100,
+    bankingVerification: 100,
+    fundingReadiness: 100,
+    certification: 100,
+    platformActivity: 100
+  };
+
+  constructor() {
+    this.supabase = createServerSupabaseClient();
+  }
+
+  // Main entry point for adding points
+  async addPoints(
+    businessId: string, 
+    component: keyof TrustScoreComponents, 
+    points: number,
+    reason: string,
+    metadata?: Record<string, any>
+  ): Promise<TrustScoreResult> {
+    // Get current component scores
+    const currentScores = await this.getComponentScores(businessId);
+    
+    // Add points to the specific component (capped at max)
+    const maxScore = this.COMPONENT_MAX_SCORES[component];
+    const newScore = Math.min((currentScores[component] || 0) + points, maxScore);
+    
+    // Update component score
+    await this.updateComponentScore(businessId, component, newScore);
+    
+    // Log the points addition
+    await this.logPointsAddition(businessId, component, points, newScore, reason, metadata);
+    
+    // Recalculate overall score
+    const result = await this.calculateOverallScore(businessId);
+    
+    // Update trust score history
+    await this.updateTrustScoreHistory(businessId, result);
+    
+    // Check for level upgrades
+    await this.checkLevelUpgrade(businessId, result);
+    
+    return result;
+  }
+
+  // Get current component scores
+  async getComponentScores(businessId: string): Promise<TrustScoreComponents> {
+    try {
+      const { data, error } = await this.supabase
+        .from('business_trust_scores')
+        .select('component_scores')
+        .eq('business_id', businessId)
+        .order('calculated_at', { ascending: false })
+        .limit(1)
+        .single();
+
+      if (error || !data) {
+        // Return default scores if none exist
+        return {
+          identityVerification: 0,
+          businessVerification: 0,
+          compliance: 0,
+          bankingVerification: 0,
+          fundingReadiness: 0,
+          certification: 0,
+          platformActivity: 0
+        };
+      }
+
+      return data.component_scores || {
+        identityVerification: 0,
+        businessVerification: 0,
+        compliance: 0,
+        bankingVerification: 0,
+        fundingReadiness: 0,
+        certification: 0,
+        platformActivity: 0
+      };
+    } catch (err) {
+      return {
+        identityVerification: 0,
+        businessVerification: 0,
+        compliance: 0,
+        bankingVerification: 0,
+        fundingReadiness: 0,
+        certification: 0,
+        platformActivity: 0
+      };
+    }
+  }
+
+  // Update a single component score
+  async updateComponentScore(
+    businessId: string,
+    component: keyof TrustScoreComponents,
+    score: number
+  ): Promise<void> {
+    // Get current trust score record
+    let existing = null;
+    try {
+      const { data, error } = await this.supabase
+        .from('business_trust_scores')
+        .select('id, component_scores')
+        .eq('business_id', businessId)
+        .order('calculated_at', { ascending: false })
+        .limit(1)
+        .single();
+      if (!error && data) {
+        existing = data;
+      }
+    } catch (err) {}
+
+    let componentScores: TrustScoreComponents;
+    
+    if (!existing) {
+      // Create new record with default scores
+      componentScores = {
+        identityVerification: 0,
+        businessVerification: 0,
+        compliance: 0,
+        bankingVerification: 0,
+        fundingReadiness: 0,
+        certification: 0,
+        platformActivity: 0
+      };
+    } else {
+      componentScores = existing.component_scores || {
+        identityVerification: 0,
+        businessVerification: 0,
+        compliance: 0,
+        bankingVerification: 0,
+        fundingReadiness: 0,
+        certification: 0,
+        platformActivity: 0
+      };
+    }
+
+    // Update the specific component
+    componentScores[component] = Math.min(score, this.COMPONENT_MAX_SCORES[component]);
+
+    // Save updated scores. onConflict must be explicit: business_trust_scores'
+    // primary key IS business_id, but without naming it here a payload that
+    // omits the PK column would just insert a fresh row every call instead
+    // of updating the existing one.
+    const { error: upsertError } = await this.supabase
+      .from('business_trust_scores')
+      .upsert({
+        business_id: businessId,
+        component_scores: componentScores,
+        calculated_at: new Date(),
+        updated_at: new Date()
+      }, { onConflict: 'business_id' });
+
+    if (upsertError) {
+      throw new Error(`Failed to update component score: ${upsertError.message}`);
+    }
+  }
+
+  // Calculate overall score from components
+  async calculateOverallScore(businessId: string): Promise<TrustScoreResult> {
+    const components = await this.getComponentScores(businessId);
+    
+    let totalWeightedScore = 0;
+    let totalWeight = 0;
+    const breakdown: any[] = [];
+
+    // Calculate weighted scores
+    for (const [key, value] of Object.entries(components)) {
+      const weight = this.COMPONENT_WEIGHTS[key as keyof TrustScoreComponents];
+      const maxScore = this.COMPONENT_MAX_SCORES[key as keyof TrustScoreComponents];
+      const normalizedScore = (value / maxScore) * 100;
+      const weightedScore = (normalizedScore * weight) / 100;
+      
+      totalWeightedScore += weightedScore;
+      totalWeight += weight;
+
+      breakdown.push({
+        name: this.getComponentName(key),
+        code: key,
+        score: value,
+        maxScore: maxScore,
+        weight: weight,
+        weightedScore: weightedScore
+      });
+    }
+
+    // Calculate overall score (0-1000 scale)
+    const overall = Math.round((totalWeightedScore / totalWeight) * 1000);
+    const clampedOverall = Math.min(Math.max(overall, 0), 1000);
+
+    // Determine level
+    const level = this.getLevel(clampedOverall);
+
+    return {
+      overall: clampedOverall,
+      level,
+      components,
+      breakdown,
+      calculatedAt: new Date()
+    };
+  }
+
+  // Get trust level based on score
+  private getLevel(score: number): 'BRONZE' | 'SILVER' | 'GOLD' | 'PLATINUM' | 'DIAMOND' {
+    if (score >= 950) return 'DIAMOND';
+    if (score >= 850) return 'PLATINUM';
+    if (score >= 750) return 'GOLD';
+    if (score >= 600) return 'SILVER';
+    return 'BRONZE';
+  }
+
+  // Get human-readable component name
+  private getComponentName(code: string): string {
+    const names: Record<string, string> = {
+      identityVerification: 'Identity Verification',
+      businessVerification: 'Business Verification',
+      compliance: 'Compliance',
+      bankingVerification: 'Banking Verification',
+      fundingReadiness: 'Funding Readiness',
+      certification: 'Certification',
+      platformActivity: 'Platform Activity'
+    };
+    return names[code] || code;
+  }
+
+  // Log points addition for audit
+  private async logPointsAddition(
+    businessId: string,
+    component: string,
+    points: number,
+    newScore: number,
+    reason: string,
+    metadata?: Record<string, any>
+  ): Promise<void> {
+    try {
+      await this.supabase
+        .from('trust_score_audit')
+        .insert({
+          business_id: businessId,
+          component: component,
+          points_added: points,
+          new_score: newScore,
+          reason: reason,
+          metadata: metadata || {},
+          created_at: new Date()
+        });
+    } catch (e) {}
+  }
+
+  // Update trust score history
+  private async updateTrustScoreHistory(
+    businessId: string,
+    result: TrustScoreResult
+  ): Promise<void> {
+    try {
+      await this.supabase
+        .from('trust_score_history')
+        .insert({
+          business_id: businessId,
+          overall_score: result.overall,
+          level: result.level,
+          component_scores: result.components,
+          calculated_at: result.calculatedAt
+        });
+    } catch (e) {}
+  }
+
+  // Check and handle level upgrades
+  private async checkLevelUpgrade(
+    businessId: string,
+    result: TrustScoreResult
+  ): Promise<void> {
+    try {
+      // Get the two most recent history rows and compare them -- the
+      // Supabase JS query builder has no .offset(), so the previous form of
+      // this query (.limit(1).offset(1)) always threw a TypeError before it
+      // ever reached the server, meaning no level-up was ever detected.
+      const { data: recent } = await this.supabase
+        .from('trust_score_history')
+        .select('level')
+        .eq('business_id', businessId)
+        .order('calculated_at', { ascending: false })
+        .limit(2);
+
+      const previous = Array.isArray(recent) && recent.length > 1 ? recent[1] : null;
+
+      if (previous && previous.level !== result.level) {
+        // Level changed - log the upgrade
+        await this.supabase
+          .from('trust_level_changes')
+          .insert({
+            business_id: businessId,
+            previous_level: previous.level,
+            new_level: result.level,
+            changed_at: new Date(),
+            metadata: {
+              score: result.overall,
+              components: result.components
+            }
+          });
+
+        // Trigger any level-up benefits
+        await this.triggerLevelBenefits(businessId, result.level);
+      }
+    } catch (e) {}
+  }
+
+  // Trigger level-up benefits (notifications, certificates, etc.)
+  private async triggerLevelBenefits(
+    businessId: string,
+    level: string
+  ): Promise<void> {
+    // Generate new certificate for the level
+    await this.generateCertificate(businessId, level);
+    
+    // Send notification
+    await this.sendLevelUpNotification(businessId, level);
+    
+    // Update business passport
+    await this.updatePassport(businessId, level);
+  }
+
+  // Generate certificate for new level
+  private async generateCertificate(businessId: string, level: string): Promise<void> {
+    try {
+      const { error } = await this.supabase
+        .from('certificates')
+        .insert({
+          business_id: businessId,
+          level: level,
+          issued_date: new Date(),
+          expiry_date: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000),
+          status: 'ACTIVE'
+        });
+
+      if (error) {
+        console.error('Failed to generate certificate:', error);
+      }
+    } catch (e) {}
+  }
+
+  // Send level-up notification
+  private async sendLevelUpNotification(businessId: string, level: string): Promise<void> {
+    try {
+      // Get business contact info
+      const { data: business } = await this.supabase
+        .from('businesses')
+        .select('email, phone')
+        .eq('id', businessId)
+        .single();
+
+      if (business) {
+        // Send email notification
+        // Send WhatsApp notification
+        // Send SMS notification
+      }
+    } catch (e) {}
+  }
+
+  // Update business passport
+  private async updatePassport(businessId: string, level: string): Promise<void> {
+    try {
+      await this.supabase
+        .from('business_directory')
+        .update({
+          trust_level: level,
+          updated_at: new Date()
+        })
+        .eq('business_id', businessId);
+    } catch (e) {}
+  }
+}

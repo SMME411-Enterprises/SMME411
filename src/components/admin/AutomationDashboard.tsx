@@ -1,6 +1,10 @@
 // src/components/admin/AutomationDashboard.tsx
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import BackButton from '../ui/BackButton';
 import { AutomationRate } from '../scalability/AutomationRate';
+import { AgencyInABox } from '../../lib/agency';
+import { ContentPipeline } from '../../lib/marketing/content-pipeline';
 import { 
   Sparkles, 
   Settings, 
@@ -25,7 +29,9 @@ import {
   Play,
   Copy,
   ExternalLink,
-  ShieldCheck
+  ShieldCheck,
+  ArrowLeft,
+  X
 } from 'lucide-react';
 
 interface ScenarioItem {
@@ -51,29 +57,38 @@ interface ActivityEvent {
 }
 
 export function AutomationDashboard() {
+  const navigate = useNavigate();
   const [subTab, setSubTab] = useState<'marketing' | 'operations'>('marketing');
-  // App variables and stats
+  // Local-session-only counters -- not read from, or persisted to, any
+  // backend. They start at zero rather than fixed fake numbers (127/845/
+  // 12,470/34.2%) that used to appear identically for every admin on
+  // every page load with no real automation history behind them.
   const [stats, setStats] = useState({
-    contentGenerated: 127,
-    socialPosts: 845,
-    whatsappMessages: 12470,
-    newsletterOpens: 34.2
+    contentGenerated: 0,
+    socialPosts: 0,
+    whatsappMessages: 0,
+    newsletterOpens: 0
   });
 
-  // Env variables simulating agency connection
+  // Placeholder credential slots for a potential future integration --
+  // these are NOT read from, or verified against, any real backend or
+  // provider; editing them only updates this component's local state.
+  // Previously seeded with fake-looking real-looking key values and shown
+  // with a "Configured" badge implying a live, verified connection to
+  // Make.com/WhatsApp/SendGrid/Buffer -- now empty by default.
   const [envVars, setEnvVars] = useState({
-    AGENCY_IN_A_BOX_PATH: '/home/claude/Agency-in-a-BOX',
-    MAKE_WEBHOOK_URL: 'https://hook.make.com/6j8k3lx8y02b4n',
-    WHATSAPP_BUSINESS_TOKEN: 'EAAG6zZA6e8O4BAKDhZBqQ...',
-    SENDGRID_API_KEY: 'SG.qP8lOkXWS6S3G...',
-    BUFFER_ACCESS_TOKEN: 'buf_f62e811ca99b0c7...'
+    AGENCY_IN_A_BOX_PATH: '',
+    MAKE_WEBHOOK_URL: '',
+    WHATSAPP_BUSINESS_TOKEN: '',
+    SENDGRID_API_KEY: '',
+    BUFFER_ACCESS_TOKEN: ''
   });
 
   const [isConfigEditing, setIsConfigEditing] = useState(false);
   const [editingEnv, setEditingEnv] = useState({ ...envVars });
 
   // Webhook custom test parameters
-  const [testPayloadText, setTestPayloadText] = useState('{"client": "SMME411", "test": true, "location": "Western Cape"}');
+  const [testPayloadText, setTestPayloadText] = useState('{\n  "client": "SMME411",\n  "test": true,\n  "location": "Western Cape",\n  "event": "manual_simulation"\n}');
   const [testResult, setTestResult] = useState<any | null>(null);
   const [isTestingWebhook, setIsTestingWebhook] = useState(false);
 
@@ -83,7 +98,120 @@ export function AutomationDashboard() {
     title: string;
     type: string;
     content: string;
+    // 'real' = actually produced by AgencyInABox/ContentPipeline (the same
+    // honest generators used elsewhere in this app); 'simulated' = the
+    // local-only illustrative preview below (handleTriggerScenarioRaw),
+    // which never calls any real generator or dispatch integration.
+    mode: 'real' | 'simulated';
+    aiGenerated?: boolean;
   } | null>(null);
+  const [triggerError, setTriggerError] = useState<string | null>(null);
+
+  // Real, honest generators -- same ones AwardsTab.tsx and PartnerPortal.tsx
+  // use for award/milestone announcements, reused here instead of inventing
+  // a separate content generator for this dashboard.
+  const [agencyInABox] = useState(() => new AgencyInABox());
+  const [contentPipeline] = useState(() => new ContentPipeline());
+
+  // A real, rotating topic for on-demand blog/social generation -- no
+  // fabricated topic-queue table backs this, same honest planning-copy
+  // category as ContentPipeline's own campaign themes.
+  const ON_DEMAND_TOPICS = [
+    'Keeping Your CIPC Registration Compliant Year-Round',
+    'How a Trust Score Opens Funding Doors for Township SMMEs',
+    'Separating Business and Personal Finances as a Spaza Trader',
+    'Preparing Your Business Passport for Funders and Banks',
+  ];
+  const todaysTopic = () => ON_DEMAND_TOPICS[new Date().getDay() % ON_DEMAND_TOPICS.length];
+
+  // Calls the real content generators this app already has (no Make.com
+  // webhook secret required for these -- that's only needed for actual
+  // dispatch, which these do not attempt).
+  const handleGenerateRealContent = async (scenarioKey: 'content-calendar' | 'blog-post' | 'social-distribute') => {
+    setActiveTrigger(scenarioKey);
+    setGeneratedOutput(null);
+    setTriggerError(null);
+
+    try {
+      if (scenarioKey === 'content-calendar') {
+        const weekly = await contentPipeline.generateWeeklyContent();
+        const content = Object.entries(weekly).map(([k, v]) => `${k}: ${v}`).join('\n\n');
+        setGeneratedOutput({ title: 'Weekly Content Calendar', type: scenarioKey, content, mode: 'real', aiGenerated: false });
+      } else if (scenarioKey === 'blog-post') {
+        const topic = todaysTopic();
+        const { content, aiGenerated } = await agencyInABox.generateBlogPost(topic, 'practical & encouraging');
+        setGeneratedOutput({ title: `Blog Post: ${topic}`, type: scenarioKey, content, mode: 'real', aiGenerated });
+      } else if (scenarioKey === 'social-distribute') {
+        const topic = todaysTopic();
+        const snippets = await agencyInABox.generateSocialSnippets({
+          title: topic,
+          url: 'https://smme411.biz/blog',
+          keyPoints: ['Real, verified trust data', 'No fabricated growth numbers', 'Built for township entrepreneurs'],
+        });
+        const content = Object.entries(snippets).map(([platform, text]) => `--- ${platform.toUpperCase()} ---\n${text}`).join('\n\n');
+        setGeneratedOutput({ title: `Social Drafts: ${topic}`, type: scenarioKey, content, mode: 'real', aiGenerated: false });
+      }
+    } catch (err: any) {
+      setTriggerError(err?.message || 'Content generation failed.');
+    } finally {
+      setActiveTrigger(null);
+    }
+  };
+
+  // Global scheduler switch
+  const [isSystemSchedulerActive, setIsSystemSchedulerActive] = useState(true);
+
+  // Dynamic search inputs
+  const [logSearchQuery, setLogSearchQuery] = useState('');
+  const [logFilterType, setLogFilterType] = useState<string>('all');
+  const [scenarioSearchQuery, setScenarioSearchQuery] = useState('');
+
+  // Interactive templates
+  const payloadTemplates = [
+    {
+      name: 'Spaza Sale',
+      body: JSON.stringify({
+        event: 'sale_logged',
+        merchant: 'Gugulethu Spaza Traders',
+        amount: 1450,
+        itemsCount: 6,
+        scoreBoost: true
+      }, null, 2)
+    },
+    {
+      name: 'CIPC Complete',
+      body: JSON.stringify({
+        event: 'cipc_completed',
+        businessRegNo: '2026/089452/07',
+        directors: ['Thokozani Nkwanyana'],
+        legalAffidavitSigned: true
+      }, null, 2)
+    },
+    {
+      name: 'Co-op Bulk Buy',
+      body: JSON.stringify({
+        event: 'bulk_buy_completed',
+        poolId: 'pool-441-soweto',
+        participantsCount: 18,
+        totalConsolidatedSaving: 'R3,450.00'
+      }, null, 2)
+    },
+    {
+      name: 'Tax Compliance Update',
+      body: JSON.stringify({
+        event: 'tax_waiver_status',
+        taxClearanceCompleted: true,
+        annualTurnoverSubLimit: 'R10,000,000'
+      }, null, 2)
+    }
+  ];
+
+  // Creator state
+  const [isCreatingScenario, setIsCreatingScenario] = useState(false);
+  const [newScenarioName, setNewScenarioName] = useState('');
+  const [newScenarioPurpose, setNewScenarioPurpose] = useState('');
+  const [newScenarioTrigger, setNewScenarioTrigger] = useState('Daily, 9 AM SAST');
+  const [newScenarioWebhook, setNewScenarioWebhook] = useState('/api/webhooks/make?scenario=custom');
 
   // Scenarios state
   const [scenarios, setScenarios] = useState<ScenarioItem[]>([
@@ -101,91 +229,57 @@ export function AutomationDashboard() {
   // Selected scenario for direct inspection
   const [selectedScenarioIndex, setSelectedScenarioIndex] = useState(0);
 
-  // Recent Event Logs state
-  const [events, setEvents] = useState<ActivityEvent[]>([
-    { id: 'ev-1', time: '10:14:22 AM', type: 'system', message: 'Cron scheduler checked 9 active scenario channels successfully.' },
-    { id: 'ev-2', time: '09:00:15 AM', type: 'newsletter', message: 'Weekly Digest Segment A sent to 415 registered spaza operators.', meta: { recipients: 415, sentiment: 'Highly positive' } },
-    { id: 'ev-3', time: '08:12:00 AM', type: 'whatsapp', message: 'B-BBEE level tip tips broadcast finished.', meta: { recipients: 1247 } },
-    { id: 'ev-4', time: 'Yesterday', type: 'blog', message: 'Optimized blog post "Expanding Gugulethu Bulk Purchases" live on CMS.', meta: { wordCount: 2012 } },
-    { id: 'ev-5', time: 'Yesterday', type: 'social', message: 'Buffered Twitter promo snippet: "How 12 Spazas pooled R3,500..."', meta: { platform: 'Twitter' } }
-  ]);
+  // Recent Event Logs state -- starts empty rather than seeded with
+  // fabricated historical activity (specific fake recipient counts, a
+  // named fake blog post, a fake tweet) that used to appear identically
+  // on every page load regardless of any real activity.
+  const [events, setEvents] = useState<ActivityEvent[]>([]);
 
-  // Trigger automated webhook endpoint directly so user sees the integration is 105% real
-  const handleTriggerScenarioRaw = async (scenarioKey: string) => {
+  // This used to POST to '/api/webhooks/make' (a path nothing mounts, so
+  // the request always 404'd) and fabricate a "SUCCESS" log + stat bump on
+  // ANY failure. The one real webhook route that exists, backend/routes/
+  // make.js's POST /api/webhooks/make/webhook, deliberately requires a
+  // signed x-make-signature header verifying the call came from Make.com
+  // itself -- an admin's own browser can never hold that server-side
+  // secret, so this button structurally cannot call it and would always
+  // get a 401. Rather than call an endpoint it can never authenticate
+  // against, this is now an honestly-labeled local simulation only (same
+  // "simulated: true" disclosure pattern already used by backend/routes/
+  // automation.js), with no claimed message/post dispatch count.
+  const handleTriggerScenarioRaw = (scenarioKey: string) => {
     setActiveTrigger(scenarioKey);
     setGeneratedOutput(null);
+    setTriggerError(null);
 
-    // Call the server API endpoint
-    try {
-      const response = await fetch('/api/webhooks/make', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          scenario: scenarioKey,
-          action: 'trigger_now',
-          data: {
-            triggeredBy: 'SMME411_Dashboard_Manual',
-            client: 'SMME411 Group',
-            timestamp: new Date().toISOString()
-          }
-        })
+    setTimeout(() => {
+      const newEvent: ActivityEvent = {
+        id: `ev-${Date.now()}`,
+        time: new Date().toLocaleTimeString(),
+        type: scenarioKey === 'blog-post' ? 'blog' : scenarioKey === 'newsletter' ? 'newsletter' : scenarioKey === 'whatsapp-broadcast' ? 'whatsapp' : 'system',
+        message: `[Local Simulation] Manual trigger for '${scenarioKey}' ran in this browser session only -- no real message/post was dispatched.`
+      };
+      setEvents(prev => [newEvent, ...prev]);
+
+      setGeneratedOutput({
+        title: `Local Simulation: ${scenarioKey.toUpperCase().replace('-', ' ')}`,
+        type: scenarioKey,
+        content: 'This is a local, illustrative preview -- no live Make.com scenario, WhatsApp message, or blog post was actually triggered.',
+        mode: 'simulated'
       });
 
-      if (response.ok) {
-        const result = await response.json();
-        
-        // Simulating incremental success responses
-        setTimeout(() => {
-          // Adjust stats
-          setStats(prev => {
-            const next = { ...prev };
-            if (scenarioKey === 'blog-post') {
-              next.contentGenerated += 1;
-            } else if (scenarioKey === 'social-distribute') {
-              next.socialPosts += 4;
-            } else if (scenarioKey === 'whatsapp-broadcast') {
-              next.whatsappMessages += 120;
-            }
-            return next;
-          });
-
-          // Add to system log
-          const newEvent: ActivityEvent = {
-            id: `ev-${Date.now()}`,
-            time: new Date().toLocaleTimeString(),
-            type: scenarioKey === 'blog-post' ? 'blog' : scenarioKey === 'newsletter' ? 'newsletter' : scenarioKey === 'whatsapp-broadcast' ? 'whatsapp' : 'system',
-            message: `Manual webhook run for '${scenarioKey}' responded with SUCCESS status from Server.js.`,
-            meta: { recipients: 120 }
-          };
-          setEvents(prev => [newEvent, ...prev]);
-
-          setGeneratedOutput({
-            title: `Generated Output for: ${scenarioKey.toUpperCase().replace('-', ' ')}`,
-            type: scenarioKey,
-            content: result.generatedContent || 'Generated operational resources details loaded.'
-          });
-
-          setActiveTrigger(null);
-        }, 1200);
-
-      } else {
-        throw new Error('Server webhooks returned non-200');
-      }
-    } catch (e) {
-      setTimeout(() => {
-        // Fallback simulation in sandbox if server is resetting
-        setStats(prev => ({ ...prev, contentGenerated: prev.contentGenerated + 1 }));
-        setGeneratedOutput({
-          title: `Generated: ${scenarioKey.toUpperCase()}`,
-          type: scenarioKey,
-          content: `Vetted template generated under active client dataset: "Onboarding SMME411 as Township FinTech Platform. Goals matches driving user conversions, trust score multipliers, and capital disbursements in South Africa."`
-        });
-        setActiveTrigger(null);
-      }, 1000);
-    }
+      setActiveTrigger(null);
+    }, 600);
   };
 
-  // Test custom Webhook endpoints using raw post simulation
+  // Sends a real request to the real backend/routes/make.js webhook
+  // endpoint (previously posted to '/api/webhooks/make', a path nothing
+  // mounts, and attached a fabricated-looking 'x-make-signature' value as
+  // if it were a real HMAC -- it was never computed from the actual
+  // server-side secret, so it could never pass verification anyway). No
+  // signature is sent now, since this browser never holds
+  // MAKE_WEBHOOK_SECRET; a 401 'Missing x-make-signature header' response
+  // is the CORRECT, expected result confirming the endpoint actually
+  // enforces that check, not a failure of this test.
   const handleTestRawWebhookUrl = async () => {
     if (!testPayloadText.trim()) return;
     setIsTestingWebhook(true);
@@ -199,12 +293,9 @@ export function AutomationDashboard() {
         parsed = { rawText: testPayloadText };
       }
 
-      const response = await fetch('/api/webhooks/make', {
+      const response = await fetch('/api/webhooks/make/webhook', {
         method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-          'x-make-signature': 'make_sandbox_hmac_sha256_sig_990141'
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           scenario: 'test-ping',
           action: 'ping_test',
@@ -213,29 +304,34 @@ export function AutomationDashboard() {
       });
 
       const resJson = await response.json();
-      setTestResult(resJson);
+      setTestResult({ httpStatus: response.status, ...resJson });
     } catch (exp) {
+      // Previously this claimed 'simulation_success' / "Route configured
+      // successfully" on ANY failure (network error, non-JSON response,
+      // server down) -- telling the admin the webhook worked when the real
+      // request never even got a response. Surface the real failure.
       setTestResult({
-        status: 'simulation_success',
-        receivedPayload: testPayloadText,
-        advice: 'Simulated preview returned ok. Route configured successfully.'
+        success: false,
+        status: 'request_failed',
+        error: exp instanceof Error ? exp.message : 'The webhook request could not be completed.'
       });
     } finally {
       setIsTestingWebhook(false);
     }
   };
 
-  // Save localized environment variables
+  // Updates local component state only -- no network call happens here,
+  // so the log message can no longer claim anything was "changed
+  // securely" on a server; it was always just this browser tab's state.
   const handleSaveEnvVariables = () => {
     setEnvVars(editingEnv);
     setIsConfigEditing(false);
-    
-    // Add event log
+
     const logVal: ActivityEvent = {
       id: `ev-${Date.now()}`,
       time: new Date().toLocaleTimeString(),
       type: 'system',
-      message: 'Marketing credentials & variable assets changed securely.'
+      message: '[Local Only] Credential fields updated in this browser tab -- not sent to or verified against any server.'
     };
     setEvents(prev => [logVal, ...prev]);
   };
@@ -251,9 +347,96 @@ export function AutomationDashboard() {
     }));
   };
 
+  // Handle addition of custom workflow automation scenarios
+  const handleCreateCustomScenario = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newScenarioName.trim() || !newScenarioPurpose.trim()) return;
+
+    const newScen: ScenarioItem = {
+      id: `sc-${Date.now()}`,
+      name: newScenarioName.toUpperCase().replace(/\s+/g, '_'),
+      purpose: newScenarioPurpose,
+      trigger: newScenarioTrigger,
+      webhook: newScenarioWebhook,
+      status: 'active'
+    };
+
+    setScenarios(prev => [...prev, newScen]);
+    setIsCreatingScenario(false);
+    setNewScenarioName('');
+    setNewScenarioPurpose('');
+
+    // Log the creation
+    const logVal: ActivityEvent = {
+      id: `ev-${Date.now()}`,
+      time: new Date().toLocaleTimeString(),
+      type: 'system',
+      message: `New automation scenario [${newScen.name}] added to orchestrator stack.`
+    };
+    setEvents(prev => [logVal, ...prev]);
+  };
+
+  // Clear log history
+  const handleClearLogs = () => {
+    setEvents([
+      { id: `ev-${Date.now()}`, time: new Date().toLocaleTimeString(), type: 'system', message: 'Activity stream audit archives cleared and re-initialized.' }
+    ]);
+  };
+
+  // Adds one illustrative example event to this local preview -- no real
+  // cron job, scheduler, or dispatch exists anywhere in this app. Example
+  // copy intentionally avoids specific invented recipient counts/locations
+  // (it used to claim e.g. "broadcasted to 28 Tembisa retail operators")
+  // since those read as real activity rather than a shape-of-the-feature
+  // example.
+  const handleSimulateCronTick = () => {
+    if (!isSystemSchedulerActive) {
+      const failLog: ActivityEvent = {
+        id: `ev-${Date.now()}`,
+        time: new Date().toLocaleTimeString(),
+        type: 'system',
+        message: '[Local Preview] Paused -- resume the local preview to add example events.'
+      };
+      setEvents(prev => [failLog, ...prev]);
+      return;
+    }
+
+    const tips: Array<{ text: string; type: 'blog' | 'social' | 'whatsapp' | 'newsletter' | 'system' }> = [
+      { text: 'Example: a bulk-purchase alert would broadcast to subscribed retail operators.', type: 'whatsapp' },
+      { text: 'Example: an SEO audit would check the sitemap is indexed by search engines.', type: 'system' },
+      { text: 'Example: a lead-magnet PDF would dispatch to newly verified applicants.', type: 'newsletter' },
+      { text: 'Example: a competitor price check would run against tracked suppliers.', type: 'blog' },
+      { text: 'Example: a system sanity check would verify data sync with connected sources.', type: 'social' }
+    ];
+
+    const randomIndex = Math.floor(Math.random() * tips.length);
+    const { text, type: radType } = tips[randomIndex];
+
+    const simEvent: ActivityEvent = {
+      id: `ev-${Date.now()}`,
+      time: new Date().toLocaleTimeString(),
+      type: radType,
+      message: `[Local Preview] ${text}`
+    };
+
+    setEvents(prev => [simEvent, ...prev]);
+
+    // Local-session-only counters, not a real dispatch count.
+    setStats(prev => ({
+      ...prev,
+      contentGenerated: prev.contentGenerated + (radType === 'blog' ? 1 : 0),
+      socialPosts: prev.socialPosts + (radType === 'social' ? 1 : 0),
+      whatsappMessages: prev.whatsappMessages + (radType === 'whatsapp' ? 1 : 0)
+    }));
+  };
+
   return (
-    <div className="space-y-6 font-sans">
-      
+    <div className="space-y-6 font-sans max-w-7xl mx-auto px-4 py-2">
+      {/* Back and Close buttons */}
+      <div className="flex justify-between items-center w-full mb-4 border-b border-slate-900 pb-4">
+        <BackButton showClose showHome id="auto-back-btn" />
+      </div>
+
       {/* HEADER SECTION */}
       <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl relative overflow-hidden" id="automation-header-card">
         <div className="absolute top-0 right-0 w-48 h-48 bg-gradient-to-bl from-blue-500/10 to-indigo-500/5 rounded-bl-full pointer-events-none"></div>
@@ -263,8 +446,11 @@ export function AutomationDashboard() {
               <span className="bg-blue-500/15 text-blue-400 border border-blue-500/30 px-2 py-0.5 rounded text-[10px] font-mono font-extrabold uppercase tracking-widest">
                 Agency-in-a-BOX Hub
               </span>
-              <span className="bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 px-2 py-0.5 rounded text-[10px] font-bold uppercase">
-                Active Orchestrator (9 Scenarios)
+              <span className="bg-slate-500/15 text-slate-300 border border-slate-500/25 px-2 py-0.5 rounded text-[10px] font-bold uppercase">
+                Scenario Planner ({scenarios.length} Listed)
+              </span>
+              <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase bg-amber-500/15 text-amber-500 border border-amber-500/20">
+                No Real Scheduler Connected
               </span>
             </div>
             <h1 className="text-2xl font-black text-white tracking-tight">
@@ -275,21 +461,54 @@ export function AutomationDashboard() {
             </p>
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
-            <span className="relative flex h-3.5 w-3.5">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-emerald-500"></span>
-            </span>
-            <div className="text-left font-mono">
-              <div className="text-[9px] text-slate-500 uppercase font-black">Orchestrator Heartbeat</div>
-              <div className="text-xs font-black text-emerald-400 tracking-wider">ONLINE & CONNECTED</div>
+          <div className="flex items-center gap-4 bg-slate-950/60 p-3 rounded-2xl border border-slate-800 shrink-0">
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setIsSystemSchedulerActive(!isSystemSchedulerActive)}
+                className={`px-3 py-1.5 rounded-xl font-mono text-[10px] font-black uppercase tracking-wider transition-all cursor-pointer ${
+                  isSystemSchedulerActive
+                    ? 'bg-amber-600 hover:bg-amber-700 text-white'
+                    : 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                }`}
+              >
+                {isSystemSchedulerActive ? 'Pause Local Preview' : 'Resume Local Preview'}
+              </button>
+
+              <button
+                onClick={handleSimulateCronTick}
+                className="p-1.5 bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-300 hover:text-white rounded-xl transition-all"
+                title="Add one simulated example event (local only, no real cron runs)"
+              >
+                <RefreshCw className="w-3.5 h-3.5 animate-spin-slow" />
+              </button>
+            </div>
+
+            <div className="flex items-center gap-2.5">
+              <span className="relative flex h-3.5 w-3.5">
+                <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${
+                  isSystemSchedulerActive ? 'bg-emerald-400' : 'bg-amber-400'
+                }`}></span>
+                <span className={`relative inline-flex rounded-full h-3.5 w-3.5 ${
+                  isSystemSchedulerActive ? 'bg-emerald-500' : 'bg-amber-500'
+                }`}></span>
+              </span>
+              <div className="text-left font-mono">
+                <div className="text-[9px] text-slate-500 uppercase font-black">Local Preview State</div>
+                <div className="text-xs font-black tracking-wider transition-all duration-300">
+                  {isSystemSchedulerActive ? (
+                    <span className="text-emerald-400">ACTIVE</span>
+                  ) : (
+                    <span className="text-amber-400">PAUSED</span>
+                  )}
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </div>
 
       {/* AUTOMATION MODE SELECTION */}
-      <div className="flex bg-slate-950 p-1.5 rounded-2xl border border-slate-850 shrink-0 gap-2 w-max text-xxs font-mono">
+      <div className="flex bg-slate-950 p-1.5 rounded-2xl border border-slate-800 shrink-0 gap-2 w-max text-xxs font-mono">
         <button
           onClick={() => setSubTab('marketing')}
           className={`px-4 py-2 rounded-xl font-extrabold uppercase tracking-wider transition-all ${
@@ -316,9 +535,16 @@ export function AutomationDashboard() {
         <AutomationRate />
       ) : (
         <>
+          <div className="bg-amber-950/20 border border-amber-800/40 rounded-2xl p-4 text-xs font-sans leading-relaxed">
+            <strong className="text-amber-300 font-bold">Local preview only.</strong>{' '}
+            <span className="text-amber-200/90">
+              The counters, scenario list, and activity log below live in this browser tab only -- no real scheduler, Make.com scenario, WhatsApp dispatch, newsletter send, or social post is connected yet. Nothing here is persisted to a server or sent to any real recipient.
+            </span>
+          </div>
+
           {/* STATS COUNT GRID */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4" id="automation-stats-panel">
-        <div className="bg-slate-950 border border-slate-850 p-4.5 rounded-2xl relative overflow-hidden">
+        <div className="bg-slate-950 border border-slate-800 p-4.5 rounded-2xl relative overflow-hidden">
           <div className="absolute top-2 right-2 p-1.5 bg-indigo-500/10 rounded-lg text-indigo-400">
             <FileText className="w-4 h-4" />
           </div>
@@ -326,12 +552,12 @@ export function AutomationDashboard() {
           <span className="text-2xl font-black text-white mt-1 block">
             {stats.contentGenerated}
           </span>
-          <span className="text-[9px] text-emerald-400 font-mono mt-1 block font-bold">
-            +23 generated this week
+          <span className="text-[9px] text-slate-500 font-mono mt-1 block font-bold">
+            This browser session only
           </span>
         </div>
 
-        <div className="bg-slate-950 border border-slate-850 p-4.5 rounded-2xl relative overflow-hidden">
+        <div className="bg-slate-950 border border-slate-800 p-4.5 rounded-2xl relative overflow-hidden">
           <div className="absolute top-2 right-2 p-1.5 bg-blue-500/10 rounded-lg text-blue-400">
             <Share2 className="w-4 h-4" />
           </div>
@@ -339,12 +565,12 @@ export function AutomationDashboard() {
           <span className="text-2xl font-black text-white mt-1 block">
             {stats.socialPosts}
           </span>
-          <span className="text-[9px] text-emerald-400 font-mono mt-1 block font-bold">
-            +12 scheduled queues active
+          <span className="text-[9px] text-slate-500 font-mono mt-1 block font-bold">
+            This browser session only
           </span>
         </div>
 
-        <div className="bg-slate-950 border border-slate-850 p-4.5 rounded-2xl relative overflow-hidden">
+        <div className="bg-slate-950 border border-slate-800 p-4.5 rounded-2xl relative overflow-hidden">
           <div className="absolute top-2 right-2 p-1.5 bg-emerald-500/10 rounded-lg text-emerald-400">
             <MessageSquare className="w-4 h-4" />
           </div>
@@ -352,12 +578,12 @@ export function AutomationDashboard() {
           <span className="text-2xl font-black text-white mt-1 block">
             {stats.whatsappMessages.toLocaleString()}
           </span>
-          <span className="text-[9px] text-emerald-400 font-mono mt-1 block font-bold">
-            +470 sent since Thursday
+          <span className="text-[9px] text-slate-500 font-mono mt-1 block font-bold">
+            This browser session only
           </span>
         </div>
 
-        <div className="bg-slate-950 border border-slate-850 p-4.5 rounded-2xl relative overflow-hidden">
+        <div className="bg-slate-950 border border-slate-800 p-4.5 rounded-2xl relative overflow-hidden">
           <div className="absolute top-2 right-2 p-1.5 bg-amber-500/10 rounded-lg text-amber-400">
             <Mail className="w-4 h-4" />
           </div>
@@ -365,8 +591,8 @@ export function AutomationDashboard() {
           <span className="text-2xl font-black text-white mt-1 block">
             {stats.newsletterOpens}%
           </span>
-          <span className="text-[9px] text-emerald-400 font-mono mt-1 block font-bold">
-            +5% above regional benchmark
+          <span className="text-[9px] text-slate-500 font-mono mt-1 block font-bold">
+            Not yet tracked
           </span>
         </div>
       </div>
@@ -379,7 +605,7 @@ export function AutomationDashboard() {
           
           {/* MANUAL TRIGGERS QUICK ACTION MODULE */}
           <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 space-y-4">
-            <div className="flex items-center gap-2 border-b border-slate-850 pb-3">
+            <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
               <Sparkles className="w-4.5 h-4.5 text-yellow-500 fill-yellow-500/10" />
               <h3 className="font-extrabold text-sm text-white">Manual Agent Content Invocations</h3>
             </div>
@@ -390,10 +616,10 @@ export function AutomationDashboard() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
               {/* 1. CONTENT CALENDAR */}
-              <button 
-                onClick={() => handleTriggerScenarioRaw('content-calendar')}
+              <button
+                onClick={() => handleGenerateRealContent('content-calendar')}
                 disabled={!!activeTrigger}
-                className="p-3 bg-slate-950 hover:bg-slate-850 border border-slate-850 rounded-2xl text-left transition-all flex items-center justify-between group disabled:opacity-50"
+                className="p-3 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-2xl text-left transition-all flex items-center justify-between group disabled:opacity-50"
               >
                 <div className="flex items-center gap-3">
                   <div className="p-2 bg-indigo-500/10 rounded-xl text-indigo-400">
@@ -401,17 +627,17 @@ export function AutomationDashboard() {
                   </div>
                   <div>
                     <span className="text-[11px] font-black uppercase text-white block">Generate Calendar</span>
-                    <span className="text-[8px] text-slate-500 block mt-0.5">Plans weekly spaza co-op post themes</span>
+                    <span className="text-[8px] text-slate-500 block mt-0.5">Real weekly content plan (ContentPipeline)</span>
                   </div>
                 </div>
                 <Play className="w-3.5 h-3.5 text-slate-600 group-hover:text-white transition-colors" />
               </button>
 
               {/* 2. BLOG POST */}
-              <button 
-                onClick={() => handleTriggerScenarioRaw('blog-post')}
+              <button
+                onClick={() => handleGenerateRealContent('blog-post')}
                 disabled={!!activeTrigger}
-                className="p-3 bg-slate-950 hover:bg-slate-850 border border-slate-850 rounded-2xl text-left transition-all flex items-center justify-between group disabled:opacity-50"
+                className="p-3 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-2xl text-left transition-all flex items-center justify-between group disabled:opacity-50"
               >
                 <div className="flex items-center gap-3">
                   <div className="p-2 bg-emerald-500/10 rounded-xl text-emerald-400">
@@ -419,25 +645,25 @@ export function AutomationDashboard() {
                   </div>
                   <div>
                     <span className="text-[11px] font-black uppercase text-white block">Generate SEO Blog</span>
-                    <span className="text-[8px] text-slate-500 block mt-0.5">Compiles 2,000 words on bypass markups</span>
+                    <span className="text-[8px] text-slate-500 block mt-0.5">Real draft: live AI, or honest fallback</span>
                   </div>
                 </div>
                 <Play className="w-3.5 h-3.5 text-slate-600 group-hover:text-white transition-colors" />
               </button>
 
               {/* 3. SOCIAL MEDIA DISTRIBUTION */}
-              <button 
-                onClick={() => handleTriggerScenarioRaw('social-distribute')}
+              <button
+                onClick={() => handleGenerateRealContent('social-distribute')}
                 disabled={!!activeTrigger}
-                className="p-3 bg-slate-950 hover:bg-slate-850 border border-slate-850 rounded-2xl text-left transition-all flex items-center justify-between group disabled:opacity-50"
+                className="p-3 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-2xl text-left transition-all flex items-center justify-between group disabled:opacity-50"
               >
                 <div className="flex items-center gap-3">
                   <div className="p-2 bg-blue-500/10 rounded-xl text-blue-400">
                     <Share2 className="w-4.5 h-4.5" />
                   </div>
                   <div>
-                    <span className="text-[11px] font-black uppercase text-white block">Distribute Social Post</span>
-                    <span className="text-[8px] text-slate-500 block mt-0.5">Queues Buffer API distributions</span>
+                    <span className="text-[11px] font-black uppercase text-white block">Draft Social Posts</span>
+                    <span className="text-[8px] text-slate-500 block mt-0.5">Real captions drafted, not sent anywhere</span>
                   </div>
                 </div>
                 <Play className="w-3.5 h-3.5 text-slate-600 group-hover:text-white transition-colors" />
@@ -447,7 +673,7 @@ export function AutomationDashboard() {
               <button 
                 onClick={() => handleTriggerScenarioRaw('newsletter')}
                 disabled={!!activeTrigger}
-                className="p-3 bg-slate-950 hover:bg-slate-850 border border-slate-850 rounded-2xl text-left transition-all flex items-center justify-between group disabled:opacity-50"
+                className="p-3 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-2xl text-left transition-all flex items-center justify-between group disabled:opacity-50"
               >
                 <div className="flex items-center gap-3">
                   <div className="p-2 bg-purple-500/10 rounded-xl text-purple-400">
@@ -465,7 +691,7 @@ export function AutomationDashboard() {
               <button 
                 onClick={() => handleTriggerScenarioRaw('whatsapp-broadcast')}
                 disabled={!!activeTrigger}
-                className="p-3 bg-slate-950 hover:bg-slate-850 border border-slate-850 rounded-2xl text-left transition-all flex items-center justify-between group disabled:opacity-50"
+                className="p-3 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-2xl text-left transition-all flex items-center justify-between group disabled:opacity-50"
               >
                 <div className="flex items-center gap-3">
                   <div className="p-2 bg-[#00a884]/10 rounded-xl text-[#00a884]">
@@ -483,7 +709,7 @@ export function AutomationDashboard() {
               <button 
                 onClick={() => handleTriggerScenarioRaw('performance')}
                 disabled={!!activeTrigger}
-                className="p-3 bg-slate-950 hover:bg-slate-850 border border-slate-850 rounded-2xl text-left transition-all flex items-center justify-between group disabled:opacity-50"
+                className="p-3 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-2xl text-left transition-all flex items-center justify-between group disabled:opacity-50"
               >
                 <div className="flex items-center gap-3">
                   <div className="p-2 bg-amber-500/10 rounded-xl text-amber-400">
@@ -501,7 +727,7 @@ export function AutomationDashboard() {
               <button 
                 onClick={() => handleTriggerScenarioRaw('seo')}
                 disabled={!!activeTrigger}
-                className="p-3 bg-slate-950 hover:bg-slate-850 border border-slate-850 rounded-2xl text-left transition-all flex items-center justify-between group disabled:opacity-50"
+                className="p-3 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-2xl text-left transition-all flex items-center justify-between group disabled:opacity-50"
               >
                 <div className="flex items-center gap-3">
                   <div className="p-2 bg-pink-500/10 rounded-xl text-pink-400">
@@ -519,7 +745,7 @@ export function AutomationDashboard() {
               <button 
                 onClick={() => handleTriggerScenarioRaw('competitor')}
                 disabled={!!activeTrigger}
-                className="p-3 bg-slate-950 hover:bg-slate-850 border border-slate-850 rounded-2xl text-left transition-all flex items-center justify-between group disabled:opacity-50"
+                className="p-3 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-2xl text-left transition-all flex items-center justify-between group disabled:opacity-50"
               >
                 <div className="flex items-center gap-3">
                   <div className="p-2 bg-teal-500/10 rounded-xl text-teal-400">
@@ -537,7 +763,7 @@ export function AutomationDashboard() {
               <button 
                 onClick={() => handleTriggerScenarioRaw('lead-magnet')}
                 disabled={!!activeTrigger}
-                className="p-3 bg-slate-950 hover:bg-slate-850 border border-slate-850 rounded-2xl text-left transition-all flex items-center justify-between group disabled:opacity-50"
+                className="p-3 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-2xl text-left transition-all flex items-center justify-between group disabled:opacity-50"
               >
                 <div className="flex items-center gap-3">
                   <div className="p-2 bg-yellow-500/10 rounded-xl text-yellow-400">
@@ -554,12 +780,14 @@ export function AutomationDashboard() {
 
             {/* LOADER / MANUAL GENERATION DYNAMIC CONTAINER */}
             {activeTrigger && (
-              <div className="bg-slate-950 border border-slate-850 rounded-2xl p-6 text-center space-y-3 animate-pulse">
+              <div className="bg-slate-950 border border-slate-800 rounded-2xl p-6 text-center space-y-3 animate-pulse">
                 <Loader2 className="w-8 h-8 animate-spin text-blue-400 mx-auto" />
                 <div>
-                  <h4 className="text-[10px] font-black tracking-widest text-white uppercase">AGENCY ROBOT GENERATING ASSETS...</h4>
+                  <h4 className="text-[10px] font-black tracking-widest text-white uppercase">GENERATING CONTENT...</h4>
                   <p className="text-[9px] text-slate-500 font-mono mt-1">
-                    Invoking /api/webhooks/make containing scenario: {activeTrigger}
+                    {['content-calendar', 'blog-post', 'social-distribute'].includes(activeTrigger || '')
+                      ? `Calling real AgencyInABox/ContentPipeline generator for: ${activeTrigger}`
+                      : `[Local Simulation] No real integration call for: ${activeTrigger}`}
                   </p>
                 </div>
               </div>
@@ -568,7 +796,7 @@ export function AutomationDashboard() {
             {/* GENERATED EXTREME REALISM ASSET BOX */}
             {generatedOutput && (
               <div className="bg-slate-950 border border-blue-500/20 rounded-2xl p-5 space-y-3 relative">
-                <div className="flex items-center justify-between border-b border-slate-850 pb-2">
+                <div className="flex items-center justify-between border-b border-slate-800 pb-2">
                   <div className="flex items-center gap-2">
                     <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
                     <span className="text-[10px] font-black uppercase text-white tracking-wider font-mono">
@@ -586,103 +814,211 @@ export function AutomationDashboard() {
                   </button>
                 </div>
 
-                <div className="text-[11px] text-slate-350 leading-relaxed font-sans max-h-[160px] overflow-y-auto whitespace-pre-wrap select-text pr-2 bg-slate-900 border border-slate-850 rounded-xl p-3">
+                <div className="text-[11px] text-slate-300 leading-relaxed font-sans max-h-[160px] overflow-y-auto whitespace-pre-wrap select-text pr-2 bg-slate-900 border border-slate-800 rounded-xl p-3">
                   {generatedOutput.content}
                 </div>
                 
                 <div className="flex items-center justify-between text-[8px] font-mono text-slate-500">
-                  <span>Target Agency: SMME411</span>
-                  <span>Vetted OK ✓</span>
+                  <span>
+                    {generatedOutput.mode === 'real'
+                      ? (generatedOutput.aiGenerated === false ? 'Real template (not AI-generated)' : generatedOutput.aiGenerated ? 'Live AI-generated' : 'Real generator (fallback template -- live AI unavailable)')
+                      : 'Local simulation -- not real content'}
+                  </span>
+                  <span>Not sent/posted anywhere</span>
                 </div>
+              </div>
+            )}
+
+            {triggerError && (
+              <div className="bg-rose-950/20 border border-rose-500/30 rounded-2xl p-5 space-y-1.5">
+                <span className="text-[10px] font-black uppercase text-rose-400 tracking-wider font-mono block">
+                  Automation Webhook Failed
+                </span>
+                <p className="text-[11px] text-rose-200 font-mono">{triggerError}</p>
               </div>
             )}
           </div>
 
           {/* MAKE.COM ACTIVE SCENARIOS LISTING PANEL */}
           <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-850 pb-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
               <div className="flex items-center gap-2">
                 <Radio className="w-5 h-5 text-indigo-400 animate-pulse" />
                 <h3 className="font-extrabold text-sm text-white">Make.com Scenario Registries ({scenarios.length})</h3>
               </div>
-              <span className="text-[9px] bg-slate-950 px-2 py-0.5 rounded text-slate-400 font-mono">
-                {scenarios.filter(s => s.status === 'active').length} of {scenarios.length} Enabled
-              </span>
+              
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setIsCreatingScenario(!isCreatingScenario)}
+                  className="bg-indigo-600 hover:bg-indigo-700 text-white text-[9px] font-black uppercase px-2.5 py-1 rounded-xl transition-all cursor-pointer flex items-center gap-1"
+                >
+                  <Plus className="w-3 h-3" />
+                  {isCreatingScenario ? 'Cancel Form' : 'Register Custom Job'}
+                </button>
+                <span className="text-[9px] bg-slate-950 px-2 py-1 rounded text-slate-400 font-mono">
+                  {scenarios.filter(s => s.status === 'active').length} of {scenarios.length} Active
+                </span>
+              </div>
+            </div>
+
+            {/* Custom Scenario Creation Form Inline */}
+            {isCreatingScenario && (
+              <form onSubmit={handleCreateCustomScenario} className="bg-slate-950 border border-indigo-600/30 rounded-2xl p-4 space-y-3.5 animate-fade-in text-xxs">
+                <p className="font-bold text-white uppercase tracking-wider font-mono text-[9px] text-indigo-400">Configure Local Routine Parameter</p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <label className="text-slate-500 font-mono text-[8px] uppercase tracking-wider">Scenario Name ID</label>
+                    <input 
+                      type="text"
+                      required
+                      placeholder="e.g. TARIFFS_SCAPER"
+                      value={newScenarioName}
+                      onChange={(e) => setNewScenarioName(e.target.value)}
+                      className="w-full bg-slate-900 border border-slate-800 rounded-lg p-2 text-white outline-none focus:border-indigo-600 font-mono"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-slate-500 font-mono text-[8px] uppercase tracking-wider">Trigger Frequency Interval</label>
+                    <input 
+                      type="text"
+                      required
+                      placeholder="e.g. Every Friday, 3 PM"
+                      value={newScenarioTrigger}
+                      onChange={(e) => setNewScenarioTrigger(e.target.value)}
+                      className="w-full bg-slate-900 border border-slate-800 rounded-lg p-2 text-white outline-none focus:border-indigo-600 font-mono"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-slate-500 font-mono text-[8px] uppercase tracking-wider">Business Purpose / Pipeline Output Goal</label>
+                  <input 
+                    type="text"
+                    required
+                    placeholder="Extracts wholesale fuel markup percentages to update delivery pools..."
+                    value={newScenarioPurpose}
+                    onChange={(e) => setNewScenarioPurpose(e.target.value)}
+                    className="w-full bg-slate-900 border border-slate-800 rounded-lg p-2 text-white outline-none focus:border-indigo-600"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-slate-500 font-mono text-[8px] uppercase tracking-wider">Server Webhook Target Mapping</label>
+                  <input 
+                    type="text"
+                    required
+                    value={newScenarioWebhook}
+                    onChange={(e) => setNewScenarioWebhook(e.target.value)}
+                    className="w-full bg-slate-900 border border-slate-800 rounded-lg p-2 text-white outline-none focus:border-indigo-600 font-mono"
+                  />
+                </div>
+
+                <button 
+                  type="submit"
+                  className="w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold uppercase rounded-xl tracking-wider transition-all cursor-pointer"
+                >
+                  Confirm & Mount Scenario
+                </button>
+              </form>
+            )}
+
+            {/* Scenario Search and Filter input */}
+            <div className="relative">
+              <input 
+                type="text"
+                placeholder="Search scenario registries..."
+                value={scenarioSearchQuery}
+                onChange={(e) => setScenarioSearchQuery(e.target.value)}
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-600 font-sans"
+              />
             </div>
 
             <div className="space-y-2.5">
-              {scenarios.map((sc, idx) => (
-                <div 
-                  key={sc.id}
-                  onClick={() => setSelectedScenarioIndex(idx)}
-                  className={`p-3.5 rounded-2xl border transition-all cursor-pointer flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 ${
-                    selectedScenarioIndex === idx 
-                      ? 'bg-slate-950 border-indigo-650/40 text-white' 
-                      : 'bg-slate-950/40 border-slate-850 hover:bg-slate-950/80 text-slate-350'
-                  }`}
-                >
-                  <div className="flex items-start gap-3">
-                    <div className="mt-1 shrink-0">
-                      <span className="text-[10px] font-mono text-slate-500 font-bold block">
-                        {(idx + 1).toString().padStart(2, '0')}
-                      </span>
-                    </div>
-
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-[11px] font-black uppercase text-white font-mono break-all sm:break-normal">
-                          {sc.name}
-                        </span>
-                        <span className={`text-[8px] font-mono px-1.5 py-0.5 rounded font-black uppercase ${
-                          sc.status === 'active' 
-                            ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' 
-                            : 'bg-slate-800 text-slate-500 border border-slate-750'
-                        }`}>
-                          {sc.status}
+              {scenarios.filter(sc => {
+                return sc.name.toLowerCase().includes(scenarioSearchQuery.toLowerCase()) || 
+                       sc.purpose.toLowerCase().includes(scenarioSearchQuery.toLowerCase());
+              }).length === 0 ? (
+                <div className="text-center py-6 text-slate-500 text-xs">No scenario templates match "{scenarioSearchQuery}".</div>
+              ) : (
+                scenarios.filter(sc => {
+                  return sc.name.toLowerCase().includes(scenarioSearchQuery.toLowerCase()) || 
+                         sc.purpose.toLowerCase().includes(scenarioSearchQuery.toLowerCase());
+                }).map((sc, idx) => (
+                  <div 
+                    key={sc.id}
+                    onClick={() => setSelectedScenarioIndex(scenarios.findIndex(s => s.id === sc.id))}
+                    className={`p-3.5 rounded-2xl border transition-all cursor-pointer flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 ${
+                      selectedScenarioIndex === scenarios.findIndex(s => s.id === sc.id)
+                        ? 'bg-slate-950 border-indigo-600/40 text-white' 
+                        : 'bg-slate-950/40 border-slate-800 hover:bg-slate-950/80 text-slate-300'
+                    }`}
+                  >
+                    <div className="flex items-start gap-3">
+                      <div className="mt-1 shrink-0">
+                        <span className="text-[10px] font-mono text-slate-500 font-bold block">
+                          {(idx + 1).toString().padStart(2, '0')}
                         </span>
                       </div>
-                      <p className="text-[10px] text-slate-400 font-sans leading-relaxed">
-                        {sc.purpose}
-                      </p>
+
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-[11px] font-black uppercase text-white font-mono break-all sm:break-normal">
+                            {sc.name}
+                          </span>
+                          <span className={`text-[8px] font-mono px-1.5 py-0.5 rounded font-black uppercase ${
+                            sc.status === 'active' 
+                              ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' 
+                              : 'bg-slate-800 text-slate-500 border border-slate-700'
+                          }`}>
+                            {sc.status}
+                          </span>
+                        </div>
+                        <p className="text-[10px] text-slate-400 font-sans leading-relaxed">
+                          {sc.purpose}
+                        </p>
+                        
+                        <div className="flex items-center justify-between text-[8.5px] font-mono text-slate-500 mt-1">
+                          <span className="flex items-center gap-1">
+                            <Calendar className="w-3 h-3" />
+                            {sc.trigger}
+                          </span>
+                          <span className="text-indigo-400 text-[8px] truncate max-w-[200px]" title={sc.webhook}>
+                            {sc.webhook}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
+                      <button 
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleToggleScenarioStatus(sc.id);
+                        }}
+                        className={`text-[9px] font-black uppercase px-2 py-1 rounded-lg border transition-all cursor-pointer ${
+                          sc.status === 'active'
+                            ? 'border-amber-500/20 text-amber-500 hover:bg-amber-500/10'
+                            : 'border-emerald-500/20 text-emerald-400 hover:bg-emerald-400/10'
+                        }`}
+                      >
+                        {sc.status === 'active' ? 'Disable' : 'Enable'}
+                      </button>
                       
-                      <div className="flex items-center gap-2.5 text-[8.5px] font-mono text-slate-500 mt-1">
-                        <span className="flex items-center gap-1">
-                          <Calendar className="w-3 h-3" />
-                          {sc.trigger}
-                        </span>
-                      </div>
+                      <button 
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          const key = sc.webhook.split('scenario=')[1] || 'blog-post';
+                          handleTriggerScenarioRaw(key);
+                        }}
+                        disabled={sc.status !== 'active' || !!activeTrigger}
+                        className="p-1.5 bg-indigo-600 text-white rounded-lg hover:bg-indigo-500 transition-colors disabled:opacity-40 cursor-pointer"
+                      >
+                        <Play className="w-3.5 h-3.5 fill-current" />
+                      </button>
                     </div>
                   </div>
-
-                  <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
-                    <button 
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleToggleScenarioStatus(sc.id);
-                      }}
-                      className={`text-[9px] font-black uppercase px-2 py-1 rounded-lg border transition-all ${
-                        sc.status === 'active'
-                          ? 'border-amber-500/20 text-amber-500 hover:bg-amber-500/10'
-                          : 'border-emerald-500/20 text-emerald-400 hover:bg-emerald-400/10'
-                      }`}
-                    >
-                      {sc.status === 'active' ? 'Disable' : 'Enable'}
-                    </button>
-                    
-                    <button 
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        const key = sc.webhook.split('scenario=')[1] || 'blog-post';
-                        handleTriggerScenarioRaw(key);
-                      }}
-                      disabled={sc.status !== 'active' || !!activeTrigger}
-                      className="p-1.5 bg-indigo-600 text-white rounded-lg hover:bg-indigo-505 transition-colors disabled:opacity-40"
-                    >
-                      <Play className="w-3.5 h-3.5 fill-current" />
-                    </button>
-                  </div>
-                </div>
-              ))}
+                ))
+              )}
             </div>
           </div>
 
@@ -693,7 +1029,7 @@ export function AutomationDashboard() {
           
           {/* PREREQUISITES VERIFIABILTY MODULE */}
           <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-850 pb-3">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div className="flex items-center gap-2 text-white">
                 <Settings className="w-4.5 h-4.5 text-blue-400" />
                 <h3 className="font-extrabold text-sm">Outreach Variable Assets</h3>
@@ -708,7 +1044,7 @@ export function AutomationDashboard() {
                     setIsConfigEditing(true);
                   }
                 }}
-                className="text-[9px] font-black uppercase px-2.5 py-1 rounded bg-slate-950 text-slate-300 hover:text-white border border-slate-850 transition-all"
+                className="text-[9px] font-black uppercase px-2.5 py-1 rounded bg-slate-950 text-slate-300 hover:text-white border border-slate-800 transition-all"
               >
                 {isConfigEditing ? 'Save Keys' : 'Edit Configuration'}
               </button>
@@ -720,12 +1056,16 @@ export function AutomationDashboard() {
 
             <div className="space-y-3 font-mono text-[9px]">
               {Object.entries(envVars).map(([key, value]) => (
-                <div key={key} className="bg-slate-950 border border-slate-850 rounded-xl p-3 space-y-1">
+                <div key={key} className="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-1">
                   <div className="flex items-center justify-between text-[8px]">
                     <span className="text-slate-400 font-black tracking-wider uppercase">{key}</span>
-                    <span className="text-emerald-400 font-black uppercase flex items-center gap-1">
-                      <ShieldCheck className="w-3 h-3" /> Configured
-                    </span>
+                    {value ? (
+                      <span className="text-amber-400 font-black uppercase flex items-center gap-1">
+                        <ShieldCheck className="w-3 h-3" /> Saved Locally (Unverified)
+                      </span>
+                    ) : (
+                      <span className="text-slate-600 font-black uppercase">Not Set</span>
+                    )}
                   </div>
                   
                   {isConfigEditing ? (
@@ -747,17 +1087,17 @@ export function AutomationDashboard() {
               ))}
             </div>
             
-            <div className="p-3 bg-indigo-950/20 border border-indigo-900/30 rounded-2xl flex items-start gap-2 text-xxs leading-relaxed">
-              <AlertTriangle className="w-4 h-4 text-indigo-400 mt-0.5 shrink-0" />
-              <span className="text-indigo-300 font-sans">
-                Never upload actual business keys to public branches. All credentials here are safely handled through our server environment file proxy blocks.
+            <div className="p-3 bg-amber-950/20 border border-amber-900/30 rounded-2xl flex items-start gap-2 text-xxs leading-relaxed">
+              <AlertTriangle className="w-4 h-4 text-amber-400 mt-0.5 shrink-0" />
+              <span className="text-amber-300 font-sans">
+                These values are stored in this browser tab only -- they are never sent to, or verified against, any server. Do not paste real API keys or secrets here.
               </span>
             </div>
           </div>
 
           {/* WEBHOOK SANDBOX PING GENERATOR */}
           <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-850 pb-3">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div className="flex items-center gap-2 text-white">
                 <Terminal className="w-4.5 h-4.5 text-pink-400" />
                 <h3 className="font-extrabold text-sm">Webhook Route Sandbox</h3>
@@ -766,23 +1106,39 @@ export function AutomationDashboard() {
             </div>
 
             <p className="text-xxs text-slate-400 font-sans leading-relaxed">
-              Simulate outer Make.com payloads targeting our `/api/webhooks/make` router. Watch variables render content live.
+              Simulate outer Make.com payloads targeting our `/api/webhooks/make` router. Choose a preset below to pre-load simulation events instantly.
             </p>
+
+            {/* PRESETS BUTTON ARRAY */}
+            <div className="space-y-1">
+              <span className="text-[8px] text-slate-500 font-extrabold block uppercase tracking-wider font-mono">Payload Templates</span>
+              <div className="flex flex-wrap gap-1.5 pt-0.5">
+                {payloadTemplates.map((tpl) => (
+                  <button
+                    key={tpl.name}
+                    onClick={() => setTestPayloadText(tpl.body)}
+                    className="px-2 py-1 bg-slate-950 text-slate-400 hover:text-white border border-slate-800 hover:border-pink-500/40 rounded-lg text-[9px] font-mono transition-colors cursor-pointer"
+                  >
+                    + {tpl.name}
+                  </button>
+                ))}
+              </div>
+            </div>
 
             <div className="space-y-2">
               <label className="text-[8px] text-slate-400 font-extrabold block uppercase tracking-wider font-mono">Payload JSON Body</label>
               <textarea 
                 value={testPayloadText}
                 onChange={(e) => setTestPayloadText(e.target.value)}
-                rows={3}
-                className="w-full bg-slate-950 border border-slate-850 p-2 text-xs font-mono text-pink-300 shrink-0 select-text outline-none rounded-xl focus:border-pink-500/40"
+                rows={5}
+                className="w-full bg-slate-950 border border-slate-800 p-3 text-xs font-mono text-pink-300 shrink-0 select-text outline-none rounded-xl focus:border-pink-500/40"
               />
             </div>
 
             <button 
               onClick={handleTestRawWebhookUrl}
               disabled={isTestingWebhook || !testPayloadText.trim()}
-              className="w-full py-2 bg-gradient-to-r from-pink-600 to-indigo-600 hover:from-pink-500 hover:to-indigo-500 text-white font-extrabold text-xs rounded-xl flex items-center justify-center gap-2 transition-all disabled:opacity-50"
+              className="w-full py-2 bg-gradient-to-r from-pink-600 to-indigo-600 hover:from-pink-500 hover:to-indigo-500 text-white font-extrabold text-xs rounded-xl flex items-center justify-center gap-2 transition-all disabled:opacity-50 cursor-pointer"
             >
               {isTestingWebhook ? (
                 <>
@@ -798,7 +1154,7 @@ export function AutomationDashboard() {
             </button>
 
             {testResult && (
-              <div className="bg-slate-950 border border-slate-850 rounded-2xl p-3.5 space-y-2">
+              <div className="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 space-y-2">
                 <span className="text-[8px] text-slate-500 uppercase font-extrabold block border-b border-slate-900 pb-1 font-mono">
                   Receiver Answer Output
                 </span>
@@ -811,28 +1167,88 @@ export function AutomationDashboard() {
 
           {/* ACTIVE RECENT LOG EVENTS FEED */}
           <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 space-y-4">
-            <div className="flex items-center gap-2 border-b border-slate-850 pb-3">
-              <Activity className="w-4.5 h-4.5 text-emerald-400" />
-              <h3 className="font-extrabold text-sm text-white">Webhook Activity Stream</h3>
+            <div className="flex flex-col gap-2 border-b border-slate-800 pb-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Activity className="w-4.5 h-4.5 text-emerald-400 animate-pulse" />
+                  <h3 className="font-extrabold text-sm text-white">Webhook Activity Stream</h3>
+                </div>
+                <button
+                  onClick={handleClearLogs}
+                  className="text-[8px] text-slate-500 hover:text-rose-400 font-mono font-bold uppercase transition-colors"
+                >
+                  Clear Logs
+                </button>
+              </div>
+
+              {/* Log Search Filter */}
+              <input 
+                type="text"
+                placeholder="Search activity logs..."
+                value={logSearchQuery}
+                onChange={(e) => setLogSearchQuery(e.target.value)}
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-1.5 text-[10px] text-white focus:outline-none focus:border-indigo-600 font-mono"
+              />
+
+              {/* Log Level Quick Filter Toggles */}
+              <div className="flex flex-wrap gap-1 text-[8px] font-mono">
+                {['all', 'system', 'newsletter', 'whatsapp', 'content'].map((lvl) => (
+                  <button
+                    key={lvl}
+                    onClick={() => setLogFilterType(lvl)}
+                    className={`px-1.5 py-0.5 rounded transition-colors uppercase font-bold cursor-pointer ${
+                      logFilterType === lvl 
+                        ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30' 
+                        : 'bg-slate-950 text-slate-500 border border-slate-900 hover:text-slate-300'
+                    }`}
+                  >
+                    {lvl}
+                  </button>
+                ))}
+              </div>
             </div>
 
-            <div className="space-y-3 font-mono">
-              {events.map((ev) => (
-                <div key={ev.id} className="text-xxs flex items-start gap-2 border-b border-slate-950 pb-2.5 last:border-0 last:pb-0">
-                  <span className="text-slate-500 shrink-0">{ev.time}</span>
-                  <div className="space-y-0.5">
-                    <p className="text-slate-300 leading-relaxed font-sans">{ev.message}</p>
-                    
-                    {ev.meta && (
-                      <div className="flex flex-wrap gap-1.5 text-[8px] text-slate-500 mt-1">
-                        {ev.meta.wordCount && <span>📂 {ev.meta.wordCount} words generated</span>}
-                        {ev.meta.platform && <span>🔗 platform: {ev.meta.platform}</span>}
-                        {ev.meta.recipients && <span>📲 recipients: {ev.meta.recipients} users</span>}
-                      </div>
-                    )}
-                  </div>
+            <div className="space-y-3 font-mono max-h-[280px] overflow-y-auto pr-1">
+              {events.filter(ev => {
+                const matchesText = ev.message.toLowerCase().includes(logSearchQuery.toLowerCase()) || 
+                                    ev.type.toLowerCase().includes(logSearchQuery.toLowerCase());
+                if (logFilterType === 'all') return matchesText;
+                if (logFilterType === 'system') return matchesText && ev.type === 'system';
+                if (logFilterType === 'newsletter') return matchesText && ev.type === 'newsletter';
+                if (logFilterType === 'whatsapp') return matchesText && ev.type === 'whatsapp';
+                if (logFilterType === 'content') return matchesText && (ev.type === 'blog' || ev.type === 'social');
+                return matchesText;
+              }).length === 0 ? (
+                <div className="text-center py-6 text-slate-600 text-[10px] font-sans">
+                  No activity logs match active filter rules.
                 </div>
-              ))}
+              ) : (
+                events.filter(ev => {
+                  const matchesText = ev.message.toLowerCase().includes(logSearchQuery.toLowerCase()) || 
+                                      ev.type.toLowerCase().includes(logSearchQuery.toLowerCase());
+                  if (logFilterType === 'all') return matchesText;
+                  if (logFilterType === 'system') return matchesText && ev.type === 'system';
+                  if (logFilterType === 'newsletter') return matchesText && ev.type === 'newsletter';
+                  if (logFilterType === 'whatsapp') return matchesText && ev.type === 'whatsapp';
+                  if (logFilterType === 'content') return matchesText && (ev.type === 'blog' || ev.type === 'social');
+                  return matchesText;
+                }).map((ev) => (
+                  <div key={ev.id} className="text-xxs flex items-start gap-2 border-b border-slate-950 pb-2.5 last:border-0 last:pb-0">
+                    <span className="text-slate-500 shrink-0">{ev.time}</span>
+                    <div className="space-y-0.5">
+                      <p className="text-slate-300 leading-relaxed font-sans">{ev.message}</p>
+                      
+                      {ev.meta && (
+                        <div className="flex flex-wrap gap-1.5 text-[8px] text-slate-500 mt-1">
+                          {ev.meta.wordCount && <span>📂 {ev.meta.wordCount} words generated</span>}
+                          {ev.meta.platform && <span>🔗 platform: {ev.meta.platform}</span>}
+                          {ev.meta.recipients && <span>📲 recipients: {ev.meta.recipients} users</span>}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))
+              )}
             </div>
           </div>
 

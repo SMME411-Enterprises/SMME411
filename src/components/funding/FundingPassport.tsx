@@ -26,10 +26,10 @@ export default function FundingPassport({ businessInfo, salesList }: FundingPass
           </div>
           <div>
             <h3 className="font-extrabold text-white text-base flex items-center gap-2">
-              SME Business DNA Passport
+              SMME Business DNA Passport
               <span className="text-[9px] bg-blue-500/15 text-blue-400 border border-blue-500/30 px-1.5 py-0.5 rounded font-bold uppercase">Official</span>
             </h3>
-            <p className="text-xxs text-slate-400">South African Township Trader Verified Credentials Passport</p>
+            <p className="text-xxs text-slate-400">South African SMME Verified Credentials Passport</p>
           </div>
         </div>
 
@@ -43,7 +43,7 @@ export default function FundingPassport({ businessInfo, salesList }: FundingPass
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6" id="passport-core-body">
         
         {/* IDENTIFICATION CREDENTIALS */}
-        <div className="space-y-3.5 bg-slate-950 p-4 rounded-xl border border-slate-850">
+        <div className="space-y-3.5 bg-slate-950 p-4 rounded-xl border border-slate-800">
           <span className="text-[10px] text-slate-400 font-extrabold uppercase tracking-widest block border-b border-slate-900 pb-1.5">Entity Identifiers</span>
           
           <div className="grid grid-cols-2 gap-3.5 text-xxs">
@@ -67,7 +67,7 @@ export default function FundingPassport({ businessInfo, salesList }: FundingPass
         </div>
 
         {/* COMPLIANCE STANDARDS AUDITED */}
-        <div className="space-y-3.5 bg-slate-950 p-4 rounded-xl border border-slate-850">
+        <div className="space-y-3.5 bg-slate-950 p-4 rounded-xl border border-slate-800">
           <span className="text-[10px] text-slate-400 font-extrabold uppercase tracking-widest block border-b border-slate-900 pb-1.5">Compliance & Affidavits</span>
 
           <div className="grid grid-cols-2 gap-3.5 text-xxs">
@@ -92,7 +92,7 @@ export default function FundingPassport({ businessInfo, salesList }: FundingPass
       </div>
 
       {/* VERIFIED ANCHOR GEOLOCATION MAP */}
-      <div className="bg-slate-950 px-4 py-3 border border-slate-850 rounded-xl flex flex-col md:flex-row justify-between items-center gap-3">
+      <div className="bg-slate-950 px-4 py-3 border border-slate-800 rounded-xl flex flex-col md:flex-row justify-between items-center gap-3">
         <div className="flex items-center gap-2.5 text-xxs">
           <MapPin className="text-rose-500 w-5 h-5 shrink-0" />
           <div>
@@ -119,10 +119,10 @@ export default function FundingPassport({ businessInfo, salesList }: FundingPass
       <div className="flex border-t border-slate-800 pt-4 justify-between items-center text-xxs h-8">
         <span className="text-slate-500">Document encrypted with standard block hash authentication</span>
         <div className="flex gap-2">
-          <button className="bg-slate-800 hover:bg-slate-750 border border-slate-700 text-slate-300 font-semibold py-1 px-2.5 rounded transition-all active:scale-95 flex items-center gap-1">
+          <button className="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-semibold py-1 px-2.5 rounded transition-all active:scale-95 flex items-center gap-1">
             <Download className="w-3.5 h-3.5" /> PDF
           </button>
-          <button className="bg-slate-800 hover:bg-slate-750 border border-slate-700 text-slate-300 font-semibold py-1 px-2.5 rounded transition-all active:scale-95 flex items-center gap-1">
+          <button className="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-semibold py-1 px-2.5 rounded transition-all active:scale-95 flex items-center gap-1">
             <Printer className="w-3.5 h-3.5" /> Print
           </button>
         </div>

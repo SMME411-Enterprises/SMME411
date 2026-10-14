@@ -1,0 +1,658 @@
+// backend/routes/business.js
+import { Router } from 'express';
+import { supabase } from '../shared.js';
+import fs from 'fs';
+import path from 'path';
+import { logInfo, logWarn } from '../../src/lib/logger.js';
+import { calculateRanking, getRankingTier } from '../../src/lib/directory/ranking-engine.js';
+import { businessHealthEngine } from '../../src/lib/health/BusinessHealthEngine.js';
+import { requireAuthenticatedUser, requireFieldAgentRole } from '../middleware/adminAuth.js';
+import { getOrCreateOwnBusiness } from '../lib/business-ownership.js';
+
+const router = Router();
+
+// File persistence paths
+const DATA_DIR = path.join(process.cwd(), 'data');
+const BIZ_FILE = path.join(DATA_DIR, 'business_store.json');
+const LEDGER_FILE = path.join(DATA_DIR, 'ledger_store.json');
+
+// Ensure data directory exists
+try {
+  if (!fs.existsSync(DATA_DIR)) {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+  }
+} catch (err) {
+  logInfo('Data dir creation notice:', err.message);
+}
+
+// Load initial stores from file if exists
+const loadPersistedData = () => {
+  if (!global.businessStore) {
+    let loadedBiz = null;
+    try {
+      if (fs.existsSync(BIZ_FILE)) {
+        loadedBiz = JSON.parse(fs.readFileSync(BIZ_FILE, 'utf8'));
+      }
+    } catch (e) {
+      logWarn('Could not read business_store.json:', e.message);
+    }
+
+    global.businessStore = loadedBiz || {
+      'b-gugulethu-trader': {
+        id: 'b-gugulethu-trader',
+        name: 'Gugulethu Spaza Traders',
+        business_name: 'Gugulethu Spaza Traders (Pty) Ltd',
+        registration_number: '2023/485938/07',
+        location: '1423 NY 1, Gugulethu, Cape Town, ZA',
+        city: 'Cape Town',
+        province: 'Western Cape',
+        trust_score: 785,
+        trust_level: 'SILVER',
+        industry: 'Retail / Spaza Shop',
+        sector: 'Retail',
+        owner_name: 'Thokozani Nkwanyana',
+        phone: '+27 82 123 4567',
+        email: 'thokozani@gugulethutraders.co.za',
+        revenue_monthly: 24500,
+        employee_count: 3,
+        is_verified: true,
+        created_at: '2023-05-10T00:00:00.000Z'
+      },
+      'b-soweto-mart': {
+        id: 'b-soweto-mart',
+        name: 'Dube Grocery Mart',
+        business_name: 'Dube Grocery Mart CC',
+        registration_number: '2021/104928/08',
+        location: 'Zone 4, Soweto, Johannesburg, ZA',
+        city: 'Johannesburg',
+        province: 'Gauteng',
+        trust_score: 840,
+        trust_level: 'GOLD',
+        industry: 'Retail Grocery',
+        sector: 'Retail',
+        owner_name: 'Sipho Dube',
+        phone: '+27 83 987 6543',
+        email: 'sipho@dubemart.co.za',
+        revenue_monthly: 48000,
+        employee_count: 6,
+        is_verified: true,
+        created_at: '2021-08-15T00:00:00.000Z'
+      }
+    };
+  }
+
+  if (!global.ledgerEntries) {
+    let loadedLedger = null;
+    try {
+      if (fs.existsSync(LEDGER_FILE)) {
+        loadedLedger = JSON.parse(fs.readFileSync(LEDGER_FILE, 'utf8'));
+      }
+    } catch (e) {
+      logWarn('Could not read ledger_store.json:', e.message);
+    }
+
+    global.ledgerEntries = loadedLedger || {
+      'b-gugulethu-trader': [
+        {
+          id: 'ledg-001',
+          business_id: 'b-gugulethu-trader',
+          amount: 3450,
+          type: 'SALE',
+          description: 'Bulk Maize Meal & Oil Supply Sale',
+          category: 'Sales',
+          payment_method: 'OZOW_EFT',
+          date: new Date(Date.now() - 86400000 * 2).toISOString(),
+          trust_points_gained: 5
+        },
+        {
+          id: 'ledg-002',
+          business_id: 'b-gugulethu-trader',
+          amount: 1200,
+          type: 'EXPENSE',
+          description: 'Stock Inventory Purchase - Komani FMCG',
+          category: 'Cost of Goods',
+          payment_method: 'DEBIT_CARD',
+          date: new Date(Date.now() - 86400000 * 4).toISOString(),
+          trust_points_gained: 2
+        }
+      ]
+    };
+  }
+};
+
+loadPersistedData();
+
+// Save state to file disk
+const savePersistedData = () => {
+  try {
+    fs.writeFileSync(BIZ_FILE, JSON.stringify(global.businessStore, null, 2), 'utf8');
+    fs.writeFileSync(LEDGER_FILE, JSON.stringify(global.ledgerEntries, null, 2), 'utf8');
+  } catch (err) {
+    logWarn('Error saving data to disk persistence:', err.message);
+  }
+};
+
+// Sync active state from Supabase to prevent write-only disconnects
+const syncFromSupabase = async () => {
+  try {
+    const { data: dbBusinesses, error: bizErr } = await supabase.from('businesses').select('*');
+    if (!bizErr && Array.isArray(dbBusinesses) && dbBusinesses.length > 0) {
+      dbBusinesses.forEach(b => {
+        if (b && b.id) {
+          global.businessStore[b.id] = { ...global.businessStore[b.id], ...b };
+        }
+      });
+      savePersistedData();
+    }
+  } catch (e) {
+    // ignore
+  }
+
+  try {
+    const { data: dbLedger, error: ledgErr } = await supabase.from('ledger_entries').select('*');
+    if (!ledgErr && Array.isArray(dbLedger) && dbLedger.length > 0) {
+      dbLedger.forEach(entry => {
+        if (entry && entry.business_id) {
+          if (!global.ledgerEntries[entry.business_id]) {
+            global.ledgerEntries[entry.business_id] = [];
+          }
+          const existingIdx = global.ledgerEntries[entry.business_id].findIndex(e => e.id === entry.id);
+          if (existingIdx >= 0) {
+            global.ledgerEntries[entry.business_id][existingIdx] = entry;
+          } else {
+            global.ledgerEntries[entry.business_id].push(entry);
+          }
+        }
+      });
+      savePersistedData();
+    }
+  } catch (e) {
+    // ignore
+  }
+};
+
+// Initial background sync from Supabase
+syncFromSupabase().catch(() => {});
+
+// GET /public/:id
+//
+// Used to fall back to a fabricated "Verified SMME Enterprise" record
+// (fake 750 trust score, fake "SILVER" level) for ANY id that wasn't in
+// the in-memory cache -- any caller querying a mistyped, deleted, or not-
+// yet-synced business id silently got a fictitious business back with no
+// indication it wasn't real. Now honestly 404s instead.
+router.get('/public/:id', async (req, res) => {
+  await syncFromSupabase().catch(() => {});
+  const { id } = req.params;
+  const biz = global.businessStore[id];
+  if (!biz) {
+    return res.status(404).json({ success: false, error: `No business found with id "${id}"` });
+  }
+  res.json(biz);
+});
+
+// GET /search & POST /search
+const handleSearch = async (req, res) => {
+  await syncFromSupabase().catch(() => {});
+  const query = (req.query?.q || req.query?.query || req.body?.query || '').toLowerCase();
+  const sector = (req.query?.sector || req.body?.sector || '').toLowerCase();
+  const province = (req.query?.province || req.body?.province || '').toLowerCase();
+
+  const allBiz = Object.values(global.businessStore);
+  let results = allBiz;
+
+  if (query) {
+    results = results.filter(b => 
+      b.name.toLowerCase().includes(query) ||
+      b.business_name.toLowerCase().includes(query) ||
+      b.industry.toLowerCase().includes(query) ||
+      (b.registration_number && b.registration_number.toLowerCase().includes(query)) ||
+      (b.owner_name && b.owner_name.toLowerCase().includes(query))
+    );
+  }
+
+  if (sector) {
+    results = results.filter(b => (b.sector || '').toLowerCase().includes(sector) || b.industry.toLowerCase().includes(sector));
+  }
+
+  if (province) {
+    results = results.filter(b => (b.province || '').toLowerCase().includes(province));
+  }
+
+  const sortBy = (req.query?.sortBy || req.body?.sortBy || '').toLowerCase();
+  if (sortBy === 'ranking' || sortBy === 'trust_score') {
+    results = results.map(b => {
+      const ranking = calculateRanking({
+        verificationLevel: b.registered ? 100 : (b.trust_score ? Math.min(100, b.trust_score / 10) : 0),
+        dnaCompletion: b.dna_score || 50,
+        fundingReadiness: b.funding_readiness || 50,
+        reviewScore: b.review_score || 3,
+        communityParticipation: b.community_score || 50
+      });
+      return { ...b, ranking, rankingTier: getRankingTier(ranking) };
+    }).sort((a, b) => b.ranking - a.ranking);
+  }
+
+  res.json({
+    success: true,
+    count: results.length,
+    businesses: results
+  });
+};
+
+router.get('/search', handleSearch);
+router.post('/search', handleSearch);
+
+// GET /api/business/cashflow/today -- real cash-in/cash-out for the
+// caller's own business today, read from financial_transactions (the
+// same authoritative table bank-linked transactions and
+// FinancialTrustCentreService already populate/read elsewhere). This
+// backs the Command Centre's Daily Operations tab, which previously
+// showed a fixed R12,500/R8,400 figure for every business regardless of
+// any real data.
+router.get('/cashflow/today', requireAuthenticatedUser, async (req, res) => {
+  try {
+    const own = await getOrCreateOwnBusiness(req.user.id);
+    const startOfDay = new Date();
+    startOfDay.setHours(0, 0, 0, 0);
+    const endOfDay = new Date(startOfDay);
+    endOfDay.setDate(endOfDay.getDate() + 1);
+
+    const { data, error } = await supabase
+      .from('financial_transactions')
+      .select('amount, transaction_type')
+      .eq('business_id', own.id)
+      .gte('transaction_date', startOfDay.toISOString())
+      .lt('transaction_date', endOfDay.toISOString());
+
+    if (error) {
+      return res.status(500).json({ success: false, error: error.message });
+    }
+
+    const transactions = data || [];
+    const inTypes = new Set(['credit', 'deposit']);
+    const outTypes = new Set(['debit', 'withdrawal', 'payment']);
+    let cashIn = 0;
+    let cashOut = 0;
+    for (const t of transactions) {
+      const amount = Math.abs(Number(t.amount) || 0);
+      if (inTypes.has(t.transaction_type)) cashIn += amount;
+      else if (outTypes.has(t.transaction_type)) cashOut += amount;
+    }
+
+    res.json({
+      success: true,
+      hasData: transactions.length > 0,
+      cashIn,
+      cashOut,
+      net: cashIn - cashOut,
+      entriesToday: transactions.length
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// GET /ledger -- used to take `businessId` straight from an unauthenticated
+// client query param (defaulting to a hardcoded demo id), so anyone could
+// read any business's ledger entries by guessing/enumerating ids. Scoped
+// server-side to the caller's own business now, matching POST /ledger
+// below.
+router.get('/ledger', requireAuthenticatedUser, async (req, res) => {
+  await syncFromSupabase().catch(() => {});
+  const own = await getOrCreateOwnBusiness(req.user.id);
+  const businessId = own.id;
+  const entries = global.ledgerEntries[businessId] || [];
+  res.json({
+    success: true,
+    businessId,
+    ledger: entries,
+    summary: {
+      totalEntries: entries.length,
+      totalIncome: entries.filter(e => e.type === 'SALE' || e.amount > 0).reduce((sum, e) => sum + Math.abs(e.amount), 0),
+      totalExpense: entries.filter(e => e.type === 'EXPENSE').reduce((sum, e) => sum + Math.abs(e.amount), 0)
+    }
+  });
+});
+
+// POST /ledger -- requires auth and always writes to the caller's own
+// business, resolved server-side via getOrCreateOwnBusiness. This used to
+// take `businessId` straight from the client body with no auth at all, so
+// anyone could log a ledger entry (and the trust-score bump it grants) for
+// any business id they chose, or repeatedly self-award points on their own
+// by just posting a bigger `amount`.
+router.post('/ledger', requireAuthenticatedUser, async (req, res) => {
+  const { amount, type = 'SALE', description = 'Transaction Log', category = 'General', payment_method = 'CASH', date } = req.body;
+
+  if (!amount) {
+    return res.status(400).json({ success: false, error: 'Transaction amount is required' });
+  }
+
+  const own = await getOrCreateOwnBusiness(req.user.id);
+  const businessId = own.id;
+
+  const newEntry = {
+    id: `ledg-${Date.now()}`,
+    business_id: businessId,
+    amount: Number(amount),
+    type: type.toUpperCase(),
+    description,
+    category,
+    payment_method,
+    date: date || new Date().toISOString(),
+    trust_points_gained: Math.min(10, Math.ceil(Math.abs(Number(amount)) / 500))
+  };
+
+  if (!global.ledgerEntries[businessId]) {
+    global.ledgerEntries[businessId] = [];
+  }
+  global.ledgerEntries[businessId].unshift(newEntry);
+
+  // Update business trust score in store
+  if (global.businessStore[businessId]) {
+    global.businessStore[businessId].trust_score += newEntry.trust_points_gained;
+  }
+
+  // Save to disk persistence
+  savePersistedData();
+
+  // Async save to Supabase DB
+  try {
+    await supabase.from('ledger_entries').insert(newEntry);
+  } catch (dbErr) {
+    logWarn('Supabase ledger insert notice:', dbErr.message);
+  }
+
+  res.json({
+    success: true,
+    message: 'Ledger transaction recorded',
+    entry: newEntry,
+    trustScoreBonus: newEntry.trust_points_gained
+  });
+});
+
+// DELETE /ledger/:id -- voids a ledger entry, scoped to the caller's own
+// business and reversing the trust_points_gained bump that POST /ledger
+// granted, so a user can't inflate their score by posting and re-posting.
+router.delete('/ledger/:id', requireAuthenticatedUser, async (req, res) => {
+  const own = await getOrCreateOwnBusiness(req.user.id);
+  const businessId = own.id;
+  const entries = global.ledgerEntries[businessId] || [];
+  const idx = entries.findIndex(e => e.id === req.params.id);
+
+  if (idx === -1) {
+    return res.status(404).json({ success: false, error: 'Ledger entry not found' });
+  }
+
+  const [removed] = entries.splice(idx, 1);
+
+  if (global.businessStore[businessId] && removed.trust_points_gained) {
+    global.businessStore[businessId].trust_score = Math.max(0, global.businessStore[businessId].trust_score - removed.trust_points_gained);
+  }
+
+  savePersistedData();
+
+  try {
+    await supabase.from('ledger_entries').delete().eq('id', removed.id);
+  } catch (dbErr) {
+    logWarn('Supabase ledger delete notice:', dbErr.message);
+  }
+
+  res.json({ success: true, message: 'Ledger entry voided', id: removed.id });
+});
+
+// POST /register -- creates a business record on behalf of SOMEONE ELSE
+// (the new trader has no account of their own yet), so this is gated to
+// field agents/admins rather than any signed-in user -- otherwise any
+// trader could call this to spam-create arbitrary phantom businesses
+// unrelated to their own account. Runs through the service-role client
+// (backend/shared.js), which is what makes this legal at all: businesses'
+// real RLS insert policy (402_fix_business_ownership.sql) requires
+// auth.uid() = user_id, which a field agent registering someone else's
+// business can never satisfy directly from the client.
+router.post('/register', requireFieldAgentRole, async (req, res) => {
+  const { name, owner_name, email, phone, sector, province, registration_number } = req.body;
+  if (!name) {
+    return res.status(400).json({ success: false, error: 'Business name is required' });
+  }
+
+  const newId = `b-${name.toLowerCase().replace(/[^a-z0-9]/g, '-')}-${Date.now().toString().slice(-4)}`;
+  const newBiz = {
+    id: newId,
+    name,
+    business_name: `${name} (Pty) Ltd`,
+    registration_number: registration_number || null,
+    location: `${province || 'Gauteng'}, South Africa`,
+    city: 'Johannesburg',
+    province: province || 'Gauteng',
+    trust_score: 0,
+    trust_level: 'UNRANKED',
+    industry: sector || 'General Services',
+    sector: sector || 'General',
+    owner_name: owner_name || 'Business Owner',
+    phone: phone || '+27 82 000 0000',
+    email: email || 'contact@smme.co.za',
+    revenue_monthly: 0,
+    employee_count: 1,
+    is_verified: false,
+    onboarded_by_agent_id: req.agentUser.id,
+    created_at: new Date().toISOString()
+  };
+
+  global.businessStore[newId] = newBiz;
+
+  // Save to disk persistence
+  savePersistedData();
+
+  // Async save to Supabase DB
+  try {
+    await supabase.from('businesses').insert(newBiz);
+  } catch (dbErr) {
+    logWarn('Supabase business register insert notice:', dbErr.message);
+  }
+
+  res.json({
+    success: true,
+    message: 'Business successfully onboarded to SMME411 Ecosystem',
+    business: newBiz
+  });
+});
+
+// POST /field-visits -- records a real, durable check-in against a
+// business, attributed to the real signed-in field agent (see
+// 431_field_visit_logs.sql). Logs one row per toggle rather than upserting
+// so "visited" and "undo" both leave an auditable trail; the most recent
+// row for a given business on a given day is what the UI treats as current.
+router.post('/field-visits', requireFieldAgentRole, async (req, res) => {
+  const { businessId, visited } = req.body;
+  if (!businessId) {
+    return res.status(400).json({ success: false, error: 'businessId is required' });
+  }
+
+  const row = {
+    id: `fv-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    business_id: businessId,
+    agent_id: req.agentUser.id,
+    visited: visited !== false,
+    created_at: new Date().toISOString()
+  };
+
+  try {
+    const { error } = await supabase.from('field_visit_logs').insert(row);
+    if (error) throw error;
+  } catch (err) {
+    logWarn('Field visit log insert failed:', err.message);
+    return res.status(500).json({ success: false, error: 'Could not save the field visit record.' });
+  }
+
+  res.json({ success: true, log: row });
+});
+
+// GET /field-visits -- the signed-in agent's own check-in history (RLS
+// would allow the same read directly from the client, but routing it
+// through the authenticated API keeps the agent identity resolution in
+// one place).
+router.get('/field-visits', requireFieldAgentRole, async (req, res) => {
+  const days = Math.min(30, Math.max(1, parseInt(req.query.days, 10) || 7));
+  const since = new Date(Date.now() - days * 24 * 3600 * 1000).toISOString();
+
+  try {
+    const { data, error } = await supabase
+      .from('field_visit_logs')
+      .select('*')
+      .eq('agent_id', req.agentUser.id)
+      .gte('created_at', since)
+      .order('created_at', { ascending: false });
+    if (error) throw error;
+    res.json({ success: true, logs: data || [] });
+  } catch (err) {
+    logWarn('Field visit log fetch failed:', err.message);
+    res.json({ success: true, logs: [] });
+  }
+});
+
+// POST /success-stories -- lets an authenticated business owner publish a
+// real success story for their own business (see
+// supabase/migrations/418_success_stories.sql). src/components/stories/
+// PublicSuccessStories.tsx used to only save submissions to localStorage
+// while telling the submitter it was "now live on the SMME411 platform" --
+// it never was, since nothing else could ever read that browser's
+// localStorage. This actually persists it, visible to every visitor.
+router.post('/success-stories', requireAuthenticatedUser, async (req, res) => {
+  const { storyType, title, description, founderName, beforeScore, afterScore, employeeCount, fundingAmount, challenges, assistanceReceived, statusText } = req.body || {};
+  if (!title || !description) {
+    return res.status(400).json({ success: false, error: 'title and description are required' });
+  }
+
+  const own = await getOrCreateOwnBusiness(req.user.id);
+
+  try {
+    const { data, error } = await supabase
+      .from('success_stories')
+      .insert({
+        business_id: own.id,
+        story_type: storyType || 'milestone',
+        title,
+        description,
+        founder_name: founderName || null,
+        before_score: beforeScore ?? null,
+        after_score: afterScore ?? null,
+        employee_count: employeeCount ?? null,
+        funding_amount: fundingAmount || null,
+        challenges: challenges || null,
+        assistance_received: assistanceReceived || null,
+        status_text: statusText || 'Active',
+      })
+      .select()
+      .single();
+
+    if (error) throw error;
+    res.json({ success: true, story: data });
+  } catch (err) {
+    logWarn('[Business] success-stories insert failed:', err.message);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// GET /health-check/:id -- derives every field from this specific business's
+// own record instead of returning the same static literals (and silently
+// falling back to the demo business's data) for whichever id is requested.
+router.get('/health-check/:id', async (req, res) => {
+  await syncFromSupabase().catch(() => {});
+  const { id } = req.params;
+  const biz = global.businessStore[id];
+
+  if (!biz) {
+    return res.status(404).json({ success: false, message: `No business found with id "${id}"` });
+  }
+
+  const trustScore = typeof biz.trust_score === 'number' ? biz.trust_score : 0;
+  const trustLevel = trustScore >= 700 ? 'SILVER' : trustScore >= 400 ? 'BRONZE' : 'UNRANKED';
+
+  const complianceChecks = [
+    { label: 'CIPC Registration', done: !!biz.cipc_active },
+    { label: 'SARS Tax Clearance', done: !!biz.sars_active },
+    { label: 'Owner ID Verification', done: !!biz.id_verified },
+    { label: 'Bank Account Verified', done: !!(biz.bank_account_opened || biz.bankAccountOpened) },
+    { label: 'Onboarding Completed', done: !!biz.onboarding_completed }
+  ];
+  const completedCount = complianceChecks.filter(c => c.done).length;
+  const missingDocuments = complianceChecks.filter(c => !c.done).map(c => c.label);
+  const complianceScore = Math.round((completedCount / complianceChecks.length) * 100);
+
+  // Funding readiness is not separately modeled anywhere yet -- deriving it
+  // from the same compliance/trust signals funders actually care about,
+  // rather than returning a fixed number for every business.
+  const fundingScore = Math.round((trustScore / 10) * 0.5 + complianceScore * 0.5);
+  const fundingStatus = fundingScore >= 70
+    ? 'Eligible for Micro-Debt & SEDA Enterprise Grants'
+    : fundingScore >= 40
+      ? 'Building eligibility -- complete remaining compliance items to qualify'
+      : 'Not yet eligible for funding matching';
+
+  res.json({
+    success: true,
+    health: {
+      trustScore,
+      trustLevel,
+      fundingScore,
+      fundingStatus,
+      complianceScore,
+      complianceItems: `${completedCount} / ${complianceChecks.length} completed`,
+      opportunities: missingDocuments.length,
+      actions: missingDocuments.length > 0
+        ? `${missingDocuments.length} outstanding compliance item${missingDocuments.length === 1 ? '' : 's'}`
+        : 'No outstanding compliance items',
+      missingDocuments,
+      // No historical revenue/sales time series is tracked per business yet,
+      // so an actual month-on-month growth rate can't be computed honestly.
+      growthVelocity: 'Not enough historical data yet',
+      bankStatementStatus: (biz.bank_account_opened || biz.bankAccountOpened) ? 'VERIFIED' : 'NOT CONNECTED'
+    }
+  });
+});
+
+// GET /health-check/:id/detailed -- full multi-factor health engine, alongside the
+// simpler /health-check/:id above (kept as-is so BusinessHealthCheck.tsx's existing
+// response shape doesn't change).
+router.get('/health-check/:id/detailed', async (req, res) => {
+  try {
+    const health = await businessHealthEngine.calculateHealth(req.params.id);
+    res.json({ success: true, health });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// GET /:id
+//
+// Used to silently fall back to global.businessStore['b-gugulethu-trader']
+// -- a completely different, real business's full record -- for ANY
+// unmatched id. A caller looking up a mistyped, deleted, or not-yet-synced
+// business id got back someone else's real name, owner, revenue and trust
+// score with no indication it wasn't the business they asked for. This is
+// reachable from live code (super-app-offline.ts, beautiful-reports.ts,
+// discovery-engine.ts, ai/forecasting.ts all call GET /api/business/:id).
+// Now honestly 404s instead.
+router.get('/:id', async (req, res) => {
+  await syncFromSupabase().catch(() => {});
+  const { id } = req.params;
+  const biz = global.businessStore[id];
+  if (!biz) {
+    return res.status(404).json({ success: false, error: `No business found with id "${id}"` });
+  }
+  res.json({ success: true, business: biz });
+});
+
+// GET / (list all)
+router.get('/', async (req, res) => {
+  await syncFromSupabase().catch(() => {});
+  res.json({
+    success: true,
+    count: Object.keys(global.businessStore).length,
+    businesses: Object.values(global.businessStore)
+  });
+});
+
+export { router as businessRoutes };
+export default router;

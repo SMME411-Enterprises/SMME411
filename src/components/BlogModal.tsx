@@ -65,7 +65,7 @@ export default function BlogModal({ blogId, onClose, triggerNotification }: Blog
         id="blog-modal-layout"
       >
         {/* Top navigate back bar */}
-        <div className="flex items-center justify-between border-b border-slate-805 pb-3">
+        <div className="flex items-center justify-between border-b border-slate-800 pb-3">
           <div className="flex items-center gap-2">
             <button 
               onClick={onClose}
@@ -93,9 +93,9 @@ export default function BlogModal({ blogId, onClose, triggerNotification }: Blog
             {post.title}
           </h2>
 
-          <div className="flex flex-wrap gap-4 text-[11px] text-slate-450 border-y border-slate-805/45 py-2.5 font-mono">
-            <span className="flex items-center gap-1"><Calendar className="w-3.5 h-3.5 text-blue-450" /> {post.date}</span>
-            <span className="flex items-center gap-1"><User className="w-3.5 h-3.5 text-sky-450" /> Written by {post.author}</span>
+          <div className="flex flex-wrap gap-4 text-[11px] text-slate-400 border-y border-slate-800/45 py-2.5 font-mono">
+            <span className="flex items-center gap-1"><Calendar className="w-3.5 h-3.5 text-blue-400" /> {post.date}</span>
+            <span className="flex items-center gap-1"><User className="w-3.5 h-3.5 text-sky-400" /> Written by {post.author}</span>
             <span className="text-slate-500">• {post.readTime}</span>
           </div>
 
@@ -106,7 +106,7 @@ export default function BlogModal({ blogId, onClose, triggerNotification }: Blog
           </div>
 
           {/* Call to actions at bottom */}
-          <div className="bg-slate-950 border border-slate-850 rounded-2xl p-4 flex flex-col sm:flex-row justify-between items-center gap-3 mt-6">
+          <div className="bg-slate-950 border border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row justify-between items-center gap-3 mt-6">
             <div className="flex items-center gap-2.5 text-left">
               <div className="p-2 bg-emerald-500/10 text-emerald-400 rounded-xl border border-emerald-500/20">
                 <BookOpen className="w-4 h-4" />

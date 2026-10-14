@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Weekly Business Health Report</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 20px; }
+    .container { max-width: 600px; margin: 0 auto; background: #1e293b; border-radius: 24px; padding: 40px; border: 1px solid #334155; }
+    .header { text-align: center; border-bottom: 2px solid #6366f1; padding-bottom: 20px; margin-bottom: 30px; }
+    .header h1 { color: #f8fafc; font-size: 28px; font-weight: 900; margin: 0; letter-spacing: -0.05em; }
+    .header p { color: #818cf8; font-size: 14px; font-weight: 700; text-transform: uppercase; margin: 5px 0 0 0; letter-spacing: 0.1em; }
+    .greeting { font-size: 20px; font-weight: 800; color: #ffffff; margin-bottom: 25px; }
+    .card { background: #0f172a; padding: 20px; border-radius: 16px; border: 1px solid #1e293b; margin-bottom: 20px; }
+    .card h3 { margin-top: 0; font-size: 16px; font-weight: 800; color: #a5b4fc; border-bottom: 1px solid #1e293b; padding-bottom: 10px; }
+    .metric { display: flex; justify-content: space-between; align-items: center; margin: 12px 0; font-size: 14px; }
+    .metric-label { color: #94a3b8; font-weight: 500; }
+    .metric-value { color: #ffffff; font-weight: 700; }
+    .trend-up { color: #4ade80; font-weight: bold; }
+    .trend-down { color: #f87171; font-weight: bold; }
+    .alert { background: #fef08a; color: #854d0e; padding: 16px; border-radius: 12px; margin: 12px 0; font-size: 13px; font-weight: 600; border-left: 4px solid #ca8a04; }
+    .alert-link { color: #1e3a8a; text-decoration: underline; font-weight: 700; }
+    .recommendation { background: #dbeafe; color: #1e40af; padding: 16px; border-radius: 12px; margin: 12px 0; font-size: 13px; font-weight: 600; border-left: 4px solid #2563eb; }
+    .rec-link { color: #1e3a8a; text-decoration: underline; font-weight: 700; }
+    .cta-container { text-align: center; margin-top: 35px; margin-bottom: 35px; }
+    .cta-button { display: inline-block; background: #4f46e5; color: white; padding: 14px 28px; border-radius: 12px; text-decoration: none; font-weight: 800; font-size: 14px; text-transform: uppercase; letter-spacing: 0.05em; box-shadow: 0 4px 6px -1px rgba(79, 70, 229, 0.2); }
+    .footer { border-top: 1px solid #334155; padding-top: 25px; color: #64748b; font-size: 12px; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>SMME411</h1>
+      <p>Weekly Business Health Report</p>
+    </div>
+
+    <div class="greeting">Good morning Thokozani,</div>
+
+    <div class="card">
+      <h3>Last Week Performance Overview</h3>
+      <div class="metric">
+        <span class="metric-label">📈 Revenue Trend:</span>
+        <span class="metric-value"><span class="trend-up">+12.5%</span> (R18,450 Amount)</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">📊 Trust Score Index:</span>
+        <span class="metric-value"><span class="trend-up">+15</span> (Current score: 742 / GOLD)</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">📦 Inventory Health:</span>
+        <span class="metric-value">Low (Safety margin warning)</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">✅ Regulatory Compliance:</span>
+        <span class="metric-value">Active (Fully Compliant)</span>
+      </div>
+    </div>
+
+    <div class="card" style="background: transparent; border: none; padding: 0;">
+      <h3 style="border-bottom: 1px solid #334155; padding-bottom: 5px; margin-bottom: 15px;">Critical Alerts & Opportunities</h3>
+      
+      <div class="alert">
+        ⚠️ SARS compliance expiring in 21 days - <a href="https://ais-dev-u6kuxxhcmg4dvpuhqs6af6-768924482935.europe-west2.run.app/compliance" class="alert-link">Take Action Now</a>
+      </div>
+      
+      <div class="recommendation">
+        💡 Join corporate supply-chain networks and bid on local tenders - <a href="https://ais-dev-u6kuxxhcmg4dvpuhqs6af6-768924482935.europe-west2.run.app/marketplace" class="rec-link">Join Network</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Next Recommended Step</h3>
+      <p style="font-size: 14px; line-height: 1.6; color: #cbd5e1; margin-bottom: 20px;">
+        You are 82% Funding Ready. Connect your bank statement or complete the cash ledger auditing process to lock down NEF, SEFA, and Nedbank capital offers.
+      </p>
+      <div class="cta-container">
+        <a href="https://ais-dev-u6kuxxhcmg4dvpuhqs6af6-768924482935.europe-west2.run.app/ledger" class="cta-button">
+          Submit Bank Statement
+        </a>
+      </div>
+    </div>
+
+    <div class="footer">
+      <p>&copy; 2026 SMME411. South African Township Operating System. All rights reserved.</p>
+    </div>
+  </div>
+</body>
+</html>

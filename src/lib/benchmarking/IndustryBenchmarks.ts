@@ -2,7 +2,6 @@
 
 import { supabase } from '../db/supabase';
 import { BusinessInfo } from '../../types';
-import { TRUST_SCORE_BASELINE, clampTrustScore, isFundingReady, trustScorePercent } from '../score/trustScale';
 
 export interface BenchmarkData {
   metric: string;
@@ -17,178 +16,131 @@ export interface BenchmarkData {
 
 export interface IndustryBenchmark {
   industry: string;
-  subIndustry?: string;
   region: string;
   businessSize: 'micro' | 'small' | 'medium';
   peerGroupSize: number;
+  // True when there aren't enough other real businesses in this industry
+  // yet to compute a meaningful comparison (peerGroupSize < 3). The
+  // benchmarks below are still populated but should be treated as
+  // low-confidence / not shown as a confident percentile.
+  insufficientData: boolean;
   benchmarks: {
     trustScore: BenchmarkData;
     monthlyRevenue: BenchmarkData;
     complianceScore: BenchmarkData;
-    fundingReadiness: BenchmarkData;
-    inventoryTurnover: BenchmarkData;
-    customerRetention: BenchmarkData;
   };
 }
 
+// Real per-metric peer stats returned by the get_peer_benchmarks() RPC
+// (supabase/migrations/420_real_peer_benchmarks.sql) -- only aggregates
+// (average, 75th/90th percentile, and the caller's own percentile rank),
+// never individual peer business data.
+interface PeerMetricStats {
+  peerAverage: number;
+  top10Percent: number;
+  top25Percent: number;
+  percentile: number | null;
+}
+
+interface PeerBenchmarksResponse {
+  peerGroupSize: number;
+  trustScore: PeerMetricStats;
+  monthlyRevenue: PeerMetricStats;
+  complianceScore: PeerMetricStats;
+}
+
 export class BenchmarkingEngine {
-  
+
+  // Used to fall back to an arbitrary OTHER business in the table (or, with
+  // none, a fully fabricated "Gugulethu Spaza Traders" demo business) when
+  // the requested businessId wasn't found -- meaning a lookup failure could
+  // silently show one real user someone else's real business data, or
+  // invented data presented as if it were the caller's own. Honest failure
+  // instead: the caller (BenchmarkRoute) already resolves a real
+  // businessId for the signed-in user, so a miss here is a real error, not
+  // something to paper over with someone else's data.
   async getBusiness(businessId: string): Promise<BusinessInfo> {
-    const { data } = await supabase.from('businesses').eq('id', businessId).single();
-    if (data) return data;
-    
-    // Fallback if empty or specifically ID not matched
-    const all = await supabase.from('businesses');
-    if (all.data && all.data.length > 0) {
-      return all.data[0];
+    const { data, error } = await supabase.from('businesses').select('*').eq('id', businessId).single();
+    if (error || !data) {
+      throw new Error('Business not found for benchmarking.');
     }
-    
-    // Extreme fallback
     return {
-      name: "Gugulethu Spaza Traders",
-      owner: "Thokozani Nkwanyana",
-      location: "Gugulethu, Cape Town, ZA",
-      registered: false,
-      cipcNumber: "None",
-      beeLevel: "None",
-      vatRegistered: false,
-      established: "2021",
-      employees: 4,
-      trustScore: TRUST_SCORE_BASELINE,
-      stage: "idea",
+      id: data.id,
+      name: data.business_name || 'Registered Business',
+      owner: 'Business Owner',
+      location: data.location || 'South Africa',
+      registered: !!data.cipc_active,
+      cipcNumber: data.registration_number || 'None',
+      beeLevel: data.bbbee_level ? `Level ${data.bbbee_level}` : 'None',
+      vatRegistered: !!data.vat_number,
+      established: data.created_at ? String(new Date(data.created_at).getFullYear()) : 'Unknown',
+      employees: Number(data.employee_count) || 1,
+      trustScore: Number(data.trust_score) || 0,
+      stage: data.cipc_active ? 'registered' : 'informal',
       bankAccountOpened: false,
+      monthlyRevenue: Number(data.monthly_turnover) || 0,
+      hasSLA: false,
       permitStatus: 'none',
-      monthlyRevenue: 15000,
-      hasSLA: false
+      industry: data.industry,
+      businessType: data.business_type,
+      sarsNumber: data.sars_number
     };
   }
 
-  async getPeerGroup(business: BusinessInfo): Promise<BusinessInfo[]> {
-    // Create 15 realistic simulated peer businesses in the same sector/location
-    const peers: BusinessInfo[] = [];
-    const baseRevenue = business.monthlyRevenue || 15000;
-    const baseScore = business.trustScore || TRUST_SCORE_BASELINE;
-    
-    for (let i = 1; i <= 15; i++) {
-      const scale = 0.5 + (i * 0.12); // spreads revenue and score nicely
-      peers.push({
-        name: `Township Enterprise #${i}`,
-        owner: `Merchant ${i}`,
-        location: business.location,
-        registered: i > 4, // some registered, some not
-        cipcNumber: i > 4 ? `K2022091${i}` : 'None',
-        beeLevel: i > 4 ? 'Level 1' : 'None',
-        vatRegistered: i > 10,
-        established: '2022',
-        employees: Math.max(1, (i % 4) + 1),
-        trustScore: clampTrustScore(Math.max(300, Math.round(baseScore * (0.6 + (i * 0.08))))),
-        stage: i > 10 ? 'compliant' : (i > 5 ? 'registered' : 'informal'),
-        bankAccountOpened: i > 3,
-        monthlyRevenue: Math.round(baseRevenue * scale),
-        hasSLA: i % 3 === 0,
-        permitStatus: i % 3 === 0 ? 'approved' : 'none'
-      });
+  // Real peer statistics for this business's industry, computed server-side
+  // from other real businesses (see get_peer_benchmarks() in
+  // supabase/migrations/420_real_peer_benchmarks.sql). This replaces a
+  // function that used to invent 15 "Township Enterprise" peers as a
+  // deterministic function of the caller's own numbers -- not real data
+  // from any other business.
+  private async getPeerStats(businessId: string): Promise<PeerBenchmarksResponse> {
+    const { data, error } = await supabase.rpc('get_peer_benchmarks', { p_business_id: businessId });
+    // The offline/local mock Supabase client (no real project configured)
+    // has no get_peer_benchmarks() function and just echoes back `true` for
+    // any RPC call -- treat that as "no real peer data available" rather
+    // than crash trying to read fields off a boolean.
+    if (error || !data || typeof data !== 'object') {
+      const emptyStats: PeerMetricStats = { peerAverage: 0, top10Percent: 0, top25Percent: 0, percentile: null };
+      return { peerGroupSize: 0, trustScore: emptyStats, monthlyRevenue: emptyStats, complianceScore: emptyStats };
     }
-    return peers;
+    return data as PeerBenchmarksResponse;
   }
-  
+
   async getBenchmarks(businessId: string): Promise<IndustryBenchmark> {
     const business = await this.getBusiness(businessId);
-    const peerGroup = await this.getPeerGroup(business);
-    
-    // Helper to extract nested or computed values from business & peer groups
-    const userCompliance = business.registered ? 80 : 35;
-    const userReadiness = isFundingReady(business.trustScore) ? 85 : Math.round((trustScorePercent(business.trustScore) / 100) * 80);
-    const userTurnover = business.stage === 'idea' ? 1.5 : (business.stage === 'informal' ? 2.8 : 4.2);
-    const userRetention = 62; // 62% starting retention
+    const peerStats = await this.getPeerStats(businessId);
 
-    // Gather corresponding peer array vectors
-    const peerTrustScores = peerGroup.map(p => p.trustScore);
-    const peerRevenues = peerGroup.map(p => p.monthlyRevenue);
-    
-    const peerComplianceScores = peerGroup.map(p => p.registered ? 80 : 35);
-    const peerFundingReadiness = peerGroup.map(p => isFundingReady(p.trustScore) ? 85 : Math.round((trustScorePercent(p.trustScore) / 100) * 80));
-    
-    const peerInventoryTurnover = peerGroup.map((p, idx) => {
-      const base = p.registered ? 3.5 : 2.0;
-      return base + ((idx % 5) * 0.6);
-    });
-    
-    const peerCustomerRetention = peerGroup.map((p, idx) => {
-      return 50 + ((idx % 6) * 6);
-    });
+    const userCompliance = business.registered ? 100 : 0;
 
     const benchmarks = {
-      trustScore: this.calculateBenchmark(
-        'Trust Score',
-        business.trustScore,
-        peerTrustScores
-      ),
-      monthlyRevenue: this.calculateBenchmark(
-        'Monthly Revenue',
-        business.monthlyRevenue,
-        peerRevenues
-      ),
-      complianceScore: this.calculateBenchmark(
-        'Compliance',
-        userCompliance,
-        peerComplianceScores
-      ),
-      fundingReadiness: this.calculateBenchmark(
-        'Funding Ready',
-        userReadiness,
-        peerFundingReadiness
-      ),
-      inventoryTurnover: this.calculateBenchmark(
-        'Stock Turnover',
-        userTurnover,
-        peerInventoryTurnover
-      ),
-      customerRetention: this.calculateBenchmark(
-        'Customer Retention',
-        userRetention,
-        peerCustomerRetention
-      )
+      trustScore: this.toBenchmarkData('Trust Score', business.trustScore, peerStats.trustScore),
+      monthlyRevenue: this.toBenchmarkData('Monthly Revenue', business.monthlyRevenue, peerStats.monthlyRevenue),
+      complianceScore: this.toBenchmarkData('Compliance', userCompliance, peerStats.complianceScore)
     };
-    
+
     const sizeCategory = business.employees <= 3 ? 'micro' : (business.employees <= 10 ? 'small' : 'medium');
-    
+
     return {
-      industry: 'Township Retail & Services',
-      region: business.location.split(',')[0] || 'Gugulethu',
+      industry: business.industry || 'General',
+      region: business.location.split(',')[0]?.trim() || 'Unknown',
       businessSize: sizeCategory,
-      peerGroupSize: peerGroup.length,
+      peerGroupSize: peerStats.peerGroupSize,
+      insufficientData: peerStats.peerGroupSize < 3,
       benchmarks
     };
   }
-  
-  private calculateBenchmark(metricName: string, userValue: number, peerValues: number[]): BenchmarkData {
-    const sorted = [...peerValues].sort((a, b) => a - b);
-    const countLessThan = sorted.filter(v => v < userValue).length;
-    const percentile = sorted.length > 0 ? (countLessThan / sorted.length) * 100 : 50;
-    
-    const top10PercentIndex = Math.max(0, Math.floor(sorted.length * 0.9));
-    const top25PercentIndex = Math.max(0, Math.floor(sorted.length * 0.75));
-    
-    const top10Percent = sorted[top10PercentIndex] || userValue;
-    const top25Percent = sorted[top25PercentIndex] || userValue;
-    
-    const peerAverage = sorted.length > 0 
-      ? sorted.reduce((a, b) => a + b, 0) / sorted.length 
-      : userValue;
-    
-    const targetValue = top25Percent;
-    const gap = targetValue - userValue;
-    
+
+  private toBenchmarkData(metricName: string, userValue: number, stats: PeerMetricStats): BenchmarkData {
+    const targetValue = stats.top25Percent;
     return {
       metric: metricName,
       userValue,
-      peerAverage,
-      top10Percent,
-      top25Percent,
+      peerAverage: stats.peerAverage,
+      top10Percent: stats.top10Percent,
+      top25Percent: stats.top25Percent,
       targetValue,
-      percentile,
-      gap
+      percentile: stats.percentile ?? 50,
+      gap: targetValue - userValue
     };
   }
 }

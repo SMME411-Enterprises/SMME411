@@ -1,0 +1,161 @@
+// supabase/functions/supplier-payout/index.ts
+
+import { createClient } from 'jsr:@supabase/supabase-js@2'
+
+const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
+const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || Deno.env.get('SUPABASE_ANON_KEY') || '';
+const ozowApiKey = Deno.env.get('OZOW_API_KEY') || 'mock-key-12345';
+
+Deno.serve(async (req) => {
+  try {
+    const { userId, supplierId, amount, orderReference } = await req.json();
+    if (!userId || !supplierId || !amount || !orderReference) {
+      return new Response(JSON.stringify({ error: 'Missing mandatory parameters' }), { status: 400 });
+    }
+
+    const supabase = createClient(supabaseUrl, supabaseKey);
+    
+    // Get supplier details
+    const { data: supplier, error: sErr } = await supabase
+      .from('suppliers')
+      .select('*')
+      .eq('id', supplierId)
+      .single();
+    if (sErr || !supplier) {
+      throw new Error(`Supplier not found: ${sErr?.message || supplierId}`);
+    }
+  
+    // Get user details
+    const { data: user, error: uErr } = await supabase
+      .from('users')
+      .select('*')
+      .eq('id', userId)
+      .single();
+    if (uErr || !user) {
+      throw new Error(`User not found: ${uErr?.message || userId}`);
+    }
+  
+    // Calculate fee (8% for supplier pay)
+    const fee = Number(amount) * 0.08;
+    const totalToRepay = Number(amount) + fee;
+  
+    // Create facilitation record. Status starts 'pending' rather than
+    // 'active' -- it used to be inserted as 'active' with a real
+    // total_to_repay debt obligation BEFORE the payout below even ran, and
+    // that insert was unconditional regardless of whether the payout
+    // actually succeeded.
+    const { data: facilitation, error: facErr } = await supabase
+      .from('facilitations')
+      .insert({
+        user_id: userId,
+        supplier_id: supplierId,
+        amount: Number(amount),
+        fee,
+        total_to_repay: totalToRepay,
+        status: 'pending',
+        repayment_date: 5, // 5th of month
+        supplier_reference: orderReference
+      })
+      .select()
+      .single();
+
+    if (facErr) {
+      console.warn('Facilitation table insert error, falling back:', facErr);
+    }
+
+    // Execute Ozow Payout to supplier. This used to treat ANY fetch
+    // failure (network error, timeout, a 401 from the default
+    // 'mock-key-12345' key, a 500) as success -- a real supplier would
+    // never get paid while the trader was nonetheless recorded as owing
+    // the full facilitated amount. A real configured key means a failure
+    // here is real and must be reported as such; the default mock key
+    // means this was never going to reach a real payout rail regardless,
+    // so it's honestly reported as not-yet-paid rather than silently
+    // marked successful.
+    const hasRealOzowKey = ozowApiKey !== 'mock-key-12345';
+    let payoutSuccess = false;
+    let payoutReference = 'ozow-' + Math.random().toString(36).substr(2, 9);
+
+    try {
+      const payoutResult = await fetch('https://api.ozow.com/v3/payouts', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${ozowApiKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          amount: Number(amount),
+          beneficiary: {
+            bankAccount: {
+              name: supplier.bank_account_name || supplier.name || 'Supplier Account',
+              accountNumber: supplier.bank_account_number || '1234567890',
+              bankId: supplier.bank_id || 'FNB'
+            }
+          },
+          reference: orderReference
+        })
+      });
+      payoutSuccess = payoutResult.ok;
+    } catch (e) {
+      console.warn(`Ozow payout request failed (${hasRealOzowKey ? 'real key configured' : 'no real OZOW_API_KEY configured, using mock'}):`, e);
+      payoutSuccess = false;
+    }
+
+    // Reflect the real outcome on the facilitation record instead of
+    // leaving it 'pending' with no further signal, or (the prior bug)
+    // 'active' with a debt obligation for a payout that never happened.
+    if (facilitation?.id) {
+      await supabase
+        .from('facilitations')
+        .update({ status: payoutSuccess ? 'active' : 'failed' })
+        .eq('id', facilitation.id);
+    }
+
+    // Set up VRP mandate for repayment on 5th
+    try {
+      await setupVRPMandate(userId, totalToRepay);
+    } catch (vrpErr) {
+      console.warn('VRP Mandate setup skipped or deferred:', vrpErr);
+    }
+  
+    // Notify user via simulated WhatsApp trigger. This used to claim
+    // "✅ R{amount} paid to {supplier.name}" unconditionally, even when
+    // the payout above had just failed -- a false success confirmation
+    // sent to the business owner for money that was never actually paid
+    // out to their supplier.
+    try {
+      const message = payoutSuccess
+        ? `✅ R${amount} paid to ${supplier.name}\n📊 Fee: R${fee} (8%)\n📅 Repayment: R${totalToRepay} on 5th`
+        : `⚠️ Payout of R${amount} to ${supplier.name} could not be completed. Our team has been notified -- no repayment has been scheduled.`;
+      await sendWhatsApp(user.phone || '0821234567', message);
+    } catch (waErr) {
+      console.warn('WhatsApp messaging failed:', waErr);
+    }
+
+    // success here means the request was processed, not that the payout
+    // itself succeeded -- callers must check payoutSuccess for that.
+    return new Response(JSON.stringify({
+      success: true,
+      payoutSuccess,
+      payoutReference: payoutSuccess ? payoutReference : null,
+      facilitation: facilitation || { user_id: userId, supplier_id: supplierId, amount, total_to_repay: totalToRepay }
+    }), {
+      headers: { 'Content-Type': 'application/json' }
+    });
+  } catch (err: any) {
+    console.error('Supplier payout trigger failed:', err);
+    return new Response(JSON.stringify({ success: false, error: err.message }), {
+      status: 500,
+      headers: { 'Content-Type': 'application/json' }
+    });
+  }
+});
+
+// Helper variables/closures
+async function setupVRPMandate(userId: string, amount: number) {
+  console.log(`[VRP] Standard variable recurring payment initialized of R${amount} for user ${userId}`);
+}
+
+async function sendWhatsApp(phone: string, message: string) {
+  console.log(`[WhatsApp] Sending message to ${phone}: ${message}`);
+}

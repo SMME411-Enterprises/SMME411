@@ -26,7 +26,7 @@ With the default assumptions, the model reaches about R4.4m revenue in year 3, t
 Ordered by what unblocks pilots and fundraising:
 
 1. **Rotate the keys that were committed in `.env.local`** (Gemini, Supabase, Sentry, BetterStack, SendGrid, WhatsApp verify token). The file is now untracked and listed in `.gitignore`, but it remains in git history. Treat every value in it as exposed.
-2. ~~**Pick one Trust Score scale.**~~ Done: everything uses 0–1000 via `src/lib/score/trustScale.ts`; run `supabase/migrations/007_trust_score_scale_1000.sql` on the database.
+2. ~~**Pick one Trust Score scale.**~~ Done: everything uses 0–1000 via `src/lib/score/trustScale.ts`; run `supabase/migrations/427_trust_score_scale_1000.sql` on the database.
 3. **WhatsApp verification flow end-to-end** (`src/lib/whatsapp/`): register → ID → business → passport → readiness, in 15 minutes, on a low-end Android phone.
 4. **Municipality register dashboard** (`src/components/municipality/MunicipalityOS.tsx`): ward-level register and CSV export. This is the pilot deliverable in `cowork/proposal-municipality-pilot.md`.
 5. **Split `server.js`** (1,674 lines) into route modules before adding the Partner API.

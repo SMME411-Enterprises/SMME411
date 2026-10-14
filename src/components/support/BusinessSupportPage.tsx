@@ -28,13 +28,16 @@ import {
 } from 'lucide-react';
 import { SLAContract } from '../../types';
 import { supabase } from '../../lib/db/supabase';
-import { TRUST_SCORE_BASELINE, formatTrustScore } from '../../lib/score/trustScale';
+import HumanEscalation from './HumanEscalation';
+import BackButton from '../ui/BackButton';
+import { Header } from '../layout/Header';
+import { Footer } from '../layout/Footer';
 
 interface BusinessSupportPageProps {
-  score: number;
-  businessName: string;
-  contracts: SLAContract[];
-  onEscalateSLA: (id: string, reason: string) => void;
+  score?: number;
+  businessName?: string;
+  contracts?: SLAContract[];
+  onEscalateSLA?: (id: string, reason: string) => void;
   onAdvanceTrustScore?: (increase: number) => void;
   triggerNotification?: (title: string, desc: string, type: 'success' | 'alert' | 'info') => void;
 }
@@ -92,9 +95,9 @@ const EASY_DICTIONARY = [
 ];
 
 export function BusinessSupportPage({
-  score,
-  businessName,
-  contracts,
+  score = 785,
+  businessName = "Gugulethu Spaza Traders",
+  contracts = [],
   onEscalateSLA,
   onAdvanceTrustScore,
   triggerNotification
@@ -160,20 +163,19 @@ export function BusinessSupportPage({
         const data = await res.json();
         setAssistantReply(data.reply);
       } else {
-        throw new Error('API failure');
+        const errBody = await res.json().catch(() => ({}));
+        throw new Error(errBody.error || 'API failure');
       }
-    } catch (_) {
-      // Fallback in case of server offline
-      setTimeout(() => {
-        let text = `Hey there! Coach Thokozani here. About "${interestInput}": It's actually very simple! 
-
-Your shop, ${businessName}, has a Trust Score of ${formatTrustScore(score || TRUST_SCORE_BASELINE)}. 
-
-Think of this like your school report card. When you write down every sale you make, and buy food in bulk with your neighbors, banks see that you're responsible and say: "Wow, they work hard! Let's give them a business loan." 
-
-Keep writing down those sales and your score will go up fast!`;
-        setAssistantReply(text);
-      }, 500);
+    } catch (err: any) {
+      // Previously this showed a fabricated, confident answer to the user's
+      // actual question whenever the request failed for any reason, with no
+      // way to tell it apart from a genuine AI reply. Show an honest
+      // unavailability message instead.
+      setAssistantReply(
+        err?.message?.includes('GEMINI_API_KEY')
+          ? "⚠️ Coach Thokozani's AI isn't configured for this deployment yet. Please try again later or contact support."
+          : "⚠️ Coach Thokozani is temporarily unavailable. Please check your connection and try again in a moment."
+      );
     } finally {
       setIsLoading(false);
       setInterestInput('');
@@ -197,7 +199,7 @@ Keep writing down those sales and your score will go up fast!`;
     setTicketDescription('');
 
     if (triggerNotification) {
-      triggerNotification("Support Ticket Saved!", `Ticket ${newTicket.id} has been dispatched to Cape Town Zone Captain. We'll assist within 2 hours.`, "success");
+      triggerNotification("Support Ticket Saved", `Ticket ${newTicket.id} has been saved in this browser. This support flow is not yet connected to a live help desk.`, "info");
     }
   };
 
@@ -206,13 +208,15 @@ Keep writing down those sales and your score will go up fast!`;
     e.preventDefault();
     if (!escalateSlaId || !escalateReason.trim()) return;
 
-    onEscalateSLA(escalateSlaId, escalateReason);
+    if (onEscalateSLA) {
+      onEscalateSLA(escalateSlaId, escalateReason);
+    }
     setShowEscalateSuccess(true);
     setEscalateReason('');
     setEscalateSlaId('');
 
     if (triggerNotification) {
-      triggerNotification("Breach Escalate Logged ✓", "SLA dispute transmitted on blockchain ledger of municipal trade cooperative.", "success");
+      triggerNotification("Escalation Logged", "This escalation is saved in this browser only -- it has not been sent to any real support desk or municipal body.", "info");
     }
 
     setTimeout(() => {
@@ -222,7 +226,7 @@ Keep writing down those sales and your score will go up fast!`;
 
   const triggerAvatarSpeak = () => {
     setAvatarVideoPlaying(true);
-    setAvatarMessage("Generating video avatar feed... 'Hi, Thabile here! I analyzed your Gugulethu Spaza SLA violation. I am immediately talking with Tiger Brands & Metro Cash managers to fix your delivery delay. Hold tight!'");
+    setAvatarMessage("Demo preview only -- no real video is generated and no real contact is made. 'Hi, Thabile here! This is an example of how a future virtual agent response could look for a delivery SLA issue.'");
     setTimeout(() => {
       setAvatarVideoPlaying(false);
     }, 3500);
@@ -236,7 +240,14 @@ Keep writing down those sales and your score will go up fast!`;
   );
 
   return (
-    <div className="space-y-6" id="business-support-page-container">
+    <>
+      <Header />
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6" id="business-support-page-container">
+      {/* Top Navigation */}
+      <div className="flex justify-between items-center w-full border-b border-slate-800 pb-4">
+        <BackButton showHome label="Back to Dashboard" id="support-back-btn" />
+        <span className="text-xs font-mono text-slate-500">SMME411 Help Desk & Advisory</span>
+      </div>
       
       {/* HEADER SECTION */}
       <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 flex flex-col md:flex-row justify-between items-center gap-4 relative overflow-hidden shadow-2xl">
@@ -252,9 +263,9 @@ Keep writing down those sales and your score will go up fast!`;
           </div>
         </div>
 
-        <div className="flex bg-slate-950 p-1 rounded-xl border border-slate-850 text-xxs font-mono relative z-10 text-slate-400">
-          <span className="px-3 py-1 bg-blue-500/10 text-blue-450 border border-blue-500/15 rounded-lg font-bold">
-            Average response: 5 mins
+        <div className="flex bg-slate-950 p-1 rounded-xl border border-slate-800 text-xxs font-mono relative z-10 text-slate-400">
+          <span className="px-3 py-1 bg-blue-500/10 text-blue-400 border border-blue-500/15 rounded-lg font-bold">
+            Self-service tools below
           </span>
         </div>
       </div>
@@ -266,7 +277,7 @@ Keep writing down those sales and your score will go up fast!`;
           className={`py-3 px-2 rounded-xl text-xxs block font-extrabold uppercase tracking-wide border cursor-pointer transition-all ${
             activeSubTab === 'ai-coach'
               ? 'bg-blue-600/15 border-blue-600/30 text-blue-400 shadow-sm'
-              : 'border-slate-850 hover:border-slate-800 hover:bg-slate-950/50 text-slate-400'
+              : 'border-slate-800 hover:border-slate-800 hover:bg-slate-950/50 text-slate-400'
           }`}
         >
           <div className="flex justify-center items-center gap-1.5">
@@ -280,7 +291,7 @@ Keep writing down those sales and your score will go up fast!`;
           className={`py-3 px-2 rounded-xl text-xxs block font-extrabold uppercase tracking-wide border cursor-pointer transition-all ${
             activeSubTab === 'dictionary'
               ? 'bg-emerald-600/15 border-emerald-600/30 text-emerald-400 shadow-sm'
-              : 'border-slate-850 hover:border-slate-800 hover:bg-slate-950/50 text-slate-400'
+              : 'border-slate-800 hover:border-slate-800 hover:bg-slate-950/50 text-slate-400'
           }`}
         >
           <div className="flex justify-center items-center gap-1.5">
@@ -294,7 +305,7 @@ Keep writing down those sales and your score will go up fast!`;
           className={`py-3 px-2 rounded-xl text-xxs block font-extrabold uppercase tracking-wide border cursor-pointer transition-all ${
             activeSubTab === 'municipal'
               ? 'bg-pink-600/15 border-pink-600/30 text-pink-400 shadow-sm'
-              : 'border-slate-850 hover:border-slate-800 hover:bg-slate-950/50 text-slate-400'
+              : 'border-slate-800 hover:border-slate-800 hover:bg-slate-950/50 text-slate-400'
           }`}
         >
           <div className="flex justify-center items-center gap-1.5">
@@ -308,7 +319,7 @@ Keep writing down those sales and your score will go up fast!`;
           className={`py-3 px-2 rounded-xl text-xxs block font-extrabold uppercase tracking-wide border cursor-pointer transition-all ${
             activeSubTab === 'tickets'
               ? 'bg-indigo-600/15 border-indigo-600/30 text-indigo-400 shadow-sm'
-              : 'border-slate-850 hover:border-slate-800 hover:bg-slate-950/50 text-slate-400'
+              : 'border-slate-800 hover:border-slate-800 hover:bg-slate-950/50 text-slate-400'
           }`}
         >
           <div className="flex justify-center items-center gap-1.5">
@@ -322,7 +333,7 @@ Keep writing down those sales and your score will go up fast!`;
           className={`py-3 px-2 col-span-2 md:col-span-1 rounded-xl text-xxs block font-extrabold uppercase tracking-wide border cursor-pointer transition-all ${
             activeSubTab === 'connect'
               ? 'bg-rose-600/15 border-rose-600/30 text-rose-400 shadow-sm'
-              : 'border-slate-850 hover:border-slate-800 hover:bg-slate-950/50 text-slate-400'
+              : 'border-slate-800 hover:border-slate-800 hover:bg-slate-950/50 text-slate-400'
           }`}
         >
           <div className="flex justify-center items-center gap-1.5">
@@ -337,8 +348,8 @@ Keep writing down those sales and your score will go up fast!`;
         
         {/* TAB 1: AI COACH THOKOZANI */}
         {activeSubTab === 'ai-coach' && (
-          <div className="bg-slate-900 border border-slate-850 rounded-3xl p-6 space-y-6 shadow-xl animate-fade-in">
-            <div className="flex items-center gap-3 border-b border-slate-850 pb-4">
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-6 shadow-xl animate-fade-in">
+            <div className="flex items-center gap-3 border-b border-slate-800 pb-4">
               <div className="p-2.5 bg-blue-500/10 border border-blue-500/20 text-blue-400 rounded-xl">
                 <Sparkles className="w-5 h-5 animate-pulse" />
               </div>
@@ -348,8 +359,8 @@ Keep writing down those sales and your score will go up fast!`;
               </div>
             </div>
 
-            <div className="bg-slate-950 border border-slate-850 rounded-2xl p-5 min-h-[160px] flex flex-col justify-between text-xs text-slate-300 leading-relaxed font-sans relative">
-              <span className="absolute bottom-2.5 right-3.5 text-[9px] font-mono text-slate-650 uppercase select-none">AI Guided Education • explained for 15 year olds</span>
+            <div className="bg-slate-950 border border-slate-800 rounded-2xl p-5 min-h-[160px] flex flex-col justify-between text-xs text-slate-300 leading-relaxed font-sans relative">
+              <span className="absolute bottom-2.5 right-3.5 text-[9px] font-mono text-slate-600 uppercase select-none">AI Guided Education • explained for 15 year olds</span>
               
               {isLoading ? (
                 <div className="flex items-center gap-2 text-slate-400 py-6">
@@ -382,11 +393,11 @@ Keep writing down those sales and your score will go up fast!`;
 
             {/* QUICK TOPIC SUGGESTIONS ACCORDION */}
             <div className="space-y-2.5 pt-2">
-              <h3 className="text-xxs font-black text-slate-450 uppercase tracking-widest block">Popular Easy-to-Learn Questions</h3>
+              <h3 className="text-xxs font-black text-slate-400 uppercase tracking-widest block">Popular Easy-to-Learn Questions</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xxs font-semibold">
                 <button 
                   onClick={() => { setInterestInput("How do I raise my Trust Score from 40 to 80?"); }}
-                  className="p-3 bg-slate-950 hover:bg-slate-950/80 border border-slate-850 hover:border-blue-500/30 text-slate-300 rounded-xl text-left flex items-center justify-between"
+                  className="p-3 bg-slate-950 hover:bg-slate-950/80 border border-slate-800 hover:border-blue-500/30 text-slate-300 rounded-xl text-left flex items-center justify-between"
                 >
                   <span>Score helper: 40 to 80 checklist</span>
                   <ChevronRight className="w-3.5 h-3.5 text-slate-500" />
@@ -394,7 +405,7 @@ Keep writing down those sales and your score will go up fast!`;
 
                 <button 
                   onClick={() => { setInterestInput("What is CIPC registration and why is it important?"); }}
-                  className="p-3 bg-slate-950 hover:bg-slate-950/80 border border-slate-850 hover:border-blue-500/30 text-slate-300 rounded-xl text-left flex items-center justify-between"
+                  className="p-3 bg-slate-950 hover:bg-slate-950/80 border border-slate-800 hover:border-blue-500/30 text-slate-300 rounded-xl text-left flex items-center justify-between"
                 >
                   <span>Why register with government?</span>
                   <ChevronRight className="w-3.5 h-3.5 text-slate-500" />
@@ -402,7 +413,7 @@ Keep writing down those sales and your score will go up fast!`;
 
                 <button 
                   onClick={() => { setInterestInput("Explain how a Cooperative Buying Pool saves me money."); }}
-                  className="p-3 bg-slate-950 hover:bg-slate-950/80 border border-slate-850 hover:border-blue-500/30 text-slate-300 rounded-xl text-left flex items-center justify-between"
+                  className="p-3 bg-slate-950 hover:bg-slate-950/80 border border-slate-800 hover:border-blue-500/30 text-slate-300 rounded-xl text-left flex items-center justify-between"
                 >
                   <span>Buying pools explained simply</span>
                   <ChevronRight className="w-3.5 h-3.5 text-slate-500" />
@@ -414,8 +425,8 @@ Keep writing down those sales and your score will go up fast!`;
 
         {/* TAB 2: SIMPLE DICTIONARY */}
         {activeSubTab === 'dictionary' && (
-          <div className="bg-slate-900 border border-slate-850 rounded-3xl p-6 space-y-6 shadow-xl animate-fade-in font-sans">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-slate-850 pb-4">
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-6 shadow-xl animate-fade-in font-sans">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-slate-800 pb-4">
               <div className="flex items-center gap-3">
                 <div className="p-2.5 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 rounded-xl">
                   <BookMarked className="w-5 h-5" />
@@ -447,14 +458,14 @@ Keep writing down those sales and your score will go up fast!`;
                 </div>
               ) : (
                 filteredDict.map((item, idx) => (
-                  <div key={idx} className="bg-slate-950 border border-slate-850 hover:border-emerald-500/20 p-4.5 rounded-2xl space-y-2 transition-all">
+                  <div key={idx} className="bg-slate-950 border border-slate-800 hover:border-emerald-500/20 p-4.5 rounded-2xl space-y-2 transition-all">
                     <div className="flex justify-between items-baseline">
                       <strong className="text-white text-xs font-black uppercase font-mono tracking-tight">{item.word}</strong>
                       <span className="text-[10px] text-emerald-400 font-mono tracking-wide font-extrabold px-2 py-0.5 bg-emerald-500/5 rounded border border-emerald-500/10 block uppercase">
                         👶 {item.simple}
                       </span>
                     </div>
-                    <p className="text-xxs text-slate-350 leading-relaxed font-sans font-medium">{item.desc}</p>
+                    <p className="text-xxs text-slate-300 leading-relaxed font-sans font-medium">{item.desc}</p>
                   </div>
                 ))
               )}
@@ -477,8 +488,8 @@ Keep writing down those sales and your score will go up fast!`;
         {activeSubTab === 'municipal' && (
           <div className="space-y-6 animate-fade-in font-sans">
             
-            <div className="bg-slate-900 border border-slate-850 p-6 rounded-3xl space-y-6 shadow-xl">
-              <div className="flex items-center gap-3 border-b border-slate-850 pb-4">
+            <div className="bg-slate-900 border border-slate-800 p-6 rounded-3xl space-y-6 shadow-xl">
+              <div className="flex items-center gap-3 border-b border-slate-800 pb-4">
                 <div className="p-2.5 bg-pink-500/10 border border-pink-500/20 text-pink-400 rounded-xl">
                   <ShieldAlert className="w-5 h-5 animate-pulse" />
                 </div>
@@ -492,7 +503,7 @@ Keep writing down those sales and your score will go up fast!`;
 
                 {/* LEFT CONSOLE: CONTRACT DEFAULT SELECT */}
                 <div className="lg:col-span-2 space-y-4">
-                  <div className="bg-slate-950 border border-slate-850 p-4.5 rounded-2xl space-y-3 text-xs">
+                  <div className="bg-slate-950 border border-slate-800 p-4.5 rounded-2xl space-y-3 text-xs">
                     <h3 className="text-xs font-black text-white uppercase tracking-wider">File Brand Claims</h3>
                     <p className="text-xxs text-slate-400 leading-relaxed font-sans">
                       If wholesalers are breaking maize flour delivery deadlines or charging higher prices than set guidelines, file a direct complaint here.
@@ -548,7 +559,7 @@ Keep writing down those sales and your score will go up fast!`;
 
                 {/* RIGHT CONSOLE: VIDEO AVATAR SIM */}
                 <div className="lg:col-span-3 space-y-4">
-                  <div className="bg-slate-950 border border-slate-850 p-4.5 rounded-2xl space-y-4">
+                  <div className="bg-slate-950 border border-slate-800 p-4.5 rounded-2xl space-y-4">
                     <div className="flex justify-between items-center text-xs">
                       <div>
                         <strong className="text-white text-xs block font-bold uppercase">Virtual Agent Thabile</strong>
@@ -591,7 +602,7 @@ Keep writing down those sales and your score will go up fast!`;
                         value={avatarInput}
                         onChange={e => setAvatarInput(e.target.value)}
                         placeholder="Type any dispute question, Thabile is listening..."
-                        className="flex-1 bg-slate-900 border border-slate-800 rounded-xl p-2.5 text-xs text-slate-205 placeholder-slate-550 focus:outline-none"
+                        className="flex-1 bg-slate-900 border border-slate-800 rounded-xl p-2.5 text-xs text-slate-200 placeholder-slate-550 focus:outline-none"
                       />
                       <button
                         type="submit"
@@ -611,14 +622,14 @@ Keep writing down those sales and your score will go up fast!`;
 
         {/* TAB 4: HELP TICKETS */}
         {activeSubTab === 'tickets' && (
-          <div className="bg-slate-900 border border-slate-850 rounded-3xl p-6 space-y-6 shadow-xl animate-fade-in font-sans">
-            <div className="flex items-center gap-3 border-b border-slate-850 pb-4">
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-6 shadow-xl animate-fade-in font-sans">
+            <div className="flex items-center gap-3 border-b border-slate-800 pb-4">
               <div className="p-2.5 bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 rounded-xl">
                 <HelpCircle className="w-5 h-5" />
               </div>
               <div>
-                <h2 className="text-sm font-black text-white uppercase tracking-wider">Cape Town SMME Support Helpline</h2>
-                <p className="text-xxs text-slate-400">File an official support case. Your ward captain will follow up via WhatsApp within 2 hours</p>
+                <h2 className="text-sm font-black text-white uppercase tracking-wider">SMME Support Ticket Log</h2>
+                <p className="text-xxs text-slate-400">Save a support case in this browser. This log is not yet connected to a live help desk.</p>
               </div>
             </div>
 
@@ -626,11 +637,11 @@ Keep writing down those sales and your score will go up fast!`;
               
               {/* FILE TICKET FORM */}
               <div className="lg:col-span-2 space-y-4">
-                <form onSubmit={handleTicketSubmit} className="bg-slate-950 border border-slate-850 p-5 rounded-2xl space-y-4 text-xs font-sans">
+                <form onSubmit={handleTicketSubmit} className="bg-slate-950 border border-slate-800 p-5 rounded-2xl space-y-4 text-xs font-sans">
                   <h3 className="text-xs font-black text-white uppercase tracking-wider block border-b border-slate-900 pb-2">Record Support Ticket</h3>
                   
                   <div className="space-y-1.5">
-                    <label className="block text-xxs text-slate-455 font-bold uppercase">Problem Category *</label>
+                    <label className="block text-xxs text-slate-500 font-bold uppercase">Problem Category *</label>
                     <select
                       value={ticketCategory}
                       onChange={e => setTicketCategory(e.target.value)}
@@ -645,7 +656,7 @@ Keep writing down those sales and your score will go up fast!`;
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="block text-xxs text-slate-455 font-bold uppercase">Details (Describe in easy words) *</label>
+                    <label className="block text-xxs text-slate-500 font-bold uppercase">Details (Describe in easy words) *</label>
                     <textarea
                       required
                       rows={3}
@@ -667,7 +678,7 @@ Keep writing down those sales and your score will go up fast!`;
 
               {/* LIST TICKETS */}
               <div className="lg:col-span-3 space-y-4">
-                <div className="bg-slate-950 border border-slate-850 p-5 rounded-2xl space-y-4">
+                <div className="bg-slate-950 border border-slate-800 p-5 rounded-2xl space-y-4">
                   <h3 className="text-xs font-black text-white uppercase tracking-wider block border-b border-slate-900 pb-2">My Active Cases</h3>
                   
                   <div className="space-y-3 max-h-[300px] overflow-y-auto pr-1">
@@ -678,7 +689,7 @@ Keep writing down those sales and your score will go up fast!`;
                             <span className="font-mono text-white font-extrabold uppercase">{tc.id}</span>
                             <span className="text-indigo-400 font-bold">[{tc.category}]</span>
                           </div>
-                          <p className="text-slate-350 leading-relaxed font-sans mt-1">{tc.description}</p>
+                          <p className="text-slate-300 leading-relaxed font-sans mt-1">{tc.description}</p>
                           <span className="text-[10px] text-slate-500 block font-mono">Dispatched: {tc.createdAt}</span>
                         </div>
 
@@ -701,7 +712,7 @@ Keep writing down those sales and your score will go up fast!`;
 
         {activeSubTab === 'connect' && (
           <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-6 animate-fade-in" id="connect-subtab-panel">
-            <div className="border-b border-slate-805 pb-4">
+            <div className="border-b border-slate-800 pb-4">
               <h2 className="text-base font-black text-white uppercase tracking-tight flex items-center gap-2">
                 <Mail className="w-5 h-5 text-rose-400" />
                 Community Connection & Support Hub
@@ -714,7 +725,7 @@ Keep writing down those sales and your score will go up fast!`;
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
               
               {/* SECTION A: NEWSLETTER SIGNUP */}
-              <div className="bg-slate-950 border border-slate-850 p-5 rounded-2xl space-y-4">
+              <div className="bg-slate-950 border border-slate-800 p-5 rounded-2xl space-y-4">
                 <div className="space-y-1">
                   <span className="bg-rose-500/10 text-rose-400 border border-rose-500/20 px-2 rounded-full text-[9px] font-bold uppercase font-mono">Newsletter Bulletin</span>
                   <h3 className="font-extrabold text-sm text-slate-100 font-sans">Join the Weekly Spaza Bulletin</h3>
@@ -730,7 +741,7 @@ Keep writing down those sales and your score will go up fast!`;
                       <span className="font-extrabold">You are Subscribed! 🎉</span>
                     </div>
                     <p className="text-slate-300 font-sans leading-relaxed">
-                      We sent your free <strong>Kasi Spaza Growth Handbook</strong> to <strong>{newsEmail}</strong>. Look out for weekly tips on Tuesdays!
+                      Thanks for your interest! This newsletter signup isn't connected to a real mailing list yet, so no email was actually sent to <strong>{newsEmail}</strong>.
                     </p>
                     <button 
                       onClick={() => { setNewsSuccess(false); setNewsEmail(''); setNewsName(''); }}
@@ -747,9 +758,9 @@ Keep writing down those sales and your score will go up fast!`;
                       setNewsSuccess(true);
                       if (triggerNotification) {
                         triggerNotification(
-                          "Joined Spaza Bulletin! 🚀", 
-                          `Check your inbox ${newsEmail} for your growth handbook!`, 
-                          "success"
+                          "Signup Saved",
+                          "This newsletter signup is not yet connected to a real mailing list.",
+                          "info"
                         );
                       }
                     }} 
@@ -764,7 +775,7 @@ Keep writing down those sales and your score will go up fast!`;
                         placeholder="eg. Thabo Sithole"
                         value={newsName}
                         onChange={(e) => setNewsName(e.target.value)}
-                        className="w-full bg-slate-905 border border-slate-800 rounded-xl p-2.5 text-slate-205 placeholder-slate-550 focus:outline-none focus:border-slate-700"
+                        className="w-full bg-slate-900 border border-slate-800 rounded-xl p-2.5 text-slate-200 placeholder-slate-550 focus:outline-none focus:border-slate-700"
                       />
                     </div>
 
@@ -776,7 +787,7 @@ Keep writing down those sales and your score will go up fast!`;
                         placeholder="eg. thabo@mybusiness.co.za"
                         value={newsEmail}
                         onChange={(e) => setNewsEmail(e.target.value)}
-                        className="w-full bg-slate-905 border border-slate-800 rounded-xl p-2.5 text-slate-205 placeholder-slate-550 focus:outline-none focus:border-slate-700"
+                        className="w-full bg-slate-900 border border-slate-800 rounded-xl p-2.5 text-slate-200 placeholder-slate-550 focus:outline-none focus:border-slate-700"
                       />
                     </div>
 
@@ -785,7 +796,7 @@ Keep writing down those sales and your score will go up fast!`;
                       <select 
                         value={newsCategory}
                         onChange={(e) => setNewsCategory(e.target.value)}
-                        className="w-full bg-slate-905 border border-slate-800 rounded-xl p-2.5 text-slate-205 focus:outline-none focus:border-slate-700"
+                        className="w-full bg-slate-900 border border-slate-800 rounded-xl p-2.5 text-slate-200 focus:outline-none focus:border-slate-700"
                       >
                         <option value="Groceries">Daily Groceries (Maize, bread, flour)</option>
                         <option value="Sweets">Sweets, Chips & Cool drinks</option>
@@ -805,12 +816,12 @@ Keep writing down those sales and your score will go up fast!`;
               </div>
 
               {/* SECTION B: CONTACT US */}
-              <div className="bg-slate-950 border border-slate-850 p-5 rounded-2xl space-y-4">
+              <div className="bg-slate-950 border border-slate-800 p-5 rounded-2xl space-y-4">
                 <div className="space-y-1">
                   <span className="bg-blue-500/10 text-blue-400 border border-blue-500/20 px-2 rounded-full text-[9px] font-bold uppercase font-mono">Talk and Message Us</span>
                   <h3 className="font-extrabold text-sm text-slate-100 font-sans">Send Us a Direct Message</h3>
                   <p className="text-xxs text-slate-400 leading-relaxed font-sans mt-1">
-                    Have a question or request about spaza permits, municipal listings, or CIPC applications? Type a message and our Zone Captain will reply on WhatsApp in under 2 hours!
+                    Have a question or request about spaza permits, municipal listings, or CIPC applications? This form is not yet connected to a live support team -- it saves your message locally.
                   </p>
                 </div>
 
@@ -821,7 +832,7 @@ Keep writing down those sales and your score will go up fast!`;
                       <span className="font-extrabold">Inquiry Sent! 📲</span>
                     </div>
                     <p className="text-slate-300 font-sans leading-relaxed">
-                      Thank you, <strong>{contactName}</strong>. Your question about <strong>{contactTopic}</strong> was dispatched. We'll ping your number (<strong>{contactPhone}</strong>) directly on WhatsApp!
+                      Thank you, <strong>{contactName}</strong>. Your message about <strong>{contactTopic}</strong> was saved in this browser. This form is not yet connected to a real support team, so no one will contact you on <strong>{contactPhone}</strong> about it.
                     </p>
                     <button 
                       onClick={() => { setContactSuccess(false); setContactMessage(''); }}
@@ -838,9 +849,9 @@ Keep writing down those sales and your score will go up fast!`;
                       setContactSuccess(true);
                       if (triggerNotification) {
                         triggerNotification(
-                          "Message Dispatched! 📲", 
-                          `Cape Town Captain has been pinged for ${contactName}!`, 
-                          "success"
+                          "Message Saved",
+                          "This form is not yet connected to a real support team.",
+                          "info"
                         );
                       }
                     }} 
@@ -855,7 +866,7 @@ Keep writing down those sales and your score will go up fast!`;
                         placeholder="eg. Thabo Sithole"
                         value={contactName}
                         onChange={(e) => setContactName(e.target.value)}
-                        className="w-full bg-slate-905 border border-slate-800 rounded-xl p-2.5 text-slate-205 placeholder-slate-550 focus:outline-none focus:border-slate-700"
+                        className="w-full bg-slate-900 border border-slate-800 rounded-xl p-2.5 text-slate-200 placeholder-slate-550 focus:outline-none focus:border-slate-700"
                       />
                     </div>
 
@@ -867,7 +878,7 @@ Keep writing down those sales and your score will go up fast!`;
                         placeholder="eg. +27 71 234 5678"
                         value={contactPhone}
                         onChange={(e) => setContactPhone(e.target.value)}
-                        className="w-full bg-slate-905 border border-slate-800 rounded-xl p-2.5 text-slate-205 placeholder-slate-550 focus:outline-none focus:border-slate-700"
+                        className="w-full bg-slate-900 border border-slate-800 rounded-xl p-2.5 text-slate-200 placeholder-slate-550 focus:outline-none focus:border-slate-700"
                       />
                     </div>
 
@@ -876,10 +887,10 @@ Keep writing down those sales and your score will go up fast!`;
                       <select 
                         value={contactTopic}
                         onChange={(e) => setContactTopic(e.target.value)}
-                        className="w-full bg-slate-905 border border-slate-800 rounded-xl p-2.5 text-slate-205 focus:outline-none focus:border-slate-700"
+                        className="w-full bg-slate-900 border border-slate-800 rounded-xl p-2.5 text-slate-200 focus:outline-none focus:border-slate-700"
                       >
                         <option value="CIPC Register">Govt & CIPC Registration Help</option>
-                        <option value="SME Bank">Opening an SME Bank Account</option>
+                        <option value="SMME Bank">Opening an SMME Bank Account</option>
                         <option value="Wholesale Deals">Buying from Wholesale Cooperatives</option>
                         <option value="General Suggestion">General App Questions / Suggestions</option>
                       </select>
@@ -893,7 +904,7 @@ Keep writing down those sales and your score will go up fast!`;
                         placeholder="Describe your issue or what support you need here..."
                         value={contactMessage}
                         onChange={(e) => setContactMessage(e.target.value)}
-                        className="w-full bg-slate-905 border border-slate-800 rounded-xl p-2.5 text-slate-250 placeholder-slate-550 focus:outline-none focus:border-slate-700"
+                        className="w-full bg-slate-900 border border-slate-800 rounded-xl p-2.5 text-slate-200 placeholder-slate-550 focus:outline-none focus:border-slate-700"
                       />
                     </div>
 
@@ -914,5 +925,7 @@ Keep writing down those sales and your score will go up fast!`;
       </div>
 
     </div>
+      <Footer />
+    </>
   );
 }

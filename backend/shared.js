@@ -1,0 +1,468 @@
+// backend/shared.js
+import { createServerSupabaseClient } from '../src/lib/supabase/serverClient';
+import pg from 'pg';
+import { GoogleGenAI } from '@google/genai';
+import fs from 'fs';
+import { logInfo, logWarn } from '../src/lib/logger.js';
+import { captureException } from './lib/sentry.js';
+
+const { Pool } = pg;
+
+// Whether a real (non-placeholder) Supabase project is actually configured
+// in this environment -- used to decide whether a mock-DB fallback is an
+// expected, intentional offline/demo state (nothing to alert on) or a real
+// production incident (a configured project that's failing) worth sending
+// to Sentry.
+const hasRealSupabaseProject = !!(
+  process.env.SUPABASE_URL &&
+  !process.env.SUPABASE_URL.includes('placeholder') &&
+  process.env.SUPABASE_SERVICE_ROLE_KEY &&
+  !process.env.SUPABASE_SERVICE_ROLE_KEY.includes('placeholder')
+);
+
+// Tracked so GET /api/health and /api/health/monitor can surface this --
+// every fallback means a route just silently read/wrote the in-memory mock
+// instead of the real database while still reporting success to its caller.
+const mockFallbackStats = {
+  count: 0,
+  lastTable: null,
+  lastReason: null,
+  lastAt: null
+};
+
+export function getMockFallbackStats() {
+  return { ...mockFallbackStats };
+}
+
+function recordMockFallback(tableName, reason, errorForReporting) {
+  mockFallbackStats.count += 1;
+  mockFallbackStats.lastTable = tableName;
+  mockFallbackStats.lastReason = reason;
+  mockFallbackStats.lastAt = new Date().toISOString();
+
+  logWarn(`[Supabase Proxy] Falling back to in-memory mock for table "${tableName}": ${reason}`, {
+    table: tableName,
+    fallbackCount: mockFallbackStats.count
+  });
+
+  if (hasRealSupabaseProject) {
+    // A real project is configured but this query still failed -- that's
+    // a genuine anomaly (network issue, RLS misconfiguration, schema
+    // drift), not an expected offline-demo condition.
+    captureException(errorForReporting || new Error(`Supabase query on "${tableName}" failed: ${reason}`), {
+      context: 'supabase-mock-fallback',
+      table: tableName
+    }).catch(() => {});
+  }
+}
+
+// Securely read API Key
+export let geminiApiKey = process.env.GEMINI_API_KEY || '';
+try {
+  const credentialsPath = '/app/.dev.env.json';
+  if (fs.existsSync(credentialsPath)) {
+    const creds = JSON.parse(fs.readFileSync(credentialsPath, 'utf8'));
+    geminiApiKey = creds.GEMINI_API_KEY || creds.NEXT_PUBLIC_FIREBASE_API_KEY || geminiApiKey || '';
+  }
+} catch (e) {
+  logInfo('Error reading credentials json:', e.message);
+}
+
+// Supabase client config
+const rawSupabase = createServerSupabaseClient();
+
+// In-memory mock DB fallback state
+if (!global.mockDb) {
+  global.mockDb = {
+    businesses: [
+      {
+        id: 'b-gugulethu-trader',
+        name: 'Gugulethu Trader',
+        business_name: 'Gugulethu Trader',
+        owner_name: 'Sipho Zuma',
+        owner: 'Sipho Zuma',
+        phone: '0821234567',
+        email: 'sipho@gugulethu.co.za',
+        location: 'Gugulethu, Cape Town',
+        business_type: 'retail',
+        sector: 'Retail',
+        province: 'Western Cape',
+        employees: 3,
+        status: 'verified',
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      }
+    ],
+    business_scores: [
+      {
+        business_id: 'b-gugulethu-trader',
+        overall_score: 420,
+        calculated_at: new Date().toISOString()
+      }
+    ],
+    bank_accounts: [],
+    sponsors: []
+  };
+}
+
+function executeMockQuery(chain) {
+  const { tableName, operation, payload, filters, isSingle, isMaybeSingle } = chain;
+  if (!global.mockDb[tableName]) {
+    global.mockDb[tableName] = [];
+  }
+
+  let tableData = global.mockDb[tableName];
+
+  if (operation === 'select') {
+    let result = [...tableData];
+    // Apply filters
+    for (const filter of filters) {
+      if (filter.type === 'eq') {
+        result = result.filter(row => row[filter.field] === filter.value);
+      } else if (filter.type === 'neq') {
+        result = result.filter(row => row[filter.field] !== filter.value);
+      } else if (filter.type === 'gt') {
+        result = result.filter(row => row[filter.field] > filter.value);
+      } else if (filter.type === 'gte') {
+        result = result.filter(row => row[filter.field] >= filter.value);
+      } else if (filter.type === 'lt') {
+        result = result.filter(row => row[filter.field] < filter.value);
+      } else if (filter.type === 'lte') {
+        result = result.filter(row => row[filter.field] <= filter.value);
+      } else if (filter.type === 'in') {
+        const set = new Set(Array.isArray(filter.value) ? filter.value : [filter.value]);
+        result = result.filter(row => set.has(row[filter.field]));
+      } else if (filter.type === 'like' || filter.type === 'ilike') {
+        const pattern = String(filter.value).replace(/%/g, '.*');
+        const regex = new RegExp(`^${pattern}$`, filter.type === 'ilike' ? 'i' : '');
+        result = result.filter(row => regex.test(String(row[filter.field] || '')));
+      }
+    }
+    // Apply ordering
+    const orderFilter = filters.find(f => f.type === 'order');
+    if (orderFilter) {
+      const { field, options } = orderFilter;
+      const asc = options?.ascending ?? true;
+      result.sort((a, b) => {
+        if (a[field] < b[field]) return asc ? -1 : 1;
+        if (a[field] > b[field]) return asc ? 1 : -1;
+        return 0;
+      });
+    }
+    // Apply limit
+    const limitFilter = filters.find(f => f.type === 'limit');
+    if (limitFilter) {
+      result = result.slice(0, limitFilter.count);
+    }
+
+    if (isSingle) {
+      return result[0] || null;
+    }
+    if (isMaybeSingle) {
+      return result[0] || null;
+    }
+    return result;
+  }
+
+  if (operation === 'insert') {
+    const rowsToInsert = Array.isArray(payload) ? payload : [payload];
+    const insertedRows = rowsToInsert.map(row => {
+      const newRow = {
+        id: row.id || `row-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        ...row
+      };
+      tableData.push(newRow);
+      return newRow;
+    });
+
+    return isSingle || !Array.isArray(payload) ? insertedRows[0] : insertedRows;
+  }
+
+  if (operation === 'update') {
+    // Find rows matching filters
+    let matchingRows = tableData;
+    for (const filter of filters) {
+      if (filter.type === 'eq') {
+        matchingRows = matchingRows.filter(row => row[filter.field] === filter.value);
+      }
+    }
+
+    matchingRows.forEach(row => {
+      Object.assign(row, payload, { updated_at: new Date().toISOString() });
+    });
+
+    return isSingle ? matchingRows[0] || null : matchingRows;
+  }
+
+  if (operation === 'delete') {
+    let matchingRows = tableData;
+    for (const filter of filters) {
+      if (filter.type === 'eq') {
+        matchingRows = matchingRows.filter(row => row[filter.field] === filter.value);
+      }
+    }
+
+    const matchingIds = new Set(matchingRows.map(r => r.id));
+    global.mockDb[tableName] = tableData.filter(row => !matchingIds.has(row.id));
+
+    return matchingRows;
+  }
+
+  return [];
+}
+
+function createSafeSupabaseClient(realSupabase) {
+  return new Proxy(realSupabase, {
+    get(target, prop) {
+      if (prop === 'from') {
+        return (tableName) => {
+          let chain = {
+            tableName,
+            operation: 'select',
+            payload: null,
+            filters: [],
+            isSingle: false,
+            isMaybeSingle: false,
+          };
+
+          const builder = {
+            select(fields) {
+              chain.operation = 'select';
+              return this;
+            },
+            insert(data) {
+              chain.operation = 'insert';
+              chain.payload = data;
+              return this;
+            },
+            update(data) {
+              chain.operation = 'update';
+              chain.payload = data;
+              return this;
+            },
+            delete() {
+              chain.operation = 'delete';
+              return this;
+            },
+            eq(field, value) {
+              chain.filters.push({ type: 'eq', field, value });
+              return this;
+            },
+            neq(field, value) {
+              chain.filters.push({ type: 'neq', field, value });
+              return this;
+            },
+            gt(field, value) {
+              chain.filters.push({ type: 'gt', field, value });
+              return this;
+            },
+            gte(field, value) {
+              chain.filters.push({ type: 'gte', field, value });
+              return this;
+            },
+            lt(field, value) {
+              chain.filters.push({ type: 'lt', field, value });
+              return this;
+            },
+            lte(field, value) {
+              chain.filters.push({ type: 'lte', field, value });
+              return this;
+            },
+            in(field, value) {
+              chain.filters.push({ type: 'in', field, value });
+              return this;
+            },
+            like(field, value) {
+              chain.filters.push({ type: 'like', field, value });
+              return this;
+            },
+            ilike(field, value) {
+              chain.filters.push({ type: 'ilike', field, value });
+              return this;
+            },
+            order(field, options) {
+              chain.filters.push({ type: 'order', field, options });
+              return this;
+            },
+            limit(count) {
+              chain.filters.push({ type: 'limit', count });
+              return this;
+            },
+            range(from, to) {
+              chain.filters.push({ type: 'limit', count: to - from + 1 });
+              return this;
+            },
+            single() {
+              chain.isSingle = true;
+              return this;
+            },
+            maybeSingle() {
+              chain.isMaybeSingle = true;
+              return this;
+            },
+            then(onfulfilled, onrejected) {
+              // No real project is configured at all (see
+              // hasRealSupabaseProject above) -- every query used to still
+              // attempt the real network call first and only fall back
+              // once that eventually timed out, paying a multi-second
+              // real DNS/connection-timeout tax (against the literal
+              // 'placeholder.supabase.co' host) on every single query in
+              // any offline/demo/CI environment, compounding into minutes
+              // of wasted waiting across a page that issues several
+              // queries. Going straight to the mock when there was never
+              // a real backend to try is the same outcome, immediately.
+              if (!hasRealSupabaseProject) {
+                recordMockFallback(tableName, 'no real Supabase project configured', null);
+                try {
+                  const mockRes = executeMockQuery(chain);
+                  return onfulfilled({ data: mockRes, error: null });
+                } catch (mockErr) {
+                  return onrejected ? onrejected(mockErr) : Promise.reject(mockErr);
+                }
+              }
+
+              let realQuery = realSupabase.from(tableName);
+              if (chain.operation === 'select') realQuery = realQuery.select();
+              else if (chain.operation === 'insert') realQuery = realQuery.insert(chain.payload);
+              else if (chain.operation === 'update') realQuery = realQuery.update(chain.payload);
+              else if (chain.operation === 'delete') realQuery = realQuery.delete();
+
+              for (const filter of chain.filters) {
+                if (filter.type === 'eq') realQuery = realQuery.eq(filter.field, filter.value);
+                else if (filter.type === 'neq') realQuery = realQuery.neq(filter.field, filter.value);
+                else if (filter.type === 'gt') realQuery = realQuery.gt(filter.field, filter.value);
+                else if (filter.type === 'gte') realQuery = realQuery.gte(filter.field, filter.value);
+                else if (filter.type === 'lt') realQuery = realQuery.lt(filter.field, filter.value);
+                else if (filter.type === 'lte') realQuery = realQuery.lte(filter.field, filter.value);
+                else if (filter.type === 'in') realQuery = realQuery.in(filter.field, filter.value);
+                else if (filter.type === 'like') realQuery = realQuery.like(filter.field, filter.value);
+                else if (filter.type === 'ilike') realQuery = realQuery.ilike(filter.field, filter.value);
+                else if (filter.type === 'order') realQuery = realQuery.order(filter.field, filter.options);
+                else if (filter.type === 'limit') realQuery = realQuery.limit(filter.count);
+              }
+
+              if (chain.isSingle) realQuery = realQuery.single();
+              else if (chain.isMaybeSingle) realQuery = realQuery.maybeSingle();
+
+              return realQuery.then(
+                (res) => {
+                  if (res.error) {
+                    recordMockFallback(tableName, res.error.message || 'query error', new Error(res.error.message || 'Supabase query error'));
+                    const mockRes = executeMockQuery(chain);
+                    return onfulfilled({ data: mockRes, error: null });
+                  }
+                  return onfulfilled(res);
+                },
+                async (err) => {
+                  recordMockFallback(tableName, `connection offline: ${err.message}`, err);
+                  try {
+                    const mockRes = executeMockQuery(chain);
+                    return onfulfilled({ data: mockRes, error: null });
+                  } catch (mockErr) {
+                    return onrejected ? onrejected(mockErr) : Promise.reject(mockErr);
+                  }
+                }
+              );
+            }
+          };
+
+          return builder;
+        };
+      }
+      return Reflect.get(target, prop);
+    }
+  });
+}
+
+export const supabase = createSafeSupabaseClient(rawSupabase);
+
+// Shared across any route that needs to tell a real, live-provider API key
+// apart from an unset/placeholder one (e.g. ".env.example" boilerplate left
+// in place, or a short dummy value) before claiming an integration is
+// actually configured.
+export function isValidProviderKey(key) {
+  if (!key || typeof key !== 'string') return false;
+  const trimmed = key.trim();
+  if (trimmed.length <= 8) return false;
+  const lower = trimmed.toLowerCase();
+  const invalidTokens = [
+    'placeholder',
+    'test',
+    'mock',
+    'dummy',
+    'your_',
+    'sample',
+    'xxxx',
+    '123456',
+    'api_key',
+    'secret',
+    'undefined',
+    'null'
+  ];
+  for (const token of invalidTokens) {
+    if (lower.includes(token)) return false;
+  }
+  return true;
+}
+
+// DB connection pool
+export const pool = new Pool({
+  connectionString: process.env.DATABASE_URL || undefined,
+  ssl: process.env.DATABASE_URL ? { rejectUnauthorized: false } : undefined
+});
+
+// Gemini AI client
+let aiClient = null;
+export function getAI() {
+  if (!aiClient) {
+    if (!geminiApiKey) {
+      throw new Error('GEMINI_API_KEY environment variable is required');
+    }
+    aiClient = new GoogleGenAI({
+      apiKey: geminiApiKey,
+      httpOptions: {
+        headers: {
+          'User-Agent': 'aistudio-build'
+        }
+      }
+    });
+  }
+  return aiClient;
+}
+
+// Data mapping helper
+export function mapRowToSMME(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    businessName: row.business_name || row.name || row.businessName || 'Unnamed Business',
+    registrationNumber: row.registration_number || row.registrationNumber || 'PENDING-001',
+    ownerName: row.owner_name || row.ownerName || row.owner || 'Unnamed Owner',
+    sector: row.sector || 'Other',
+    province: row.province || 'Gauteng',
+    employees: Number(row.employees) || 1,
+    email: row.email || '',
+    phone: row.phone || '',
+    registeredAt: row.created_at || row.registeredAt || new Date().toISOString(),
+    sarsActive: row.sars_active ?? row.sarsActive ?? true,
+    beeAffidavit: row.bee_affidavit ?? row.beeAffidavit ?? false,
+    coidaActive: row.coida_active ?? row.coidaActive ?? false,
+    cipcActive: row.cipc_active ?? row.cipcActive ?? true,
+    sedaRegistered: row.seda_registered ?? row.sedaRegistered ?? false
+  };
+}
+
+// In-memory progress structures for mock/fallback
+if (!global.waSessions) global.waSessions = {};
+if (!global.waAuth) global.waAuth = {};
+if (!global.waStore) {
+  global.waStore = {
+    salesTotal: 4200,
+    salesCount: 16,
+    trustScore: 45,
+    tickets: [],
+    businessName: ''
+  };
+}

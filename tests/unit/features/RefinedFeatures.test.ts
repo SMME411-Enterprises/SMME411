@@ -1,0 +1,99 @@
+// tests/unit/features/RefinedFeatures.test.ts
+import { RecommendationEngine } from '../../../src/lib/recommendations/recommendation-engine';
+import { AICopilot } from '../../../src/lib/ai/ai-copilot';
+
+// Mock Supabase
+jest.mock('@supabase/supabase-js', () => {
+  let lastPayload = null;
+  const mockQueryBuilder = {
+    select: jest.fn().mockImplementation(() => {
+      return mockQueryBuilder;
+    }),
+    insert: jest.fn().mockImplementation((payload) => {
+      lastPayload = payload;
+      return mockQueryBuilder;
+    }),
+    update: jest.fn().mockImplementation((payload) => {
+      lastPayload = payload;
+      return mockQueryBuilder;
+    }),
+    upsert: jest.fn().mockImplementation((payload) => {
+      lastPayload = payload;
+      return mockQueryBuilder;
+    }),
+    eq: jest.fn().mockReturnThis(),
+    single: jest.fn().mockImplementation(() => {
+      const result = { data: lastPayload, error: null };
+      lastPayload = null;
+      return Promise.resolve(result);
+    }),
+    maybeSingle: jest.fn().mockImplementation(() => {
+      const result = { data: lastPayload, error: null };
+      lastPayload = null;
+      return Promise.resolve(result);
+    }),
+    order: jest.fn().mockReturnThis(),
+    limit: jest.fn().mockReturnThis(),
+    then: jest.fn().mockImplementation((onfulfilled) => {
+      const data = lastPayload ? (Array.isArray(lastPayload) ? lastPayload : [lastPayload]) : [];
+      lastPayload = null;
+      return Promise.resolve({ data, error: null }).then(onfulfilled);
+    }),
+  };
+  return {
+    createClient: jest.fn(() => ({
+      from: jest.fn(() => mockQueryBuilder),
+    })),
+  };
+});
+
+// Mock @google/genai
+jest.mock('@google/genai', () => {
+  return {
+    GoogleGenAI: jest.fn().mockImplementation(() => ({
+      models: {
+        generateContent: jest.fn().mockResolvedValue({
+          text: 'Mocked Gemini content for township coaching!',
+          candidates: [{ content: { parts: [{ text: 'Mocked voice synthesis payload', inlineData: { data: 'YmFzZTY0YXVkaW8=' } }] } }]
+        }),
+      },
+    })),
+    Modality: {
+      AUDIO: 'AUDIO',
+    },
+  };
+});
+
+describe('Feature 5: Recommendation Engine', () => {
+  let engine: RecommendationEngine;
+
+  beforeEach(() => {
+    engine = new RecommendationEngine();
+  });
+
+  test('should generate matching high-value funding and cooperative opportunities', async () => {
+    const recs = await engine.generateRecommendations('b-1');
+    expect(recs.length).toBeGreaterThan(0);
+    expect(recs[0]).toHaveProperty('matchScore');
+    expect(recs[0].matchScore).toBeGreaterThanOrEqual(50);
+  });
+});
+
+describe('Feature 6: AI Copilot', () => {
+  let copilot: AICopilot;
+
+  beforeEach(() => {
+    copilot = new AICopilot();
+  });
+
+  test('should generate conversational coaching text and voice synthesis successfully', async () => {
+    const reply = await copilot.generateChatResponse('Molo Thokozani, how do I apply for funding?', [], {
+      businessName: 'Langa Bakery',
+      sector: 'Retail & Food'
+    });
+    expect(reply).toBe('Mocked Gemini content for township coaching!');
+
+    const base64Audio = await copilot.synthesizeSpeech('Molo! Welcome back to SMME411.');
+    expect(base64Audio).toBe('YmFzZTY0YXVkaW8=');
+  });
+});

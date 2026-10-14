@@ -1,0 +1,400 @@
+import express from 'express';
+import cors from 'cors';
+import path from 'path';
+import helmet from 'helmet';
+import compression from 'compression';
+import dotenv from 'dotenv';
+import cookieParser from 'cookie-parser';
+import rateLimit from 'express-rate-limit';
+import { csrfMiddleware, csrfTokenEndpoint } from './middleware/csrf.js';
+
+// dotenv.config() with no path loads a file literally named `.env`, which
+// this repo doesn't have -- local/dev credentials live in `.env.local`
+// (see .env.example, scripts/validate-env.js). Loading it explicitly first
+// means its values win; the bare call after still loads `.env` for any
+// deployment that uses that name instead, without overriding what
+// `.env.local` already set.
+dotenv.config({ path: '.env.local' });
+dotenv.config();
+
+// Fail-fast startup check for required webhook and security secrets
+export function getMissingSecrets() {
+  const requiredWebhookSecrets = ['WHATSAPP_WEBHOOK_SECRET', 'MAKE_WEBHOOK_SECRET', 'ADMIN_API_KEY', 'INTERNAL_SIGNING_KEY'];
+  return requiredWebhookSecrets.filter(secret => !process.env[secret]);
+}
+
+export function checkFailFastWebhookSecrets() {
+  const strictMode = process.env.STRICT_WEBHOOK_SECRETS === 'true' || process.env.FAIL_FAST === 'true';
+  const missingSecrets = getMissingSecrets();
+
+  if (missingSecrets.length > 0) {
+    if (strictMode) {
+      const errorMessage = `🚨 [FAIL-FAST STARTUP CHECK] Missing required webhook & admin security secrets in strict mode: ${missingSecrets.join(', ')}. Server deployment halted. Refusing to boot with unconfigured secrets.`;
+      console.error(errorMessage);
+      if (process.env.NODE_ENV !== 'test' && !process.env.JEST_WORKER_ID) {
+        process.exit(1);
+      }
+      throw new Error(errorMessage);
+    } else if (process.env.NODE_ENV === 'production') {
+      // Never install a hardcoded, publicly-readable-from-the-repo fallback secret in
+      // production -- that would let anyone forge a valid webhook signature or CSRF
+      // token by reading this file. Fail closed instead: endpoints that need these
+      // secrets reject unauthenticated calls (their own per-route checks already
+      // handle "secret missing"), rather than silently accepting a known value.
+      console.error(`🚨 [PRODUCTION STARTUP] Missing webhook/admin secrets in production: ${missingSecrets.join(', ')}. Refusing to install insecure fallback values -- configure these before traffic is trusted.`);
+    } else {
+      console.warn(`⚠️ [STARTUP NOTICE] Missing optional webhook/admin secrets: ${missingSecrets.join(', ')}. Webhook endpoints will reject unauthenticated calls until configured, and CSRF tokens will be signed with an insecure fallback key.`);
+      if (!process.env.WHATSAPP_WEBHOOK_SECRET) process.env.WHATSAPP_WEBHOOK_SECRET = 'dev_whatsapp_secret_fallback_smme411';
+      if (!process.env.MAKE_WEBHOOK_SECRET) process.env.MAKE_WEBHOOK_SECRET = 'dev_make_secret_fallback_smme411';
+      if (!process.env.ADMIN_API_KEY) process.env.ADMIN_API_KEY = 'dev_admin_api_key_fallback_smme411';
+      if (!process.env.INTERNAL_SIGNING_KEY) process.env.INTERNAL_SIGNING_KEY = 'dev_csrf_secret_fallback_smme411_do_not_use_in_production';
+    }
+  } else {
+    console.log('✅ [STARTUP CHECK] All required webhook and admin secrets verified.');
+  }
+}
+
+checkFailFastWebhookSecrets();
+
+// Express Rate Limit middleware setup
+const apiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 300, // Limit each IP to 300 requests per 15-minute window
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    error: 'Too Many Requests',
+    message: 'Rate limit exceeded. Please wait before making further requests.'
+  },
+  validate: { trustProxy: false, xForwardedForHeader: false }
+});
+
+// Tighter rate limiter for high-sensitivity actions (Banking, Verification, Outbound WhatsApp dispatches)
+const sensitiveLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 60, // Limit sensitive operations to 60 requests per 15-minute window
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    error: 'Too Many Requests',
+    message: 'Rate limit exceeded for sensitive operations. Please wait before retrying.'
+  },
+  validate: { trustProxy: false, xForwardedForHeader: false }
+});
+
+// Import modular route controllers
+import { healthRoutes } from './routes/health.js';
+import { whatsappRoutes } from './routes/whatsapp.js';
+import { makeRoutes } from './routes/make.js';
+import { aiRoutes } from './routes/ai.js';
+import { agencyRoutes } from './routes/agency.js';
+import { onboardingRoutes } from './routes/onboarding.js';
+import { intelligenceRoutes } from './routes/intelligence.js';
+import { sponsorRoutes } from './routes/sponsors.js';
+import { certificateRoutes } from './routes/certificates.js';
+import { emailRoutes } from './routes/email.js';
+import { kazangRoutes } from './routes/kazang.js';
+import { trustRoutes } from './routes/trust.js';
+import { verificationRoutes } from './routes/verification.js';
+import { businessRoutes } from './routes/business.js';
+import { mentorshipRoutes } from './routes/mentorship.js';
+import { stokvelRoutes } from './routes/stokvels.js';
+import { peerReferralRoutes } from './routes/peer-referrals.js';
+import { forumRoutes } from './routes/forum.js';
+import { bankingRoutes } from './routes/banking.js';
+import { investorRoutes } from './routes/investors.js';
+import { smsRoutes, processScheduledSms } from './routes/sms.js';
+import { smmeRoutes } from './routes/smmes.js';
+import { automationRoutes } from './routes/automation.js';
+import { commandCentreRoutes } from './routes/command-centre.js';
+import { adminVerificationReviewRoutes } from './routes/admin/verification-review.js';
+import { crmRoutes } from './routes/crm.js';
+import coreLegacyRoutes from './routes/core-legacy.js';
+import { agentRoutes, orchestrator as agentOrchestrator } from './routes/agents.js';
+import { municipalRoutes } from './routes/municipal.js';
+import { impactRoutes } from './routes/impact.js';
+import { analyticsRoutes } from './routes/analytics.js';
+import { fundingRoutes } from './routes/funding.js';
+import { disbursementRoutes } from './routes/disbursements.js';
+import { fundersRoutes } from './routes/funders.js';
+import { partnerRoutes } from './routes/partners.js';
+import { posGatewayRoutes } from './routes/pos-gateway.js';
+import { investorCommitmentRoutes } from './routes/investor-commitments.js';
+import { referralRoutes } from './routes/referrals.js';
+import { coachRoutes } from './routes/coach.js';
+import { publicRoutes } from './routes/public.js';
+import { captureException } from './lib/sentry.js';
+import { Observability } from '../src/lib/monitoring/observability.ts';
+
+const app = express();
+app.set('trust proxy', 1);
+const PORT = process.env.PORT || 3000;
+
+Observability.init();
+
+// Request/error-rate tracking -- first middleware in the chain so every
+// request is counted exactly once (including ones later rejected by CORS
+// or CSRF), and feeds the real numbers behind GET /api/command-centre/health
+// instead of that endpoint reporting requestsPerMinute/errorRate as null.
+app.use((req, res, next) => {
+  const start = Date.now();
+  res.on('finish', () => {
+    Observability.trackRequest(req.method, req.originalUrl || req.path, res.statusCode, Date.now() - start, req.user?.id);
+  });
+  next();
+});
+
+// Security Headers with active Content Security Policy
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", "https://cdn.jsdelivr.net"],
+      styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+      fontSrc: ["'self'", "https://fonts.gstatic.com", "data:"],
+      imgSrc: ["'self'", "data:", "blob:", "https:", "http:"],
+      connectSrc: ["'self'", "https:", "wss:", "ws:"],
+      frameSrc: ["'self'", "https:"],
+      frameAncestors: ["'self'", "https:", "http:"],
+      objectSrc: ["'none'"],
+      upgradeInsecureRequests: process.env.NODE_ENV === 'production' ? [] : null
+    }
+  },
+  crossOriginEmbedderPolicy: false,
+  crossOriginOpenerPolicy: { policy: "same-origin-allow-popups" },
+  referrerPolicy: { policy: "strict-origin-when-cross-origin" }
+}));
+
+// Strict CORS Allowlist Validation
+const defaultAllowedOrigins = [
+  'http://localhost:3000',
+  'http://127.0.0.1:3000',
+  'http://localhost:5173',
+  'http://127.0.0.1:5173'
+];
+const envAllowedOrigins = process.env.ALLOWED_ORIGINS
+  ? process.env.ALLOWED_ORIGINS.split(',').map(o => o.trim()).filter(Boolean)
+  : [];
+const allowedOrigins = [...new Set([...defaultAllowedOrigins, ...envAllowedOrigins])];
+
+app.use(cors({
+  origin: (origin, callback) => {
+    if (!origin) return callback(null, true);
+
+    const isAllowed =
+      allowedOrigins.includes(origin) ||
+      origin.endsWith('.run.app') ||
+      origin.endsWith('.google.com') ||
+      /^https?:\/\/localhost(:\d+)?$/.test(origin) ||
+      /^https?:\/\/127\.0\.0\.1(:\d+)?$/.test(origin);
+
+    if (isAllowed) {
+      return callback(null, origin);
+    }
+    return callback(new Error(`CORS policy error: Origin ${origin} not allowed`), false);
+  },
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+  allowedHeaders: [
+    'Content-Type',
+    'Authorization',
+    'X-Requested-With',
+    'x-csrf-token',
+    'x-signature',
+    'x-make-signature',
+    'x-hub-signature-256'
+  ]
+}));
+
+app.use(compression());
+app.use(express.json({
+  // Captures the exact bytes Express received, before JSON.parse runs,
+  // so webhook signature verification (make.js, whatsapp.js, kazang.js)
+  // can HMAC the same bytes the sender actually signed instead of
+  // re-serializing the already-parsed req.body -- JSON.stringify(
+  // JSON.parse(x)) is not guaranteed to reproduce x byte-for-byte (key
+  // order, number formatting, whitespace), so the old approach could
+  // silently reject a legitimate webhook, and more importantly never
+  // proved the verified bytes were the same bytes that got processed.
+  verify: (req, res, buf) => {
+    req.rawBody = buf;
+  }
+}));
+app.use(express.urlencoded({ extended: true }));
+app.use(cookieParser());
+app.use(csrfMiddleware);
+
+// Apply express-rate-limit to API Routes
+app.use('/api', apiLimiter);
+
+// Apply tighter rate limits to sensitive operations
+app.use('/api/banking', sensitiveLimiter);
+app.use('/api/verification', sensitiveLimiter);
+app.use('/api/whatsapp/send-compliance', sensitiveLimiter);
+app.use('/api/whatsapp/whatchimp/send', sensitiveLimiter);
+app.use('/api/whatsapp/whatchimp/broadcast', sensitiveLimiter);
+app.use('/api/crm/campaigns', sensitiveLimiter);
+app.use('/api/agency/generate-blog', sensitiveLimiter);
+app.use('/api/ai/advisor/chat', sensitiveLimiter);
+// /api/email/send-test and /enqueue can relay real SMTP mail from the
+// platform's real domain to arbitrary external addresses -- admin-gated
+// already, but that alone has no per-recipient/day throttle beyond the
+// generic apiLimiter ceiling above.
+app.use('/api/email', sensitiveLimiter);
+
+// --- MOUNT MODULAR API ROUTERS ---
+app.use('/api/banking', bankingRoutes);
+app.use('/api/investor', investorRoutes);
+app.use('/api/investors', investorRoutes);
+app.use('/api/sms', smsRoutes);
+app.use('/api/smmes', smmeRoutes);
+app.use('/api/smme', smmeRoutes);
+app.use('/api/whatsapp', whatsappRoutes);
+app.use('/api/webhooks/whatsapp', whatsappRoutes);
+app.use('/api/make', makeRoutes);
+app.use('/api/webhooks/make', makeRoutes);
+app.use('/api/agency', agencyRoutes);
+app.use('/api/onboarding', onboardingRoutes);
+app.use('/api/intelligence', intelligenceRoutes);
+app.use('/api/sponsor', sponsorRoutes);
+app.use('/api/certificates', certificateRoutes);
+app.use('/api/email', emailRoutes);
+app.use('/api/kazang', kazangRoutes);
+app.use('/api/trust', trustRoutes);
+app.use('/api/verification', verificationRoutes);
+app.use('/api/business', businessRoutes);
+app.use('/api/mentorship', mentorshipRoutes);
+app.use('/api/stokvels', stokvelRoutes);
+app.use('/api/peer-referrals', peerReferralRoutes);
+app.use('/api/forum', forumRoutes);
+app.use('/api/automation', automationRoutes);
+app.use('/api/municipal', municipalRoutes);
+app.use('/api/impact', impactRoutes);
+app.use('/api/public', publicRoutes);
+app.use('/api/analytics', analyticsRoutes);
+app.use('/api/funding', fundingRoutes);
+app.use('/api/funding/disbursements', disbursementRoutes);
+app.use('/api/funders', fundersRoutes);
+app.use('/api/partners', partnerRoutes);
+app.use('/api/pos-gateway', posGatewayRoutes);
+app.use('/api/investor-commitments', investorCommitmentRoutes);
+app.use('/api/referrals', referralRoutes);
+app.use('/api/coach', coachRoutes);
+app.use('/api/command-centre', commandCentreRoutes);
+app.use('/api/admin/verification', adminVerificationReviewRoutes);
+app.use('/api/crm', crmRoutes);
+
+// Dedicated CSRF Token endpoint
+app.get('/api/csrf-token', csrfTokenEndpoint);
+
+// Catch-all un-prefixed router mounts
+app.use('/api', healthRoutes);
+app.use('/api', aiRoutes);
+app.use('/api', agentRoutes);
+app.use('/api', trustRoutes);
+app.use('/api', verificationRoutes);
+app.use('/api', businessRoutes);
+app.use('/api', coreLegacyRoutes);
+
+// CSRF error handler middleware
+app.use((err, req, res, next) => {
+  if (err.code === 'EBADCSRFTOKEN') {
+    return res.status(403).json({
+      error: 'EBADCSRFTOKEN',
+      message: 'Invalid or missing CSRF token. Please refresh the page and include the CSRF token in your request.'
+    });
+  }
+  return next(err);
+});
+
+// Catch-all error handler -- previously there was no generic error-handling
+// middleware at all, so an error thrown (not caught by a route's own
+// try/catch) fell through to Express's built-in default handler: a bare
+// stack trace sent to the client and nothing captured anywhere structured,
+// let alone reported to Sentry. Every unexpected route error now gets a
+// real captured event and a consistent JSON response.
+app.use((err, req, res, next) => {
+  captureException(err, { path: req.path, method: req.method }).catch(() => {});
+  const status = err.status || err.statusCode || 500;
+  res.status(status).json({
+    success: false,
+    error: process.env.NODE_ENV === 'production' ? 'Internal server error' : err.message
+  });
+});
+
+// Previously nothing caught process-level failures either -- an unhandled
+// promise rejection or a genuinely uncaught synchronous exception outside
+// any request context (a timer callback, a background job) would only ever
+// hit stderr, invisible to any real monitoring.
+process.on('unhandledRejection', (reason) => {
+  captureException(reason instanceof Error ? reason : new Error(String(reason)), { context: 'unhandledRejection' }).catch(() => {});
+});
+process.on('uncaughtException', (err) => {
+  captureException(err, { context: 'uncaughtException' }).catch(() => {});
+});
+
+// Serve frontend index.html/static files
+const distPath = path.join(process.cwd(), 'dist');
+
+async function startServer() {
+  if (process.env.NODE_ENV !== 'production' && process.env.NODE_ENV !== 'test') {
+    try {
+      const { createServer: createViteServer } = await import('vite');
+      const vite = await createViteServer({
+        server: { middlewareMode: true },
+        appType: 'spa',
+      });
+      app.use(vite.middlewares);
+      console.log('[Dev] Programmatic Vite server initialized in Express');
+    } catch (err) {
+      console.log('[Dev] Vite middleware load skipped:', err.message);
+      app.use(express.static(distPath));
+      app.use((_req, res) => {
+        res.sendFile(path.join(distPath, 'index.html'));
+      });
+    }
+  } else if (process.env.NODE_ENV === 'production') {
+    app.use(express.static(distPath));
+    app.use((_req, res) => {
+      res.sendFile(path.join(distPath, 'index.html'));
+    });
+    console.log('[Prod] Serving static folder: dist');
+  }
+
+  if (process.env.NODE_ENV !== 'test' && !process.env.JEST_WORKER_ID) {
+    app.listen(PORT, '0.0.0.0', () => {
+      console.log(`SMME Hub consolidated full-stack server running on http://0.0.0.0:${PORT}`);
+    });
+
+    // Scheduled SMS campaigns (POST /api/sms/scheduled) used to just sit in
+    // scheduled-sms.json forever -- nothing ever sent them. Check once a
+    // minute for anything due.
+    setInterval(() => {
+      processScheduledSms().catch((err) => console.error('[Scheduled SMS] processing failed:', err.message));
+    }, 60 * 1000);
+
+    // The AI agent workforce (src/lib/agents/*) previously only ever ran
+    // when an admin clicked "Daily Operations" in Command Centre (POST
+    // /api/agents/daily-operations) -- nothing invoked it automatically,
+    // despite agent-workforce.ts labeling these agents' duties "Daily"/
+    // "Weekly". Real fix: run both the platform-wide daily operations
+    // report and that day's themed weekly-workforce report (Monday:
+    // Leadership, Tuesday: Product, ... -- see weekly-operations.ts) once
+    // a day, so all seven themes rotate through across a week. Each run
+    // persists to agent_operations_log (417_agent_operations_log.sql)
+    // regardless of restarts; exact time-of-day drifts across a restart,
+    // which is an acceptable trade-off for a background operational
+    // report rather than a time-critical job.
+    const runScheduledAgentOperations = () => {
+      agentOrchestrator.runDailyOperations('scheduler').catch((err) => console.error('[Scheduler] Daily agent operations failed:', err.message));
+      agentOrchestrator.runWeeklyOperations('scheduler').catch((err) => console.error('[Scheduler] Weekly agent operations failed:', err.message));
+    };
+    setTimeout(runScheduledAgentOperations, 30 * 1000);
+    setInterval(runScheduledAgentOperations, 24 * 60 * 60 * 1000);
+  }
+}
+
+startServer();
+
+export { app };
+export default app;

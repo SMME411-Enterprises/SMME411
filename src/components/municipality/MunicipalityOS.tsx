@@ -1,13 +1,15 @@
 // src/components/municipality/MunicipalityOS.tsx
 import React, { useState, useEffect } from 'react';
-import { 
-  Building, 
-  MapPin, 
-  TrendingUp, 
-  Users, 
-  CheckCircle, 
-  Download, 
-  Calendar, 
+import { useNavigate } from 'react-router-dom';
+import BackButton from '../ui/BackButton';
+import {
+  Building,
+  MapPin,
+  TrendingUp,
+  Users,
+  CheckCircle,
+  Download,
+  Calendar,
   Database,
   Search,
   Sparkles,
@@ -15,20 +17,32 @@ import {
   DollarSign,
   Briefcase,
   Layers,
-  ArrowUpRight
+  ArrowUpRight,
+  ArrowLeft,
+  AlertTriangle,
+  X
 } from 'lucide-react';
 import { supabase } from '../../lib/db/supabase';
 import { featureFlags } from '../../lib/features/FeatureFlags';
 
 interface MunicipalityOSProps {
   municipalityId?: string;
+  // Best-effort text match against businesses.location (e.g. "Soweto",
+  // "Khayelitsha") -- there is no real municipality/ward column anywhere
+  // on businesses yet (no FK, no tenant_id actually populated by
+  // anything live), so this is the only scoping this dashboard can
+  // honestly offer today. Leave unset to show the platform-wide totals,
+  // clearly labeled as such rather than silently passed off as "this
+  // ward's" numbers.
+  wardQuery?: string;
   onTriggerNotification?: (msg: string, type: 'success' | 'info' | 'alert') => void;
 }
 
-export function MunicipalityOS({ municipalityId = 'muni-soweto', onTriggerNotification }: MunicipalityOSProps) {
+export function MunicipalityOS({ municipalityId = 'muni-soweto', wardQuery, onTriggerNotification }: MunicipalityOSProps) {
+  const navigate = useNavigate();
   if (!featureFlags.isEnabled('municipality_dashboard')) {
     return (
-      <div className="bg-slate-950 p-12 rounded-3xl border border-slate-850 text-center space-y-4 font-mono max-w-md mx-auto my-12">
+      <div className="bg-slate-950 p-12 rounded-3xl border border-slate-800 text-center space-y-4 font-mono max-w-md mx-auto my-12">
         <Building className="w-12 h-12 text-slate-500 mx-auto animate-pulse" id="muni-disabled-icon" />
         <h3 className="text-white font-bold text-sm">MUNICIPAL OS COMPONENT ARCHIVED</h3>
         <p className="text-xs text-slate-400 leading-relaxed">
@@ -48,14 +62,13 @@ export function MunicipalityOS({ municipalityId = 'muni-soweto', onTriggerNotifi
     vendors: { total: 47, local: 32, spend: 385000 }
   });
 
-  const [heatmap, setHeatmap] = useState([
-    { id: 1, name: 'Soweto Zone 3 North', density: 'High', count: 48, color: 'bg-rose-500/80' },
-    { id: 2, name: 'Soweto Zone 4 Square', density: 'High', count: 52, color: 'bg-rose-500/80' },
-    { id: 3, name: 'Orlando West Corridor', density: 'Medium', count: 32, color: 'bg-amber-500/85' },
-    { id: 4, name: 'Meadowlands Core', density: 'Medium', count: 28, color: 'bg-amber-500/85' },
-    { id: 5, name: 'Diepkloof Zone 1', density: 'Low', count: 14, color: 'bg-emerald-500/80' },
-    { id: 6, name: 'Dobsonville Extension', density: 'Low', count: 10, color: 'bg-emerald-500/80' },
-  ]);
+  const [pipeline, setPipeline] = useState({ ready: 0, applied: 0, approved: 0, disbursed: 0 });
+
+  // Real density-by-location heatmap, grouped from businesses.location
+  // below -- this used to be six hardcoded named zones ("Soweto Zone 3
+  // North" etc.) with invented counts that never changed no matter what
+  // was actually in the database.
+  const [heatmap, setHeatmap] = useState<{ id: number; name: string; density: string; count: number; color: string }[]>([]);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedZone, setSelectedZone] = useState<string | null>(null);
@@ -64,50 +77,177 @@ export function MunicipalityOS({ municipalityId = 'muni-soweto', onTriggerNotifi
   useEffect(() => {
     async function loadWarehouseStats() {
       try {
-        const { data: bList } = await supabase.from('businesses');
-        const { data: fRecords } = await supabase.from('fact_business_funding');
-        const { data: jRecords } = await supabase.from('fact_jobs_created');
-        const { data: cRecords } = await supabase.from('fact_compliance_completed');
+        let businessQuery = supabase.from('businesses').select('*');
+        // Best-effort ward scoping (see wardQuery prop comment above) --
+        // there is no real municipality/ward FK on businesses, so this is
+        // a free-text match against the self-reported location field,
+        // not an authoritative jurisdiction boundary.
+        if (wardQuery) {
+          businessQuery = businessQuery.ilike('location', `%${wardQuery}%`);
+        }
+        const { data: bList, error: bError } = await businessQuery;
 
-        const totalB = bList ? bList.length : 12;
-        const formalB = bList ? bList.filter((b: any) => b.registered).length : 4;
+        if (bError) throw bError;
+
+        const businessIds = (bList || []).map((b: any) => b.id);
+        const totalB = bList ? bList.length : 0;
+
+        // Filter formal vs informal
+        const formalB = bList ? bList.filter((b: any) => {
+          const reg = b.registration_number || b.registrationNumber || '';
+          return reg && !reg.startsWith('PENDING');
+        }).length : 0;
         const informalB = totalB - formalB;
 
-        const fundedCount = fRecords ? fRecords.filter((f: any) => f.status === 'approved').length : 3;
-        const totalFValue = fRecords ? fRecords.filter((f: any) => f.status === 'approved').reduce((sum: number, f: any) => sum + Number(f.amount || 0), 0) : 170000;
+        // Growth in last 30 days
+        const thirtyDaysAgo = new Date();
+        thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+        const newBusinesses = bList ? bList.filter((b: any) => new Date(b.created_at || b.registeredAt || Date.now()) > thirtyDaysAgo).length : 0;
+        const growth = totalB > 0 ? (newBusinesses / totalB) * 100 : 0;
 
-        const createdJobs = jRecords ? jRecords.length : 3;
-        const compliantCount = cRecords ? cRecords.length : 3;
+        // Real density-by-location heatmap -- groups the same business
+        // list by its self-reported location string. Approximate (free
+        // text, not a real geospatial boundary), but genuine: these are
+        // the actual location strings on file, not invented zone names.
+        const locationCounts = new globalThis.Map<string, number>();
+        (bList || []).forEach((b: any) => {
+          const loc = (b.location || '').trim() || 'Unspecified Location';
+          locationCounts.set(loc, (locationCounts.get(loc) || 0) + 1);
+        });
+        const sortedLocations = Array.from(locationCounts.entries()).sort((a, b) => b[1] - a[1]).slice(0, 6);
+        const maxLocationCount = sortedLocations.length > 0 ? sortedLocations[0][1] : 0;
+        setHeatmap(sortedLocations.map(([name, count], idx) => {
+          const density = maxLocationCount === 0 ? 'Low' : count >= maxLocationCount * 0.66 ? 'High' : count >= maxLocationCount * 0.33 ? 'Medium' : 'Low';
+          const color = density === 'High' ? 'bg-rose-500/80' : density === 'Medium' ? 'bg-amber-500/85' : 'bg-emerald-500/80';
+          return { id: idx + 1, name, density, count, color };
+        }));
 
-        setData(prev => ({
-          ...prev,
+        // Helper: apply the same business-id scoping to a fact-table
+        // query that's already scoped to this ward's business list above.
+        // No-op (platform-wide) when wardQuery isn't set.
+        const scoped = (query: any) => (wardQuery ? query.in('business_id', businessIds.length > 0 ? businessIds : ['00000000-0000-0000-0000-000000000000']) : query);
+
+        // Fetch funding
+        let totalFValue = 0;
+        let requestedFValue = 0;
+        try {
+          const { data: fRecords } = await scoped(supabase.from('fact_business_funding').select('*'));
+          if (fRecords && fRecords.length > 0) {
+            totalFValue = fRecords.filter((f: any) => f.status === 'approved').reduce((sum: number, f: any) => sum + Number(f.amount || 0), 0);
+            requestedFValue = fRecords.reduce((sum: number, f: any) => sum + Number(f.amount || 0), 0);
+          }
+        } catch (fErr) {
+          console.warn('Funding tables fetch fallback:', fErr);
+        }
+
+        // Fetch compliance
+        let compliantCount = 0;
+        let pendingPermits = 0;
+        try {
+          const { data: cRecords } = await scoped(supabase.from('fact_compliance_completed').select('*'));
+          compliantCount = cRecords ? cRecords.length : 0;
+          pendingPermits = Math.max(0, totalB - compliantCount);
+        } catch (cErr) {
+          console.warn('Compliance tables fetch fallback:', cErr);
+        }
+
+        // Fetch jobs supported
+        let createdJobs = 0;
+        try {
+          const { data: jRecords } = await scoped(supabase.from('fact_jobs_created').select('*'));
+          createdJobs = jRecords ? jRecords.length : 0;
+        } catch (jErr) {
+          console.warn('Jobs tables fetch fallback:', jErr);
+        }
+
+        // Real monthly economic activity -- summed from fact_sales_transactions
+        // for the current calendar month, replacing a flat "totalBusinesses
+        // * R8,500" multiplier that had no basis in any actual sales data
+        // (every ward showed non-zero "GDP" purely from its business count).
+        // Honestly 0 if no sales have actually been logged yet.
+        let monthlySalesVolume = 0;
+        try {
+          const firstOfMonth = new Date();
+          firstOfMonth.setDate(1);
+          firstOfMonth.setHours(0, 0, 0, 0);
+          const { data: salesRecords } = await scoped(
+            supabase.from('fact_sales_transactions').select('amount, transaction_date').gte('transaction_date', firstOfMonth.toISOString().split('T')[0])
+          );
+          monthlySalesVolume = (salesRecords || []).reduce((sum: number, s: any) => sum + Number(s.amount || 0), 0);
+        } catch (sErr) {
+          console.warn('Sales tables fetch fallback:', sErr);
+        }
+
+        // Real funding pipeline stage counts, replacing what used to be
+        // hardcoded "54/31/18/12 Businesses" with no backing data at all.
+        let pipelineStats = { ready: 0, applied: 0, approved: 0, disbursed: 0 };
+        try {
+          const { data: appRecords } = await scoped(supabase.from('funding_applications').select('status, business_id'));
+          const { data: eligRecords } = await scoped(supabase.from('funding_eligibility').select('eligible, business_id').eq('eligible', true));
+          const applied = appRecords ? appRecords.filter((a: any) => a.status === 'pending').length : 0;
+          const approved = appRecords ? appRecords.filter((a: any) => a.status === 'approved').length : 0;
+          const disbursed = appRecords ? appRecords.filter((a: any) => a.status === 'disbursed').length : 0;
+          const eligibleCount = eligRecords ? eligRecords.length : 0;
+          pipelineStats = {
+            ready: Math.max(0, eligibleCount - applied - approved - disbursed),
+            applied,
+            approved,
+            disbursed
+          };
+        } catch (pErr) {
+          console.warn('Funding pipeline stats fetch fallback:', pErr);
+        }
+        setPipeline(pipelineStats);
+
+        setData({
           businesses: {
-            total: prev.businesses.total + totalB - 2, // Layer local state + db list
-            informal: prev.businesses.informal + informalB,
-            formal: prev.businesses.formal + formalB,
-            growth: 14.8
+            total: totalB,
+            informal: informalB,
+            formal: formalB,
+            growth: Number(growth.toFixed(1))
           },
           compliance: {
-            compliant: prev.compliance.compliant + compliantCount,
-            pending: prev.compliance.pending,
-            total: prev.compliance.total + compliantCount
+            compliant: compliantCount,
+            pending: pendingPermits,
+            total: compliantCount + pendingPermits
           },
           funding: {
-            requested: prev.funding.requested + totalFValue * 1.5,
-            approved: prev.funding.approved + totalFValue,
-            totalValue: prev.funding.totalValue + totalFValue
+            requested: requestedFValue,
+            approved: totalFValue,
+            totalValue: totalFValue
           },
           jobs: {
-            created: prev.jobs.created + createdJobs,
-            retained: prev.jobs.retained
+            created: createdJobs,
+            // "Jobs retained" (existing jobs preserved, distinct from new
+            // hires) has no real tracked source yet -- honestly 0 rather
+            // than reusing createdJobs or a fabricated constant.
+            retained: 0
+          },
+          economicActivity: {
+            monthlyVolume: monthlySalesVolume,
+            topSectors: ['Groceries & Spazas', 'Paraffin & Energy', 'Fruit & Produce', 'Fast Food & Braai']
+          },
+          vendors: {
+            total: formalB,
+            local: formalB,
+            // No real municipal procurement/vendor-spend table exists yet
+            // -- this used to be "10% of total funding approved", a
+            // number with no actual connection to procurement spend at
+            // all. Honestly untracked (0) rather than a invented proxy.
+            spend: 0
           }
-        }));
+        });
+
       } catch (e) {
         console.error('Error fetching dynamic municipal records:', e);
       }
     }
     loadWarehouseStats();
-  }, [municipalityId]);
+  }, [municipalityId, wardQuery]);
+
+  const complianceRate = data.compliance.total > 0
+    ? (data.compliance.compliant / data.compliance.total) * 100
+    : 0;
 
   const handleGenerateReport = () => {
     if (onTriggerNotification) {
@@ -120,7 +260,8 @@ export function MunicipalityOS({ municipalityId = 'muni-soweto', onTriggerNotifi
                        `                      ${municipalityName.toUpperCase()}                   \n` +
                        `========================================================================\n` +
                        `Report Compiled On : ${dateStr}\n` +
-                       `Active Ward License: R75,000 / year (ACTIVE)\n` +
+                       `Data Scope         : ${wardQuery ? `Ward match: "${wardQuery}" (best-effort text match, not an official boundary)` : 'Platform-wide (no ward filter applied)'}\n` +
+                       `Ward License Fee   : R75,000 / year (illustrative -- not a real billing charge yet)\n` +
                        `Integration Protocol: SMME411 Local-First Sync\n` +
                        `------------------------------------------------------------------------\n\n` +
                        `[1] LOCAL ENTERPRISE CENSUS SUMMARY\n` +
@@ -128,24 +269,24 @@ export function MunicipalityOS({ municipalityId = 'muni-soweto', onTriggerNotifi
                        `* Total Businesses Map: ${data.businesses.total}\n` +
                        `* Informal Spazas    : ${data.businesses.informal}\n` +
                        `* Formalized/CIPC Co : ${data.businesses.formal}\n` +
-                       `* Annualized Growth  : +${data.businesses.growth}%\n\n` +
+                       `* 30-Day Growth      : +${data.businesses.growth}%\n\n` +
                        `[2] COMPLIANCE & LEGAL SAFETY INDICATORS\n` +
                        `------------------------------------------------------------------------\n` +
                        `* Total Audit Registrations: ${data.compliance.total}\n` +
                        `* Completed Verification   : ${data.compliance.compliant}\n` +
                        `* Pending Permit Review    : ${data.compliance.pending}\n` +
-                       `* Compliance Score Ratio   : ${((data.compliance.compliant / data.compliance.total) * 100).toFixed(1)}%\n\n` +
+                       `* Compliance Score Ratio   : ${complianceRate.toFixed(1)}%\n\n` +
                        `[3] CAPITAL FLOWS & PROCUREMENT METRICS\n` +
                        `------------------------------------------------------------------------\n` +
                        `* Total Funding Approved   : R ${data.funding.approved.toLocaleString()}\n` +
-                       `* Municipal Procurement Sp : R ${data.vendors.spend.toLocaleString()} distributed\n` +
-                       `* Local Approved Suppliers : ${data.vendors.local} SMEs registered on system\n\n` +
-                       `[4] LOCALIZED EMPLOYMENT AND GDP FOOTPRINT\n` +
+                       `* Municipal Procurement Sp : Not yet tracked (no real procurement/vendor-spend data source exists)\n` +
+                       `* Local Approved Suppliers : ${data.vendors.local} SMMES registered on system\n\n` +
+                       `[4] LOCALIZED EMPLOYMENT AND SALES FOOTPRINT\n` +
                        `------------------------------------------------------------------------\n` +
                        `* Net New Jobs Created    : ${data.jobs.created}\n` +
                        `* Historic Jobs Retained   : ${data.jobs.retained}\n` +
                        `* Top Contributing Sector : Groceries, Spazas and Fast Foods\n` +
-                       `* Est. Monthly Traded GDP  : R ${data.economicActivity.monthlyVolume.toLocaleString()} ZAR\n` +
+                       `* Logged Monthly Sales     : R ${data.economicActivity.monthlyVolume.toLocaleString()} ZAR (sum of logged sales transactions this month)\n` +
                        `========================================================================\n` +
                        `Disclaimer: Compiled in trust for local government development officers.\n` +
                        `========================================================================\n`;
@@ -170,13 +311,17 @@ export function MunicipalityOS({ municipalityId = 'muni-soweto', onTriggerNotifi
 
   const handleRequestAPIAccess = () => {
     if (onTriggerNotification) {
-      onTriggerNotification("API Token generation requested. Township Trader OS OAuth gateway is routing protocol key...", "info");
+      onTriggerNotification("API Token generation requested. South African SMME Hub OAuth gateway is routing protocol key...", "info");
     }
   };
 
   return (
-    <div className="municipality-os bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden shadow-2xl p-6 space-y-6">
-      
+    <div className="municipality-os bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden shadow-2xl p-6 space-y-6 max-w-7xl mx-auto">
+      {/* Back and Close buttons */}
+      <div className="flex justify-between items-center w-full mb-4 border-b border-slate-950 pb-4">
+        <BackButton showClose showHome id="muni-back-btn" />
+      </div>
+
       {/* OS Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between border-b border-slate-800 pb-5 gap-4">
         <div className="space-y-1">
@@ -195,11 +340,28 @@ export function MunicipalityOS({ municipalityId = 'muni-soweto', onTriggerNotifi
           </p>
         </div>
         <div className="flex flex-col items-end gap-1.5 shrink-0">
-          <div className="text-xs bg-indigo-950/40 text-indigo-300 font-mono border border-indigo-500/20 px-3.5 py-1.5 rounded-xl font-bold">
-            Active License: R 75,000/year
+          <div
+            className="text-xs bg-indigo-950/40 text-indigo-300 font-mono border border-indigo-500/20 px-3.5 py-1.5 rounded-xl font-bold"
+            title="Illustrative figure -- not a real billing charge yet"
+          >
+            Ward License Fee: R 75,000/year (illustrative)
           </div>
           <span className="text-[10px] text-slate-500 font-mono">Last updated: Local-Sync Active</span>
         </div>
+      </div>
+
+      {/* Data scope disclosure -- there is no real municipality/ward FK on
+          businesses, so this dashboard can only ever offer a best-effort
+          text match on the self-reported location field, never an
+          authoritative jurisdiction boundary. Always say so plainly
+          rather than letting platform-wide numbers pass as "this ward's". */}
+      <div className="flex items-start gap-2.5 bg-amber-500/10 border border-amber-500/20 text-amber-300 rounded-xl p-3 text-xs">
+        <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+        <p>
+          {wardQuery
+            ? <>Scoped to businesses whose location contains <strong>"{wardQuery}"</strong> -- a best-effort text match, not an official ward boundary.</>
+            : <>Showing <strong>platform-wide</strong> data -- no ward filter is applied yet. Municipality-to-business linkage isn't built out, so this cannot yet scope to a specific ward or municipality.</>}
+        </p>
       </div>
 
       {/* Stats Grid */}
@@ -229,7 +391,7 @@ export function MunicipalityOS({ municipalityId = 'muni-soweto', onTriggerNotifi
           </div>
           <div className="flex items-baseline gap-2">
             <span className="text-2xl font-extrabold text-slate-100">
-              {((data.compliance.compliant / data.compliance.total) * 100).toFixed(1)}%
+              {complianceRate.toFixed(1)}%
             </span>
             <span className="text-xxs bg-emerald-950 text-emerald-400 px-1.5 py-0.5 rounded font-mono font-bold">Passed</span>
           </div>
@@ -291,7 +453,7 @@ export function MunicipalityOS({ municipalityId = 'muni-soweto', onTriggerNotifi
           </div>
 
           {/* Interactive Simulated Graphic Heatmap */}
-          <div className="relative border border-slate-850 bg-slate-950/90 rounded-xl p-4 h-56 flex flex-col justify-between overflow-hidden">
+          <div className="relative border border-slate-800 bg-slate-950/90 rounded-xl p-4 h-56 flex flex-col justify-between overflow-hidden">
             {/* Background heat contour grids overlay */}
             <div className="absolute inset-x-0 bottom-4 top-10 flex flex-wrap gap-2.5 opacity-10 pointer-events-none self-center justify-center p-3">
               {Array.from({ length: 48 }).map((_, idx) => (
@@ -312,7 +474,7 @@ export function MunicipalityOS({ municipalityId = 'muni-soweto', onTriggerNotifi
                   }}
                   className={`p-2.5 text-left rounded-lg border transition-all flex justify-between items-center ${
                     selectedZone === zone.name 
-                      ? 'bg-slate-850 border-indigo-500 text-slate-100 ring-1 ring-indigo-500/30' 
+                      ? 'bg-slate-800 border-indigo-500 text-slate-100 ring-1 ring-indigo-500/30' 
                       : 'bg-slate-900/60 border-slate-800 text-slate-300 hover:border-slate-700 hover:bg-slate-900'
                   }`}
                 >
@@ -334,7 +496,7 @@ export function MunicipalityOS({ municipalityId = 'muni-soweto', onTriggerNotifi
             </div>
 
             {/* Heatmap Legend */}
-            <div className="flex items-center justify-between text-[10px] font-mono border-t border-slate-850 pt-3 z-10 heatmap-legend">
+            <div className="flex items-center justify-between text-[10px] font-mono border-t border-slate-800 pt-3 z-10 heatmap-legend">
               <span className="text-slate-400 flex items-center gap-1.5">
                 <span className="w-2.5 h-2.5 rounded bg-emerald-500/80"></span>
                 Sparsely Settled (Low)
@@ -361,13 +523,13 @@ export function MunicipalityOS({ municipalityId = 'muni-soweto', onTriggerNotifi
               Economic Development Report
             </h3>
             
-            <div className="bg-slate-950 border border-slate-905 rounded-xl p-4 space-y-3 font-mono text-[11px] text-slate-400 report-preview">
+            <div className="bg-slate-950 border border-slate-900 rounded-xl p-4 space-y-3 font-mono text-[11px] text-slate-400 report-preview">
               <div className="flex justify-between border-b border-slate-900 pb-1.5">
-                <span>Est. Monthly GVA Loop:</span>
+                <span>Logged Monthly Sales Volume:</span>
                 <span className="text-emerald-400 font-semibold">R {(data.economicActivity.monthlyVolume).toLocaleString()} ZAR</span>
               </div>
               <div className="flex justify-between border-b border-slate-900 pb-1.5">
-                <span>Projected Quarterly Output:</span>
+                <span>Projected Quarterly (×3):</span>
                 <span className="text-indigo-400 font-semibold">R {(data.economicActivity.monthlyVolume * 3).toLocaleString()} ZAR</span>
               </div>
               <div className="space-y-1">
@@ -384,7 +546,7 @@ export function MunicipalityOS({ municipalityId = 'muni-soweto', onTriggerNotifi
 
             <button
               onClick={handleGenerateReport}
-              className="w-full py-3 bg-gradient-to-r from-indigo-600 to-indigo-750 hover:from-indigo-500 hover:to-indigo-650 text-white font-semibold text-xs rounded-xl flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-lg shadow-indigo-650/10"
+              className="w-full py-3 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-500 hover:to-indigo-600 text-white font-semibold text-xs rounded-xl flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-lg shadow-indigo-600/10"
             >
               <Download className="w-4 h-4" />
               Generate Full Economic Report →
@@ -399,17 +561,17 @@ export function MunicipalityOS({ municipalityId = 'muni-soweto', onTriggerNotifi
             </h3>
             
             <div className="grid grid-cols-3 gap-2.5 text-center text-xs font-mono vendor-stats">
-              <div className="bg-slate-900 p-2 rounded-lg border border-slate-850">
-                <span className="text-slate-500 block text-[9px] uppercase">SMEs Total</span>
+              <div className="bg-slate-900 p-2 rounded-lg border border-slate-800">
+                <span className="text-slate-500 block text-[9px] uppercase">SMMES Total</span>
                 <span className="text-slate-200 font-bold block mt-1">{data.vendors.total}</span>
               </div>
-              <div className="bg-slate-900 p-2 rounded-lg border border-slate-850">
+              <div className="bg-slate-900 p-2 rounded-lg border border-slate-800">
                 <span className="text-slate-500 block text-[9px] uppercase">Registered Supplier</span>
                 <span className="text-sky-400 font-bold block mt-1">{data.vendors.local} local</span>
               </div>
-              <div className="bg-slate-900 p-2 rounded-lg border border-slate-850">
-                <span className="text-slate-500 block text-[9px] uppercase">Ward Spend</span>
-                <span className="text-emerald-400 font-bold block mt-1">R{(data.vendors.spend / 1000).toFixed(0)}k</span>
+              <div className="bg-slate-900 p-2 rounded-lg border border-slate-800">
+                <span className="text-slate-500 block text-[9px] uppercase">Procurement Spend</span>
+                <span className="text-slate-500 font-bold block mt-1" title="No real municipal procurement/vendor-spend data source exists yet">Not Tracked</span>
               </div>
             </div>
           </div>
@@ -426,27 +588,27 @@ export function MunicipalityOS({ municipalityId = 'muni-soweto', onTriggerNotifi
         
         {/* Pipeline horizontal block stages */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-center pipeline-stages">
-          <div className="bg-slate-900/60 border border-slate-850 p-3.5 rounded-xl space-y-1">
+          <div className="bg-slate-900/60 border border-slate-800 p-3.5 rounded-xl space-y-1">
             <div className="text-[10px] font-mono text-slate-400 uppercase tracking-wider block">Stage 1: Ready</div>
-            <div className="text-lg font-extrabold text-slate-200">54 Businesses</div>
+            <div className="text-lg font-extrabold text-slate-200">{pipeline.ready} Businesses</div>
             <span className="text-[9px] text-emerald-400 font-mono tracking-tight font-semibold block">Diligence Clear ✓</span>
           </div>
 
-          <div className="bg-slate-900/60 border border-slate-850 p-3.5 rounded-xl space-y-1">
+          <div className="bg-slate-900/60 border border-slate-800 p-3.5 rounded-xl space-y-1">
             <div className="text-[10px] font-mono text-slate-400 uppercase tracking-wider block">Stage 2: Applied</div>
-            <div className="text-lg font-extrabold text-slate-200">31 Businesses</div>
+            <div className="text-lg font-extrabold text-slate-200">{pipeline.applied} Businesses</div>
             <span className="text-[9px] text-slate-400 font-mono tracking-tight block">Under review</span>
           </div>
 
-          <div className="bg-slate-900/60 border border-slate-850 p-3.5 rounded-xl space-y-1">
+          <div className="bg-slate-900/60 border border-slate-800 p-3.5 rounded-xl space-y-1">
             <div className="text-[10px] font-mono text-slate-400 uppercase tracking-wider block">Stage 3: Approved</div>
-            <div className="text-lg font-extrabold text-slate-200">18 Businesses</div>
+            <div className="text-lg font-extrabold text-slate-200">{pipeline.approved} Businesses</div>
             <span className="text-[9px] text-amber-400 font-mono tracking-tight font-semibold block">Awaiting sign-off</span>
           </div>
 
-          <div className="bg-slate-900/60 border border-slate-850 p-3.5 rounded-xl space-y-1">
+          <div className="bg-slate-900/60 border border-slate-800 p-3.5 rounded-xl space-y-1">
             <div className="text-[10px] font-mono text-slate-400 uppercase tracking-wider block">Stage 4: Disbursed</div>
-            <div className="text-lg font-extrabold text-teal-400">12 Businesses</div>
+            <div className="text-lg font-extrabold text-teal-400">{pipeline.disbursed} Businesses</div>
             <span className="text-[9px] text-teal-400 font-mono tracking-tight font-semibold block">Capital paid out ✓</span>
           </div>
         </div>

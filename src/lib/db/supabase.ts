@@ -1,32 +1,25 @@
 // src/lib/db/supabase.ts
 import { safeStorage as localStorage } from '../safeStorage';
-import { TRUST_SCORE_MAX, migrateLegacyTrustScore } from '../score/trustScale';
+import { supabase as realSupabaseClient, isSupabaseConfigured } from '../supabase/client';
 
 /**
  * A robust, type-safe local-storage backed database simulator.
  * It simulates Supabase's JS Client API structure so that your DB queries
  * execute perfectly in the browser and persist data seamlessly across reloads!
+ *
+ * This is the OFFLINE FALLBACK ONLY. When a real Supabase project is
+ * configured (VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY set to real
+ * values), every caller of `supabase` below transparently talks to the
+ * real, RLS-protected Postgres database instead — see `supabase` at the
+ * bottom of this file. Nothing else in the app needs to change when real
+ * credentials are added.
  */
-const TRUST_SCALE_FLAG = 'smme411_trust_scale';
-
-// One-time upgrade of businesses saved by older builds, which stored Trust Scores on 0-100
-function migrateStoredTrustScores(key: string, items: any[]): any[] {
-  if (localStorage.getItem(TRUST_SCALE_FLAG) === String(TRUST_SCORE_MAX)) return items;
-  const migrated = Array.isArray(items)
-    ? items.map(item => {
-        const score = migrateLegacyTrustScore(item?.trustScore);
-        return score === undefined ? item : { ...item, trustScore: score };
-      })
-    : items;
-  localStorage.setItem(key, JSON.stringify(migrated));
-  localStorage.setItem(TRUST_SCALE_FLAG, String(TRUST_SCORE_MAX));
-  return migrated;
-}
-
 class SupabaseQueryBuilder<T = any> {
   private tableName: string;
   private filters: Array<(item: any) => boolean> = [];
   private limitCount: number | null = null;
+  private rangeFrom: number | null = null;
+  private rangeTo: number | null = null;
   private orderByColumn: string | null = null;
   private orderAscending: boolean = true;
   private isSingleResult: boolean = false;
@@ -94,7 +87,8 @@ class SupabaseQueryBuilder<T = any> {
           referrals: 3,
           localSpend: 4200,
           taxesPaid: 850,
-          fundingReceived: 0
+          fundingReceived: 0,
+          coursesFinished: 1
         }, {
           id: 'b-soweto-mart',
           name: "Dube Grocery Mart",
@@ -119,7 +113,8 @@ class SupabaseQueryBuilder<T = any> {
           referrals: 8,
           localSpend: 8900,
           taxesPaid: 2100,
-          fundingReceived: 120000
+          fundingReceived: 120000,
+          coursesFinished: 3
         }, {
           id: 'b-khayelitsha-fruit',
           name: "Sive's Organic Fruit Stall",
@@ -144,7 +139,8 @@ class SupabaseQueryBuilder<T = any> {
           referrals: 1,
           localSpend: 2500,
           taxesPaid: 200,
-          fundingReceived: 0
+          fundingReceived: 0,
+          coursesFinished: 0
         }];
         localStorage.setItem(key, JSON.stringify(defaultBusiness));
         return defaultBusiness as any[];
@@ -194,18 +190,81 @@ class SupabaseQueryBuilder<T = any> {
         localStorage.setItem(key, JSON.stringify(defaultCompliance));
         return defaultCompliance as any[];
       }
+      if (this.tableName === 'kazang_merchants') {
+        const defaultMerchants = [
+          { id: 'km-1', business_id: 'b-gugulethu-trader', merchant_code: 'KZG-90234', api_key_hash: 'hashed_key_xyz', terminal_id: 'TML-9923', terminal_type: 'both', is_active: true, metadata: {}, created_at: new Date().toISOString(), updated_at: new Date().toISOString() }
+        ];
+        localStorage.setItem(key, JSON.stringify(defaultMerchants));
+        return defaultMerchants as any[];
+      }
+      if (this.tableName === 'kazang_transactions') {
+        const defaultTxns = [
+          { id: 'kt-1', business_id: 'b-gugulethu-trader', transaction_type: 'airtime', amount: 50.00, fee: 0, commission: 2.50, kazang_ref: 'KAZ-881249', local_id: 'L-101', client_reference: 'CR-101', customer_cell: '+27725553012', customer_network: 'MTN', status: 'completed', metadata: {}, created_at: new Date(Date.now() - 3600000 * 2).toISOString(), completed_at: new Date(Date.now() - 3600000 * 2).toISOString(), updated_at: new Date().toISOString() },
+          { id: 'kt-2', business_id: 'b-gugulethu-trader', transaction_type: 'electricity', amount: 150.00, fee: 0, commission: 4.50, kazang_ref: 'KAZ-881250', local_id: 'L-102', client_reference: 'CR-102', customer_cell: '+27735559812', customer_network: 'Eskom', status: 'completed', metadata: {}, created_at: new Date(Date.now() - 3600000 * 1).toISOString(), completed_at: new Date(Date.now() - 3600000 * 1).toISOString(), updated_at: new Date().toISOString() },
+          { id: 'kt-3', business_id: 'b-gugulethu-trader', transaction_type: 'dstv', amount: 250.00, fee: 0, commission: 12.50, kazang_ref: 'KAZ-881251', local_id: 'L-103', client_reference: 'CR-103', customer_cell: '+27825554321', customer_network: 'Multichoice', status: 'pending', metadata: {}, created_at: new Date().toISOString(), completed_at: null, updated_at: new Date().toISOString() }
+        ];
+        localStorage.setItem(key, JSON.stringify(defaultTxns));
+        return defaultTxns as any[];
+      }
+      if (this.tableName === 'kazang_wallets') {
+        const defaultWallets = [
+          { id: 'kw-1', business_id: 'b-gugulethu-trader', balance: 1450.50, pending_balance: 250.00, last_sync_at: new Date().toISOString(), created_at: new Date().toISOString(), updated_at: new Date().toISOString() }
+        ];
+        localStorage.setItem(key, JSON.stringify(defaultWallets));
+        return defaultWallets as any[];
+      }
+      if (this.tableName === 'kazang_daily_summary') {
+        const defaultSummaries = [
+          { id: 'kds-1', business_id: 'b-gugulethu-trader', date: new Date().toISOString().split('T')[0], total_transactions: 2, total_amount: 200.00, total_commission: 7.00, by_type: { airtime: 1, electricity: 1 }, created_at: new Date().toISOString() }
+        ];
+        localStorage.setItem(key, JSON.stringify(defaultSummaries));
+        return defaultSummaries as any[];
+      }
       return [];
     }
-    const items = JSON.parse(raw);
-    if (this.tableName === 'businesses') {
-      return migrateStoredTrustScores(key, items);
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        const seen = new Set<string>();
+        const uniqueItems: T[] = [];
+        for (let i = parsed.length - 1; i >= 0; i--) {
+          const item = parsed[i] as any;
+          if (item && item.id) {
+            if (!seen.has(item.id)) {
+              seen.add(item.id);
+              uniqueItems.unshift(item);
+            }
+          } else {
+            uniqueItems.unshift(item);
+          }
+        }
+        return uniqueItems;
+      }
+      return [];
+    } catch (e) {
+      return [];
     }
-    return items;
   }
 
   private saveItems(items: T[]) {
     const key = `supabase_${this.tableName}`;
-    localStorage.setItem(key, JSON.stringify(items));
+    
+    // Deduplicate by ID to preserve primary key integrity
+    const seen = new Set<string>();
+    const uniqueItems: T[] = [];
+    for (let i = items.length - 1; i >= 0; i--) {
+      const item = items[i] as any;
+      if (item && item.id) {
+        if (!seen.has(item.id)) {
+          seen.add(item.id);
+          uniqueItems.unshift(item);
+        }
+      } else {
+        uniqueItems.unshift(item);
+      }
+    }
+
+    localStorage.setItem(key, JSON.stringify(uniqueItems));
     
     // Broadcast updates for real-time reactive rendering across modules
     window.dispatchEvent(new Event('db_updated'));
@@ -236,6 +295,24 @@ class SupabaseQueryBuilder<T = any> {
     return this;
   }
 
+  or(filtersString: string) {
+    this.filters.push((item: any) => {
+      const clauses = filtersString.split(',');
+      for (const clause of clauses) {
+        const match = clause.match(/^([^.]+)\.eq\.(.+)$/);
+        if (match) {
+          const [, field, rawValue] = match;
+          const targetValue = rawValue.replace(/^['"]|['"]$/g, '');
+          if (String(item[field]) === String(targetValue)) {
+            return true;
+          }
+        }
+      }
+      return false;
+    });
+    return this;
+  }
+
   is(column: string, value: any) {
     this.filters.push((item: any) => item[column] === value);
     return this;
@@ -254,6 +331,61 @@ class SupabaseQueryBuilder<T = any> {
 
   single() {
     this.isSingleResult = true;
+    return this;
+  }
+
+  maybeSingle() {
+    this.isSingleResult = true;
+    return this;
+  }
+
+  ilike(column: string, pattern: string) {
+    const cleanPattern = pattern.replace(/%/g, '').toLowerCase();
+    this.filters.push((item: any) => {
+      const val = item[column] !== undefined ? item[column] : item[column === 'business_name' ? 'name' : column] || '';
+      return String(val).toLowerCase().includes(cleanPattern);
+    });
+    return this;
+  }
+
+  gte(column: string, value: any) {
+    this.filters.push((item: any) => {
+      const colName = column === 'trust_score' ? 'trustScore' : column;
+      const val = item[colName] !== undefined ? item[colName] : item[column] || 0;
+      return Number(val) >= Number(value);
+    });
+    return this;
+  }
+
+  lte(column: string, value: any) {
+    this.filters.push((item: any) => {
+      const colName = column === 'trust_score' ? 'trustScore' : column;
+      const val = item[colName] !== undefined ? item[colName] : item[column] || 0;
+      return Number(val) <= Number(value);
+    });
+    return this;
+  }
+
+  in(column: string, values: any[]) {
+    this.filters.push((item: any) => {
+      const val = item[column === 'industry' ? 'industry' : column];
+      return values.includes(val);
+    });
+    return this;
+  }
+
+  contains(column: string, values: any[]) {
+    this.filters.push((item: any) => {
+      const arrayVal = item[column] || item[column === 'categories' ? 'category_tags' : column] || [];
+      if (!Array.isArray(arrayVal)) return false;
+      return values.every(v => arrayVal.includes(v));
+    });
+    return this;
+  }
+
+  range(from: number, to: number) {
+    this.rangeFrom = from;
+    this.rangeTo = to;
     return this;
   }
 
@@ -279,10 +411,21 @@ class SupabaseQueryBuilder<T = any> {
   }
 
   // Builder Terminal Methods
-  async then(resolve: (value: { data: any; error: any }) => void) {
+  async then(resolve: (value: { data: any; error: any; count?: number }) => void) {
     try {
+      // Calculate count of items matching the filters before range slice
+      let itemsForCount = this.getStoredItems();
+      const hasSoftDeleteFilter = this.filters.some(f => f.toString().includes('deleted_at'));
+      if (!hasSoftDeleteFilter) {
+        itemsForCount = itemsForCount.filter((item: any) => item.deleted_at === undefined || item.deleted_at === null);
+      }
+      for (const filter of this.filters) {
+        itemsForCount = itemsForCount.filter(filter);
+      }
+      const totalCount = itemsForCount.length;
+
       const result = await this.execute();
-      resolve({ data: result, error: null });
+      resolve({ data: result, error: null, count: totalCount });
     } catch (err: any) {
       resolve({ data: null, error: err.message || err });
     }
@@ -408,7 +551,9 @@ class SupabaseQueryBuilder<T = any> {
         return 0;
       });
     }
-    if (this.limitCount !== null) {
+    if (this.rangeFrom !== null && this.rangeTo !== null) {
+      items = items.slice(this.rangeFrom, this.rangeTo + 1);
+    } else if (this.limitCount !== null) {
       items = items.slice(0, this.limitCount);
     }
     if (this.isSingleResult) {
@@ -418,10 +563,51 @@ class SupabaseQueryBuilder<T = any> {
   }
 }
 
-export const supabase = {
+const offlineMockClient = {
   from: (tableName: string) => new SupabaseQueryBuilder(tableName),
-  rpc: async (methodName: string, args?: any) => {
-    console.log(`[Supabase RPC] ${methodName} invoked:`, args);
+  rpc: async (methodName: string, args?: any): Promise<{ data: any; error: any }> => {
+    console.log(`[Supabase RPC - offline mock] ${methodName} invoked:`, args);
     return { data: true, error: null };
+  },
+  auth: {
+    getUser: async (): Promise<{ data: { user: any }; error: any }> => {
+      return {
+        data: {
+          user: {
+            id: 'mock-user-123',
+            email: 'user@example.com',
+            user_metadata: {}
+          }
+        },
+        error: null
+      };
+    }
+  },
+  functions: {
+    invoke: async (functionName: string, options?: any): Promise<{ data: any; error: any }> => {
+      console.log(`[Supabase Edge Function - offline mock] ${functionName} invoked:`, options);
+      return { data: { success: true }, error: null };
+    }
   }
 };
+
+/**
+ * The single data-access entry point the rest of the app imports.
+ *
+ * - Real Supabase project configured -> every `supabase.from(...)` call
+ *   here hits the actual, RLS-protected Postgres database via
+ *   @supabase/supabase-js (src/lib/supabase/client.ts).
+ * - Not configured (no credentials, or running in a test/offline context)
+ *   -> falls back to the localStorage-backed mock above, so the app still
+ *   runs and demos correctly without a live backend.
+ *
+ * Soft-deleted rows: the offline mock auto-hides rows with a non-null
+ * `deleted_at` unless a query explicitly filters on that column. A real
+ * Postgres table does not do this automatically — enforce it either with
+ * an RLS policy or by adding `.is('deleted_at', null)` to the query.
+ *
+ * `count`: the offline mock always computes a row count. The real
+ * PostgREST client only returns `count` when the query opts in with
+ * `.select('*', { count: 'exact' })`.
+ */
+export const supabase: any = isSupabaseConfigured ? realSupabaseClient : offlineMockClient;

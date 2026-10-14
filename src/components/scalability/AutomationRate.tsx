@@ -1,35 +1,27 @@
 // src/components/scalability/AutomationRate.tsx
 
-import React, { useState, useEffect } from 'react';
-import { 
-  Cpu, 
-  UserCheck, 
-  HelpCircle, 
-  CheckCircle2, 
-  Sparkles, 
-  Compass, 
-  ShieldCheck,
-  AlertCircle
-} from 'lucide-react';
+import React, { useState } from 'react';
+import { Cpu, CheckCircle2 } from 'lucide-react';
 import { AreaChart, Area, CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
-import { ZoneCaptainNetwork } from '../../lib/scalability/ZoneCaptainNetwork';
 
+// The Zone Captain recruitment section this component used to drive
+// (capacity card, "Auto-Recruit Zone Captains" button, recruitment
+// pipeline log) called src/lib/captain/ZoneCaptainNetwork.ts, which has
+// been removed: no zone_captains table exists in any migration, and that
+// module fabricated a commission formula that defaulted to a made-up
+// number "to look rich", claimed money was disbursed when it never was,
+// and seeded fake ledger transactions. The automation-rate metrics below
+// (ticket/onboarding automation %, human intervention rate, and the
+// monthly trend chart) are illustrative sample figures, not yet computed
+// from real automation logs (agent_operations_log) -- labeled as such
+// rather than presented as live operational data.
 export function AutomationRate() {
-  const [metrics, setMetrics] = useState({
+  const [metrics] = useState({
     ticketsAutomated: 87,
     onboardingAutomated: 92,
     scoreUpdatesAutomatic: 100,
     humanInterventionRate: 13
   });
-
-  const [capacity, setCapacity] = useState({
-    currentCapacity: 200,
-    maxCapacity: 400,
-    requiredCaptains: 25
-  });
-
-  const [recruitStats, setRecruitStats] = useState<any[]>([]);
-  const [isRecruiting, setIsRecruiting] = useState(false);
 
   const mockTimeline = [
     { name: 'Jan', automated: 70, tickets: 400 },
@@ -40,57 +32,24 @@ export function AutomationRate() {
     { name: 'Jun', automated: 89, tickets: 910 }
   ];
 
-  const zcNetwork = new ZoneCaptainNetwork();
-
-  useEffect(() => {
-    loadCapacity();
-  }, []);
-
-  const loadCapacity = async () => {
-    const cap = await zcNetwork.calculateCapacity();
-    setCapacity(cap);
-  };
-
-  const handleTriggerRecruitment = async () => {
-    setIsRecruiting(true);
-    // Simulating delay for WhatsApp dispatch alerts
-    setTimeout(async () => {
-      const topRecruits = await zcNetwork.autoRecruitCaptains();
-      setRecruitStats(topRecruits);
-      setIsRecruiting(false);
-      await loadCapacity();
-    }, 1200);
-  };
-
   return (
     <div className="space-y-6 pt-2" id="automation-scalability-dashboard">
-      
+
       {/* HEADER BLOCK */}
-      <div className="bg-slate-950 p-5 rounded-2xl border border-slate-850 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+      <div className="bg-slate-950 p-5 rounded-2xl border border-slate-800 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h2 className="font-extrabold text-white text-sm flex items-center gap-2">
             <Cpu className="w-4.5 h-4.5 text-indigo-400" />
             Automation & Capacity Scalability Hub
           </h2>
-          <p className="text-xxs text-slate-400 mt-0.5">Franchise-style automated self-onboarding and localized Zone Captain agent logistics</p>
+          <p className="text-xxs text-slate-400 mt-0.5">Illustrative sample metrics -- not yet computed from real automation logs</p>
         </div>
-        <button
-          onClick={handleTriggerRecruitment}
-          disabled={isRecruiting}
-          className={`px-3.5 py-1.5 rounded-xl font-bold text-xxs font-mono uppercase tracking-wider border transition-all ${
-            isRecruiting 
-              ? 'bg-slate-900 text-slate-500 border-slate-800 cursor-not-allowed'
-              : 'bg-indigo-600 hover:bg-indigo-505 text-white border-indigo-700 shadow-md transform hover:-translate-y-0.5 active:translate-y-0'
-          }`}
-        >
-          {isRecruiting ? 'AI Dispatching Comms...' : 'Auto-Recruit Zone Captains ⚡'}
-        </button>
       </div>
 
       {/* AUTOMATION CARDS GRID */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {/* Ticket Automation */}
-        <div className="bg-slate-950 p-4 border border-slate-850 rounded-2xl flex flex-col justify-between space-y-3">
+        <div className="bg-slate-950 p-4 border border-slate-800 rounded-2xl flex flex-col justify-between space-y-3">
           <div className="flex justify-between items-start">
             <div>
               <span className="text-[9px] text-slate-500 block uppercase font-mono tracking-widest">Self-Service Ratio</span>
@@ -110,7 +69,7 @@ export function AutomationRate() {
         </div>
 
         {/* Onboarding Automation */}
-        <div className="bg-slate-950 p-4 border border-slate-850 rounded-2xl flex flex-col justify-between space-y-3">
+        <div className="bg-slate-950 p-4 border border-slate-800 rounded-2xl flex flex-col justify-between space-y-3">
           <div className="flex justify-between items-start">
             <div>
               <span className="text-[9px] text-slate-500 block uppercase font-mono tracking-widest">Merchant Setup Onboarding</span>
@@ -136,7 +95,7 @@ export function AutomationRate() {
               <span className="text-[9px] text-slate-300 block uppercase font-mono tracking-widest">Escalation Overhead</span>
               <strong className="text-sm font-black text-indigo-300 font-mono block mt-1">{metrics.humanInterventionRate}%</strong>
             </div>
-            <span className="bg-indigo-500/10 text-indigo-305 border border-indigo-950/20 px-2 py-0.5 rounded-full text-[8px] font-black uppercase font-mono">
+            <span className="bg-indigo-500/10 text-indigo-300 border border-indigo-950/20 px-2 py-0.5 rounded-full text-[8px] font-black uppercase font-mono">
               World Class
             </span>
           </div>
@@ -152,66 +111,16 @@ export function AutomationRate() {
         </div>
       </div>
 
-      {/* CAPACITY & NETWORK LOGISTICS SUMMARY */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-        
-        {/* Recruitment Alerts Stream */}
-        <div className="lg:col-span-4 bg-slate-950 border border-slate-850 p-5 rounded-2xl flex flex-col justify-between space-y-4">
-          <div>
-            <span className="text-[9px] text-indigo-400 font-extrabold uppercase tracking-widest font-mono block">Recruitment Pipeline logs</span>
-            <h3 className="text-xxs font-black text-slate-300 uppercase tracking-widest font-mono mt-1">Zone Captain Enlistment Status</h3>
-          </div>
-
-          <div className="flex-1 overflow-y-auto max-h-[145px] space-y-1.5 pr-1 text-sans text-xxs">
-            {recruitStats.length === 0 ? (
-              <div className="text-center text-slate-500 py-6 italic font-mono">
-                No recruiter dispatches logged. Click "Auto-Recruit Zone Captains" to run simulation.
-              </div>
-            ) : (
-              recruitStats.map((r, idx) => (
-                <div key={idx} className="p-2 bg-indigo-950/30 border border-indigo-900/20 rounded-lg flex items-center justify-between text-[11px]">
-                  <div>
-                    <strong className="text-white block">{r.name}</strong>
-                    <span className="text-[9px] text-slate-400 font-mono">{r.territory}</span>
-                  </div>
-                  <div className="text-right font-mono">
-                    <span className="text-emerald-400 block font-bold">R {r.earnings} est.</span>
-                    <span className="text-[8px] uppercase px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-400 font-black">{r.tier}</span>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-
-          <div className="p-2 bg-slate-900/60 border border-slate-850 rounded-lg text-[8.5px] text-slate-500 font-sans leading-relaxed">
-            *Recruit logs track eligible trader profiles possessing high-scores and stable sales channels, automatically inviting them over SMS/WhatsApp campaigns.
-          </div>
-        </div>
-
-        {/* Chart (8 cols) */}
-        <div className="lg:col-span-8 bg-slate-950 border border-slate-850 p-5 rounded-2xl flex flex-col justify-between min-h-[250px] space-y-4">
+      {/* TREND CHART */}
+      <div className="grid grid-cols-1 gap-5">
+        <div className="bg-slate-950 border border-slate-800 p-5 rounded-2xl flex flex-col justify-between min-h-[250px] space-y-4">
           <div className="flex justify-between items-center pb-1">
             <div>
               <span className="text-[10px] text-slate-400 uppercase tracking-widest font-extrabold font-mono flex items-center gap-1.5">
                 <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                Operational Lead Capacity Scaling Forecast
+                Automation Rate Trend (Illustrative)
               </span>
-              <p className="text-[10px] text-slate-500 font-sans mt-0.5">Tracking automated self-service capacity relative to underwritten merchants</p>
-            </div>
-            
-            <div className="flex gap-4 text-right font-mono text-[10px]">
-              <div>
-                <span className="text-slate-500 text-[8px] block uppercase font-mono">Zone Capacity</span>
-                <strong className="text-white block">200 stores</strong>
-              </div>
-              <div className="border-l border-slate-850 pl-4">
-                <span className="text-slate-500 text-[8px] block uppercase font-mono">Max Capacity</span>
-                <strong className="text-emerald-400 block">400 stores</strong>
-              </div>
-              <div className="border-l border-slate-850 pl-4">
-                <span className="text-slate-500 text-[8px] block uppercase font-mono">Captains Required</span>
-                <strong className="text-indigo-400 block">{capacity.requiredCaptains} captains</strong>
-              </div>
+              <p className="text-[10px] text-slate-500 font-sans mt-0.5">Sample monthly trend -- not yet computed from real automation logs</p>
             </div>
           </div>
 

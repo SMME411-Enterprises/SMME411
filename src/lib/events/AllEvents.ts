@@ -84,6 +84,35 @@ export class UnifiedEventStream {
       type: 'info',
       time: 'Just now'
     });
+
+    // Dynamic emit to EventBus to trigger Paperclip Agents
+    try {
+      const aggregateTypeRaw = this.getAggregateType(aggregateId);
+      let aggType: 'business' | 'supplier' | 'funder' = 'business';
+      if (aggregateTypeRaw === 'supplier') aggType = 'supplier';
+      if (aggregateTypeRaw === 'funding') aggType = 'funder';
+
+      const domainEvent = {
+        id: event.id,
+        aggregateId: event.aggregate_id,
+        aggregateType: aggType,
+        eventType: event.event_type,
+        data: event.data || {},
+        metadata: {
+          userId: event.user_id,
+          userRole: 'merchant',
+          ipAddress: '127.0.0.1',
+          timestamp: event.timestamp,
+          version: 1
+        },
+        version: 1
+      };
+
+      const { eventBus } = await import('./EventBus');
+      await eventBus.emit(domainEvent);
+    } catch (busErr) {
+      console.warn('EventBus dispatch fallback:', busErr);
+    }
   }
   
   async getTimeline(aggregateId: string, limit?: number): Promise<any[]> {
@@ -98,68 +127,14 @@ export class UnifiedEventStream {
     }
     
     const { data } = await query;
-    
-    // Seed standard events if none exist yet for complete timeline experience!
-    if (!data || data.length === 0) {
-      const initialTimeline = [
-        {
-          id: 'ev-1',
-          event_type: AllEvents.BUSINESS_REGISTERED,
-          aggregate_id: aggregateId,
-          aggregate_type: 'business',
-          data: { name: 'Gugulethu Spaza Traders', stage: 'informal' },
-          timestamp: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString() // 30 days ago
-        },
-        {
-          id: 'ev-2',
-          event_type: AllEvents.COMPLIANCE_COMPLETED,
-          aggregate_id: aggregateId,
-          aggregate_type: 'business',
-          data: { compliance_type: 'cipc', message: 'CIPC Registration Verified' },
-          timestamp: new Date(Date.now() - 25 * 24 * 60 * 60 * 1000).toISOString()
-        },
-        {
-          id: 'ev-3',
-          event_type: AllEvents.SCORE_UPDATED,
-          aggregate_id: aggregateId,
-          aggregate_type: 'business',
-          data: { scoreAdded: 200, comment: 'SME banking account linkage bonus' },
-          timestamp: new Date(Date.now() - 20 * 24 * 60 * 60 * 1000).toISOString()
-        },
-        {
-          id: 'ev-4',
-          event_type: AllEvents.FUNDING_APPLIED,
-          aggregate_id: aggregateId,
-          aggregate_type: 'business',
-          data: { provider: 'Sefa micro-loans', requestedAmount: 50000 },
-          timestamp: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString()
-        },
-        {
-          id: 'ev-5',
-          event_type: AllEvents.FUNDING_APPROVED,
-          aggregate_id: aggregateId,
-          aggregate_type: 'business',
-          data: { provider: 'Sefa micro-loans', approvedAmount: 50000, interestRate: '8%' },
-          timestamp: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString()
-        },
-        {
-          id: 'ev-6',
-          event_type: AllEvents.FUNDING_DISBURSED,
-          aggregate_id: aggregateId,
-          aggregate_type: 'business',
-          data: { provider: 'Sefa micro-loans', disbursedAmount: 50000 },
-          timestamp: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000).toISOString()
-        }
-      ];
-      
-      // Save them
-      for (const ev of initialTimeline) {
-        await supabase.from('unified_event_stream').insert(ev);
-      }
-      return initialTimeline;
-    }
-    
-    return data;
+
+    // Used to seed and PERSIST 6 fabricated historical events (a fake
+    // CIPC verification, a fake "Sefa micro-loans" R50,000 funding
+    // application/approval/disbursement) into the real unified_event_stream
+    // table for any business with no real event history -- writing
+    // fabricated history into the database, not just displaying it.
+    // Honestly empty when there's no real history yet.
+    return data || [];
   }
 }
 

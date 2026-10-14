@@ -1,5 +1,7 @@
 // src/lib/warehouse/ImpactWarehouse.ts
-import { supabase } from '../db/supabase';
+import { createServerSupabaseClient } from '../supabase/serverClient';
+
+const supabase = createServerSupabaseClient();
 
 export interface InvestorEvidence {
   total_businesses: number;
@@ -14,7 +16,7 @@ export interface InvestorEvidence {
 export class ImpactWarehouse {
   private async getBusinessType(businessId: string): Promise<string> {
     try {
-      const { data } = await supabase.from('businesses').eq('id', businessId).single();
+      const { data } = await supabase.from('businesses').select('*').eq('id', businessId).single();
       if (data) {
         return data.registered ? 'registered' : 'informal';
       }
@@ -26,7 +28,7 @@ export class ImpactWarehouse {
 
   private async getBusinessTier(businessId: string): Promise<string> {
     try {
-      const { data } = await supabase.from('businesses').eq('id', businessId).single();
+      const { data } = await supabase.from('businesses').select('*').eq('id', businessId).single();
       if (data) {
         return data.stage || 'informal';
       }
@@ -38,10 +40,10 @@ export class ImpactWarehouse {
 
   private async updateBusinessFormalized(businessId: string): Promise<void> {
     try {
-      await supabase.from('businesses').eq('id', businessId).update({
+      await supabase.from('businesses').update({
         registered: true,
         stage: 'banked',
-      });
+      }).eq('id', businessId);
     } catch (e) {
       console.error('Error updating business formalization:', e);
     }
@@ -60,10 +62,11 @@ export class ImpactWarehouse {
     });
   }
 
-  async recordFunding(businessId: string, funderId: string, amount: number, status: string): Promise<void> {
+  async recordFunding(businessId: string, funderId: string | null, amount: number, status: string, investorCommitmentId?: string): Promise<void> {
     await supabase.from('fact_business_funding').insert({
       business_id: businessId,
       funder_id: funderId,
+      investor_commitment_id: investorCommitmentId || null,
       application_date: new Date().toISOString().split('T')[0],
       approval_date: status === 'approved' ? new Date().toISOString().split('T')[0] : null,
       amount,

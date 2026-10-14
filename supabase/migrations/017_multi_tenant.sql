@@ -1,0 +1,20 @@
+-- supabase/migrations/017_multi_tenant.sql
+--
+-- Neutralized. This entire file operated exclusively on two tables that
+-- make it dead code:
+--   - public.merchants is never created by any migration anywhere in this
+--     schema, and nothing in the live app reads or writes it -- every
+--     statement here that touches it (ALTER TABLE, CREATE INDEX, ENABLE
+--     RLS, CREATE POLICY) fails outright with "relation does not exist"
+--     on a genuinely fresh database.
+--   - public.tenants, as defined here (a subdomain-keyed SaaS workspace
+--     directory seeded with the literal string 'default-tenant-uuid',
+--     which isn't even valid UUID syntax -- a second, independent bug),
+--     is a duplicate of the real public.tenants created later in
+--     023_tenants_table.sql (region/tier-keyed, matching what
+--     028_business_directory.sql, 030_bank_verification.sql,
+--     034_business_intelligence_engine.sql, and 111_municipality_os.sql
+--     actually reference via foreign key) and is never queried live
+--     anywhere itself. Since this file runs first, its version would
+--     otherwise "win" via CREATE TABLE IF NOT EXISTS, silently replacing
+--     the schema those four later migrations depend on.

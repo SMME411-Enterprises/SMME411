@@ -80,15 +80,15 @@ const WORKFLOWS: WorkflowDefinition[] = [
     category: 'smme',
     price: 'R 199/once or R 999/month (unlimited)',
     details: 'Equips spaza shop collectives with data-backed bargaining templates to bypass middlemen. AI coordinates bulk volumes of nearby shops to demand manufacturer discounts.',
-    inputDescription: 'Wholesaler name (e.g., Tiger Brands), consolidated buying pool demand data.',
+    inputDescription: 'Wholesaler name (e.g., Komani FMCG), consolidated buying pool demand data.',
     outputList: [
       '📞 Script: "We represent 50 spazas buying R 500k monthly"',
       '📉 Competitive local price intelligence grid',
-      '📈 Volume-guarantee switch offer templates (Tiger Brands / Premier Food)'
+      '📈 Volume-guarantee switch offer templates (Komani FMCG / Delta Foods)'
     ],
     successMetric: '10% recurring fee on achieved first-year purchase discounts.',
     margin: '90% + Shared performance upside',
-    actionCommand: 'workflow negotiation-assistant --supplier="Tiger Brands"',
+    actionCommand: 'workflow negotiation-assistant --supplier="Komani FMCG"',
     icon: Scale
   },
   {
@@ -96,7 +96,7 @@ const WORKFLOWS: WorkflowDefinition[] = [
     name: 'POPIA Compliance Pack',
     category: 'smme',
     price: 'R 999 one-off or R 199/month recurring',
-    details: 'Guards informal township traders against POPIA regulator penalties of up to R10M. Generates instantly usable contracts, employee logs, and opt-out routes in 30 minutes.',
+    details: 'Guards local SMMEs against POPIA regulator penalties of up to R10M. Generates instantly usable contracts, employee logs, and opt-out routes in 30 minutes.',
     inputDescription: 'Owner name, business location, active channels (WhatsApp description, CCTV presence).',
     outputList: [
       '🛡️ Custom Privacy Policy optimized for local township contexts',
@@ -169,7 +169,7 @@ const WORKFLOWS: WorkflowDefinition[] = [
     name: 'SMME Demand Forecaster',
     category: 'supplier',
     price: 'R 5,000/month (Basic) to R 15,000/month (Pro)',
-    details: 'Uses aggregated, fully anonymized SMME411 bulk purchasing indicators to predict next month’s FMCG stock velocity. Helps major suppliers (Tiger Brands) avoid costly out-of-stocks.',
+    details: 'Uses aggregated, fully anonymized SMME411 bulk purchasing indicators to predict next month’s FMCG stock velocity. Helps major suppliers (Komani FMCG) avoid costly out-of-stocks.',
     inputDescription: 'Aggregated regional order archives, co-op velocities, local weather trends.',
     outputList: [
       '🔮 Soweto Ward-indexed oil & flour demand forecasting charts',
@@ -178,7 +178,7 @@ const WORKFLOWS: WorkflowDefinition[] = [
     ],
     successMetric: 'Provides suppliers safe, raw indicators to shift logistics ahead of peaks.',
     margin: '95% (Compute & database orchestration overhead is minimal)',
-    actionCommand: 'workflow demand-forecast --supplier="Tiger Brands" --area="Soweto"',
+    actionCommand: 'workflow demand-forecast --supplier="Komani FMCG" --area="Soweto"',
     icon: LineChart
   },
   {
@@ -195,7 +195,7 @@ const WORKFLOWS: WorkflowDefinition[] = [
     ],
     successMetric: 'Improves wholesale target margins by 5% to 15% while raising market capture.',
     margin: '10% of total calculated client margin increments',
-    actionCommand: 'workflow pricing-optimize --supplier="Premier Food"',
+    actionCommand: 'workflow pricing-optimize --supplier="Delta Foods"',
     icon: Coins
   },
   {
@@ -229,7 +229,7 @@ const WORKFLOWS: WorkflowDefinition[] = [
     ],
     successMetric: 'Pinpoints retail demand shift indicators with 92% geographical match accuracy.',
     margin: '95% (Fully automated query pipelines)',
-    actionCommand: 'workflow brand-heatmap --brand="Tiger-Brands" --region="Western-Cape"',
+    actionCommand: 'workflow brand-heatmap --brand="Komani-FMCG" --region="Western-Cape"',
     icon: LineChart
   },
 
@@ -348,7 +348,7 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
   const [simulatedBusinessId, setSimulatedBusinessId] = useState('b-gugulethu-trader');
   const [targetTerritory, setTargetTerritory] = useState('Soweto Ward 45');
   const [commoditySpec, setCommoditySpec] = useState('Sunflower Cooking Oil');
-  const [brandSpec, setBrandSpec] = useState('Tiger Brands');
+  const [brandSpec, setBrandSpec] = useState('Komani FMCG');
   const [isRunning, setIsRunning] = useState(false);
   const [consoleLogs, setConsoleLogs] = useState<string[]>([
     "📂 [Paid Workflows Vault] Subsystem initiated.",
@@ -357,8 +357,9 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
     "Select any premium workflow from the directory and run simulation."
   ]);
 
-  // DB Mock items representing state tables
-  const [workflowsList, setWorkflowsList] = useState([
+  // Static catalog excerpt for the sandbox's "Table 1" read-only preview
+  // (see WORKFLOWS above for the real, full definitions) -- never mutated.
+  const [workflowsList] = useState([
     { id: 1, name: 'Spaza Shop Profit Optimizer', price_tier: 'monthly', price_amount: 499.00, target: 'smme', active: true },
     { id: 2, name: 'POPIA Compliance Pack', price_tier: 'one-time', price_amount: 999.00, target: 'smme', active: true },
     { id: 3, name: 'SMME Demand Forecaster', price_tier: 'monthly', price_amount: 5000.00, target: 'supplier', active: true },
@@ -366,22 +367,21 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
     { id: 5, name: 'Township Economic Index (TEI)', price_tier: 'monthly', price_amount: 50000.00, target: 'investor', active: true }
   ]);
 
-  const [subscriptions, setSubscriptions] = useState([
-    { id: 101, stakeholder: "Thabo's Spaza Shop", workflow: "Spaza Shop Profit Optimizer", status: "active", start_date: "2026-05-01", auto_renew: true },
-    { id: 102, stakeholder: "Naledi Mabaso (Captain)", workflow: "Captain's Toolkit (White Label)", status: "active", start_date: "2026-05-18", auto_renew: true },
-    { id: 103, stakeholder: "Tiger Brands Direct", workflow: "SMME Demand Forecaster", status: "active", start_date: "2026-05-24", auto_renew: true }
-  ]);
+  // subscriptions, executions, and invoices all used to pre-seed fake rows
+  // (three "active" subscriptions incl. "Komani FMCG Direct", two
+  // "completed" executions with invented s3:// output paths, three paid
+  // invoices incl. one against the real bank "TymeBank South Africa") in
+  // tables labeled "ACTIVE REPLICATED" / "SYSTEM LOGS" / "Auditable cash
+  // receipt logs... matching PayFast checkout callbacks" -- none of which
+  // was true: this whole panel is a client-side workflow simulator (see
+  // handleExecuteWorkflow/handleSimulatePayment below), no PayFast/Ozow
+  // callback is ever processed, and no real institution is involved.
+  // Honest and empty until the person runs a simulation themselves.
+  const [subscriptions, setSubscriptions] = useState<Array<{ id: number; stakeholder: string; workflow: string; status: string; start_date: string; auto_renew: boolean }>>([]);
 
-  const [executions, setExecutions] = useState([
-    { id: 5001, workflow: "Spaza Shop Profit Optimizer", timestamp: "2026-06-01 10:45 AM", status: "completed", result: "s3://smme411-outputs/b-gugulethu-trader/profit-optimizer/savings-report.md" },
-    { id: 5002, workflow: "SMME Demand Forecaster", timestamp: "2026-06-02 08:30 AM", status: "completed", result: "s3://smme411-outputs/TigerBrands/demand-forecast/forecast.json" }
-  ]);
+  const [executions, setExecutions] = useState<Array<{ id: number; workflow: string; timestamp: string; status: string; result: string }>>([]);
 
-  const [invoices, setInvoices] = useState([
-    { id: 9001, stakeholder: "Thabo's Spaza Shop", amount: 499.00, status: "paid", due_date: "2026-06-01" },
-    { id: 9002, stakeholder: "Tiger Brands Direct", amount: 5000.00, status: "paid", due_date: "2026-06-01" },
-    { id: 9003, stakeholder: "TymeBank South Africa", amount: 50000.05, status: "pending", due_date: "2026-06-15" }
-  ]);
+  const [invoices, setInvoices] = useState<Array<{ id: number; stakeholder: string; amount: number; status: string; due_date: string }>>([]);
 
   // Simulation handlers
   const handleExecuteWorkflow = (wf: WorkflowDefinition) => {
@@ -550,6 +550,13 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
     }, 900);
   };
 
+  // Real counts/sums off this session's own simulation state -- replaces
+  // four permanently hardcoded numbers (R 14,832 MRR, R 38,000, R 15,220,
+  // "98.6% PROFITABLE") that used to sit here unlabeled as if they were
+  // live revenue, with no connection to anything a person actually did on
+  // this page.
+  const totalSimulatedBilling = invoices.reduce((sum, inv) => sum + inv.amount, 0);
+
   return (
     <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-6" id="franchisee-portal-root">
       
@@ -580,49 +587,46 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
         </button>
       </div>
 
-      {/* REVENUE MODEL METRICS */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 bg-slate-950/40 p-4 border border-slate-850 rounded-2xl">
+      {/* SIMULATION METRICS -- real counts from this session's own state, not live revenue */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 bg-slate-950/40 p-4 border border-slate-800 rounded-2xl">
         <div className="space-y-1 text-left">
-          <span className="text-slate-500 text-[8px] font-mono uppercase tracking-widest block">B2B2C SMME Subscriptions</span>
+          <span className="text-slate-500 text-[8px] font-mono uppercase tracking-widest block">Simulated Subscriptions</span>
           <div className="text-xl font-black text-white flex items-baseline gap-1">
-            <span>R 14,832</span>
-            <span className="text-[9px] text-emerald-400 font-bold">/month MRR</span>
+            <span>{subscriptions.length}</span>
+            <span className="text-[9px] text-emerald-400 font-bold">this session</span>
           </div>
-          <p className="text-[8px] text-slate-400">Profit Optimizers & Social SMM active in Gugulethu</p>
+          <p className="text-[8px] text-slate-400">Created via "PayFast Checkout" / "Ozow Instant EFT" below</p>
         </div>
 
-        <div className="space-y-1 text-left border-l border-slate-850 pl-4">
-          <span className="text-slate-500 text-[8px] font-mono uppercase tracking-widest block">Supplier Predict B2B Streams</span>
+        <div className="space-y-1 text-left border-l border-slate-800 pl-4">
+          <span className="text-slate-500 text-[8px] font-mono uppercase tracking-widest block">Simulated Billing Total</span>
           <div className="text-xl font-black text-emerald-400 flex items-baseline gap-1">
-            <span>R 38,000</span>
-            <span className="text-[9px] text-slate-405">/month</span>
+            <span>R {totalSimulatedBilling.toLocaleString('en-ZA', { minimumFractionDigits: 2 })}</span>
           </div>
-          <p className="text-[8px] text-slate-400">Demand Forecasters active with 4 major food brands</p>
+          <p className="text-[8px] text-slate-400">Sum of invoices generated in this sandbox, not real payments</p>
         </div>
 
-        <div className="space-y-1 text-left border-l border-slate-850 pl-4">
-          <span className="text-slate-500 text-[8px] font-mono uppercase tracking-widest block">Intel & API Volume Checks</span>
+        <div className="space-y-1 text-left border-l border-slate-800 pl-4">
+          <span className="text-slate-500 text-[8px] font-mono uppercase tracking-widest block">Workflow Executions Run</span>
           <div className="text-xl font-black text-teal-400 flex items-baseline gap-1">
-            <span>R 15,220</span>
-            <span className="text-[9px] text-slate-400">This Month</span>
+            <span>{executions.length}</span>
           </div>
-          <p className="text-[8px] text-slate-400">Estimated 3,044 credit scoring requests checked</p>
+          <p className="text-[8px] text-slate-400">Completed via "Direct Execute Workflow" this session</p>
         </div>
 
-        <div className="space-y-1 text-left border-l border-slate-850 pl-4">
-          <span className="text-slate-500 text-[8px] font-mono uppercase tracking-widest block">Consolidated Profit Margin</span>
+        <div className="space-y-1 text-left border-l border-slate-800 pl-4">
+          <span className="text-slate-500 text-[8px] font-mono uppercase tracking-widest block">Workflows in Catalog</span>
           <div className="text-xl font-black text-purple-300 flex items-baseline gap-1">
-            <span>98.6%</span>
-            <span className="text-[9px] text-purple-400 font-bold">PROFITABLE</span>
+            <span>{WORKFLOWS.length}</span>
           </div>
-          <p className="text-[8px] text-slate-400">Cost of serve: Base compute servers R 0 via AI framework</p>
+          <p className="text-[8px] text-slate-400">Across SMME, Supplier, Captain, and Premium tiers</p>
         </div>
       </div>
 
       {/* TAB NAVIGATION CHIPS */}
       <div className="border-b border-slate-800 flex gap-2 overflow-x-auto pb-2 scrollbar-none">
         {[
-          { id: 'smme', label: 'B2B2C: SMME Revenue (6)', color: 'text-indigo-400 bg-indigo-505/10' },
+          { id: 'smme', label: 'B2B2C: SMME Revenue (6)', color: 'text-indigo-400 bg-indigo-500/10' },
           { id: 'supplier', label: 'B2B: Supplier Revenue (4)', color: 'text-blue-400 bg-blue-500/10' },
           { id: 'captain', label: 'B2B2C: Captain Franchise (3)', color: 'text-emerald-400 bg-emerald-500/10' },
           { id: 'premium', label: 'PREMIUM: Intelligence API (3)', color: 'text-amber-400 bg-amber-500/10' },
@@ -638,8 +642,8 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
             }}
             className={`px-3.5 py-1.5 rounded-xl text-xxs font-black font-mono uppercase tracking-wider transition-all whitespace-nowrap cursor-pointer ${
               activeCategory === tc.id 
-                ? 'bg-gradient-to-r from-indigo-700 to-slate-800 text-white border border-indigo-650 shadow-md' 
-                : 'bg-slate-950 text-slate-400 hover:text-slate-200 border border-slate-850'
+                ? 'bg-gradient-to-r from-indigo-700 to-slate-800 text-white border border-indigo-600 shadow-md' 
+                : 'bg-slate-950 text-slate-400 hover:text-slate-200 border border-slate-800'
             }`}
           >
             {tc.label}
@@ -665,7 +669,7 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
                     className={`w-full text-left p-4 rounded-xl border transition-all cursor-pointer flex items-start gap-3.5 ${
                       selectedWorkflow.id === wf.id 
                         ? 'bg-slate-950 border-indigo-600 shadow-lg shadow-indigo-950/20' 
-                        : 'bg-slate-950/40 border-slate-850 hover:bg-slate-950 hover:border-slate-800'
+                        : 'bg-slate-950/40 border-slate-800 hover:bg-slate-950 hover:border-slate-800'
                     }`}
                   >
                     <div className={`p-2.5 rounded-xl border shrink-0 ${
@@ -690,40 +694,40 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
           </div>
 
           {/* RIGHT VIEW PANEL: SELECTED WORKFLOW CORE META (7 COLS) */}
-          <div className="lg:col-span-7 bg-slate-950 rounded-2xl p-5 border border-slate-850 flex flex-col justify-between gap-5 text-left">
+          <div className="lg:col-span-7 bg-slate-950 rounded-2xl p-5 border border-slate-800 flex flex-col justify-between gap-5 text-left">
             <div className="space-y-4">
               <div className="border-b border-slate-900 pb-3 flex justify-between items-start">
                 <div className="space-y-0.5">
                   <span className="text-[9px] text-indigo-400 font-mono font-black uppercase tracking-wider block">ACTIVE BLUEPRINT CARD</span>
                   <h3 className="font-extrabold text-white text-sm flex items-center gap-1.5">{selectedWorkflow.name}</h3>
                 </div>
-                <div className="bg-emerald-505/10 text-emerald-400 border border-emerald-500/20 text-[9px] px-2.5 py-1 rounded font-mono font-black uppercase">
+                <div className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[9px] px-2.5 py-1 rounded font-mono font-black uppercase">
                   ACTIVE PIPELINE
                 </div>
               </div>
 
-              <div className="space-y-4 text-xs text-slate-350 leading-relaxed">
+              <div className="space-y-4 text-xs text-slate-300 leading-relaxed">
                 <div>
                   <h5 className="font-black text-slate-500 uppercase font-mono text-[9px] tracking-wider block mb-1">Functional Outline</h5>
                   <p>{selectedWorkflow.details}</p>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
-                  <div className="bg-slate-900/60 p-3 rounded-xl border border-slate-850">
+                  <div className="bg-slate-900/60 p-3 rounded-xl border border-slate-800">
                     <span className="font-black text-slate-500 uppercase font-mono text-[8px] block mb-1">Target Billing Structure</span>
                     <span className="text-xs font-extrabold text-amber-400 block">{selectedWorkflow.price}</span>
-                    <span className="text-[8px] font-mono text-slate-450 uppercase">{selectedWorkflow.margin}</span>
+                    <span className="text-[8px] font-mono text-slate-400 uppercase">{selectedWorkflow.margin}</span>
                   </div>
 
-                  <div className="bg-slate-900/60 p-3 rounded-xl border border-slate-850">
+                  <div className="bg-slate-900/60 p-3 rounded-xl border border-slate-800">
                     <span className="font-black text-slate-500 uppercase font-mono text-[8px] block mb-1">Expected Success Metric</span>
-                    <p className="text-xxs text-slate-350 leading-snug">{selectedWorkflow.successMetric}</p>
+                    <p className="text-xxs text-slate-300 leading-snug">{selectedWorkflow.successMetric}</p>
                   </div>
                 </div>
 
                 <div>
                   <h5 className="font-black text-slate-500 uppercase font-mono text-[9px] tracking-wider block mb-1">Expected Outputs Generated on Success:</h5>
-                  <div className="bg-slate-900 border border-slate-850 p-3 rounded-xl space-y-1.5 font-mono text-[9px] text-slate-300">
+                  <div className="bg-slate-900 border border-slate-800 p-3 rounded-xl space-y-1.5 font-mono text-[9px] text-slate-300">
                     {selectedWorkflow.outputList.map((out, oIdx) => (
                       <div key={oIdx} className="flex items-start gap-1">
                         <span className="text-indigo-400 select-none">&bull;</span>
@@ -735,7 +739,7 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
 
                 <div className="space-y-1.5">
                   <h5 className="font-black text-slate-500 uppercase font-mono text-[9px] tracking-wider block">Manual CLI Execute Hook (Agency-in-a-BOX)</h5>
-                  <div className="bg-slate-900 border border-slate-850 px-3 py-2 rounded-xl flex items-center justify-between font-mono text-[10px] text-pink-300">
+                  <div className="bg-slate-900 border border-slate-800 px-3 py-2 rounded-xl flex items-center justify-between font-mono text-[10px] text-pink-300">
                     <span>{selectedWorkflow.actionCommand}</span>
                     <span className="text-[8px] bg-slate-950 px-1.5 py-0.5 rounded text-slate-500 border border-slate-800 uppercase">CLI SHELL ONLY</span>
                   </div>
@@ -747,7 +751,7 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
                     <span className="font-black text-indigo-400 uppercase font-mono text-[9px] tracking-wider flex items-center gap-1">
                       <Settings className="w-3.5 h-3.5 font-bold" /> Customize Live Workflow Parameters
                     </span>
-                    <span className="text-[8px] font-mono text-slate-505 uppercase">Payload Injector</span>
+                    <span className="text-[8px] font-mono text-slate-500 uppercase">Payload Injector</span>
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -820,7 +824,7 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
                       )}
                     </div>
                   </div>
-                  <p className="text-[8px] text-slate-505 leading-snug">
+                  <p className="text-[8px] text-slate-500 leading-snug">
                     *Changing these parameters dynamically customizes compiler runs, injecting custom variables into raw execution logs console below.
                   </p>
                 </div>
@@ -832,7 +836,7 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
               <button
                 disabled={isRunning}
                 onClick={() => handleExecuteWorkflow(selectedWorkflow)}
-                className="flex-1 py-2.5 bg-indigo-650 hover:bg-indigo-550 text-white font-mono text-[9px] font-black uppercase tracking-wider rounded-xl transition-all disabled:opacity-50 cursor-pointer flex items-center justify-center gap-1.5"
+                className="flex-1 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-mono text-[9px] font-black uppercase tracking-wider rounded-xl transition-all disabled:opacity-50 cursor-pointer flex items-center justify-center gap-1.5"
               >
                 <Play className="w-3.5 h-3.5" /> 
                 {isRunning ? 'Processing AI...' : 'Direct Execute Workflow'}
@@ -840,7 +844,7 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
 
               <button
                 onClick={() => handleSimulatePayment(selectedWorkflow)}
-                className="flex-1 py-2.5 bg-gradient-to-r from-teal-650 to-indigo-650 hover:from-teal-650 hover:to-indigo-555 text-white font-mono text-[9px] font-black uppercase tracking-wider rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                className="flex-1 py-2.5 bg-gradient-to-r from-teal-600 to-indigo-600 hover:from-teal-500 hover:to-indigo-500 text-white font-mono text-[9px] font-black uppercase tracking-wider rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1.5"
                 title="PayFast Checkout Sandbox Link Simulator"
               >
                 <DollarSign className="w-3.5 h-3.5" /> PayFast Checkout
@@ -861,7 +865,7 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
         /* DATABASE & WEBHOOKS TECHNICAL SANDBOX VIEW */
         <div className="space-y-6 text-left">
           
-          <div className="p-4 bg-slate-950 border border-slate-850 rounded-2xl space-y-2">
+          <div className="p-4 bg-slate-950 border border-slate-800 rounded-2xl space-y-2">
             <h3 className="text-white text-sm font-extrabold flex items-center gap-1.5">
               <Database className="w-4.5 h-4.5 text-purple-400" /> Relational Postgres / Supabase State Schemas
             </h3>
@@ -873,7 +877,7 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             
             {/* WORKFLOW CATALOG REGISTER */}
-            <div className="bg-slate-950 p-4 rounded-xl border border-slate-850 space-y-3">
+            <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3">
               <div className="flex justify-between items-center border-b border-slate-900 pb-2">
                 <span className="text-xs font-bold text-white uppercase tracking-wider">Table 1: workflows (Catalog)</span>
                 <span className="text-[8px] bg-purple-500/10 text-purple-400 border border-purple-500/20 px-2 py-0.5 rounded font-mono font-extrabold">READ_ONLY SYSTEM</span>
@@ -905,7 +909,7 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
             </div>
 
             {/* CUSTOMER ACTIVE SUBSCRIPTIONS */}
-            <div className="bg-slate-950 p-4 rounded-xl border border-slate-850 space-y-3">
+            <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3">
               <div className="flex justify-between items-center border-b border-slate-900 pb-2">
                 <span className="text-xs font-bold text-white uppercase tracking-wider">Table 2: subscriptions (Ecosystem Buyers)</span>
                 <span className="text-[8px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded font-mono font-extrabold">ACTIVE REPLICATED</span>
@@ -928,7 +932,7 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
                         <td className="py-2 text-white font-sans text-xs font-bold">{s.stakeholder}</td>
                         <td className="py-2 text-slate-400">{s.workflow}</td>
                         <td className="py-2 text-right">
-                          <span className="px-1.5 py-0.2 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded font-mono text-[8px] uppercase font-black">
+                          <span className="px-1.5 py-0.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded font-mono text-[8px] uppercase font-black">
                             {s.status}
                           </span>
                         </td>
@@ -941,10 +945,10 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
             </div>
 
             {/* PIPELINE EXECUTIONS LOGGER */}
-            <div className="bg-slate-950 p-4 rounded-xl border border-slate-850 space-y-3">
+            <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3">
               <div className="flex justify-between items-center border-b border-slate-900 pb-2">
                 <span className="text-xs font-bold text-white uppercase tracking-wider">Table 3: workflow_executions (Computation Audit Logs)</span>
-                <span className="text-[8px] bg-indigo-505/10 text-indigo-400 border border-indigo-550/20 px-2 py-0.5 rounded font-mono font-extrabold">SYSTEM LOGS</span>
+                <span className="text-[8px] bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-2 py-0.5 rounded font-mono font-extrabold">SYSTEM LOGS</span>
               </div>
               <p className="text-[10px] text-slate-500">Chronological list of background AI runs executing output generated reports for customers.</p>
 
@@ -975,12 +979,12 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
             </div>
 
             {/* BILLING AND INVOICES LOGS */}
-            <div className="bg-slate-950 p-4 rounded-xl border border-slate-850 space-y-3">
+            <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3">
               <div className="flex justify-between items-center border-b border-slate-900 pb-2">
-                <span className="text-xs font-bold text-white uppercase tracking-wider">Table 4: invoices (Financial Audits)</span>
-                <span className="text-[8px] bg-teal-500/10 text-teal-400 border border-teal-555/20 px-2 py-0.5 rounded font-mono font-extrabold">FINANCIAL AUDITS</span>
+                <span className="text-xs font-bold text-white uppercase tracking-wider">Table 4: invoices (Sandbox Preview)</span>
+                <span className="text-[8px] bg-amber-500/10 text-amber-400 border border-amber-500/20 px-2 py-0.5 rounded font-mono font-extrabold">SANDBOX -- NOT REAL PAYMENTS</span>
               </div>
-              <p className="text-[10px] text-slate-500">Auditable cash receipt logs registering local currency payments matching PayFast checkout callbacks.</p>
+              <p className="text-[10px] text-slate-500">Simulated invoice records generated by running a workflow below. No real PayFast payment is charged or collected here.</p>
 
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xxs border-collapse">
@@ -1000,7 +1004,7 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
                         <td className="py-2 text-white font-sans text-xs">{i.stakeholder}</td>
                         <td className="py-2 text-emerald-400 text-xs font-bold">R {i.amount.toFixed(2)}</td>
                         <td className="py-2 text-right">
-                          <span className={`px-1.5 py-0.2 rounded font-mono text-[8px] uppercase font-black ${
+                          <span className={`px-1.5 py-0.5 rounded font-mono text-[8px] uppercase font-black ${
                             i.status === 'paid' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
                           }`}>
                             {i.status}
@@ -1019,7 +1023,7 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
       )}
 
       {/* FOOTER TERMINAL LOGGER PANEL */}
-      <div className="bg-slate-950 border border-slate-850 rounded-2xl p-5 space-y-3 text-left">
+      <div className="bg-slate-950 border border-slate-800 rounded-2xl p-5 space-y-3 text-left">
         <div className="flex justify-between items-center border-b border-slate-900 pb-2">
           <div className="flex items-center gap-2">
             <span className="inline-block w-2.5 h-2.5 bg-red-500 rounded-full animate-ping"></span>
@@ -1039,7 +1043,7 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
         </div>
 
         {/* LOG SCREEN CONTROLLER */}
-        <div className="bg-slate-900 p-4 rounded-xl border border-slate-850 font-mono text-[10px] text-slate-300 space-y-1.5 max-h-[180px] overflow-y-auto scrollbar-none">
+        <div className="bg-slate-900 p-4 rounded-xl border border-slate-800 font-mono text-[10px] text-slate-300 space-y-1.5 max-h-[180px] overflow-y-auto scrollbar-none">
           {consoleLogs.map((log, lIdx) => (
             <div key={lIdx} className="leading-normal whitespace-pre-wrap">
               {log}

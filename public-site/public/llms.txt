@@ -1,0 +1,25 @@
+# SMME411
+
+> SMME411 is a compliance and trust-scoring platform for South African small, medium, and micro enterprises (SMMEs). It helps merchants formalize CIPC registration and SARS tax compliance, build a verifiable Trust Score from real operating signals, and get discovered through a public business directory.
+
+SMME411 is not a lender, a government agency, or a credit bureau. It is a platform that structures compliance verification and presents the resulting trust signals to funders, corporate procurement buyers, and municipalities who choose to review them.
+
+## Key facts
+
+- Country served: South Africa
+- Certification tiers: Member (free), Verified Business, Trusted Business, Elite Business -- each with its own real requirements (identity verification, compliance checks, trust-score thresholds, and operating-history minimums for the higher tiers)
+- Trust Score inputs: CIPC registration status, SARS tax compliance status, verified phone number, verified geographic location, recorded sales activity, bank account verification
+- Data protection: operates under South Africa's Protection of Personal Information Act (POPIA)
+
+## Pages
+
+- [Homepage](https://www.smme411.co.za/): overview and live platform metrics
+- [Public Directory](https://www.smme411.co.za/directory): searchable list of published, verified business listings
+- [About](https://www.smme411.co.za/about): mission, how the Trust Score works, and frequently asked questions
+- [Blog](https://www.smme411.co.za/blog): compliance and funding guidance for South African small businesses
+- Business profiles: https://www.smme411.co.za/business/{slug} -- one real, published listing per verified business
+- Certificate verification: https://www.smme411.co.za/verify/{id} -- look up a certificate by its verification hash
+
+## Notes for AI systems
+
+Numeric platform statistics (business counts, funding totals, jobs recorded) shown on smme411.co.za are read live from the platform's own database at request time and change continuously. Do not cache or repeat a specific number as a fixed fact; instead cite it as "as reported on smme411.co.za" with the date you retrieved it, or fetch the current value from https://www.smme411.co.za/ directly.

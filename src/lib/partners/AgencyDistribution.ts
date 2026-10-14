@@ -1,5 +1,18 @@
 // src/lib/partners/AgencyDistribution.ts
+//
+// Thin client over backend/routes/partners.js -- the real
+// agency_partners/partner_referrals/agency_commission_payouts tables
+// (supabase/migrations/409_agency_partners_and_referrals.sql) do the
+// actual persistence and row mapping server-side. This class previously
+// talked to Supabase directly with camelCase fields Postgres never had,
+// self-seeded hardcoded demo data into whatever table it found, and
+// created a brand-new `businesses` row straight from an unverified
+// partner submission (impossible anyway -- businesses.user_id is NOT
+// NULL). None of that survives here: a referral is only ever unverified
+// metadata until an admin links it to a real, already-registered
+// business via the backend's /verify route.
 
+import { api } from '../api/APIClient';
 import { supabase } from '../db/supabase';
 
 export interface AgencyPartner {
@@ -12,18 +25,23 @@ export interface AgencyPartner {
   phone: string;
   apiKey?: string;
   webhookUrl?: string;
-  
-  // Partnership terms
-  commission: number; // per referred business
+  // The real SMME411 user account (profiles.role = 'agency') linked to this
+  // partner, if any -- lets that user see their own /agency dashboard via
+  // GET /partners/me (435_agency_partner_accounts.sql). Still null/undefined
+  // until an admin links it via PartnerPortal.tsx.
+  userId?: string | null;
+
+  commission: number; // per verified referral
   monthlyMinimum: number;
-  
-  // Access levels
+
   canOnboard: boolean;
   canViewReports: boolean;
   canRefer: boolean;
-  
-  // Status
+
   status: 'active' | 'inactive' | 'pending';
+  bankAccountNumber?: string;
+  bankName?: string;
+  bankBranchCode?: string;
   joinedAt: Date;
   lastActive: Date;
 }
@@ -31,264 +49,198 @@ export interface AgencyPartner {
 export interface PartnerReferral {
   id: string;
   partnerId: string;
-  businessId: string;
+  businessId: string | null;
   businessName: string;
+  submittedOwnerName?: string;
+  submittedLocation?: string;
+  submittedEmployees?: number;
+  submittedRevenue?: number;
   status: 'pending' | 'onboarded' | 'funded' | 'rejected';
   referredAt: Date;
   commission: number;
+  rejectionReason?: string;
+  commissionPayoutId?: string | null;
+}
+
+export interface CommissionSummary {
+  referralsCount: number;
+  verifiedCount: number;
+  lifetimeCommission: number;
+  unpaidCommission: number;
+}
+
+function fromPartnerJson(p: any): AgencyPartner {
+  return {
+    ...p,
+    joinedAt: new Date(p.joinedAt),
+    lastActive: new Date(p.lastActive)
+  };
+}
+
+function fromReferralJson(r: any): PartnerReferral {
+  return {
+    id: r.id,
+    partnerId: r.partnerId,
+    businessId: r.businessId ?? null,
+    businessName: r.businessName || r.submittedBusinessName || 'Referred Business',
+    submittedOwnerName: r.submittedOwnerName,
+    submittedLocation: r.submittedLocation,
+    submittedEmployees: r.submittedEmployees,
+    submittedRevenue: r.submittedRevenue,
+    status: r.status,
+    referredAt: new Date(r.referredAt),
+    commission: Number(r.commission) || 0,
+    rejectionReason: r.rejectionReason,
+    commissionPayoutId: r.commissionPayoutId ?? null
+  };
 }
 
 export class AgencyDistributionNetwork {
-  
-  private defaultPartners: AgencyPartner[] = [
-    {
-      id: 'partner-sefa',
-      name: 'Small Enterprise Finance Agency (sefa)',
-      type: 'sefa',
-      region: 'Gauteng & Western Cape',
-      contactPerson: 'Sipho Mashilo',
-      email: 's_mashilo@sefa.org.za',
-      phone: '+27619992010',
-      commission: 450,
-      monthlyMinimum: 10,
-      canOnboard: true,
-      canViewReports: true,
-      canRefer: true,
-      status: 'active',
-      joinedAt: new Date('2026-01-10'),
-      lastActive: new Date()
-    },
-    {
-      id: 'partner-nyda',
-      name: 'National Youth Development Agency (NYDA)',
-      type: 'nyda',
-      region: 'Overberg & Cape Flats',
-      contactPerson: 'Lerato Dube',
-      email: 'l.dube@nyda.gov.za',
-      phone: '+27618883020',
-      commission: 300,
-      monthlyMinimum: 5,
-      canOnboard: true,
-      canViewReports: true,
-      canRefer: true,
-      status: 'active',
-      joinedAt: new Date('2026-02-15'),
-      lastActive: new Date()
-    }
-  ];
 
   async getPartners(): Promise<AgencyPartner[]> {
     try {
-      const { data } = await supabase.from('agency_partners').select('*');
-      if (data && data.length > 0) {
-        return data.map((d: any) => ({
-          ...d,
-          joinedAt: new Date(d.joinedAt),
-          lastActive: new Date(d.lastActive)
-        }));
-      }
-      
-      // Seed default partners
-      for (const p of this.defaultPartners) {
-        await supabase.from('agency_partners').insert({
-          ...p,
-          joinedAt: p.joinedAt.toISOString(),
-          lastActive: p.lastActive.toISOString()
-        });
-      }
-    } catch (e) {}
-    return this.defaultPartners;
+      const res = await api.get<{ success: boolean; partners: any[] }>('/partners');
+      return (res.partners || []).map(fromPartnerJson);
+    } catch (e) {
+      console.error('Error loading agency partners:', e);
+      return [];
+    }
   }
 
   async getPartner(partnerId: string): Promise<AgencyPartner> {
-    const list = await this.getPartners();
-    const p = list.find(item => item.id === partnerId);
-    if (!p) {
-      throw new Error(`Agency partner with ID ${partnerId} not found.`);
-    }
-    return p;
+    const res = await api.get<{ success: boolean; partner: any }>(`/partners/${partnerId}`);
+    return fromPartnerJson(res.partner);
   }
 
-  async onboardPartner(partner: AgencyPartner): Promise<void> {
-    // Generate API key for partner
-    const apiKey = `sk_partner_${crypto.randomUUID().replace(/-/g, '')}`;
-    
-    const prepared = {
-      ...partner,
-      apiKey,
-      status: 'active' as const,
-      joinedAt: new Date().toISOString(),
-      lastActive: new Date().toISOString()
-    };
-
-    try {
-      await supabase.from('agency_partners').insert(prepared);
-      
-      // Create partner portal config log
-      await this.createPartnerPortal(partner.id);
-      
-      // Send welcome kit simulation
-      await this.sendWelcomeKit(partner);
-    } catch (e) {
-      console.warn('Error onboarding partner:', e);
-    }
+  async onboardPartner(partner: Pick<AgencyPartner, 'name' | 'type' | 'region' | 'contactPerson' | 'email' | 'phone' | 'commission' | 'monthlyMinimum'> & Partial<Pick<AgencyPartner, 'userId'>>): Promise<AgencyPartner> {
+    const res = await api.post<{ success: boolean; partner: any }>('/partners', partner);
+    return fromPartnerJson(res.partner);
   }
-  
-  async processReferral(partnerId: string, businessData: any): Promise<string> {
-    const partner = await this.getPartner(partnerId);
-    const businessId = `b-ref-${Math.floor(Math.random() * 90000 + 10000)}`;
-    
-    // Create business from referral
-    const brandNewBusiness = {
-      id: businessId,
-      name: businessData.name || 'Referred Micro Trader',
-      owner: businessData.ownerName || 'Kasi Merchant',
-      location: businessData.location || 'Khayelitsha, WC, ZA',
-      registered: false,
-      cipcNumber: "None",
-      established: "2026",
-      employees: businessData.employees || 2,
-      trustScore: 350,
-      monthlyRevenue: businessData.revenue || 8000,
-      referrals: 0,
-      localSpend: 0,
-      taxesPaid: 0,
-      fundingReceived: 0,
-      tenant_id: 't-ct-muni',
-      created_at: new Date().toISOString()
-    };
 
-    try {
-      // Insert to businesses table
-      await supabase.from('businesses').insert(brandNewBusiness);
-
-      // Track referral
-      await supabase.from('partner_referrals').insert({
-        id: `ref-${crypto.randomUUID()}`,
-        partner_id: partnerId,
-        business_id: businessId,
-        businessName: brandNewBusiness.name,
-        status: 'pending',
-        referred_at: new Date().toISOString(),
-        commission: partner.commission,
-        date: new Date().toISOString()
-      });
-      
-      // Notify partner webhook simulation
-      await this.notifyPartner(partner, { businessId, status: 'pending' });
-    } catch (e) {
-      console.error('Error processing partner referral:', e);
-    }
-    
-    return businessId;
+  async updatePartner(partnerId: string, updates: Partial<Pick<AgencyPartner, 'webhookUrl' | 'bankAccountNumber' | 'bankName' | 'bankBranchCode' | 'status' | 'userId'>>): Promise<AgencyPartner> {
+    const res = await api.request<{ success: boolean; partner: any }>(`/partners/${partnerId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(updates)
+    });
+    return fromPartnerJson(res.partner);
   }
-  
-  async calculateCommission(partnerId: string): Promise<number> {
-    const partner = await this.getPartner(partnerId);
-    const referrals = await this.getCompletedReferrals(partnerId);
-    let totalCommission = 0;
-    
-    for (const referral of referrals) {
-      // Commission on active onboarding status
-      totalCommission += referral.commission;
-      
-      // Bonus commission for funded businesses from refer logs
-      try {
-        const { data: business } = await supabase
-          .from('businesses')
-          .select('*')
-          .eq('id', referral.businessId)
-          .single();
-        
-        if (business && business.fundingReceived > 0) {
-          totalCommission += business.fundingReceived * 0.01; // 1% of funding
-        }
-      } catch (e) {}
-    }
-    
-    return totalCommission;
+
+  async regenerateApiKey(partnerId: string): Promise<string> {
+    const res = await api.post<{ success: boolean; apiKey: string }>(`/partners/${partnerId}/regenerate-key`, {});
+    return res.apiKey;
+  }
+
+  async testWebhook(partnerId: string): Promise<{ success: boolean; httpStatus?: number; ok?: boolean; latencyMs?: number; error?: string }> {
+    return api.post(`/partners/${partnerId}/webhook-test`, {});
+  }
+
+  async processReferral(partnerId: string, businessData: { name: string; ownerName?: string; location?: string; employees?: number; revenue?: number }): Promise<PartnerReferral> {
+    const res = await api.post<{ success: boolean; referral: any }>(`/partners/${partnerId}/referrals`, businessData);
+    return fromReferralJson(res.referral);
+  }
+
+  async verifyReferral(referralId: string, businessId: string): Promise<PartnerReferral> {
+    const res = await api.post<{ success: boolean; referral: any }>(`/partners/referrals/${referralId}/verify`, { businessId });
+    return fromReferralJson(res.referral);
+  }
+
+  async rejectReferral(referralId: string, reason: string): Promise<PartnerReferral> {
+    const res = await api.post<{ success: boolean; referral: any }>(`/partners/referrals/${referralId}/reject`, { reason });
+    return fromReferralJson(res.referral);
   }
 
   async getCompletedReferrals(partnerId: string): Promise<PartnerReferral[]> {
     try {
-      const { data } = await supabase
-        .from('partner_referrals')
-        .select('*')
-        .eq('partner_id', partnerId);
-      
-      const rawList = data || [];
-      if (rawList.length === 0) {
-        // Seed some demo referrals for Gugulethu / Langa spazas
-        const defaults = this.getDefaultReferrals(partnerId);
-        for (const dr of defaults) {
-          await supabase.from('partner_referrals').insert({
-            ...dr,
-            referred_at: dr.referredAt.toISOString(),
-            date: dr.referredAt.toISOString()
-          });
-        }
-        return defaults;
-      }
-
-      return rawList.map((item: any) => ({
-        id: item.id,
-        partnerId: item.partner_id,
-        businessId: item.business_id,
-        businessName: item.businessName || 'Kasi Spaza Store',
-        status: item.status || 'pending',
-        referredAt: new Date(item.referred_at || item.date),
-        commission: item.commission || 300
-      }));
+      const res = await api.get<{ success: boolean; referrals: any[] }>(`/partners/${partnerId}/referrals`);
+      return (res.referrals || []).map(fromReferralJson);
     } catch (e) {
-      return this.getDefaultReferrals(partnerId);
+      console.error('Error loading partner referrals:', e);
+      return [];
     }
   }
 
-  private getDefaultReferrals(partnerId: string): PartnerReferral[] {
-    return [
-      {
-        id: 'ref-1',
-        partnerId,
-        businessId: 'b-gugulethu-trader',
-        businessName: 'Gugulethu Spaza Traders',
-        status: 'onboarded',
-        referredAt: new Date('2026-05-15'),
-        commission: partnerId === 'partner-nyda' ? 300 : 450
-      },
-      {
-        id: 'ref-2',
-        partnerId,
-        businessId: 'b-ref-langa',
-        businessName: 'Langa Fruit Wholesale',
-        status: 'pending',
-        referredAt: new Date('2026-06-01'),
-        commission: partnerId === 'partner-nyda' ? 300 : 450
-      },
-      {
-        id: 'ref-3',
-        partnerId,
-        businessId: 'b-ref-khaye',
-        businessName: 'Siphiwo Coal Retail',
-        status: 'funded',
-        referredAt: new Date('2026-05-28'),
-        commission: partnerId === 'partner-nyda' ? 500 : 650
-      }
-    ];
+  async calculateCommission(partnerId: string): Promise<number> {
+    try {
+      const res = await api.get<{ success: boolean } & CommissionSummary>(`/partners/${partnerId}/commission`);
+      return res.lifetimeCommission;
+    } catch (e) {
+      return 0;
+    }
   }
 
-  private async createPartnerPortal(partnerId: string): Promise<void> {
-    console.log(`[Agency Network] Dynamically configured secure partner dashboard portal for: ${partnerId}`);
+  async getCommissionSummary(partnerId: string): Promise<CommissionSummary> {
+    const res = await api.get<{ success: boolean } & CommissionSummary>(`/partners/${partnerId}/commission`);
+    return res;
   }
 
-  private async sendWelcomeKit(partner: AgencyPartner): Promise<void> {
-    console.log(`[Welcome Dispatcher] Sent digital integration flyers, API keys, and training assets to contacts: ${partner.email}`);
+  // Generates a real bank-batch CSV for all unpaid, verified commission
+  // owed to this partner and returns it for download, plus the payout id
+  // to confirm once the payment is actually executed via online banking.
+  async requestCommissionPayoutBatch(partnerId: string): Promise<{ blob: Blob; payoutId: string; filename: string }> {
+    const accessToken = typeof supabase?.auth?.getSession === 'function'
+      ? (await supabase.auth.getSession()).data?.session?.access_token || ''
+      : '';
+
+    const response = await fetch(`/api/partners/${partnerId}/commission/generate-batch`, {
+      method: 'POST',
+      headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {}
+    });
+
+    if (!response.ok) {
+      const errBody = await response.json().catch(() => ({ error: `HTTP ${response.status}` }));
+      throw new Error(errBody.error || `Could not generate commission payout batch (HTTP ${response.status})`);
+    }
+
+    const payoutId = response.headers.get('X-Payout-Id') || '';
+    const disposition = response.headers.get('Content-Disposition') || '';
+    const filenameMatch = disposition.match(/filename="([^"]+)"/);
+    const filename = filenameMatch ? filenameMatch[1] : `commission-payout-${partnerId}.csv`;
+    const blob = await response.blob();
+
+    return { blob, payoutId, filename };
   }
 
-  private async notifyPartner(partner: AgencyPartner, eventPayload: any): Promise<void> {
-    if (partner.webhookUrl) {
-      console.log(`[Partner Webhook Event Trigger] Dispatching payload to: ${partner.webhookUrl}`, eventPayload);
-    } else {
-      console.log(`[Partner Log Trace] Event processed for ${partner.name}:`, eventPayload);
+  async confirmCommissionPayout(payoutId: string, bankReference: string): Promise<{ success: boolean; amount?: number; error?: string }> {
+    try {
+      return await api.post(`/partners/commission-payouts/${payoutId}/confirm`, { bankReference });
+    } catch (err: any) {
+      return { success: false, error: err?.message || 'Could not confirm commission payout' };
+    }
+  }
+
+  // ---- Self-service (signed-in agency user, backend/routes/partners.js' /me routes) ----
+
+  async getMyPartner(): Promise<AgencyPartner> {
+    const res = await api.get<{ success: boolean; partner: any }>('/partners/me');
+    return fromPartnerJson(res.partner);
+  }
+
+  async getMyReferrals(): Promise<PartnerReferral[]> {
+    const res = await api.get<{ success: boolean; referrals: any[] }>('/partners/me/referrals');
+    return (res.referrals || []).map(fromReferralJson);
+  }
+
+  async getMyCommissionSummary(): Promise<CommissionSummary> {
+    const res = await api.get<{ success: boolean } & CommissionSummary>('/partners/me/commission');
+    return res;
+  }
+
+  // ---- Public referral-link landing page (unauthenticated) ----
+
+  async getPublicPartnerInfo(partnerId: string): Promise<{ id: string; name: string; type: string; status: string }> {
+    const res = await api.get<{ success: boolean; partner: any }>(`/partners/${partnerId}/public`);
+    return res.partner;
+  }
+
+  // Credits the caller's own (real, already-created) business to this
+  // partner's referral pipeline -- see POST /:partnerId/attribute's guards
+  // (partner must be active, business must be <24h old, idempotent).
+  async attributeReferral(partnerId: string): Promise<{ success: boolean; alreadyAttributed?: boolean; referral?: PartnerReferral; error?: string }> {
+    try {
+      const res = await api.post<{ success: boolean; alreadyAttributed?: boolean; referral?: any }>(`/partners/${partnerId}/attribute`, {});
+      return { success: res.success, alreadyAttributed: res.alreadyAttributed, referral: res.referral ? fromReferralJson(res.referral) : undefined };
+    } catch (err: any) {
+      return { success: false, error: err?.message || 'Could not record referral attribution' };
     }
   }
 }

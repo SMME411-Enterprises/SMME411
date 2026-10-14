@@ -1,14 +1,17 @@
 // src/lib/revenue/CertificationRevenue.ts
 
-import { certificationLevels, CertificationLevel } from '../certificates/CertificationLevels';
-import { certificateEngine, Certificate } from '../certificates/CertificateEngine';
+import { certificationLevels, CertificationLevel, CertificationLevelDefinition } from '../certificates/CertificationLevels';
+import { Certificate } from '../certificates/CertificateEngine';
 import { supabase } from '../db/supabase';
+import { api, APIError } from '../api/APIClient';
 
 export interface PurchaseResult {
   success: boolean;
   certificate?: Certificate;
+  redirectUrl?: string;
+  purchaseId?: string;
   amount: number;
-  agencyCommission: number;
+  free?: boolean;
   message?: string;
 }
 
@@ -25,109 +28,92 @@ export interface CertificationRevenueReport {
   expiringSoon: any[];
 }
 
+// Certificate issuance and payment now happen entirely server-side
+// (backend/routes/certificates.js), wired to a real Payfast integration:
+//
+// - Free tiers (price 0) call POST /api/certificates/issue, which
+//   re-verifies requirements against the caller's own business (resolved
+//   from their auth token) before issuing anything.
+// - Paid tiers call POST /api/certificates/purchase/initiate, which returns
+//   a real, correctly-signed Payfast redirect URL for the FULL listed
+//   price. There is no server-side subscription-tier discount system, so
+//   a client-supplied "currentTier" is never trusted for pricing (that used
+//   to let anyone claim a fake Enterprise-tier discount for a free
+//   certificate) -- the certificate is only actually issued once Payfast's
+//   signed ITN webhook confirms a real payment.
+//
+// This class is now a thin client for that backend flow -- it no longer
+// decides "was this paid," fabricates a payment result, or writes
+// certifications/wallet/agency-commission rows directly (those tables are
+// RLS-locked to the service role as of migration 407).
 export class CertificationRevenue {
-  
-  private async processPayment(businessId: string, amount: number): Promise<boolean> {
-    // Simulated payment clearance. Returns true.
-    console.log(`[Payment] Processed payment of R${amount} for business ${businessId}`);
-    return true;
+
+  getLevelDefinition(level: CertificationLevel): CertificationLevelDefinition | undefined {
+    return certificationLevels.find(l => l.level === level);
   }
 
-  private async payAgencyCommission(agencyId: string, commission: number) {
-    // Record agency commission payout
-    console.log(`[Agency Commission] Disbursed R${commission} to Agency ${agencyId}`);
-    
-    const { data: agency } = await supabase.from('agency_partners').eq('id', agencyId).single();
-    if (agency) {
-      const currentOutstanding = Number(agency.earnings || 0);
-      await supabase.from('agency_partners').eq('id', agencyId).update({
-        earnings: currentOutstanding + commission,
-        commission: Number(agency.commission || 0) + commission
-      });
-    }
-  }
-
-  private async recordRevenue(payload: {
-    businessId: string;
-    amount: number;
-    type: string;
-    level: CertificationLevel;
-    agencyId?: string;
-    agencyCommission: number;
-  }) {
-    // Register the financial transaction in the wallet and bookkeeping module
-    const walletTx = {
-      id: `cert-tx-${Date.now()}`,
-      businessId: payload.businessId,
-      amount: -payload.amount, // debit
-      type: 'debit',
-      category: 'Certification Fee',
-      status: 'cleared',
-      reference: `SMME411 ${payload.level.toUpperCase()} Cert`,
-      description: `Annual subscription fee for ${payload.level.toUpperCase()}`,
-      timestamp: new Date().toISOString()
-    };
-    await supabase.from('wallet_transactions').insert(walletTx);
-
-    // If an agency exists, record a credit for them too
-    if (payload.agencyId) {
-      const agencyTx = {
-        id: `agency-comm-${Date.now()}`,
-        agencyId: payload.agencyId,
-        businessId: payload.businessId,
-        amount: payload.agencyCommission,
-        type: 'commission',
-        status: 'approved',
-        reference: `Comm: Ref Centric`,
-        timestamp: new Date().toISOString()
-      };
-      await supabase.from('agency_commissions').insert(agencyTx);
-    }
-  }
-
-  async processCertificatePurchase(businessId: string, level: CertificationLevel, agencyId?: string): Promise<PurchaseResult> {
-    const levelDef = certificationLevels.find(l => l.level === level);
+  // No businessId parameter here anymore -- the backend resolves the
+  // caller's own business from their auth token (getOrCreateOwnBusiness),
+  // so passing one from the client would be meaningless at best and a
+  // spoofing vector at worst.
+  async processCertificatePurchase(level: CertificationLevel, agencyId?: string): Promise<PurchaseResult> {
+    const levelDef = this.getLevelDefinition(level);
     if (!levelDef) {
-       return { success: false, amount: 0, agencyCommission: 0, message: 'Invalid level selected' };
+      return { success: false, amount: 0, message: 'Invalid level selected' };
     }
-    const amount = levelDef.price;
-    
-    // Process payment
-    await this.processPayment(businessId, amount);
-    
-    // Calculate commissions
-    let agencyCommission = 0;
-    if (agencyId) {
-      agencyCommission = amount * 0.20; // 20% agency commission
-      await this.payAgencyCommission(agencyId, agencyCommission);
+
+    try {
+      if (levelDef.price <= 0) {
+        const res = await api.post<{ success: boolean; certificate?: Certificate; error?: string }>('/certificates/issue', { level });
+        if (!res.success) {
+          return { success: false, amount: 0, message: res.error || 'Could not issue certificate' };
+        }
+        return { success: true, certificate: res.certificate, amount: 0, free: true };
+      }
+
+      const res = await api.post<{ success: boolean; redirectUrl?: string; purchaseId?: string; amount?: number; free?: boolean; certificate?: Certificate; error?: string }>(
+        '/certificates/purchase/initiate',
+        { level, agencyId }
+      );
+
+      if (!res.success) {
+        return { success: false, amount: levelDef.price, message: res.error || 'Payment could not be initiated.' };
+      }
+
+      if (res.free) {
+        // Server determined this should be issued directly (shouldn't
+        // normally happen for a paid tier, but honor whatever it decided).
+        return { success: true, certificate: res.certificate, amount: 0, free: true };
+      }
+
+      return {
+        success: true,
+        redirectUrl: res.redirectUrl,
+        purchaseId: res.purchaseId,
+        amount: res.amount ?? levelDef.price
+      };
+    } catch (err: any) {
+      const message = err instanceof APIError ? err.message : (err?.message || 'Transaction could not be completed.');
+      return { success: false, amount: levelDef.price, message };
     }
-    
-    // Issue certificate
-    const certificate = await certificateEngine.issueCertificate(businessId, level);
-    
-    // Record revenue
-    await this.recordRevenue({
-      businessId,
-      amount,
-      type: 'certification',
-      level,
-      agencyId,
-      agencyCommission
-    });
-    
-    return {
-      success: true,
-      certificate,
-      amount,
-      agencyCommission
-    };
   }
-  
+
+  async getPurchaseStatus(purchaseId: string): Promise<{ status: string; level?: string; amount?: number } | null> {
+    try {
+      const res = await api.get<{ success: boolean; status: string; level: string; amount: number }>(`/certificates/purchase/${purchaseId}`);
+      if (!res.success) return null;
+      return { status: res.status, level: res.level, amount: res.amount };
+    } catch {
+      return null;
+    }
+  }
+
   async getRevenueReport(): Promise<CertificationRevenueReport> {
     const { data } = await supabase
       .from('certifications')
+      .select('*')
       .eq('status', 'active');
-    
+
     if (!data) {
       return {
         totalActive: 0,
@@ -138,17 +124,22 @@ export class CertificationRevenue {
       };
     }
 
-    const active = data.filter((c: any) => new Date(c.expiryDate) > new Date());
+    // Rows from a real Supabase project use snake_case columns
+    // (expiry_date); the local offline mock stores whatever shape was
+    // inserted (expiryDate). Accept either.
+    const expiryOf = (c: any) => c.expiry_date || c.expiryDate;
+
+    const active = data.filter((c: any) => new Date(expiryOf(c)) > new Date());
     const expiring = data.filter((c: any) => {
-      const daysUntilExpiry = (new Date(c.expiryDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24);
+      const daysUntilExpiry = (new Date(expiryOf(c)).getTime() - Date.now()) / (1000 * 60 * 60 * 24);
       return daysUntilExpiry <= 30 && daysUntilExpiry > 0;
     });
-    
+
     const revenue = active.reduce((sum: number, c: any) => {
       const levelDef = certificationLevels.find(l => l.level === c.level);
       return sum + (levelDef?.price || 0);
     }, 0);
-    
+
     return {
       totalActive: active.length,
       totalExpiring: expiring.length,

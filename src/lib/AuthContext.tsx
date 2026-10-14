@@ -1,17 +1,43 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { safeStorage as localStorage } from './safeStorage';
-import { User, UserRole } from '../types';
+import { supabase } from './db/supabase';
+import { User } from '../types';
 
 interface AuthContextType {
   user: User | null;
-  login: (email: string, password: string) => Promise<boolean>;
-  register: (name: string, email: string, role: UserRole, businessName?: string) => Promise<boolean>;
-  logout: () => void;
+  login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
+  // Role is deliberately not a parameter: every new account starts as
+  // 'trader' (supabase/migrations/007_auth_profiles.sql's handle_new_user
+  // trigger enforces this server-side regardless of what a client sends).
+  // Elevating to investor/municipal/admin is an out-of-band action, the
+  // same as it is for backend/admin access -- see
+  // src/components/admin/BackendAccessGuard.tsx. This used to accept a
+  // client-chosen role and self-assign it locally with no server check at
+  // all, including 'admin'.
+  register: (name: string, email: string, password: string, businessName?: string, industry?: string) => Promise<{ success: boolean; error?: string }>;
+  resetPassword: (email: string) => Promise<{ success: boolean; error?: string }>;
+  logout: () => Promise<void>;
   isLoading: boolean;
   error: string | null;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+async function resolveUser(authUser: { id: string; email?: string | null }): Promise<User> {
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('role, full_name, business_name, phone')
+    .eq('id', authUser.id)
+    .maybeSingle();
+
+  return {
+    id: authUser.id,
+    email: authUser.email || '',
+    name: profile?.full_name || authUser.email || 'Trader',
+    role: (profile?.role as User['role']) || 'trader',
+    businessName: profile?.business_name || undefined,
+    phone: profile?.phone || undefined
+  };
+}
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -19,63 +45,82 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    // Check local storage for active session
-    const savedSession = localStorage.getItem('trader_os_session');
-    if (savedSession) {
+    let cancelled = false;
+
+    (async () => {
       try {
-        setUser(JSON.parse(savedSession));
+        if (typeof supabase?.auth?.getSession !== 'function') {
+          if (!cancelled) setIsLoading(false);
+          return;
+        }
+        const { data } = await supabase.auth.getSession();
+        const authUser = data?.session?.user;
+        if (authUser) {
+          const resolved = await resolveUser(authUser);
+          if (!cancelled) setUser(resolved);
+        }
       } catch (err) {
-        localStorage.removeItem('trader_os_session');
+        console.warn('Failed to restore session', err);
+      } finally {
+        if (!cancelled) setIsLoading(false);
       }
+    })();
+
+    if (typeof supabase?.auth?.onAuthStateChange === 'function') {
+      // This used to only ever clear `user` (the sign-out case). A session
+      // *appearing* here -- completing the Google OAuth redirect, clicking a
+      // magic-link/email-confirmation link, or another tab signing in --
+      // was silently ignored, so the app's own `user` state never reflected
+      // those real, successful sign-ins.
+      const { data: listener } = supabase.auth.onAuthStateChange((_event: string, session: any) => {
+        const authUser = session?.user;
+        if (!authUser) {
+          setUser(null);
+          return;
+        }
+        resolveUser(authUser)
+          .then((resolved) => {
+            if (!cancelled) setUser(resolved);
+          })
+          .catch((err) => {
+            console.warn('Failed to resolve user after auth state change', err);
+          });
+      });
+      return () => {
+        cancelled = true;
+        listener?.subscription?.unsubscribe?.();
+      };
     }
-    setIsLoading(false);
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  const login = async (email: string, _password: string): Promise<boolean> => {
+  const login = async (email: string, password: string): Promise<{ success: boolean; error?: string }> => {
     setIsLoading(true);
     setError(null);
     try {
-      // Simulate validation. If user exists in localStorage, log them in, or create a default session for the demo
-      let selectedUser: User = {
-        id: 'usr-92841',
-        name: 'Thokozani Nkwanyana',
-        email: email,
-        role: 'trader',
-        businessName: 'Gugulethu Spaza Traders',
-      };
-
-      // Check special email addresses for demoing different user roles
-      if (email.includes('investor')) {
-        selectedUser = {
-          id: 'usr-investor-1',
-          name: 'Sarah Mendelson',
-          email,
-          role: 'investor',
-          businessName: 'Ubuntu Growth Fund',
-        };
-      } else if (email.includes('municipal') || email.includes('govt')) {
-        selectedUser = {
-          id: 'usr-govt-1',
-          name: 'Lwazi Mkhize',
-          email,
-          role: 'municipal',
-          businessName: 'City of Cape Town SMME Support',
-        };
-      } else if (email.includes('admin')) {
-        selectedUser = {
-          id: 'usr-admin-1',
-          name: 'Antigravity Superuser',
-          email,
-          role: 'admin',
-        };
+      if (typeof supabase?.auth?.signInWithPassword !== 'function') {
+        const msg = 'Sign-in requires a configured Supabase project.';
+        setError(msg);
+        return { success: false, error: msg };
       }
 
-      setUser(selectedUser);
-      localStorage.setItem('trader_os_session', JSON.stringify(selectedUser));
-      return true;
+      const { data, error: authError } = await supabase.auth.signInWithPassword({ email, password });
+      if (authError || !data?.user) {
+        const msg = authError?.message || 'Invalid email or password.';
+        setError(msg);
+        return { success: false, error: msg };
+      }
+
+      const resolved = await resolveUser(data.user);
+      setUser(resolved);
+      return { success: true };
     } catch (err: any) {
-      setError(err?.message || 'Login failed');
-      return false;
+      const msg = err?.message || 'Login failed';
+      setError(msg);
+      return { success: false, error: msg };
     } finally {
       setIsLoading(false);
     }
@@ -84,37 +129,81 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const register = async (
     name: string,
     email: string,
-    role: UserRole,
-    businessName?: string
-  ): Promise<boolean> => {
+    password: string,
+    businessName?: string,
+    industry?: string
+  ): Promise<{ success: boolean; error?: string }> => {
     setIsLoading(true);
     setError(null);
     try {
-      const newUser: User = {
-        id: `usr-${Math.floor(10000 + Math.random() * 90000)}`,
-        name,
+      if (typeof supabase?.auth?.signUp !== 'function') {
+        const msg = 'Sign-up requires a configured Supabase project.';
+        setError(msg);
+        return { success: false, error: msg };
+      }
+
+      const { data, error: authError } = await supabase.auth.signUp({
         email,
-        role,
-        businessName: businessName || (role === 'trader' ? 'My New Township Spaza' : undefined),
-      };
-      setUser(newUser);
-      localStorage.setItem('trader_os_session', JSON.stringify(newUser));
-      return true;
+        password,
+        options: {
+          data: { full_name: name, business_name: businessName, industry }
+        }
+      });
+
+      if (authError) {
+        setError(authError.message);
+        return { success: false, error: authError.message };
+      }
+
+      if (!data?.session) {
+        // Email confirmation is required before a session exists -- there
+        // is no account to populate `user` with yet.
+        const msg = 'Account created. Check your email to confirm before signing in.';
+        return { success: true, error: msg };
+      }
+
+      const resolved = await resolveUser(data.user!);
+      setUser(resolved);
+      return { success: true };
     } catch (err: any) {
-      setError(err?.message || 'Registration failed');
-      return false;
+      const msg = err?.message || 'Registration failed';
+      setError(msg);
+      return { success: false, error: msg };
     } finally {
       setIsLoading(false);
     }
   };
 
-  const logout = () => {
+  const resetPassword = async (email: string): Promise<{ success: boolean; error?: string }> => {
+    try {
+      if (typeof supabase?.auth?.resetPasswordForEmail !== 'function') {
+        const msg = 'Password reset requires a configured Supabase project.';
+        return { success: false, error: msg };
+      }
+      const redirectTo = typeof window !== 'undefined' ? `${window.location.origin}/reset-password` : undefined;
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
+      if (resetError) {
+        return { success: false, error: resetError.message };
+      }
+      return { success: true };
+    } catch (err: any) {
+      return { success: false, error: err?.message || 'Password reset failed' };
+    }
+  };
+
+  const logout = async () => {
+    try {
+      if (typeof supabase?.auth?.signOut === 'function') {
+        await supabase.auth.signOut();
+      }
+    } catch (err) {
+      console.warn('Sign-out failed', err);
+    }
     setUser(null);
-    localStorage.removeItem('trader_os_session');
   };
 
   return (
-    <AuthContext.Provider value={{ user, login, register, logout, isLoading, error }}>
+    <AuthContext.Provider value={{ user, login, register, resetPassword, logout, isLoading, error }}>
       {children}
     </AuthContext.Provider>
   );

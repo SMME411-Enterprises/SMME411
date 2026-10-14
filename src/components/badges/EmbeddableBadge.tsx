@@ -1,7 +1,7 @@
 // src/components/badges/EmbeddableBadge.tsx
 
 import React, { useState, useEffect } from 'react';
-import { Copy, Check, Share2, Facebook, Linkedin, Twitter, Sparkles, Shield, Award, CheckCircle } from 'lucide-react';
+import { Copy, Check, Share2, Sparkles, Shield, Award, CheckCircle } from 'lucide-react';
 import { certificationLevels, CertificationLevel } from '../../lib/certificates/CertificationLevels';
 import { supabase } from '../../lib/db/supabase';
 
@@ -12,22 +12,31 @@ interface EmbeddableBadgeProps {
 }
 
 export function EmbeddableBadge({ businessId, size = 'medium', initialLevel = CertificationLevel.MEMBER }: EmbeddableBadgeProps) {
+  // The badge previously let anyone click through to ANY tier (including
+  // Elite) and copy/share an embed code and social posts claiming that
+  // grade, completely independent of the business's real certification_level.
+  // earnedLevel tracks what was actually certified; selectedLevel is
+  // clamped so a business can never generate a badge for a tier it hasn't
+  // actually earned.
+  const [earnedLevel, setEarnedLevel] = useState<CertificationLevel>(CertificationLevel.MEMBER);
   const [selectedLevel, setSelectedLevel] = useState<CertificationLevel>(initialLevel);
   const [copied, setCopied] = useState(false);
   const [businessName, setBusinessName] = useState('Gugulethu Spaza Traders');
-  
+
+  const levelRank = (level: CertificationLevel) => certificationLevels.findIndex(l => l.level === level);
+
   useEffect(() => {
     async function loadBusiness() {
       const { data } = await supabase.from('businesses').select('*').eq('id', businessId).single();
       if (data) {
         setBusinessName(data.name || data.business_name || 'Gugulethu Spaza Traders');
-        if (data.certification_level) {
-          setSelectedLevel(data.certification_level as CertificationLevel);
-        }
+        const real = (data.certification_level as CertificationLevel) || CertificationLevel.MEMBER;
+        setEarnedLevel(real);
+        setSelectedLevel(prev => (levelRank(prev) > levelRank(real) ? real : prev));
       }
     }
     loadBusiness();
-    
+
     // Listen for db updates to stay in sync
     const handleDbUpdate = () => {
       loadBusiness();
@@ -122,23 +131,31 @@ export function EmbeddableBadge({ businessId, size = 'medium', initialLevel = Ce
         <div className="col-span-1 md:col-span-8 space-y-4">
           <div>
             <h4 className="text-sm font-semibold text-slate-200 flex items-center gap-1.5">
-              <Sparkles className="w-4 h-4 text-indigo-400" /> Choose Badge Grade
+              <Sparkles className="w-4 h-4 text-indigo-400" /> Badge Grade
             </h4>
             <div className="flex flex-wrap gap-2 mt-2">
-              {certificationLevels.map((l) => (
-                <button
-                  key={l.level}
-                  onClick={() => setSelectedLevel(l.level)}
-                  className={`px-3 py-1.5 rounded-lg text-xxs transition-all font-mono border ${
-                    selectedLevel === l.level
-                      ? 'bg-indigo-600/25 border-indigo-500 text-white shadow-md'
-                      : 'bg-slate-900 border-slate-850 hover:bg-slate-850 text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  {l.name}
-                </button>
-              ))}
+              {certificationLevels.map((l) => {
+                const earned = levelRank(l.level) <= levelRank(earnedLevel);
+                return (
+                  <button
+                    key={l.level}
+                    disabled={!earned}
+                    onClick={() => earned && setSelectedLevel(l.level)}
+                    title={earned ? undefined : `Not yet earned -- requires ${l.name} certification`}
+                    className={`px-3 py-1.5 rounded-lg text-xxs transition-all font-mono border ${
+                      !earned
+                        ? 'bg-slate-950 border-slate-900 text-slate-700 cursor-not-allowed'
+                        : selectedLevel === l.level
+                        ? 'bg-indigo-600/25 border-indigo-500 text-white shadow-md'
+                        : 'bg-slate-900 border-slate-800 hover:bg-slate-800 text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    {l.name}
+                  </button>
+                );
+              })}
             </div>
+            <p className="text-[9px] font-mono text-slate-600 mt-1.5">Only certification tiers this business has actually earned can be selected.</p>
           </div>
 
           <div className="space-y-1.5">
@@ -165,21 +182,21 @@ export function EmbeddableBadge({ businessId, size = 'medium', initialLevel = Ce
             <div className="flex items-center gap-2">
               <button
                 onClick={shareToLinkedIn}
-                className="bg-slate-905 hover:bg-slate-850 border border-slate-800 text-[10px] px-2.5 py-1.5 rounded-lg text-slate-300 hover:text-white transition-all flex items-center gap-1.5"
+                className="bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[10px] px-2.5 py-1.5 rounded-lg text-slate-300 hover:text-white transition-all flex items-center gap-1.5"
               >
-                <Linkedin className="w-3.5 h-3.5 text-[#0A66C2]" /> LinkedIn
+                <svg className="w-3.5 h-3.5 fill-[#0A66C2]" viewBox="0 0 24 24"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/></svg> LinkedIn
               </button>
               <button
                 onClick={shareToTwitter}
-                className="bg-slate-905 hover:bg-slate-850 border border-slate-800 text-[10px] px-2.5 py-1.5 rounded-lg text-slate-300 hover:text-white transition-all flex items-center gap-1.5"
+                className="bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[10px] px-2.5 py-1.5 rounded-lg text-slate-300 hover:text-white transition-all flex items-center gap-1.5"
               >
-                <Twitter className="w-3.5 h-3.5 text-[#1DA1F2]" /> Twitter/X
+                <svg className="w-3.5 h-3.5 fill-[#1DA1F2]" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg> Twitter/X
               </button>
               <button
                 onClick={shareToFacebook}
-                className="bg-slate-905 hover:bg-slate-850 border border-slate-800 text-[10px] px-2.5 py-1.5 rounded-lg text-slate-300 hover:text-white transition-all flex items-center gap-1.5"
+                className="bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[10px] px-2.5 py-1.5 rounded-lg text-slate-300 hover:text-white transition-all flex items-center gap-1.5"
               >
-                <Facebook className="w-3.5 h-3.5 text-[#1877F2]" /> Facebook
+                <svg className="w-3.5 h-3.5 fill-[#1877F2]" viewBox="0 0 24 24"><path d="M22 12c0-5.52-4.48-10-10-10S2 6.48 2 12c0 4.84 3.44 8.87 8 9.8V15H8v-3h2V9.5C10 7.57 11.57 6 13.5 6H16v3h-2c-.55 0-1 .45-1 1v2h3v3h-3v6.95c4.56-.93 8-4.96 8-9.75z" /></svg> Facebook
               </button>
             </div>
           </div>

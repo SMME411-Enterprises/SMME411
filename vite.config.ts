@@ -1,0 +1,67 @@
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import path from 'path';
+
+// https://vitejs.dev/config/
+export default defineConfig({
+  plugins: [react()],
+  resolve: {
+    alias: {
+      '@': path.resolve(__dirname, './src'),
+      '@components': path.resolve(__dirname, './src/components'),
+      '@lib': path.resolve(__dirname, './src/lib'),
+      '@hooks': path.resolve(__dirname, './src/hooks'),
+      '@types': path.resolve(__dirname, './src/types'),
+    },
+  },
+  server: {
+    host: '0.0.0.0',
+    port: 3000,
+    strictPort: true,
+    watch: {
+      // Vite's dev-server file watcher does NOT respect .gitignore, so
+      // without this it picks up Cypress's own internal housekeeping
+      // writes under cypress/downloads (created even when a test never
+      // triggers a real download) and treats them as source changes,
+      // broadcasting an HMR full-page-reload to the connected browser.
+      // That reload detaches whatever element Cypress is mid-interaction
+      // with ("the page updated... subject no longer attached to DOM"),
+      // which is exactly what failed the e2e-cypress CI job.
+      ignored: ['**/cypress/downloads/**', '**/cypress/screenshots/**', '**/cypress/videos/**'],
+    },
+  },
+  build: {
+    outDir: 'dist',
+    chunkSizeWarningLimit: 1200,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules')) {
+            if (id.includes('react') || id.includes('react-dom') || id.includes('react-router-dom')) {
+              return 'vendor-react';
+            }
+            if (id.includes('recharts') || id.includes('d3')) {
+              return 'vendor-charts';
+            }
+            if (id.includes('lucide-react')) {
+              return 'vendor-icons';
+            }
+            if (id.includes('motion')) {
+              return 'vendor-animation';
+            }
+            if (id.includes('jspdf') || id.includes('html2canvas') || id.includes('canvg')) {
+              return 'vendor-pdf';
+            }
+            if (id.includes('qrcode') || id.includes('jsqr') || id.includes('zxing')) {
+              return 'vendor-qr';
+            }
+            if (id.includes('@supabase') || id.includes('postgrest') || id.includes('realtime')) {
+              return 'vendor-supabase';
+            }
+            return 'vendor-common';
+          }
+        },
+      },
+    },
+  },
+});

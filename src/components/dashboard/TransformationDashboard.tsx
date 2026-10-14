@@ -21,31 +21,44 @@ import {
 import IdeaValidatorTool from './IdeaValidatorTool';
 import { clampTrustScore } from '../../lib/score/trustScale';
 
+const DEFAULT_BUSINESS_INFO: BusinessInfo = {
+  id: 'biz-default',
+  name: 'Gugulethu Spaza Traders',
+  ownerName: 'Siyabonga Nkosi',
+  stage: 'survivalist',
+  trustScore: 785,
+  verificationStatus: 'verified',
+  province: 'Western Cape',
+  township: 'Gugulethu',
+  sector: 'Retail & Grocery'
+} as unknown as BusinessInfo;
+
 interface TransformationDashboardProps {
-  businessInfo: BusinessInfo;
-  activeMissions: Mission[];
-  onTriggerMissionAction: (missionId: string) => void;
-  onAdvanceStage: () => void;
-  triggerNotification: (title: string, desc: string, type: 'success' | 'alert' | 'info') => void;
+  businessInfo?: BusinessInfo;
+  activeMissions?: Mission[];
+  onTriggerMissionAction?: (missionId: string) => void;
+  onAdvanceStage?: () => void;
+  triggerNotification?: (title: string, desc: string, type: 'success' | 'alert' | 'info') => void;
   onUpdateBusinessFields?: (fields: Partial<BusinessInfo>) => void;
 }
 
 export default function TransformationDashboard({
-  businessInfo,
-  activeMissions,
-  onTriggerMissionAction,
-  onTriggerMissionAction: _onTriggerMissionAction, // keep standard param reference
-  onAdvanceStage,
-  triggerNotification,
+  businessInfo = DEFAULT_BUSINESS_INFO,
+  activeMissions = [],
+  onTriggerMissionAction = () => {},
+  onAdvanceStage = () => {},
+  triggerNotification = () => {},
   onUpdateBusinessFields
 }: TransformationDashboardProps) {
-  const currentStageIndex = STAGES.findIndex(s => s.id === businessInfo.stage);
-  const nextStage = currentStageIndex < STAGES.length - 1 ? STAGES[currentStageIndex + 1] : null;
+  const currentStage = businessInfo?.stage || 'survivalist';
+  const currentStageIndex = STAGES.findIndex(s => s.id === currentStage);
+  const nextStage = currentStageIndex >= 0 && currentStageIndex < STAGES.length - 1 ? STAGES[currentStageIndex + 1] : null;
 
   // Filter missions to match current stage
-  const stageMissions = activeMissions.filter(m => m.stage === businessInfo.stage);
+  const safeMissions = Array.isArray(activeMissions) ? activeMissions : [];
+  const stageMissions = safeMissions.filter(m => m && m.stage === currentStage);
   const allMissionsCompleted = stageMissions.length > 0 && stageMissions.every(m => m.isCompleted);
-  const canUnlockNextStage = nextStage ? (businessInfo.trustScore >= nextStage.unlockedAtTrustScore && allMissionsCompleted) : false;
+  const canUnlockNextStage = nextStage ? ((businessInfo?.trustScore || 0) >= nextStage.unlockedAtTrustScore && allMissionsCompleted) : false;
 
   // Diagnostics scan state
   const [isScanning, setIsScanning] = useState(false);
@@ -151,7 +164,7 @@ export default function TransformationDashboard({
                     ? 'border-emerald-500/20 bg-emerald-500/5 text-slate-300'
                     : isActive
                     ? 'border-blue-600 bg-blue-500/10 text-white font-extrabold scale-[1.03] shadow-md shadow-blue-500/10'
-                    : 'border-slate-850 bg-slate-950/50 text-slate-500'
+                    : 'border-slate-800 bg-slate-950/50 text-slate-500'
                 }`}
               >
                 <div className="space-y-1">
@@ -165,7 +178,7 @@ export default function TransformationDashboard({
                   </span>
                 </div>
 
-                <div className="flex justify-center pt-1.5 border-t border-slate-850">
+                <div className="flex justify-center pt-1.5 border-t border-slate-800">
                   {isCompleted ? (
                     <BadgeCheck className="w-4 h-4 text-emerald-400" />
                   ) : isActive ? (
@@ -182,24 +195,24 @@ export default function TransformationDashboard({
 
       {/* AUTOMATED JOURNEY DIAGNOSTICS & AUDIT CONSOLE */}
       <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4" id="journey-diagnostics-compliance-scanner">
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-slate-850 pb-3">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-slate-800 pb-3">
           <div className="flex items-center gap-2">
             <Activity className="w-5 h-5 text-indigo-400 animate-pulse" />
             <div>
               <h3 className="font-extrabold text-white text-sm uppercase tracking-wider">Automated Enterprise Journey Audit</h3>
-              <p className="text-xxs text-slate-450 leading-none">Simulate real-time regulatory compliance diagnostics across township databases</p>
+              <p className="text-xxs text-slate-400 leading-none">Simulate real-time regulatory compliance diagnostics across township databases</p>
             </div>
           </div>
 
           {!isScanning && !scanComplete ? (
             <button
               onClick={handleStartScan}
-              className="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-550 text-white font-extrabold text-xxs uppercase tracking-wider rounded-xl shadow-md transition-all font-mono flex items-center gap-1.5"
+              className="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-xxs uppercase tracking-wider rounded-xl shadow-md transition-all font-mono flex items-center gap-1.5"
             >
               <Search className="w-3.5 h-3.5" /> Start compliance audit
             </button>
           ) : isScanning ? (
-            <div className="flex items-center gap-2 px-3.5 py-1.5 bg-slate-950 border border-slate-805 text-indigo-400 font-mono text-xxs rounded-xl">
+            <div className="flex items-center gap-2 px-3.5 py-1.5 bg-slate-950 border border-slate-800 text-indigo-400 font-mono text-xxs rounded-xl">
               <RotateCw className="w-3.5 h-3.5 animate-spin" />
               <span>Scanning databases...</span>
             </div>
@@ -207,7 +220,7 @@ export default function TransformationDashboard({
             <div className="flex items-center gap-2">
               <button
                 onClick={handleStartScan}
-                className="px-2.5 py-1.5 bg-slate-950 border border-slate-805 hover:bg-slate-900 text-slate-300 font-bold text-xxs uppercase tracking-wider rounded-xl transition-all font-mono"
+                className="px-2.5 py-1.5 bg-slate-950 border border-slate-800 hover:bg-slate-900 text-slate-300 font-bold text-xxs uppercase tracking-wider rounded-xl transition-all font-mono"
               >
                 Re-Run Audit
               </button>
@@ -215,7 +228,7 @@ export default function TransformationDashboard({
               {!hasClaimedBoost ? (
                 <button
                   onClick={handleClaimBoost}
-                  className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-505 text-white font-black text-xxs uppercase tracking-widest rounded-xl transition-all font-mono animate-bounce shadow-md flex items-center gap-1"
+                  className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xxs uppercase tracking-widest rounded-xl transition-all font-mono animate-bounce shadow-md flex items-center gap-1"
                 >
                   <Award className="w-3.5 h-3.5" /> Claim +8% DNA rating
                 </button>
@@ -249,7 +262,7 @@ export default function TransformationDashboard({
                     ) : (
                       <span className="w-3 h-3 block border border-slate-800 rounded-sm"></span>
                     )}
-                    <span className={isActive ? "text-white font-bold" : isPassed ? "text-slate-500" : "text-slate-650"}>
+                    <span className={isActive ? "text-white font-bold" : isPassed ? "text-slate-500" : "text-slate-600"}>
                       {step}
                     </span>
                   </div>
@@ -264,7 +277,7 @@ export default function TransformationDashboard({
           <div className="grid grid-cols-1 md:grid-cols-5 gap-4 animate-fade-in font-sans">
             
             {/* SCORE SUMMARY */}
-            <div className="md:col-span-2 bg-slate-950 p-4 border border-slate-850 rounded-xl flex flex-col justify-between items-center text-center gap-3">
+            <div className="md:col-span-2 bg-slate-950 p-4 border border-slate-800 rounded-xl flex flex-col justify-between items-center text-center gap-3">
               <div className="space-y-1">
                 <span className="text-[10px] text-slate-500 uppercase font-mono font-bold tracking-wider block">Diagnostics Clearance Rating</span>
                 <div className="relative inline-flex items-center justify-center mt-2">
@@ -282,9 +295,9 @@ export default function TransformationDashboard({
 
               <div className="space-y-1.5">
                 <span className="text-xxs text-slate-400 block max-w-xs font-sans">
-                  Compliance and formalization triggers completed successfully. Pass at least 3 categories to raise your SME creditworthiness.
+                  Compliance and formalization triggers completed successfully. Pass at least 3 categories to raise your SMME creditworthiness.
                 </span>
-                <div className="w-full h-1 bg-slate-900 rounded-full mt-2 overflow-hidden border border-slate-850">
+                <div className="w-full h-1 bg-slate-900 rounded-full mt-2 overflow-hidden border border-slate-800">
                   <div 
                     className="bg-indigo-500 h-full"
                     style={{
@@ -313,7 +326,7 @@ export default function TransformationDashboard({
                   {businessInfo.registered ? (
                     <Check className="w-3.5 h-3.5 text-emerald-400 stroke-[3]" />
                   ) : (
-                    <X className="w-3.5 h-3.5 text-rose-450 stroke-[3]" />
+                    <X className="w-3.5 h-3.5 text-rose-400 stroke-[3]" />
                   )}
                 </div>
                 <div className="mt-2 text-slate-400">
@@ -334,7 +347,7 @@ export default function TransformationDashboard({
                   {!!businessInfo.beeLevel ? (
                     <Check className="w-3.5 h-3.5 text-emerald-400 stroke-[3]" />
                   ) : (
-                    <X className="w-3.5 h-3.5 text-rose-450 stroke-[3]" />
+                    <X className="w-3.5 h-3.5 text-rose-400 stroke-[3]" />
                   )}
                 </div>
                 <div className="mt-2 text-slate-400">
@@ -355,12 +368,12 @@ export default function TransformationDashboard({
                   {businessInfo.bankAccountOpened ? (
                     <Check className="w-3.5 h-3.5 text-emerald-400 stroke-[3]" />
                   ) : (
-                    <X className="w-3.5 h-3.5 text-rose-450 stroke-[3]" />
+                    <X className="w-3.5 h-3.5 text-rose-400 stroke-[3]" />
                   )}
                 </div>
                 <div className="mt-2 text-slate-400">
                   {businessInfo.bankAccountOpened ? (
-                    <span>SME Account integrated. Direct automated underwriting ready.</span>
+                    <span>SMME Account integrated. Direct automated underwriting ready.</span>
                   ) : (
                     <span className="text-rose-400 font-medium">Operating in cash boxes. Bank account connection missing.</span>
                   )}
@@ -376,7 +389,7 @@ export default function TransformationDashboard({
                   {businessInfo.hasSLA ? (
                     <Check className="w-3.5 h-3.5 text-emerald-400 stroke-[3]" />
                   ) : (
-                    <X className="w-3.5 h-3.5 text-rose-450 stroke-[3]" />
+                    <X className="w-3.5 h-3.5 text-rose-400 stroke-[3]" />
                   )}
                 </div>
                 <div className="mt-2 text-slate-400">
@@ -395,11 +408,11 @@ export default function TransformationDashboard({
 
         {/* DEFAULT STATE HERO DETAILS */}
         {!isScanning && !scanComplete && (
-          <div className="p-6 bg-slate-950 rounded-xl border border-slate-855 text-center space-y-3 font-sans max-w-2xl mx-auto">
+          <div className="p-6 bg-slate-950 rounded-xl border border-slate-900 text-center space-y-3 font-sans max-w-2xl mx-auto">
             <ShieldCheck className="w-8 h-8 text-indigo-400/40 mx-auto animate-pulse" />
-            <h4 className="text-xs font-extrabold text-slate-200 tracking-wider uppercase">Auto-Scan Your Township Enterprise Data</h4>
-            <p className="text-[10px] text-slate-450 leading-relaxed max-w-md mx-auto">
-              Township Trader OS compiles and cross-references your POS ledger volumes, check-in checklists, employee rosters, and legal records to output verified readiness stats for the SA SEFA/NEF loan pipeline automatically.
+            <h4 className="text-xs font-extrabold text-slate-200 tracking-wider uppercase">Auto-Scan Your SMME Enterprise Data</h4>
+            <p className="text-[10px] text-slate-500 leading-relaxed max-w-md mx-auto">
+              South African SMME Hub compiles and cross-references your POS ledger volumes, check-in checklists, employee rosters, and legal records to output verified readiness stats for the SA SEFA/NEF loan pipeline automatically.
             </p>
           </div>
         )}
@@ -426,7 +439,7 @@ export default function TransformationDashboard({
             {STAGES[currentStageIndex]?.description}
           </p>
 
-          <div className="bg-slate-950 rounded-xl p-3.5 border border-slate-850 space-y-3">
+          <div className="bg-slate-950 rounded-xl p-3.5 border border-slate-800 space-y-3">
             <span className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider block">Stage Clear Benchmarks:</span>
             
             <div className="space-y-2.5 text-xs">
@@ -455,7 +468,7 @@ export default function TransformationDashboard({
           </div>
 
           {nextStage ? (
-            <div className="pt-2 border-t border-slate-850 flex flex-col gap-2">
+            <div className="pt-2 border-t border-slate-800 flex flex-col gap-2">
               <div className="flex justify-between items-center text-xs">
                 <span className="text-slate-400 text-xxs">Target Stage: <strong className="text-slate-200">{nextStage.label}</strong></span>
                 <span className="text-slate-400 text-xxs">Min Score: <strong className="text-blue-400">{nextStage.unlockedAtTrustScore}</strong></span>
@@ -468,7 +481,7 @@ export default function TransformationDashboard({
                 className={`w-full py-2.5 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 shadow-lg ${
                   canUnlockNextStage
                     ? 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-emerald-500/10 hover:scale-[1.01]'
-                    : 'bg-slate-800 text-slate-500 border border-slate-750/30 cursor-not-allowed'
+                    : 'bg-slate-800 text-slate-500 border border-slate-700/30 cursor-not-allowed'
                 }`}
               >
                 <Sparkles className="w-4 h-4" />
@@ -489,7 +502,7 @@ export default function TransformationDashboard({
             <h3 className="text-sm font-bold text-white flex items-center gap-1.5">
               Active Growth & Compliance Missions
             </h3>
-            <span className="text-[10px] bg-slate-800 text-slate-300 font-mono px-2 py-0.5 rounded border border-slate-750/60">
+            <span className="text-[10px] bg-slate-800 text-slate-300 font-mono px-2 py-0.5 rounded border border-slate-700/60">
               {stageMissions.filter(m => m.isCompleted).length} / {stageMissions.length} Cleared
             </span>
           </div>

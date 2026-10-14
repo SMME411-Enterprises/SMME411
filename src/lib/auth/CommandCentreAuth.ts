@@ -1,12 +1,23 @@
 /**
- * Command Centre Role-Based Access Control Configuration
+ * Command Centre Role-Based Access Control types.
+ *
+ * This used to also export a `CommandCentreAuth` class and a `ccAuth`
+ * singleton: a second, parallel "login" system entirely backed by
+ * localStorage, seeded with a hardcoded Director account/password
+ * ('director' / 'DirectorSecure2026!') baked into the shipped JS bundle,
+ * plus a self-service "register new admin" form with no real backend
+ * check at all. OpsConsole.tsx's real admin session already comes from
+ * Supabase Auth (gated by BackendAccessGuard, which requires
+ * profiles.role === 'admin') -- this file's class offered a second way to
+ * "become" an authenticated Director that bypassed that real gate
+ * entirely, to anyone who read the password out of the bundle. It has
+ * been removed; only the role/access shape types remain, still used to
+ * type the real Supabase-backed session.
  */
 
 export enum CommandRole {
-  DIRECTOR = 'director',      // Full access: deploy, configure, manage
-  ADMIN = 'admin',            // Manage users, view analytics
-  OPERATOR = 'operator',      // Deploy agents, run workflows
-  VIEWER = 'viewer'           // Read-only access
+  DIRECTOR = 'director',      // Full access: deploy, configure, manage, create users
+  ADMIN = 'admin',            // Monitor system, view analytics, logs
 }
 
 export interface CommandCentreAccess {
@@ -17,41 +28,8 @@ export interface CommandCentreAccess {
   canManageUsers: boolean;
 }
 
-export class CommandCentreAuth {
-  private users: Record<string, { role: CommandRole; name: string }> = {
-    'admin1': { role: CommandRole.DIRECTOR, name: 'Coach Thokozani (Director)' },
-    'admin2': { role: CommandRole.ADMIN, name: 'Sihle Ngcobo (SysAdmin)' },
-    'admin3': { role: CommandRole.OPERATOR, name: 'Mbali Nkosi (Operator)' },
-    'admin4': { role: CommandRole.VIEWER, name: 'Audit Team (Viewer)' }
-  };
-
-  public async getUser(userId: string) {
-    return this.users[userId] || { role: CommandRole.VIEWER, name: 'Guest Auditor' };
-  }
-
-  public async verifyAccess(userId: string, requiredRole: CommandRole): Promise<boolean> {
-    const user = await this.getUser(userId);
-    const roleHierarchy: Record<CommandRole, number> = {
-      [CommandRole.DIRECTOR]: 4,
-      [CommandRole.ADMIN]: 3,
-      [CommandRole.OPERATOR]: 2,
-      [CommandRole.VIEWER]: 1
-    };
-    
-    return roleHierarchy[user.role] >= roleHierarchy[requiredRole];
-  }
-  
-  public async getCommandCentreAccess(userId: string): Promise<CommandCentreAccess> {
-    const user = await this.getUser(userId);
-    
-    return {
-      canDeploy: user.role === CommandRole.DIRECTOR || user.role === CommandRole.ADMIN,
-      canManageAgents: user.role === CommandRole.DIRECTOR || user.role === CommandRole.ADMIN,
-      canRunWorkflows: user.role !== CommandRole.VIEWER,
-      canViewLogs: true,
-      canManageUsers: user.role === CommandRole.DIRECTOR
-    };
-  }
+export interface CommandCentreUser {
+  username: string;
+  name: string;
+  role: CommandRole;
 }
-
-export const ccAuth = new CommandCentreAuth();

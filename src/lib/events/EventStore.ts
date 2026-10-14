@@ -1,7 +1,16 @@
 // src/lib/events/EventStore.ts
-
+//
+// append() used to call updateMaterializedView(), which replayed this
+// aggregate's events into a SECOND, competing trust-score computation
+// (0-100 scale, starting at 45) and wrote it to `businesses.trustScore` --
+// the wrong column (real column is trust_score, snake_case; see
+// 402_fix_business_ownership.sql), so that write silently failed on
+// every single call. TrustScoreEngine (src/lib/trust/TrustScoreEngine.ts)
+// is already the one real trust-score system every other real module in
+// this codebase reads from -- removed the shadow computation rather than
+// fix its column name, which would have created two real, independently
+// writable trust scores that could disagree.
 import { supabase } from '../db/supabase';
-import { TRUST_SCORE_BASELINE, clampTrustScore } from '../score/trustScale';
 
 export interface DomainEvent {
   id: string;
@@ -45,78 +54,16 @@ export class EventStore {
     };
     
     await supabase.from('event_store').insert(fullEvent);
-    
-    // Update materialized view
-    await this.updateMaterializedView(event.aggregateId);
   }
-  
+
   async getEvents(aggregateId: string): Promise<DomainEvent[]> {
     const { data } = await supabase
       .from('event_store')
       .select('*')
       .eq('aggregateId', aggregateId)
       .order('version', { ascending: true });
-    
-    return data || [];
-  }
-  
-  async replayEvents(aggregateId: string): Promise<any> {
-    const events = await this.getEvents(aggregateId);
-    let state: any = {
-      sales: [],
-      compliance: {},
-      fundingApplications: [],
-      trustScore: TRUST_SCORE_BASELINE // start score
-    };
-    
-    for (const event of events) {
-      state = this.applyEvent(state, event);
-    }
-    
-    return state;
-  }
-  
-  private applyEvent(state: any, event: DomainEvent): any {
-    const points = Number(event.data.points) || 0;
-    switch (event.eventType) {
-      case 'SALE_RECORDED':
-        return {
-          ...state,
-          sales: [...(state.sales || []), event.data],
-          trustScore: clampTrustScore((state.trustScore || TRUST_SCORE_BASELINE) + points)
-        };
-      case 'COMPLIANCE_COMPLETED':
-        return {
-          ...state,
-          compliance: { ...state.compliance, [event.data.type]: true },
-          trustScore: clampTrustScore((state.trustScore || TRUST_SCORE_BASELINE) + points)
-        };
-      case 'FUNDING_APPLIED':
-        return {
-          ...state,
-          fundingApplications: [...(state.fundingApplications || []), event.data]
-        };
-      case 'SCORE_UPDATED':
-        return {
-          ...state,
-          trustScore: clampTrustScore(event.data.newScore)
-        };
-      default:
-        return state;
-    }
-  }
 
-  private async updateMaterializedView(aggregateId: string): Promise<void> {
-    const state = await this.replayEvents(aggregateId);
-    if (state && typeof state.trustScore === 'number') {
-      try {
-        await supabase.from('businesses').eq('id', aggregateId).update({
-          trustScore: state.trustScore
-        });
-      } catch (err) {
-        console.warn('Could not update business state from event stream:', err);
-      }
-    }
+    return data || [];
   }
 }
 

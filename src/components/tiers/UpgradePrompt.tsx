@@ -37,12 +37,12 @@ export function UpgradePrompt({ currentScore, tier, onUpgrade, onViewComparison 
               You're almost there! <span className="text-[10px] bg-pink-500/10 border border-pink-500/20 text-pink-400 px-2 py-0.5 rounded-full font-bold">URGENT ELIGIBILITY</span>
             </h3>
             <p className="text-xxs text-slate-400 max-w-lg leading-relaxed">
-              Reach Trust Score 500 or upgrade today to instantly unlock premium South African SME formalization benefits:
+              Reach Trust Score 500 or upgrade today to instantly unlock premium South African SMME formalization benefits:
             </p>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-[11px] text-slate-350 bg-slate-950/40 p-3.5 border border-slate-850 rounded-xl">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-[11px] text-slate-300 bg-slate-950/40 p-3.5 border border-slate-800 rounded-xl">
           <div className="flex items-center gap-1.5 text-emerald-400 font-bold">
             <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
             <span>FREE CIPC Registration (R 175 value)</span>
@@ -64,7 +64,7 @@ export function UpgradePrompt({ currentScore, tier, onUpgrade, onViewComparison 
         <div className="space-y-2">
           <div className="flex items-center justify-between text-[10px] font-mono font-black">
             <span className="text-pink-400 uppercase tracking-wider">Bookkeeping Status</span>
-            <span className="text-slate-450">{500 - currentScore} pts until unlock</span>
+            <span className="text-slate-400">{500 - currentScore} pts until unlock</span>
           </div>
           <div className="w-full bg-slate-950 h-3 border border-slate-800 rounded-full overflow-hidden p-0.5">
             <div 
@@ -107,12 +107,12 @@ export function UpgradePrompt({ currentScore, tier, onUpgrade, onViewComparison 
               Unlock Free Company Registration
             </h3>
             <p className="text-xxs text-slate-400 max-w-lg leading-relaxed">
-              Upgrade to Tier 2 Growth plan to instantly unlock commercial-grade SME tools, certifications and unlimited score progression.
+              Upgrade to Tier 2 Growth plan to instantly unlock commercial-grade SMME tools, certifications and unlimited score progression.
             </p>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-[11px] text-slate-350 bg-slate-950/50 p-3.5 border border-slate-850 rounded-xl">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-[11px] text-slate-300 bg-slate-950/50 p-3.5 border border-slate-800 rounded-xl">
           <div className="flex items-center gap-1.5 text-sky-400">
             <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
             <span>CIPC Registration (*FREE* - R 175 value)</span>

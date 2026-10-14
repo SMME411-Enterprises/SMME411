@@ -33,17 +33,22 @@ export class BusinessVerificationEngine {
     if (business) {
       return business;
     }
-    // Reliable seed fallback
+    // Demo/offline fallback for display purposes only (same convention used
+    // elsewhere in the app, e.g. MasterDashboard's "Gugulethu" persona) --
+    // but deliberately WITHOUT any CIPC/tax/bank number. Previously this
+    // filled in valid-looking values, which verifyCIPC/verifySARS/
+    // verifyBankAccount's length checks then passed, making a business that
+    // doesn't even exist in the real database come back as fully
+    // government/bank verified -- indistinguishable from a genuinely
+    // verified business. Leaving these fields empty lets the real
+    // verification checks below honestly report 'pending' for a business
+    // with no real record.
     return {
       id: businessId,
       name: "Gugulethu Spaza Traders",
       owner: "Thokozani Nkwanyana",
       location: "Gugulethu, Cape Town, ZA",
-      registered: true,
-      cipcNumber: "2021/493821/07",
-      registrationNumber: "2021/493821/07",
-      taxNumber: "9183748291",
-      bankAccount: "62828374921",
+      registered: false,
       phone: "+27834921011",
       email: "thoko@spaza411.co.za",
       address: "Soweto Zone 1, House 992",
@@ -80,17 +85,17 @@ export class BusinessVerificationEngine {
   }
 
   async verifyBusinessPhoto(id: string): Promise<{ verified: boolean; photoUrl?: string }> {
-    return {
-      verified: true,
-      photoUrl: "https://images.unsplash.com/photo-1542838132-92c53300491e?w=500&auto=format&fit=crop"
-    };
+    // No storefront photo upload pipeline is wired up yet -- there is no
+    // real evidence to check, so this can never honestly report verified
+    // (previously always returned true with a stock Unsplash photo).
+    return { verified: false };
   }
 
   async verifyUtilityBill(id: string): Promise<{ verified: boolean; billUrl?: string }> {
-    return {
-      verified: true,
-      billUrl: `https://municipality.gov.za/bills/${id}.pdf`
-    };
+    // No utility bill upload/OCR pipeline is wired up yet -- there is no
+    // real evidence to check, so this can never honestly report verified
+    // (previously always returned true with a fabricated municipality URL).
+    return { verified: false };
   }
 
   async calculateVerifiedComponents(businessId: string, sources: VerificationSource[]): Promise<any> {
@@ -110,7 +115,7 @@ export class BusinessVerificationEngine {
       insights.push("Core compliance triad is verified. You are pre-vetted for prime commercial loans.");
     } else {
       if (!verifiedTypes.includes('cipc')) {
-        insights.push("Upload your official CIPC registration certificate to unlock official SME micro-grants.");
+        insights.push("Upload your official CIPC registration certificate to unlock official SMME micro-grants.");
       }
       if (!verifiedTypes.includes('bank')) {
         insights.push("Connect your business bank account to activate automated transaction auditing and build daily score momentum.");

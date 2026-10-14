@@ -1,0 +1,244 @@
+import { createServerSupabaseClient } from '../../supabase/serverClient';
+
+export interface Municipality {
+  id: string;
+  name: string;
+  province: string;
+  code: string;
+  district: string;
+  services: string[];
+  apiBase?: string;
+}
+
+export interface BusinessLicence {
+  id: string;
+  businessId: string;
+  municipalityId: string;
+  licenceNumber: string;
+  type: 'informal' | 'food' | 'liquor' | 'zoning' | 'general';
+  issuedDate: Date;
+  expiryDate: Date;
+  status: 'active' | 'expired' | 'suspended' | 'pending' | 'draft';
+  fee: number;
+}
+
+export interface MunicipalService {
+  id: string;
+  name: string;
+  description: string;
+  category: 'licensing' | 'permits' | 'registration' | 'compliance';
+  applyUrl: string;
+  fees: number[];
+}
+
+export interface LicenseApplication {
+  id: string;
+  businessId: string;
+  municipalityId: string;
+  licenceType: 'informal' | 'food' | 'liquor' | 'zoning' | 'general';
+  stage: 'documents' | 'geotagging' | 'inspection' | 'payment' | 'issued';
+  status: 'pending' | 'approved' | 'rejected' | 'in_progress';
+  documents: {
+    cipcVerified: boolean;
+    identityVerified: boolean;
+    addressVerified: boolean;
+  };
+  locationData?: {
+    latitude: number;
+    longitude: number;
+    wardCell: string;
+  };
+  captainInspection: {
+    requested: boolean;
+    captainId?: string;
+    completed: boolean;
+    notes?: string;
+  };
+  paymentStatus: 'unpaid' | 'paid';
+  feeAmount: number;
+  createdAt: Date;
+}
+
+export class MunicipalIntegration {
+  private supabase: any;
+  private municipalities: Municipality[] = [];
+
+  constructor() {
+    this.supabase = createServerSupabaseClient();
+    this.loadMunicipalities();
+  }
+
+  private loadMunicipalities(): void {
+    // South African Municipalities
+    this.municipalities = [
+      { 
+        id: 'cpt', 
+        name: 'City of Cape Town', 
+        province: 'Western Cape', 
+        code: 'CPT',
+        district: 'City of Cape Town',
+        services: ['licensing', 'permits', 'registration']
+      },
+      { 
+        id: 'jhb', 
+        name: 'City of Johannesburg', 
+        province: 'Gauteng', 
+        code: 'JHB',
+        district: 'City of Johannesburg',
+        services: ['licensing', 'permits', 'registration']
+      },
+      { 
+        id: 'etu', 
+        name: 'eThekwini', 
+        province: 'KwaZulu-Natal', 
+        code: 'ETU',
+        district: 'eThekwini',
+        services: ['licensing', 'permits', 'registration']
+      },
+      { 
+        id: 'tsh', 
+        name: 'City of Tshwane', 
+        province: 'Gauteng', 
+        code: 'TSH',
+        district: 'City of Tshwane',
+        services: ['licensing', 'permits', 'registration']
+      },
+      { 
+        id: 'nmb', 
+        name: 'Nelson Mandela Bay', 
+        province: 'Eastern Cape', 
+        code: 'NMB',
+        district: 'Nelson Mandela Bay',
+        services: ['licensing', 'permits', 'registration']
+      }
+    ];
+  }
+
+  async getMunicipalities(province?: string): Promise<Municipality[]> {
+    if (province) {
+      return this.municipalities.filter(m => m.province === province);
+    }
+    return this.municipalities;
+  }
+
+  async getMunicipality(id: string): Promise<Municipality | null> {
+    return this.municipalities.find(m => m.id === id) || null;
+  }
+
+  async getMunicipalServices(municipalityId: string): Promise<MunicipalService[]> {
+    return [
+      {
+        id: 'informal',
+        name: 'Informal Trading Permit',
+        description: 'Permit for township street vendors and spaza container retailers',
+        category: 'licensing',
+        applyUrl: `https://${municipalityId}.gov.za/informal-permit`,
+        fees: [120, 250]
+      },
+      {
+        id: 'food',
+        name: 'Food Handling Certificate',
+        description: 'Acceptability certificate for preparing/selling foodstuff legally',
+        category: 'permits',
+        applyUrl: `https://${municipalityId}.gov.za/food-certificate`,
+        fees: [180, 350]
+      },
+      {
+        id: 'zoning',
+        name: 'Spatial Zoning Consent',
+        description: 'Bylaw departure or consent use for residential land trading',
+        category: 'compliance',
+        applyUrl: `https://${municipalityId}.gov.za/zoning-departure`,
+        fees: [300, 600]
+      },
+      {
+        id: 'general',
+        name: 'General operating License',
+        description: 'Commercial operating authorization for formal enterprises',
+        category: 'licensing',
+        applyUrl: `https://${municipalityId}.gov.za/general-license`,
+        fees: [250, 500]
+      }
+    ];
+  }
+
+  async applyForLicence(
+    businessId: string,
+    municipalityId: string,
+    licenceType: string,
+    applicationData: any
+  ): Promise<{ success: boolean; applicationId: string; message: string }> {
+    const applicationId = `LIC-${Date.now()}-${municipalityId.toUpperCase()}`;
+    
+    await this.supabase
+      .from('licence_applications')
+      .insert({
+        business_id: businessId,
+        municipality_id: municipalityId,
+        licence_type: licenceType,
+        application_data: applicationData,
+        status: 'pending',
+        application_id: applicationId,
+        created_at: new Date()
+      });
+
+    return {
+      success: true,
+      applicationId,
+      message: 'Licence application submitted. Processing time: 5-10 business days.'
+    };
+  }
+
+  async getLicenceStatus(businessId: string): Promise<any[]> {
+    const { data, error } = await this.supabase
+      .from('licence_applications')
+      .select('*')
+      .eq('business_id', businessId)
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      return [];
+    }
+
+    return data || [];
+  }
+
+  async getMunicipalCompliance(businessId: string): Promise<{
+    compliant: boolean;
+    items: Array<{ name: string; status: 'compliant' | 'non-compliant' | 'pending' }>;
+  }> {
+    // Get business location
+    const { data: business } = await this.supabase
+      .from('businesses')
+      .select('province, city')
+      .eq('id', businessId)
+      .single();
+
+    // Only Business Licence is actually checked against real data below.
+    // Zoning Permit / Health Certificate / Fire Safety used to be listed
+    // here too, hardcoded to 'pending' forever with no real check behind
+    // them -- since `compliant` required every item to be 'compliant',
+    // that made full compliance permanently unreachable while looking like
+    // three real, ongoing checks. Only listing what this integration
+    // actually verifies.
+    const items: Array<{ name: string; status: 'compliant' | 'non-compliant' | 'pending' }> = [
+      { name: 'Business Licence', status: 'pending' }
+    ];
+
+    if (!business) {
+      return { compliant: false, items };
+    }
+
+    // Check actual status from database
+    const licences = await this.getLicenceStatus(businessId);
+    if (licences.length > 0) {
+      const active = licences.some(l => l.status === 'approved');
+      items[0].status = active ? 'compliant' : 'non-compliant';
+    }
+
+    return {
+      compliant: items.every(i => i.status === 'compliant'),
+      items
+    };
+  }
+}

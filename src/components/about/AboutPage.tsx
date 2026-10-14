@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import BackButton from '../ui/BackButton';
 import { 
   Shield, 
   Users, 
@@ -15,8 +17,21 @@ import {
   MapPin,
   Map,
   Coins,
-  Briefcase
+  Briefcase,
+  ArrowLeft,
+  X,
+  Calculator,
+  Play,
+  BookOpen,
+  Smartphone,
+  Loader2,
+  Check,
+  ExternalLink,
+  AlertCircle
 } from 'lucide-react';
+import { PublicSuccessStories } from '../stories/PublicSuccessStories';
+import { Header } from '../layout/Header';
+import { Footer } from '../layout/Footer';
 
 export interface TownshipData {
   id: string;
@@ -67,11 +82,179 @@ export const TOWNSHIPS_DATA: TownshipData[] = [
 interface AboutPageProps {
   onNavigate?: (tab: any) => void;
   triggerNotification?: (title: string, msg: string, type: 'success' | 'alert' | 'info') => void;
+  /** Set to false when embedded inside a page that already renders the site Header/Footer (e.g. HomePortal's "about" tab). Defaults to true for the standalone /about route. */
+  showChrome?: boolean;
 }
 
-export default function AboutPage({ onNavigate, triggerNotification }: AboutPageProps) {
+interface PublicImpactStats {
+  total_businesses: number;
+  total_funding_unlocked: number;
+  businesses_funded: number;
+  jobs_created: number;
+  compliance_achieved: number;
+}
+
+export default function AboutPage({ onNavigate, triggerNotification, showChrome = true }: AboutPageProps) {
+  const navigate = useNavigate();
   const [selectedHub, setSelectedHub] = useState<'ALL' | 'WC' | 'GP' | 'KZN' | 'EC'>('ALL');
   const [hoveredTownship, setHoveredTownship] = useState<TownshipData | null>(null);
+  const [impactStats, setImpactStats] = useState<PublicImpactStats | null>(null);
+
+  // Real, unauthenticated aggregate platform numbers -- replaces the
+  // fabricated "2,500+ Businesses Supported / R12.4M Funding Unlocked"
+  // stats that used to be hardcoded here regardless of actual usage.
+  useEffect(() => {
+    fetch('/api/public/stats')
+      .then(res => res.json())
+      .then(data => {
+        if (data?.success) setImpactStats(data);
+      })
+      .catch(() => {});
+  }, []);
+
+  // Ecosystem Hub Playground states
+  const [activeEcosystemTab, setActiveEcosystemTab] = useState<'sefa' | 'nyda' | 'seda' | 'tyme' | 'ozow' | null>(null);
+
+  // 1. SEFA Sandbox States
+  const [sefaLoanType, setSefaLoanType] = useState<'spaza' | 'coop' | 'youth'>('spaza');
+  const [sefaAmount, setSefaAmount] = useState(15000);
+  const [sefaLoading, setSefaLoading] = useState(false);
+  const [sefaLog, setSefaLog] = useState<string[]>([]);
+  const [sefaVetted, setSefaVetted] = useState(false);
+
+  // 2. NYDA Sandbox States
+  const [nydaAge, setNydaAge] = useState(25);
+  const [nydaSector, setNydaSector] = useState('retail');
+  const [nydaLoading, setNydaLoading] = useState(false);
+  const [nydaMatched, setNydaMatched] = useState(false);
+
+  // 3. SEDA Sandbox States
+  const [sedaSelectedCourse, setSedaSelectedCourse] = useState(0);
+  const [sedaEnrolledCourses, setSedaEnrolledCourses] = useState<Record<number, boolean>>({});
+  const [sedaLoading, setSedaLoading] = useState(false);
+
+  // 4. TymeBank Sandbox States
+  const [tymeBalance, setTymeBalance] = useState(12450.00);
+  const [tymeTransactions, setTymeTransactions] = useState<Array<{ id: string; desc: string; amount: number; time: string }>>([
+    { id: 'tx-104', desc: 'Card Purchase (POS Term 01)', amount: 120.00, time: '10:14 AM' },
+    { id: 'tx-103', desc: 'Card Purchase (POS Term 02)', amount: 350.00, time: '09:45 AM' },
+    { id: 'tx-102', desc: 'Settlement Payout', amount: -1500.00, time: 'Yesterday' }
+  ]);
+  const [tymeSyncLoading, setTymeSyncLoading] = useState(false);
+  const [tymeSyncDone, setTymeSyncDone] = useState(false);
+
+  // 5. Ozow Sandbox States
+  const [ozowAmount, setOzowAmount] = useState(150);
+  const [ozowRef, setOzowRef] = useState('Weekly Spaza Stock');
+  const [ozowQRGenerated, setOzowQRGenerated] = useState(false);
+  const [ozowPaymentLoading, setOzowPaymentLoading] = useState(false);
+  const [ozowPaymentSuccess, setOzowPaymentSuccess] = useState(false);
+
+  // Action simulated triggers
+  const handleSefaVerify = () => {
+    setSefaLoading(true);
+    setSefaVetted(false);
+    setSefaLog(['🔄 Pinging SEFA wholesale lending channel...']);
+    
+    setTimeout(() => {
+      setSefaLog(prev => [...prev, '🛰️ Connecting to Department of Small Business Development...']);
+    }, 800);
+
+    setTimeout(() => {
+      setSefaLog(prev => [...prev, '📊 Extracting active SMME411 Trust Ledger score...']);
+    }, 1600);
+
+    setTimeout(() => {
+      setSefaLog(prev => [
+        ...prev,
+        '✓ Trust score validated: OK (Gold Tier Compliance Checked)',
+        `✓ Loan cap validation: Requested R${sefaAmount.toLocaleString()} is within program parameters.`,
+        '🎉 PRE-VETTED! recommended annual interest rate of 5.0%.'
+      ]);
+      setSefaLoading(false);
+      setSefaVetted(true);
+      if (triggerNotification) {
+        triggerNotification("SEFA Pre-Vet Approved", `Pre-qualified for Spaza Support loan at 5% interest rate.`, "success");
+      }
+    }, 3000);
+  };
+
+  const handleNydaAudit = () => {
+    setNydaLoading(true);
+    setNydaMatched(false);
+
+    setTimeout(() => {
+      setNydaLoading(false);
+      setNydaMatched(true);
+      if (triggerNotification) {
+        triggerNotification("NYDA Match Found", "Found 3 youth enterprise grant matching schemes.", "success");
+      }
+    }, 1800);
+  };
+
+  const handleSedaEnrol = (courseId: number) => {
+    setSedaLoading(true);
+    
+    setTimeout(() => {
+      setSedaEnrolledCourses(prev => ({ ...prev, [courseId]: true }));
+      setSedaLoading(false);
+      if (triggerNotification) {
+        triggerNotification("Enrolled Successfully", `Course added to your compliance learning record.`, "success");
+      }
+    }, 1500);
+  };
+
+  const handleTymeCardSwipe = () => {
+    const randomAmounts = [85.50, 110.00, 240.00, 45.00, 315.20];
+    const selectedAmt = randomAmounts[Math.floor(Math.random() * randomAmounts.length)];
+    const newTx = {
+      id: `tx-${Math.floor(Math.random() * 1000) + 200}`,
+      desc: `Card Swipe (POS Term 01)`,
+      amount: selectedAmt,
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    };
+    
+    setTymeBalance(prev => prev + selectedAmt);
+    setTymeTransactions(prev => [newTx, ...prev]);
+    if (triggerNotification) {
+      triggerNotification("POS Transaction Simulated", `Deposited +R${selectedAmt} into TymeBank merchant ledger.`, "success");
+    }
+  };
+
+  const handleTymeSync = () => {
+    setTymeSyncLoading(true);
+    setTymeSyncDone(false);
+
+    setTimeout(() => {
+      setTymeSyncLoading(false);
+      setTymeSyncDone(true);
+      if (triggerNotification) {
+        triggerNotification("Ledger Synced", "TymeBank statements successfully encrypted & synced to Trust score (+35 PTS).", "success");
+      }
+    }, 2000);
+  };
+
+  const handleOzowPay = () => {
+    setOzowPaymentLoading(true);
+
+    setTimeout(() => {
+      setOzowPaymentLoading(false);
+      setOzowPaymentSuccess(true);
+      setTymeBalance(prev => prev + Number(ozowAmount));
+      setTymeTransactions(prev => [
+        {
+          id: `tx-${Math.floor(Math.random() * 1000) + 500}`,
+          desc: `Ozow EFT Settlement (${ozowRef})`,
+          amount: Number(ozowAmount),
+          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        },
+        ...prev
+      ]);
+      if (triggerNotification) {
+        triggerNotification("EFT Settled Instantly", `Instant settlement of R${ozowAmount} completed.`, "success");
+      }
+    }, 2500);
+  };
 
   useEffect(() => {
     try {
@@ -82,9 +265,15 @@ export default function AboutPage({ onNavigate, triggerNotification }: AboutPage
   }, []);
 
   return (
-    <div className="about-page bg-slate-950 text-slate-100 min-h-screen font-sans border border-slate-800 rounded-3xl overflow-hidden mt-6 shadow-2xl">
+    <>
+      {showChrome && <Header onNavigate={onNavigate} />}
+      <div className="about-page bg-slate-950 text-slate-100 min-h-screen font-sans border border-slate-800 rounded-3xl overflow-hidden mt-6 shadow-2xl relative">
+      {/* Top action/navigation bar */}
+      <div className="absolute top-4 left-4 right-4 z-50 flex items-center justify-between pointer-events-auto">
+        <BackButton showClose showHome id="about-back-btn" onClick={onNavigate ? () => onNavigate('home') : undefined} />
+      </div>
       {/* Hero Section */}
-        <section className="relative text-center py-20 px-6 bg-radial from-slate-900 to-slate-950 border-b border-slate-850 overflow-hidden">
+        <section className="relative text-center py-20 px-6 bg-radial from-slate-900 to-slate-950 border-b border-slate-800 overflow-hidden">
           <div className="absolute inset-0 bg-[linear-gradient(to_right,#0f172a_1px,transparent_1px),linear-gradient(to_bottom,#0f172a_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)] opacity-30"></div>
           <div className="relative max-w-4xl mx-auto space-y-4">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-950/40 border border-emerald-800/40 text-xxs font-mono font-bold text-emerald-400">
@@ -115,10 +304,9 @@ export default function AboutPage({ onNavigate, triggerNotification }: AboutPage
                 access to formal business infrastructure.
               </p>
               <p className="text-xs md:text-sm text-slate-400 leading-relaxed font-sans">
-                In 2024, we set out to change that. We built a platform that helps 
-                spaza shops and small businesses register, get compliant, access 
-                funding, and grow. Today, we've helped over 2,500 businesses across 
-                23 townships unlock R 12.4 million in funding.
+                In 2024, we set out to change that. We built a platform that helps
+                spaza shops and small businesses register, get compliant, access
+                funding, and grow across townships nationwide.
               </p>
               <p className="text-xs md:text-sm text-slate-400 leading-relaxed font-sans">
                 Our mission is to formalize the township economy and create 
@@ -129,7 +317,7 @@ export default function AboutPage({ onNavigate, triggerNotification }: AboutPage
             {/* Visual Dashboard Card representing Township entrepreneurs */}
             <div className="lg:col-span-5 bg-gradient-to-br from-slate-900 to-slate-950 border border-slate-800 rounded-3xl p-6 relative shadow-lg space-y-4">
               <div className="absolute top-4 right-4">
-                <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/30 text-[9px] font-mono font-bold text-emerald-400">LIVE WARD 39</span>
+                <span className="px-2 py-0.5 rounded-md bg-slate-500/10 border border-slate-500/30 text-[9px] font-mono font-bold text-slate-400">SAMPLE PROFILE</span>
               </div>
               <div className="flex gap-3 items-center">
                 <div className="w-10 h-10 rounded-full bg-emerald-500/10 border border-emerald-500/40 font-black text-xs text-emerald-400 flex items-center justify-center">
@@ -141,7 +329,7 @@ export default function AboutPage({ onNavigate, triggerNotification }: AboutPage
                 </div>
               </div>
 
-              <div className="space-y-2 border-t border-slate-850 pt-4 text-xxs font-mono">
+              <div className="space-y-2 border-t border-slate-800 pt-4 text-xxs font-mono">
                 <div className="flex justify-between">
                   <span className="text-slate-500">TRUST SCORE DNA</span>
                   <span className="text-emerald-400 font-bold">940 / 1000 Verified</span>
@@ -159,15 +347,15 @@ export default function AboutPage({ onNavigate, triggerNotification }: AboutPage
                 </div>
               </div>
 
-              <div className="p-3 bg-slate-950 rounded-2xl border border-slate-850/60 text-center text-xxs">
-                <span className="text-slate-400 font-sans block">"The platform gave my spaza the corporate report card required to register with wholesalers and SEFA. R65,000 cash flow unlocked!"</span>
+              <div className="p-3 bg-slate-950 rounded-2xl border border-slate-800/60 text-center text-xxs">
+                <span className="text-slate-500 font-sans block italic">Illustrative example of what a completed business profile can look like -- not a real customer testimonial.</span>
               </div>
             </div>
           </div>
         </section>
 
         {/* Mission & Values Section */}
-        <section className="bg-slate-900/50 py-16 px-6 border-y border-slate-850">
+        <section className="bg-slate-900/50 py-16 px-6 border-y border-slate-800">
           <div className="max-w-6xl mx-auto space-y-8">
             <div className="text-center space-y-2">
               <h2 className="text-2xl font-black text-white uppercase tracking-tight font-mono">Our Mission & Values</h2>
@@ -177,7 +365,7 @@ export default function AboutPage({ onNavigate, triggerNotification }: AboutPage
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              <div className="bg-slate-950 border border-slate-850 hover:border-emerald-500/20 p-6 rounded-2xl space-y-3 transition-colors duration-200 group flex flex-col justify-between">
+              <div className="bg-slate-950 border border-slate-800 hover:border-emerald-500/20 p-6 rounded-2xl space-y-3 transition-colors duration-200 group flex flex-col justify-between">
                 <div className="space-y-3">
                   <div className="w-12 h-12 bg-emerald-500/10 border border-emerald-500/20 group-hover:bg-emerald-500/20 rounded-xl flex items-center justify-center text-emerald-400 transition-colors">
                     <Shield size={24} />
@@ -198,7 +386,7 @@ export default function AboutPage({ onNavigate, triggerNotification }: AboutPage
                 </button>
               </div>
 
-              <div className="bg-slate-950 border border-slate-850 hover:border-emerald-500/20 p-6 rounded-2xl space-y-3 transition-colors duration-200 group flex flex-col justify-between">
+              <div className="bg-slate-950 border border-slate-800 hover:border-emerald-500/20 p-6 rounded-2xl space-y-3 transition-colors duration-200 group flex flex-col justify-between">
                 <div className="space-y-3">
                   <div className="w-12 h-12 bg-emerald-500/10 border border-emerald-500/20 group-hover:bg-emerald-500/20 rounded-xl flex items-center justify-center text-emerald-400 transition-colors">
                     <Users size={24} />
@@ -219,7 +407,7 @@ export default function AboutPage({ onNavigate, triggerNotification }: AboutPage
                 </button>
               </div>
 
-              <div className="bg-slate-950 border border-slate-850 hover:border-emerald-500/20 p-6 rounded-2xl space-y-3 transition-colors duration-200 group flex flex-col justify-between">
+              <div className="bg-slate-950 border border-slate-800 hover:border-emerald-500/20 p-6 rounded-2xl space-y-3 transition-colors duration-200 group flex flex-col justify-between">
                 <div className="space-y-3">
                   <div className="w-12 h-12 bg-emerald-500/10 border border-emerald-500/20 group-hover:bg-emerald-500/20 rounded-xl flex items-center justify-center text-emerald-400 transition-colors">
                     <TrendingUp size={24} />
@@ -240,7 +428,7 @@ export default function AboutPage({ onNavigate, triggerNotification }: AboutPage
                 </button>
               </div>
 
-              <div className="bg-slate-950 border border-slate-850 hover:border-emerald-500/20 p-6 rounded-2xl space-y-3 transition-colors duration-200 group flex flex-col justify-between">
+              <div className="bg-slate-950 border border-slate-800 hover:border-emerald-500/20 p-6 rounded-2xl space-y-3 transition-colors duration-200 group flex flex-col justify-between">
                 <div className="space-y-3">
                   <div className="w-12 h-12 bg-emerald-500/10 border border-emerald-500/20 group-hover:bg-emerald-500/20 rounded-xl flex items-center justify-center text-emerald-400 transition-colors">
                     <Globe size={24} />
@@ -269,49 +457,41 @@ export default function AboutPage({ onNavigate, triggerNotification }: AboutPage
           <div className="text-center space-y-2">
             <h2 className="text-2xl font-black text-white uppercase tracking-tight font-mono">Our Tested Impact</h2>
             <p className="text-xs text-slate-400 font-sans max-w-xl mx-auto">
-              Actual business reports tracked and verified directly through local zone audits.
+              Real, platform-wide aggregate numbers -- no per-business detail is shown here.
             </p>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 text-center">
-            <div className="p-5 bg-slate-900 border border-slate-850 rounded-2xl space-y-1">
-              <div className="text-2xl font-black text-emerald-400 font-mono">2,500+</div>
-              <div className="text-[10px] text-slate-400">Businesses Supported</div>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+            <div className="p-5 bg-slate-900 border border-slate-800 rounded-2xl space-y-1">
+              <div className="text-2xl font-black text-emerald-400 font-mono">{impactStats ? impactStats.total_businesses.toLocaleString() : '—'}</div>
+              <div className="text-[10px] text-slate-400">Businesses Registered</div>
             </div>
-            <div className="p-5 bg-slate-900 border border-slate-850 rounded-2xl space-y-1">
-              <div className="text-2xl font-black text-emerald-400 font-mono">R 12.4M</div>
+            <div className="p-5 bg-slate-900 border border-slate-800 rounded-2xl space-y-1">
+              <div className="text-2xl font-black text-emerald-400 font-mono">{impactStats ? `R ${impactStats.total_funding_unlocked.toLocaleString()}` : '—'}</div>
               <div className="text-[10px] text-slate-400">Funding Unlocked</div>
             </div>
-            <div className="p-5 bg-slate-900 border border-slate-850 rounded-2xl space-y-1">
-              <div className="text-2xl font-black text-emerald-400 font-mono">1,800+</div>
+            <div className="p-5 bg-slate-900 border border-slate-800 rounded-2xl space-y-1">
+              <div className="text-2xl font-black text-emerald-400 font-mono">{impactStats ? impactStats.jobs_created.toLocaleString() : '—'}</div>
               <div className="text-[10px] text-slate-400">Jobs Created</div>
             </div>
-            <div className="p-5 bg-slate-900 border border-slate-850 rounded-2xl space-y-1">
-              <div className="text-2xl font-black text-emerald-400 font-mono">23</div>
-              <div className="text-[10px] text-slate-400">Townships Active</div>
-            </div>
-            <div className="p-5 bg-slate-900 border border-slate-850 rounded-2xl space-y-1">
-              <div className="text-2xl font-black text-emerald-400 font-mono">892</div>
-              <div className="text-[10px] text-slate-400">Women-Owned</div>
-            </div>
-            <div className="p-5 bg-slate-900 border border-slate-850 rounded-2xl space-y-1">
-              <div className="text-2xl font-black text-emerald-400 font-mono font-mono">67%</div>
-              <div className="text-[10px] text-slate-400">Avg Improvement</div>
+            <div className="p-5 bg-slate-900 border border-slate-800 rounded-2xl space-y-1">
+              <div className="text-2xl font-black text-emerald-400 font-mono">{impactStats ? impactStats.businesses_funded.toLocaleString() : '—'}</div>
+              <div className="text-[10px] text-slate-400">Businesses Funded</div>
             </div>
           </div>
         </section>
 
         {/* Interactive Township Map Section */}
-        <section className="py-16 px-6 max-w-6xl mx-auto space-y-8 border-t border-slate-850">
+        <section className="py-16 px-6 max-w-6xl mx-auto space-y-8 border-t border-slate-800">
           <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
             <div className="space-y-2">
               <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-950/40 border border-indigo-800/40 text-[10px] font-mono font-bold text-indigo-400">
                 <Map className="w-3.5 h-3.5" />
-                ACTIVE SPATIAL REGISTERS
+                ILLUSTRATIVE MAP
               </div>
-              <h2 className="text-2xl font-black text-white uppercase tracking-tight font-mono">23 Active Townships Map</h2>
+              <h2 className="text-2xl font-black text-white uppercase tracking-tight font-mono">Townships We Aim to Serve</h2>
               <p className="text-xs text-slate-400 font-sans max-w-xl">
-                Hover over the active township coordinate nodes to view verified trader statistics, double-entry ledger audits, and credit metrics in that area.
+                A sample, illustrative map of South African townships -- the per-township figures shown here are example data, not live measurements.
               </p>
             </div>
 
@@ -336,7 +516,7 @@ export default function AboutPage({ onNavigate, triggerNotification }: AboutPage
                   className={`px-3 py-1.5 rounded-lg text-xxs font-mono uppercase font-black tracking-wider transition-all border ${
                     selectedHub === tab.id
                       ? 'bg-indigo-600 border-indigo-500 text-white shadow-md'
-                      : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white hover:bg-slate-850'
+                      : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white hover:bg-slate-800'
                   }`}
                 >
                   {tab.label}
@@ -345,9 +525,9 @@ export default function AboutPage({ onNavigate, triggerNotification }: AboutPage
             </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 bg-slate-900 border border-slate-850 rounded-3xl p-6 overflow-hidden">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 bg-slate-900 border border-slate-800 rounded-3xl p-6 overflow-hidden">
             {/* Left side: Interactive Map View */}
-            <div className="lg:col-span-7 bg-slate-950 rounded-2xl p-4 border border-slate-850 relative min-h-[460px] flex flex-col justify-between overflow-hidden">
+            <div className="lg:col-span-7 bg-slate-950 rounded-2xl p-4 border border-slate-800 relative min-h-[460px] flex flex-col justify-between overflow-hidden">
               
               {/* Coordinate Grid Sheet Overlay */}
               <div className="absolute inset-0 bg-[linear-gradient(to_right,#0c1020_1px,transparent_1px),linear-gradient(to_bottom,#0c1020_1px,transparent_1px)] bg-[size:1.5rem_1.5rem] opacity-75"></div>
@@ -504,7 +684,7 @@ export default function AboutPage({ onNavigate, triggerNotification }: AboutPage
               
               {/* Dynamic Context Header */}
               <div className="space-y-4">
-                <div className="p-4 bg-slate-950 rounded-2xl border border-slate-850 space-y-3">
+                <div className="p-4 bg-slate-950 rounded-2xl border border-slate-800 space-y-3">
                   <span className="text-[10px] font-mono font-bold text-indigo-400 uppercase tracking-widest block">
                     {hoveredTownship ? '📍 Live Inspecting' : '📈 Spatial Summary'}
                   </span>
@@ -523,7 +703,7 @@ export default function AboutPage({ onNavigate, triggerNotification }: AboutPage
 
                 {/* Grid of details */}
                 <div className="grid grid-cols-2 gap-4">
-                  <div className="p-4 bg-slate-950 border border-slate-850/60 rounded-xl space-y-1">
+                  <div className="p-4 bg-slate-950 border border-slate-800/60 rounded-xl space-y-1">
                     <span className="text-[9px] font-mono font-bold text-slate-500 uppercase block">Registered Spazas</span>
                     <div className="text-xl font-black text-white font-mono flex items-baseline gap-1">
                       {hoveredTownship 
@@ -533,7 +713,7 @@ export default function AboutPage({ onNavigate, triggerNotification }: AboutPage
                     <span className="text-[9px] text-slate-500 font-sans block">Onboarded Traders</span>
                   </div>
 
-                  <div className="p-4 bg-slate-950 border border-slate-850/60 rounded-xl space-y-1">
+                  <div className="p-4 bg-slate-950 border border-slate-800/60 rounded-xl space-y-1">
                     <span className="text-[9px] font-mono font-bold text-slate-500 uppercase block">Capital Unlocked</span>
                     <div className="text-xl font-black text-emerald-400 font-mono">
                       {hoveredTownship 
@@ -549,21 +729,21 @@ export default function AboutPage({ onNavigate, triggerNotification }: AboutPage
                             return val >= 1000000 ? `R ${(val / 1000000).toFixed(1)}M` : `R ${(val / 1000).toFixed(0)}k`;
                           })()}
                     </div>
-                    <span className="text-[9px] text-slate-500 font-sans block font-mono">SEFA/Matching matched</span>
+                    <span className="text-[9px] text-slate-500 font-sans block font-mono">Illustrative total</span>
                   </div>
 
-                  <div className="p-4 bg-slate-950 border border-slate-850/60 rounded-xl space-y-1">
+                  <div className="p-4 bg-slate-950 border border-slate-800/60 rounded-xl space-y-1">
                     <span className="text-[9px] font-mono font-bold text-slate-500 uppercase block">Job Credits</span>
                     <div className="text-xl font-black text-white font-mono">
-                      {hoveredTownship 
-                        ? hoveredTownship.jobs 
+                      {hoveredTownship
+                        ? hoveredTownship.jobs
                         : TOWNSHIPS_DATA.filter(t => selectedHub === 'ALL' || t.hub === selectedHub).reduce((sum, t) => sum + t.jobs, 0)}
                     </div>
-                    <span className="text-[9px] text-slate-500 font-sans block">Verified Local Gigs</span>
+                    <span className="text-[9px] text-slate-500 font-sans block">Illustrative estimate</span>
                   </div>
 
-                  <div className="p-4 bg-slate-950 border border-slate-850/60 rounded-xl space-y-1">
-                    <span className="text-[9px] font-mono font-bold text-slate-500 uppercase block">SME Trust Rating</span>
+                  <div className="p-4 bg-slate-950 border border-slate-800/60 rounded-xl space-y-1">
+                    <span className="text-[9px] font-mono font-bold text-slate-500 uppercase block">SMME Trust Rating</span>
                     <div className="text-xl font-black text-indigo-400 font-mono">
                       {hoveredTownship 
                         ? `${hoveredTownship.avgScore}%` 
@@ -579,13 +759,13 @@ export default function AboutPage({ onNavigate, triggerNotification }: AboutPage
               {/* Bottom explanatory callout */}
               <div className="p-4 bg-indigo-950/20 border border-indigo-900/30 rounded-2xl space-y-3">
                 <p className="text-[11px] text-slate-400 font-sans leading-relaxed">
-                  {hoveredTownship 
-                    ? `Through localized double-precision GIS registries, we connect informal spazas in ${hoveredTownship.name} directly to institutional FMCG supplier catalogs. This decreases supply friction and enables fast matching.`
-                    : `SMME411 establishes zone captains across each of these 23 townships to verify operations, execute physical bookkeeping audits, and coordinate direct matching lines from our seed sponsors.`}
+                  {hoveredTownship
+                    ? `An illustrative example of how SMME411 aims to connect informal spazas in ${hoveredTownship.name} to wholesale supplier catalogs, reducing supply friction and enabling faster matching.`
+                    : `This is a sample, illustrative dataset showing the kind of township-level view SMME411 intends to build out as real usage grows -- not live operational data.`}
                 </p>
                 <div className="pt-1 flex justify-between items-center text-xxs font-mono">
-                  <span className="text-slate-500">Live API Feeder State:</span>
-                  <span className="text-emerald-400 font-bold">● Synchronized</span>
+                  <span className="text-slate-500">Dataset:</span>
+                  <span className="text-amber-400 font-bold">Sample / Illustrative</span>
                 </div>
               </div>
 
@@ -594,7 +774,7 @@ export default function AboutPage({ onNavigate, triggerNotification }: AboutPage
         </section>
 
         {/* Team Section */}
-        <section className="bg-slate-900/40 py-16 px-6 border-t border-slate-850">
+        <section className="bg-slate-900/40 py-16 px-6 border-t border-slate-800">
           <div className="max-w-5xl mx-auto space-y-8">
             <div className="text-center space-y-2">
               <h2 className="text-2xl font-black text-white uppercase tracking-tight font-mono">Meet Our Team</h2>
@@ -605,82 +785,138 @@ export default function AboutPage({ onNavigate, triggerNotification }: AboutPage
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {/* Thokozani Nkwanyana */}
-              <div className="bg-slate-950 border border-slate-850 p-6 rounded-2xl flex flex-col sm:flex-row gap-5 items-start hover:border-slate-800 transition-colors">
+              <div className="bg-slate-950 border border-slate-800 p-6 rounded-2xl flex flex-col sm:flex-row gap-5 items-start hover:border-slate-800 transition-colors">
                 <div className="w-20 h-20 rounded-full bg-emerald-500/10 border-2 border-emerald-400 flex items-center justify-center shrink-0">
                   <UserCheck size={36} className="text-emerald-400" />
                 </div>
                 <div className="space-y-2 text-center sm:text-left">
                   <h3 className="font-black text-sm text-white">Thokozani Nkwanyana</h3>
                   <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-[9px] font-mono text-emerald-400 border border-emerald-500/20 font-bold uppercase block w-fit mx-auto sm:mx-0">Founder & CEO</span>
-                  <p className="text-xxs text-slate-305 font-sans leading-relaxed">
+                  <p className="text-xxs text-slate-300 font-sans leading-relaxed">
                     A former township grocery and spaza store operator in Gugulethu who observed the massive business formalization hurdle first-hand. After realizing classical enterprise systems ignore micro-traders, Thokozani self-taught mobile application systems to code the initial core of Kasi Connected OS. He has pioneered direct integration partnerships with regional wholesale groups and government funds, guiding the platform's vision to empower 100,000+ local Kasi merchants over the next decade.
                   </p>
                 </div>
               </div>
 
               {/* Lerato Molefe */}
-              <div className="bg-slate-950 border border-slate-850 p-6 rounded-2xl flex flex-col sm:flex-row gap-5 items-start hover:border-slate-800 transition-colors">
+              <div className="bg-slate-950 border border-slate-800 p-6 rounded-2xl flex flex-col sm:flex-row gap-5 items-start hover:border-slate-800 transition-colors">
                 <div className="w-20 h-20 rounded-full bg-indigo-500/10 border-2 border-indigo-400 flex items-center justify-center shrink-0">
                   <Users size={36} className="text-indigo-400" />
                 </div>
                 <div className="space-y-2 text-center sm:text-left">
                   <h3 className="font-black text-sm text-white">Lerato Molefe</h3>
                   <span className="px-2 py-0.5 rounded-full bg-indigo-500/10 text-[9px] font-mono text-indigo-400 border border-indigo-500/20 font-bold uppercase block w-fit mx-auto sm:mx-0">Chief of Community Operations</span>
-                  <p className="text-xxs text-slate-305 font-sans leading-relaxed">
+                  <p className="text-xxs text-slate-300 font-sans leading-relaxed">
                     Lerato possesses over 8 years of intensive boots-on-the-ground experience coordinating informal small-scale retail unions across Gauteng and the Western Cape. She directs our active network of 23 regional Zone Captains, ensuring they perform accurate ledger audits and physical bookkeeping reviews. Lerato acts as our primary liaison for municipal trading permit offices and SEDA hubs, executing structured compliance training schools for newly onboarded spaza owners.
                   </p>
                 </div>
               </div>
 
               {/* Sipho Ndlovu */}
-              <div className="bg-slate-950 border border-slate-850 p-6 rounded-2xl flex flex-col sm:flex-row gap-5 items-start hover:border-slate-800 transition-colors">
+              <div className="bg-slate-950 border border-slate-800 p-6 rounded-2xl flex flex-col sm:flex-row gap-5 items-start hover:border-slate-800 transition-colors">
                 <div className="w-20 h-20 rounded-full bg-amber-500/10 border-2 border-amber-400 flex items-center justify-center shrink-0">
                   <Coins size={36} className="text-amber-400" />
                 </div>
                 <div className="space-y-2 text-center sm:text-left">
                   <h3 className="font-black text-sm text-white">Sipho Ndlovu</h3>
                   <span className="px-2 py-0.5 rounded-full bg-amber-500/10 text-[9px] font-mono text-amber-400 border border-amber-500/20 font-bold uppercase block w-fit mx-auto sm:mx-0">Head of Credit & Partnerships</span>
-                  <p className="text-xxs text-slate-305 font-sans leading-relaxed">
-                    Sipho brings a decade of commercial microfinance matching experience, having spent six years as a senior portfolio officer at SEFA (Small Enterprise Finance Agency). He spearheads our banking API integrations and commercial underwriting pipelines. By connecting retail banks and local matching sponsors, he ensures that the continuous, verified financial metrics computed by the Trust DNA ledger translate into active lines of working capital and credit.
+                  <p className="text-xxs text-slate-300 font-sans leading-relaxed">
+                    Sipho brings a background in commercial microfinance matching and credit partnerships. He spearheads our banking API integrations and commercial underwriting pipelines. By connecting retail banks and local matching sponsors, he ensures that the continuous, verified financial metrics computed by the Trust DNA ledger translate into active lines of working capital and credit.
                   </p>
                 </div>
               </div>
 
               {/* Priya Naidoo */}
-              <div className="bg-slate-950 border border-slate-850 p-6 rounded-2xl flex flex-col sm:flex-row gap-5 items-start hover:border-slate-800 transition-colors">
+              <div className="bg-slate-950 border border-slate-800 p-6 rounded-2xl flex flex-col sm:flex-row gap-5 items-start hover:border-slate-800 transition-colors">
                 <div className="w-20 h-20 rounded-full bg-sky-500/10 border-2 border-sky-400 flex items-center justify-center shrink-0">
                   <Globe size={36} className="text-sky-400" />
                 </div>
                 <div className="space-y-2 text-center sm:text-left">
                   <h3 className="font-black text-sm text-white">Priya Naidoo</h3>
                   <span className="px-2 py-0.5 rounded-full bg-sky-500/10 text-[9px] font-mono text-sky-400 border border-sky-500/20 font-bold uppercase block w-fit mx-auto sm:mx-0">Head of Product & Engineering</span>
-                  <p className="text-xxs text-slate-305 font-sans leading-relaxed">
+                  <p className="text-xxs text-slate-300 font-sans leading-relaxed">
                     Specialized in low-connectivity distributed environments, Priya has built mobile architectures and offline-first databases for high-transaction markets. She manages our interactive WhatsApp First Operating System, SMS ledger gateways, and real-time ledger verification engine. Her focus is keeping data sizes extremely low so Kasi traders can safely capture invoices and track daily profits without high cellular data costs.
                   </p>
                 </div>
               </div>
             </div>
           </div>
+
+          {/* Township & SMME Success Stories Section */}
+          <div className="mt-12">
+            <PublicSuccessStories />
+          </div>
         </section>
 
         {/* Partners Section */}
-        <section className="py-16 px-6 max-w-4xl mx-auto space-y-8 text-center border-t border-slate-850">
+        <section className="py-16 px-6 max-w-4xl mx-auto space-y-8 text-center border-t border-slate-800">
           <div className="space-y-2">
-            <h2 className="text-xl font-black text-slate-300 uppercase tracking-tight font-mono">Integration Ecosystem Connections</h2>
-            <p className="text-xxs text-slate-500 font-sans">We cooperate with authorized financial channels and development institutions.</p>
+            <h2 className="text-xl font-black text-slate-300 uppercase tracking-tight font-mono">Integration Ecosystem Sandbox</h2>
+            <p className="text-xxs text-slate-500 font-sans">An educational, fully simulated preview of future integrations -- not affiliated with or endorsed by the named agencies/banks.</p>
           </div>
           
           <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
-            <span className="px-4 py-2 bg-slate-900/80 hover:bg-slate-900 text-xs font-black text-slate-300 rounded-xl border border-slate-800 transition-colors uppercase font-mono">SEFA Channel</span>
-            <span className="px-4 py-2 bg-slate-900/80 hover:bg-slate-900 text-xs font-black text-slate-300 rounded-xl border border-slate-800 transition-colors uppercase font-mono">NYDA Matching</span>
-            <span className="px-4 py-2 bg-slate-900/80 hover:bg-slate-900 text-xs font-black text-slate-300 rounded-xl border border-slate-800 transition-colors uppercase font-mono">SEDA Hub</span>
-            <span className="px-4 py-2 bg-slate-900/80 hover:bg-slate-900 text-xs font-black text-slate-300 rounded-xl border border-slate-800 transition-colors uppercase font-mono">TymeBank OS</span>
-            <span className="px-4 py-2 bg-slate-900/80 hover:bg-slate-900 text-xs font-black text-slate-300 rounded-xl border border-slate-800 transition-colors uppercase font-mono">Ozow Swift</span>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveEcosystemTab('sefa');
+                setSefaVetted(false);
+                setSefaLog([]);
+              }}
+              className="px-4 py-2 bg-slate-900/80 hover:bg-slate-900 hover:text-emerald-400 hover:border-emerald-800 text-xs font-black text-slate-300 rounded-xl border border-slate-800 transition-all uppercase font-mono cursor-pointer flex items-center gap-1.5 shadow-md active:scale-95"
+            >
+              <Calculator size={13} />
+              <span>SEFA Channel</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveEcosystemTab('nyda');
+                setNydaMatched(false);
+              }}
+              className="px-4 py-2 bg-slate-900/80 hover:bg-slate-900 hover:text-sky-400 hover:border-sky-800 text-xs font-black text-slate-300 rounded-xl border border-slate-800 transition-all uppercase font-mono cursor-pointer flex items-center gap-1.5 shadow-md active:scale-95"
+            >
+              <Users size={13} />
+              <span>NYDA Matching</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveEcosystemTab('seda');
+              }}
+              className="px-4 py-2 bg-slate-900/80 hover:bg-slate-900 hover:text-amber-400 hover:border-amber-800 text-xs font-black text-slate-300 rounded-xl border border-slate-800 transition-all uppercase font-mono cursor-pointer flex items-center gap-1.5 shadow-md active:scale-95"
+            >
+              <BookOpen size={13} />
+              <span>SEDA Hub</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveEcosystemTab('tyme');
+                setTymeSyncDone(false);
+              }}
+              className="px-4 py-2 bg-slate-900/80 hover:bg-slate-900 hover:text-indigo-400 hover:border-indigo-800 text-xs font-black text-slate-300 rounded-xl border border-slate-800 transition-all uppercase font-mono cursor-pointer flex items-center gap-1.5 shadow-md active:scale-95"
+            >
+              <Smartphone size={13} />
+              <span>TymeBank OS</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveEcosystemTab('ozow');
+                setOzowPaymentSuccess(false);
+                setOzowQRGenerated(false);
+              }}
+              className="px-4 py-2 bg-slate-900/80 hover:bg-slate-900 hover:text-rose-400 hover:border-rose-900 text-xs font-black text-slate-300 rounded-xl border border-slate-800 transition-all uppercase font-mono cursor-pointer flex items-center gap-1.5 shadow-md active:scale-95"
+            >
+              <Coins size={13} />
+              <span>Ozow Swift</span>
+            </button>
           </div>
         </section>
 
         {/* CTA Section */}
-        <section className="relative text-center py-16 px-6 bg-gradient-to-t from-slate-950 to-slate-900 border-t border-slate-850">
+        <section className="relative text-center py-16 px-6 bg-gradient-to-t from-slate-950 to-slate-900 border-t border-slate-800">
           <div className="max-w-2xl mx-auto space-y-4">
             <h2 className="text-xl font-black text-white uppercase tracking-tight font-mono">Ready to grow your shop business?</h2>
             <p className="text-xs text-slate-400 font-sans">Join thousands of South African spazas already scaling with SMME411 platform.</p>
@@ -700,6 +936,499 @@ export default function AboutPage({ onNavigate, triggerNotification }: AboutPage
           </div>
         </section>
 
-      </div>
+      {/* Ecosystem Hub Playgrounds Modal */}
+      {activeEcosystemTab && (
+        <div className="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-[100] flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-2xl w-full p-6 shadow-2xl relative animate-fade-in text-left flex flex-col max-h-[90vh]">
+            
+            {/* Close Button */}
+            <button
+              type="button"
+              onClick={() => setActiveEcosystemTab(null)}
+              className="absolute top-4 right-4 text-slate-400 hover:text-white transition-colors cursor-pointer"
+            >
+              <X size={20} />
+            </button>
+
+            {/* Modal Title */}
+            <div className="mb-4 border-b border-slate-800 pb-3">
+              <div className="flex items-center gap-2">
+                <Shield className="w-5 h-5 text-indigo-400" />
+                <h3 className="text-sm font-black text-white uppercase tracking-wider font-mono">
+                  Ecosystem Integration Sandbox (Educational Demo)
+                </h3>
+              </div>
+              <p className="text-[10px] text-slate-400 mt-0.5 font-sans">
+                An entirely simulated walkthrough of what a future integration could look like.
+              </p>
+              <div className="mt-2 bg-amber-500/10 border border-amber-500/30 rounded-lg p-2.5 flex items-start gap-2">
+                <AlertCircle className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
+                <p className="text-[9px] text-amber-200 leading-relaxed">
+                  <strong className="text-amber-300 font-bold">Not affiliated with, endorsed by, or connected to SEFA, NYDA, SEDA, TymeBank, or Ozow.</strong> Nothing here calls a real agency or bank. No real application is submitted, no real funds move, and no real score is affected.
+                </p>
+              </div>
+            </div>
+
+            {/* Inner Content Area */}
+            <div className="overflow-y-auto pr-1 flex-1 space-y-5 scrollbar-thin">
+              
+              {/* SEFA CHANNEL */}
+              {activeEcosystemTab === 'sefa' && (
+                <div className="space-y-4">
+                  <div className="p-4 bg-emerald-950/15 border border-emerald-900/30 rounded-2xl space-y-2">
+                    <div className="flex justify-between items-start gap-2">
+                      <div>
+                        <h4 className="text-xs font-black text-emerald-400 font-mono uppercase">Small Enterprise Finance Agency (sefa) & SEDA Channel</h4>
+                        <p className="text-[10px] text-slate-300 leading-relaxed font-sans mt-1">
+                          Liaises directly with the SEFA wholesale lending channel and the national <strong>Spaza Shop Support Fund (www.spazashopfund.co.za)</strong> to pre-vet micro-merchants. Registered SMMEs and township spazas get immediate approval routes for grants and zero-collateral stock vouchers.
+                        </p>
+                      </div>
+                      <a
+                        href="https://www.spazashopfund.co.za"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="shrink-0 px-3 py-1.5 bg-gradient-to-r from-emerald-600 to-amber-600 hover:from-emerald-500 hover:to-amber-500 text-slate-950 text-[10px] font-mono font-black uppercase rounded-lg flex items-center gap-1 shadow-md"
+                      >
+                        <span>www.spazashopfund.co.za</span>
+                        <ExternalLink size={11} />
+                      </a>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {/* Controls */}
+                    <div className="space-y-3.5 bg-slate-950/40 p-4 rounded-xl border border-slate-800">
+                      <div className="space-y-1">
+                        <label className="text-[9px] font-bold text-slate-400 uppercase font-mono">Select Loan Program</label>
+                        <div className="grid grid-cols-3 gap-1.5">
+                          {(['spaza', 'coop', 'youth'] as const).map((t) => (
+                            <button
+                              key={t}
+                              type="button"
+                              onClick={() => {
+                                setSefaLoanType(t);
+                                setSefaAmount(t === 'spaza' ? 15000 : t === 'coop' ? 50000 : 75000);
+                                setSefaVetted(false);
+                              }}
+                              className={`py-1.5 px-1 text-[9px] font-mono uppercase font-bold rounded-lg border transition-all ${
+                                sefaLoanType === t
+                                  ? 'bg-emerald-600/15 border-emerald-500 text-emerald-300'
+                                  : 'bg-slate-900/60 border-slate-800 text-slate-500 hover:text-slate-300'
+                              }`}
+                            >
+                              {t}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="space-y-1">
+                        <div className="flex justify-between text-[9px] font-mono">
+                          <span className="text-slate-400 uppercase">Requested Amount</span>
+                          <span className="text-emerald-400 font-bold">R{sefaAmount.toLocaleString()}</span>
+                        </div>
+                        <input
+                          type="range"
+                          min={5000}
+                          max={sefaLoanType === 'spaza' ? 15000 : sefaLoanType === 'coop' ? 50000 : 75000}
+                          step={1000}
+                          value={sefaAmount}
+                          onChange={(e) => {
+                            setSefaAmount(Number(e.target.value));
+                            setSefaVetted(false);
+                          }}
+                          className="w-full h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-emerald-500"
+                        />
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={handleSefaVerify}
+                        disabled={sefaLoading}
+                        className="w-full py-2 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-800 disabled:text-slate-600 text-white font-mono font-bold text-xxs uppercase rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1"
+                      >
+                        {sefaLoading ? (
+                          <>
+                            <Loader2 className="w-3 h-3 animate-spin" />
+                            <span>Pinging SEFA Gateway...</span>
+                          </>
+                        ) : (
+                          'Request Pre-Vet Audit'
+                        )}
+                      </button>
+                    </div>
+
+                    {/* Results / Console */}
+                    <div className="bg-slate-950 border border-slate-800 rounded-xl p-4 flex flex-col justify-between min-h-[160px]">
+                      <div className="font-mono text-[9px] space-y-1 text-slate-400">
+                        <span className="text-slate-500 block border-b border-slate-900 pb-1 uppercase font-bold">SEFA Ledger Interface Logs</span>
+                        {sefaLog.length === 0 ? (
+                          <div className="text-slate-600 italic">No vetting requests initiated yet. Click left button to simulate.</div>
+                        ) : (
+                          sefaLog.map((log, i) => (
+                            <div key={i} className={log.startsWith('🎉') || log.startsWith('✓') ? 'text-emerald-400 font-bold' : ''}>
+                              {log}
+                            </div>
+                          ))
+                        )}
+                      </div>
+
+                      {sefaVetted && (
+                        <div className="border-t border-slate-900 pt-2 mt-2 flex justify-between items-center text-[10px] font-mono">
+                          <span className="text-slate-400">Monthly Repayment (12m @ 5%):</span>
+                          <span className="text-emerald-400 font-bold">R{((sefaAmount * 1.05) / 12).toFixed(2)} / mo</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* NYDA MATCHING */}
+              {activeEcosystemTab === 'nyda' && (
+                <div className="space-y-4">
+                  <div className="p-4 bg-sky-950/15 border border-sky-900/30 rounded-2xl space-y-2">
+                    <h4 className="text-xs font-black text-sky-400 font-mono uppercase">NYDA Youth Grant & Mentorship Matcher</h4>
+                    <p className="text-[10px] text-slate-300 leading-relaxed font-sans">
+                      Sponsors youth-owned township retail and spaza businesses (Ages 18-35). Interrogates age and operational sector to allocate non-repayable equipment vouchers and matching micro-consulting mentors.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {/* Controls */}
+                    <div className="space-y-3.5 bg-slate-950/40 p-4 rounded-xl border border-slate-800 font-sans">
+                      <div className="space-y-1">
+                        <label className="text-[9px] font-bold text-slate-400 uppercase font-mono">Founder Age</label>
+                        <input
+                          type="number"
+                          value={nydaAge}
+                          onChange={(e) => {
+                            setNydaAge(Number(e.target.value));
+                            setNydaMatched(false);
+                          }}
+                          min={18}
+                          max={55}
+                          className="w-full bg-slate-950 border border-slate-800 px-3 py-1.5 text-xs text-white rounded-xl focus:outline-none focus:border-sky-500 font-mono"
+                        />
+                      </div>
+
+                      <div className="space-y-1">
+                        <label className="text-[9px] font-bold text-slate-400 uppercase font-mono">Business Sector</label>
+                        <select
+                          value={nydaSector}
+                          onChange={(e) => {
+                            setNydaSector(e.target.value);
+                            setNydaMatched(false);
+                          }}
+                          className="w-full bg-slate-950 border border-slate-800 px-3 py-1.5 text-xs text-white rounded-xl focus:outline-none focus:border-sky-500 font-mono"
+                        >
+                          <option value="retail">Spaza Shop & Retail</option>
+                          <option value="agriculture">Kasi Farming & Agri</option>
+                          <option value="tech">ICT & Technical Services</option>
+                          <option value="food">Fast Food & Shisanyama</option>
+                        </select>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={handleNydaAudit}
+                        disabled={nydaLoading}
+                        className="w-full py-2 bg-sky-600 hover:bg-sky-500 disabled:bg-slate-800 disabled:text-slate-600 text-white font-mono font-bold text-xxs uppercase rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1"
+                      >
+                        {nydaLoading ? (
+                          <>
+                            <Loader2 className="w-3 h-3 animate-spin" />
+                            <span>Auditing Demographics...</span>
+                          </>
+                        ) : (
+                          'Analyze NYDA Match Tiers'
+                        )}
+                      </button>
+                    </div>
+
+                    {/* Results */}
+                    <div className="bg-slate-950 border border-slate-800 rounded-xl p-4 flex flex-col justify-between min-h-[160px] font-mono">
+                      <div>
+                        <span className="text-slate-500 block border-b border-slate-900 pb-1 text-[9px] uppercase font-bold">MATCHMAKING REPORT</span>
+                        {!nydaMatched ? (
+                          <div className="text-slate-600 italic text-[9px] pt-4">Configure inputs and click analyze to output matching grants & vouchers.</div>
+                        ) : nydaAge > 35 ? (
+                          <div className="space-y-2 pt-2 text-[10px]">
+                            <div className="text-rose-400 font-bold uppercase text-[9px]">Age Threshold Exceeded (Under 35 Limit)</div>
+                            <p className="text-slate-400 text-xxs font-sans leading-relaxed">
+                              You exceed the youth program age limit. We have successfully re-routed your application to the SEDA Incubator Hub for standard micro-enterprise mentorship support.
+                            </p>
+                          </div>
+                        ) : (
+                          <div className="space-y-2.5 pt-2 text-[10px]">
+                            <div className="text-emerald-400 font-bold uppercase text-[9px] flex items-center gap-1">
+                              <CheckCircle className="w-3.5 h-3.5 text-emerald-400" />
+                              Fully Qualified Youth Founder
+                            </div>
+                            <div className="space-y-1 text-slate-300 text-xxs font-sans">
+                              <div>• <strong className="font-mono text-[9px] text-sky-400">Grant Tier:</strong> R25,000 non-repayable asset voucher</div>
+                              <div>• <strong className="font-mono text-[9px] text-sky-400">Equipment Match:</strong> POS Billing Kit & Dual-Fridge voucher</div>
+                              <div>• <strong className="font-mono text-[9px] text-sky-400">Sponsor Mentor:</strong> Sipho Molefe (SEDA Retailing Lead)</div>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* SEDA HUB */}
+              {activeEcosystemTab === 'seda' && (
+                <div className="space-y-4">
+                  <div className="p-4 bg-amber-950/15 border border-amber-900/30 rounded-2xl space-y-2">
+                    <div className="flex justify-between items-start gap-2">
+                      <div>
+                        <h4 className="text-xs font-black text-amber-400 font-mono uppercase">SEDA Hub Incubator & Spaza Support Portal</h4>
+                        <p className="text-[10px] text-slate-300 leading-relaxed font-sans mt-1">
+                          Offers free non-financial business support, digital bookkeeping, and direct application routes for the <strong>SEDA & SEFA Spaza Shop Support Fund (www.spazashopfund.co.za)</strong>.
+                        </p>
+                      </div>
+                      <a
+                        href="https://www.spazashopfund.co.za"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="shrink-0 px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 text-[10px] font-mono font-black uppercase rounded-lg flex items-center gap-1 shadow-md"
+                      >
+                        <span>www.spazashopfund.co.za</span>
+                        <ExternalLink size={11} />
+                      </a>
+                    </div>
+                  </div>
+
+                  {/* Course Cards Grid */}
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    {[
+                      { id: 0, title: 'SARS E-Filing Mastery', xp: '+50 Score', desc: 'Step-by-step training on tax clearance pin generation and filing.' },
+                      { id: 1, title: 'Kasi Inventory Control', xp: 'Bookkeeping Badge', desc: 'Excel & mobile tools to log daily spaza stock and calculate gross margins.' },
+                      { id: 2, title: 'CIPC Registration Aid', xp: 'CIPC Certified', desc: 'Fast-track corporate registration processes and formal legal setups.' }
+                    ].map((course) => {
+                      const enrolled = sedaEnrolledCourses[course.id];
+                      return (
+                        <div key={course.id} className="bg-slate-950/60 border border-slate-800 p-4 rounded-xl flex flex-col justify-between space-y-3">
+                          <div className="space-y-1">
+                            <div className="flex justify-between items-start">
+                              <span className="text-[8px] font-mono uppercase bg-amber-500/10 text-amber-400 border border-amber-500/20 px-1.5 py-0.5 rounded-md font-extrabold">{course.xp}</span>
+                            </div>
+                            <h5 className="text-[11px] font-black text-white uppercase font-mono">{course.title}</h5>
+                            <p className="text-[10px] text-slate-400 leading-relaxed font-sans">{course.desc}</p>
+                          </div>
+                          
+                          {enrolled ? (
+                            <div className="py-1 text-center bg-emerald-500/10 text-emerald-400 font-mono font-bold text-xxs uppercase rounded-lg border border-emerald-500/20 flex items-center justify-center gap-1">
+                              <Check size={10} />
+                              <span>Enrolled</span>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => handleSedaEnrol(course.id)}
+                              disabled={sedaLoading}
+                              className="w-full py-1.5 bg-slate-900 hover:bg-slate-800 hover:border-slate-700 text-slate-300 border border-slate-800 font-mono font-bold text-xxs uppercase rounded-lg transition-all cursor-pointer"
+                            >
+                              Enrol Course
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* TYMEBANK OS */}
+              {activeEcosystemTab === 'tyme' && (
+                <div className="space-y-4 font-mono">
+                  <div className="p-4 bg-indigo-950/15 border border-indigo-900/30 rounded-2xl space-y-2">
+                    <h4 className="text-xs font-black text-indigo-400 uppercase">TymeBank Business Ledger API</h4>
+                    <p className="text-[10px] text-slate-300 leading-relaxed font-sans">
+                      Synchronizes instant point-of-sale banking streams to your trust history. Use this portal to test customer card swiping simulation and statement encryption.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {/* Console & Balance */}
+                    <div className="bg-slate-950 border border-slate-800 p-4 rounded-xl flex flex-col justify-between min-h-[160px]">
+                      <div className="space-y-1.5">
+                        <span className="text-slate-500 block border-b border-slate-900 pb-1 text-[9px] uppercase font-bold">MERCHANT BALANCE SHEET</span>
+                        <div className="text-2xl font-black text-indigo-400 font-mono pt-1">
+                          R{tymeBalance.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                        </div>
+                        <div className="text-[8px] text-slate-500">ACCOUNT STATUS: ACTIVE / KYC_COMPLIANT_L3</div>
+                      </div>
+
+                      <div className="space-y-2 pt-4">
+                        <button
+                          type="button"
+                          onClick={handleTymeCardSwipe}
+                          className="w-full py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xxs uppercase rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                        >
+                          <Play size={10} />
+                          Simulate POS Card Swipe
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Transaction Ledger */}
+                    <div className="bg-slate-950 border border-slate-800 p-4 rounded-xl flex flex-col justify-between min-h-[160px]">
+                      <div>
+                        <div className="flex justify-between items-center border-b border-slate-900 pb-1 mb-2">
+                          <span className="text-slate-500 text-[9px] uppercase font-bold">LATEST DEPOSITS</span>
+                          <button
+                            type="button"
+                            onClick={handleTymeSync}
+                            disabled={tymeSyncLoading || tymeSyncDone}
+                            className={`px-2 py-0.5 border text-[8px] font-bold uppercase rounded-md transition-all ${
+                              tymeSyncDone 
+                                ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' 
+                                : 'bg-slate-900 hover:bg-slate-800 border-slate-800 text-indigo-400 cursor-pointer'
+                            }`}
+                          >
+                            {tymeSyncLoading ? 'Syncing...' : tymeSyncDone ? '✓ Synced' : 'Sync Trust Ledger'}
+                          </button>
+                        </div>
+                        <div className="space-y-2 max-h-[140px] overflow-y-auto">
+                          {tymeTransactions.map((tx) => (
+                            <div key={tx.id} className="flex justify-between items-center text-[10px] border-b border-slate-900/50 pb-1">
+                              <div>
+                                <div className="text-slate-300 font-bold">{tx.desc}</div>
+                                <div className="text-[8px] text-slate-500">{tx.time}</div>
+                              </div>
+                              <span className={`font-bold ${tx.amount > 0 ? 'text-emerald-400' : 'text-slate-400'}`}>
+                                {tx.amount > 0 ? '+' : ''}R{Math.abs(tx.amount).toFixed(2)}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* OZOW SWIFT */}
+              {activeEcosystemTab === 'ozow' && (
+                <div className="space-y-4">
+                  <div className="p-4 bg-rose-950/15 border border-rose-900/30 rounded-2xl space-y-2">
+                    <h4 className="text-xs font-black text-rose-400 font-mono uppercase">Ozow Swift Secure Instant EFT Gateway</h4>
+                    <p className="text-[10px] text-slate-300 leading-relaxed font-sans">
+                      Accept card-free instant bank settlements via encrypted WhatsApp links or dynamic QR billing code scans. Protected by direct dual-factor token authentication.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {/* Billing controls */}
+                    <div className="space-y-3.5 bg-slate-950/40 p-4 rounded-xl border border-slate-800 font-mono font-sans">
+                      <div className="space-y-1">
+                        <label className="text-[9px] font-bold text-slate-400 uppercase font-mono">Settlement Amount (ZAR)</label>
+                        <input
+                          type="number"
+                          value={ozowAmount}
+                          onChange={(e) => {
+                            setOzowAmount(Number(e.target.value));
+                            setOzowQRGenerated(false);
+                            setOzowPaymentSuccess(false);
+                          }}
+                          className="w-full bg-slate-950 border border-slate-800 px-3 py-1.5 text-xs text-white rounded-xl focus:outline-none focus:border-rose-500 font-mono"
+                        />
+                      </div>
+
+                      <div className="space-y-1">
+                        <label className="text-[9px] font-bold text-slate-400 uppercase font-mono">Invoicing Reference</label>
+                        <input
+                          type="text"
+                          value={ozowRef}
+                          onChange={(e) => {
+                            setOzowRef(e.target.value);
+                            setOzowQRGenerated(false);
+                            setOzowPaymentSuccess(false);
+                          }}
+                          className="w-full bg-slate-950 border border-slate-800 px-3 py-1.5 text-xs text-white rounded-xl focus:outline-none focus:border-rose-500 font-mono"
+                        />
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => setOzowQRGenerated(true)}
+                        className="w-full py-2 bg-rose-600 hover:bg-rose-500 text-white font-mono font-bold text-xxs uppercase rounded-xl transition-all cursor-pointer"
+                      >
+                        Generate Ozow QR Code
+                      </button>
+                    </div>
+
+                    {/* QR Code view */}
+                    <div className="bg-slate-950 border border-slate-800 rounded-xl p-4 flex flex-col justify-between min-h-[160px] font-mono items-center text-center">
+                      {!ozowQRGenerated ? (
+                        <div className="text-slate-600 italic text-[9px] pt-12">Click generate to render the secure QR code billing bridge.</div>
+                      ) : ozowPaymentSuccess ? (
+                        <div className="space-y-3 py-4">
+                          <div className="w-12 h-12 rounded-full bg-emerald-500/15 border border-emerald-500/20 flex items-center justify-center text-emerald-400 mx-auto animate-bounce">
+                            <Check className="w-6 h-6" />
+                          </div>
+                          <div className="space-y-1">
+                            <div className="text-emerald-400 font-extrabold text-[11px] uppercase">EFT Settlement Received</div>
+                            <p className="text-slate-400 text-[10px] font-sans">
+                              Fund transfer of R{ozowAmount.toLocaleString()} settled instantly into your TymeBank ledger.
+                            </p>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="space-y-4 w-full">
+                          {/* Secure Mock QR */}
+                          <div className="w-28 h-28 bg-white p-2 rounded-xl border border-rose-500/20 mx-auto flex items-center justify-center relative group">
+                            {/* Visual QR simulation */}
+                            <div className="w-full h-full bg-slate-950 rounded-lg flex flex-col items-center justify-center gap-1">
+                              <Shield size={24} className="text-rose-500 animate-pulse" />
+                              <span className="text-[7px] text-slate-500 tracking-widest font-bold">OZOW PAY</span>
+                            </div>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={handleOzowPay}
+                            disabled={ozowPaymentLoading}
+                            className="w-full py-1.5 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-800 disabled:text-slate-600 text-white font-mono font-bold text-xxs uppercase rounded-lg transition-all cursor-pointer flex items-center justify-center gap-1"
+                          >
+                            {ozowPaymentLoading ? (
+                              <>
+                                <Loader2 className="w-3 h-3 animate-spin" />
+                                <span>Securing EFT link...</span>
+                              </>
+                            ) : (
+                              'Simulate Bank App EFT Scan'
+                            )}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+            </div>
+
+            {/* Modal Footer */}
+            <div className="border-t border-slate-800 pt-3 mt-4 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setActiveEcosystemTab(null)}
+                className="px-5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-mono font-bold text-xxs uppercase rounded-xl transition-all cursor-pointer"
+              >
+                Close Sandbox
+              </button>
+            </div>
+
+          </div>
+        </div>
+      )}
+
+    </div>
+      {showChrome && <Footer onNavigate={onNavigate} />}
+    </>
   );
 }

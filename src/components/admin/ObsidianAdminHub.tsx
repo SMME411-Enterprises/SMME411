@@ -113,16 +113,25 @@ export function ObsidianAdminHub() {
             <h3 className="text-sm font-black text-slate-800 uppercase tracking-widest flex items-center gap-2">
               📊 Knowledge Base Health Stats
             </h3>
+            {/* The Obsidian vault only exists on whichever device has a
+                local vault open and the Local REST API plugin running --
+                there is no admin API that can count its documents or know
+                when it last synced. This used to show a flat "127" and
+                "Today 14:32" on every load, for every admin, regardless of
+                whether any vault was even connected. */}
             <div className="grid grid-cols-2 gap-3 text-center">
               <div className="bg-slate-50 p-3 rounded-xl border border-slate-100">
                 <span className="text-[10px] text-slate-400 block font-mono">Total Documents</span>
-                <strong className="text-lg font-mono text-indigo-600">127</strong>
+                <strong className="text-lg font-mono text-slate-400">Not tracked</strong>
               </div>
               <div className="bg-slate-50 p-3 rounded-xl border border-slate-100">
                 <span className="text-[10px] text-slate-400 block font-mono">Last Synchronized</span>
-                <strong className="text-xs font-mono text-emerald-600">Today 14:32</strong>
+                <strong className="text-xs font-mono text-slate-400">Not tracked</strong>
               </div>
             </div>
+            <p className="text-[10px] text-slate-400 leading-relaxed">
+              No admin-facing API can see a document count or sync time for a vault that only exists on a local device.
+            </p>
           </div>
 
           <div className="bg-white rounded-3xl border border-slate-100 p-6 space-y-4">

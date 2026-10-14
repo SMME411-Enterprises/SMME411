@@ -26,6 +26,11 @@ function getGeminiClient(): GoogleGenAI | null {
   return ai;
 }
 
+// Exported so UI that displays "which model is this agent using" (e.g.
+// ObsidianHub.tsx) reads the same value the agent actually calls, instead
+// of a second hardcoded string that can silently drift from it.
+export const FUNDING_ADVISOR_MODEL = 'gemini-3.5-flash';
+
 export class FundingAdvisorWithMemory {
   private obsidian: ObsidianNoteManager;
   
@@ -76,7 +81,7 @@ Generate a short 1-2 paragraph professional review of changes they must implemen
     if (client) {
       try {
         const response = await client.models.generateContent({
-          model: "gemini-3.5-flash",
+          model: FUNDING_ADVISOR_MODEL,
           contents: prompt
         });
         if (response && response.text) {

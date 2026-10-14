@@ -30,12 +30,19 @@ export class ObsidianVaultAdapter {
     }
   }
 
-  async write(path: string, content: string): Promise<void> {
+  // Returns whether the write actually reached a real Obsidian vault, so
+  // callers can tell a real save from the memory-only fallback instead of
+  // treating both as success -- this used to swallow the real write's
+  // failure silently and return void, so every caller showed the same
+  // "saved" message whether or not anything was actually persisted.
+  async write(path: string, content: string): Promise<boolean> {
     this.memoryCache.set(path, content);
     try {
       await this.mcpClient.writeNote(path, content);
+      return true;
     } catch {
       console.warn(`Obsidian not active. Note written to memory fallback for path: ${path}`);
+      return false;
     }
   }
 

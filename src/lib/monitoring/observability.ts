@@ -1,5 +1,8 @@
 // src/lib/monitoring/observability.ts
 import { logInfo, logError } from '../logger';
+import { AlertSystem } from '../alerts';
+
+const alertSystem = new AlertSystem();
 
 export interface AlertRule {
   condition: (metrics: any) => boolean;
@@ -92,11 +95,18 @@ export class Observability {
     };
   }
 
+  // Dispatches each rule's real AlertSystem notification (Slack for
+  // critical, SMS for critical/high, a logged ticket for everything but
+  // warning) only on the rising edge -- the moment a condition starts
+  // being true, not on every one of the many trackRequest() calls while it
+  // stays true. Without that, a single sustained incident (e.g. errorRate
+  // staying above 5% for the next thousand requests) would fire a Slack
+  // message and an SMS on every request, instead of once.
   private static checkAlerts() {
     const triggered: typeof this.activeAlerts = [];
+    const previouslyActiveIds = new Set(this.activeAlerts.map((a) => a.id));
     for (const [id, rule] of Object.entries(this.alerts)) {
       if (rule.condition(this.metrics)) {
-        // Trigger alert
         triggered.push({
           id,
           message: rule.message,
@@ -104,6 +114,13 @@ export class Observability {
           timestamp: new Date(),
         });
         console.warn(`🚨 [ALERT ENGINE] Triggered: ${rule.message} (Severity: ${rule.severity.toUpperCase()}). Action recommended: ${rule.action}`);
+
+        if (!previouslyActiveIds.has(id)) {
+          const level = rule.severity === 'warning' ? 'medium' : rule.severity;
+          alertSystem
+            .sendAlert(level, rule.message, { action: rule.action, metrics: { ...this.metrics } })
+            .catch((err) => logError(err instanceof Error ? err : new Error(String(err)), { context: 'observability-alert-dispatch', alertId: id }));
+        }
       }
     }
     this.activeAlerts = triggered;

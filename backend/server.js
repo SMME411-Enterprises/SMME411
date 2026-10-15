@@ -235,7 +235,10 @@ app.use('/api/whatsapp/whatchimp/send', sensitiveLimiter);
 app.use('/api/whatsapp/whatchimp/broadcast', sensitiveLimiter);
 app.use('/api/crm/campaigns', sensitiveLimiter);
 app.use('/api/agency/generate-blog', sensitiveLimiter);
-app.use('/api/ai/advisor/chat', sensitiveLimiter);
+// Was '/api/ai/advisor/chat' -- aiRoutes (./routes/ai.js) is mounted at
+// '/api', not '/api/ai', so the real path is '/api/advisor/chat'. The old
+// path never matched a single incoming request, so this limiter never ran.
+app.use('/api/advisor/chat', sensitiveLimiter);
 // /api/email/send-test and /enqueue can relay real SMTP mail from the
 // platform's real domain to arbitrary external addresses -- admin-gated
 // already, but that alone has no per-recipient/day throttle beyond the

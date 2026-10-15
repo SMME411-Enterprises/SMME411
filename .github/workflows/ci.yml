@@ -85,3 +85,44 @@ jobs:
         name: cypress-screenshots
         path: cypress/screenshots/
         if-no-files-found: ignore
+
+  # Real Lighthouse run (scripts/lighthouse-ci.js) -- previously there was
+  # no Lighthouse check anywhere in this repo and launch-readiness.ts's
+  # "Lighthouse score >90 on all pages" item was a permanent, unearnable
+  # `false`. This job gets real measured scores and uploads them as a
+  # build artifact. continue-on-error is intentional for now: the app's
+  # real performance score (as low as ~0.28 on some pages, measured
+  # 2026-10-15) is below even this script's modest 0.5 floor, and that's a
+  # real, separate performance-tuning task -- this job's purpose is to
+  # measure and surface that honestly, not to block merges on pre-existing
+  # performance debt that isn't what this change is about.
+  lighthouse:
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: 20.x
+        cache: 'npm'
+
+    - name: Install Dependencies
+      run: npm ci
+
+    - name: Compile and Build App
+      run: npm run build
+
+    - name: Run Lighthouse against the production build
+      run: npm run lighthouse
+
+    - name: Upload Lighthouse Report
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: lighthouse-report
+        path: lighthouse-report.json
+        if-no-files-found: warn

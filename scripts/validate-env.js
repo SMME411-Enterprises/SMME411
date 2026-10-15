@@ -240,6 +240,13 @@ const ENV_SCHEMA = {
         example: 'postgresql://user:pass@localhost:5432/db',
         validate: (value) => /^postgresql:\/\/[^:]+:[^@]+@[^:]+:\d+\/.+$/.test(value)
     },
+    BACKUP_STORAGE_BUCKET: {
+        required: false,
+        type: 'string',
+        description: 'Supabase Storage bucket for nightly pg_dump backups (scripts/backup-database.js)',
+        example: 'db-backups',
+        validate: (value) => value.length > 0
+    },
 
     // Deployment
     NODE_ENV: {

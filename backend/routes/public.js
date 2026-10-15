@@ -22,6 +22,11 @@ import { CertificateEngine } from '../../src/lib/certificates/CertificateEngine.
 import { impactWarehouse } from '../../src/lib/warehouse/ImpactWarehouse.ts';
 import { logWarn } from '../../src/lib/logger.js';
 import { getCertificateSigner } from '../lib/certificate-signing.js';
+// Real, previously-unused Redis-backed (Upstash, with an in-memory
+// fallback) per-IP rate limiter -- these are this app's only fully
+// unauthenticated, anonymous-writable-by-volume routes, so they're the
+// ones actually worth guarding against scraping/abuse.
+import { publicRateLimit } from '../../src/middleware/rate-limit.ts';
 
 const router = Router();
 // Same real signer certificates.js issues with, so /verify/:hash can
@@ -63,7 +68,7 @@ function mapListing(row) {
 // GET /api/public/stats -- real, aggregate-only platform numbers (no PII)
 // for the public-site homepage. Reuses the same investor_impact_summary
 // view already exposed publicly at GET /api/impact/investor-evidence.
-router.get('/stats', async (req, res) => {
+router.get('/stats', publicRateLimit('/api/public/stats'), async (req, res) => {
   try {
     const evidence = await impactWarehouse.getInvestorEvidence();
     res.json({ success: true, ...evidence });
@@ -75,7 +80,7 @@ router.get('/stats', async (req, res) => {
 
 // GET /api/public/directory -- published, public listings only. Optional
 // query filters: q (search), province, industry, trustLevel, limit, offset.
-router.get('/directory', async (req, res) => {
+router.get('/directory', publicRateLimit('/api/public/directory'), async (req, res) => {
   try {
     const { q, province, industry, trustLevel, limit, offset } = req.query;
 
@@ -124,7 +129,7 @@ router.get('/directory', async (req, res) => {
 });
 
 // GET /api/public/directory/:slug -- a single published listing.
-router.get('/directory/:slug', async (req, res) => {
+router.get('/directory/:slug', publicRateLimit('/api/public/directory/:slug'), async (req, res) => {
   try {
     const { data, error } = await supabase
       .from('business_directory')
@@ -149,7 +154,7 @@ router.get('/directory/:slug', async (req, res) => {
 // reusing CertificateEngine's own verifyCertificate (same logic the main
 // app's own Verify Business flow uses): checks the certifications table,
 // confirms status is active and not expired.
-router.get('/verify/:hash', async (req, res) => {
+router.get('/verify/:hash', publicRateLimit('/api/public/verify/:hash'), async (req, res) => {
   try {
     const result = await engine.verifyCertificate(req.params.hash);
     if (!result.valid) {
@@ -166,7 +171,7 @@ router.get('/verify/:hash', async (req, res) => {
 // supabase/migrations/418_success_stories.sql). PublicSuccessStories.tsx
 // used to hardcode 3 fake stories naming real companies (Nedbank, Tiger
 // Brands) with fabricated named founders and fake audio testimonials.
-router.get('/success-stories', async (req, res) => {
+router.get('/success-stories', publicRateLimit('/api/public/success-stories'), async (req, res) => {
   try {
     const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 20));
     const { data, error } = await supabase

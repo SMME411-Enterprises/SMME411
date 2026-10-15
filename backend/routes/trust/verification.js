@@ -35,7 +35,7 @@ const trustService = new TrustStackService();
 // that route takes no businessId and awards no points, so it was never
 // meant to require a session, but the prefix match silently 401'd every
 // anonymous lookup.
-router.use(['/status', '/submit', '/bank-statement', '/verify/manual', '/verify/cipc', '/verify/sars', '/verify/bank', '/verify/identity', '/verify/smile-identity'], requireAuthenticatedUser);
+router.use(['/status', '/submit', '/bank-statement', '/verify/manual', '/verify/cipc', '/verify/sars', '/verify/bank', '/verify/identity', '/verify/smile-identity', '/requests/:requestId/dispute'], requireAuthenticatedUser);
 
 const isLive = process.env.NODE_ENV === 'production';
 
@@ -83,6 +83,65 @@ router.get('/status', async (req, res) => {
     res.json({ success: true, requests: reqList, verifiedDocuments: docs || [], summary });
   } catch (err) {
     logError(err, { context: 'verification status' });
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// POST /requests/:requestId/dispute & /verification/requests/:requestId/dispute
+//
+// Previously a rejected verification_requests row was a dead end: the
+// admin route (backend/routes/admin/verification-review.js) could reject
+// and store a reason, but nothing let the business owner contest that
+// decision -- their only option was to submit an entirely new, unrelated
+// /submit request with no way to reference or explain why the original
+// rejection was wrong. This moves a disputed request back to the 'review'
+// status (already a valid value in verification_requests' own status
+// CHECK constraint, meant for exactly this "needs another human look"
+// case) and records the business's reason, so it resurfaces in the admin
+// queue instead of staying permanently rejected.
+router.post('/requests/:requestId/dispute', async (req, res) => {
+  try {
+    const { requestId } = req.params;
+    const { reason } = req.body || {};
+    if (!reason || !reason.trim()) {
+      return res.status(400).json({ success: false, error: 'A dispute reason is required' });
+    }
+
+    const business = await getOrCreateOwnBusiness(req.user.id);
+
+    const { data: request, error: reqErr } = await supabase
+      .from('verification_requests')
+      .select('*')
+      .eq('id', requestId)
+      .eq('business_id', business.id)
+      .single();
+    if (reqErr || !request) {
+      return res.status(404).json({ success: false, error: 'Verification request not found for your business' });
+    }
+    if (request.status !== 'rejected') {
+      return res.status(400).json({ success: false, error: `Only a rejected request can be disputed (current status: ${request.status})` });
+    }
+
+    const { data: updated, error: updErr } = await supabase
+      .from('verification_requests')
+      .update({
+        status: 'review',
+        metadata: { ...(request.metadata || {}), disputeReason: reason.trim(), disputedAt: new Date().toISOString() }
+      })
+      .eq('id', requestId)
+      .select()
+      .single();
+    if (updErr) throw updErr;
+
+    await saveVerificationLog('DISPUTE_FILED', 'rejected', 'review', `Business disputed rejection: ${reason.trim()}`, { requestId, businessId: business.id });
+
+    res.json({
+      success: true,
+      message: 'Dispute filed -- this request has been returned to the admin review queue for a second look.',
+      request: updated
+    });
+  } catch (err) {
+    logError(err, { context: 'verification dispute' });
     res.status(500).json({ success: false, error: err.message });
   }
 });

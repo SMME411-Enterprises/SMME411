@@ -20,6 +20,7 @@ interface VerificationRequestRow {
   document_urls: string[];
   status: 'pending' | 'processing' | 'review' | 'verified' | 'rejected' | 'expired';
   metadata?: Record<string, any>;
+  review_notes?: string | null;
   created_at: string;
   businesses?: { id: string; business_name: string; location: string; industry: string } | null;
 }
@@ -161,12 +162,13 @@ export function VerificationReviewQueue() {
                     <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase border ${
                       r.status === 'verified' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25' :
                       r.status === 'rejected' ? 'bg-rose-500/10 text-rose-400 border-rose-500/25' :
+                      r.status === 'review' && r.metadata?.disputeReason ? 'bg-fuchsia-500/10 text-fuchsia-300 border-fuchsia-500/25' :
                       'bg-amber-500/10 text-amber-400 border-amber-500/25'
                     }`}>
                       {r.status === 'verified' && <CheckCircle2 className="w-2.5 h-2.5" />}
                       {r.status === 'rejected' && <XCircle className="w-2.5 h-2.5" />}
-                      {(r.status === 'pending' || r.status === 'processing') && <Clock className="w-2.5 h-2.5" />}
-                      {r.status}
+                      {(r.status === 'pending' || r.status === 'processing' || r.status === 'review') && <Clock className="w-2.5 h-2.5" />}
+                      {r.status === 'review' && r.metadata?.disputeReason ? 'disputed' : r.status}
                     </span>
                   </div>
                   <div className="flex items-center gap-1.5 text-slate-200 font-bold text-[12px]">
@@ -176,9 +178,20 @@ export function VerificationReviewQueue() {
                   <div className="text-[10px] text-slate-500">
                     {r.businesses?.location || 'Location unknown'} · Submitted {new Date(r.created_at).toLocaleString()}
                   </div>
+                  {r.metadata?.disputeReason && (
+                    <div className="text-[10px] text-fuchsia-300/90 bg-fuchsia-500/5 border border-fuchsia-500/20 rounded-lg px-2 py-1.5 mt-1 max-w-md">
+                      <span className="font-extrabold uppercase block mb-0.5">Business's dispute reason</span>
+                      {r.metadata.disputeReason}
+                      {r.review_notes && (
+                        <div className="mt-1 text-slate-400">
+                          <span className="font-bold text-slate-300">Original rejection reason:</span> {r.review_notes}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
 
-                {(r.status === 'pending' || r.status === 'processing') && (
+                {(r.status === 'pending' || r.status === 'processing' || r.status === 'review') && (
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => handleApprove(r.id)}

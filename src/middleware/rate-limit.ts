@@ -1,26 +1,39 @@
 // src/middleware/rate-limit.ts
 
-import { Redis } from '@upstash/redis';
-
 // Robust fallback memory-store for rate limits if Redis isn't configured
 const localMemoryStore = new Map<string, { count: number; resetAt: number }>();
 
-let redisClient: Redis | null = null;
+// Loaded lazily via require(), not a static top-level `import` -- @upstash/redis
+// pulls in uncrypto, which ships an ESM-only build that Jest's CommonJS
+// transform can't load statically (this broke every integration test that
+// transitively imports backend/server.js once this module got a caller).
+// src/lib/rate-limit/RateLimiter.ts already uses this same lazy-require
+// pattern for the same reason.
+let redisClient: any = null;
 
 try {
   if (process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN) {
+    const { Redis } = require('@upstash/redis');
     redisClient = Redis.fromEnv();
   }
 } catch (e) {
   console.warn("⚠️ Upstash Redis connection failed to initialize, falling back to local memory store:", e);
 }
 
+// These keys used to be placeholder paths ('/api/directory/search',
+// '/api/directory/submit', '/api/certificate/validate', '/api/public-profile')
+// that never matched any route actually mounted in backend/server.js -- a
+// 'directory/submit' endpoint never existed at all (directory listings are
+// created via onboarding, not a dedicated submit route), so this limiter
+// had zero callers AND its own config didn't line up with real routes even
+// if something had called it. Renamed to the real paths in
+// backend/routes/public.js, which is where this is now actually wired in.
 const rateLimits: Record<string, { windowMs: number; maxRequests: number }> = {
-  '/api/directory/search': { windowMs: 60 * 1000, maxRequests: 20 },
-  '/api/directory/submit': { windowMs: 60 * 1000, maxRequests: 5 },
-  '/api/verify': { windowMs: 60 * 1000, maxRequests: 60 },
-  '/api/certificate/validate': { windowMs: 60 * 1000, maxRequests: 30 },
-  '/api/public-profile': { windowMs: 60 * 1000, maxRequests: 30 }
+  '/api/public/directory': { windowMs: 60 * 1000, maxRequests: 20 },
+  '/api/public/directory/:slug': { windowMs: 60 * 1000, maxRequests: 30 },
+  '/api/public/verify/:hash': { windowMs: 60 * 1000, maxRequests: 60 },
+  '/api/public/stats': { windowMs: 60 * 1000, maxRequests: 60 },
+  '/api/public/success-stories': { windowMs: 60 * 1000, maxRequests: 30 }
 };
 
 export async function checkRateLimit(endpoint: string, ip: string): Promise<{ allowed: boolean; remaining: number }> {
@@ -59,4 +72,20 @@ export async function checkRateLimit(endpoint: string, ip: string): Promise<{ al
   const remaining = Math.max(0, config.maxRequests - record.count);
   const allowed = record.count <= config.maxRequests;
   return { allowed, remaining };
+}
+
+// Express middleware wrapper -- actually calls checkRateLimit() per request
+// instead of leaving it a function nothing invokes. Keyed by IP (not user
+// id) because this targets anonymous public endpoints (backend/routes/public.js)
+// where there's no authenticated user to key on.
+export function publicRateLimit(endpoint: string) {
+  return async (req: any, res: any, next: any) => {
+    const ip = req.ip || req.socket?.remoteAddress || 'unknown';
+    const { allowed, remaining } = await checkRateLimit(endpoint, ip);
+    res.setHeader('X-RateLimit-Remaining', String(remaining));
+    if (!allowed) {
+      return res.status(429).json({ success: false, error: 'Too many requests. Please try again shortly.' });
+    }
+    next();
+  };
 }

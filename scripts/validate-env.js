@@ -105,19 +105,64 @@ const ENV_SCHEMA = {
         default: 'true'
     },
 
+    // OZOW_API_KEY/OZOW_SECRET/OZOW_SITE_CODE only gate the sandbox/demo
+    // "Simulate Callback" Ozow branch in src/lib/revenue/PaymentGateways.ts
+    // -- no real production payment flow uses it (both real callers,
+    // certificates.js and pos-gateway.js, always pass paymentMethod:
+    // 'payfast'). OZOW_PRIVATE_KEY below is the separate, real one: it
+    // verifies real inbound Ozow webhook signatures.
     OZOW_API_KEY: {
         required: false,
         type: 'string',
-        description: 'Ozow merchant API key',
+        description: 'Ozow merchant API key (sandbox/demo payment-initiation branch only)',
         example: 'ozow_live_...',
         validate: (value) => value.startsWith('ozow_')
     },
     OZOW_SECRET: {
         required: false,
         type: 'string',
-        description: 'Ozow merchant secret key',
+        description: 'Ozow merchant secret key (sandbox/demo payment-initiation branch only)',
         example: 'ozow_sec_...',
         validate: (value) => value.startsWith('ozow_')
+    },
+    OZOW_SITE_CODE: {
+        required: false,
+        type: 'string',
+        description: 'Ozow site code (sandbox/demo payment-initiation branch only)',
+        example: 'SMM-411-EFT',
+        validate: (value) => value.length > 0
+    },
+    OZOW_PRIVATE_KEY: {
+        required: false,
+        type: 'string',
+        description: 'Real Ozow webhook signature-verification key (backend/routes/trust/payments.js) -- without it, real Ozow webhooks are rejected',
+        example: 'your_ozow_webhook_private_key',
+        validate: (value) => value.length > 0
+    },
+
+    // Identity verification providers (backend/routes/trust/verification.js).
+    // In production, missing both keys fails the request closed (503); in
+    // dev it falls back to an honestly labeled simulation.
+    SMILE_ID_API_KEY: {
+        required: false,
+        type: 'string',
+        description: 'Smile Identity API key for real biometric/DHA ID verification',
+        example: 'your_smile_id_api_key',
+        validate: (value) => value.length > 0
+    },
+    SMILE_ID_PARTNER_ID: {
+        required: false,
+        type: 'string',
+        description: 'Smile Identity partner ID',
+        example: 'your_smile_id_partner_id',
+        validate: (value) => value.length > 0
+    },
+    IIDENTIFII_API_KEY: {
+        required: false,
+        type: 'string',
+        description: 'iiDENTIFii API key for real biometric/DHA ID verification',
+        example: 'your_iidentifii_api_key',
+        validate: (value) => value.length > 0
     },
 
     // Email
@@ -230,6 +275,33 @@ const ENV_SCHEMA = {
         description: 'Make.com webhook verification secret',
         example: 'your_make_secret_here',
         validate: (value) => value.length > 10
+    },
+
+    // Kazang VAS -- KAZANG_API_KEY/KAZANG_BASE_URL were already real env
+    // vars this app reads (backend/routes/kazang.js) but were never
+    // tracked in this schema at all. KAZANG_WEBHOOK_SECRET is separate
+    // from KAZANG_API_KEY: it verifies inbound Kazang webhook signatures,
+    // and that route fails closed (503) without it.
+    KAZANG_API_KEY: {
+        required: false,
+        type: 'string',
+        description: 'Kazang VAS merchant API key',
+        example: 'your_kazang_api_key',
+        validate: (value) => value.length > 0
+    },
+    KAZANG_BASE_URL: {
+        required: false,
+        type: 'url',
+        description: 'Kazang VAS gateway base URL',
+        example: 'https://realtime.abc.co.zm:8443/KazangPaymentGateway/api/GateWay',
+        validate: (value) => value.startsWith('https://')
+    },
+    KAZANG_WEBHOOK_SECRET: {
+        required: false,
+        type: 'string',
+        description: 'Kazang webhook signature-verification secret (backend/routes/kazang.js) -- without it, the webhook is rejected (503), not trusted unsigned',
+        example: 'your_kazang_webhook_secret',
+        validate: (value) => value.length > 0
     },
 
     // Database (Optional - fallback)

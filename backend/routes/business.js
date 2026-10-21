@@ -348,7 +348,15 @@ router.post('/ledger', requireAuthenticatedUser, async (req, res) => {
   }
   global.ledgerEntries[businessId].unshift(newEntry);
 
-  // Update business trust score in store
+  // Update business trust score in store. Note: this is the lightweight
+  // dashboard/ledger trust score on global.businessStore (BusinessInfo in
+  // the frontend) -- a sales-activity gamification signal shown on the
+  // TrustScoreWidget/FundingPassport widgets. It is a SEPARATE number from
+  // the formal business_trust_scores table that src/lib/trust/TrustScoreEngine.ts
+  // and the Trust Centre compute from real identity/compliance/banking
+  // verification events; the two are not meant to be reconciled or read as
+  // interchangeable, so don't treat this field as the official
+  // funder/investor-facing trust score.
   if (global.businessStore[businessId]) {
     global.businessStore[businessId].trust_score += newEntry.trust_points_gained;
   }

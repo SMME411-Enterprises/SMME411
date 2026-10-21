@@ -1,5 +1,6 @@
 // src/lib/trust/TrustScoreEngine.ts
 import { createServerSupabaseClient } from '../supabase/serverClient';
+import { getTrustTier } from '../score/trustScale';
 
 export interface TrustScoreComponents {
   identityVerification: number;
@@ -242,13 +243,13 @@ export class TrustScoreEngine {
     };
   }
 
-  // Get trust level based on score
+  // Get trust level based on score. Delegates to trustScale.ts's
+  // getTrustTier instead of its own copy of the 950/850/750/600 cutoffs --
+  // this used to be a second independently-hardcoded copy of those
+  // boundaries (a third existed in TrustBadge.tsx, which had drifted to
+  // 900/750/600/450 before being fixed to also read from trustScale.ts).
   private getLevel(score: number): 'BRONZE' | 'SILVER' | 'GOLD' | 'PLATINUM' | 'DIAMOND' {
-    if (score >= 950) return 'DIAMOND';
-    if (score >= 850) return 'PLATINUM';
-    if (score >= 750) return 'GOLD';
-    if (score >= 600) return 'SILVER';
-    return 'BRONZE';
+    return getTrustTier(score).id.toUpperCase() as 'BRONZE' | 'SILVER' | 'GOLD' | 'PLATINUM' | 'DIAMOND';
   }
 
   // Get human-readable component name

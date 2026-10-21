@@ -16,6 +16,7 @@ import {
   HelpCircle
 } from 'lucide-react';
 import { BusinessInfo } from '../../types';
+import { isCipcVerified as checkCipcVerified, isSarsActive as checkSarsActive } from '../../lib/compliance/complianceStatus';
 
 export interface ComplianceStatusBadgeProps {
   businessInfo?: Partial<BusinessInfo>;
@@ -54,16 +55,14 @@ export function ComplianceStatusBadge({
   // or a status already set to a verified-equivalent value, counts now.
   const cipcNum = propCipcNumber || businessInfo?.cipcNumber || '';
   const cipcStatusVal = (propCipcStatus || businessInfo?.cipcStatus || '').toLowerCase();
-  const isCipcVerified = propCipcVerified ?? businessInfo?.cipc_verified ?? (cipcStatusVal === 'verified');
+  const isCipcVerified = checkCipcVerified(businessInfo, propCipcVerified, propCipcStatus);
   const isCipcPending = cipcStatusVal === 'pending';
   const isCipcExpired = cipcStatusVal === 'expired' || cipcStatusVal === 'deregistered';
 
   // Extract SARS information
   const sarsNum = propSarsNumber || businessInfo?.sarsNumber || '';
   const sarsStatusVal = (propSarsStatus || businessInfo?.sarsStatus || '').toLowerCase();
-  const isSarsActive = propSarsActive ?? businessInfo?.sars_active ?? (
-    sarsStatusVal === 'compliant' || sarsStatusVal === 'active'
-  );
+  const isSarsActive = checkSarsActive(businessInfo, propSarsActive, propSarsStatus);
   const isSarsPending = sarsStatusVal === 'pending';
   const isSarsExpired = sarsStatusVal === 'non_compliant' || sarsStatusVal === 'expired';
 

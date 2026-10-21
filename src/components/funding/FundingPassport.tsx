@@ -1,5 +1,11 @@
 import React from 'react';
 import { BusinessInfo, SaleItem } from '../../types';
+// Note: this is a separate, lighter client-side scoring pass over local
+// BusinessInfo/SaleItem/SLAContract state (not the real backend
+// TrustScoreEngine/business_trust_scores used by the Trust Centre) --
+// it can legitimately differ from a business's real trust score, since it
+// weighs different raw signals. It shares the same 0-1000 scale and tier
+// boundaries (both read from lib/score/trustScale.ts).
 import { getVerificationList, calculateTrustScore, getTrustLevelLabel } from '../../lib/TrustScoreEngine';
 import { QrCode, Shield, Download, MapPin, Printer, HelpCircle } from 'lucide-react';
 
@@ -35,7 +41,7 @@ export default function FundingPassport({ businessInfo, salesList }: FundingPass
 
         <div className="text-center md:text-right">
           <span className="text-[9px] text-slate-500 uppercase tracking-widest block font-bold">Comprehensive Score</span>
-          <span className="text-3xl font-black text-blue-400 block mt-0.5 tracking-tight">{calculatedScore}%</span>
+          <span className="text-3xl font-black text-blue-400 block mt-0.5 tracking-tight">{calculatedScore}<span className="text-sm text-slate-500">/1000</span></span>
         </div>
       </div>
 

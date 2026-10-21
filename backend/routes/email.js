@@ -142,13 +142,16 @@ router.post('/send-test', requireAdminRole, async (req, res) => {
       !!isMarketing
     );
     
+    // This used to hardcode "marketing campaigns always simulate" and
+    // "transactional always means real" regardless of what actually
+    // happened -- now that ACTIVE_EMAIL_PROVIDER routes both kinds of
+    // send through whichever real provider (SendGrid or GoDaddy SMTP) is
+    // configured, the real signal is result.simulated/result.service.
     let message;
     if (!result.simulated) {
-      message = 'Transactional email sent successfully';
-    } else if (isMarketing) {
-      message = `Marketing campaign simulated -- no external relay (${result.service}) is wired up yet, so nothing was actually sent`;
+      message = `${isMarketing ? 'Marketing' : 'Transactional'} email sent successfully via ${result.service}`;
     } else {
-      message = `SMTP not configured -- email was NOT actually delivered (${result.service})`;
+      message = `${result.service} -- nothing was actually sent`;
     }
 
     res.json({

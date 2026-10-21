@@ -52,6 +52,71 @@ const addLog = (log) => {
   }
 };
 
+// Real SendGrid keys always start with "SG." (scripts/validate-env.js's own
+// validate() rule for this var) -- used here to tell a real key apart from
+// .env.example's placeholder ("your_sendgrid_api_key") or an unset value.
+function hasRealSendGridKey() {
+  const key = process.env.SENDGRID_API_KEY || '';
+  return key.startsWith('SG.');
+}
+
+// "Name <email@example.com>" -> { name, email }. SendGrid's v3 API wants
+// the from/personalization fields structured, not a single header string.
+function parseFromAddress(from) {
+  const match = /^(.*)<(.+)>$/.exec(from || '');
+  if (match) {
+    return { name: match[1].trim().replace(/^"|"$/g, '') || undefined, email: match[2].trim() };
+  }
+  return { email: (from || '').trim() || 'noreply@smme411.biz' };
+}
+
+// Real SendGrid v3 Mail Send API call -- no @sendgrid/mail dependency
+// needed, matching this codebase's existing pattern of hand-rolled HTTP
+// calls against a provider's documented REST API (backend/lib/sentry.js,
+// the WhatChimp/Kazang clients) rather than adding an SDK. Throws on any
+// non-2xx response or network failure -- callers must not catch this into
+// a fabricated success.
+async function sendViaSendGrid({ to, subject, html, from }) {
+  const apiKey = process.env.SENDGRID_API_KEY;
+  const fromAddress = parseFromAddress(from);
+
+  const res = await fetch('https://api.sendgrid.com/v3/mail/send', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      personalizations: [{ to: [{ email: to }] }],
+      from: fromAddress,
+      subject,
+      content: [{ type: 'text/html', value: html }]
+    }),
+    // SendGrid's own API has no documented SLA for response time -- a hung
+    // call must not stall whatever triggered this send indefinitely.
+    signal: AbortSignal.timeout(15000)
+  });
+
+  if (!res.ok) {
+    // SendGrid returns a JSON { errors: [{ message, field, help }] } body
+    // on failure; surface the real reason rather than a bare status code.
+    let detail = `HTTP ${res.status}`;
+    try {
+      const body = await res.json();
+      if (body?.errors?.length) {
+        detail = body.errors.map((e) => e.message).join('; ');
+      }
+    } catch {
+      // Non-JSON error body -- the bare status code above is all we have.
+    }
+    throw new Error(`SendGrid API error: ${detail}`);
+  }
+
+  // SendGrid's v3 API returns 202 Accepted with an empty body on success;
+  // the real delivery/message id is only in this response header.
+  return { messageId: res.headers.get('x-message-id') || `sendgrid_${Date.now()}` };
+}
+
 export class EmailService {
   constructor() {
     this.config = emailConfig;
@@ -98,35 +163,69 @@ export class EmailService {
   }
 
   async sendEmail(to, subject, html, from = 'SMME411 <noreply@smme411.biz>', isMarketing = false) {
-    // 1. Determine if this should use the Hybrid Marketing external delivery route
-    if (isMarketing) {
-      // No SendGrid (or any other) integration actually exists anywhere in
-      // this codebase -- SENDGRID_API_KEY is checked for format in
-      // scripts/validate-env.js but never read by any real HTTP call, and
-      // ACTIVE_EMAIL_PROVIDER is never branched on here. This path always
-      // simulates, regardless of configuration -- the return value already
-      // discloses `simulated: true`, but the log entry below used to record
-      // status: 'delivered' unconditionally, which would mislead any future
-      // dashboard reading this log into reporting a real send that never
-      // happened. Logging the true status instead.
-      logInfo(`🧪 [Marketing Email Simulation] No real SendGrid/marketing-relay integration exists yet -- simulating send to ${to} | Subject: "${subject}"`);
-      addLog({
-        to,
-        from: 'SMME411 Campaigns <campaigns@smme411.biz>',
-        subject,
-        status: 'simulated',
-        service: 'SendGrid (not integrated -- simulated)',
-        isMarketing: true,
-        messageId: `marketing_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`
-      });
-      return { success: true, simulated: true, service: 'SendGrid (not integrated -- simulated)', messageId: `marketing_${Date.now()}` };
+    const provider = (process.env.ACTIVE_EMAIL_PROVIDER || 'godaddy').toLowerCase();
+    const mailFrom = from || `SMME411 <${this.config.auth.user || 'noreply@smme411.biz'}>`;
+
+    // 1. ACTIVE_EMAIL_PROVIDER=sendgrid routes BOTH transactional and
+    // marketing sends through SendGrid's real v3 API -- marketing used to
+    // be hardcoded to always simulate via a "Hybrid Route" that never
+    // actually called anything, regardless of this setting. SendGrid's own
+    // account-level throughput, not the GoDaddy Pro Plus 500/day limit,
+    // applies here, so checkRateLimits() is intentionally not called on
+    // this path.
+    if (provider === 'sendgrid') {
+      if (!hasRealSendGridKey()) {
+        // Explicitly selected but not configured -- simulate honestly
+        // rather than silently falling back to a provider the operator
+        // didn't choose.
+        logInfo(`🧪 [SendGrid Simulation] ACTIVE_EMAIL_PROVIDER=sendgrid but SENDGRID_API_KEY is not set -- simulating send to ${to} | Subject: "${subject}"`);
+        addLog({
+          to,
+          from: mailFrom,
+          subject,
+          status: 'simulated',
+          service: 'SendGrid (not configured -- simulated)',
+          isMarketing,
+          messageId: `simulated_${Date.now()}`
+        });
+        return { success: true, simulated: true, service: 'SendGrid (not configured -- simulated)', messageId: `simulated_${Date.now()}` };
+      }
+
+      try {
+        const { messageId } = await sendViaSendGrid({ to, subject, html, from: mailFrom });
+        logInfo(`✅ SendGrid email sent to ${to}: ${messageId}`);
+        addLog({
+          to,
+          from: mailFrom,
+          subject,
+          status: 'delivered',
+          service: 'SendGrid (Live)',
+          isMarketing,
+          messageId
+        });
+        return { success: true, simulated: false, service: 'SendGrid (Live)', messageId };
+      } catch (error) {
+        logError('❌ SendGrid email send failed:', error);
+        addLog({
+          to,
+          from: mailFrom,
+          subject,
+          status: 'failed',
+          error: error.message,
+          service: 'SendGrid (Live)',
+          isMarketing
+        });
+        throw error;
+      }
     }
 
-    // 2. Transactional email through GoDaddy SMTP
+    // 2. ACTIVE_EMAIL_PROVIDER=godaddy (the default) -- GoDaddy SMTP via
+    // nodemailer, for both transactional and marketing sends. This is the
+    // real 500/day Pro Plus limit, so it's rate-limited.
     this.checkRateLimits();
 
     const mailOptions = {
-      from: from || `SMME411 <${this.config.auth.user || 'noreply@smme411.biz'}>`,
+      from: mailFrom,
       to,
       subject,
       html,
@@ -137,17 +236,17 @@ export class EmailService {
 
     // If transporter is not fully configured, perform a highly robust sandbox simulation
     if (!this.transporter) {
-      logInfo(`🧪 [GoDaddy SMTP Simulation] Sending transactional email to ${to} | Subject: "${subject}"`);
+      logInfo(`🧪 [GoDaddy SMTP Simulation] Sending email to ${to} | Subject: "${subject}"`);
       emailState.dailyCount++;
       emailState.hourlyCount++;
-      
+
       addLog({
         to,
         from: mailOptions.from,
         subject,
-        status: 'delivered',
+        status: 'simulated',
         service: 'GoDaddy SMTP (Simulated)',
-        isMarketing: false,
+        isMarketing,
         messageId: `simulated_${Date.now()}`
       });
 
@@ -163,23 +262,23 @@ export class EmailService {
       const info = await this.transporter.sendMail(mailOptions);
       emailState.dailyCount++;
       emailState.hourlyCount++;
-      
+
       logInfo(`✅ GoDaddy SMTP email sent to ${to}: ${info.messageId}`);
-      
+
       addLog({
         to,
         from: mailOptions.from,
         subject,
         status: 'delivered',
         service: 'GoDaddy SMTP (Live)',
-        isMarketing: false,
+        isMarketing,
         messageId: info.messageId
       });
 
-      return info;
+      return { success: true, simulated: false, service: 'GoDaddy SMTP (Live)', ...info };
     } catch (error) {
       logError('❌ GoDaddy SMTP email send failed:', error);
-      
+
       addLog({
         to,
         from: mailOptions.from,
@@ -187,7 +286,7 @@ export class EmailService {
         status: 'failed',
         error: error.message,
         service: 'GoDaddy SMTP (Live)',
-        isMarketing: false
+        isMarketing
       });
 
       throw error;
@@ -214,9 +313,9 @@ export class EmailService {
       maxPerHour: this.config.rateLimit.maxPerHour,
       lastReset: new Date(emailState.lastReset).toISOString(),
       lastHourlyReset: new Date(emailState.lastHourlyReset).toISOString(),
-      activeProvider: process.env.ACTIVE_EMAIL_PROVIDER || 'godaddy',
-      externalService: process.env.EXTERNAL_EMAIL_SERVICE || 'SendGrid',
+      activeProvider: (process.env.ACTIVE_EMAIL_PROVIDER || 'godaddy').toLowerCase(),
       isSMTPConfigured: !!(this.config.auth.user && this.config.auth.pass),
+      isSendGridConfigured: hasRealSendGridKey(),
       logs: emailState.logs,
       queueLength: emailState.queue.length
     };

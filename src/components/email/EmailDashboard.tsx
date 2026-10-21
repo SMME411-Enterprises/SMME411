@@ -25,7 +25,7 @@ interface EmailLog {
   to: string;
   from: string;
   subject: string;
-  status: 'delivered' | 'failed';
+  status: 'delivered' | 'simulated' | 'failed';
   service: string;
   isMarketing: boolean;
   error?: string;
@@ -40,8 +40,8 @@ interface EmailStats {
   lastReset: string;
   lastHourlyReset: string;
   activeProvider: string;
-  externalService: string;
   isSMTPConfigured: boolean;
+  isSendGridConfigured: boolean;
   logs: EmailLog[];
   queueLength: number;
 }
@@ -291,32 +291,43 @@ export function EmailDashboard() {
                 <span>GoDaddy Plan Ceiling: 500</span>
                 <span>Buffer Zone: -20</span>
               </div>
+              {stats?.activeProvider === 'sendgrid' && (
+                <div className="mt-2 text-[10px] font-mono text-amber-500">
+                  ACTIVE_EMAIL_PROVIDER is SendGrid -- this counter only tracks GoDaddy SMTP sends and won't move while SendGrid is active.
+                </div>
+              )}
             </div>
 
-            {/* Hybrid Architecture Integration Status */}
+            {/* Provider Routing Status -- ACTIVE_EMAIL_PROVIDER picks ONE
+                real provider for both transactional and marketing/bulk
+                sends (backend/config/email.js); this used to show a fixed
+                "Transactional: GoDaddy / Marketing: SendGrid" split that
+                never matched reality, since no SendGrid call existed at
+                all and marketing always silently simulated regardless of
+                this panel's claim. */}
             <div className="bg-slate-950 border border-slate-800 p-6 rounded-2xl relative overflow-hidden group shadow-xl">
               <div className="absolute top-0 right-0 w-24 h-24 bg-blue-600/5 rounded-full filter blur-xl transform translate-x-4 -translate-y-4"></div>
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-mono text-blue-400 uppercase tracking-widest font-black">Hybrid Routing Engine</span>
+                <span className="text-[10px] font-mono text-blue-400 uppercase tracking-widest font-black">Email Provider Routing</span>
                 <Layers className="w-4 h-4 text-blue-400" />
               </div>
               <div className="mt-4 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs text-slate-400">Transactional:</span>
-                  <span className="text-xs font-mono text-white bg-indigo-500/10 border border-indigo-500/20 px-2 py-0.5 rounded">
-                    GoDaddy SMTP
+                  <span className="text-xs text-slate-400">Active Provider (ACTIVE_EMAIL_PROVIDER):</span>
+                  <span className="text-xs font-mono text-white bg-indigo-500/10 border border-indigo-500/20 px-2 py-0.5 rounded uppercase">
+                    {stats?.activeProvider || 'godaddy'}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-xs text-slate-400">Marketing & Bulk:</span>
-                  <span className="text-xs font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded">
-                    {stats?.externalService || 'SendGrid'} Relay
-                  </span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-xs text-slate-400">SMTP Auth:</span>
+                  <span className="text-xs text-slate-400">GoDaddy SMTP:</span>
                   <span className={`text-xs font-mono font-bold ${stats?.isSMTPConfigured ? 'text-emerald-400' : 'text-amber-500'}`}>
-                    {stats?.isSMTPConfigured ? '🔑 CONFIGURED' : '🧪 SANDBOX SIMULATION'}
+                    {stats?.isSMTPConfigured ? '🔑 CONFIGURED' : '🧪 NOT CONFIGURED'}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-xs text-slate-400">SendGrid:</span>
+                  <span className={`text-xs font-mono font-bold ${stats?.isSendGridConfigured ? 'text-emerald-400' : 'text-amber-500'}`}>
+                    {stats?.isSendGridConfigured ? '🔑 CONFIGURED' : '🧪 NOT CONFIGURED'}
                   </span>
                 </div>
               </div>
@@ -688,6 +699,11 @@ export function EmailDashboard() {
                               <span className="flex items-center gap-1.5 text-emerald-400 font-semibold font-mono text-[10px] uppercase">
                                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
                                 RELAY_OK
+                              </span>
+                            ) : log.status === 'simulated' ? (
+                              <span className="flex items-center gap-1.5 text-amber-400 font-semibold font-mono text-[10px] uppercase" title="No provider configured -- nothing was actually sent">
+                                <span className="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                                SIMULATED
                               </span>
                             ) : (
                               <span className="flex items-center gap-1.5 text-red-400 font-semibold font-mono text-[10px] uppercase" title={log.error}>

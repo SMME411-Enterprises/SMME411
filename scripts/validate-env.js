@@ -166,15 +166,23 @@ const ENV_SCHEMA = {
     },
 
     // Email
-    // GoDaddy SMTP is the real, actually-wired transactional email path
-    // (backend/config/email.js, nodemailer against smtpout.secureserver.net)
-    // -- previously unchecked here entirely, so this gate would validate the
-    // barely-used SENDGRID_API_KEY below while staying silent about the
-    // credentials the app actually needs for real email delivery.
+    // backend/config/email.js's sendEmail() routes every send (both
+    // transactional and marketing/bulk) through whichever of these two
+    // real providers ACTIVE_EMAIL_PROVIDER names -- GoDaddy SMTP via
+    // nodemailer, or SendGrid's real v3 Mail Send API. Without a matching
+    // real credential for whichever provider is selected, sends are
+    // honestly simulated rather than silently dropped or faked as sent.
+    ACTIVE_EMAIL_PROVIDER: {
+        required: false,
+        type: 'string',
+        description: "Which real email provider backend/config/email.js sends through: 'godaddy' (default) or 'sendgrid'",
+        example: 'godaddy',
+        validate: (value) => ['godaddy', 'sendgrid'].includes(value.toLowerCase())
+    },
     SMTP_USERNAME: {
         required: false,
         type: 'string',
-        description: 'GoDaddy SMTP username (e.g. admin@smme411.biz) -- without this, transactional email runs in simulated mode',
+        description: 'GoDaddy SMTP username (e.g. admin@smme411.biz) -- required when ACTIVE_EMAIL_PROVIDER=godaddy, otherwise email runs in simulated mode',
         example: 'admin@smme411.biz',
         validate: (value) => value.includes('@')
     },
@@ -188,7 +196,7 @@ const ENV_SCHEMA = {
     SENDGRID_API_KEY: {
         required: false,
         type: 'string',
-        description: 'SendGrid API key for email delivery',
+        description: 'SendGrid API key -- required when ACTIVE_EMAIL_PROVIDER=sendgrid, otherwise email runs in simulated mode',
         example: 'SG...',
         validate: (value) => value.startsWith('SG.')
     },

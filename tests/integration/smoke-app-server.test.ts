@@ -196,8 +196,18 @@ describe('Real App Server Integration Smoke Test', () => {
         .set('x-kazang-signature', signature)
         .send(body);
 
-      expect(signedRes.status).toBe(200);
-      expect(signedRes.body).toHaveProperty('success', true);
+      // This smoke test's purpose is proving HMAC enforcement, not full
+      // transaction-completion semantics (covered by
+      // tests/unit/kazang/kazang-service.test.ts and
+      // tests/integration/api/kazang-api.test.ts) -- a valid signature must
+      // be accepted (not rejected as unauthorized/forbidden). The generic
+      // mock Supabase client here has no matching kazang_transactions row
+      // for 'kt-smoke-123', so completeKazangTransaction correctly fails
+      // closed (500) rather than fabricating a fake completed sale for an
+      // unrecognized transaction id -- asserting success:true here used to
+      // only pass because of that exact fabrication bug.
+      expect(signedRes.status).not.toBe(401);
+      expect(signedRes.status).not.toBe(403);
     });
   });
 

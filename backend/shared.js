@@ -348,21 +348,24 @@ function createSafeSupabaseClient(realSupabase) {
 
               return realQuery.then(
                 (res) => {
+                  // A real project IS configured, so a genuine query error
+                  // here (RLS denial, constraint violation, schema drift) is
+                  // a real production anomaly, not an offline/demo state --
+                  // substituting fabricated mock data and reporting
+                  // `error: null` used to make every route's own `if (error)
+                  // return 500` fail-closed check unreachable, and made
+                  // GET /api/health/db report "healthy" through a real
+                  // outage. Still alert via recordMockFallback (Sentry +
+                  // the mockFallbackStats counter) for visibility, but
+                  // propagate the real error so callers actually see it.
                   if (res.error) {
                     recordMockFallback(tableName, res.error.message || 'query error', new Error(res.error.message || 'Supabase query error'));
-                    const mockRes = executeMockQuery(chain);
-                    return onfulfilled({ data: mockRes, error: null });
                   }
                   return onfulfilled(res);
                 },
                 async (err) => {
                   recordMockFallback(tableName, `connection offline: ${err.message}`, err);
-                  try {
-                    const mockRes = executeMockQuery(chain);
-                    return onfulfilled({ data: mockRes, error: null });
-                  } catch (mockErr) {
-                    return onrejected ? onrejected(mockErr) : Promise.reject(mockErr);
-                  }
+                  return onfulfilled({ data: null, error: { message: err.message, code: err.code || 'CONNECTION_ERROR' } });
                 }
               );
             }

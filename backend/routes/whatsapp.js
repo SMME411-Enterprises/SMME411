@@ -39,29 +39,35 @@ async function tryMarkMessageProcessed(provider, messageId) {
  * Middleware to verify WhatsApp HMAC signature (x-hub-signature-256)
  */
 export const verifyWhatsAppSignature = (req, res, next) => {
+  // Previously only enforced when NODE_ENV === 'production' (an exact
+  // string match) OR a secret happened to be set -- any staging/preview
+  // environment with a misconfigured NODE_ENV and no secret set skipped
+  // verification entirely, letting the real pipeline (business lookup,
+  // trust-score/certificate data) run on unauthenticated input. Kazang's
+  // verifyKazangSignature (backend/routes/kazang.js) already established
+  // the fail-closed pattern this codebase follows: always require a
+  // configured secret, regardless of NODE_ENV.
   const secret = process.env.WHATSAPP_WEBHOOK_SECRET || process.env.WHATSAPP_VERIFY_TOKEN;
   const signature = req.headers['x-hub-signature-256'] || req.headers['x-hub-signature'];
 
-  if (process.env.NODE_ENV === 'production' || process.env.WHATSAPP_WEBHOOK_SECRET) {
-    if (!signature) {
-      return res.status(401).json({ error: 'Unauthorized: Missing WhatsApp signature header' });
-    }
-    if (!secret) {
-      return res.status(500).json({ error: 'Server misconfiguration: WHATSAPP_WEBHOOK_SECRET missing' });
-    }
+  if (!secret) {
+    return res.status(503).json({ error: 'WhatsApp webhook verification is not configured' });
+  }
+  if (!signature) {
+    return res.status(401).json({ error: 'Unauthorized: Missing WhatsApp signature header' });
+  }
 
-    const rawBody = getRawBody(req);
-    const expectedHash = crypto
-      .createHmac('sha256', secret)
-      .update(rawBody)
-      .digest('hex');
-    const expectedSignature = `sha256=${expectedHash}`;
+  const rawBody = getRawBody(req);
+  const expectedHash = crypto
+    .createHmac('sha256', secret)
+    .update(rawBody)
+    .digest('hex');
+  const expectedSignature = `sha256=${expectedHash}`;
 
-    // Constant-time compare only -- no plaintext !== shortcut, which leaks timing
-    // information about how many leading bytes of the signature match.
-    if (!safeCompareHmac(signature, expectedHash) && !safeCompareHmac(signature, expectedSignature)) {
-      return res.status(403).json({ error: 'Forbidden: Invalid WhatsApp payload signature' });
-    }
+  // Constant-time compare only -- no plaintext !== shortcut, which leaks timing
+  // information about how many leading bytes of the signature match.
+  if (!safeCompareHmac(signature, expectedHash) && !safeCompareHmac(signature, expectedSignature)) {
+    return res.status(403).json({ error: 'Forbidden: Invalid WhatsApp payload signature' });
   }
   next();
 };
@@ -73,24 +79,25 @@ export const verifyWhatsAppSignature = (req, res, next) => {
  * actually checked anywhere -- this route ran fully unauthenticated.
  */
 export const verifyWhatChimpSignature = (req, res, next) => {
+  // Same fail-closed fix as verifyWhatsAppSignature above -- always
+  // require a configured secret rather than gating on NODE_ENV.
   const secret = process.env.WHATCHIMP_WEBHOOK_SECRET;
 
-  if (process.env.NODE_ENV === 'production' || secret) {
-    const signature = req.headers['x-whatchimp-signature'] || req.headers['x-signature'];
-    if (!signature) {
-      return res.status(401).json({ error: 'Unauthorized: Missing x-whatchimp-signature header' });
-    }
-    if (!secret) {
-      return res.status(500).json({ error: 'Server misconfiguration: WHATCHIMP_WEBHOOK_SECRET missing' });
-    }
+  if (!secret) {
+    return res.status(503).json({ error: 'WhatChimp webhook verification is not configured' });
+  }
 
-    const rawBody = getRawBody(req);
-    const expectedHash = crypto.createHmac('sha256', secret).update(rawBody).digest('hex');
-    const expectedSignature = `sha256=${expectedHash}`;
+  const signature = req.headers['x-whatchimp-signature'] || req.headers['x-signature'];
+  if (!signature) {
+    return res.status(401).json({ error: 'Unauthorized: Missing x-whatchimp-signature header' });
+  }
 
-    if (!safeCompareHmac(signature, expectedHash) && !safeCompareHmac(signature, expectedSignature)) {
-      return res.status(403).json({ error: 'Forbidden: Invalid WhatChimp webhook signature' });
-    }
+  const rawBody = getRawBody(req);
+  const expectedHash = crypto.createHmac('sha256', secret).update(rawBody).digest('hex');
+  const expectedSignature = `sha256=${expectedHash}`;
+
+  if (!safeCompareHmac(signature, expectedHash) && !safeCompareHmac(signature, expectedSignature)) {
+    return res.status(403).json({ error: 'Forbidden: Invalid WhatChimp webhook signature' });
   }
   next();
 };

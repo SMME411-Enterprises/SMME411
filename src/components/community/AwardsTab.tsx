@@ -552,7 +552,7 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
         {awardSubTab === 'deliveries' && (
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-xs font-mono font-bold text-emerald-400 uppercase">Live Prize Payout & Delivery Ledger</h3>
+              <h3 className="text-xs font-mono font-bold text-emerald-400 uppercase">Prize Payout & Delivery Ledger (This Session)</h3>
               <button
                 type="button"
                 onClick={async () => {
@@ -560,13 +560,13 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
                     await prizeDeliverySystem.deliverPrize(winnersList[0].id, winnersList[0].categoryId, 'winner');
                     await loadAwardsData();
                     if (triggerNotification) {
-                      triggerNotification('Prize Delivery Scheduled 🚚', 'Dispatched EFT Cash Grant and PR package schedule tasks.', 'success');
+                      triggerNotification('Prize Delivery Tasks Scheduled', 'Created scheduled delivery tasks for this winner -- no real EFT or fund transfer has been dispatched; this does not move any money yet.', 'info');
                     }
                   }
                 }}
                 className="px-3 py-1.5 bg-emerald-600/80 hover:bg-emerald-600 text-white text-[10px] font-mono font-bold uppercase rounded-lg cursor-pointer"
               >
-                Schedule Sample Payout
+                Schedule Sample Payout (Demo)
               </button>
             </div>
 

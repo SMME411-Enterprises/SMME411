@@ -20,73 +20,24 @@ export interface WinnerResult {
 }
 
 export class AwardSelectionProcess {
-  private localWinners: WinnerResult[] = [
-    {
-      id: 'win-01',
-      businessId: 'b-soweto-wholesale',
-      businessName: 'Dube Wholesale Spaza',
-      categoryId: 'business-of-the-year',
-      categoryName: 'Business of the Year',
-      province: 'Gauteng',
-      sector: 'Retail & Spaza',
-      position: 'winner',
-      score: 96.5,
-      prize: AWARD_CATEGORIES['business-of-the-year'].prize,
-      awardedAt: '2026-03-31',
-    },
-    {
-      id: 'win-02',
-      businessId: 'b-gugu-produce',
-      businessName: 'Guguletu Fresh Produce',
-      categoryId: 'women-owned',
-      categoryName: 'Women-Owned Business of the Year',
-      province: 'Western Cape',
-      sector: 'Agriculture & Fresh Produce',
-      position: 'winner',
-      score: 92.0,
-      prize: AWARD_CATEGORIES['women-owned'].prize,
-      awardedAt: '2026-03-31',
-    },
-    {
-      id: 'win-03',
-      businessId: 'b-gugulethu-trader',
-      businessName: 'Gugulethu Spaza Traders',
-      categoryId: 'township-innovation',
-      categoryName: 'Township Innovation Award',
-      province: 'Western Cape',
-      sector: 'Tech & Logistics',
-      position: 'winner',
-      score: 89.5,
-      prize: AWARD_CATEGORIES['township-innovation'].prize,
-      awardedAt: '2026-06-30',
-    },
-    {
-      id: 'win-04',
-      businessId: 'b-durban-logistics',
-      businessName: 'eThekwini Express Logistics',
-      categoryId: 'growth-champion',
-      categoryName: 'Growth Champion of the Year',
-      province: 'KwaZulu-Natal',
-      sector: 'Tech & Logistics',
-      position: 'winner',
-      score: 91.2,
-      prize: AWARD_CATEGORIES['growth-champion'].prize,
-      awardedAt: '2026-06-30',
-    },
-    {
-      id: 'win-05',
-      businessId: 'b-polokwane-agro',
-      businessName: 'Limpopo Organic Farmers',
-      categoryId: 'community-impact',
-      categoryName: 'Community Impact Award',
-      province: 'Limpopo',
-      sector: 'Agriculture & Fresh Produce',
-      position: 'winner',
-      score: 88.7,
-      prize: AWARD_CATEGORIES['community-impact'].prize,
-      awardedAt: '2026-06-30',
-    }
-  ];
+  // Previously seeded with 5 hardcoded named businesses and invented cash-
+  // grant amounts, rendered under a "Live Prize Payout & Delivery Ledger"
+  // header in AwardsTab.tsx as if they were real national award winners.
+  // getWinners() never actually read from Supabase -- this in-memory array
+  // was the only thing ever returned, in every environment, to every
+  // signed-in user. Starting empty and relying entirely on selectWinners()'s
+  // real scoring below; no fabricated winners.
+  //
+  // Known gap: selectWinners() best-effort inserts into award_winners with
+  // category_id set to AWARD_CATEGORIES' string id (e.g.
+  // 'business-of-the-year'), but award_winners.category_id is a UUID
+  // column (300_awards_system.sql) with no seeded rows connecting these
+  // string category ids to real award_categories rows -- that insert has
+  // never actually succeeded against a real Supabase project, so results
+  // only live in this array for the current process's lifetime, not
+  // durably. Fixing that needs a real award_categories seed + id mapping,
+  // which is a separate, larger piece of work than this fix.
+  private localWinners: WinnerResult[] = [];
 
   async selectWinners(categoryId: string): Promise<WinnerResult[]> {
     const category = AWARD_CATEGORIES[categoryId];

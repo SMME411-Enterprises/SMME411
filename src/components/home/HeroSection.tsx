@@ -79,12 +79,14 @@ export function HeroSection({ onCtaClick, businessScore }: HeroSectionProps) {
           .filter(Boolean);
         const uniqueLocationsCount = new Set(locations).size;
 
-        // Fetch approved funding from fact_business_funding
-        const { data: fundingList } = await supabase.from('fact_business_funding').select('*');
-        const fList = fundingList || [];
-        const totalApproved = fList
-          .filter((f: any) => f.status === 'approved')
-          .reduce((sum: number, f: any) => sum + (Number(f.amount) || 0), 0);
+        // Fetch approved funding total. Uses the public_funding_summary
+        // view (supabase/migrations/440_fix_critical_rls_gaps.sql) rather
+        // than selecting raw fact_business_funding rows directly -- this
+        // page is reachable by anonymous visitors, and the raw table
+        // carries individual businesses' funding amounts by business_id,
+        // which anon should never be able to enumerate.
+        const { data: fundingSummary } = await supabase.from('public_funding_summary').select('total_approved_funding').single();
+        const totalApproved = Number(fundingSummary?.total_approved_funding || 0);
 
         setStats({
           businesses: list.length,

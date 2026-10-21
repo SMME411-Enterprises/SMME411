@@ -69,20 +69,44 @@ function verifyKazangSignature(req) {
 // redirect (reloadable) and /webhook can retry, so without this a replay
 // double-credits the wallet and re-awards trust points for one real sale.
 async function completeKazangTransaction(id, { customerCell, customerNetwork, kazangRef }) {
-  const { data: tx, error: txError } = await supabase
+  // The real Kazang gateway was only ever given our `client_reference` (see
+  // POST /vas/sell's CreateTransaction call) and its own transaction id
+  // (stored back on our row as `kazang_ref`) -- never our internal row
+  // `id`. A real webhook callback's `transaction_id` field is therefore
+  // more likely to echo one of those than our own primary key. Try all
+  // three identifiers rather than assuming the webhook's field name maps
+  // directly onto our internal id.
+  let { data: tx, error: txError } = await supabase
     .from('kazang_transactions')
     .select('*')
     .eq('id', id)
     .maybeSingle();
 
-  if (txError) {
-    console.error('Failed to look up Kazang transaction:', txError);
+  if (!tx && !txError) {
+    ({ data: tx, error: txError } = await supabase
+      .from('kazang_transactions')
+      .select('*')
+      .or(`client_reference.eq.${id},kazang_ref.eq.${id}`)
+      .maybeSingle());
   }
 
-  const businessId = tx?.business_id || 'b-gugulethu-trader';
-  const amount = Number(tx?.amount || 50.0);
+  if (txError) {
+    console.error('Failed to look up Kazang transaction:', txError);
+    throw new Error(`Kazang transaction lookup failed: ${txError.message}`);
+  }
+
+  if (!tx) {
+    // No matching row anywhere -- this must never fall through to a
+    // hardcoded demo business/amount (that would silently fabricate a
+    // completed sale for the wrong business on every unrecognized
+    // callback). Fail closed and let the caller return an honest error.
+    throw new Error(`No Kazang transaction found matching identifier "${id}"`);
+  }
+
+  const businessId = tx.business_id;
+  const amount = Number(tx.amount || 0);
   const commission = Number((amount * 0.05).toFixed(2));
-  const txType = tx?.transaction_type || 'airtime';
+  const txType = tx.transaction_type || 'airtime';
 
   if (tx?.status === 'completed') {
     // Already processed -- return the existing state instead of crediting again.

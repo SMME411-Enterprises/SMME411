@@ -100,17 +100,26 @@ export class EmailService {
   async sendEmail(to, subject, html, from = 'SMME411 <noreply@smme411.biz>', isMarketing = false) {
     // 1. Determine if this should use the Hybrid Marketing external delivery route
     if (isMarketing) {
-      logInfo(`📡 [Hybrid Route - Marketing Email] Dispatched to external high-volume relay: ${to} | Subject: "${subject}"`);
+      // No SendGrid (or any other) integration actually exists anywhere in
+      // this codebase -- SENDGRID_API_KEY is checked for format in
+      // scripts/validate-env.js but never read by any real HTTP call, and
+      // ACTIVE_EMAIL_PROVIDER is never branched on here. This path always
+      // simulates, regardless of configuration -- the return value already
+      // discloses `simulated: true`, but the log entry below used to record
+      // status: 'delivered' unconditionally, which would mislead any future
+      // dashboard reading this log into reporting a real send that never
+      // happened. Logging the true status instead.
+      logInfo(`🧪 [Marketing Email Simulation] No real SendGrid/marketing-relay integration exists yet -- simulating send to ${to} | Subject: "${subject}"`);
       addLog({
         to,
         from: 'SMME411 Campaigns <campaigns@smme411.biz>',
         subject,
-        status: 'delivered',
-        service: process.env.EXTERNAL_EMAIL_SERVICE || 'SendGrid (Hybrid Route)',
+        status: 'simulated',
+        service: 'SendGrid (not integrated -- simulated)',
         isMarketing: true,
         messageId: `marketing_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`
       });
-      return { success: true, simulated: true, service: 'SendGrid (Hybrid Route)', messageId: `marketing_${Date.now()}` };
+      return { success: true, simulated: true, service: 'SendGrid (not integrated -- simulated)', messageId: `marketing_${Date.now()}` };
     }
 
     // 2. Transactional email through GoDaddy SMTP

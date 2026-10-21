@@ -14,49 +14,22 @@ export interface PrizeDeliveryTask {
 }
 
 export class PrizeDeliverySystem {
-  private localDeliveries: PrizeDeliveryTask[] = [
-    {
-      id: 'del-01',
-      winnerId: 'win-01',
-      type: 'cash',
-      amount: 25000,
-      description: 'R25,000 Cash Growth Grant via EFT to verified business bank account',
-      status: 'delivered',
-      scheduledDate: '2026-04-05',
-      deliveredAt: '2026-04-07',
-      createdAt: '2026-03-31',
-    },
-    {
-      id: 'del-02',
-      winnerId: 'win-01',
-      type: 'membership',
-      description: '365 Days Free SMME411 Premium Operating License Tier',
-      status: 'completed',
-      scheduledDate: '2026-04-01',
-      deliveredAt: '2026-04-01',
-      createdAt: '2026-03-31',
-    },
-    {
-      id: 'del-03',
-      winnerId: 'win-02',
-      type: 'cash',
-      amount: 15000,
-      description: 'R15,000 Cash Micro-Grant via Kazang Merchant Wallet',
-      status: 'delivered',
-      scheduledDate: '2026-04-05',
-      deliveredAt: '2026-04-06',
-      createdAt: '2026-03-31',
-    },
-    {
-      id: 'del-04',
-      winnerId: 'win-03',
-      type: 'marketing',
-      description: 'National Corporate Procurement Spotlight & Media Press Release',
-      status: 'processing',
-      scheduledDate: '2026-07-15',
-      createdAt: '2026-06-30',
-    }
-  ];
+  // Previously seeded with 4 hardcoded deliveries marked 'delivered'/
+  // 'completed' -- including "R25,000 Cash Growth Grant via EFT ...
+  // delivered" -- with no real EFT, Kazang payout, or any other money
+  // movement behind them. getDeliveries() never actually read from
+  // Supabase; this array was the only source AwardsTab.tsx's "Live Prize
+  // Payout & Delivery Ledger" ever displayed. Starting empty; real
+  // deliverPrize() calls below populate it honestly as 'scheduled', never
+  // pre-marked as delivered.
+  //
+  // Same known gap as selection-process.ts's localWinners: the Supabase
+  // insert below passes winnerId as a string (e.g. a selection-process.ts
+  // generated id), but prize_deliveries.winner_id is UUID
+  // (300_awards_system.sql) -- that insert has never actually succeeded
+  // against a real project, so this only persists for the current
+  // process's lifetime.
+  private localDeliveries: PrizeDeliveryTask[] = [];
 
   async deliverPrize(winnerId: string, categoryId: string, position: 'winner' | 'runner_up' = 'winner'): Promise<PrizeDeliveryTask[]> {
     const categoryPrizes = (PRIZE_STRUCTURE as any)[categoryId];

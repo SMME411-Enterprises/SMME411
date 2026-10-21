@@ -157,8 +157,11 @@ router.get('/cohorts', (_req, res) => {
   res.json({ cohorts: [], demo: true, message: 'Cohort analytics are not yet available.' });
 });
 
-// GET /api/investor/:id - Get single investor
-router.get('/:id', async (req, res) => {
+// GET /api/investor/:id - Get single investor. Admin-gated for the same
+// reason as GET / above (name/email/phone PII) -- ids are generated as
+// `inv-${Date.now()}` (sequential, guessable), so leaving this open would
+// let anyone enumerate recent signups and harvest other investors' PII.
+router.get('/:id', requireAdminRole, async (req, res) => {
   const { id } = req.params;
   try {
     const { data } = await supabase.from('investors').select('*').eq('id', id).single();

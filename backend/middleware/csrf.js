@@ -101,7 +101,18 @@ export function csrfMiddleware(req, res, next) {
     req.path === '/api/webhooks/make/webhook' ||
     req.path === '/api/kazang/webhook' ||
     req.path === '/api/certificates/payfast-itn' ||
-    req.path === '/api/pos-gateway/payfast-itn';
+    req.path === '/api/pos-gateway/payfast-itn' ||
+    req.path === '/api/sponsor/payments/payfast-itn' ||
+    // trust.js's router is mounted both at /api/trust (server.js:266) and,
+    // for legacy reasons, bare /api (server.js:297), so Ozow's real notify
+    // webhook is reachable at both paths. Without this, Payfast's/Ozow's
+    // server-to-server POST (which carries no CSRF cookie/token) was
+    // rejected by doubleCsrfProtection before the handler's own HMAC/hash
+    // signature check ever ran -- silently breaking real bank-account EFT
+    // verification and sponsor payment confirmation despite both handlers'
+    // signature logic being correct.
+    req.path === '/api/trust/payments/ozow/notify' ||
+    req.path === '/api/payments/ozow/notify';
 
   if (isExplicitSignedWebhookReceiver) {
     return next();

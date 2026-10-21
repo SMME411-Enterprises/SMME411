@@ -12,6 +12,12 @@ import { Megaphone, FileText, Users, Activity, Share2 } from 'lucide-react';
 export function TeamCollaborationTab({ project }: { project: string }) {
   const [activeSection, setActiveSection] = useState('activity');
 
+  // No real team/activity/file-sharing backend exists for this tab yet --
+  // these are illustrative placeholder rows, not live data from any
+  // signed-in colleague's real actions. Previously shown under a
+  // "real-time activity feeds" subtitle with no disclosure, which a fresh
+  // audit flagged as presenting fabricated names/tasks/timestamps as real
+  // to admins using this page for actual decisions.
   const teamMembers = [
     { id: 1, name: 'Thabo Mokoena', role: 'Owner', department: 'Leadership', tasks: { total: 12, completed: 8 }, status: 'online' },
     { id: 2, name: 'Nomusa Khumalo', role: 'Manager', department: 'Operations', tasks: { total: 15, completed: 10 }, status: 'online' },
@@ -37,7 +43,10 @@ export function TeamCollaborationTab({ project }: { project: string }) {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 className="text-xl font-bold text-slate-900 dark:text-white">Team Collaboration & Workspace</h2>
-          <p className="text-xs text-slate-500">Cross-department coordination, real-time activity feeds, and shared project assets</p>
+          <p className="text-xs text-slate-500">Cross-department coordination, activity feeds, and shared project assets</p>
+          <p className="text-[10px] text-amber-600 dark:text-amber-400 font-semibold mt-0.5">
+            Illustrative preview -- team roster, activity, and files below are placeholder data, not live records from real colleagues yet.
+          </p>
         </div>
         <div className="flex gap-2">
           <button

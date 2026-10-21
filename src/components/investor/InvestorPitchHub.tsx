@@ -48,21 +48,26 @@ import { CohortPerformanceDashboard } from './CohortPerformanceDashboard';
 import { BusinessDNADisplay } from '../dna/BusinessDNADisplay';
 import { InvestorDashboard } from './InvestorDashboard';
 import { ILLUSTRATIVE_PORTFOLIO_TOTAL, ILLUSTRATIVE_TRUST_TIERS } from '../../lib/investor/illustrativePortfolioSample';
+import { useNdaGate } from '../../lib/investor/useNdaGate';
 
 interface InvestorPitchHubProps {
   onTriggerNotification?: (title: string, desc: string, type: 'success' | 'alert' | 'info') => void;
 }
 
 export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProps) {
-  // NDA State persisted locally
+  // NDA State. Previously this component maintained its own independent
+  // copy of the NDA-gate logic from InvestorDashboard.tsx, and it had
+  // drifted into a much more serious bug: handleSignNDA marked the NDA as
+  // signed the instant an envelope was CREATED -- i.e. the moment DocuSign
+  // emailed the signer a link, before they had opened it or signed
+  // anything, real or simulated. Sharing one hook (src/lib/investor/
+  // useNdaGate.ts) means there's exactly one place this logic can go
+  // wrong, and it only ever unlocks on a verified real signature (or an
+  // explicitly simulated one outside production).
   const [ndaForm, setNdaForm] = useState({ name: '', email: '', firm: '', agreed: false });
-  const [ndaSigned, setNdaSigned] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem('trader_os_nda_signed') === 'true';
-    } catch {
-      return false;
-    }
-  });
+  const { ndaStatus, ndaSimulated, ndaError, createEnvelope, confirmSimulatedSign, checkRealStatus } =
+    useNdaGate('trader_os_nda', onTriggerNotification);
+  const ndaSigned = ndaStatus === 'signed';
 
   // active subtab within Pitch Hub: 'tracks' | 'telemetry' | 'cohorts' | 'dna' | 'traction_dashboard'
   const [subTab, setSubTab] = useState<'tracks' | 'telemetry' | 'cohorts' | 'dna' | 'traction_dashboard'>('tracks');
@@ -117,7 +122,7 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
     ]
   });
 
-  const [ndaSubmitting, setNdaSubmitting] = useState(false);
+  const ndaSubmitting = ndaStatus === 'sending';
 
   const handleSignNDA = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -127,51 +132,12 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
       }
       return;
     }
-
-    setNdaSubmitting(true);
-    try {
-      const response = await fetch('/api/investor/nda', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: ndaForm.name, email: ndaForm.email, company: ndaForm.firm })
-      });
-      const data = await response.json();
-
-      if (!data.success) {
-        if (onTriggerNotification) {
-          onTriggerNotification("NDA Unavailable", data.message || "NDA e-signature is not available right now.", "alert");
-        }
-        return;
-      }
-
-      try {
-        localStorage.setItem('trader_os_nda_signed', 'true');
-        localStorage.setItem('trader_os_nda_meta', JSON.stringify({
-          signeeName: ndaForm.name,
-          signeeEmail: ndaForm.email,
-          signeeFirm: ndaForm.firm,
-          envelopeId: data.envelopeId,
-          signedAt: new Date().toISOString()
-        }));
-      } catch (e) {}
-
-      setNdaSigned(true);
-      if (onTriggerNotification) {
-        onTriggerNotification(
-          data.simulated ? "NDA Envelope Recorded (Simulated) ✓" : "NDA Executed Successfully ✓",
-          data.simulated
-            ? "No real e-signature provider is connected yet, so no legal envelope was actually dispatched. Access unlocked for this preview."
-            : "Welcome to the SMME411 Investment Hub. High-velocity premium options unlocked.",
-          "success"
-        );
-      }
-    } catch (err: any) {
-      if (onTriggerNotification) {
-        onTriggerNotification("NDA Request Failed", err?.message || "Could not reach the NDA service. Please try again.", "alert");
-      }
-    } finally {
-      setNdaSubmitting(false);
-    }
+    // Creating the envelope is NOT the same as signing it -- the hook
+    // only ever reports ndaStatus: 'signed' once a real signature is
+    // verified against DocuSign (or, outside production, an explicitly
+    // simulated one). This used to set ndaSigned=true right here,
+    // unlocking the whole Pitch Hub before anyone had signed anything.
+    await createEnvelope({ name: ndaForm.name, email: ndaForm.email, company: ndaForm.firm });
   };
 
   const handleExportPdf = () => {
@@ -291,8 +257,14 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
           <p className="text-xxs text-slate-400">Please sign the mutual Non-Disclosure Agreement (NDA) to inspect formal funding tracks & B-BBEE securitized pools.</p>
         </div>
 
+        {ndaStatus === 'unsigned' && (
         <form onSubmit={handleSignNDA} className="space-y-4">
           <div className="p-4 bg-slate-950 border border-slate-800 rounded-xl space-y-3.5 text-xxs">
+            {ndaError && (
+              <div className="p-2.5 bg-rose-500/10 border border-rose-500/30 rounded-lg text-rose-300 text-[10px]">
+                {ndaError}
+              </div>
+            )}
             <h4 className="font-bold text-slate-300 uppercase tracking-wider font-mono">Mutual Non-Disclosure Agreement Statement</h4>
             <div className="h-32 overflow-y-auto pr-1 text-slate-500 leading-normal space-y-2 border-b border-slate-900 pb-3">
               <p>This Non-Disclosure Agreement defines guidelines concerning the evaluation of the <strong>SMME411 OS</strong> proprietary financial assets and pilot operations data.</p>
@@ -360,6 +332,45 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
             {ndaSubmitting ? 'Submitting...' : 'Acknowledge Terms & Unlock Pitch Hub →'}
           </button>
         </form>
+        )}
+
+        {ndaStatus === 'envelope_created' && (
+          <div className="p-5 bg-indigo-950/20 border border-indigo-900/30 rounded-2xl text-center space-y-3.5">
+            <span className="text-[9px] uppercase font-mono bg-indigo-500/15 border border-indigo-500/25 text-indigo-300 px-2 py-0.5 rounded-full inline-block">
+              {ndaSimulated ? 'Envelope Recorded (Simulated)' : 'Envelope Dispatched'}
+            </span>
+            {ndaSimulated ? (
+              <>
+                <p className="text-xxs text-amber-300/90 leading-normal">No real e-signature provider is connected yet, so no legal envelope was actually dispatched. Continue below to unlock this preview.</p>
+                <button
+                  type="button"
+                  onClick={confirmSimulatedSign}
+                  className="bg-indigo-600 hover:bg-indigo-500 text-white text-xxs font-bold uppercase px-5 py-2.5 rounded-xl shadow-md cursor-pointer"
+                >
+                  🖋️ Click to Complete Visual Signing
+                </button>
+              </>
+            ) : (
+              <>
+                <p className="text-xxs text-slate-400 leading-normal">A real DocuSign signing request has been emailed to <span className="text-white font-semibold">{ndaForm.email}</span>. Open it, complete the signature there, then come back and check your status.</p>
+                <button
+                  type="button"
+                  onClick={checkRealStatus}
+                  className="bg-indigo-600 hover:bg-indigo-500 text-white text-xxs font-bold uppercase px-5 py-2.5 rounded-xl shadow-md cursor-pointer"
+                >
+                  🔄 I've Signed -- Check Status
+                </button>
+              </>
+            )}
+          </div>
+        )}
+
+        {ndaStatus === 'signing' && (
+          <div className="py-10 flex flex-col items-center space-y-3">
+            <div className="w-7 h-7 border-3 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
+            <p className="text-[11px] font-mono text-indigo-400 animate-pulse">{ndaSimulated ? 'Recording signature...' : 'Checking DocuSign status...'}</p>
+          </div>
+        )}
       </div>
     );
   }

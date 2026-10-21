@@ -21,12 +21,21 @@ import { awardSelectionProcess, WinnerResult } from '../../lib/awards/selection-
 import { prizeDeliverySystem, PrizeDeliveryTask } from '../../lib/awards/prize-delivery';
 import { AgencyInABox } from '../../lib/agency';
 import { parseApiErrorMessage } from '../../lib/api/APIClient';
+import { useAuth } from '../../lib/AuthContext';
 
 interface AwardsTabProps {
   triggerNotification?: (title: string, message: string, type: 'info' | 'success' | 'alert') => void;
 }
 
 export function AwardsTab({ triggerNotification }: AwardsTabProps) {
+  // "Run Automated Judging" and "Schedule Sample Payout" are admin-gated
+  // server-side (backend/routes/awards.js, 403 for anyone else) -- they
+  // used to render as live, clickable buttons for every visitor to this
+  // tab regardless of role, which just produced a confusing permission
+  // error for ordinary traders. Hiding them for non-admins instead.
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'admin';
+
   const [awardSubTab, setAwardSubTab] = useState<'categories' | 'winners' | 'deliveries' | 'social_generator'>('categories');
   const [showNominateModal, setShowNominateModal] = useState(false);
   const [nomCategory, setNomCategory] = useState<string>('business-of-the-year');
@@ -421,31 +430,33 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
                     </select>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      // Real judging is admin-gated server-side
-                      // (backend/routes/awards.js) -- it permanently
-                      // writes award_winners rows from real submitted
-                      // nominations, scored by real trust scores, so a
-                      // non-admin gets a real 403 here rather than this
-                      // silently no-op-ing or fabricating a result.
-                      try {
-                        await awardSelectionProcess.selectWinners('quarterly-growth');
-                        await loadAwardsData();
-                        if (triggerNotification) {
-                          triggerNotification('Quarterly Judging Process Run ⚖️', 'Scored real submitted nominations and recorded the top winner(s).', 'info');
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        // Real judging is admin-gated server-side too
+                        // (backend/routes/awards.js) -- it permanently
+                        // writes award_winners rows from real submitted
+                        // nominations, scored by real trust scores. This
+                        // client-side isAdmin check is a UX nicety, not the
+                        // real security boundary.
+                        try {
+                          await awardSelectionProcess.selectWinners('quarterly-growth');
+                          await loadAwardsData();
+                          if (triggerNotification) {
+                            triggerNotification('Quarterly Judging Process Run ⚖️', 'Scored real submitted nominations and recorded the top winner(s).', 'info');
+                          }
+                        } catch (err: any) {
+                          if (triggerNotification) {
+                            triggerNotification('Judging Failed', parseApiErrorMessage(err, 'Could not run award judging.'), 'alert');
+                          }
                         }
-                      } catch (err: any) {
-                        if (triggerNotification) {
-                          triggerNotification('Judging Failed', parseApiErrorMessage(err, 'Could not run award judging -- this action requires admin access.'), 'alert');
-                        }
-                      }
-                    }}
-                    className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-mono font-bold uppercase rounded-xl cursor-pointer"
-                  >
-                    Run Automated Judging
-                  </button>
+                      }}
+                      className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-mono font-bold uppercase rounded-xl cursor-pointer"
+                    >
+                      Run Automated Judging
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
@@ -552,29 +563,30 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-mono font-bold text-emerald-400 uppercase">Prize Payout & Delivery Ledger</h3>
-              <button
-                type="button"
-                onClick={async () => {
-                  // Admin-gated server-side (backend/routes/awards.js) --
-                  // writes a real, durable prize_deliveries row starting
-                  // 'scheduled', never pre-marked as delivered.
-                  if (winnersList.length === 0) return;
-                  try {
-                    await prizeDeliverySystem.deliverPrize(winnersList[0].id);
-                    await loadAwardsData();
-                    if (triggerNotification) {
-                      triggerNotification('Prize Delivery Tasks Scheduled', 'Created a real scheduled delivery task for this winner -- no EFT or fund transfer has been dispatched yet; that still requires a real payout step.', 'info');
+              {isAdmin && winnersList.length > 0 && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    // Admin-gated server-side too (backend/routes/awards.js)
+                    // -- writes a real, durable prize_deliveries row
+                    // starting 'scheduled', never pre-marked as delivered.
+                    try {
+                      await prizeDeliverySystem.deliverPrize(winnersList[0].id);
+                      await loadAwardsData();
+                      if (triggerNotification) {
+                        triggerNotification('Prize Delivery Tasks Scheduled', 'Created a real scheduled delivery task for this winner -- no EFT or fund transfer has been dispatched yet; that still requires a real payout step.', 'info');
+                      }
+                    } catch (err: any) {
+                      if (triggerNotification) {
+                        triggerNotification('Scheduling Failed', parseApiErrorMessage(err, 'Could not schedule prize delivery.'), 'alert');
+                      }
                     }
-                  } catch (err: any) {
-                    if (triggerNotification) {
-                      triggerNotification('Scheduling Failed', parseApiErrorMessage(err, 'Could not schedule prize delivery -- this action requires admin access.'), 'alert');
-                    }
-                  }
-                }}
-                className="px-3 py-1.5 bg-emerald-600/80 hover:bg-emerald-600 text-white text-[10px] font-mono font-bold uppercase rounded-lg cursor-pointer"
-              >
-                Schedule Sample Payout (Demo)
-              </button>
+                  }}
+                  className="px-3 py-1.5 bg-emerald-600/80 hover:bg-emerald-600 text-white text-[10px] font-mono font-bold uppercase rounded-lg cursor-pointer"
+                >
+                  Schedule Payout for Top Winner
+                </button>
+              )}
             </div>
 
             <div className="space-y-3">

@@ -37,7 +37,8 @@ import {
 } from 'lucide-react';
 import { InvestorHub } from './InvestorHub';
 import { submitInvestorCommitment, getInvestorEvidence, listInvestorCommitments, confirmInvestorCommitment, declineInvestorCommitment, InvestorEvidence, InvestorCommitment } from '../../lib/investor/InvestorCommitments';
-import { api, parseApiErrorMessage } from '../../lib/api/APIClient';
+import { api } from '../../lib/api/APIClient';
+import { useNdaGate } from '../../lib/investor/useNdaGate';
 
 interface InvestorDashboardProps {
   onTriggerNotification?: (title: string, desc: string, type: 'success' | 'alert' | 'info') => void;
@@ -51,15 +52,11 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedSector, setSelectedSector] = useState('All');
   const [ndaForm, setNdaForm] = useState({ name: '', email: '', company: '', agreed: false });
-  const [ndaStatus, setNdaStatus] = useState<'unsigned' | 'sending' | 'envelope_created' | 'signing' | 'signed'>(() => {
-    try {
-      return localStorage.getItem('docusign_nda_status') as any || 'unsigned';
-    } catch {
-      return 'unsigned';
-    }
-  });
-
-  const [envelopeId, setEnvelopeId] = useState<string>('');
+  // Shared with InvestorPitchHub.tsx's own NDA gate (src/lib/investor/
+  // useNdaGate.ts) -- one real-verification implementation instead of
+  // two independently-maintained copies that can (and did) drift.
+  const { ndaStatus, envelopeId, ndaSimulated, ndaError, createEnvelope, confirmSimulatedSign, checkRealStatus, resetGate } =
+    useNdaGate('docusign', onTriggerNotification);
 
   // Real traction data -- replaces the previously 100% hardcoded
   // "Live Traction" telemetry (fake weekly revenue ticker, fake sector
@@ -174,9 +171,6 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
     }
   }, [ndaStatus, activeView]);
 
-  const [ndaError, setNdaError] = useState<string | null>(null);
-  const [ndaSimulated, setNdaSimulated] = useState(false);
-
   const handleCreateNDAEnvelope = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!ndaForm.name || !ndaForm.email || !ndaForm.company) {
@@ -185,96 +179,7 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
       }
       return;
     }
-
-    setNdaError(null);
-    setNdaStatus('sending');
-
-    // No real DocuSign (or other e-signature) integration exists anywhere in
-    // this codebase -- /api/investor/nda only ever returns a simulated
-    // envelope (or a 503 in production), so a fetch failure or an explicit
-    // { success: false } here is a real outcome, not something to paper over
-    // with a fabricated envelope ID. Uses the shared `api` client (not a
-    // plain fetch) so the real CSRF token this global middleware requires
-    // on every mutating request is actually attached.
-    try {
-      const data: any = await api.post('/investor/nda', ndaForm);
-
-      setEnvelopeId(data.envelopeId);
-      setNdaSimulated(!!data.simulated);
-      setNdaStatus('envelope_created');
-      if (onTriggerNotification) {
-        onTriggerNotification(
-          data.simulated ? "Envelope Recorded (Simulated) ✓" : "Envelope Dispatched ✓",
-          data.simulated
-            ? "No real e-signature provider is connected yet, so no legal envelope was actually dispatched."
-            : `A real DocuSign signing request has been emailed to ${ndaForm.email}.`,
-          "success"
-        );
-      }
-    } catch (err: any) {
-      setNdaStatus('unsigned');
-      const message = parseApiErrorMessage(err, 'NDA e-signature is not available right now.');
-      setNdaError(message);
-      if (onTriggerNotification) {
-        onTriggerNotification("NDA Unavailable", message, "alert");
-      }
-    }
-  };
-
-  const handleSimulatedSign = () => {
-    setNdaStatus('signing');
-    setTimeout(() => {
-      setNdaStatus('signed');
-      try {
-        localStorage.setItem('docusign_nda_status', 'signed');
-        localStorage.setItem('trader_os_nda_signed', 'true');
-      } catch (e) {}
-      if (onTriggerNotification) {
-        onTriggerNotification("NDA Signature Recorded (Simulated) ✓", "Institutional portfolio pools unlocked for this preview. No real e-signature provider is connected, so no legal envelope was dispatched.", "success");
-      }
-    }, 1500);
-  };
-
-  // Real DocuSign envelopes are signed remotely -- DocuSign emails the
-  // signer a real signing link, which they open and complete outside this
-  // app. This never trusts a client-side "I signed it" claim: it asks the
-  // backend to check the REAL envelope status against DocuSign's own API
-  // (backend/lib/docusign.js), and only unlocks the gated dashboard when
-  // DocuSign itself reports the envelope as completed.
-  const handleCheckRealNdaStatus = async () => {
-    if (!envelopeId) return;
-    setNdaStatus('signing');
-    try {
-      const response = await fetch(`/api/investor/nda/${envelopeId}/status`);
-      const data = await response.json();
-
-      if (data.success && data.status === 'completed') {
-        setNdaStatus('signed');
-        try {
-          localStorage.setItem('docusign_nda_status', 'signed');
-          localStorage.setItem('trader_os_nda_signed', 'true');
-        } catch (e) {}
-        if (onTriggerNotification) {
-          onTriggerNotification("NDA Signature Confirmed ✓", "DocuSign confirms this envelope is fully executed. Institutional portfolio pools are now unlocked.", "success");
-        }
-      } else {
-        setNdaStatus('envelope_created');
-        if (onTriggerNotification) {
-          onTriggerNotification(
-            "Not Yet Signed",
-            data.success
-              ? `DocuSign reports this envelope's status as "${data.status}" -- check your email (${ndaForm.email}) for the signing link and try again once you've completed it.`
-              : (data.message || 'Could not check the envelope status right now.'),
-            "alert"
-          );
-        }
-      }
-    } catch (err: any) {
-      setNdaStatus('envelope_created');
-      if (onTriggerNotification) {
-        onTriggerNotification("Status Check Failed", err?.message || 'Could not reach the NDA status service. Please try again.', "alert");
-      }
-    }
+    await createEnvelope(ndaForm);
   };
 
   // Real aggregated portfolio numbers -- computed from evidence (real
@@ -453,7 +358,7 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
                 <p className="text-xs text-amber-300/90 leading-normal">No real e-signature provider is connected yet, so no legal envelope was actually dispatched to your inbox. Continue below to unlock this preview.</p>
                 <button
                   type="button"
-                  onClick={handleSimulatedSign}
+                  onClick={confirmSimulatedSign}
                   className="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold font-mono px-5 py-2.5 rounded-xl shadow-md cursor-pointer transition-all active:scale-95 flex items-center justify-center gap-1.5 mx-auto"
                 >
                   🖋️ Click to Complete Visual Signing
@@ -464,7 +369,7 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
                 <p className="text-xs text-slate-400 leading-normal">A real DocuSign signing request has been emailed to <span className="text-white font-semibold">{ndaForm.email}</span>. Open it, complete the signature there, then come back and check your status below.</p>
                 <button
                   type="button"
-                  onClick={handleCheckRealNdaStatus}
+                  onClick={checkRealStatus}
                   className="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold font-mono px-5 py-2.5 rounded-xl shadow-md cursor-pointer transition-all active:scale-95 flex items-center justify-center gap-1.5 mx-auto"
                 >
                   🔄 I've Signed -- Check Status
@@ -524,11 +429,7 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
 
           <button
             type="button"
-            onClick={() => {
-              setNdaStatus('unsigned');
-              localStorage.removeItem('docusign_nda_status');
-              localStorage.removeItem('trader_os_nda_signed');
-            }}
+            onClick={resetGate}
             className="text-slate-400 hover:text-red-400 duration-150 border border-slate-800 hover:border-red-950 px-3 py-1.5 rounded-lg text-xxs font-mono cursor-pointer"
           >
             🔒 Lock Keys

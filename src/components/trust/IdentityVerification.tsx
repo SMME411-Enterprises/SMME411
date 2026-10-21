@@ -1,6 +1,7 @@
 // src/components/trust/IdentityVerification.tsx
 import React, { useState } from 'react';
-import { ShieldCheck, Upload, AlertCircle, CheckCircle, RefreshCw, Loader2, ArrowRight, FileText } from 'lucide-react';
+import { ShieldCheck, Upload, AlertCircle, CheckCircle, RefreshCw, Loader2, ArrowRight, FileText, XCircle } from 'lucide-react';
+import { api, parseApiErrorMessage } from '../../lib/api/APIClient';
 
 interface IdentityVerificationProps {
   businessId: string;
@@ -106,20 +107,21 @@ export function IdentityVerification({ businessId, onVerified }: IdentityVerific
     }
 
     try {
-      const response = await fetch('/api/verify/manual', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          businessId,
-          type: docType,
-          isLiveLookup: isLiveLookup && docType === 'CIPC',
-          documentUrl: file?.name || 'cipc_lookup_reference.api',
-          value: refValue.trim()
-        })
+      // Uses the authenticated `api` client (attaches the bearer token +
+      // CSRF header) instead of a plain fetch() -- this used to call
+      // fetch() with no Authorization header at all against an endpoint
+      // that requires one, so every real call 401'd, which the catch
+      // block below then silently turned into a fabricated "verified"
+      // success with invented audit logs and a fake "+15/+50 points
+      // awarded" claim -- no backend call had actually succeeded, so no
+      // real points were ever awarded, but the user was told they were.
+      const data = await api.post<any>('/verification/verify/manual', {
+        businessId,
+        type: docType,
+        isLiveLookup: isLiveLookup && docType === 'CIPC',
+        documentUrl: file?.name || 'cipc_lookup_reference.api',
+        value: refValue.trim()
       });
-
-      if (!response.ok) throw new Error('Verification node unreachable. Proceeding with offline sandbox audit.');
-      const data = await response.json();
 
       if (data.success) {
         setProgress(100);
@@ -132,31 +134,9 @@ export function IdentityVerification({ businessId, onVerified }: IdentityVerific
         throw new Error(data.error || 'Identity checks failed');
       }
     } catch (err: any) {
-      console.warn('Backend manual verify failed, using offline fallback:', err);
-      // Fallback local verification
-      setProgress(100);
-      setStatus('verified');
-      const fallbackLogs = docType === 'CIPC' && isLiveLookup ? [
-        'Connecting to local CIPC sandbox mirror... [DONE]',
-        'Auto-verifying company registry number with BizPortal API... [DONE]',
-        'Retrieved: ACTIVE and IN BUSINESS. Directorship verified matching owner name... [DONE]',
-        'Automatically awarded +15 Bonus points for Registry auto-matching check! [DONE]'
-      ] : docType === 'ID' ? [
-        'Connecting to simulated South African Department of Home Affairs (DHA) gateway... [DONE]',
-        'Matching input RSA ID with National Population Register records... [DONE]',
-        'DHA Population Register: Status ALIVE, Citizenship CITIZEN... [DONE]',
-        'Facial biometric matching complete matching Smart ID photograph: 94% match probability... [DONE]',
-        'Awarded +50 Identity Verification points to the Trust System! [DONE]'
-      ] : [
-        'Initializing local verification sandbox context... [DONE]',
-        'Evaluating PDF document watermarks and directorship PINs... [DONE]',
-        'Self-auditing business registry matching rules... [DONE]',
-        'Upgraded compliance ranking status to Silver [DONE]'
-      ];
-      setAuditLogs(fallbackLogs);
-      if (onVerified) {
-        onVerified(refValue.trim());
-      }
+      setProgress(0);
+      setStatus('failed');
+      setErrorMessage(parseApiErrorMessage(err, 'Verification failed. Please check your details and try again.'));
     }
   };
 
@@ -319,6 +299,27 @@ export function IdentityVerification({ businessId, onVerified }: IdentityVerific
           >
             <RefreshCw className="w-3.5 h-3.5" />
             Vet Another Document
+          </button>
+        </div>
+      )}
+
+      {status === 'failed' && (
+        <div className="space-y-4">
+          <div className="bg-rose-500/5 border border-rose-500/20 rounded-xl p-4 text-center">
+            <div className="w-12 h-12 rounded-full bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-400 mx-auto mb-3">
+              <XCircle className="w-6 h-6" />
+            </div>
+            <h4 className="text-xs font-bold text-slate-100 font-sans">Verification Failed</h4>
+            <p className="text-xxs text-rose-400 font-mono mt-1">{errorMessage}</p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setStatus('idle')}
+            className="w-full bg-slate-800 hover:bg-slate-700 text-slate-300 font-mono py-2 rounded-xl text-xxs border border-slate-700/40 flex items-center justify-center gap-1.5 transition-all"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            Try Again
           </button>
         </div>
       )}

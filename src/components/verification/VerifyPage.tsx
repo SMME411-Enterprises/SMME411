@@ -115,11 +115,14 @@ export default function VerifyPage() {
   const [copied, setCopied] = useState(false);
   const [isModalScannerOpen, setIsModalScannerOpen] = useState(false);
 
-  // Live CIPC & SARS API lookup states
+  // Live CIPC & SARS API lookup states. There is no per-business target
+  // picker here: /verify/cipc and /verify/sars always resolve and act on
+  // the signed-in caller's own business server-side, never a client-
+  // supplied business id -- a picker here used to let any signed-in user
+  // award real trust-score points to any of three hardcoded demo
+  // businesses, not just their own.
   const [cipcReg, setCipcReg] = useState('');
-  const [cipcBizId, setCipcBizId] = useState('b-gugulethu-trader');
   const [sarsTax, setSarsTax] = useState('');
-  const [sarsBizId, setSarsBizId] = useState('b-gugulethu-trader');
   const [apiResponse, setApiResponse] = useState<any | null>(null);
   const [apiError, setApiError] = useState<string | null>(null);
   const [apiLoading, setApiLoading] = useState(false);
@@ -148,8 +151,8 @@ export default function VerifyPage() {
       // POST /api/verify/cipc requires an authenticated caller
       // (backend/routes/trust/verification.js) and is CSRF-protected -- a
       // raw fetch() here (no Bearer token, no CSRF token) always 401s/403s.
+      // Always verifies the caller's own business; no businessId is sent.
       const data = await api.post<any>('/verify/cipc', {
-        businessId: cipcBizId,
         registrationNumber: cipcReg
       }, controller.signal);
 
@@ -210,8 +213,8 @@ export default function VerifyPage() {
       // POST /api/verify/sars requires an authenticated caller
       // (backend/routes/trust/verification.js) and is CSRF-protected -- a
       // raw fetch() here (no Bearer token, no CSRF token) always 401s/403s.
+      // Always verifies the caller's own business; no businessId is sent.
       const data = await api.post<any>('/verify/sars', {
-        businessId: sarsBizId,
         taxNumber: sarsTax
       }, controller.signal);
 
@@ -949,28 +952,15 @@ export default function VerifyPage() {
                 <h3 className="font-extrabold uppercase text-xs text-white tracking-wider font-mono">CIPC Live Registry Provider</h3>
               </div>
               <p className="text-xxs text-slate-400 font-mono leading-relaxed max-w-xl">
-                Validate micro-enterprise registration status directly against the Companies and Intellectual Property Commission (CIPC) database.
+                Validate your business's registration status against the format CIPC uses. This verifies your own business -- not a lookup on another enterprise.
               </p>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-1">
-                  <label className="text-[10px] font-mono font-bold text-slate-400 uppercase">Enterprise Business Target ID</label>
-                  <select
-                    value={cipcBizId}
-                    onChange={(e) => setCipcBizId(e.target.value)}
-                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono"
-                  >
-                    <option value="b-gugulethu-trader">Gugulethu Spaza Traders (b-gugulethu-trader)</option>
-                    <option value="b-khayelitsha-cafe">Khayelitsha Cafe (b-khayelitsha-cafe)</option>
-                    <option value="b-alexandra-salon">Alexandra Salon (b-alexandra-salon)</option>
-                  </select>
-                </div>
-
+              <div className="grid grid-cols-1 gap-4">
                 <div className="space-y-1">
                   <label className="text-[10px] font-mono font-bold text-slate-400 uppercase">CIPC Registration Number</label>
                   <input
                     type="text"
-                    placeholder="e.g. K2026/194828/07 (or enter 'timeout' for testing)"
+                    placeholder="e.g. K2026/194828/07"
                     value={cipcReg}
                     onChange={(e) => setCipcReg(e.target.value)}
                     className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono"
@@ -998,28 +988,15 @@ export default function VerifyPage() {
                 <h3 className="font-extrabold uppercase text-xs text-white tracking-wider font-mono">SARS Tax Pin live Provider</h3>
               </div>
               <p className="text-xxs text-slate-400 font-mono leading-relaxed max-w-xl">
-                Audit taxpayer compliance and tax clearance status directly using South African Revenue Service (SARS) live API proxy.
+                Audit your tax compliance status format against SARS requirements. This verifies your own business -- not a lookup on another enterprise.
               </p>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-1">
-                  <label className="text-[10px] font-mono font-bold text-slate-400 uppercase">Enterprise Business Target ID</label>
-                  <select
-                    value={sarsBizId}
-                    onChange={(e) => setSarsBizId(e.target.value)}
-                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono"
-                  >
-                    <option value="b-gugulethu-trader">Gugulethu Spaza Traders (b-gugulethu-trader)</option>
-                    <option value="b-khayelitsha-cafe">Khayelitsha Cafe (b-khayelitsha-cafe)</option>
-                    <option value="b-alexandra-salon">Alexandra Salon (b-alexandra-salon)</option>
-                  </select>
-                </div>
-
+              <div className="grid grid-cols-1 gap-4">
                 <div className="space-y-1">
                   <label className="text-[10px] font-mono font-bold text-slate-400 uppercase">SARS 10-Digit Tax Reference / Pin</label>
                   <input
                     type="text"
-                    placeholder="e.g. 9084223115 (or enter 'timeout' for testing)"
+                    placeholder="e.g. 9084223115"
                     value={sarsTax}
                     onChange={(e) => setSarsTax(e.target.value)}
                     className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono"

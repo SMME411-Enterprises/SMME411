@@ -1,6 +1,7 @@
 // src/components/trust/SARSVerification.tsx
 import React, { useState } from 'react';
-import { ShieldAlert, Upload, AlertCircle, CheckCircle, RefreshCw, Loader2, ArrowRight, FileText } from 'lucide-react';
+import { ShieldAlert, Upload, AlertCircle, CheckCircle, RefreshCw, Loader2, ArrowRight, FileText, XCircle } from 'lucide-react';
+import { api, parseApiErrorMessage } from '../../lib/api/APIClient';
 
 interface SARSVerificationProps {
   businessId: string;
@@ -85,19 +86,20 @@ export function SARSVerification({ businessId, onVerified }: SARSVerificationPro
     }
 
     try {
-      const response = await fetch('/api/verify/manual', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          businessId,
-          type: 'SARS',
-          documentUrl: file?.name || 'sars_clearance.pdf',
-          value: refValue.trim()
-        })
+      // Uses the authenticated `api` client (attaches the bearer token +
+      // CSRF header) instead of a plain fetch() -- this used to call
+      // fetch() with no Authorization header at all against an endpoint
+      // that requires one, so every real call 401'd, which the catch
+      // block below then silently turned into a fabricated "verified"
+      // success with invented audit logs -- no backend call had actually
+      // succeeded, so no real points were ever awarded, but the user was
+      // told tax compliance had been cleared.
+      const data = await api.post<any>('/verification/verify/manual', {
+        businessId,
+        type: 'SARS',
+        documentUrl: file?.name || 'sars_clearance.pdf',
+        value: refValue.trim()
       });
-
-      if (!response.ok) throw new Error('SARS verification service unreachable. Fallback sandbox operational.');
-      const data = await response.json();
 
       if (data.success) {
         setProgress(100);
@@ -110,18 +112,9 @@ export function SARSVerification({ businessId, onVerified }: SARSVerificationPro
         throw new Error(data.error || 'SARS checks failed');
       }
     } catch (err: any) {
-      console.warn('Backend SARS manual verify failed, running offline sandbox fallback:', err);
-      setProgress(100);
-      setStatus('verified');
-      setAuditLogs([
-        'Initializing local SARS verification sandbox... [DONE]',
-        'Evaluating tax compliance pin status and expiry... [DONE]',
-        'Verifying taxpayer record matches spaza directorship register... [DONE]',
-        'Registered active tax compliance cleared on SMME411 profile [DONE]'
-      ]);
-      if (onVerified) {
-        onVerified(refValue.trim());
-      }
+      setProgress(0);
+      setStatus('failed');
+      setErrorMessage(parseApiErrorMessage(err, 'SARS verification failed. Please check your details and try again.'));
     }
   };
 
@@ -259,6 +252,27 @@ export function SARSVerification({ businessId, onVerified }: SARSVerificationPro
           >
             <RefreshCw className="w-3.5 h-3.5" />
             Re-submit Tax Clearance
+          </button>
+        </div>
+      )}
+
+      {status === 'failed' && (
+        <div className="space-y-4">
+          <div className="bg-rose-500/5 border border-rose-500/20 rounded-xl p-4 text-center">
+            <div className="w-12 h-12 rounded-full bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-400 mx-auto mb-3">
+              <XCircle className="w-6 h-6" />
+            </div>
+            <h4 className="text-xs font-bold text-slate-100 font-sans">Verification Failed</h4>
+            <p className="text-xxs text-rose-400 font-mono mt-1">{errorMessage}</p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setStatus('idle')}
+            className="w-full bg-slate-800 hover:bg-slate-700 text-slate-300 font-mono py-2 rounded-xl text-xxs border border-slate-700/40 flex items-center justify-center gap-1.5 transition-all"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            Try Again
           </button>
         </div>
       )}

@@ -506,7 +506,7 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
 
               {/* USE OF FUNDS */}
               <div className="space-y-3 pt-2">
-                <span className="text-[8px] font-mono text-slate-500 uppercase block tracking-wider">Use of Funds Allocation</span>
+                <span className="text-[8px] font-mono text-slate-500 uppercase block tracking-wider">Use of Funds Allocation (Sample Model)</span>
                 <div className="space-y-2 text-xxs font-sans">
                   {selectedTrack.useOfFunds.map((fund, idx) => (
                     <div key={idx} className="space-y-1">
@@ -533,7 +533,7 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
 
               {/* REVENUE STREAMS */}
               <div className="space-y-2 border-t border-slate-900 pt-4">
-                <span className="text-[8px] font-mono text-slate-500 uppercase block tracking-wider">Underlying Cashflow Mechanics</span>
+                <span className="text-[8px] font-mono text-slate-500 uppercase block tracking-wider">Underlying Cashflow Mechanics (Sample Model)</span>
                 <div className="flex flex-wrap gap-2 text-[9px]">
                   {selectedTrack.revenueStreams.map((stream, idx) => (
                     <div key={idx} className="bg-slate-900 border border-slate-800 px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 font-mono text-slate-300">

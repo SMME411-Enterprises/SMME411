@@ -179,9 +179,9 @@ export function InvestmentCalculator({ selectedTrackId, onGenerateTermSheet }: I
             <div className="flex items-start gap-2.5">
               <ShieldCheck className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5 animate-pulse" />
               <div className="space-y-0.5">
-                <span className="text-[10px] text-white font-bold block">Term Sheet Generated Successfully!</span>
+                <span className="text-[10px] text-white font-bold block">Illustrative Term Sheet Model</span>
                 <p className="text-[8.5px] text-slate-400 leading-normal">
-                  Redeemed model complies fully with B-BBEE equity rules of the South African Department of Trade, Industry & Competition (DTIC).
+                  This is a client-side illustrative model only -- it is not saved, not a legal term sheet, and does not constitute a B-BBEE or DTIC compliance determination. Have a qualified advisor review actual B-BBEE and equity structuring before relying on these figures.
                 </p>
               </div>
             </div>
@@ -206,7 +206,7 @@ export function InvestmentCalculator({ selectedTrackId, onGenerateTermSheet }: I
             </div>
             
             <p className="text-[7.5px] text-slate-500 text-center font-sans font-medium italic">
-              *Preliminary model. Safe to present to board or trust advisors.
+              *Illustrative only. Not a substitute for a lawyer-drafted term sheet.
             </p>
           </div>
         )}

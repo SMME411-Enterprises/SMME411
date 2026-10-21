@@ -75,11 +75,11 @@ export const investmentTracks: InvestmentTrack[] = [
     ],
     
     revenueStreams: [
-      { name: 'Management Fees', amount: 120000, perFranchisee: true },
+      { name: 'Management Fees', amount: 12000, perFranchisee: true },
       { name: 'Royalties', amount: 54000, perFranchisee: true },
       { name: 'Activation Fees', amount: 5000, perFranchisee: true }
     ],
-    
+
     returns: {
       'Year 1': 2400000,
       'Year 2': 2760000,
@@ -204,7 +204,7 @@ export const investmentTracks: InvestmentTrack[] = [
     ],
     
     revenueStreams: [
-      { name: 'Franchise Management Fees', amount: 120000, perFranchisee: true },
+      { name: 'Franchise Management Fees', amount: 12000, perFranchisee: true },
       { name: 'Franchise Royalties', amount: 54000, perFranchisee: true },
       { name: 'Device Rental', amount: 99, perDevice: true, monthly: true },
       { name: 'Transaction Fees', rate: 0.015, description: '1.5% of volume' },

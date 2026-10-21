@@ -68,7 +68,8 @@ certificate's signature with zero network access.
 Unset optional variables degrade gracefully (simulation/offline mode) --
 they don't block startup. See `scripts/validate-env.js`'s `ENV_SCHEMA` for
 the full list, which includes `OZOW_API_KEY`/`OZOW_SECRET`,
-`SENDGRID_API_KEY`, `DOCUSIGN_SECRET`, `AFRICASTALKING_API_KEY`,
+`SENDGRID_API_KEY`, `DOCUSIGN_INTEGRATION_KEY`/`DOCUSIGN_USER_ID`/
+`DOCUSIGN_ACCOUNT_ID`/`DOCUSIGN_PRIVATE_KEY`, `AFRICASTALKING_API_KEY`,
 `MAKE_WEBHOOK_SECRET`, and `WHATCHIMP_API_KEY`/`WHATCHIMP_PHONE_NUMBER_ID`.
 
 ## Database Migrations

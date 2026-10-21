@@ -20,6 +20,7 @@ import { awardNominationSystem, NominationRequest } from '../../lib/awards/nomin
 import { awardSelectionProcess, WinnerResult } from '../../lib/awards/selection-process';
 import { prizeDeliverySystem, PrizeDeliveryTask } from '../../lib/awards/prize-delivery';
 import { AgencyInABox } from '../../lib/agency';
+import { parseApiErrorMessage } from '../../lib/api/APIClient';
 
 interface AwardsTabProps {
   triggerNotification?: (title: string, message: string, type: 'info' | 'success' | 'alert') => void;
@@ -30,10 +31,7 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
   const [showNominateModal, setShowNominateModal] = useState(false);
   const [nomCategory, setNomCategory] = useState<string>('business-of-the-year');
   const [nomType, setNomType] = useState<'self' | 'third_party'>('self');
-  const [nomBizName, setNomBizName] = useState('Gugulethu Spaza Traders');
-  const [nomTrustScore, setNomTrustScore] = useState(820);
-  const [nomRevenue, setNomRevenue] = useState(75000);
-  const [nomEmployees, setNomEmployees] = useState(5);
+  const [nomBizName, setNomBizName] = useState('');
   const [nomReason, setNomReason] = useState('');
 
   // Filtering Options
@@ -153,25 +151,14 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
 
     try {
       if (nomType === 'self') {
-        await awardNominationSystem.selfNominate(
-          'b-gugulethu-trader',
-          nomCategory,
-          nomReason,
-          {
-            name: nomBizName,
-            trustScore: nomTrustScore,
-            revenue: nomRevenue,
-            employees: nomEmployees,
-          }
-        );
+        // Previously hardcoded to always nominate 'b-gugulethu-trader'
+        // regardless of who was actually signed in. The backend now
+        // resolves the caller's own real business server-side
+        // (requireAuthenticatedUser + getOrCreateOwnBusiness) -- no
+        // business id is passed from here at all.
+        await awardNominationSystem.selfNominate(nomCategory, nomReason);
       } else {
-        await awardNominationSystem.nominateBusiness(
-          'user-captain-01',
-          nomBizName,
-          nomCategory,
-          nomReason,
-          'Ward Captain / Peer'
-        );
+        await awardNominationSystem.nominateBusiness(nomBizName, nomCategory, nomReason, 'Ward Captain / Peer');
       }
 
       await loadAwardsData();
@@ -189,7 +176,7 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
       }
     } catch (err: any) {
       if (triggerNotification) {
-        triggerNotification('Nomination Error', err.message || 'Failed to record nomination', 'alert');
+        triggerNotification('Nomination Error', parseApiErrorMessage(err, 'Failed to record nomination'), 'alert');
       }
     }
   };
@@ -437,10 +424,22 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
                   <button
                     type="button"
                     onClick={async () => {
-                      await awardSelectionProcess.selectWinners('quarterly-growth');
-                      await loadAwardsData();
-                      if (triggerNotification) {
-                        triggerNotification('Quarterly Judging Process Run ⚖️', 'Scored nominations and calculated top winner score.', 'info');
+                      // Real judging is admin-gated server-side
+                      // (backend/routes/awards.js) -- it permanently
+                      // writes award_winners rows from real submitted
+                      // nominations, scored by real trust scores, so a
+                      // non-admin gets a real 403 here rather than this
+                      // silently no-op-ing or fabricating a result.
+                      try {
+                        await awardSelectionProcess.selectWinners('quarterly-growth');
+                        await loadAwardsData();
+                        if (triggerNotification) {
+                          triggerNotification('Quarterly Judging Process Run ⚖️', 'Scored real submitted nominations and recorded the top winner(s).', 'info');
+                        }
+                      } catch (err: any) {
+                        if (triggerNotification) {
+                          triggerNotification('Judging Failed', parseApiErrorMessage(err, 'Could not run award judging -- this action requires admin access.'), 'alert');
+                        }
                       }
                     }}
                     className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-mono font-bold uppercase rounded-xl cursor-pointer"
@@ -552,15 +551,23 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
         {awardSubTab === 'deliveries' && (
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-xs font-mono font-bold text-emerald-400 uppercase">Prize Payout & Delivery Ledger (This Session)</h3>
+              <h3 className="text-xs font-mono font-bold text-emerald-400 uppercase">Prize Payout & Delivery Ledger</h3>
               <button
                 type="button"
                 onClick={async () => {
-                  if (winnersList.length > 0) {
-                    await prizeDeliverySystem.deliverPrize(winnersList[0].id, winnersList[0].categoryId, 'winner');
+                  // Admin-gated server-side (backend/routes/awards.js) --
+                  // writes a real, durable prize_deliveries row starting
+                  // 'scheduled', never pre-marked as delivered.
+                  if (winnersList.length === 0) return;
+                  try {
+                    await prizeDeliverySystem.deliverPrize(winnersList[0].id);
                     await loadAwardsData();
                     if (triggerNotification) {
-                      triggerNotification('Prize Delivery Tasks Scheduled', 'Created scheduled delivery tasks for this winner -- no real EFT or fund transfer has been dispatched; this does not move any money yet.', 'info');
+                      triggerNotification('Prize Delivery Tasks Scheduled', 'Created a real scheduled delivery task for this winner -- no EFT or fund transfer has been dispatched yet; that still requires a real payout step.', 'info');
+                    }
+                  } catch (err: any) {
+                    if (triggerNotification) {
+                      triggerNotification('Scheduling Failed', parseApiErrorMessage(err, 'Could not schedule prize delivery -- this action requires admin access.'), 'alert');
                     }
                   }
                 }}
@@ -848,68 +855,43 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
                 </select>
               </div>
 
-              {/* Selected Category Info Box */}
+              {/* Selected Category Info Box -- the old "✓ Meets Eligibility"
+                  badge compared the category's criteria against whatever
+                  Trust Score/Revenue/Employees numbers the nominator had
+                  just freely typed into the form below, which fed directly
+                  into the judging score -- i.e. a signed-in user could
+                  self-certify eligibility for anything by typing a bigger
+                  number. Judging now only ever uses the business's real,
+                  server-side trust_score (backend/routes/awards.js), so
+                  this box just states the real prize, not a spoofable
+                  eligibility check. */}
               {(() => {
                 const selectedCat = AWARD_CATEGORIES[nomCategory] || AWARD_CATEGORIES['business-of-the-year'];
-                const meetsScore = !selectedCat.criteria.trustScore || nomTrustScore >= selectedCat.criteria.trustScore;
-                const meetsRev = !selectedCat.criteria.revenue || nomRevenue >= selectedCat.criteria.revenue;
-
                 return (
                   <div className="p-3 bg-slate-950 border border-slate-800 rounded-xl space-y-2">
-                    <div className="flex items-center justify-between text-[11px] font-mono">
-                      <span className="text-amber-400 font-bold">Prize Value: R{selectedCat.prize.value.toLocaleString()}</span>
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                        meetsScore && meetsRev ? 'bg-emerald-500/20 text-emerald-400' : 'bg-amber-500/20 text-amber-300'
-                      }`}>
-                        {meetsScore && meetsRev ? '✓ Meets Eligibility' : '⚠️ Partial Criteria Match'}
-                      </span>
-                    </div>
+                    <span className="text-amber-400 font-bold text-[11px] font-mono">Prize Value: R{selectedCat.prize.value.toLocaleString()}</span>
                     <p className="text-[10px] text-slate-400 font-sans">{selectedCat.description}</p>
                   </div>
                 );
               })()}
 
-              <div>
-                <label className="text-xs font-mono text-slate-300 block mb-1 font-bold">Business Name</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Gugulethu Spaza Traders"
-                  value={nomBizName}
-                  onChange={(e) => setNomBizName(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-white focus:outline-none focus:border-amber-500 font-mono"
-                />
-              </div>
-
-              <div className="grid grid-cols-3 gap-2">
+              {nomType === 'self' ? (
+                <p className="text-[10px] text-slate-500 font-mono bg-slate-950/60 border border-slate-800 rounded-xl p-2.5">
+                  This nomination is for your own business. Judging uses your business's real, verified Trust Score -- not a number you enter here.
+                </p>
+              ) : (
                 <div>
-                  <label className="text-[10px] font-mono text-slate-300 block mb-1">Trust Score</label>
+                  <label className="text-xs font-mono text-slate-300 block mb-1 font-bold">Business ID</label>
                   <input
-                    type="number"
-                    value={nomTrustScore}
-                    onChange={(e) => setNomTrustScore(Number(e.target.value))}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2 text-xs text-white font-mono"
+                    type="text"
+                    required
+                    placeholder="The exact business id you're nominating"
+                    value={nomBizName}
+                    onChange={(e) => setNomBizName(e.target.value)}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-white focus:outline-none focus:border-amber-500 font-mono"
                   />
                 </div>
-                <div>
-                  <label className="text-[10px] font-mono text-slate-300 block mb-1">Monthly Rev (R)</label>
-                  <input
-                    type="number"
-                    value={nomRevenue}
-                    onChange={(e) => setNomRevenue(Number(e.target.value))}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2 text-xs text-white font-mono"
-                  />
-                </div>
-                <div>
-                  <label className="text-[10px] font-mono text-slate-300 block mb-1">Employees</label>
-                  <input
-                    type="number"
-                    value={nomEmployees}
-                    onChange={(e) => setNomEmployees(Number(e.target.value))}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2 text-xs text-white font-mono"
-                  />
-                </div>
-              </div>
+              )}
 
               <div>
                 <label className="text-xs font-mono text-slate-300 block mb-1 font-bold">Reason for Nomination & Business Story</label>

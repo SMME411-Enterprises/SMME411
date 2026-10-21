@@ -43,10 +43,12 @@ OZOW_SECRET=ozow_sec_...
 SENDGRID_API_KEY=SG...
 
 # ==========================================
-# DOCUMENT SIGNING (Optional)
+# DOCUMENT SIGNING (Optional) -- JWT Grant, see .env.example for full setup
 # ==========================================
-# Get from DocuSign developer account
-DOCUSIGN_SECRET=docusign_...
+DOCUSIGN_INTEGRATION_KEY=your_docusign_integration_key
+DOCUSIGN_USER_ID=your_docusign_api_user_id
+DOCUSIGN_ACCOUNT_ID=your_docusign_api_account_id
+DOCUSIGN_PRIVATE_KEY=base64_encoded_pkcs1_or_pkcs8_pem_private_key
 
 # ==========================================
 # INTERNAL SECURITY (Optional - Highly Recommended)

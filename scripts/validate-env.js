@@ -201,12 +201,36 @@ const ENV_SCHEMA = {
         validate: (value) => value.startsWith('SG.')
     },
 
-    // Document Signing
-    DOCUSIGN_SECRET: {
+    // Document Signing -- real DocuSign JWT Grant integration
+    // (backend/lib/docusign.js), used by the investor NDA gate. All four
+    // are needed together; without them backend/routes/investors.js's
+    // POST /nda honestly simulates outside production.
+    DOCUSIGN_INTEGRATION_KEY: {
         required: false,
         type: 'string',
-        description: 'DocuSign integration secret',
-        example: 'docusign_...',
+        description: 'DocuSign Integration Key (OAuth Client ID) from the DocuSign Admin console',
+        example: 'your_docusign_integration_key',
+        validate: (value) => value.length > 0
+    },
+    DOCUSIGN_USER_ID: {
+        required: false,
+        type: 'string',
+        description: 'DocuSign API Username (GUID) of the account user being impersonated for JWT Grant',
+        example: 'your_docusign_api_user_id',
+        validate: (value) => value.length > 0
+    },
+    DOCUSIGN_ACCOUNT_ID: {
+        required: false,
+        type: 'string',
+        description: 'DocuSign API Account ID (GUID)',
+        example: 'your_docusign_api_account_id',
+        validate: (value) => value.length > 0
+    },
+    DOCUSIGN_PRIVATE_KEY: {
+        required: false,
+        type: 'string',
+        description: 'Base64-encoded PEM RSA private key whose public half is uploaded to the DocuSign Integration Key',
+        example: 'base64_encoded_pkcs1_or_pkcs8_pem_private_key',
         validate: (value) => value.length > 20
     },
 
@@ -532,8 +556,8 @@ function validateEnvironment() {
         if (!mergedEnv.AFRICASTALKING_API_KEY) {
             console.log(`  📱 Set AFRICASTALKING_API_KEY for SMS functionality`);
         }
-        if (!mergedEnv.DOCUSIGN_SECRET) {
-            console.log(`  📄 Set DOCUSIGN_SECRET for document signing`);
+        if (!mergedEnv.DOCUSIGN_INTEGRATION_KEY || !mergedEnv.DOCUSIGN_USER_ID || !mergedEnv.DOCUSIGN_ACCOUNT_ID || !mergedEnv.DOCUSIGN_PRIVATE_KEY) {
+            console.log(`  📄 Set DOCUSIGN_INTEGRATION_KEY + DOCUSIGN_USER_ID + DOCUSIGN_ACCOUNT_ID + DOCUSIGN_PRIVATE_KEY for real DocuSign NDA e-signature`);
         }
         if (!mergedEnv.CERT_SIGNING_PRIVATE_KEY || !mergedEnv.CERT_SIGNING_PUBLIC_KEY) {
             console.log(`  🔏 Set CERT_SIGNING_PRIVATE_KEY + CERT_SIGNING_PUBLIC_KEY for real certificate signing (currently falls back to an ephemeral per-process key)`);

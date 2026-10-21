@@ -228,8 +228,21 @@ function createSafeSupabaseClient(realSupabase) {
           };
 
           const builder = {
+            // Previously set chain.operation = 'select' unconditionally and
+            // discarded `fields` entirely. That broke two real, common
+            // patterns: (1) a column-projection or embedded-relation select
+            // string ('business_name, award_categories(name)') was silently
+            // replaced with a bare SELECT * against the real project, so
+            // embedded relations never came back; (2) the real
+            // @supabase-js `.insert(data).select('*')` idiom -- used by
+            // kazang.js's /vas/sell, business.js, crm.js, and others -- had
+            // its operation overwritten from 'insert' back to 'select' by
+            // this later .select() call, so the real INSERT never actually
+            // fired at all; a bare, unfiltered SELECT ran instead (and
+            // often then threw "multiple rows returned" against .single()).
             select(fields) {
-              chain.operation = 'select';
+              chain.selectCalled = true;
+              chain.selectFields = fields;
               return this;
             },
             insert(data) {
@@ -324,10 +337,17 @@ function createSafeSupabaseClient(realSupabase) {
               }
 
               let realQuery = realSupabase.from(tableName);
-              if (chain.operation === 'select') realQuery = realQuery.select();
+              if (chain.operation === 'select') realQuery = realQuery.select(chain.selectFields);
               else if (chain.operation === 'insert') realQuery = realQuery.insert(chain.payload);
               else if (chain.operation === 'update') realQuery = realQuery.update(chain.payload);
               else if (chain.operation === 'delete') realQuery = realQuery.delete();
+
+              // A mutation with .select(...) chained after it (e.g.
+              // insert(...).select('*')) requests the affected row(s) back
+              // -- it must not change what operation actually runs.
+              if (chain.operation !== 'select' && chain.selectCalled) {
+                realQuery = realQuery.select(chain.selectFields);
+              }
 
               for (const filter of chain.filters) {
                 if (filter.type === 'eq') realQuery = realQuery.eq(filter.field, filter.value);

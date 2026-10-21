@@ -58,3 +58,23 @@ describe('investmentTracks data integrity', () => {
     }
   });
 });
+
+describe('investmentTracks exit terms', () => {
+  // Every track previously had a duration (timeHorizon) but no described
+  // exit mechanism at all for the investor's capital -- these invariants
+  // keep every track's exit terms coherent with its own duration.
+  test('every track declares exit terms with a lock-up no later than its full-term exit', () => {
+    for (const track of investmentTracks) {
+      expect(track.exitTerms).toBeDefined();
+      expect(track.exitTerms.lockupYears).toBeGreaterThan(0);
+      expect(track.exitTerms.lockupYears).toBeLessThanOrEqual(track.timeHorizon);
+      expect(track.exitTerms.mechanism.length).toBeGreaterThan(0);
+      expect(track.exitTerms.details.length).toBeGreaterThan(0);
+    }
+  });
+
+  test('each track\'s exit mechanism names a distinct, track-appropriate route (no copy-pasted duplicate text)', () => {
+    const mechanisms = investmentTracks.map((t) => t.exitTerms.mechanism);
+    expect(new Set(mechanisms).size).toBe(mechanisms.length);
+  });
+});

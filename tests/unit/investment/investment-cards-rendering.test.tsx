@@ -58,4 +58,15 @@ describe('Investment pitch cards render figures sourced from investmentTracks', 
     expect(screen.getByText(rand(ecosystem.maxInvestment))).toBeInTheDocument();
     expect(screen.getByText(`${ecosystem.timeHorizon} Years`)).toBeInTheDocument();
   });
+
+  test('FourTrackComparisonTable shows each track\'s real lock-up and exit mechanism from investmentTracks', () => {
+    const gateway = trackById('payment_gateway');
+    const ecosystem = trackById('full_ecosystem');
+    render(<FourTrackComparisonTable />);
+
+    // Gateway's 3-year lock-up is the shortest and unique across the four
+    // columns, so a single match proves this is the real per-track value.
+    expect(screen.getByText(`${gateway.exitTerms.lockupYears} Yrs`)).toBeInTheDocument();
+    expect(screen.getByText(ecosystem.exitTerms.mechanism)).toBeInTheDocument();
+  });
 });

@@ -203,8 +203,12 @@ export function InvestmentCalculator({ selectedTrackId, onGenerateTermSheet }: I
                 <span className="text-slate-500 block">LIQUID PREFERENCE:</span>
                 <span className="text-emerald-400 font-extrabold">{generatedSheet.preferredPayoutRate}</span>
               </div>
+              <div className="col-span-2 pt-1 border-t border-slate-900/60 mt-1">
+                <span className="text-slate-500 block">EXIT TERMS:</span>
+                <span className="text-slate-300 font-extrabold">{track.exitTerms.mechanism} (from Year {track.exitTerms.lockupYears}, full-term Year {track.timeHorizon})</span>
+              </div>
             </div>
-            
+
             <p className="text-[7.5px] text-slate-500 text-center font-sans font-medium italic">
               *Illustrative only. Not a substitute for a lawyer-drafted term sheet.
             </p>

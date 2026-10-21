@@ -20,26 +20,38 @@ export interface RevenueStream {
   description?: string;
 }
 
+// Illustrative only -- not a binding term sheet. `lockupYears` is the
+// earliest an exit option may be exercised; it must be <= timeHorizon,
+// which is the full/final exit point for the track (enforced by a test in
+// tests/unit/investment/investment-tracks.test.ts).
+export interface ExitTerms {
+  lockupYears: number;
+  mechanism: string;
+  details: string;
+}
+
 export interface InvestmentTrack {
   id: string;
   name: string;
   tagline: string;
   icon: string;
   color: string;
-  
+
   minInvestment: number;
   maxInvestment: number;
   targetIRR: number;
   targetMOIC: number;
   timeHorizon: number;
   riskProfile: string;
-  
+
   description: string;
-  
+
   useOfFunds: UseOfFundsItem[];
-  
+
   revenueStreams: RevenueStream[];
-  
+
+  exitTerms: ExitTerms;
+
   returns: {
     [key: string]: number;
   };
@@ -79,6 +91,12 @@ export const investmentTracks: InvestmentTrack[] = [
       { name: 'Royalties', amount: 54000, perFranchisee: true },
       { name: 'Activation Fees', amount: 5000, perFranchisee: true }
     ],
+
+    exitTerms: {
+      lockupYears: 7,
+      mechanism: 'Franchisee Buyout or Portfolio Trade Sale',
+      details: 'Franchisees may exercise a buyout option on their own outlet from Year 7, acquiring full ownership at a fixed multiple of trailing annual fees. Any outlets not bought out are sold as a single portfolio at the Year 10 full-term exit.'
+    },
 
     returns: {
       'Year 1': 2400000,
@@ -124,7 +142,13 @@ export const investmentTracks: InvestmentTrack[] = [
       { name: 'Transaction Fees', rate: 0.01, description: '1% of volume' },
       { name: 'Gateway Licensing', amount: 50000, perPartner: true }
     ],
-    
+
+    exitTerms: {
+      lockupYears: 3,
+      mechanism: 'SMME411 Buyback or Trade Sale',
+      details: 'From Year 3, SMME411 may exercise a buyback option on the gateway equity at a revenue-multiple valuation. Absent a buyback, the gateway business is marketed for trade sale to a payments/fintech acquirer at the Year 5 full-term exit.'
+    },
+
     returns: {
       'Year 1': 1000000,
       'Year 2': 2000000,
@@ -167,7 +191,13 @@ export const investmentTracks: InvestmentTrack[] = [
       { name: 'Replacement Fees', amount: 350, perReplacement: true },
       { name: 'Bulk Purchase Discounts', description: 'Margins on device procurement' }
     ],
-    
+
+    exitTerms: {
+      lockupYears: 5,
+      mechanism: 'Device Fleet Resale',
+      details: 'Capital is substantially returned via monthly device-rental cash flow across the full 5-year term. Remaining equity is settled through resale/refurbishment of the device fleet\'s residual value at the Year 5 full-term exit -- there is no earlier exit window, since capital stays tied up in rented-out hardware.'
+    },
+
     returns: {
       'Year 1': 1188000,
       'Year 2': 2376000,
@@ -210,7 +240,13 @@ export const investmentTracks: InvestmentTrack[] = [
       { name: 'Transaction Fees', rate: 0.015, description: '1.5% of volume' },
       { name: 'Gateway API Fees', amount: 5000, perMerchant: true }
     ],
-    
+
+    exitTerms: {
+      lockupYears: 5,
+      mechanism: 'Staged Exit or Consolidated Trade Sale',
+      details: 'The combined vehicle carries a single 5-year lock-up. From Year 5, investors may elect a staged exit mirroring each component\'s own mechanism (franchise buyout, gateway buyback, device resale), or a single consolidated trade sale of the full ecosystem entity at the Year 7 full-term exit.'
+    },
+
     returns: {
       'Year 1': 4588000,
       'Year 2': 7136000,

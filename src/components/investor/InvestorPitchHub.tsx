@@ -502,6 +502,15 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
                 <p className="text-xxs text-slate-400 leading-relaxed pt-2.5">
                   {selectedTrack.description.trim()}
                 </p>
+
+                <div className="flex flex-wrap gap-2 text-[8px] font-mono pt-1">
+                  <span className="bg-slate-900 border border-slate-800 text-slate-300 px-2 py-0.5 rounded uppercase">
+                    Investment Horizon: {selectedTrack.timeHorizon} Yrs (full-term exit)
+                  </span>
+                  <span className="bg-slate-900 border border-slate-800 text-slate-300 px-2 py-0.5 rounded uppercase">
+                    Lock-up: {selectedTrack.exitTerms.lockupYears} {selectedTrack.exitTerms.lockupYears === 1 ? 'Yr' : 'Yrs'} min. before exit
+                  </span>
+                </div>
               </div>
 
               {/* USE OF FUNDS */}
@@ -573,6 +582,20 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
                       <strong className="text-emerald-400 block text-[10px] mt-0.5">R {(val / 1000).toFixed(0)}k</strong>
                     </div>
                   ))}
+                </div>
+              </div>
+
+              {/* EXIT TERMS */}
+              <div className="space-y-2 border-t border-slate-900 pt-4">
+                <span className="text-[8px] font-mono text-slate-500 uppercase block tracking-wider">Exit Terms (Sample Model -- Not a Binding Term Sheet)</span>
+                <div className="bg-slate-900/60 border border-slate-800 p-3 rounded-xl space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <strong className="text-[10px] text-slate-200">{selectedTrack.exitTerms.mechanism}</strong>
+                    <span className="text-[8px] font-mono text-indigo-400 uppercase">From Year {selectedTrack.exitTerms.lockupYears}</span>
+                  </div>
+                  <p className="text-[8.5px] text-slate-400 leading-relaxed">
+                    {selectedTrack.exitTerms.details}
+                  </p>
                 </div>
               </div>
 

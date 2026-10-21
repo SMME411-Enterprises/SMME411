@@ -219,6 +219,37 @@ export function FourTrackComparisonTable() {
               <td className="p-3.5 bg-purple-950/5 text-purple-400 font-bold animate-pulse">10.0% hurdle</td>
             </tr>
 
+            {/* Exit Terms header */}
+            <tr className="bg-slate-900/40 font-mono text-[9px] font-bold">
+              <td colSpan={5} className="p-2.5 pl-3.5 text-slate-400 uppercase tracking-widest">
+                Duration &amp; Exit Terms (Sample Model)
+              </td>
+            </tr>
+
+            <tr>
+              <td className="p-3.5 font-medium text-slate-200">Minimum Lock-up</td>
+              <td className="p-3.5 bg-emerald-950/5 text-emerald-400 font-bold">{spaza.exitTerms.lockupYears} Yrs</td>
+              <td className="p-3.5 text-blue-400 font-bold">{gateway.exitTerms.lockupYears} Yrs</td>
+              <td className="p-3.5 text-amber-500 font-bold">{speedpoint.exitTerms.lockupYears} Yrs</td>
+              <td className="p-3.5 bg-purple-950/5 text-purple-300 font-bold">{ecosystem.exitTerms.lockupYears} Yrs</td>
+            </tr>
+
+            <tr>
+              <td className="p-3.5 font-medium text-slate-200">Full-term Exit</td>
+              <td className="p-3.5 bg-emerald-950/5 text-slate-300">Year {spaza.timeHorizon}</td>
+              <td className="p-3.5 text-slate-300">Year {gateway.timeHorizon}</td>
+              <td className="p-3.5 text-slate-400">Year {speedpoint.timeHorizon}</td>
+              <td className="p-3.5 bg-purple-950/5 text-purple-300">Year {ecosystem.timeHorizon}</td>
+            </tr>
+
+            <tr>
+              <td className="p-3.5 font-medium text-slate-200">Primary Exit Mechanism</td>
+              <td className="p-3.5 bg-emerald-950/5 text-slate-300 text-[9px]">{spaza.exitTerms.mechanism}</td>
+              <td className="p-3.5 text-slate-300 text-[9px]">{gateway.exitTerms.mechanism}</td>
+              <td className="p-3.5 text-slate-400 text-[9px]">{speedpoint.exitTerms.mechanism}</td>
+              <td className="p-3.5 bg-purple-950/5 text-purple-300 text-[9px]">{ecosystem.exitTerms.mechanism}</td>
+            </tr>
+
           </tbody>
         </table>
       </div>

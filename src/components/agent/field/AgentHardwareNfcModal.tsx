@@ -749,12 +749,16 @@ export function AgentHardwareNfcModal({
                 ))}
               </div>
 
-              {/* Audit Trail */}
+              {/* Audit Trail -- these are local-device simulation
+                  results (matched against the Credential Vault above,
+                  not any real NFC hardware or government registry; see
+                  the "local simulation only" notice shown after each
+                  scan). */}
               <div className="space-y-2 border-t border-slate-800/60 pt-4">
                 <div className="flex items-center justify-between">
                   <span className="text-[9px] text-slate-400 uppercase tracking-wider font-extrabold flex items-center gap-1">
                     <FileText className="w-3.5 h-3.5 text-indigo-400" />
-                    Officer Compliance Audit Log
+                    Simulated Scan Log (Local Device Only)
                   </span>
                   <div className="flex items-center gap-1.5">
                     <button
@@ -792,11 +796,16 @@ export function AgentHardwareNfcModal({
                           <span>ID: {audit.badgeId}</span>
                           <span>•</span>
                           <span>{new Date(audit.timestamp).toLocaleTimeString()}</span>
-                          <span>•</span>
-                          <span className="inline-flex items-center gap-1 text-indigo-300 bg-indigo-950/60 px-1 py-0.2 rounded border border-indigo-900/40 text-[7.5px]">
-                            <MapPin className="w-2.5 h-2.5 text-indigo-400" />
-                            GPS: {audit.gpsCoordinates || '-26.2485, 27.8540'}
-                          </span>
+                          {audit.location && (
+                            <>
+                              <span>•</span>
+                              <span className="inline-flex items-center gap-1 text-indigo-300 bg-indigo-950/60 px-1 py-0.2 rounded border border-indigo-900/40 text-[7.5px]">
+                                <MapPin className="w-2.5 h-2.5 text-indigo-400" />
+                                {audit.location}
+                              </span>
+                            </>
+                          )}
+                          <span className="text-amber-400/90 text-[7.5px] font-bold">SIM</span>
                         </div>
                         {audit.status === 'FAILED' && audit.errorMessage && (
                           <div className="text-[8px] text-rose-400 font-semibold mt-0.5">
@@ -809,7 +818,7 @@ export function AgentHardwareNfcModal({
                           ? 'bg-emerald-950/40 text-emerald-400 border-emerald-900/60'
                           : 'bg-rose-950/40 text-rose-400 border-rose-900/60'
                       }`}>
-                        {audit.status === 'VERIFIED' ? 'VERIFIED' : 'SECURITY ERROR'}
+                        {audit.status === 'VERIFIED' ? 'MATCHED VAULT' : 'NO MATCH'}
                       </span>
                     </div>
                   ))}

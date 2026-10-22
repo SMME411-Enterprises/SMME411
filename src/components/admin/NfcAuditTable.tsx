@@ -15,13 +15,9 @@ import {
   Download,
   ChevronDown,
   ChevronRight,
-  MapPin,
   Compass,
-  Navigation,
-  Crosshair,
   Copy,
   Check,
-  ExternalLink,
   Radio,
   Layers
 } from 'lucide-react';
@@ -48,6 +44,12 @@ export interface NfcAuditRecord {
   deviceModel?: string;
   chipUid?: string;
   cryptoSignature?: string;
+  // Always true for every record this table can ever load -- see the
+  // removed normalizeRecord()/loadLogs() fabrication below. There is no
+  // real NFC hardware, GPS, or cryptographic verification anywhere in
+  // this app; every field here comes from useNfcScanner.ts's timed
+  // client-side simulation against a locally-entered credential vault.
+  simulated?: boolean;
 }
 
 export function NfcAuditTable() {
@@ -59,138 +61,21 @@ export function NfcAuditTable() {
   const [expandedRowIds, setExpandedRowIds] = useState<string[]>([]);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  // Helper to ensure all records have complete granular metadata
-  const normalizeRecord = (rec: any, index: number): NfcAuditRecord => {
-    const defaultCoords = [
-      { lat: -26.248501, lng: 27.854012, sector: 'Soweto Sector 4A Commercial Grid', acc: 2.4, cp: 14, dist: 0.45 },
-      { lat: -26.230140, lng: 27.915280, sector: 'Orlando West Transport Corridor (Sector 2B)', acc: 3.1, cp: 9, dist: 1.82 },
-      { lat: -26.254120, lng: 27.940190, sector: 'Diepkloof Zone 6 Retail Strip (Sector 1C)', acc: 4.8, cp: 3, dist: 4.10 },
-      { lat: -26.219800, lng: 27.882100, sector: 'Meadowlands Hub Sector 3A', acc: 2.1, cp: 7, dist: 2.30 },
-    ];
-    const ref = defaultCoords[index % defaultCoords.length];
-    
-    let lat = rec.latitude;
-    let lng = rec.longitude;
-    if (!lat || !lng) {
-      if (rec.gpsCoordinates && typeof rec.gpsCoordinates === 'string' && rec.gpsCoordinates.includes(',')) {
-        const parts = rec.gpsCoordinates.split(',').map((s: string) => parseFloat(s.trim()));
-        if (!isNaN(parts[0]) && !isNaN(parts[1])) {
-          lat = parts[0];
-          lng = parts[1];
-        }
-      }
-    }
-    if (!lat || !lng) {
-      lat = ref.lat;
-      lng = ref.lng;
-    }
-
-    const gpsCoordinates = rec.gpsCoordinates || `${Number(lat).toFixed(6)}, ${Number(lng).toFixed(6)}`;
-    const patrolSector = rec.patrolSector || rec.location || ref.sector;
-    const accuracyMeters = rec.accuracyMeters ?? ref.acc;
-    const checkpointNumber = rec.checkpointNumber ?? ref.cp;
-    const distanceFromBaseKm = rec.distanceFromBaseKm ?? ref.dist;
-    const frequency = rec.frequency || '13.56 MHz High ISO/IEC 14443-A';
-    const chipUid = rec.chipUid || `04:${((index * 17 + 23) % 89 + 10).toString(16).toUpperCase()}:A2:4E:${((index * 31 + 47) % 89 + 10).toString(16).toUpperCase()}:3B:80`;
-    const agency = rec.agency || (rec.role?.includes('SARS') ? 'SARS' : rec.role?.includes('SAPS') ? 'SAPS' : 'CIPC');
-
-    return {
-      ...rec,
-      latitude: lat,
-      longitude: lng,
-      gpsCoordinates,
-      patrolSector,
-      accuracyMeters,
-      checkpointNumber,
-      distanceFromBaseKm,
-      frequency,
-      chipUid,
-      agency,
-    };
-  };
-
-  // Load logs from localStorage
+  // Load logs from localStorage -- this used to fabricate GPS
+  // coordinates/patrol sector/accuracy/hardware chip UIDs for any record
+  // missing them (cycling through 4 hardcoded fake locations), and
+  // seeded 3 entirely invented default records (with a fake-looking
+  // HMAC-SHA256 "signature") into localStorage whenever it was empty.
+  // Loads exactly what's really there -- an empty trail shows an honest
+  // empty state instead.
   const loadLogs = () => {
     try {
       const saved = window.localStorage.getItem('trader_os_nfc_audit_trail');
-      if (saved) {
-        const raw = JSON.parse(saved);
-        const normalized = Array.isArray(raw) ? raw.map((item, idx) => normalizeRecord(item, idx)) : [];
-        setAuditLogs(normalized);
-      } else {
-        // Fallback default mock data
-        const defaults: NfcAuditRecord[] = [
-          {
-            id: 'NFC-EV-81726',
-            badgeId: 'RSA-AMB-411-GUGULETHU',
-            officer: 'Officer Gugulethu',
-            role: 'Lead Field Captain',
-            agency: 'CIPC Enforcement Division',
-            timestamp: new Date(Date.now() - 3600000 * 4).toISOString(),
-            status: 'VERIFIED',
-            location: 'Soweto Zone 4 Field Station',
-            patrolSector: 'Soweto Sector 4A Commercial Grid',
-            gpsCoordinates: '-26.248501, 27.854012',
-            latitude: -26.248501,
-            longitude: 27.854012,
-            accuracyMeters: 2.4,
-            checkpointNumber: 14,
-            distanceFromBaseKm: 0.45,
-            frequency: '13.56 MHz High ISO/IEC 14443-A',
-            deviceModel: 'FieldTab Z-9 Rugged',
-            chipUid: '04:8F:A2:4E:9C:3B:80',
-            cryptoSignature: 'HMAC-SHA256:7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069'
-          },
-          {
-            id: 'NFC-EV-81710',
-            badgeId: 'RSA-AMB-509-THABO',
-            officer: 'Officer Thabo',
-            role: 'Regional Inspector',
-            agency: 'SARS Compliance & Cross-Border',
-            timestamp: new Date(Date.now() - 3600000 * 24).toISOString(),
-            status: 'VERIFIED',
-            location: 'Orlando East Transport Hub',
-            patrolSector: 'Orlando West Transport Corridor (Sector 2B)',
-            gpsCoordinates: '-26.230140, 27.915280',
-            latitude: -26.230140,
-            longitude: 27.915280,
-            accuracyMeters: 3.1,
-            checkpointNumber: 9,
-            distanceFromBaseKm: 1.82,
-            frequency: '13.56 MHz ISO 18092 NFC-F',
-            deviceModel: 'FieldTab Z-9 Rugged',
-            chipUid: '04:7B:19:92:0D:55:81',
-            cryptoSignature: 'HMAC-SHA256:1a84f3e69bcda959929841850124239840134801384019385901238491039841'
-          },
-          {
-            id: 'NFC-EV-49201',
-            badgeId: 'RSA-AMB-912-UNKNOWN',
-            officer: 'Unknown Officer',
-            role: 'CIPC Auditor Probe',
-            agency: 'Unverified Third-Party Beacon',
-            timestamp: new Date(Date.now() - 3600000 * 30).toISOString(),
-            status: 'FAILED',
-            errorCode: 'ERR_CRYPTO_EXPIRED',
-            errorMessage: 'Cryptographic handshake signature is expired or revoked.',
-            location: 'Diepkloof Zone 6 Retail Strip',
-            patrolSector: 'Diepkloof Zone 6 Sector 1C',
-            gpsCoordinates: '-26.254120, 27.940190',
-            latitude: -26.254120,
-            longitude: 27.940190,
-            accuracyMeters: 4.8,
-            checkpointNumber: 3,
-            distanceFromBaseKm: 4.10,
-            frequency: '13.56 MHz Uncalibrated',
-            deviceModel: 'Unknown Portable Reader',
-            chipUid: '04:00:00:00:00:00:00',
-            cryptoSignature: 'INVALID_SIGNATURE_EXPIRED'
-          }
-        ];
-        setAuditLogs(defaults);
-        window.localStorage.setItem('trader_os_nfc_audit_trail', JSON.stringify(defaults));
-      }
+      const raw = saved ? JSON.parse(saved) : [];
+      setAuditLogs(Array.isArray(raw) ? raw.map((item: any) => ({ ...item, simulated: true })) : []);
     } catch (e) {
       console.error('Failed to load NFC audit logs:', e);
+      setAuditLogs([]);
     }
   };
 
@@ -288,6 +173,7 @@ export function NfcAuditTable() {
     ]);
 
     const csvContent = [
+      '# SIMULATED DATA -- local device only. No real NFC hardware, GPS, or cryptographic verification occurred.',
       headers.join(','),
       ...rows.map(row => row.join(','))
     ].join('\n');
@@ -297,7 +183,7 @@ export function NfcAuditTable() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.setAttribute('href', url);
-    link.setAttribute('download', `nfc_audit_trail_${new Date().toISOString().split('T')[0]}.csv`);
+    link.setAttribute('download', `nfc_audit_trail_simulated_${new Date().toISOString().split('T')[0]}.csv`);
     link.style.visibility = 'hidden';
     document.body.appendChild(link);
     link.click();
@@ -339,10 +225,10 @@ export function NfcAuditTable() {
           </div>
           <div>
             <h4 className="text-sm font-extrabold text-white uppercase tracking-wider flex items-center gap-2">
-              Cryptographic NFC Audit Enclave
+              Simulated NFC Audit Log
             </h4>
             <p className="text-[10px] text-slate-400 mt-0.5">
-              Chronological log of physical uniform receiver handshakes, GPS telemetry, and cryptographic field validations
+              Local device-only log of simulated uniform badge scans -- no real NFC hardware, GPS, or cryptographic verification occurs
             </p>
           </div>
         </div>
@@ -388,6 +274,15 @@ export function NfcAuditTable() {
             </button>
           )}
         </div>
+      </div>
+
+      {/* Persistent simulation disclosure -- these records were produced
+          by a timed client-side sequence in useNfcScanner.ts against a
+          locally-entered credential vault, not any real NFC/GPS
+          hardware or server-side cryptographic check. */}
+      <div className="px-6 py-2.5 bg-amber-950/30 border-b border-amber-900/40 flex items-center gap-2 text-[10px] text-amber-300">
+        <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+        <span>SIMULATED DATA -- stored only on this device. No real NFC hardware, GPS, or cryptographic verification occurred.</span>
       </div>
 
       {/* Control Panel: Filters, Sort, Search */}
@@ -565,156 +460,84 @@ export function NfcAuditTable() {
                         </td>
                       </tr>
 
-                      {/* Expandable Row Detail View */}
+                      {/* Expandable Row Detail View -- this used to show
+                          fabricated GPS/GNSS precision, RTK lock status,
+                          hardware chip UIDs and "HMAC-SHA256 Validated"
+                          payload auth for every record (generated by
+                          normalizeRecord's rotating fake-coordinate
+                          table when a field was missing, which was
+                          always, since no real GPS or hardware check
+                          ever runs). Shows only what the record actually
+                          carries now, labelled as a simulated entry. */}
                       {isExpanded && (
                         <tr className="bg-slate-950/95 border-b border-indigo-900/40">
                           <td colSpan={5} className="p-0">
-                            <div className="p-4 bg-gradient-to-b from-slate-900/90 via-slate-950/90 to-slate-950 border-l-4 border-indigo-500 space-y-3.5 animate-in fade-in duration-200">
+                            <div className="p-4 bg-gradient-to-b from-slate-900/90 via-slate-950/90 to-slate-950 border-l-4 border-amber-500 space-y-3.5 animate-in fade-in duration-200">
                               {/* Header ribbon */}
                               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
                                 <div className="flex items-center gap-2">
-                                  <span className="p-1.5 rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
-                                    <Crosshair className="w-3.5 h-3.5" />
+                                  <span className="p-1.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                                    <AlertTriangle className="w-3.5 h-3.5" />
                                   </span>
                                   <div>
                                     <span className="text-[10px] font-black text-white uppercase tracking-wider flex items-center gap-2">
-                                      Granular Audit Telemetry & GPS Fix
-                                      <span className="text-[8.5px] px-2 py-0.2 rounded bg-indigo-950 border border-indigo-800 text-indigo-300 font-mono">
-                                        EXPANDED DETAIL
+                                      Simulated Entry Detail
+                                      <span className="text-[8.5px] px-2 py-0.2 rounded bg-amber-950 border border-amber-800 text-amber-300 font-mono">
+                                        NOT REAL HARDWARE DATA
                                       </span>
                                     </span>
                                     <span className="text-[9px] text-slate-400 block font-sans">
-                                      Station Checkpoint #{log.checkpointNumber || 1} • Event: {log.id} • Proximity Cryptographic Handshake
+                                      Event: {log.id} • No real NFC, GPS, or cryptographic check backs this record
                                     </span>
                                   </div>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                  <span className={`px-2.5 py-1 rounded-md text-[9px] font-black uppercase tracking-wider border flex items-center gap-1.5 ${
-                                    log.accuracyMeters && log.accuracyMeters <= 3
-                                      ? 'bg-emerald-950/70 text-emerald-300 border-emerald-800/80'
-                                      : 'bg-amber-950/70 text-amber-300 border-amber-800/80'
-                                  }`}>
-                                    <Navigation className="w-3 h-3 text-indigo-400" />
-                                    <span>GNSS Precision: ±{log.accuracyMeters || 2.4}m</span>
-                                  </span>
-                                  <button
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleCopyCoordinates(log.gpsCoordinates || `${log.latitude}, ${log.longitude}`, log.id);
-                                    }}
-                                    className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 rounded-md text-[9px] font-mono flex items-center gap-1.5 cursor-pointer transition-colors"
-                                  >
-                                    {copiedId === log.id ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3 text-slate-400" />}
-                                    <span>{copiedId === log.id ? 'Copied' : 'Copy Coordinates'}</span>
-                                  </button>
                                 </div>
                               </div>
 
-                              {/* 3-Column Technical Grid for Metadata */}
-                              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                                {/* Column 1: GPS Accuracy & Signal Lock */}
-                                <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 space-y-2">
-                                  <div className="flex items-center justify-between">
-                                    <span className="text-[9px] font-black text-slate-400 uppercase flex items-center gap-1.5">
-                                      <Navigation className="w-3 h-3 text-indigo-400" /> GPS Accuracy & Precision
-                                    </span>
-                                    <span className="text-[8px] font-mono text-emerald-400 font-bold bg-emerald-950/60 px-1.5 py-0.2 rounded border border-emerald-900/60">
-                                      RTK LOCK
-                                    </span>
-                                  </div>
-                                  <div className="flex items-baseline gap-2">
-                                    <span className="text-base font-black text-white font-mono">
-                                      ±{log.accuracyMeters || 2.4} m
-                                    </span>
-                                    <span className="text-[9px] text-slate-400 font-sans">
-                                      {log.accuracyMeters && log.accuracyMeters <= 3 ? 'High Precision Dual-Band GNSS' : 'Standard Cell Fix'}
-                                    </span>
-                                  </div>
-                                  <div className="w-full bg-slate-900 rounded-full h-1.5 overflow-hidden">
-                                    <div 
-                                      className="bg-emerald-500 h-full rounded-full transition-all" 
-                                      style={{ width: `${Math.max(10, Math.min(100, 100 - (log.accuracyMeters || 2.4) * 10))}%` }} 
-                                    />
-                                  </div>
-                                  <div className="flex justify-between text-[8.5px] text-slate-500 font-mono">
-                                    <span>HDOP Index: 0.82</span>
-                                    <span>Constellation: GPS + Galileo</span>
-                                  </div>
-                                </div>
-
-                                {/* Column 2: Patrol Sector & Area Grid */}
+                              {/* Whatever the simulated record actually carries */}
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                                 <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 space-y-1.5">
-                                  <div className="flex items-center justify-between">
-                                    <span className="text-[9px] font-black text-slate-400 uppercase flex items-center gap-1.5">
-                                      <Compass className="w-3 h-3 text-emerald-400" /> Patrol Sector
-                                    </span>
-                                    <span className="text-[8px] font-mono text-slate-400 bg-slate-900 px-1.5 py-0.2 rounded">
-                                      Sector Grid
-                                    </span>
-                                  </div>
-                                  <div className="text-xs font-bold text-slate-200 truncate" title={log.patrolSector || log.location}>
-                                    {log.patrolSector || log.location || 'Soweto Sector 4A Commercial Grid'}
-                                  </div>
-                                  <div className="text-[9px] text-slate-400 flex items-center justify-between">
-                                    <span>Station Checkpoint #{log.checkpointNumber || 1}</span>
-                                    <span className="text-indigo-300 font-mono font-bold">
-                                      {log.distanceFromBaseKm ? `${log.distanceFromBaseKm} km from base` : '0.45 km from base'}
-                                    </span>
+                                  <span className="text-[9px] font-black text-slate-400 uppercase flex items-center gap-1.5">
+                                    <Compass className="w-3 h-3 text-emerald-400" /> Location / Sector
+                                  </span>
+                                  <div className="text-xs font-bold text-slate-200 truncate">
+                                    {log.patrolSector || log.location || 'Not recorded (simulation only)'}
                                   </div>
                                   <div className="text-[8.5px] text-slate-500">
-                                    Enforcement Authority: <span className="text-slate-300 font-bold">{log.agency || 'CIPC Enforcement Division'}</span>
+                                    Agency entered in vault: <span className="text-slate-300 font-bold">{log.agency || 'Not recorded'}</span>
                                   </div>
                                 </div>
 
-                                {/* Column 3: Exact Lat/Long Coordinates */}
                                 <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 space-y-1.5">
-                                  <div className="flex items-center justify-between">
-                                    <span className="text-[9px] font-black text-slate-400 uppercase flex items-center gap-1.5">
-                                      <MapPin className="w-3 h-3 text-rose-400" /> Exact Coordinates
-                                    </span>
-                                    <a
-                                      href={`https://www.google.com/maps?q=${log.latitude || -26.248501},${log.longitude || 27.854012}`}
-                                      target="_blank"
-                                      rel="noreferrer"
-                                      onClick={(e) => e.stopPropagation()}
-                                      className="text-[8.5px] text-indigo-400 hover:text-indigo-300 font-bold flex items-center gap-1 hover:underline"
-                                      title="Open location in Google Maps"
-                                    >
-                                      <span>Open Maps</span>
-                                      <ExternalLink className="w-2.5 h-2.5" />
-                                    </a>
+                                  <span className="text-[9px] font-black text-slate-400 uppercase flex items-center gap-1.5">
+                                    <Radio className="w-3 h-3 text-indigo-400" /> Simulated Radio Log Line
+                                  </span>
+                                  <div className="text-[10px] text-slate-300 font-mono">
+                                    {log.frequency || 'Not recorded'}
                                   </div>
-                                  <div className="bg-slate-900/90 p-2 rounded-lg border border-slate-800 flex items-center justify-between text-[10px] font-mono text-slate-200">
-                                    <span>Lat: <strong className="text-emerald-400">{Number(log.latitude || -26.248501).toFixed(6)}</strong></span>
-                                    <span className="text-slate-600">|</span>
-                                    <span>Lon: <strong className="text-indigo-400">{Number(log.longitude || 27.854012).toFixed(6)}</strong></span>
-                                  </div>
-                                  <div className="text-[8.5px] text-slate-500 flex justify-between font-mono">
-                                    <span className="truncate max-w-[150px]">Raw: {log.gpsCoordinates || `${log.latitude}, ${log.longitude}`}</span>
-                                    <span className="text-emerald-400 font-bold">WGS84 Datum</span>
-                                  </div>
+                                  {log.gpsCoordinates && (
+                                    <div className="flex items-center justify-between text-[9px] text-slate-400 font-mono">
+                                      <span className="truncate max-w-[150px]">GPS (as entered): {log.gpsCoordinates}</span>
+                                      <button
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          handleCopyCoordinates(log.gpsCoordinates!, log.id);
+                                        }}
+                                        className="p-0.5 hover:text-white transition-colors cursor-pointer shrink-0"
+                                        title="Copy"
+                                      >
+                                        {copiedId === log.id ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3 text-slate-500" />}
+                                      </button>
+                                    </div>
+                                  )}
                                 </div>
                               </div>
 
-                              {/* Secondary Hardware & Cryptographic Bar */}
-                              <div className="p-2.5 bg-slate-950/80 rounded-xl border border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[9px] font-mono text-slate-400">
-                                <div className="flex items-center gap-3 flex-wrap">
-                                  <span className="flex items-center gap-1">
-                                    <Radio className="w-3 h-3 text-indigo-400" />
-                                    Radio: <strong className="text-slate-300">{log.frequency || '13.56 MHz High ISO/IEC 14443-A'}</strong>
-                                  </span>
-                                  <span>•</span>
-                                  <span>Hardware Chip UID: <strong className="text-indigo-300">{log.chipUid || '04:8F:A2:4E:9C:3B:80'}</strong></span>
-                                  <span>•</span>
-                                  <span>Payload Auth: <strong className="text-emerald-400">HMAC-SHA256 Validated</strong></span>
+                              {log.errorCode && (
+                                <div className="p-2.5 bg-rose-950/40 border border-rose-900/60 rounded-xl text-[9px] font-mono text-rose-300">
+                                  <strong>{log.errorCode}:</strong> {log.errorMessage || 'Decryption failure'}
                                 </div>
-                                {log.errorCode && (
-                                  <span className="text-rose-400 font-bold bg-rose-950/60 px-2 py-0.5 rounded border border-rose-900/60">
-                                    Anomaly: {log.errorCode} ({log.errorMessage || 'Decryption failure'})
-                                  </span>
-                                )}
-                              </div>
+                              )}
                             </div>
                           </td>
                         </tr>
@@ -768,34 +591,34 @@ export function NfcAuditTable() {
                   </div>
                 </div>
 
-                {/* Granular GPS details in sidebar */}
+                {/* Location, if the simulated record carries one -- no
+                    real GPS fix ever occurs, so this is never fabricated
+                    to a fallback coordinate when absent. */}
                 <div className="space-y-1">
-                  <span className="text-[8px] text-slate-500 uppercase font-black block">Patrol Sector & GPS Fix</span>
+                  <span className="text-[8px] text-slate-500 uppercase font-black block">Location / Sector (as entered)</span>
                   <div className="bg-slate-950 border border-slate-800 p-2.5 rounded-lg text-[9px] font-mono text-slate-300 space-y-1">
                     <div className="flex justify-between text-slate-400">
                       <span>Sector:</span>
-                      <span className="text-slate-200 font-bold">{selectedRecord.patrolSector || selectedRecord.location || 'Soweto Zone 4'}</span>
+                      <span className="text-slate-200 font-bold">{selectedRecord.patrolSector || selectedRecord.location || 'Not recorded'}</span>
                     </div>
-                    <div className="flex justify-between text-slate-400">
-                      <span>Coordinates:</span>
-                      <span className="text-indigo-300 font-bold">{selectedRecord.gpsCoordinates || '-26.248501, 27.854012'}</span>
-                    </div>
-                    <div className="flex justify-between text-slate-400">
-                      <span>GPS Accuracy:</span>
-                      <span className="text-emerald-400 font-bold">±{selectedRecord.accuracyMeters || 2.4} meters</span>
-                    </div>
+                    {selectedRecord.gpsCoordinates && (
+                      <div className="flex justify-between text-slate-400">
+                        <span>GPS (as entered):</span>
+                        <span className="text-indigo-300 font-bold">{selectedRecord.gpsCoordinates}</span>
+                      </div>
+                    )}
                   </div>
                 </div>
 
                 <div className="space-y-1">
-                  <span className="text-[8px] text-slate-500 uppercase font-black block">Handshake Timestamp</span>
+                  <span className="text-[8px] text-slate-500 uppercase font-black block">Simulated Scan Timestamp</span>
                   <span className="text-[11px] font-sans font-medium text-slate-300 block">
                     {new Date(selectedRecord.timestamp).toLocaleString()}
                   </span>
                 </div>
 
                 <div className="space-y-1">
-                  <span className="text-[8px] text-slate-500 uppercase font-black block">Cryptographic Result</span>
+                  <span className="text-[8px] text-slate-500 uppercase font-black block">Simulated Result</span>
                   <div className={`p-3 border rounded-xl flex items-start gap-2.5 ${
                     selectedRecord.status === 'VERIFIED'
                       ? 'bg-emerald-950/20 border-emerald-500/20 text-emerald-400'
@@ -808,12 +631,12 @@ export function NfcAuditTable() {
                     )}
                     <div>
                       <h5 className="font-bold text-[10px] uppercase">
-                        {selectedRecord.status === 'VERIFIED' ? 'Handshake Success' : 'Security Breach / Failure'}
+                        {selectedRecord.status === 'VERIFIED' ? 'Matched Local Credential Vault' : 'Did Not Match Local Credential Vault'}
                       </h5>
                       <p className="text-[9px] mt-0.5 leading-normal opacity-90">
-                        {selectedRecord.status === 'VERIFIED' 
-                          ? 'Mifare sector authentication complete. Proximity handshake matched the registered credentials database.'
-                          : `Handshake rejected by secure enclave. ${selectedRecord.errorMessage || 'Unknown decryption error.'}`
+                        {selectedRecord.status === 'VERIFIED'
+                          ? 'This badge ID matched an entry in this device\'s local credential vault. No real NFC hardware or government registry check occurred.'
+                          : `Did not match the local credential vault. ${selectedRecord.errorMessage || ''}`
                         }
                       </p>
                     </div>
@@ -852,8 +675,8 @@ export function NfcAuditTable() {
           <span className="text-emerald-400">Verified Passes: <strong className="font-bold">{auditLogs.filter(l => l.status === 'VERIFIED').length}</strong></span>
           <span className="text-rose-400">Blocked Failures: <strong className="font-bold">{auditLogs.filter(l => l.status === 'FAILED').length}</strong></span>
         </div>
-        <div className="text-slate-500">
-          Enclave Host Integrity: <strong className="text-emerald-400 font-bold">100% ONLINE</strong>
+        <div className="text-amber-400">
+          Simulated data -- stored on this device only
         </div>
       </div>
     </div>

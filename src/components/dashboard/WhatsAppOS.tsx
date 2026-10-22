@@ -1,6 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import BackButton from '../ui/BackButton';
+import { Header } from '../layout/Header';
+import { Footer } from '../layout/Footer';
 import { formatTrustScore } from '../../lib/score/trustScale';
 import { Send, User, Check, CheckCheck, Phone, Video, Search, MessageSquare, AlertCircle, RefreshCw, SendHorizontal, Zap, FileText, Package, Landmark, ArrowRight, Eye, Sparkles, ArrowLeft, X, Command } from 'lucide-react';
 import { BusinessInfo, SaleItem } from '../../types';
@@ -31,6 +33,11 @@ export default function WhatsAppOS({
   onAddMessageAction
 }: Partial<WhatsAppOSProps> = {}) {
   const navigate = useNavigate();
+  const location = useLocation();
+  // Only the routed /whatsapp page (not the embedded tab/module panel
+  // inside HomePortal.tsx or PlatformModulesHub.tsx) needs the shared
+  // site Header/Footer -- those hosts already provide their own chrome.
+  const isStandalonePage = location.pathname.startsWith('/whatsapp');
   const businessInfo: BusinessInfo = propBusinessInfo || {
     owner: 'Sipho Zulu',
     name: 'Zulu Kasi Spaza',
@@ -68,6 +75,18 @@ export default function WhatsAppOS({
   const [inputValue, setInputValue] = useState('');
   const [isAiTyping, setIsAiTyping] = useState(false);
   const chatBottomRef = useRef<HTMLDivElement>(null);
+
+  // Real status from GET /api/whatsapp/whatchimp/status -- the badge below
+  // used to unconditionally claim "WhatChimp Co-existence Active" with a
+  // hardcoded phone number, regardless of whether WHATCHIMP_API_KEY is
+  // actually configured on the server.
+  const [chimpConfigured, setChimpConfigured] = useState(false);
+  useEffect(() => {
+    fetch('/api/whatsapp/whatchimp/status')
+      .then(res => res.json())
+      .then(data => setChimpConfigured(!!data.configured))
+      .catch(() => setChimpConfigured(false));
+  }, []);
 
   // Template Form States
   const [activeTemplate, setActiveTemplate] = useState<'receipt' | 'bulk_proc' | 'sefa_compliance'>('receipt');
@@ -185,14 +204,21 @@ export default function WhatsAppOS({
   };
 
   return (
+    <div className={isStandalonePage ? 'min-h-screen bg-slate-950 flex flex-col' : undefined}>
+    {isStandalonePage && <Header />}
+    <div className={isStandalonePage ? 'flex-1 p-4 sm:p-6 lg:p-8' : undefined}>
     <div className="space-y-6 w-full max-w-7xl mx-auto" id="whatsapp-outer-wrapper">
       {/* Back and Close buttons */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 w-full mb-4 border-b border-slate-900 pb-4">
         <BackButton showClose showHome id="whatsapp-back-btn" />
         <div className="flex items-center gap-3">
-          <div className="hidden sm:flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-mono">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            WhatChimp Co-existence Active (+27 76 888 3000)
+          <div className={`hidden sm:flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono ${
+            chimpConfigured
+              ? 'bg-emerald-500/10 border border-emerald-500/20 text-emerald-400'
+              : 'bg-slate-800/60 border border-slate-700 text-slate-500'
+          }`}>
+            <span className={`w-2 h-2 rounded-full ${chimpConfigured ? 'bg-emerald-400 animate-pulse' : 'bg-slate-500'}`} />
+            {chimpConfigured ? 'WhatChimp Co-existence Active' : 'WhatChimp Not Configured'}
           </div>
           <button
             onClick={() => navigate('/whatchimp')}
@@ -495,5 +521,8 @@ export default function WhatsAppOS({
 
     </div>
   </div>
+    </div>
+    {isStandalonePage && <Footer />}
+    </div>
 );
 }

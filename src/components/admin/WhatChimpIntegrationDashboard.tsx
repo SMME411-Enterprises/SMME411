@@ -2,6 +2,8 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import BackButton from '../ui/BackButton';
+import { Header } from '../layout/Header';
+import { Footer } from '../layout/Footer';
 import {
   MessageSquare,
   Sparkles,
@@ -204,8 +206,9 @@ export function WhatChimpIntegrationDashboard() {
   });
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 p-4 sm:p-6 lg:p-8">
-      {/* Header */}
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
+      <Header />
+      <div className="flex-1 p-4 sm:p-6 lg:p-8">
       <div className="max-w-7xl mx-auto space-y-6">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-800/80 pb-6">
           <div>
@@ -979,6 +982,8 @@ export function WhatChimpIntegrationDashboard() {
           </div>
         )}
       </div>
+      </div>
+      <Footer />
     </div>
   );
 }

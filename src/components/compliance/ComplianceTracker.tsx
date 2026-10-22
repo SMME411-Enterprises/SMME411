@@ -1885,7 +1885,20 @@ export default function ComplianceTracker({
 
         {/* SUBTAB 6: BENEFICIAL OWNERSHIP */}
         {activeSubTab === 'beneficial_ownership' && (
-          <BeneficialOwnership businessId={businessInfo.id || 'b-gugulethu-trader'} />
+          businessInfo.id ? (
+            <BeneficialOwnership businessId={businessInfo.id} />
+          ) : (
+            // beneficial_owners/securities_register/beneficial_declarations'
+            // business_id column is a UUID FK -- passing the
+            // 'b-gugulethu-trader' demo fallback here (a non-UUID string)
+            // would error against the real schema rather than just showing
+            // demo data. Shows a loading state instead until the real
+            // business profile is available.
+            <div className="flex flex-col items-center justify-center py-12 space-y-3 text-slate-400">
+              <RefreshCw className="w-8 h-8 text-blue-500 animate-spin" />
+              <span className="text-xs">Loading your business profile...</span>
+            </div>
+          )
         )}
 
       </div>

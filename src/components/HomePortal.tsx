@@ -2157,7 +2157,7 @@ export default function HomePortal({
                 // on refresh and were never subject to the real server-side
                 // scoring in backend/routes/business.js's POST /ledger.
                 try {
-                  const res = await api.post<{ success: boolean; entry: any; trustScoreBonus: number }>('/business/ledger', {
+                  const res = await api.post<{ success: boolean; entry: any; trustScoreBonus: number; newTrustScore?: number }>('/business/ledger', {
                     amount: price * qty,
                     type: 'SALE',
                     description: `${qty}x ${item}`,
@@ -2175,18 +2175,36 @@ export default function HomePortal({
                     date: new Date().toISOString().split('T')[0]
                   };
                   setSalesList(prev => [newSale, ...prev]);
+                  // Prefers the real score the backend's TrustScoreEngine
+                  // just calculated (newTrustScore) over guessing
+                  // prev + bonus, the same pattern the CIPC/SARS/identity
+                  // verification handlers below already use -- a guess
+                  // can drift from the real engine's weighting/caps.
                   setBusinessInfo(prev => ({
                     ...prev,
-                    trustScore: Math.min(990, prev.trustScore + (res.trustScoreBonus || 0))
+                    trustScore: typeof res.newTrustScore === 'number' ? res.newTrustScore : Math.min(990, prev.trustScore + (res.trustScoreBonus || 0))
                   }));
                   triggerNotification("Sale Logged ✓", `Successfully logged sale of ${qty}x ${item} (R ${price * qty})`, "success");
                 } catch (err: any) {
                   triggerNotification("Could Not Log Sale", err?.message || 'Please try again.', "alert");
                 }
               }}
-              onDeleteSale={(id, item, qty) => {
+              onDeleteSale={async (id, item, qty) => {
+                // Used to only ever touch local React state -- the real
+                // ledger_entries row and the real trust-score points
+                // POST /ledger had awarded were never reversed, so
+                // "deleting" a sale here permanently kept its trust-score
+                // bump regardless of what the UI showed.
                 setSalesList(prev => prev.filter(x => x.id !== id));
-                triggerNotification("Sale Cancelled", `Archived sale transaction for ${qty}x ${item}`, "info");
+                try {
+                  const res = await api.request<{ success: boolean; newTrustScore?: number }>(`/business/ledger/${id}`, { method: 'DELETE' });
+                  if (typeof res.newTrustScore === 'number') {
+                    setBusinessInfo(prev => ({ ...prev, trustScore: res.newTrustScore! }));
+                  }
+                  triggerNotification("Sale Cancelled", `Archived sale transaction for ${qty}x ${item}`, "info");
+                } catch (err: any) {
+                  triggerNotification("Could Not Fully Cancel Sale", err?.message || 'The sale was removed from view, but the server record may not have updated.', "alert");
+                }
               }}
             />
           </React.Suspense>

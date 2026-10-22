@@ -8,8 +8,10 @@ import { calculateRanking, getRankingTier } from '../../src/lib/directory/rankin
 import { businessHealthEngine } from '../../src/lib/health/BusinessHealthEngine.js';
 import { requireAuthenticatedUser, requireFieldAgentRole } from '../middleware/adminAuth.js';
 import { getOrCreateOwnBusiness } from '../lib/business-ownership.js';
+import { TrustScoreEngine } from '../../src/lib/trust/TrustScoreEngine.js';
 
 const router = Router();
+const trustScoreEngine = new TrustScoreEngine();
 
 // File persistence paths
 const DATA_DIR = path.join(process.cwd(), 'data');
@@ -348,19 +350,6 @@ router.post('/ledger', requireAuthenticatedUser, async (req, res) => {
   }
   global.ledgerEntries[businessId].unshift(newEntry);
 
-  // Update business trust score in store. Note: this is the lightweight
-  // dashboard/ledger trust score on global.businessStore (BusinessInfo in
-  // the frontend) -- a sales-activity gamification signal shown on the
-  // TrustScoreWidget/FundingPassport widgets. It is a SEPARATE number from
-  // the formal business_trust_scores table that src/lib/trust/TrustScoreEngine.ts
-  // and the Trust Centre compute from real identity/compliance/banking
-  // verification events; the two are not meant to be reconciled or read as
-  // interchangeable, so don't treat this field as the official
-  // funder/investor-facing trust score.
-  if (global.businessStore[businessId]) {
-    global.businessStore[businessId].trust_score += newEntry.trust_points_gained;
-  }
-
   // Save to disk persistence
   savePersistedData();
 
@@ -371,11 +360,39 @@ router.post('/ledger', requireAuthenticatedUser, async (req, res) => {
     logWarn('Supabase ledger insert notice:', dbErr.message);
   }
 
+  // Award real trust-score points via the same TrustScoreEngine every
+  // other real verification route uses (platformActivity component --
+  // same bucket backend/routes/kazang.js's sales-volume bonus already
+  // uses), instead of bumping a separate global.businessStore.trust_score
+  // field that only ever existed for the two hardcoded demo businesses
+  // seeded at server startup: getOrCreateOwnBusiness always resolves to a
+  // real Supabase businesses.id for a real signed-in user, which
+  // global.businessStore is never keyed by, so that bump was silently a
+  // no-op for every real user. This used to also be a second, unreconciled
+  // "trust score" shown only in local optimistic UI state (HomePortal.tsx)
+  // that reverted to the stale businesses.trust_score column on next
+  // reload, since nothing ever persisted the bump anywhere durable for a
+  // real business.
+  let newTrustScore;
+  try {
+    const result = await trustScoreEngine.addPoints(
+      businessId,
+      'platformActivity',
+      newEntry.trust_points_gained,
+      `Sales ledger entry logged: R${newEntry.amount}`,
+      { entryId: newEntry.id, amount: newEntry.amount }
+    );
+    newTrustScore = result.overall;
+  } catch (trustErr) {
+    logWarn('Could not award trust points for ledger entry:', trustErr.message);
+  }
+
   res.json({
     success: true,
     message: 'Ledger transaction recorded',
     entry: newEntry,
-    trustScoreBonus: newEntry.trust_points_gained
+    trustScoreBonus: newEntry.trust_points_gained,
+    newTrustScore
   });
 });
 
@@ -394,10 +411,6 @@ router.delete('/ledger/:id', requireAuthenticatedUser, async (req, res) => {
 
   const [removed] = entries.splice(idx, 1);
 
-  if (global.businessStore[businessId] && removed.trust_points_gained) {
-    global.businessStore[businessId].trust_score = Math.max(0, global.businessStore[businessId].trust_score - removed.trust_points_gained);
-  }
-
   savePersistedData();
 
   try {
@@ -406,7 +419,26 @@ router.delete('/ledger/:id', requireAuthenticatedUser, async (req, res) => {
     logWarn('Supabase ledger delete notice:', dbErr.message);
   }
 
-  res.json({ success: true, message: 'Ledger entry voided', id: removed.id });
+  // Reverse the real trust-score points POST /ledger awarded above (same
+  // TrustScoreEngine, negative delta) instead of the dead
+  // global.businessStore bump this used to reverse.
+  let newTrustScore;
+  if (removed.trust_points_gained) {
+    try {
+      const result = await trustScoreEngine.addPoints(
+        businessId,
+        'platformActivity',
+        -removed.trust_points_gained,
+        `Sales ledger entry voided: R${removed.amount}`,
+        { entryId: removed.id }
+      );
+      newTrustScore = result.overall;
+    } catch (trustErr) {
+      logWarn('Could not reverse trust points for voided ledger entry:', trustErr.message);
+    }
+  }
+
+  res.json({ success: true, message: 'Ledger entry voided', id: removed.id, newTrustScore });
 });
 
 // POST /register -- creates a business record on behalf of SOMEONE ELSE

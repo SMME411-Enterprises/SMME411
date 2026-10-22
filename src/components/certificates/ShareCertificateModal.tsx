@@ -13,7 +13,6 @@ import {
   MessageSquare,
   Mail,
   CheckCircle2,
-  Download,
   Building2,
   TrendingUp,
   Heart,
@@ -76,7 +75,11 @@ export function ShareCertificateModal({
   const verifyUrl = certificate.verifyUrl || `https://smme411.biz/verify/${certificate.id}`;
   const businessName = certificate.businessName || 'Verified Enterprise';
   const trustLevel = (certificate.trustLevel || 'Verified Member').toUpperCase();
-  const trustScore = certificate.trustScore || 885;
+  // Used to substitute a confident-looking 885 for a genuinely 0/missing
+  // score -- this text gets shared publicly (WhatsApp/Facebook/LinkedIn/
+  // Twitter/email), so a fabricated number here is a real-world
+  // misrepresentation risk, not just a cosmetic placeholder.
+  const trustScore = certificate.trustScore ?? 0;
   const certId = certificate.id || 'CERT-2026-8801';
 
   // 1. Pre-configured Social Templates Matrix

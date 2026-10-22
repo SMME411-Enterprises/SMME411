@@ -780,7 +780,8 @@ export default function VerifyPage() {
           score: m.score,
           description: m.description,
           status: m.status === 'COMPLETED' ? 'COMPLETED' : 'PENDING'
-        })) : undefined
+        })) : undefined,
+        dataSource: 'unavailable'
       });
     }
   };
@@ -1321,16 +1322,26 @@ export default function VerifyPage() {
                       type="button"
                       id="download-audit-trail-btn"
                       onClick={() => {
+                        // result.trustScore is the real score the backend's
+                        // /verify route computed (business_trust_scores via
+                        // trustScale.ts) -- this used to substitute a fake
+                        // 750 for a genuinely 0/unscored business. There is
+                        // no real verification hash on this response at all
+                        // (result.securityHash was never a field the
+                        // backend actually sends -- always undefined, so
+                        // this always printed a fabricated placeholder
+                        // "0x411...99f" into the PDF as if it were real);
+                        // omitted so the generator's own honest
+                        // "Not on record" text is used instead.
                         complianceAuditReportGenerator.generateReportPDF({
                           businessId: result.verificationId || 'BUS-411',
                           businessName: result.businessName || 'Verified Enterprise',
                           certificateNumber: result.verificationId || 'CERT-411',
                           level: result.level?.toLowerCase() || 'verified',
-                          trustScore: result.trustScore || 750,
+                          trustScore: result.trustScore,
                           category: result.category || 'Local Trade',
                           issueDate: result.issueDate,
-                          expiryDate: result.expiryDate,
-                          verificationHash: result.securityHash || '0x411...99f'
+                          expiryDate: result.expiryDate
                         });
                       }}
                       className="w-full flex items-center justify-between p-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 transition-all text-[10px] font-bold cursor-pointer group shadow-sm"
@@ -1468,6 +1479,7 @@ export default function VerifyPage() {
                   audits={result.auditTrail}
                   businessName={result.businessName}
                   certificateLevel={result.level}
+                  trustScore={result.trustScore}
                 />
               </div>
             </div>

@@ -1,4 +1,5 @@
 import { jsPDF } from 'jspdf';
+import { addVerificationQrToPdf } from '../certificates/pdfQrHelper';
 
 export interface ComplianceAuditReportData {
   businessId: string;
@@ -20,7 +21,7 @@ export interface ComplianceAuditReportData {
 }
 
 class ComplianceAuditReportGenerator {
-  public generateFullStatutoryAuditPDF(data: ComplianceAuditReportData) {
+  public async generateFullStatutoryAuditPDF(data: ComplianceAuditReportData) {
     const doc = new jsPDF({
       orientation: 'portrait',
       unit: 'mm',
@@ -30,7 +31,14 @@ class ComplianceAuditReportGenerator {
     const businessName = data.businessName || 'SMME Enterprise';
     const certNumber = data.certificateNumber || data.businessId || 'CERT-411-99';
     const trustLevel = (data.level || 'verified').toUpperCase();
-    const trustScore = data.trustScore ?? (trustLevel === 'ELITE' ? 950 : trustLevel === 'TRUSTED' ? 785 : 450);
+    // Used to invent a tier-based score (950/785/450) when data.trustScore
+    // was omitted -- a second, different fallback table from
+    // generateReportPDF's own (920/840/720) for the same report family,
+    // and neither reflected the business's actual score. Prints "Not yet
+    // scored" rather than a fabricated number when genuinely unavailable.
+    const hasRealScore = typeof data.trustScore === 'number';
+    const trustScore = data.trustScore;
+    const trustScoreLabel = hasRealScore ? `${trustScore} / 1000 PTS` : 'Not yet scored';
     const issueDate = data.issueDate ? new Date(data.issueDate).toLocaleDateString() : new Date().toLocaleDateString();
     const expiryDate = data.expiryDate ? new Date(data.expiryDate).toLocaleDateString() : '2027-12-31';
     const verifyHash = data.verificationHash || 'Not on record — no ledger reference issued yet';
@@ -91,7 +99,7 @@ class ComplianceAuditReportGenerator {
     doc.setTextColor(51, 65, 85);
     doc.text(`• Sector/Category: ${data.category || 'SMME Commercial Services'}`, 20, 84);
     doc.text(`• Trust Standing: ${trustLevel} TIER (Verified Active Certificate)`, 20, 89);
-    doc.text(`• Current Trust Index Score: ${trustScore} / 1000 PTS  |  Valid Until: ${expiryDate}`, 20, 94);
+    doc.text(`• Current Trust Index Score: ${trustScoreLabel}  |  Valid Until: ${expiryDate}`, 20, 94);
 
     // 3. STATUTORY COMPLIANCE BREAKDOWN
     doc.setTextColor(15, 23, 42);
@@ -136,7 +144,7 @@ class ComplianceAuditReportGenerator {
     doc.text('3. TRUST SCORE HISTORY & PERFORMANCE TRAJECTORY', 15, itemY + 6);
 
     const history = data.trustScoreHistory && data.trustScoreHistory.length > 0 ? data.trustScoreHistory : [
-      { name: 'Current', score: trustScore, delta: '—', reason: 'No trust score history on record yet for this business.', date: new Date().toLocaleDateString() }
+      { name: 'Current', score: hasRealScore ? trustScore! : 0, delta: '—', reason: hasRealScore ? 'No trust score history on record yet for this business.' : 'Not yet scored -- no trust score history exists.', date: new Date().toLocaleDateString() }
     ];
 
     let histY = itemY + 12;
@@ -214,10 +222,15 @@ class ComplianceAuditReportGenerator {
     doc.text(`Verification Registry: https://smme411.biz/verify/certificate/${certNumber}`, 15, 270);
     doc.text(`Ledger Hash Seal: ${verifyHash}`, 15, 275);
 
+    // Real, scannable QR code encoding the verification URL above --
+    // previously only printed as text, so a recipient had to manually
+    // retype the hash/URL to check it rather than scanning.
+    await addVerificationQrToPdf(doc, `https://smme411.biz/verify/certificate/${certNumber}`, 178, 258, 20);
+
     doc.save(`smme411-full-statutory-audit-${data.businessId || certNumber}.pdf`);
   }
 
-  public generateReportPDF(data: ComplianceAuditReportData) {
+  public async generateReportPDF(data: ComplianceAuditReportData) {
     const doc = new jsPDF({
       orientation: 'portrait',
       unit: 'mm',
@@ -227,7 +240,11 @@ class ComplianceAuditReportGenerator {
     const businessName = data.businessName || 'SMME Enterprise';
     const certNumber = data.certificateNumber || data.businessId || 'CERT-411-99';
     const trustLevel = (data.level || 'verified').toUpperCase();
-    const trustScore = data.trustScore ?? (trustLevel === 'ELITE' ? 920 : trustLevel === 'TRUSTED' ? 840 : 720);
+    // See generateFullStatutoryAuditPDF's identical note above -- this had
+    // its own, different tier-based fallback table (920/840/720).
+    const hasRealScore = typeof data.trustScore === 'number';
+    const trustScore = data.trustScore;
+    const trustScoreLabel = hasRealScore ? `${trustScore} / 1000 PTS (HIGH LIQUIDITY & COMPLIANT)` : 'Not yet scored';
     const issueDate = data.issueDate ? new Date(data.issueDate).toLocaleDateString() : new Date().toLocaleDateString();
     const expiryDate = data.expiryDate ? new Date(data.expiryDate).toLocaleDateString() : '2027-12-31';
     const verifyHash = data.verificationHash || 'Not on record — no ledger reference issued yet';
@@ -285,7 +302,7 @@ class ComplianceAuditReportGenerator {
     doc.setTextColor(51, 65, 85);
     doc.text(`• Industry Sector: ${data.category || 'General Enterprise Trade & Services'}`, 20, 85);
     doc.text(`• Verification Level: ${trustLevel} STATUS`, 20, 91);
-    doc.text(`• National Trust Score: ${trustScore} / 1000 PTS (HIGH LIQUIDITY & COMPLIANT)`, 20, 97);
+    doc.text(`• National Trust Score: ${trustScoreLabel}`, 20, 97);
 
     // 3. STATUTORY COMPLIANCE BREAKDOWN
     doc.setTextColor(15, 23, 42);
@@ -363,6 +380,10 @@ class ComplianceAuditReportGenerator {
     doc.text('This audit summary report reflects compliance and audit data recorded in the SMME411 Ledger at the time of generation.', 15, 266);
     doc.text(`Verification URL: https://smme411.biz/verify/${certNumber}`, 15, 271);
     doc.text(`Ledger Proof Hash: ${verifyHash}`, 15, 276);
+
+    // Real, scannable QR code encoding the verification URL above (see
+    // generateFullStatutoryAuditPDF's identical note).
+    await addVerificationQrToPdf(doc, `https://smme411.biz/verify/${certNumber}`, 178, 258, 20);
 
     doc.save(`smme411-compliance-audit-summary-${data.businessId || certNumber}.pdf`);
   }

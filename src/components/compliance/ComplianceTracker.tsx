@@ -1865,7 +1865,8 @@ export default function ComplianceTracker({
                       category: businessInfo.industry || 'Retail Trade',
                       issuedAt: activeCertificate?.created_at || activeCertificate?.issued_at || new Date().toISOString(),
                       issuer: 'SMME411 Consensus Network',
-                      trustLevel: activeCertificate?.level || 'MEMBER'
+                      trustLevel: activeCertificate?.level || 'MEMBER',
+                      trustScore: businessInfo.trustScore
                     }}
                   />
                 </div>

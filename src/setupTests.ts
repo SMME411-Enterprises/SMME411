@@ -1,5 +1,15 @@
 // setupTests.ts
 import '@testing-library/jest-dom';
+import { TextEncoder, TextDecoder } from 'util';
+
+// jsPDF's internal PNG decoder (fast-png -> iobuffer) requires
+// TextEncoder/TextDecoder, which jsdom doesn't provide.
+if (typeof (global as any).TextEncoder === 'undefined') {
+  (global as any).TextEncoder = TextEncoder;
+}
+if (typeof (global as any).TextDecoder === 'undefined') {
+  (global as any).TextDecoder = TextDecoder;
+}
 
 // Ensure test environment variables are set
 process.env.GEMINI_API_KEY = process.env.GEMINI_API_KEY || 'mock-ci-gemini-api-key';

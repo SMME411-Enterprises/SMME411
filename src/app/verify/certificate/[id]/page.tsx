@@ -121,6 +121,22 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
   const [verifiedDNA, setVerifiedDNA] = useState<VerifiedBusinessDNA | null>(null);
   const [cipcStatus, setCipcStatus] = useState<'fetching' | 'checked'>('fetching');
 
+  // Real CIPC/SARS/banking statutory status for the PDF report generators
+  // below, sourced from the same verifiedDNA engine result as the on-page
+  // badges elsewhere in this component -- every PDF-generating handler
+  // used to pass none of these fields, so every "Statutory & Regulatory
+  // Registry Clearance" section in a generated PDF printed all five items
+  // as "Not Yet Verified" regardless of the business's real status.
+  const getStatutoryStatusFields = () => {
+    const sourceVerified = (type: 'cipc' | 'sars' | 'bank') =>
+      verifiedDNA?.verified.verificationSources.find(s => s.type === type)?.status === 'verified';
+    return {
+      cipcStatus: sourceVerified('cipc') ? 'Active & Compliant' : undefined,
+      taxStatus: sourceVerified('sars') ? 'TCS PIN Verified - Good Standing' : undefined,
+      bankingStatus: sourceVerified('bank') ? 'Verified EFT Rails (BankservAfrica)' : undefined,
+    };
+  };
+
   const runVerificationCheck = async (businessId: string) => {
     setCipcStatus('fetching');
     try {
@@ -239,6 +255,7 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
       issueDate: certificate?.issue_date,
       expiryDate: certificate?.expiry_date,
       verificationHash: certificate?.verification_hash,
+      ...getStatutoryStatusFields(),
       auditLogs: audits && audits.length > 0 ? audits.map(a => ({
         event: a.audit_title || a.title || 'Statutory Compliance Audit',
         date: a.audit_date || new Date().toISOString().split('T')[0],
@@ -283,6 +300,7 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
       issueDate: certificate?.issue_date,
       expiryDate: certificate?.expiry_date,
       verificationHash: certificate?.verification_hash,
+      ...getStatutoryStatusFields(),
       auditLogs: audits && audits.length > 0 ? audits.map(a => ({
         event: a.audit_title || a.title || 'Statutory Compliance Audit',
         date: a.audit_date || new Date().toISOString().split('T')[0],
@@ -769,45 +787,53 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
 
   const handleDownloadMilestoneReport = async () => {
     if (!certificate) return;
-    const isElite = certificate.level === 'elite';
-    const isTrusted = certificate.level === 'trusted';
-    const isVerified = certificate.level === 'verified';
-    
+
     try {
       const realTimeData = await milestoneReportGenerator.fetchMilestoneReportData(certificate.business_id);
       milestoneReportGenerator.generateReportPDF(realTimeData);
     } catch (err) {
       console.error("Error generating live report, falling back to static:", err);
+      // Uses the real trustScore/statutory fields already available on
+      // this page (from the same VerifiedDNA engine result) instead of
+      // inventing a tier-based score and a fixed "Western Cape" location
+      // -- dataSource: 'unavailable' tells generateReportPDF to print an
+      // honest placeholder notice rather than claiming a verified state.
       milestoneReportGenerator.generateReportPDF({
         businessId: certificate.business_id,
         businessName: certificate.business_name || 'Registered SMME',
         certificateNumber: certificate.certificate_number,
         level: certificate.level,
-        trustScore: isElite ? 950 : isTrusted ? 785 : isVerified ? 450 : 350,
-        location: 'Western Cape, South Africa',
+        trustScore: trustScore,
+        location: 'South Africa',
         issueDate: certificate.issue_date,
         expiryDate: certificate.expiry_date,
-        verificationHash: certificate.verification_hash || certificate.id
+        verificationHash: certificate.verification_hash || certificate.id,
+        cipcVerified: verifiedDNA?.verified.verificationSources.find(s => s.type === 'cipc')?.status === 'verified',
+        sarsVerified: verifiedDNA?.verified.verificationSources.find(s => s.type === 'sars')?.status === 'verified',
+        dataSource: 'unavailable'
       });
     }
   };
 
   const handleDownloadComplianceAuditReport = () => {
     if (!certificate) return;
-    const isElite = certificate.level === 'elite';
-    const isTrusted = certificate.level === 'trusted';
-    const isVerified = certificate.level === 'verified';
-    const score = isElite ? 950 : isTrusted ? 785 : isVerified ? 450 : 350;
 
+    // Used to invent a score from the certificate's tier
+    // (elite/trusted/verified -> a fixed 950/785/450/350) instead of
+    // using the business's real trustScore computed above from the
+    // VerifiedDNA engine -- the same report type generated a different,
+    // fabricated number here than every other download button on this
+    // page that passes the real trustScore.
     complianceAuditReportGenerator.generateReportPDF({
       businessId: certificate.business_id,
       businessName: certificate.business_name || 'Registered SMME',
       certificateNumber: certificate.certificate_number,
       level: certificate.level,
-      trustScore: score,
+      trustScore: trustScore,
       issueDate: certificate.issue_date,
       expiryDate: certificate.expiry_date,
       verificationHash: certificate.verification_hash || certificate.id,
+      ...getStatutoryStatusFields(),
       auditLogs: audits.length > 0 ? audits.map(a => ({
         event: a.event_type || a.event || 'Audit Milestone',
         date: a.created_at || new Date().toISOString(),
@@ -1974,6 +2000,7 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
                   audits={audits}
                   businessName={certificate.business_name}
                   certificateLevel={certificate.level}
+                  trustScore={trustScore}
                 />
               </div>
             </div>
@@ -2151,13 +2178,19 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
                   certificateNumber: certificate.certificate_number,
                   trustLevel: certificate.level,
                   verifyUrl: `https://smme411.biz/verify/certificate/${certificate.certificate_number}`,
-                  issueDate: new Date(certificate.issue_date).toLocaleDateString()
+                  issueDate: new Date(certificate.issue_date).toLocaleDateString(),
+                  cipcVerified: verifiedDNA?.verified.verificationSources.find(s => s.type === 'cipc')?.status === 'verified',
+                  sarsVerified: verifiedDNA?.verified.verificationSources.find(s => s.type === 'sars')?.status === 'verified'
                 });
               }}
               className="w-full sm:w-auto flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 hover:text-white text-white font-mono font-bold py-2 px-4 rounded-xl text-[10px] tracking-wider uppercase transition-all cursor-pointer shadow-lg active:scale-95 border border-slate-700/50"
-              title="Generate and download printable Storefront Window QR Poster (PNG)"
+              title="Generate and download printable Storefront Window QR Poster (PDF)"
             >
-              <QrCode size={13} className="text-slate-300" /> Storefront Poster (PNG)
+              {/* generateAndDownloadStorefrontQrPoster defaults to format:
+                  'pdf' (an A4 print-ready document, its primary documented
+                  behavior) -- this button's label said "(PNG)" while the
+                  file it actually downloaded was a .pdf. */}
+              <QrCode size={13} className="text-slate-300" /> Storefront Poster (PDF)
             </button>
             <button
               type="button"
@@ -2217,6 +2250,7 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
                 id: certificate.certificate_number || certificate.id,
                 businessName: certificate.business_name || 'Verified Business',
                 trustLevel: certificate.level,
+                trustScore: trustScore,
                 verifyUrl: `https://smme411.biz/verify/certificate/${certificate.certificate_number || certificate.id}`,
                 issuedAt: certificate.issue_date
               }}

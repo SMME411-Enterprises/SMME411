@@ -34,6 +34,7 @@ interface ComplianceCoveragePanelProps {
   businessId?: string;
   certificateNumber?: string;
   certificateLevel?: string;
+  trustScore?: number;
   onNavigateToTab?: (tab: string) => void;
   onTriggerNotification?: (msg: string, type: 'info' | 'success' | 'alert') => void;
 }
@@ -44,6 +45,7 @@ export function ComplianceCoveragePanel({
   businessId = 'SMME-ENT-001',
   certificateNumber = 'CERT-411-COMPLIANCE',
   certificateLevel = 'elite',
+  trustScore,
   onNavigateToTab,
   onTriggerNotification
 }: ComplianceCoveragePanelProps) {
@@ -162,11 +164,23 @@ export function ComplianceCoveragePanel({
             type="button"
             id="btn-download-compliance-coverage-pdf"
             onClick={() => {
+              // Derived from this panel's own real audits array (the only
+              // real verification signal available here) instead of
+              // leaving these unset -- a real CIPC/SARS audit entry with a
+              // verified-equivalent status is the same kind of signal the
+              // "Statutory & Regulatory Registry Clearance" section is
+              // meant to reflect.
+              const cipcAudit = audits.find(a => a.category === 'CIPC' && (a.status || '').toUpperCase().includes('VERIF'));
+              const sarsAudit = audits.find(a => a.category === 'SARS' && (a.status || '').toUpperCase().includes('VERIF'));
+
               complianceAuditReportGenerator.generateReportPDF({
                 businessId: businessId,
                 businessName: businessName,
                 certificateNumber: certificateNumber,
                 level: certificateLevel,
+                trustScore: trustScore,
+                cipcStatus: cipcAudit ? 'Active & Compliant' : undefined,
+                taxStatus: sarsAudit ? 'TCS PIN Verified - Good Standing' : undefined,
                 auditLogs: audits.map(a => ({
                   event: a.event || a.reason || 'Audit Verification Event',
                   date: a.created_at || new Date().toISOString(),

@@ -8,6 +8,12 @@ export interface QrPosterParams {
   verifyUrl?: string;
   issueDate?: string;
   format?: 'pdf' | 'png';
+  // Real CIPC/SARS verification status -- when omitted, the poster
+  // doesn't claim either (see drawStorefrontPosterToCanvas, which used to
+  // print "CIPC REGISTRATION • SARS TAX COMPLIANCE" unconditionally for
+  // every business regardless of actual status).
+  cipcVerified?: boolean;
+  sarsVerified?: boolean;
   onNotification?: (message: string, type: 'success' | 'info' | 'alert') => void;
 }
 
@@ -20,6 +26,8 @@ async function drawStorefrontPosterToCanvas({
   trustLevel = 'ELITE',
   verifyUrl,
   issueDate,
+  cipcVerified,
+  sarsVerified,
 }: Omit<QrPosterParams, 'onNotification' | 'format'>): Promise<HTMLCanvasElement | null> {
   const canonicalUrl = verifyUrl || `https://smme411.biz/verify/certificate/${certificateNumber}`;
   
@@ -135,9 +143,15 @@ async function drawStorefrontPosterToCanvas({
   ctx.font = '900 32px sans-serif';
   ctx.fillText('SCAN WITH SMARTPHONE CAMERA', canvas.width / 2, 1100);
 
+  // Used to unconditionally imply tax/CIPC compliance ("TO VERIFY TAX
+  // CLEARANCE & CIPC STANDING") for every poster regardless of whether
+  // either was actually verified.
   ctx.fillStyle = '#f59e0b';
   ctx.font = 'bold 22px monospace';
-  ctx.fillText('TO VERIFY TAX CLEARANCE & CIPC STANDING', canvas.width / 2, 1140);
+  ctx.fillText(
+    cipcVerified || sarsVerified ? 'TO VERIFY TAX CLEARANCE & CIPC STANDING' : 'TO VIEW REAL-TIME VERIFICATION STATUS',
+    canvas.width / 2, 1140
+  );
 
   ctx.fillStyle = '#38bdf8';
   ctx.font = '18px monospace';
@@ -151,9 +165,23 @@ async function drawStorefrontPosterToCanvas({
   ctx.lineWidth = 1;
   ctx.strokeRect(52, 1220, canvas.width - 104, 300);
 
+  // Used to print "✓ CIPC REGISTRATION • SARS TAX COMPLIANCE • LOCAL
+  // AUDITED" unconditionally on every poster, for every business,
+  // regardless of real status -- same fabrication pattern already fixed
+  // in ComplianceTracker.tsx/EffortlessCompliance.tsx/BusinessQRCardGenerator.ts.
+  // "LOCAL AUDITED" is dropped entirely: no real signal for it is passed
+  // into this generator at all.
+  const verifiedBadges = [
+    cipcVerified ? 'CIPC REGISTRATION' : null,
+    sarsVerified ? 'SARS TAX COMPLIANCE' : null,
+  ].filter((b): b is string => !!b);
+
   ctx.fillStyle = '#10b981';
   ctx.font = 'bold 22px monospace';
-  ctx.fillText('✓ CIPC REGISTRATION • SARS TAX COMPLIANCE • LOCAL AUDITED', canvas.width / 2, 1270);
+  ctx.fillText(
+    verifiedBadges.length > 0 ? `✓ ${verifiedBadges.join(' • ')}` : 'VERIFICATION STATUS: SEE LIVE LEDGER',
+    canvas.width / 2, 1270
+  );
 
   ctx.fillStyle = '#94a3b8';
   ctx.font = '20px sans-serif';
@@ -177,10 +205,12 @@ export async function generateAndDownloadStorefrontQrPosterPdf({
   trustLevel = 'ELITE',
   verifyUrl,
   issueDate,
+  cipcVerified,
+  sarsVerified,
   onNotification
 }: QrPosterParams) {
   try {
-    const canvas = await drawStorefrontPosterToCanvas({ businessName, certificateNumber, trustLevel, verifyUrl, issueDate });
+    const canvas = await drawStorefrontPosterToCanvas({ businessName, certificateNumber, trustLevel, verifyUrl, issueDate, cipcVerified, sarsVerified });
     if (!canvas) throw new Error('Could not render canvas');
 
     const safeName = (businessName || 'SMME').replace(/[^a-zA-Z0-9]/g, '_');
@@ -218,6 +248,8 @@ export async function generateAndDownloadStorefrontQrPoster({
   verifyUrl,
   issueDate,
   format = 'pdf',
+  cipcVerified,
+  sarsVerified,
   onNotification
 }: QrPosterParams) {
   if (format === 'pdf') {
@@ -227,12 +259,14 @@ export async function generateAndDownloadStorefrontQrPoster({
       trustLevel,
       verifyUrl,
       issueDate,
+      cipcVerified,
+      sarsVerified,
       onNotification
     });
   }
 
   try {
-    const canvas = await drawStorefrontPosterToCanvas({ businessName, certificateNumber, trustLevel, verifyUrl, issueDate });
+    const canvas = await drawStorefrontPosterToCanvas({ businessName, certificateNumber, trustLevel, verifyUrl, issueDate, cipcVerified, sarsVerified });
     if (!canvas) throw new Error('Could not render canvas');
 
     const dataUrl = canvas.toDataURL('image/png');

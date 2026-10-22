@@ -13,7 +13,7 @@ import {
 import { LogoSMME411 } from './LogoSMME411';
 import { PLATFORM_IDENTITY } from './PlatformIdentity';
 import NotificationCenter from '../notifications/NotificationCenter';
-import { DarkModeToggle } from '../theme/DarkMode';
+import { ThemeToggle } from '../theme/DarkMode';
 import { getDirectoryService, DirectoryListing } from '../../lib/directory/directory-service';
 import { useAuth } from '../../lib/AuthContext';
 import AuthModal from '../AuthModal';
@@ -746,7 +746,7 @@ export function Header({
             <div className="flex items-center gap-2 shrink-0">
 
               {/* Theme toggle & Notifications */}
-              <DarkModeToggle />
+              <ThemeToggle />
 
               <div className="relative">
                 <button

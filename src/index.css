@@ -1,16 +1,58 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap');
 @import "tailwindcss";
 
+/* This app was built dark-first: every component uses raw, unprefixed
+   Tailwind slate-palette utilities (bg-slate-900, text-slate-100,
+   border-slate-800, ...) as ITS dark theme, with no `dark:` variants
+   anywhere. So light mode here is the opt-in state, toggled via a
+   `.light` class on <html> (see src/lib/ThemeContext.tsx) rather than
+   the conventional `dark:`-variant-on-a-light-default setup. This
+   custom variant lets components opt into `light:`-prefixed overrides
+   where the blanket color-ramp inversion below isn't enough (a
+   hardcoded hex, a gradient, an image). */
+@custom-variant light (&:where(.light, .light *));
+
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
   --font-display: "Space Grotesk", sans-serif;
 }
 
+/* Inverts the slate color ramp when .light is active on <html>, so every
+   existing bg-slate-900/text-slate-100/border-slate-800/etc. utility
+   across the whole app (not just files touched by this change) renders
+   as its light-mode mirror automatically -- without rewriting hundreds
+   of className strings. Tailwind's own theme variables live inside
+   `@layer theme`, which always loses to unlayered CSS like this block
+   regardless of selector order or specificity, so this override is safe
+   from the usual Tailwind cascade-order ambiguity.
+   Each pair is a mirror swap across the 50..950 ramp (50<->950,
+   100<->900, ...), so what was the lightest shade becomes the darkest
+   and vice versa, keeping the same relative contrast everywhere that
+   shade is used. */
+.light {
+  --color-slate-50: oklch(12.9% .042 264.695);
+  --color-slate-100: oklch(20.8% .042 265.755);
+  --color-slate-200: oklch(27.9% .041 260.031);
+  --color-slate-300: oklch(37.2% .044 257.287);
+  --color-slate-400: oklch(44.6% .043 257.281);
+  --color-slate-500: oklch(55.4% .046 257.417);
+  --color-slate-600: oklch(70.4% .04 256.788);
+  --color-slate-700: oklch(86.9% .022 252.894);
+  --color-slate-800: oklch(92.9% .013 255.508);
+  --color-slate-900: oklch(96.8% .007 247.896);
+  --color-slate-950: oklch(98.4% .003 247.858);
+}
+
 body {
   font-family: var(--font-sans);
   background-color: #020617; /* Slate-950 */
   color: #f1f5f9; /* Slate-100 */
+}
+
+.light body {
+  background-color: #f8fafc; /* Slate-50 */
+  color: #0f172a; /* Slate-900 */
 }
 
 h1, h2, h3, .font-display {

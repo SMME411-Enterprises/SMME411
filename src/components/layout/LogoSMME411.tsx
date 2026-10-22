@@ -96,7 +96,7 @@ export function LogoSMME411({ size = 48, className = '', withText = false }: Log
       {/* Styled brand text aligned exactly with the core logo font hierarchy */}
       {withText && (
         <div className="flex items-baseline font-sans select-none" id="smme411-inline-typography">
-          <span className="text-xl md:text-2xl font-black tracking-tight text-[#f1f5f9] font-sans">
+          <span className="text-xl md:text-2xl font-black tracking-tight text-slate-100 font-sans">
             SMME
           </span>
           <span className="text-xl md:text-2xl font-black bg-gradient-to-r from-[#ff8a00] to-[#ea580c] -webkit-background-clip: text; background-clip: text; color: transparent ml-0.5 font-sans">

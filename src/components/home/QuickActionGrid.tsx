@@ -365,7 +365,7 @@ export function QuickActionGrid({
               {activeMeta.badge}
             </span>
           </div>
-          <h2 className="text-lg font-black text-white uppercase tracking-tight font-sans flex items-center gap-2 mt-1">
+          <h2 className="text-lg font-black text-slate-100 uppercase tracking-tight font-sans flex items-center gap-2 mt-1">
             <span>Quick Action Grid</span>
             <span className="text-xs font-mono font-normal text-slate-400 normal-case">
               (Tailored to {activeMeta.name})
@@ -430,7 +430,7 @@ export function QuickActionGrid({
               </div>
 
               <div className="space-y-1">
-                <h3 className="text-xs font-bold text-white uppercase tracking-tight group-hover:text-indigo-300 transition-colors flex items-center gap-1 font-mono">
+                <h3 className="text-xs font-bold text-slate-100 uppercase tracking-tight group-hover:text-indigo-300 transition-colors flex items-center gap-1 font-mono">
                   <span>{action.title}</span>
                 </h3>
                 <p className="text-[11px] text-slate-400 leading-snug font-sans">

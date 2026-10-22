@@ -47,7 +47,7 @@ export function JourneyNavigation({ user }: JourneyNavigationProps) {
             <span className="text-[10px] font-mono font-black text-indigo-400 uppercase tracking-widest block">
               Active Milestone Path
             </span>
-            <h2 className="text-sm font-black text-white font-mono uppercase tracking-wide">
+            <h2 className="text-sm font-black text-slate-100 font-mono uppercase tracking-wide">
               {journey.name}
             </h2>
           </div>

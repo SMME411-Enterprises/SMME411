@@ -26,6 +26,8 @@ import {
   Play
 } from 'lucide-react';
 import { TRUST_SCORE_BASELINE, formatTrustScore, getTrustTier, trustScorePercent } from '../../lib/score/trustScale';
+import { Card } from '../ui/Card';
+import { ModalShell } from '../ui/ModalShell';
 
 const StakeholderOutreach = React.lazy(() => import('./StakeholderOutreach'));
 
@@ -346,7 +348,7 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
     <div className="space-y-6 font-sans select-none max-w-7xl mx-auto" id="whatsapp-first-framework">
       
       {/* EXPLAINER TOP JUMBOTRON */}
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 relative overflow-hidden">
+      <Card radius="3xl" className="relative">
         <div className="absolute top-0 right-0 w-64 h-64 bg-radial-gradient from-blue-500/10 to-transparent pointer-events-none rounded-full"></div>
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div className="space-y-2">
@@ -368,7 +370,7 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
             <span className="text-indigo-300/70 block mt-1">💻 Use this website to print out easy profit charts and show them to helpers.</span>
           </div>
         </div>
-      </div>
+      </Card>
 
       {/* CORE SPLIT SCREEN */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -749,10 +751,15 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
           </div>
 
           {/* SIMULATED GATEWAY CHECKOUT MODAL OVERLAY (SOUTH AFRICAN POPUP PREVIEW) */}
-          {simulatedGatewayShown && activeGatewayRequest && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-sm animate-fade-in text-slate-200">
-              <div className="relative w-full max-w-lg bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-5 flex flex-col justify-between">
-                
+          {activeGatewayRequest && (
+            <ModalShell
+              isOpen={simulatedGatewayShown}
+              onClose={() => setSimulatedGatewayShown(false)}
+              closeOnBackdropClick={false}
+              maxWidth="lg"
+              panelClassName="p-6 space-y-5 flex flex-col justify-between text-slate-200"
+            >
+
                 {/* Visual Header indicating Gateway type */}
                 <div className="flex items-center justify-between border-b border-slate-800 pb-3">
                   <div className="flex items-center gap-2">
@@ -880,8 +887,7 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
                     CANCEL TRANSACTION
                   </button>
                 </div>
-              </div>
-            </div>
+            </ModalShell>
           )}
 
           {/* AUDITED DATA & HISTORICAL REPORTS DOWNLOADER */}

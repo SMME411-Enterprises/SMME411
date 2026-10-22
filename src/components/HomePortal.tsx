@@ -86,7 +86,6 @@ import { NAVIGATION, getVisibleFeatures } from './navigation/SimplifiedNavigatio
 import { MobileNav } from './navigation/MobileNav';
 
 // Layout, Onboarding, and Blog components
-import { LogoSMME411 } from './layout/LogoSMME411';
 import { Header } from './layout/Header';
 import { First15Minutes } from './onboarding/First15Minutes';
 import { ContextualOnboarding } from './onboarding/ContextualOnboarding';

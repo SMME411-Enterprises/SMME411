@@ -29,11 +29,13 @@ export function LogoSMME411({ size = 48, className = '', withText = false }: Log
             <stop offset="0%" stopColor="#ff8a00" />
             <stop offset="100%" stopColor="#ea580c" />
           </linearGradient>
-          {/* Metallic Ice blue structural gauge gradient */}
+          {/* Metallic indigo structural gauge gradient -- matches the
+              system's indigo-400/500 accent instead of an unrelated sky
+              blue */}
           <linearGradient id="smmeIceGrad" x1="0%" y1="0%" x2="0%" y2="100%">
             <stop offset="0%" stopColor="#ffffff" />
-            <stop offset="40%" stopColor="#e0f2fe" />
-            <stop offset="100%" stopColor="#93c5fd" />
+            <stop offset="40%" stopColor="#e0e7ff" />
+            <stop offset="100%" stopColor="#818cf8" />
           </linearGradient>
           {/* Inner shadow/bevel look */}
           <filter id="smmeInsetShadow" x="-10%" y="-10%" width="120%" height="120%">
@@ -85,9 +87,9 @@ export function LogoSMME411({ size = 48, className = '', withText = false }: Log
              C22.5 77.5, 22.5 70, 25 70 
              L46 70 
              Z" 
-          fill="url(#smmeIceGrad)" 
+          fill="url(#smmeIceGrad)"
           filter="url(#smmeInsetShadow)"
-          className="drop-shadow-[0_3px_6px_rgba(147,197,253,0.25)]"
+          className="drop-shadow-[0_3px_6px_rgba(129,140,248,0.25)]"
         />
       </svg>
 

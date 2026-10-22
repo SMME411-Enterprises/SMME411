@@ -44,9 +44,6 @@ const KNOWN_ORPHANS = new Set([
   // variants at a `${src}.${format}` convention that doesn't exist yet -- needs an image
   // pipeline/CDN decision before it can be wired without breaking on 404s.
   'src/lib/performance/image-optimization.tsx',
-  // Real priority-scoring logic (calculatePriority) with no dashboard/notification widget
-  // currently consuming it -- wiring it means picking which existing widget it replaces.
-  'src/lib/ux/visual-hierarchy.ts',
   // A clean, working, generic breadcrumb-nav component with zero bugs, that (per this
   // checker) was never actually rendered by any page -- wiring it means picking which
   // pages/layouts should show breadcrumbs, a layout decision rather than a technical one.

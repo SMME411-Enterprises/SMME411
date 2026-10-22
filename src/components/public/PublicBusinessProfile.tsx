@@ -17,6 +17,9 @@ import { WebShareButton } from '../common/WebShareButton';
 import { AnimatedTrustScore } from '../trust/AnimatedTrustScore';
 import { getBusinessProfileUrl } from '../../lib/qr/qrUtility';
 import { supabase } from '../../lib/db/supabase';
+import { Header } from '../layout/Header';
+import { Footer } from '../layout/Footer';
+import BackButton from '../ui/BackButton';
 
 interface PublicBusinessProfileProps {
   businessId?: string;
@@ -34,6 +37,14 @@ export default function PublicBusinessProfile({
   
   // Use either the parameter from routing or the prop passed down
   const finalBusinessId = propBusinessId || params.id || 'b-gugulethu-trader';
+
+  // This component is rendered two ways: as a standalone top-level page
+  // at /business/:id or /passport/:id (e.g. a QR scan landing here, no
+  // onClose prop) -- which should get the same Header/Footer site chrome
+  // every other top-level page has -- or embedded inside an existing
+  // modal/dashboard (BusinessDirectory.tsx passes onClose), where it
+  // must not add a second nav bar inside someone else's dialog.
+  const isStandalonePage = !onClose;
 
   const [loading, setLoading] = useState(true);
   const [verifiedDNA, setVerifiedDNA] = useState<VerifiedBusinessDNA | null>(null);
@@ -104,24 +115,32 @@ export default function PublicBusinessProfile({
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[500px] text-slate-400 font-mono space-y-4">
-        <div className="w-8 h-8 rounded-full border-2 border-indigo-500 border-t-transparent animate-spin"></div>
-        <p className="text-xs uppercase tracking-widest text-indigo-400">Compiling Verified Business Profile...</p>
-      </div>
+      <>
+        {isStandalonePage && <Header />}
+        <div className="flex flex-col items-center justify-center min-h-[500px] text-slate-400 font-mono space-y-4">
+          <div className="w-8 h-8 rounded-full border-2 border-indigo-500 border-t-transparent animate-spin"></div>
+          <p className="text-xs uppercase tracking-widest text-indigo-400">Compiling Verified Business Profile...</p>
+        </div>
+        {isStandalonePage && <Footer />}
+      </>
     );
   }
 
   if (!business || !verifiedDNA) {
     return (
-      <div className="min-h-[500px] flex flex-col items-center justify-center p-8 text-center text-slate-500 font-mono text-xs space-y-4">
-        <p>Verified Business Profile Not Found</p>
-        <button 
-          onClick={() => navigate('/')}
-          className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-slate-300 font-bold uppercase rounded-lg border border-slate-800"
-        >
-          Return to Portal
-        </button>
-      </div>
+      <>
+        {isStandalonePage && <Header />}
+        <div className="min-h-[500px] flex flex-col items-center justify-center p-8 text-center text-slate-500 font-mono text-xs space-y-4">
+          <p>Verified Business Profile Not Found</p>
+          <button
+            onClick={() => navigate('/')}
+            className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-slate-300 font-bold uppercase rounded-lg border border-slate-800"
+          >
+            Return to Portal
+          </button>
+        </div>
+        {isStandalonePage && <Footer />}
+      </>
     );
   }
 
@@ -149,17 +168,22 @@ export default function PublicBusinessProfile({
   return (
     <>
       <BusinessProfileSEO business={business} />
+      {isStandalonePage && <Header />}
       <div className="bg-slate-950 min-h-screen text-slate-200 font-sans flex flex-col" id="public-profile-root">
-        
+
         {/* Navigation / Header utilities */}
         <div className="max-w-6xl w-full mx-auto px-4 py-4 flex justify-between items-center border-b border-slate-900">
-          <button 
-            onClick={() => onClose ? onClose() : navigate(-1)}
-            className="flex items-center gap-1.5 text-xs font-mono font-bold uppercase text-slate-400 hover:text-white transition-all cursor-pointer"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Go Back</span>
-          </button>
+          {isStandalonePage ? (
+            <BackButton showHome id="public-profile-back-btn" />
+          ) : (
+            <button
+              onClick={() => onClose!()}
+              className="flex items-center gap-1.5 text-xs font-mono font-bold uppercase text-slate-400 hover:text-white transition-all cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Go Back</span>
+            </button>
+          )}
 
           <div className="flex items-center gap-2">
             <button
@@ -468,6 +492,8 @@ export default function PublicBusinessProfile({
         </div>
 
       </div>
+
+      {isStandalonePage && <Footer />}
 
       <BusinessQRCardModal
         isOpen={showQRCardModal}

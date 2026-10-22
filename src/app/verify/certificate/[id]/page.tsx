@@ -20,6 +20,9 @@ import { SocialMediaShareWidget } from '../../../../components/verification/Soci
 import { complianceAuditReportGenerator } from '../../../../lib/reports/ComplianceAuditReportGenerator';
 import { ComplianceCoveragePanel } from '../../../../components/certificates/ComplianceCoveragePanel';
 import { ShareCertificateModal } from '../../../../components/certificates/ShareCertificateModal';
+import { Header } from '../../../../components/layout/Header';
+import { Footer } from '../../../../components/layout/Footer';
+import BackButton from '../../../../components/ui/BackButton';
 import { RenewalWorkflow } from '../../../../components/verification/RenewalWorkflow';
 import { TrustScoreQuickActions } from '../../../../components/trust/TrustScoreQuickActions';
 import { verificationEngine, VerifiedBusinessDNA } from '../../../../lib/verification/VerifiedDNA';
@@ -75,27 +78,31 @@ interface CertificateData {
 // Inline custom CertificateInvalid component for robust structure
 function CertificateInvalid() {
   return (
-    <div className="min-h-screen bg-slate-950 flex items-center justify-center p-6 text-neutral-100 font-sans">
-      <div className="max-w-md w-full bg-slate-900 border border-rose-500/20 rounded-3xl p-8 text-center space-y-6 shadow-2xl">
-        <div className="w-16 h-16 bg-rose-500/10 border border-rose-500/30 rounded-full flex items-center justify-center mx-auto text-rose-400 animate-bounce">
-          <AlertTriangle className="w-8 h-8" />
-        </div>
-        <div className="space-y-2">
-          <h2 className="text-xl font-bold uppercase tracking-wide text-rose-400">Certificate Invalid or Revoked</h2>
-          <p className="text-xs text-slate-400">
-            This SMME411 certificate number is either invalid, expired, or has been revoked due to compliance irregularities.
-          </p>
-        </div>
-        <div className="pt-2">
-          <a
-            href="/verify"
-            className="inline-block w-full py-3 bg-slate-800 hover:bg-slate-700 text-white text-xs font-mono font-bold rounded-xl transition-all"
-          >
-            Return to Verification Center
-          </a>
+    <>
+      <Header />
+      <div className="min-h-[70vh] bg-slate-950 flex items-center justify-center p-6 text-neutral-100 font-sans">
+        <div className="max-w-md w-full bg-slate-900 border border-rose-500/20 rounded-3xl p-8 text-center space-y-6 shadow-2xl">
+          <div className="w-16 h-16 bg-rose-500/10 border border-rose-500/30 rounded-full flex items-center justify-center mx-auto text-rose-400 animate-bounce">
+            <AlertTriangle className="w-8 h-8" />
+          </div>
+          <div className="space-y-2">
+            <h2 className="text-xl font-bold uppercase tracking-wide text-rose-400">Certificate Invalid or Revoked</h2>
+            <p className="text-xs text-slate-400">
+              This SMME411 certificate number is either invalid, expired, or has been revoked due to compliance irregularities.
+            </p>
+          </div>
+          <div className="pt-2">
+            <a
+              href="/verify"
+              className="inline-block w-full py-3 bg-slate-800 hover:bg-slate-700 text-white text-xs font-mono font-bold rounded-xl transition-all"
+            >
+              Return to Verification Center
+            </a>
+          </div>
         </div>
       </div>
-    </div>
+      <Footer />
+    </>
   );
 }
 
@@ -1040,12 +1047,16 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-950 flex items-center justify-center text-neutral-100 font-sans">
-        <div className="text-center space-y-3 font-mono text-xs">
-          <div className="w-10 h-10 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin mx-auto mb-2"></div>
-          <span>Validating Certificate Security Signature...</span>
+      <>
+        <Header />
+        <div className="min-h-[70vh] bg-slate-950 flex items-center justify-center text-neutral-100 font-sans">
+          <div className="text-center space-y-3 font-mono text-xs">
+            <div className="w-10 h-10 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin mx-auto mb-2"></div>
+            <span>Validating Certificate Security Signature...</span>
+          </div>
         </div>
-      </div>
+        <Footer />
+      </>
     );
   }
 
@@ -1140,22 +1151,18 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
   // computed by subtracting arbitrary offsets from the current score.
 
   return (
-    <div className="verify-certificate min-h-screen bg-slate-950 flex items-center justify-center p-6 text-neutral-100 font-sans">
+    <>
+      <Header />
+      <div className="verify-certificate min-h-[70vh] bg-slate-950 flex items-center justify-center p-6 text-neutral-100 font-sans">
       <div className="max-w-xl w-full bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden shadow-2xl relative">
         <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-indigo-500 via-emerald-400 to-amber-500" />
-        
+
         <div className="p-8 space-y-6">
           {/* Header */}
           <div className="certificate-header flex flex-col items-center text-center space-y-2">
             <div className="flex justify-between items-center w-full pb-2 border-b border-slate-800/40">
-              <button
-                type="button"
-                onClick={() => navigate('/verify')}
-                className="flex items-center gap-1 text-slate-400 hover:text-white text-[10px] font-mono uppercase tracking-wider transition-all cursor-pointer"
-              >
-                ← Hub
-              </button>
-              
+              <BackButton to="/verify" label="Hub" variant="ghost" id="cert-page-back-btn" className="no-print" />
+
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
@@ -3002,6 +3009,8 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
           }
         }
       `}} />
-    </div>
+      </div>
+      <Footer />
+    </>
   );
 }

@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { RefreshCw, CloudOff, CheckCircle2, AlertCircle } from 'lucide-react';
 import { offlineFirstEngine } from '../../lib/offline-first';
-import { superAppOffline } from '../../lib/offline/super-app-offline';
 import { triggerGlobalToast } from '../notifications/GlobalToast';
 import { useOfflineQueue, useOnlineStatus } from '../../hooks/useOfflineSync';
 
@@ -30,7 +29,6 @@ export function SyncPendingToast() {
 
     setIsSyncing(true);
     try {
-      await superAppOffline.syncNow();
       const result = await offlineFirstEngine.syncNow({ force: true });
       triggerGlobalToast(
         'Sync Completed',

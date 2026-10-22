@@ -67,7 +67,7 @@ export const OfflineStatusBanner: React.FC = () => {
           <span className="text-[10px] text-slate-400">
             {stats.queuedCount > 0
               ? `${stats.queuedCount} actions queued for auto-sync`
-              : 'Local encrypted database ready'}
+              : 'Local database ready'}
           </span>
         </div>
 

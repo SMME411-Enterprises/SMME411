@@ -20,6 +20,7 @@ import {
   Download
 } from 'lucide-react';
 import { PaymentGatewayService } from '../../lib/revenue/PaymentGateways';
+import { ModalShell } from '../ui/ModalShell';
 import { adAnalyticsDB, AdAnalyticsRecord } from '../../lib/partners/ad-analytics-db';
 
 export interface SponsorLink {
@@ -683,11 +684,15 @@ export function SlidingSponsorStrip({
       )}
 
       {/* AUTOMATED PARTNER AD PERFORMANCE & VISIT ANALYTICS MODAL */}
-      {isAnalyticsOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md" id="partner-ad-analytics-modal">
-          <div className="relative w-full max-w-2xl bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-5 text-left animate-slide-up max-h-[90vh] overflow-y-auto">
-            
-            <button 
+      <ModalShell
+        isOpen={isAnalyticsOpen}
+        onClose={() => setIsAnalyticsOpen(false)}
+        maxWidth="2xl"
+        closeOnBackdropClick={false}
+        panelClassName="relative p-6 shadow-2xl space-y-5 text-left"
+        id="partner-ad-analytics-modal"
+      >
+            <button
               onClick={() => setIsAnalyticsOpen(false)}
               className="absolute top-5 right-5 p-2 text-slate-400 hover:text-white bg-slate-800/60 hover:bg-slate-800 rounded-2xl transition-all z-10 cursor-pointer"
               title="Close Dialog"
@@ -861,9 +866,7 @@ export function SlidingSponsorStrip({
               </button>
             </div>
 
-          </div>
-        </div>
-      )}
+      </ModalShell>
 
     </div>
   );

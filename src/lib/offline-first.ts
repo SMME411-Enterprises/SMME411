@@ -395,14 +395,18 @@ class OfflineFirstEngine {
           }
         }
 
-        // STEP 3: Transmitting to Remote Ledger (75%)
+        // STEP 3: Transmitting to Remote Ledger (75%) -- 'sale' never
+        // leaves the device (processAction's 'sale' branch only writes to
+        // localStorage; there is no backend route for it to sync to yet),
+        // so its progress copy must not claim a cloud transmission that
+        // isn't happening.
         notifyProgress({
           itemId: item.id,
           item,
           currentIndex: i + 1,
           totalItems,
           step: 3,
-          stepName: 'Transmitting to Cloud Database...',
+          stepName: item.action === 'sale' ? 'Saving to Local Ledger...' : 'Transmitting to Cloud Database...',
           progressPercent: 75,
           status: 'transmitting'
         });
@@ -438,7 +442,7 @@ class OfflineFirstEngine {
           currentIndex: i + 1,
           totalItems,
           step: 4,
-          stepName: 'Reconciled & Ledger Verified',
+          stepName: item.action === 'sale' ? 'Saved Locally (No Remote Sync Yet)' : 'Reconciled & Ledger Verified',
           progressPercent: 100,
           status: 'synced'
         });
@@ -448,7 +452,12 @@ class OfflineFirstEngine {
           action: item.action,
           status: 'SUCCESS',
           timestamp: new Date().toISOString(),
-          details: { message: `Item successfully synchronized with remote server.`, businessName: item.data?.businessName }
+          details: {
+            message: item.action === 'sale'
+              ? 'Sale item saved to local device ledger only -- no remote sales endpoint exists yet to sync to.'
+              : 'Item successfully synchronized with remote server.',
+            businessName: item.data?.businessName
+          }
         });
       } catch (error: any) {
         const qItem = queue.find(qi => qi.id === item.id);
@@ -546,21 +555,43 @@ class OfflineFirstEngine {
     }
 
     if (item.action === 'order') {
-      const response = await fetch('/api/whatsapp/webhook', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          from: '+27763243136',
-          text: `order ${item.data.product || item.data.item || 'Maize'} ${item.data.qty || 10}`
-        })
-      }).catch(() => {});
+      // Both fetches used to swallow their own network errors
+      // (.catch(() => {})) -- if the first one threw, `response` stayed
+      // undefined, the `if (response && response.ok)` guard just skipped
+      // the follow-up silently, and control fell through to the caller's
+      // unconditional `item.synced = true`. A real failed network call
+      // was reported to the user as "Reconciled & Ledger Verified."
+      let response: Response;
+      try {
+        response = await fetch('/api/whatsapp/webhook', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            from: '+27763243136',
+            text: `order ${item.data.product || item.data.item || 'Maize'} ${item.data.qty || 10}`
+          })
+        });
+      } catch (err: any) {
+        throw { code: 'ERR_ORDER_NETWORK', message: err?.message || 'Could not reach the order webhook.', nonRetryable: false, failedAtStep: 3 };
+      }
 
-      if (response && response.ok) {
-        await fetch('/api/whatsapp/webhook', {
+      if (!response.ok) {
+        throw { code: 'ERR_ORDER_REJECTED', message: `Order webhook returned HTTP ${response.status}.`, nonRetryable: false, failedAtStep: 3 };
+      }
+
+      let confirmResponse: Response;
+      try {
+        confirmResponse = await fetch('/api/whatsapp/webhook', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ from: '+27763243136', text: 'Yes' })
-        }).catch(() => {});
+        });
+      } catch (err: any) {
+        throw { code: 'ERR_ORDER_CONFIRM_NETWORK', message: err?.message || 'Could not reach the order confirmation webhook.', nonRetryable: false, failedAtStep: 3 };
+      }
+
+      if (!confirmResponse.ok) {
+        throw { code: 'ERR_ORDER_CONFIRM_REJECTED', message: `Order confirmation webhook returned HTTP ${confirmResponse.status}.`, nonRetryable: false, failedAtStep: 3 };
       }
     }
 

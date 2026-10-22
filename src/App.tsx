@@ -6,7 +6,7 @@ import { Footer } from './components/layout/Footer';
 import { GlobalToastContainer } from './components/notifications/GlobalToast';
 import { SyncPendingToast } from './components/offline/SyncPendingToast';
 import { OfflineStatusBanner } from './components/common/OfflineStatusBanner';
-import { SuperAppOffline, superAppOffline } from './lib/offline/super-app-offline';
+import { SuperAppOffline } from './lib/offline-first';
 import { platformOrchestrator } from './lib/platform-orchestrator';
 import type { FieldAgentSession } from './components/agent/FieldAgentAccessGuard';
 import { ReferralAttributionCapture } from './components/agency/ReferralAttributionCapture';
@@ -86,10 +86,12 @@ export default function App() {
       console.warn('[App] Platform orchestrator init warning:', err);
     }
 
-    // Initialize offline store & register background sync listeners
-    SuperAppOffline.init();
-    superAppOffline.syncNow().catch(err => {
-      console.warn('[App] SuperAppOffline initial sync warning:', err);
+    // Attempt an initial sync of any queued offline actions on app load --
+    // the real engine (offlineFirstEngine, aliased here as SuperAppOffline).
+    // The recurring background sync itself is handled by
+    // usePersistentInterval.ts's heartbeat, which self-starts on import.
+    SuperAppOffline.syncNow().catch(err => {
+      console.warn('[App] Initial offline sync warning:', err);
     });
   }, []);
 

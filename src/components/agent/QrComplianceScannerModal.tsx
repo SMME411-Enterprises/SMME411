@@ -28,6 +28,7 @@ import {
   hapticWarning,
   isVibrationSupported
 } from '../../lib/qr/haptic';
+import { ModalShell } from '../ui/ModalShell';
 
 export interface QrComplianceRecord {
   businessId: string;
@@ -358,9 +359,13 @@ export function QrComplianceScannerModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-fade-in font-mono">
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl p-6 space-y-5 text-slate-100 relative">
-        
+    <ModalShell
+      isOpen={isOpen}
+      onClose={() => { stopCamera(); onClose(); }}
+      maxWidth="2xl"
+      closeOnBackdropClick={false}
+      panelClassName="p-6 space-y-5 text-slate-100 font-mono"
+    >
         {/* Modal Header */}
         <div className="flex justify-between items-center border-b border-slate-800 pb-4">
           <div className="flex items-center gap-2.5">
@@ -616,7 +621,6 @@ export function QrComplianceScannerModal({
             </div>
           </div>
         )}
-      </div>
-    </div>
+    </ModalShell>
   );
 }

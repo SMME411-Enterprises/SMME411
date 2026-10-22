@@ -6,6 +6,7 @@ import { motion } from 'motion/react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip } from 'recharts';
 import { api, APIError } from '../../lib/api/APIClient';
+import { parseScannedPayload } from '../../lib/qr/parseScannedPayload';
 import { milestoneReportGenerator } from '../../lib/reports/MilestoneReportGenerator';
 import { complianceAuditReportGenerator } from '../../lib/reports/ComplianceAuditReportGenerator';
 import { generateAndDownloadStorefrontQrPoster } from '../../lib/certificates/StorefrontQrPosterGenerator';
@@ -786,10 +787,26 @@ export default function VerifyPage() {
     }
   };
   
+  // Certificate QR codes (StorefrontQrPosterGenerator.ts,
+  // VerificationQrGenerator.ts, this page's own printed/downloaded QR)
+  // encode /verify/certificate/{certificateNumber} -- but /api/verify only
+  // ever matches a businesses.id/registration_number/name, never a
+  // certificate_number or verification_hash, so routing a scanned
+  // certificate number through triggerAutoVerify always reported "No
+  // certificate found" for every real certificate. The certificate detail
+  // page (/verify/certificate/:id) already does the correct
+  // certificates/certifications lookup by id/certificate_number/
+  // verification_hash directly, so hand the scan off to that page instead.
+  // A Business QR Card (/business/{id}) is a different scan target
+  // entirely -- route it to the real business profile rather than trying
+  // (and failing) to verify it as a certificate.
   const handleScanSuccess = (foundVal: string) => {
-    setSearchType('id');
-    setSearchValue(foundVal);
-    triggerAutoVerify(foundVal);
+    const parsed = parseScannedPayload(foundVal);
+    if (parsed.kind === 'business') {
+      navigate(`/business/${encodeURIComponent(parsed.id)}`);
+      return;
+    }
+    navigate(`/verify/certificate/${encodeURIComponent(parsed.id)}`);
   };
 
   // Both lookups POST to /api/verify, a state-changing route the backend's

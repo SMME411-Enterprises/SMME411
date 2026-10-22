@@ -24,6 +24,7 @@ import { RenewalWorkflow } from '../../../../components/verification/RenewalWork
 import { TrustScoreQuickActions } from '../../../../components/trust/TrustScoreQuickActions';
 import { verificationEngine, VerifiedBusinessDNA } from '../../../../lib/verification/VerifiedDNA';
 import { TRUST_SCORE_BASELINE } from '../../../../lib/score/trustScale';
+import { parseScannedPayload } from '../../../../lib/qr/parseScannedPayload';
 
 const AnimatedTrustScore = ({ value }: { value: number }) => {
   const [count, setCount] = useState(0);
@@ -722,20 +723,20 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
             });
             
             if (code && code.data && !scanSuccessInfoRef.current) {
-              let foundVal = code.data.trim();
-              if (foundVal.includes('/verify/')) {
-                const parts = foundVal.split('/verify/');
-                if (parts.length > 1) {
-                  foundVal = parts[parts.length - 1].split('?')[0];
-                }
+              // A Business QR Card (/business/{id}) is a different scan
+              // target than a certificate -- this scanner's prefix
+              // stripping used to only recognize /verify/ and
+              // /certificate/, so a business card's full URL was passed
+              // through unstripped and guaranteed a failed certificate
+              // lookup. Route it to the real business profile instead.
+              const parsed = parseScannedPayload(code.data.trim());
+              if (parsed.kind === 'business') {
+                stopCamera();
+                navigate(`/business/${parsed.id}`);
+                return;
               }
-              if (foundVal.includes('/verify/certificate/')) {
-                const parts = foundVal.split('/verify/certificate/');
-                if (parts.length > 1) {
-                  foundVal = parts[parts.length - 1].split('?')[0];
-                }
-              }
-              
+              const foundVal = parsed.id;
+
               // Play specific 'verify-success' audio sound
               playVerifySuccessSound();
 
@@ -1334,17 +1335,22 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
                   </div>
                 </div>
 
-                {/* 3-Second Auto Close & Navigate Overlay */}
+                {/* Auto Close & Navigate Overlay -- the QR was read, not
+                    yet confirmed real. This used to say "Certificate
+                    Decoded & Verified!" before any lookup happened; the
+                    actual check only runs once we navigate to
+                    /verify/certificate/:id below, which can still show
+                    CertificateInvalid for an unmatched code. */}
                 {scanSuccessInfo && (
                   <div className="absolute inset-0 z-40 bg-slate-950/92 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center animate-fade-in pointer-events-auto">
                     <div className="w-14 h-14 rounded-full bg-emerald-500/20 border-2 border-emerald-400 flex items-center justify-center mb-3 animate-bounce">
                       <CheckCircle2 className="w-8 h-8 text-emerald-400" />
                     </div>
                     <h3 className="text-base font-black font-mono text-white uppercase tracking-tight">
-                      Certificate Decoded & Verified!
+                      QR Code Detected
                     </h3>
                     <p className="text-xs font-mono text-emerald-400 mt-1">
-                      Navigating to result page in{' '}
+                      Checking certificate in{' '}
                       <span className="text-lg font-extrabold text-white underline">{scanSuccessInfo.countdown}s</span>
                     </p>
 

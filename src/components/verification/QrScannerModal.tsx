@@ -253,7 +253,14 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
     };
   }, [cameraActive, validationState]);
 
-  const handleCodeDetected = async (rawCode: string) => {
+  // Detects and hands off a scanned/typed code -- this modal only reads
+  // the QR, it never confirms the certificate is real itself. It used to
+  // show "Certificate {id} verified successfully!" after a hardcoded
+  // 600ms delay with no backend call at all, for any input; actual
+  // verification happens on the page onScanSuccess navigates to
+  // (VerifyPage.handleScanSuccess -> /verify/certificate/:id), which does
+  // the real lookup and can still show an invalid/not-found result.
+  const handleCodeDetected = (rawCode: string) => {
     let certId = rawCode.trim();
 
     // Clean URL prefixes if formatted as https://domain.com/verify/CERT-1234
@@ -269,57 +276,39 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
     hapticScanSuccess();
 
     setScanPulse(true);
-    setValidationState('validating');
+    setValidationState('success');
     setStatusMessage({
-      text: `QR code detected: "${certId}". Validating certificate authenticity...`,
-      type: 'info'
+      text: `QR code detected: "${certId}". Opening verification...`,
+      type: 'success'
     });
 
+    // Audio chime on scan
     try {
-      // Audio chime on scan
-      try {
-        const audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(880, audioCtx.currentTime);
-        osc.frequency.setValueAtTime(1174, audioCtx.currentTime + 0.1);
-        gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(audioCtx.currentTime + 0.3);
-      } catch (e) {
-        // audio autoplay constraint ignore
-      }
-
-      // Simulate or verify against API endpoint
-      await new Promise((res) => setTimeout(res, 600));
-
-      setValidationState('success');
-      setStatusMessage({
-        text: `Certificate ${certId} verified successfully!`,
-        type: 'success'
-      });
-
-      stopCamera();
-
-      setTimeout(() => {
-        onScanSuccess(certId, {
-          scannedAt: new Date().toISOString(),
-          raw: rawCode
-        });
-        onClose();
-      }, 1000);
-    } catch (err: any) {
-      console.error('Certificate validation error:', err);
-      hapticWarning();
-      setValidationState('error');
-      const errText = err?.message || 'Certificate verification failed or invalid code format.';
-      setStatusMessage({ text: errText, type: 'error' });
-      onError?.(errText);
+      const audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+      osc.frequency.setValueAtTime(1174, audioCtx.currentTime + 0.1);
+      gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.3);
+    } catch (e) {
+      // audio autoplay constraint ignore
     }
+
+    stopCamera();
+
+    setTimeout(() => {
+      onScanSuccess(rawCode.trim(), {
+        scannedAt: new Date().toISOString(),
+        raw: rawCode
+      });
+      onClose();
+    }, 400);
   };
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {

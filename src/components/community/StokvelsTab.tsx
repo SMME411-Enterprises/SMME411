@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { ShoppingBag, Plus, Users, ShieldCheck, CheckCircle, AlertTriangle } from 'lucide-react';
+import { ModalShell } from '../ui/ModalShell';
 import { BusinessInfo } from '../../types';
 import { stokvelNetwork, StokvelPool } from '../../lib/network/stokvels';
 
@@ -217,9 +218,13 @@ export function StokvelsTab({ businessInfo, triggerNotification }: StokvelsTabPr
       </div>
 
       {/* MODAL: FORM NEW STOKVEL POOL */}
-      {showCreatePoolModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 max-w-md w-full space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <ModalShell
+        isOpen={showCreatePoolModal}
+        onClose={() => setShowCreatePoolModal(false)}
+        maxWidth="md"
+        closeOnBackdropClick={false}
+        panelClassName="p-6 space-y-4 shadow-2xl"
+      >
             <h3 className="text-base font-bold text-white">Form New Cooperative Buying Pool</h3>
             <form onSubmit={handleCreatePool} className="space-y-3">
               <div>
@@ -313,9 +318,7 @@ export function StokvelsTab({ businessInfo, triggerNotification }: StokvelsTabPr
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+      </ModalShell>
     </div>
   );
 }

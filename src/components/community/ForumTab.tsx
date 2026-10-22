@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { MessageSquare, Plus, ThumbsUp, MessageCircle } from 'lucide-react';
+import { ModalShell } from '../ui/ModalShell';
 import { BusinessInfo } from '../../types';
 import { forumNetwork, ForumPost, ForumComment, ForumCategory } from '../../lib/network/forum';
 
@@ -266,9 +267,13 @@ export function ForumTab({ businessInfo, triggerNotification }: ForumTabProps) {
       </div>
 
       {/* MODAL: NEW FORUM THREAD */}
-      {showNewPostModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 max-w-lg w-full space-y-4 shadow-2xl">
+      <ModalShell
+        isOpen={showNewPostModal}
+        onClose={() => setShowNewPostModal(false)}
+        maxWidth="lg"
+        closeOnBackdropClick={false}
+        panelClassName="p-6 space-y-4 shadow-2xl"
+      >
             <h3 className="text-base font-bold text-white">Start a Community Discussion Thread</h3>
             <form onSubmit={handleCreatePost} className="space-y-3">
               <div>
@@ -327,9 +332,7 @@ export function ForumTab({ businessInfo, triggerNotification }: ForumTabProps) {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+      </ModalShell>
     </div>
   );
 }

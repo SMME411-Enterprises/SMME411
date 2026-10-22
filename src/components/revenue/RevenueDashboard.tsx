@@ -19,6 +19,7 @@ import {
   ArrowRight,
   Info
 } from 'lucide-react';
+import { Card } from '../ui/Card';
 import { 
   BarChart, 
   Bar, 
@@ -285,7 +286,7 @@ export function RevenueDashboard({ ownerSession, triggerNotification, onNavigate
     <div className="space-y-6 w-full font-sans" id="revenue-intelligence-panel">
       
       {/* HEADER BAR */}
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 relative overflow-hidden">
+      <Card radius="3xl" className="relative">
         <div className="absolute inset-x-0 bottom-0 h-1 bg-gradient-to-r from-emerald-500 via-teal-500 to-indigo-500"></div>
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1">
@@ -324,7 +325,7 @@ export function RevenueDashboard({ ownerSession, triggerNotification, onNavigate
             </button>
           </div>
         </div>
-      </div>
+      </Card>
 
       {activeTab === 'metrics' && (
         <div className="space-y-6 animate-fade-in">
@@ -404,7 +405,7 @@ export function RevenueDashboard({ ownerSession, triggerNotification, onNavigate
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             
             {/* Chart A: Stream breakdown */}
-            <div className="bg-slate-900 border border-slate-800 p-5 rounded-3xl space-y-4">
+            <Card radius="3xl" padding="sm" className="space-y-4">
               <div>
                 <h3 className="text-sm font-black text-white uppercase tracking-tight font-mono flex items-center gap-1.5">
                   <Activity className="w-4 h-4 text-emerald-400" />
@@ -428,10 +429,10 @@ export function RevenueDashboard({ ownerSession, triggerNotification, onNavigate
                   </BarChart>
                 </ResponsiveContainer>
               </div>
-            </div>
+            </Card>
 
             {/* Chart B: Multi Year projections */}
-            <div className="bg-slate-900 border border-slate-800 p-5 rounded-3xl space-y-4">
+            <Card radius="3xl" padding="sm" className="space-y-4">
               <div>
                 <h3 className="text-sm font-black text-white uppercase tracking-tight font-mono flex items-center gap-1.5">
                   <TrendingUp className="w-4 h-4 text-emerald-400 animate-bounce" />
@@ -458,12 +459,12 @@ export function RevenueDashboard({ ownerSession, triggerNotification, onNavigate
                   </LineChart>
                 </ResponsiveContainer>
               </div>
-            </div>
+            </Card>
 
           </div>
 
           {/* STREAM COMPARISON MATRIX */}
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden">
+          <Card radius="3xl" padding="none">
             <div className="p-5 border-b border-slate-800">
               <h3 className="text-sm font-black text-white uppercase tracking-tight font-mono flex items-center gap-2">
                 <Layers className="w-4 h-4 text-teal-400" />
@@ -571,7 +572,7 @@ export function RevenueDashboard({ ownerSession, triggerNotification, onNavigate
                 </tbody>
               </table>
             </div>
-          </div>
+          </Card>
 
         </div>
       )}

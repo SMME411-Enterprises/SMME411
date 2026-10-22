@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Gift, Copy, ShieldAlert } from 'lucide-react';
+import { ModalShell } from '../ui/ModalShell';
 import { BusinessInfo } from '../../types';
 import { referralNetwork, ReferralStats } from '../../lib/network/referrals';
 
@@ -160,9 +161,13 @@ export function ReferralTab({ businessInfo, triggerNotification }: ReferralTabPr
       </div>
 
       {/* MODAL: REFER A BUSINESS */}
-      {showReferModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 max-w-md w-full space-y-4 shadow-2xl">
+      <ModalShell
+        isOpen={showReferModal}
+        onClose={() => setShowReferModal(false)}
+        maxWidth="md"
+        closeOnBackdropClick={false}
+        panelClassName="p-6 space-y-4 shadow-2xl"
+      >
             <h3 className="text-base font-bold text-white">Refer a Neighboring Enterprise</h3>
             <p className="text-xs text-slate-400">
               Enter their business name and WhatsApp number. We'll try to send them an instant onboarding invite.
@@ -210,9 +215,7 @@ export function ReferralTab({ businessInfo, triggerNotification }: ReferralTabPr
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+      </ModalShell>
     </div>
   );
 }

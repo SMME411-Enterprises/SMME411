@@ -23,6 +23,7 @@ import { ShareCertificateModal } from '../../../../components/certificates/Share
 import { Header } from '../../../../components/layout/Header';
 import { Footer } from '../../../../components/layout/Footer';
 import BackButton from '../../../../components/ui/BackButton';
+import { StatusBadge } from '../../../../components/ui/StatusBadge';
 import { RenewalWorkflow } from '../../../../components/verification/RenewalWorkflow';
 import { TrustScoreQuickActions } from '../../../../components/trust/TrustScoreQuickActions';
 import { verificationEngine, VerifiedBusinessDNA } from '../../../../lib/verification/VerifiedDNA';
@@ -1669,18 +1670,18 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
 
                     <div className="flex items-center gap-2">
                       {!isOnline && (
-                        <span className="px-2 py-0.5 rounded-full font-mono text-[9px] font-black uppercase tracking-wider bg-amber-500/20 border border-amber-500/40 text-amber-300 flex items-center gap-1">
-                          <AlertTriangle size={10} className="text-amber-400 animate-pulse" />
-                          OFFLINE
-                        </span>
+                        <StatusBadge
+                          tone="warning"
+                          size="xs"
+                          label="Offline"
+                          icon={<AlertTriangle size={10} className="text-amber-400 animate-pulse" />}
+                        />
                       )}
-                      <span className={`px-2 py-0.5 rounded-full font-mono text-[9px] font-black uppercase tracking-wider border ${
-                        checked && cipcVerified
-                          ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400'
-                          : 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400'
-                      }`}>
-                        {!checked ? 'CHECKING...' : cipcVerified ? 'CIPC VERIFIED' : 'NOT YET VERIFIED'}
-                      </span>
+                      <StatusBadge
+                        tone={checked && cipcVerified ? 'success' : 'info'}
+                        size="xs"
+                        label={!checked ? 'Checking...' : cipcVerified ? 'CIPC Verified' : 'Not Yet Verified'}
+                      />
 
                       <button
                         type="button"

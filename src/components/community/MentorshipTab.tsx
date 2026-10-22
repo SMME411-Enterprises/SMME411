@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Handshake, Star, UserCheck, Info, Check, X, Award } from 'lucide-react';
+import { ModalShell } from '../ui/ModalShell';
 import { mentorshipNetwork, Mentor, IncomingMentorshipRequest } from '../../lib/network/mentorship';
 import { BusinessInfo } from '../../types';
 
@@ -273,9 +274,13 @@ export function MentorshipTab({ businessInfo, triggerNotification }: MentorshipT
       )}
 
       {/* MODAL: BECOME A MENTOR */}
-      {showBecomeMentorForm && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 max-w-lg w-full space-y-4 shadow-2xl">
+      <ModalShell
+        isOpen={showBecomeMentorForm}
+        onClose={() => setShowBecomeMentorForm(false)}
+        maxWidth="lg"
+        closeOnBackdropClick={false}
+        panelClassName="p-6 space-y-4 shadow-2xl"
+      >
             <h3 className="text-base font-bold text-white">List Your Business as a Mentor</h3>
             <p className="text-xs text-slate-400">
               Other businesses on SMME411 will be able to find your listing and request mentorship.
@@ -329,14 +334,17 @@ export function MentorshipTab({ businessInfo, triggerNotification }: MentorshipT
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+      </ModalShell>
 
       {/* MODAL: REQUEST MENTORSHIP */}
       {selectedMentor && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 max-w-lg w-full space-y-4 shadow-2xl">
+        <ModalShell
+          isOpen
+          onClose={() => setSelectedMentor(null)}
+          maxWidth="lg"
+          closeOnBackdropClick={false}
+          panelClassName="p-6 space-y-4 shadow-2xl"
+        >
             <h3 className="text-base font-bold text-white">Request Mentorship from {selectedMentor.name}</h3>
             <p className="text-xs text-slate-400">
               Share your business growth goals. If they have a WhatsApp number on file, they'll be notified immediately;
@@ -373,8 +381,7 @@ export function MentorshipTab({ businessInfo, triggerNotification }: MentorshipT
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+        </ModalShell>
       )}
     </div>
   );

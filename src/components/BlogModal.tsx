@@ -1,5 +1,6 @@
 import React from 'react';
 import { X, Calendar, User, ArrowLeft, Lightbulb, BookOpen, ExternalLink, ThumbsUp } from 'lucide-react';
+import { ModalShell } from './ui/ModalShell';
 
 interface BlogModalProps {
   blogId: string | null;
@@ -59,11 +60,14 @@ export default function BlogModal({ blogId, onClose, triggerNotification }: Blog
   const post = BLOG_POSTS[blogId];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fade-in" id="blog-reading-overlay">
-      <div 
-        className="w-full max-w-2xl bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl relative flex flex-col gap-4 font-sans max-h-[90vh] overflow-y-auto"
-        id="blog-modal-layout"
-      >
+    <ModalShell
+      isOpen
+      onClose={onClose}
+      maxWidth="2xl"
+      closeOnBackdropClick={false}
+      panelClassName="relative p-6 shadow-2xl flex flex-col gap-4 font-sans"
+      id="blog-modal-layout"
+    >
         {/* Top navigate back bar */}
         <div className="flex items-center justify-between border-b border-slate-800 pb-3">
           <div className="flex items-center gap-2">
@@ -127,7 +131,6 @@ export default function BlogModal({ blogId, onClose, triggerNotification }: Blog
             </button>
           </div>
         </div>
-      </div>
-    </div>
+    </ModalShell>
   );
 }

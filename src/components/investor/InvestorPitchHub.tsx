@@ -39,6 +39,7 @@ import {
   Cpu,
   Tv
 } from 'lucide-react';
+import { Card } from '../ui/Card';
 
 import { investmentTracks, InvestmentTrack } from '../../lib/investment/tracks';
 import { SpazaFranchiseCard, PaymentGatewayCard, SpeedpointDevicesCard, FullEcosystemCard } from '../investment/InvestmentCards';
@@ -248,7 +249,7 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
   // NDA signature GATE view
   if (!ndaSigned) {
     return (
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl max-w-2xl mx-auto space-y-6" id="nda-signature-barrier">
+      <Card radius="3xl" className="shadow-xl max-w-2xl mx-auto space-y-6" id="nda-signature-barrier">
         <div className="text-center space-y-2">
           <div className="mx-auto w-12 h-12 rounded-full bg-indigo-500/10 flex items-center justify-center text-indigo-400">
             <Landmark className="w-6 h-6 animate-pulse" />
@@ -371,13 +372,13 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
             <p className="text-[11px] font-mono text-indigo-400 animate-pulse">{ndaSimulated ? 'Recording signature...' : 'Checking DocuSign status...'}</p>
           </div>
         )}
-      </div>
+      </Card>
     );
   }
 
   // Pitch Hub MAIN view
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-6" id="investor-pitch-hub-panel">
+    <Card radius="3xl" padding="sm" className="shadow-xl space-y-6" id="investor-pitch-hub-panel">
       
       {/* HEADER SECTION */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-slate-800 pb-4">
@@ -904,7 +905,7 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
         </div>
       )}
 
-    </div>
+    </Card>
   );
 }
 export default InvestorPitchHub;

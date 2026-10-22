@@ -19,6 +19,7 @@ import { AuditDisplay } from './AuditDisplay';
 import { QrScannerModal } from './QrScannerModal';
 import BusinessPassportView from '../compliance/BusinessPassportView';
 import BackButton from '../ui/BackButton';
+import { StatusBadge } from '../ui/StatusBadge';
 import { Header } from '../layout/Header';
 import { Footer } from '../layout/Footer';
 
@@ -1136,7 +1137,7 @@ export default function VerifyPage() {
                 <CheckCircle size={28} className="text-emerald-400 animate-pulse" />
               </div>
               <div>
-                <span className="text-[10px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2.5 py-0.5 rounded-full font-bold uppercase font-mono tracking-wider">VERIFIED SUCCESS</span>
+                <StatusBadge tone="success" label="Verified Success" />
                 <h2 className="text-lg md:text-xl font-bold text-white uppercase">{result.businessName}</h2>
               </div>
             </div>

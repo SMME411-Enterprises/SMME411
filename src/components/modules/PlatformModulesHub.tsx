@@ -47,6 +47,7 @@ import { AIAdvisorDashboard } from '../ai/AIAdvisorDashboard';
 import SupplierNetwork from '../dashboard/SupplierNetwork';
 import WhatsAppOS from '../dashboard/WhatsAppOS';
 import { BusinessInfo, SaleItem, InventoryItem, SLAContract, Supplier, WholesaleItem } from '../../types';
+import { Card } from '../ui/Card';
 
 interface PlatformModulesHubProps {
   initialModule?: string;
@@ -718,7 +719,7 @@ export function PlatformModulesHub({
 
           {activeModuleId === 'nfc_audit' && (
             <div className="space-y-6">
-              <div className="bg-slate-900 border border-slate-800 p-6 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <Card radius="2xl" className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <span className="text-[10px] font-mono text-amber-400 font-bold uppercase tracking-widest">NFC Uniform & Spatial Inspector Audit</span>
                   <h3 className="text-lg font-black text-white mt-0.5">On-Site Field NFC Verification Trail</h3>
@@ -733,7 +734,7 @@ export function PlatformModulesHub({
                   <Zap className="w-4 h-4" />
                   Simulate NFC Card Tap
                 </button>
-              </div>
+              </Card>
 
               <NfcComplianceAuditTrail 
                 auditTrail={sampleAuditTrail}

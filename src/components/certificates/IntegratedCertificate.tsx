@@ -20,6 +20,7 @@ import {
   Sparkles
 } from 'lucide-react';
 import { jsPDF } from 'jspdf';
+import { Card } from '../ui/Card';
 import { motion } from 'motion/react';
 import { useCertificateExpiry } from '../../hooks/useCertificateExpiry';
 import { generateAndDownloadStorefrontQrPoster } from '../../lib/certificates/StorefrontQrPosterGenerator';
@@ -377,7 +378,7 @@ export function IntegratedCertificate({ certificate, onNavigateToTab }: Integrat
   };
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl max-w-md mx-auto space-y-6 text-left animate-fade-in" id={`certificate-card-${certificate.id}`}>
+    <Card radius="3xl" className="shadow-2xl max-w-md mx-auto space-y-6 text-left animate-fade-in" id={`certificate-card-${certificate.id}`}>
       {/* Decorative Gold Border Badge */}
       <div className="relative border-2 border-amber-500/30 rounded-2xl p-5 bg-gradient-to-b from-slate-950 to-slate-900 space-y-4">
         {(certificate.trustLevel || '').toLowerCase() === 'elite' ? (
@@ -767,7 +768,7 @@ export function IntegratedCertificate({ certificate, onNavigateToTab }: Integrat
           🔍 Directory Listing
         </button>
       </div>
-    </div>
+    </Card>
   );
 }
 

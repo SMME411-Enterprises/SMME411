@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { ModalShell } from '../ui/ModalShell';
 import {
   Award,
   Star,
@@ -812,9 +813,13 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
       </div>
 
       {/* MODAL: NOMINATE AWARD */}
-      {showNominateModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 max-w-lg w-full space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <ModalShell
+        isOpen={showNominateModal}
+        onClose={() => setShowNominateModal(false)}
+        maxWidth="lg"
+        closeOnBackdropClick={false}
+        panelClassName="p-6 space-y-4 shadow-2xl"
+      >
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-white flex items-center gap-2">
                 <Award className="text-amber-400" size={20} />
@@ -933,9 +938,7 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+      </ModalShell>
     </div>
   );
 }

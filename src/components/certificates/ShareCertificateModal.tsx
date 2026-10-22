@@ -20,6 +20,8 @@ import {
   Edit3,
   RefreshCw
 } from 'lucide-react';
+import { ModalShell } from '../ui/ModalShell';
+import { StatusBadge } from '../ui/StatusBadge';
 
 const FacebookIcon = ({ className = "w-4 h-4" }: { className?: string }) => (
   <svg className={className} fill="currentColor" viewBox="0 0 24 24">
@@ -155,11 +157,14 @@ export function ShareCertificateModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[150] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-fade-in">
-      <div 
-        className="relative w-full max-w-2xl bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl flex flex-col gap-5 max-h-[92vh] overflow-y-auto font-sans text-slate-200"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <ModalShell
+      isOpen={isOpen}
+      onClose={onClose}
+      maxWidth="2xl"
+      zIndex={150}
+      closeOnBackdropClick={false}
+      panelClassName="relative p-6 shadow-2xl flex flex-col gap-5 font-sans text-slate-200"
+    >
         {/* Ambient Top Glow */}
         <div className="absolute top-0 right-0 w-64 h-64 bg-amber-500/10 rounded-full blur-3xl -z-10 pointer-events-none"></div>
 
@@ -190,9 +195,7 @@ export function ShareCertificateModal({
         <div className="border-2 border-amber-500/30 bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950/60 rounded-2xl p-4 space-y-3 relative overflow-hidden shadow-xl">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <span className="inline-flex items-center gap-1.5 bg-amber-500/20 text-amber-300 text-[10px] font-mono font-black px-2.5 py-0.5 rounded-full border border-amber-500/30 uppercase tracking-wide">
-                🏆 OFFICIAL SMME411 LEDGER CERTIFICATE
-              </span>
+              <StatusBadge tone="warning" label="🏆 Official SMME411 Ledger Certificate" />
               <h4 className="text-xl font-black text-white mt-1 uppercase tracking-tight">
                 {businessName}
               </h4>
@@ -372,8 +375,7 @@ export function ShareCertificateModal({
           </div>
         </div>
 
-      </div>
-    </div>
+    </ModalShell>
   );
 }
 

@@ -20,6 +20,7 @@ import { supabase } from '../../lib/db/supabase';
 import { Header } from '../layout/Header';
 import { Footer } from '../layout/Footer';
 import BackButton from '../ui/BackButton';
+import { Card } from '../ui/Card';
 
 interface PublicBusinessProfileProps {
   businessId?: string;
@@ -236,10 +237,10 @@ export default function PublicBusinessProfile({
           ) : (
             <>
           {/* Main Visual Profile Card Header */}
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden relative shadow-2xl">
+          <Card radius="3xl" padding="none" className="relative shadow-2xl">
             {/* Ambient Background Glow */}
             <div className="absolute right-0 top-0 w-96 h-96 bg-indigo-500/5 rounded-full blur-3xl pointer-events-none" />
-            
+
             {/* Header Content Info */}
             <div className="p-6 md:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 relative">
               <div className="space-y-4">
@@ -282,7 +283,7 @@ export default function PublicBusinessProfile({
                 />
               </div>
             </div>
-          </div>
+          </Card>
 
           {/* Grid Layout containing Main Details + Sidebar */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -291,7 +292,7 @@ export default function PublicBusinessProfile({
             <div className="lg:col-span-2 space-y-6">
               
               {/* About description */}
-              <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 md:p-8 space-y-4">
+              <Card radius="3xl" padding="md" className="md:p-8 space-y-4">
                 <h3 className="font-bold text-xs text-white uppercase tracking-wider font-mono">Corporate Mission & Profile</h3>
                 <p className="text-xs text-slate-300 leading-relaxed font-sans">
                   {business.description || `${business.name} is a high-performing South African SMME delivering top-tier ${business.industry || 'services'}. Fully verified via the SMME411 compliance stack, confirming active commercial operations, POPIA conformity, and SARS digital compliance pin status.`}
@@ -304,10 +305,10 @@ export default function PublicBusinessProfile({
                     </span>
                   </div>
                 )}
-              </div>
+              </Card>
 
               {/* Dynamic Score breakdown */}
-              <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 md:p-8 space-y-6">
+              <Card radius="3xl" padding="md" className="md:p-8 space-y-6">
                 <div>
                   <h3 className="font-bold text-xs text-white uppercase tracking-wider font-mono">Verified DNA Trust Metrics</h3>
                   <p className="text-[10px] text-slate-400 mt-0.5 font-sans">Automated weights retrieved directly from connected governmental and commercial API gateways.</p>
@@ -359,10 +360,10 @@ export default function PublicBusinessProfile({
                     <p className="text-[9px] text-slate-500 leading-normal">Physical warehouse/shop existence physically mapped and coordinates authenticated.</p>
                   </div>
                 </div>
-              </div>
+              </Card>
 
               {/* Active Certificates Showcase */}
-              <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 md:p-8 space-y-4">
+              <Card radius="3xl" padding="md" className="md:p-8 space-y-4">
                 <h3 className="font-bold text-xs text-white uppercase tracking-wider font-mono">Issued Trust Certificates</h3>
 
                 {certificates.length === 0 ? (
@@ -387,15 +388,15 @@ export default function PublicBusinessProfile({
                     ))}
                   </div>
                 )}
-              </div>
+              </Card>
 
             </div>
 
             {/* Right: Sidebar communications & funding actions */}
             <div className="space-y-6">
-              
+
               {/* Institutional Funding matches / actions */}
-              <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-4">
+              <Card radius="3xl" padding="md" className="space-y-4">
                 <h3 className="font-bold text-xs text-white uppercase tracking-wider font-mono">Investor Readiness</h3>
                 
                 <div className="p-4 bg-slate-950 border border-slate-800 rounded-2xl text-center space-y-3">
@@ -430,10 +431,10 @@ export default function PublicBusinessProfile({
                     {introRequested ? 'Request Dispatched ✓' : 'Introduce To Funders →'}
                   </button>
                 </div>
-              </div>
+              </Card>
 
               {/* Secure communications panel */}
-              <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-4">
+              <Card radius="3xl" padding="md" className="space-y-4">
                 <h3 className="font-bold text-xs text-white uppercase tracking-wider font-mono">Communications</h3>
                 
                 <div className="space-y-3 text-[10px] font-mono text-slate-400">
@@ -465,7 +466,7 @@ export default function PublicBusinessProfile({
                     </div>
                   </div>
                 </div>
-              </div>
+              </Card>
 
               {/* Rendered BusinessContactCard Component */}
               <div className="mt-4">

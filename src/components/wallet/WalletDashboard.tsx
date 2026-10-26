@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 
 import { walletEngine, Wallet, WalletTransaction, ReconciliationResult } from '../../lib/wallet/WalletEngine';
+import { Card } from '../ui/Card';
 import { posEngine } from '../../lib/commerce/POSEngine';
 
 interface WalletDashboardProps {
@@ -158,7 +159,7 @@ export function WalletDashboard({ triggerNotification, onNavigateToTab }: Wallet
         </div>
 
         {/* Hard Cash drawer expected matrix */}
-        <div className="lg:col-span-1 bg-slate-900 border border-slate-800 rounded-3xl p-6 flex flex-col justify-between h-48">
+        <Card radius="3xl" className="lg:col-span-1 flex flex-col justify-between h-48">
           <div className="space-y-1">
             <span className="text-[10px] uppercase text-indigo-400 font-mono font-bold tracking-widest block">
               Physical Cash Register Drawer
@@ -177,10 +178,10 @@ export function WalletDashboard({ triggerNotification, onNavigateToTab }: Wallet
             <span>Status: Audited</span>
             <span className="text-white font-bold">15% VAT TRACKER</span>
           </div>
-        </div>
+        </Card>
 
         {/* Dynamic Trust Score impact */}
-        <div className="lg:col-span-1 bg-slate-900 border border-slate-800 rounded-3xl p-6 flex flex-col justify-between h-48">
+        <Card radius="3xl" className="lg:col-span-1 flex flex-col justify-between h-48">
           <div className="space-y-1 font-mono">
             <span className="text-[10px] uppercase text-violet-400 font-bold tracking-widest block">
               Digital Banking Trust Index
@@ -203,7 +204,7 @@ export function WalletDashboard({ triggerNotification, onNavigateToTab }: Wallet
             <span>Accruing SEFA eligibility</span>
             <span className="text-emerald-400">98% OPTIMIZED</span>
           </div>
-        </div>
+        </Card>
 
       </div>
 

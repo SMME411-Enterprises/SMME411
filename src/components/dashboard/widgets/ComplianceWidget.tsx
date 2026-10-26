@@ -3,6 +3,7 @@ import React from 'react';
 import { ClipboardCheck, Building2, FileCheck } from 'lucide-react';
 import { BusinessInfo } from '../../../types';
 import { ComplianceStatusBadge } from '../../compliance/ComplianceStatusBadge';
+import { StatusBadge } from '../../ui/StatusBadge';
 import { isCipcVerified as checkCipcVerified, isSarsActive as checkSarsActive } from '../../../lib/compliance/complianceStatus';
 
 interface WidgetProps {
@@ -42,13 +43,9 @@ export function ComplianceWidget({ businessInfo, onAction }: WidgetProps) {
               <span className="text-slate-300 font-medium">CIPC Registration</span>
             </div>
             {isCipcVerified ? (
-              <span className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded font-mono font-bold">
-                {cipcNum && cipcNum !== 'None' ? cipcNum : 'VERIFIED'}
-              </span>
+              <StatusBadge tone="success" size="xs" label={cipcNum && cipcNum !== 'None' ? cipcNum : 'VERIFIED'} />
             ) : (
-              <span className="bg-rose-500/10 text-rose-400 border border-rose-500/20 px-2 py-0.5 rounded font-mono font-bold">
-                UNREGISTERED
-              </span>
+              <StatusBadge tone="error" size="xs" label="UNREGISTERED" />
             )}
           </div>
 
@@ -59,13 +56,9 @@ export function ComplianceWidget({ businessInfo, onAction }: WidgetProps) {
               <span className="text-slate-300 font-medium">SARS Tax Pin</span>
             </div>
             {isSarsActive ? (
-              <span className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded font-mono font-bold">
-                {sarsNum ? sarsNum : 'ACTIVE'}
-              </span>
+              <StatusBadge tone="success" size="xs" label={sarsNum ? sarsNum : 'ACTIVE'} />
             ) : (
-              <span className="bg-rose-500/10 text-rose-400 border border-rose-500/20 px-2 py-0.5 rounded font-mono font-bold">
-                INACTIVE
-              </span>
+              <StatusBadge tone="error" size="xs" label="INACTIVE" />
             )}
           </div>
 

@@ -22,6 +22,8 @@ import {
 import PublicBusinessProfile from './PublicBusinessProfile';
 import { getTrustTier } from '../../lib/score/trustScale';
 import { SEOHead } from '../seo/SEOHead';
+import { StatusBadge } from '../ui/StatusBadge';
+import { ModalShell } from '../ui/ModalShell';
 
 interface DirectoryListing {
   id: string;
@@ -120,9 +122,12 @@ export function BusinessDirectory() {
         </div>
 
         <div className="space-y-4 max-w-3xl relative z-10">
-          <div className="inline-flex items-center gap-1.5 bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-3 py-1 rounded-full text-xs font-mono font-bold tracking-wider uppercase">
-            <Sparkles className="w-3.5 h-3.5" /> Public Business Ecosystem
-          </div>
+          <StatusBadge
+            label="Public Business Ecosystem"
+            icon={<Sparkles className="w-3.5 h-3.5" />}
+            tone="info"
+            size="md"
+          />
           <h1 className="text-xl md:text-2xl font-black text-white uppercase tracking-tight font-sans">
             SMME411 Business Directory
           </h1>
@@ -267,8 +272,13 @@ export function BusinessDirectory() {
 
       {/* Inline DNA Dialog Modal */}
       {selectedBusinessId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
-          <div className="relative w-full max-w-4xl max-h-[85vh] overflow-y-auto bg-slate-900 rounded-3xl border border-slate-800 shadow-2xl p-6">
+        <ModalShell
+          isOpen={!!selectedBusinessId}
+          onClose={() => setSelectedBusinessId(null)}
+          closeOnBackdropClick={false}
+          maxWidth="4xl"
+          panelClassName="p-6"
+        >
 
             <button
               onClick={() => setSelectedBusinessId(null)}
@@ -286,8 +296,7 @@ export function BusinessDirectory() {
               />
             </div>
 
-          </div>
-        </div>
+        </ModalShell>
       )}
 
     </div>

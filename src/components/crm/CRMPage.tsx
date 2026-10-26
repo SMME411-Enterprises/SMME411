@@ -34,6 +34,7 @@ import { AddEditDealModal } from './AddEditDealModal';
 import { CRMContactDetailModal } from './CRMContactDetailModal';
 import { CRMQuoteModal } from './CRMQuoteModal';
 import { CRMOutreachModal } from './CRMOutreachModal';
+import { Card } from '../ui/Card';
 
 interface CRMPageProps {
   onNavigateToTab?: (tab: string) => void;
@@ -322,10 +323,10 @@ export function CRMPage({
 
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[400px] bg-slate-900 border border-slate-800 rounded-3xl p-8 text-center">
+      <Card radius="3xl" padding="lg" className="flex flex-col items-center justify-center min-h-[400px] text-center">
         <Loader2 className="w-10 h-10 animate-spin text-indigo-500 mb-4" />
         <h3 className="text-sm font-bold text-slate-200">Loading your CRM...</h3>
-      </div>
+      </Card>
     );
   }
 
@@ -623,7 +624,7 @@ export function CRMPage({
       )}
 
       {activeTab === 'ai_insights' && (
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-6">
+        <Card radius="2xl" className="shadow-xl space-y-6">
           <div className="flex items-center gap-3 border-b border-slate-800 pb-4">
             <div className="p-3 bg-gradient-to-br from-indigo-500/20 to-purple-500/20 border border-indigo-500/30 rounded-2xl text-indigo-400">
               <Sparkles className="w-6 h-6" />
@@ -704,7 +705,7 @@ export function CRMPage({
                 </div>
               ))}
           </div>
-        </div>
+        </Card>
       )}
 
       {/* Modals */}

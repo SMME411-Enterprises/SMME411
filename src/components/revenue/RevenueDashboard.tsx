@@ -360,43 +360,43 @@ export function RevenueDashboard({ ownerSession, triggerNotification, onNavigate
 
             {/* KPI grid */}
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 font-mono">
-              <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl">
+              <Card radius="2xl" padding="sm">
                 <span className="block text-[10px] text-slate-400 uppercase">Est. Monthly MRR</span>
                 <span className="text-base font-black text-white mt-1 block">R {totalMRR.toLocaleString()}</span>
                 <span className="text-[9px] text-emerald-400 flex items-center gap-0.5 mt-0.5">
                   <TrendingUp className="w-3 h-3" /> ZAR Zonal
                 </span>
-              </div>
+              </Card>
 
-              <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl">
+              <Card radius="2xl" padding="sm">
                 <span className="block text-[10px] text-slate-400 uppercase">Est. Annual ARR</span>
                 <span className="text-base font-black text-emerald-400 mt-1 block">R {totalARR.toLocaleString()}</span>
                 <span className="text-[9px] text-slate-500">Projected Runrate</span>
-              </div>
+              </Card>
 
-              <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl">
+              <Card radius="2xl" padding="sm">
                 <span className="block text-[10px] text-slate-400 uppercase">Customer LTV</span>
                 <span className="text-base font-black text-white mt-1 block">R {ltv.toLocaleString()}</span>
                 <span className="text-[9px] text-slate-500">Normalized Avg</span>
-              </div>
+              </Card>
 
-              <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl">
+              <Card radius="2xl" padding="sm">
                 <span className="block text-[10px] text-slate-400 uppercase">Acquisition CAC</span>
                 <span className="text-base font-black text-rose-400 mt-1 block">R {cac.toLocaleString()}</span>
                 <span className="text-[9px] text-emerald-400">Viral loops savings</span>
-              </div>
+              </Card>
 
-              <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl">
+              <Card radius="2xl" padding="sm">
                 <span className="block text-[10px] text-slate-400 uppercase">LTV : CAC Ratio</span>
                 <span className="text-base font-black text-white mt-1 block">{(ltv / cac).toFixed(1)} : 1</span>
                 <span className="text-[9px] text-emerald-400 font-bold">Excellent health</span>
-              </div>
+              </Card>
 
-              <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl">
+              <Card radius="2xl" padding="sm">
                 <span className="block text-[10px] text-slate-400 uppercase">Payback Period</span>
                 <span className="text-base font-black text-white mt-1 block">{paybackPeriod} Months</span>
                 <span className="text-[9px] text-slate-500">Breakeven cycle</span>
-              </div>
+              </Card>
             </div>
 
           </div>
@@ -703,7 +703,7 @@ export function RevenueDashboard({ ownerSession, triggerNotification, onNavigate
           ) : (
             
             /* SANDBOX SIMULATED POPUP OVERLAY SCREEN */
-            <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-6 text-center max-w-xl mx-auto shadow-2xl relative animate-scale-up">
+            <Card radius="3xl" padding="md" className="space-y-6 text-center max-w-xl mx-auto shadow-2xl relative animate-scale-up">
               <div className="absolute top-4 right-4">
                 <span className="bg-amber-500/10 text-amber-500 px-2 py-0.5 rounded text-[9px] font-bold border border-amber-500/20 font-mono">SANDBOX GATEWAY</span>
               </div>
@@ -754,7 +754,7 @@ export function RevenueDashboard({ ownerSession, triggerNotification, onNavigate
               <div className="text-slate-500 text-[9px] leading-relaxed">
                 You are currently inside the integration environment. Clicking a simulator trigger above dispatches full Instant Payment Notification (IPN) callbacks back to the <strong>SMME411 Webhook Router</strong>.
               </div>
-            </div>
+            </Card>
 
           )}
 

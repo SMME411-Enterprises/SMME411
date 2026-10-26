@@ -38,6 +38,9 @@ import {
 import { BusinessInfo } from '../../types';
 import { clampTrustScore } from '../../lib/score/trustScale';
 import { api, APIError } from '../../lib/api/APIClient';
+import { Card } from '../ui/Card';
+import { ModalShell } from '../ui/ModalShell';
+import { StatusBadge } from '../ui/StatusBadge';
 
 const SECTOR_LABELS: Record<string, string> = {
   grocery: 'Grocery Spaza Store',
@@ -823,7 +826,7 @@ Verified via SMME411 Pre-vettor Platform`;
   const launchProgressPercentage = Math.round((totalStepsCompleted / 4) * 100);
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl relative space-y-6" id="idea-validator-tool-root">
+    <Card radius="3xl" className="shadow-2xl relative space-y-6" id="idea-validator-tool-root">
       {/* Background Decor */}
       <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-500/5 rounded-bl-full pointer-events-none"></div>
       
@@ -1712,19 +1715,20 @@ Verified via SMME411 Pre-vettor Platform`;
 
       {/* BUSINESS PLAN & PITCH DECK INTERACTIVE MODAL */}
       {showPlanModal && validationResult && (
-        <div className="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-4xl w-full p-6 space-y-6 max-h-[90vh] overflow-y-auto shadow-2xl relative text-left">
-            
+        <ModalShell
+          isOpen={showPlanModal}
+          onClose={() => setShowPlanModal(false)}
+          closeOnBackdropClick={false}
+          maxWidth="4xl"
+          panelClassName="p-6 space-y-6 text-left"
+        >
+
             {/* Modal Header */}
             <div className="flex justify-between items-start border-b border-slate-800 pb-4">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <span className="px-2 py-0.5 bg-indigo-500/10 text-indigo-400 font-mono text-[9px] font-bold uppercase rounded border border-indigo-500/20">
-                    SMME411 Formal Business Plan
-                  </span>
-                  <span className="px-2 py-0.5 bg-emerald-500/10 text-emerald-400 font-mono text-[9px] font-bold uppercase rounded border border-emerald-500/20">
-                    SEDA Pre-Score: {validationResult.microGrantScore}
-                  </span>
+                  <StatusBadge tone="info" size="xs" label="SMME411 Formal Business Plan" />
+                  <StatusBadge tone="success" size="xs" label={`SEDA Pre-Score: ${validationResult.microGrantScore}`} />
                 </div>
                 <h2 className="text-xl font-black text-white uppercase tracking-tight">{ideaName} - Official Plan & Playbook</h2>
                 <p className="text-xs text-slate-400 font-mono">Compiled on {new Date().toLocaleDateString()} • Sector: {sector.toUpperCase()}</p>
@@ -1868,10 +1872,9 @@ Verified via SMME411 Pre-vettor Platform`;
 
             </div>
 
-          </div>
-        </div>
+        </ModalShell>
       )}
 
-    </div>
+    </Card>
   );
 }

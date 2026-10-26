@@ -1,5 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { TaxCalculator } from '../../lib/modules/TaxCalculator';
+import { Card } from '../ui/Card';
+import { StatusBadge } from '../ui/StatusBadge';
 import { 
   Calculator, 
   FileText, 
@@ -163,7 +165,7 @@ export function TaxBeeCalculator({ businessName = 'Gugulethu Enterprise', trigge
   };
 
   return (
-    <div className="w-full bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 space-y-8 shadow-2xl">
+    <Card radius="3xl" padding="md" className="w-full sm:p-8 space-y-8 shadow-2xl">
       {/* Header Banner */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-6">
         <div>
@@ -171,9 +173,7 @@ export function TaxBeeCalculator({ businessName = 'Gugulethu Enterprise', trigge
             <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-blue-500/10 text-blue-400 border border-blue-500/20 uppercase tracking-widest">
               SARS 2025/2026 Compliant
             </span>
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20 uppercase tracking-widest">
-              B-BBEE Codes 2026
-            </span>
+            <StatusBadge label="B-BBEE Codes 2026" tone="warning" />
           </div>
           <h2 className="text-2xl font-black text-white flex items-center gap-3">
             <Calculator className="w-7 h-7 text-blue-400" />
@@ -593,6 +593,6 @@ export function TaxBeeCalculator({ businessName = 'Gugulethu Enterprise', trigge
           </div>
         </div>
       )}
-    </div>
+    </Card>
   );
 }

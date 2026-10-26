@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { ModalShell } from '../ui/ModalShell';
 import {
   Crown,
   ShieldCheck,
@@ -1247,8 +1248,14 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
 
       {/* MODAL: ONBOARD NEW STAKEHOLDER */}
       {isOnboardModalOpen && (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md overflow-y-auto">
-          <div className="relative w-full max-w-3xl bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6 my-auto max-h-[90vh] overflow-y-auto text-left font-sans">
+        <ModalShell
+          isOpen={isOnboardModalOpen}
+          onClose={() => setIsOnboardModalOpen(false)}
+          closeOnBackdropClick={false}
+          maxWidth="3xl"
+          zIndex={200}
+          panelClassName="relative p-6 sm:p-8 space-y-6 text-left font-sans"
+        >
             <button
               type="button"
               onClick={() => setIsOnboardModalOpen(false)}
@@ -1510,14 +1517,19 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+        </ModalShell>
       )}
 
       {/* MODAL: EDIT STAKEHOLDER */}
       {editingStakeholder && (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md overflow-y-auto">
-          <div className="relative w-full max-w-2xl bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6 my-auto max-h-[90vh] overflow-y-auto text-left font-sans">
+        <ModalShell
+          isOpen={!!editingStakeholder}
+          onClose={() => setEditingStakeholder(null)}
+          closeOnBackdropClick={false}
+          maxWidth="2xl"
+          zIndex={200}
+          panelClassName="relative p-6 sm:p-8 space-y-6 text-left font-sans"
+        >
             <button
               type="button"
               onClick={() => setEditingStakeholder(null)}
@@ -1623,8 +1635,7 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+        </ModalShell>
       )}
 
       {/* MODAL: CONFIRM REMOVE STAKEHOLDER */}

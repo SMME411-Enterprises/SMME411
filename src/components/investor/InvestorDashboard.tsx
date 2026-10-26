@@ -39,6 +39,8 @@ import { InvestorHub } from './InvestorHub';
 import { submitInvestorCommitment, getInvestorEvidence, listInvestorCommitments, confirmInvestorCommitment, declineInvestorCommitment, InvestorEvidence, InvestorCommitment } from '../../lib/investor/InvestorCommitments';
 import { api } from '../../lib/api/APIClient';
 import { useNdaGate } from '../../lib/investor/useNdaGate';
+import { ModalShell } from '../ui/ModalShell';
+import { StatusBadge } from '../ui/StatusBadge';
 
 interface InvestorDashboardProps {
   onTriggerNotification?: (title: string, desc: string, type: 'success' | 'alert' | 'info') => void;
@@ -638,13 +640,11 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
                   <td className="py-3 font-semibold text-white">{biz.business_name || biz.name}</td>
                   <td className="py-3">{biz.industry || 'Uncategorized'}</td>
                   <td className="py-3 text-center">
-                    <span className={`px-2 py-0.5 rounded-full font-bold text-[9px] ${
-                      trustScore >= 80 ? 'bg-emerald-500/10 text-emerald-400' :
-                      trustScore >= 60 ? 'bg-indigo-500/10 text-indigo-400' :
-                      'bg-amber-500/10 text-amber-400'
-                    }`}>
-                      {trustScore} / 100
-                    </span>
+                    <StatusBadge
+                      label={`${trustScore} / 100`}
+                      tone={trustScore >= 80 ? 'success' : trustScore >= 60 ? 'info' : 'warning'}
+                      size="xs"
+                    />
                   </td>
                   <td className="py-3 text-center">{biz.employee_count ?? '—'}</td>
                   <td className="py-3 text-right font-semibold">R {Number(biz.funding_received || 0).toLocaleString()}</td>
@@ -686,8 +686,14 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
           expression of interest (backend/routes/investor-commitments.js).
           Submitting this never moves money by itself. */}
       {interestBusinessId && (
-        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-[100] flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 max-w-md w-full space-y-4 shadow-2xl text-left">
+        <ModalShell
+          isOpen={!!interestBusinessId}
+          onClose={() => setInterestBusinessId(null)}
+          closeOnBackdropClick={false}
+          maxWidth="md"
+          zIndex={150}
+          panelClassName="p-6 space-y-4 text-left"
+        >
             {commitmentSuccessId ? (
               <div className="text-center space-y-3 py-4">
                 <CheckCircle className="w-10 h-10 text-emerald-400 mx-auto" />
@@ -751,8 +757,7 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
                 </button>
               </>
             )}
-          </div>
-        </div>
+        </ModalShell>
       )}
 
     </div>

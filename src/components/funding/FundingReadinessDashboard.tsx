@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { BusinessInfo, SaleItem } from '../../types';
 import { 
-  HelpCircle, Calculator, TrendingUp, Sparkles, DollarSign, 
+  HelpCircle, Calculator, TrendingUp, Sparkles, DollarSign,
   Wallet, Percent, PieChart, CheckCircle2, Award, Clock, ArrowUpRight, HelpCircle as Info, ExternalLink, ShieldCheck, Landmark
 } from 'lucide-react';
+import { Card } from '../ui/Card';
 
 interface FundingReadinessDashboardProps {
   businessInfo: BusinessInfo;
@@ -361,7 +362,7 @@ export default function FundingReadinessDashboard({ businessInfo, salesList }: F
       )}
 
       {/* DETAILED INVESTOR MATCHING / DISPATCHING VIEW */}
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-6">
+      <Card radius="3xl" padding="md" className="space-y-6">
         <div className="border-b border-slate-800 pb-3 flex justify-between items-center">
           <div>
             <h3 className="font-extrabold text-white text-base">South African Investor Match Panel</h3>
@@ -448,7 +449,7 @@ export default function FundingReadinessDashboard({ businessInfo, salesList }: F
             );
           })}
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

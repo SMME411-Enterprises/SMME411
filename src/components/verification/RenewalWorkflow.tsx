@@ -21,6 +21,7 @@ import React, { useEffect, useState } from 'react';
 import { Shield, Loader2, X, CheckCircle2, AlertCircle, ExternalLink } from 'lucide-react';
 import { certificationRevenue } from '../../lib/revenue/CertificationRevenue';
 import { CertificationLevel } from '../../lib/certificates/CertificationLevels';
+import { ModalShell } from '../ui/ModalShell';
 
 interface RenewalWorkflowProps {
   isOpen: boolean;
@@ -105,11 +106,15 @@ export const RenewalWorkflow: React.FC<RenewalWorkflowProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, certificateLevel]);
 
-  if (!isOpen) return null;
-
   return (
-    <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-[100] flex items-center justify-center p-4">
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 max-w-lg w-full space-y-6 shadow-2xl relative animate-fade-in text-left">
+    <ModalShell
+      isOpen={isOpen}
+      onClose={onClose}
+      closeOnBackdropClick={false}
+      maxWidth="lg"
+      zIndex={150}
+      panelClassName="p-6 space-y-6 animate-fade-in text-left"
+    >
         <button
           type="button"
           onClick={onClose}
@@ -181,8 +186,7 @@ export const RenewalWorkflow: React.FC<RenewalWorkflowProps> = ({
             {status === 'success' || status === 'error' ? 'Close' : 'Cancel'}
           </button>
         </div>
-      </div>
-    </div>
+    </ModalShell>
   );
 };
 

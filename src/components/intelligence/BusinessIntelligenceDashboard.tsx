@@ -29,6 +29,7 @@ import {
   EyeOff
 } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
+import { StatusBadge } from '@/components/ui/StatusBadge';
 import { Button } from '@/components/ui/Button';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -919,17 +920,18 @@ export function BusinessIntelligenceDashboard() {
               <div className="lg:col-span-2 space-y-6">
                 {/* Ledger Momentum Chart */}
                 {data.trends.data && data.trends.data.length > 0 && (
-                  <Card className="p-6 bg-slate-900 border border-slate-800">
+                  <Card>
                     <div className="flex items-center justify-between mb-6">
                       <h3 className="text-base font-bold text-white tracking-tight flex items-center">
                         <BarChart3 className="w-4.5 h-4.5 text-indigo-400 mr-2" />
                         Ledger Activity Momentum
                       </h3>
-                      <span className={`text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-full ${
-                        data.trends.direction === 'increasing' ? 'bg-emerald-500/10 text-emerald-400' : 'bg-rose-500/10 text-rose-400'
-                      }`}>
-                        {data.trends.direction === 'increasing' ? '📈 Increasing' : '📉 Decreasing'}
-                      </span>
+                      <StatusBadge
+                        label={data.trends.direction === 'increasing' ? 'Increasing' : 'Decreasing'}
+                        icon={data.trends.direction === 'increasing' ? '📈' : '📉'}
+                        tone={data.trends.direction === 'increasing' ? 'success' : 'error'}
+                        size="md"
+                      />
                     </div>
                     
                     <div className="h-44 flex items-end gap-3 px-2">
@@ -1181,7 +1183,7 @@ export function BusinessIntelligenceDashboard() {
               {/* Suppliers and Seasonal Forecast Section */}
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                 {/* Left Side: Supplier Performance Ledger */}
-                <Card className="lg:col-span-2 p-6 bg-slate-900 border border-slate-800 rounded-2xl flex flex-col justify-between">
+                <Card radius="2xl" className="lg:col-span-2 flex flex-col justify-between">
                   <div>
                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
                       <div className="space-y-1">
@@ -1272,7 +1274,7 @@ export function BusinessIntelligenceDashboard() {
                 </Card>
 
                 {/* Right Side: Seasonal Township Industry Forecast */}
-                <Card className="p-6 bg-slate-900 border border-slate-800 rounded-2xl flex flex-col justify-between">
+                <Card radius="2xl" className="flex flex-col justify-between">
                   <div>
                     <h3 className="text-base font-bold text-white tracking-tight mb-1 flex items-center">
                       <SlidersHorizontal className="w-5 h-5 text-indigo-400 mr-2" />
@@ -1318,7 +1320,7 @@ export function BusinessIntelligenceDashboard() {
               </div>
 
               {/* Section 3: Strategic Funding Matches & Success Rates */}
-              <Card className="p-6 bg-slate-900 border border-slate-800 rounded-2xl">
+              <Card radius="2xl">
                 <div className="mb-6">
                   <h3 className="text-base font-bold text-white tracking-tight flex items-center">
                     <UserCheck className="w-5 h-5 text-indigo-400 mr-2" />

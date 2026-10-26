@@ -276,7 +276,7 @@ export function DownloadableBadges() {
   return (
     <div className="space-y-6" id="trust-badges-hub">
       {/* Overview Banner */}
-      <Card className="p-6 bg-slate-900 border-slate-800 text-white">
+      <Card padding="md" className="text-white">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div className="space-y-2">
             <div className="flex items-center gap-2">
@@ -319,7 +319,7 @@ export function DownloadableBadges() {
             <Card 
               key={badge.id} 
               id={`card-${badge.id}`}
-              className="flex flex-col h-full bg-slate-900 border border-slate-800 shadow-sm hover:border-slate-700 hover:shadow-md transition-all duration-350"
+              className="flex flex-col h-full shadow-sm hover:border-slate-700 hover:shadow-md transition-all duration-350"
             >
               {/* Live Render Area */}
               <div className="p-8 bg-slate-950 flex items-center justify-center border-b border-slate-800 relative min-h-[220px]">
@@ -397,7 +397,7 @@ export function DownloadableBadges() {
       </div>
 
       {/* Integration & Insertion Walkthrough */}
-      <Card className="p-6 bg-slate-900 border border-slate-800 shadow-sm rounded-2xl">
+      <Card radius="2xl" padding="md" className="shadow-sm">
         <h3 className="font-bold text-white text-base mb-5 flex items-center gap-2">
           <Award className="w-5 h-5 text-indigo-400" />
           How to Embed on Your Marketing Materials

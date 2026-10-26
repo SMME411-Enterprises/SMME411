@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Lock, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
 import { supabase } from '../../lib/db/supabase';
+import { Card } from '../ui/Card';
 
 // Landing page for the link sent by AuthContext.resetPassword() /
 // supabase.auth.resetPasswordForEmail(). Supabase's client detects the
@@ -83,7 +84,7 @@ export function ResetPasswordPage() {
 
   return (
     <div className="min-h-screen bg-slate-950 flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-5 font-sans">
+      <Card radius="3xl" className="w-full max-w-md shadow-2xl space-y-5 font-sans">
         <div className="flex items-center gap-2">
           <Lock className="w-5 h-5 text-blue-500" />
           <h1 className="text-base font-black text-white">Reset Your Password</h1>
@@ -168,7 +169,7 @@ export function ResetPasswordPage() {
             </button>
           </div>
         )}
-      </div>
+      </Card>
     </div>
   );
 }

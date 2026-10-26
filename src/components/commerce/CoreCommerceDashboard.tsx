@@ -35,6 +35,8 @@ import { procurementEngine } from '../../lib/commerce/ProcurementEngine';
 import { walletEngine } from '../../lib/wallet/WalletEngine';
 import { safeStorage as localStorage } from '../../lib/safeStorage';
 import { useQRCode } from '../../lib/qr/useQRCode';
+import { Card } from '../ui/Card';
+import { ModalShell } from '../ui/ModalShell';
 
 // Renders the real Payfast redirect URL as a scannable QR code, reusing the
 // same QR generator as the rest of the app (src/lib/qr/qrUtility.ts).
@@ -910,7 +912,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
           </div>
 
           {/* Inventory Table mapping */}
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden font-mono text-xxs">
+          <Card radius="3xl" padding="none" className="font-mono text-xxs">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
@@ -991,12 +993,17 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
                 </tbody>
               </table>
             </div>
-          </div>
+          </Card>
 
           {/* ADD PRODUCT MODAL */}
           {showAddProductModal && (
-            <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-              <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-md w-full p-6 text-xxs font-mono space-y-4 shadow-2xl relative animate-scale-up">
+            <ModalShell
+              isOpen={showAddProductModal}
+              onClose={() => setShowAddProductModal(false)}
+              closeOnBackdropClick={false}
+              maxWidth="md"
+              panelClassName="p-6 text-xxs font-mono space-y-4 animate-scale-up"
+            >
                 <div className="flex justify-between items-center border-b border-slate-800 pb-3">
                   <h3 className="font-black text-sm text-white uppercase tracking-tight">Add New Spaza Inventory SKU</h3>
                   <button 
@@ -1121,8 +1128,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
                     </button>
                   </div>
                 </form>
-              </div>
-            </div>
+            </ModalShell>
           )}
 
         </div>
@@ -1310,8 +1316,13 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
 
       {/* REAL PAYFAST PAY-BY-LINK/QR CHECKOUT MODAL */}
       {gatewayCheckout && (
-        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4 animate-fade-in font-mono">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 max-w-sm w-full shadow-2xl space-y-4 relative text-xs text-center">
+        <ModalShell
+          isOpen={!!gatewayCheckout}
+          onClose={() => setGatewayCheckout(null)}
+          closeOnBackdropClick={false}
+          maxWidth="sm"
+          panelClassName="p-6 space-y-4 text-xs text-center font-mono"
+        >
             <button
               onClick={() => setGatewayCheckout(null)}
               className="absolute top-4 right-4 text-slate-400 hover:text-white p-1 rounded-xl transition cursor-pointer"
@@ -1355,14 +1366,18 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
                 )}
               </>
             )}
-          </div>
-        </div>
+        </ModalShell>
       )}
 
       {/* DIGITAL RECEIPT & INVOICE MODAL */}
       {showReceiptModal && lastReceiptData && (
-        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4 animate-fade-in font-mono">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 max-w-md w-full shadow-2xl space-y-4 relative text-xs">
+        <ModalShell
+          isOpen={showReceiptModal && !!lastReceiptData}
+          onClose={() => setShowReceiptModal(false)}
+          closeOnBackdropClick={false}
+          maxWidth="md"
+          panelClassName="p-6 space-y-4 text-xs font-mono"
+        >
             <button
               onClick={() => setShowReceiptModal(false)}
               className="absolute top-4 right-4 text-slate-400 hover:text-white p-1 rounded-xl transition cursor-pointer"
@@ -1458,8 +1473,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
                 WhatsApp Receipt
               </button>
             </div>
-          </div>
-        </div>
+        </ModalShell>
       )}
 
     </div>

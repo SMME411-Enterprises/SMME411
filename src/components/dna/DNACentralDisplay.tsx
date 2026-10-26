@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { Shield, Sparkles, TrendingUp, DollarSign, Award, ChevronRight } from 'lucide-react';
 import { supabase } from '@/lib/db/supabase';
+import { Card } from '../ui/Card';
 
 interface DNACentralDisplayProps {
   businessId: string;
@@ -96,7 +97,7 @@ export function DNACentralDisplay({ businessId }: DNACentralDisplayProps) {
   }
 
   return (
-    <div className="dna-central-display bg-slate-900 border border-slate-800 rounded-3xl p-6 md:p-8 space-y-6 text-neutral-100 font-sans" id={`dna-central-display-${businessId}`}>
+    <Card radius="3xl" padding="md" className="dna-central-display space-y-6 text-neutral-100 font-sans md:p-8" id={`dna-central-display-${businessId}`}>
       {/* Title & Metadata */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-slate-800 pb-4">
         <div>
@@ -183,7 +184,7 @@ export function DNACentralDisplay({ businessId }: DNACentralDisplayProps) {
           <span className="bg-slate-900 border border-slate-800 text-slate-300 px-2.5 py-1 rounded-lg">💰 Investors</span>
         </div>
       </div>
-    </div>
+    </Card>
   );
 }
 

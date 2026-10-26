@@ -11,6 +11,7 @@ import {
 import { offlineFirstEngine, SuperAppOffline } from '../../lib/offline-first';
 import { useOfflineQueue } from '../../hooks/useOfflineSync';
 import { GeographicComplianceHeatmap, ZoneComplianceData } from './GeographicComplianceHeatmap';
+import { ModalShell } from '../ui/ModalShell';
 import { OfflineSyncD3Chart } from './OfflineSyncD3Chart';
 import { SyncQueueReduction30DayChart } from './SyncQueueReduction30DayChart';
 import { ShiftProductivityCard } from './ShiftProductivityCard';
@@ -254,8 +255,13 @@ export function PerformanceDashboard({
 
       {/* Confirmation Modal for Deleting Queue Record in Performance Dashboard */}
       {itemToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 max-w-md w-full shadow-2xl space-y-4 font-mono">
+        <ModalShell
+          isOpen={!!itemToDelete}
+          onClose={() => setItemToDelete(null)}
+          closeOnBackdropClick={false}
+          maxWidth="md"
+          panelClassName="p-6 space-y-4 font-mono"
+        >
             <div className="flex items-center gap-3 border-b border-slate-800 pb-3">
               <div className="p-2.5 bg-rose-950 border border-rose-800 rounded-xl text-rose-400">
                 <Trash2 className="w-5 h-5" />
@@ -320,8 +326,7 @@ export function PerformanceDashboard({
                 <span>Delete Record</span>
               </button>
             </div>
-          </div>
-        </div>
+        </ModalShell>
       )}
 
     </div>

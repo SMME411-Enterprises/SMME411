@@ -17,6 +17,8 @@ import {
   FileSpreadsheet
 } from 'lucide-react';
 import { safeStorage as localStorage } from '../../lib/safeStorage';
+import { Card } from '../ui/Card';
+import { StatusBadge } from '../ui/StatusBadge';
 
 interface Visit {
   id: number | string;
@@ -764,7 +766,7 @@ export function InteractiveVisitsMap({ visits, onToggleVisit, agentName = 'Field
       </div>
 
       {selectedWithCoords ? (
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3 shadow-xl transition-all duration-300 animate-fadeIn" id="map-node-inspector-pane">
+        <Card radius="2xl" className="space-y-3 shadow-xl transition-all duration-300 animate-fadeIn" id="map-node-inspector-pane">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div className="space-y-0.5">
               <span className="text-[10px] uppercase tracking-wider font-mono font-bold text-slate-500">
@@ -778,13 +780,11 @@ export function InteractiveVisitsMap({ visits, onToggleVisit, agentName = 'Field
             </div>
             
             <div className="flex items-center gap-2">
-              <span className={`text-[10px] font-mono px-2.5 py-1 rounded-full font-bold uppercase ${
-                selectedWithCoords.status === 'visited' 
-                  ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' 
-                  : 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
-              }`}>
-                {selectedWithCoords.status}
-              </span>
+              <StatusBadge
+                tone={selectedWithCoords.status === 'visited' ? 'success' : 'warning'}
+                size="sm"
+                label={selectedWithCoords.status}
+              />
             </div>
           </div>
 
@@ -823,7 +823,7 @@ export function InteractiveVisitsMap({ visits, onToggleVisit, agentName = 'Field
               </button>
             </div>
           </div>
-        </div>
+        </Card>
       ) : (
         <div className="p-4 bg-slate-900/50 border border-dashed border-slate-800 rounded-2xl text-center">
           <p className="text-slate-400 text-xs font-mono">
@@ -833,7 +833,7 @@ export function InteractiveVisitsMap({ visits, onToggleVisit, agentName = 'Field
       )}
 
       {/* Geofence Compliance Audit Log Card */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-4 shadow-xl" id="geofence-compliance-audit-log">
+      <Card radius="2xl" className="space-y-4 shadow-xl" id="geofence-compliance-audit-log">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-3">
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-5 h-5 text-indigo-400" />
@@ -921,7 +921,7 @@ export function InteractiveVisitsMap({ visits, onToggleVisit, agentName = 'Field
             );
           })}
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

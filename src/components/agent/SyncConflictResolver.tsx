@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { offlineFirstEngine, OfflineQueueItem, OfflineConflict } from '../../lib/offline-first';
 import { useOfflineSyncEvent } from '../../hooks/useOfflineSync';
+import { Card } from '../ui/Card';
 
 const CONFLICT_DETECTION_EVENTS = ['offline_queue_updated', 'offline_conflicts_updated'];
 
@@ -499,8 +500,8 @@ export function SyncConflictResolver({
           )}
 
           {activeConflict && (
-            <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-4">
-              
+            <Card radius="xl" className="space-y-4">
+
               {/* Conflict metadata card */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 bg-amber-950/20 border border-amber-900/40 rounded-xl">
                 <div className="flex items-start gap-2.5">
@@ -781,7 +782,7 @@ export function SyncConflictResolver({
                 </div>
               </div>
 
-            </div>
+            </Card>
           )}
 
         </div>

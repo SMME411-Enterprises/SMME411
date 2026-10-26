@@ -22,6 +22,7 @@ import {
   Zap
 } from 'lucide-react';
 import { BusinessInfo } from '../../types';
+import { StatusBadge } from '../ui/StatusBadge';
 
 interface QuickActionItem {
   id: string;
@@ -358,9 +359,12 @@ export function QuickActionGrid({
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-4 relative z-10">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="text-[10px] font-mono font-bold uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 flex items-center gap-1">
-              <Sparkles className="w-3 h-3 text-indigo-400 animate-pulse" /> Contextual Shortcuts
-            </span>
+            <StatusBadge
+              tone="info"
+              label="Contextual Shortcuts"
+              icon={<Sparkles className="w-3 h-3 text-indigo-400 animate-pulse" />}
+              className="tracking-widest"
+            />
             <span className={`text-[10px] font-mono font-bold uppercase tracking-widest px-2.5 py-0.5 rounded-full border ${activeMeta.tagColor}`}>
               {activeMeta.badge}
             </span>

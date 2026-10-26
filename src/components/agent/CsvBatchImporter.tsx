@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Card } from '../ui/Card';
 import { FileSpreadsheet, Download, Upload, AlertCircle, CheckCircle2, Wifi, WifiOff, RefreshCw, Trash2, Database, ShieldCheck } from 'lucide-react';
 import { api } from '../../lib/api/APIClient';
 
@@ -327,7 +328,7 @@ export function CsvBatchImporter({
 
       {/* RECENT BATCH SUMMARY FEEDBACK */}
       {csvBatchResults && (
-        <div className="p-4 bg-slate-900 border border-slate-800 rounded-xl space-y-2 text-xs">
+        <Card padding="sm" className="space-y-2 text-xs">
           <div className="flex items-center justify-between border-b border-slate-800 pb-2">
             <span className="font-bold text-slate-200 flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4 text-emerald-400" />
@@ -351,7 +352,7 @@ export function CsvBatchImporter({
               ))}
             </div>
           )}
-        </div>
+        </Card>
       )}
 
       {/* OFFLINE-FIRST PERSISTENT STORAGE QUEUE PANEL */}

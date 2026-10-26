@@ -13,6 +13,7 @@ import { api } from '../../lib/api/APIClient';
 import { BeneficialOwnership } from './BeneficialOwnership';
 import { DataSovereignty, RegionStatus } from '../../lib/compliance/data-sovereignty';
 import EffortlessCompliance from './EffortlessCompliance';
+import { Card } from '../ui/Card';
 
 interface ComplianceTrackerProps {
   businessInfo: BusinessInfo;
@@ -653,8 +654,8 @@ export default function ComplianceTracker({
   };
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl" id="compliance-workspace-root">
-      
+    <Card radius="2xl" padding="none" className="shadow-xl" id="compliance-workspace-root">
+
       {/* SIDEBAR TABS */}
       <div className="bg-slate-950/80 border-b border-sidebar-border border-slate-800 px-5 py-3 flex gap-1.5 overflow-x-auto scrollbar-none">
         <button
@@ -1904,6 +1905,6 @@ export default function ComplianceTracker({
 
       </div>
 
-    </div>
+    </Card>
   );
 }

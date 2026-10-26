@@ -29,6 +29,8 @@ import {
   AlertTriangle
 } from 'lucide-react';
 import { BusinessInfo } from '../../types';
+import { Card } from '../ui/Card';
+import { StatusBadge } from '../ui/StatusBadge';
 
 interface FreeBenefitsHubProps {
   businessInfo: BusinessInfo;
@@ -517,7 +519,7 @@ export function FreeBenefitsHub({
   // If not onboarded, display a beautiful, locked dashboard gate with action triggers
   if (!isOnboarded) {
     return (
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-8 shadow-2xl max-w-4xl mx-auto space-y-8 animate-fade-in" id="free-benefits-hub-locked">
+      <Card radius="3xl" padding="lg" className="shadow-2xl max-w-4xl mx-auto space-y-8 animate-fade-in" id="free-benefits-hub-locked">
         {/* HEADER */}
         <div className="text-center space-y-3">
           <div className="inline-flex items-center gap-1.5 bg-rose-500/10 text-rose-400 font-mono text-[10px] font-bold tracking-widest uppercase px-3 py-1 rounded-full border border-rose-500/20">
@@ -598,10 +600,10 @@ export function FreeBenefitsHub({
             Complete 15-Min Onboarding
           </button>
         </div>
-      </div>
+      </Card>
     );
   }
-  
+
   // Simulation terminal states
   const [workflowLogs, setWorkflowLogs] = useState<string[]>([]);
   const [isSimulating, setIsSimulating] = useState(false);
@@ -745,8 +747,8 @@ export function FreeBenefitsHub({
   const totalValueSum = activeList.reduce((acc, curr) => acc + curr.valueEst, 0);
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-6" id="free-benefits-hub-root">
-      
+    <Card radius="3xl" className="shadow-xl space-y-6" id="free-benefits-hub-root">
+
       {/* ECOSYSTEM HEADER PANEL */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-gradient-to-r from-indigo-950/40 via-slate-900 to-emerald-950/20 p-5 rounded-2xl border border-slate-800">
         <div className="space-y-1">
@@ -996,9 +998,7 @@ export function FreeBenefitsHub({
                         <div className="flex items-center gap-2">
                           <h4 className="font-extrabold text-white text-xs truncate">{benefit.name}</h4>
                           {status.upgraded && (
-                            <span className="text-[8px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-1.5 py-0.2 rounded font-black uppercase tracking-wider">
-                              💎 Premium Enabled
-                            </span>
+                            <StatusBadge tone="success" size="xs" label="💎 Premium Enabled" />
                           )}
                         </div>
                         <p className="text-xxs text-slate-400 leading-normal line-clamp-2">
@@ -1368,7 +1368,7 @@ export function FreeBenefitsHub({
         </div>
       )}
 
-    </div>
+    </Card>
   );
 }
 export default FreeBenefitsHub;

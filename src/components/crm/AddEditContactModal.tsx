@@ -15,6 +15,7 @@ import {
   MessageCircle
 } from 'lucide-react';
 import { CRMContact, ContactStage, ContactType, PreferredChannel } from '../../types/crm';
+import { ModalShell } from '../ui/ModalShell';
 
 interface AddEditContactModalProps {
   isOpen: boolean;
@@ -129,8 +130,14 @@ export function AddEditContactModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[170] flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md overflow-y-auto">
-      <div className="relative w-full max-w-2xl bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-5 my-8 max-h-[90vh] overflow-y-auto">
+    <ModalShell
+      isOpen={isOpen}
+      onClose={onClose}
+      closeOnBackdropClick={false}
+      maxWidth="2xl"
+      zIndex={170}
+      panelClassName="p-6 space-y-5 my-8"
+    >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-800 pb-4">
           <div className="flex items-center gap-3">
@@ -473,7 +480,6 @@ export function AddEditContactModal({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </ModalShell>
   );
 }

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import BackButton from '../ui/BackButton';
+import { Card } from '../ui/Card';
 import { 
   Shield, 
   Users, 
@@ -525,7 +526,7 @@ export default function AboutPage({ onNavigate, triggerNotification, showChrome 
             </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 bg-slate-900 border border-slate-800 rounded-3xl p-6 overflow-hidden">
+          <Card radius="3xl" className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Left side: Interactive Map View */}
             <div className="lg:col-span-7 bg-slate-950 rounded-2xl p-4 border border-slate-800 relative min-h-[460px] flex flex-col justify-between overflow-hidden">
               
@@ -770,7 +771,7 @@ export default function AboutPage({ onNavigate, triggerNotification, showChrome 
               </div>
 
             </div>
-          </div>
+          </Card>
         </section>
 
         {/* Team Section */}

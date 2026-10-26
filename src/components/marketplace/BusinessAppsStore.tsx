@@ -1,5 +1,6 @@
 // src/components/marketplace/BusinessAppsStore.tsx
 import React, { useState } from 'react';
+import { Card } from '../ui/Card';
 import { 
   ShoppingBag, 
   Box, 
@@ -269,7 +270,7 @@ export function BusinessAppsStore({ onTriggerNotification }: BusinessAppsStorePr
   };
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden shadow-2xl" id="bizstore-marketplace-root">
+    <Card radius="3xl" padding="none" className="shadow-2xl" id="bizstore-marketplace-root">
       
       {/* Visual Header */}
       <div className="bg-slate-950 p-6 border-b border-slate-800">
@@ -744,7 +745,7 @@ export function BusinessAppsStore({ onTriggerNotification }: BusinessAppsStorePr
           </div>
         </div>
       )}
-    </div>
+    </Card>
   );
 }
 export default BusinessAppsStore;

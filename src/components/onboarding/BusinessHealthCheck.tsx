@@ -1,5 +1,6 @@
 // src/components/onboarding/BusinessHealthCheck.tsx
 import React, { useState, useEffect } from 'react';
+import { Card } from '../ui/Card';
 import { 
   Activity, 
   Shield, 
@@ -63,13 +64,13 @@ export function BusinessHealthCheck({ businessId }: BusinessHealthCheckProps) {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[400px] bg-slate-900 border border-slate-800 rounded-3xl p-8 text-center" id="health-check-loader">
+      <Card radius="3xl" padding="lg" className="flex flex-col items-center justify-center min-h-[400px] text-center" id="health-check-loader">
         <Loader2 className="w-10 h-10 animate-spin text-indigo-500 mb-4" />
         <h3 className="text-sm font-bold text-slate-200">Analyzing Business Health</h3>
         <p className="text-xxs text-slate-500 mt-1 max-w-xs leading-relaxed">
           Retrieving public CIPC filings, counting verified staff rolls, and auditing financial ledgers...
         </p>
-      </div>
+      </Card>
     );
   }
 

@@ -22,6 +22,8 @@ import {
   DollarSign
 } from 'lucide-react';
 import { CRMContact, CRMDeal, CRMInteraction, ContactStage } from '../../types/crm';
+import { ModalShell } from '../ui/ModalShell';
+import { StatusBadge } from '../ui/StatusBadge';
 
 interface CRMContactDetailModalProps {
   contact: CRMContact | null;
@@ -85,8 +87,14 @@ export function CRMContactDetailModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[170] flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md overflow-y-auto">
-      <div className="relative w-full max-w-3xl bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-6 my-8 max-h-[90vh] overflow-y-auto">
+    <ModalShell
+      isOpen={isOpen}
+      onClose={onClose}
+      closeOnBackdropClick={false}
+      maxWidth="3xl"
+      zIndex={170}
+      panelClassName="p-6 space-y-6 my-8"
+    >
         {/* Top Header Card */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-800 pb-5">
           <div className="flex items-start gap-4">
@@ -96,13 +104,9 @@ export function CRMContactDetailModal({
             <div>
               <div className="flex flex-wrap items-center gap-2 mb-1">
                 <h2 className="text-xl font-black text-white">{contact.name}</h2>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 uppercase">
-                  {contact.type.replace('_', ' ')}
-                </span>
+                <StatusBadge tone="info" label={contact.type.replace('_', ' ')} className="uppercase" />
                 {contact.churnRisk === 'high' && (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-rose-500/10 border border-rose-500/20 text-rose-400">
-                    High Churn Risk
-                  </span>
+                  <StatusBadge tone="error" label="High Churn Risk" />
                 )}
               </div>
               <p className="text-xs text-slate-400 font-medium flex items-center gap-2">
@@ -444,7 +448,6 @@ export function CRMContactDetailModal({
             </form>
           </div>
         )}
-      </div>
-    </div>
+    </ModalShell>
   );
 }

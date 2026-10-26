@@ -30,6 +30,8 @@ import {
   TrendingDown
 } from 'lucide-react';
 import { Supplier, WholesaleItem } from '../../types';
+import { Card } from '../ui/Card';
+import { StatusBadge } from '../ui/StatusBadge';
 
 interface SupplierNetworkProps {
   suppliers: Supplier[];
@@ -1170,9 +1172,7 @@ export default function SupplierNetwork({
                   <p className="text-[10px] text-slate-400 mt-0.5">Connect and coordinate delivery logistics directly with neighboring spaza owners</p>
                 </div>
               </div>
-              <span className="text-[9.5px] bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-2.5 py-0.5 rounded-full font-bold">
-                {bulletinMessages.length} Active Posts
-              </span>
+              <StatusBadge tone="info" size="sm" label={`${bulletinMessages.length} Active Posts`} />
             </div>
 
             {/* Form to submit a new message */}
@@ -1675,7 +1675,7 @@ export default function SupplierNetwork({
             )}
           </div>
 
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-6">
+          <Card radius="3xl" className="space-y-6">
             <div className="space-y-1">
               <span className="text-[10px] text-emerald-400 uppercase tracking-widest font-black block font-mono">SUPPLIER VOLUME WORKSPACE</span>
               <h3 className="font-extrabold text-white text-base">Your Active Bulk Wholesale Orders</h3>
@@ -1817,7 +1817,7 @@ export default function SupplierNetwork({
               </div>
             </div>
 
-          </div>
+          </Card>
 
         </div>
       )}

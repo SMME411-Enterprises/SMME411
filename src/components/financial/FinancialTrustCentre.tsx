@@ -226,7 +226,7 @@ export function FinancialTrustCentre() {
   return (
     <div className="space-y-6">
       {/* Financial Health Header card */}
-      <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 shadow-sm">
+      <Card padding="md" className="shadow-sm">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
@@ -260,7 +260,7 @@ export function FinancialTrustCentre() {
             </Button>
           </div>
         </div>
-      </div>
+      </Card>
 
       {activeSubTab === 'overview' && health && health.isFallback && (
         <div id="fc-fallback-disclosure" className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 flex items-start gap-2">
@@ -275,7 +275,7 @@ export function FinancialTrustCentre() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Main Scoring section */}
           <div className="lg:col-span-2 space-y-6">
-            <Card id="fc-main-score-card" className="p-6 bg-slate-900 border border-slate-800">
+            <Card id="fc-main-score-card" padding="md">
               <div className="flex flex-col sm:flex-row items-center justify-between gap-6 pb-6 border-b border-slate-800">
                 <div className="flex items-center gap-4">
                   <div className="relative">
@@ -362,7 +362,7 @@ export function FinancialTrustCentre() {
             </Card>
 
             {/* In-depth Account Metrics */}
-            <Card className="p-6 bg-slate-900 border border-slate-800">
+            <Card padding="md">
               <h3 className="text-sm font-black text-white mb-4 flex items-center gap-2">
                 <BarChart3 className="w-4 h-4 text-indigo-400" />
                 Verified Bank Account Analytics
@@ -517,7 +517,7 @@ export function FinancialTrustCentre() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 animate-fadeIn">
           {/* Simulation Link-up Form */}
           <div className="lg:col-span-2">
-            <Card className="p-6 bg-slate-900 border border-slate-800">
+            <Card padding="md">
               <h3 className="text-base font-black text-white mb-2 flex items-center gap-2">
                 <Activity className="w-5 h-5 text-indigo-400" />
                 Open-Banking API Sandbox Simulator

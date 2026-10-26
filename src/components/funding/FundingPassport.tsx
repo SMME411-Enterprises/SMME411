@@ -8,6 +8,7 @@ import { BusinessInfo, SaleItem } from '../../types';
 // boundaries (both read from lib/score/trustScale.ts).
 import { getVerificationList, calculateTrustScore, getTrustLevelLabel } from '../../lib/TrustScoreEngine';
 import { QrCode, Shield, Download, MapPin, Printer, HelpCircle } from 'lucide-react';
+import { Card } from '../ui/Card';
 
 interface FundingPassportProps {
   businessInfo: BusinessInfo;
@@ -20,7 +21,7 @@ export default function FundingPassport({ businessInfo, salesList }: FundingPass
   const trustBadge = getTrustLevelLabel(calculatedScore);
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-6 relative overflow-hidden" id="funding-passport-card-structure">
+    <Card radius="3xl" padding="md" className="shadow-2xl space-y-6 relative" id="funding-passport-card-structure">
       <div className="absolute top-0 right-0 w-64 h-64 bg-gradient-to-br from-blue-500/10 to-transparent rounded-bl-full pointer-events-none"></div>
 
       {/* HEADER SECTION ALIGNMENT */}
@@ -133,6 +134,6 @@ export default function FundingPassport({ businessInfo, salesList }: FundingPass
           </button>
         </div>
       </div>
-    </div>
+    </Card>
   );
 }

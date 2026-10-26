@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { BusinessCard } from './BusinessCard';
+import { Card } from '../ui/Card';
 import { supabase } from '../../lib/db/supabase';
 import {
   agencyDistributionNetwork,
@@ -318,8 +319,8 @@ export function PartnerPortal() {
   const activePartnerObj = partners.find(p => p.id === selectedPartnerId);
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-6">
-      
+    <Card radius="3xl" className="shadow-xl space-y-6">
+
       {/* HEADER BAR */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-5">
         <div className="space-y-1">
@@ -1215,6 +1216,6 @@ export function PartnerPortal() {
         </div>
       )}
 
-    </div>
+    </Card>
   );
 }

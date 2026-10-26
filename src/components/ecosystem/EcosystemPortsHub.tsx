@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import { BusinessInfo } from '../../types';
 import { api } from '../../lib/api/APIClient';
+import { Card } from '../ui/Card';
 
 interface EcosystemPortsHubProps {
   businessInfo?: BusinessInfo;
@@ -412,7 +413,7 @@ export function EcosystemPortsHub({
       </div>
 
       {/* PORT SANDBOX / API SIMULATOR */}
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-4 text-slate-100">
+      <Card radius="3xl" padding="md" className="shadow-2xl space-y-4 text-slate-100">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
@@ -491,7 +492,7 @@ export function EcosystemPortsHub({
           </div>
           )}
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

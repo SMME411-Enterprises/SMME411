@@ -33,6 +33,7 @@ import {
   Loader2,
 } from 'lucide-react';
 import { api } from '../../lib/api/APIClient';
+import { Card } from '../ui/Card';
 
 interface RealBusiness {
   id: string;
@@ -99,9 +100,9 @@ export default function FundingPipeline() {
 
   if (loading) {
     return (
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-8 flex items-center justify-center text-slate-400 text-xs">
+      <Card radius="2xl" padding="lg" className="flex items-center justify-center text-slate-400 text-xs">
         <Loader2 className="w-4 h-4 animate-spin mr-2" /> Loading your funding pipeline...
-      </div>
+      </Card>
     );
   }
 

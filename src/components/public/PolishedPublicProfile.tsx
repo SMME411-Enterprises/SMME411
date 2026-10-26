@@ -4,6 +4,8 @@ import { useQRCode } from '../../lib/qr/useQRCode';
 import { downloadQRCodePNG } from '../../lib/qr/qrUtility';
 import { AnimatedTrustScore } from '../trust/AnimatedTrustScore';
 import { WebShareButton } from '../common/WebShareButton';
+import { Card } from '../ui/Card';
+import { StatusBadge } from '../ui/StatusBadge';
 
 interface PolishedPublicProfileProps {
   business?: {
@@ -150,7 +152,7 @@ export function PolishedPublicProfile({
       </div>
 
       {/* Business Passport - Moody's Credit Rating Style */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+      <Card radius="2xl" className="space-y-4">
         <div className="flex items-center justify-between">
           <h3 className="font-bold text-white text-base tracking-tight">Verified Business Passport QR</h3>
           <button
@@ -182,16 +184,14 @@ export function PolishedPublicProfile({
               <span className="px-3 py-1 bg-slate-800 text-slate-300 text-xs font-mono rounded-full border border-slate-700">
                 Passport ID: {business.id}
               </span>
-              <span className="px-3 py-1 bg-emerald-500/10 text-emerald-400 text-xs font-mono rounded-full border border-emerald-500/20">
-                Live Status: ACTIVE
-              </span>
+              <StatusBadge label="Live Status: ACTIVE" tone="success" size="md" />
             </div>
           </div>
         </div>
-      </div>
+      </Card>
 
       {/* Reviews & Partner Testimonials */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+      <Card radius="2xl" className="space-y-4">
         <h3 className="font-bold text-white text-base tracking-tight">Verified Partner Reviews</h3>
         <div className="space-y-3">
           {business.reviews.length === 0 && (
@@ -212,7 +212,7 @@ export function PolishedPublicProfile({
             </div>
           ))}
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

@@ -35,6 +35,8 @@ import {
   BadgeAlert,
   Download
 } from 'lucide-react';
+import { Card } from '../ui/Card';
+import { StatusBadge } from '../ui/StatusBadge';
 
 interface StakeholderOutreachProps {
   businessInfo?: any;
@@ -620,8 +622,8 @@ export default function StakeholderOutreach({ businessInfo, triggerNotification 
   };
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-6" id="stakeholder-outreach-root">
-      
+    <Card radius="3xl" className="shadow-xl space-y-6" id="stakeholder-outreach-root">
+
       {/* HEADER SECTION WITH VALUE METRICS */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-gradient-to-r from-slate-950 via-slate-900 to-indigo-950/20 p-5 rounded-2xl border border-slate-800">
         <div className="space-y-1">
@@ -1040,12 +1042,12 @@ export default function StakeholderOutreach({ businessInfo, triggerNotification 
             </div>
 
             {/* AUTOMATED WORKFLOW FLOWINFO CARD */}
-            <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-2 text-xxs text-slate-300">
+            <Card radius="xl" padding="sm" className="space-y-2 text-xxs text-slate-300">
               <span className="text-teal-400 font-mono font-black tracking-wider uppercase block">// INTEGRATED OUTREACH AUTOMATION PLATFORM</span>
               <p className="leading-relaxed">
                 This manual delivers immediately during registration or when a contact's CRM Pipeline stage transitions to <strong className="text-slate-100 uppercase">Onboarded Active</strong>. The auto-compiler maps local characteristics (e.g. Owner name: <code className="text-amber-300 font-mono font-bold">"{businessInfo?.owner || 'SMME Officer'}"</code> and brand <code className="text-amber-300 font-mono font-bold">"{businessInfo?.name || 'SMME Trader'}"</code>) directly inside the generated document variables logs.
               </p>
-            </div>
+            </Card>
 
             {/* MANUAL HIGHLIGHTING STATS AND DOCK */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-1">
@@ -1418,7 +1420,7 @@ export default function StakeholderOutreach({ businessInfo, triggerNotification 
                     <h4 className="font-extrabold text-white text-sm">SMME Lead Qualifier Agent</h4>
                     <p className="text-[10px] text-slate-500 font-mono">path: agents/stakeholder_outreach/smme_qualifier.md</p>
                   </div>
-                  <span className="text-[9px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded-full font-mono uppercase font-black">Score Processor</span>
+                  <StatusBadge tone="success" size="xs" label="Score Processor" />
                 </div>
 
                 <div className="space-y-3.5 text-xs text-slate-300 leading-relaxed font-sans">
@@ -1548,7 +1550,7 @@ export default function StakeholderOutreach({ businessInfo, triggerNotification 
                     <h4 className="font-extrabold text-white text-sm">Investor Relations Monthly Updates</h4>
                     <p className="text-[10px] text-slate-500 font-mono">path: agents/stakeholder_outreach/investor_update.md</p>
                   </div>
-                  <span className="text-[9px] bg-amber-500/10 text-amber-400 border border-amber-500/20 px-2 py-0.5 rounded-full font-mono uppercase font-black">Data-Driven CRM</span>
+                  <StatusBadge tone="warning" size="xs" label="Data-Driven CRM" />
                 </div>
 
                 <div className="space-y-3.5 text-xs text-slate-300">
@@ -1618,7 +1620,7 @@ export default function StakeholderOutreach({ businessInfo, triggerNotification 
           <div className="lg:col-span-7 bg-slate-950 border border-slate-800 rounded-2xl p-5 space-y-4 text-left">
             <div className="border-b border-slate-900 pb-3 flex justify-between items-center">
               <h4 className="font-extrabold text-white text-sm">Make.com Live Sandbox Canvas</h4>
-              <span className="text-[8px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded font-mono font-black animate-pulse">SUBSCRIBER ACTIVE</span>
+              <StatusBadge tone="success" size="xs" label="SUBSCRIBER ACTIVE" className="animate-pulse" />
             </div>
 
             {activeScenarioId === 'scenario-1' && (
@@ -1737,16 +1739,14 @@ export default function StakeholderOutreach({ businessInfo, triggerNotification 
           <div className="lg:col-span-7 bg-slate-950 border border-slate-800 rounded-2xl p-5 space-y-4 text-left">
             <div className="border-b border-white/5 pb-3 flex justify-between items-center">
               <h4 className="font-extrabold text-white text-sm">Supabase Schema Definition Scripts</h4>
-              <span className="text-[10px] bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-2 py-0.5 rounded font-mono font-bold flex items-center gap-1">
-                <Code className="w-3 h-3" /> postgresql.sql
-              </span>
+              <StatusBadge tone="info" size="sm" icon={<Code className="w-3 h-3" />} label="postgresql.sql" />
             </div>
 
             <p className="text-xxs text-slate-400">
               The foundational tables supporting structured high-frequency lead lists, POPIA consensus records, automated queuing, and automated webhook tracking.
             </p>
 
-            <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 font-mono text-[9.5px] leading-relaxed text-slate-400 max-h-[380px] overflow-y-auto select-text space-y-4">
+            <Card radius="xl" padding="sm" className="font-mono text-[9.5px] leading-relaxed text-slate-400 max-h-[380px] overflow-y-auto select-text space-y-4">
               <div>
                 <span className="text-purple-300 block font-bold">// 1. Unified Stakeholders Repository</span>
                 <code>{`CREATE TABLE stakeholders (
@@ -1788,7 +1788,7 @@ export default function StakeholderOutreach({ businessInfo, triggerNotification 
   opt_out_reason TEXT
 );`}</code>
               </div>
-            </div>
+            </Card>
           </div>
 
           {/* ACTIVE DATABASE LEADS GRID & QUERY */}
@@ -1964,6 +1964,6 @@ def process_new_stakeholders():
         </div>
       )}
 
-    </div>
+    </Card>
   );
 }

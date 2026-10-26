@@ -20,6 +20,7 @@ import {
   X
 } from 'lucide-react';
 import { bankVerification } from '../../lib/banking/BankVerificationService';
+import { Card } from '../ui/Card';
 
 interface BankVerificationProps {
   businessId: string;
@@ -429,7 +430,7 @@ export function BankVerification({ businessId, onSuccess, onClose }: BankVerific
           </div>
 
           {showForm && (
-            <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-6 shadow-xl animate-slideDown">
+            <Card radius="3xl" padding="md" className="space-y-6 shadow-xl animate-slideDown">
               
               {/* Method Selector Tabs */}
               <div className="grid grid-cols-2 gap-2 bg-slate-950 p-1 rounded-xl border border-slate-800">
@@ -663,7 +664,7 @@ export function BankVerification({ businessId, onSuccess, onClose }: BankVerific
                 </div>
               )}
 
-            </div>
+            </Card>
           )}
 
           {/* History / Active Verifications */}

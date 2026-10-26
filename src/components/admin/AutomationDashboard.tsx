@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import BackButton from '../ui/BackButton';
+import { Card } from '../ui/Card';
 import { AutomationRate } from '../scalability/AutomationRate';
 import { AgencyInABox } from '../../lib/agency';
 import { ContentPipeline } from '../../lib/marketing/content-pipeline';
@@ -438,7 +439,7 @@ export function AutomationDashboard() {
       </div>
 
       {/* HEADER SECTION */}
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl relative overflow-hidden" id="automation-header-card">
+      <Card radius="3xl" className="shadow-2xl relative" id="automation-header-card">
         <div className="absolute top-0 right-0 w-48 h-48 bg-gradient-to-bl from-blue-500/10 to-indigo-500/5 rounded-bl-full pointer-events-none"></div>
         <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 relative">
           <div className="space-y-2">
@@ -505,7 +506,7 @@ export function AutomationDashboard() {
             </div>
           </div>
         </div>
-      </div>
+      </Card>
 
       {/* AUTOMATION MODE SELECTION */}
       <div className="flex bg-slate-950 p-1.5 rounded-2xl border border-slate-800 shrink-0 gap-2 w-max text-xxs font-mono">

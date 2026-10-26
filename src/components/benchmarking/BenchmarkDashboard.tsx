@@ -18,6 +18,7 @@ import {
   Sparkles,
   Info
 } from 'lucide-react';
+import { Card } from '../ui/Card';
 
 export function BenchmarkDashboard({ businessId }: { businessId: string }) {
   const [benchmarks, setBenchmarks] = useState<IndustryBenchmark | null>(null);
@@ -76,10 +77,10 @@ export function BenchmarkDashboard({ businessId }: { businessId: string }) {
 
   if (loading) {
     return (
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-8 flex flex-col items-center justify-center space-y-4 h-[300px]">
+      <Card radius="3xl" padding="lg" className="flex flex-col items-center justify-center space-y-4 h-[300px]">
         <div className="w-8 h-8 rounded-full border-2 border-indigo-500 border-t-transparent animate-spin" />
         <span className="text-xs text-slate-400 font-mono">Computing peer comparison matrices...</span>
-      </div>
+      </Card>
     );
   }
 
@@ -87,8 +88,8 @@ export function BenchmarkDashboard({ businessId }: { businessId: string }) {
   const activeBenchmarkData = benchmarks?.benchmarks ? benchmarks.benchmarks[selectedMetric as keyof typeof benchmarks.benchmarks] : undefined;
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-6" id="benchmarking-dashboard-root">
-      
+    <Card radius="3xl" padding="md" className="shadow-xl space-y-6" id="benchmarking-dashboard-root">
+
       {/* HEADER SECTION */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-5">
         <div className="space-y-1.5">
@@ -343,6 +344,6 @@ export function BenchmarkDashboard({ businessId }: { businessId: string }) {
           </span>
         </div>
       )}
-    </div>
+    </Card>
   );
 }

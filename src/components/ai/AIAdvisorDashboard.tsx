@@ -22,6 +22,7 @@ import {
 import { aiAdvisorHub, AdvisorType, AdvisorResponse } from '../../lib/ai/AIAdvisorHub';
 import { TRUST_SCORE_BASELINE } from '../../lib/score/trustScale';
 import { supabase } from '../../lib/db/supabase';
+import { Card } from '../ui/Card';
 import { api, APIError } from '../../lib/api/APIClient';
 import { ExecutiveBusinessBriefing } from '../agents/ExecutiveBusinessBriefing';
 import { KnowledgeHub } from '../knowledge/KnowledgeHub';
@@ -393,8 +394,8 @@ export function AIAdvisorDashboard({ businessInfo, triggerNotification, onNaviga
         </div>
 
         {/* Selected Advisor Advice Card Panel (3 Cols) */}
-        <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 lg:col-span-3 space-y-6 flex flex-col justify-between">
-          
+        <Card radius="3xl" className="lg:col-span-3 space-y-6 flex flex-col justify-between">
+
           {loading ? (
             <div className="py-24 text-center font-mono text-xxs space-y-2">
               <RefreshCw className="w-5 h-5 text-indigo-400 animate-spin mx-auto" />
@@ -675,7 +676,7 @@ export function AIAdvisorDashboard({ businessInfo, triggerNotification, onNaviga
             </button>
           </div>
 
-        </div>
+        </Card>
 
       </div>
       )}

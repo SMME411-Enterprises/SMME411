@@ -1,6 +1,7 @@
 // src/components/tiers/TierComparison.tsx
 import React from 'react';
 import { ShieldCheck, Sparkles, Check, X, HelpCircle } from 'lucide-react';
+import { Card } from '../ui/Card';
 
 interface TierComparisonProps {
   currentTier?: 'tier1' | 'tier2' | 'tier3';
@@ -15,7 +16,7 @@ export function TierComparison({ currentTier = 'tier1', onSelectTier }: TierComp
   };
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 lg:p-8 space-y-8" id="tier-comparison-widget">
+    <Card radius="3xl" padding="md" className="lg:p-8 space-y-8" id="tier-comparison-widget">
       <div className="text-center space-y-2">
         <span className="text-[10px] bg-slate-950 border border-slate-800 text-sky-400 px-3 py-1 rounded-full font-mono font-bold tracking-wider uppercase">
           TOWNSHIP GROWTH PLATFORM
@@ -226,6 +227,6 @@ export function TierComparison({ currentTier = 'tier1', onSelectTier }: TierComp
           )}
         </div>
       </div>
-    </div>
+    </Card>
   );
 }

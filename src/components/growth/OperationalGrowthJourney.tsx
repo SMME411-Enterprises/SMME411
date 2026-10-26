@@ -23,6 +23,7 @@ import { BusinessInfo, Mission } from '../../types';
 import TransformationDashboard from '../dashboard/TransformationDashboard';
 import { BusinessJourney } from '../journey/BusinessJourney';
 import { BusinessJourneyProgress } from '../journey/BusinessJourneyProgress';
+import { Card } from '../ui/Card';
 
 interface OperationalGrowthJourneyProps {
   businessInfo?: BusinessInfo;
@@ -240,7 +241,7 @@ export function OperationalGrowthJourney({
 
       {/* SUB-TAB 2: B-BBEE & ENTERPRISE DEVELOPMENT CALCULATOR */}
       {activeSubTab === 'bbee_calc' && (
-        <div className="animate-fade-in bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-6">
+        <Card radius="3xl" padding="md" className="animate-fade-in shadow-2xl space-y-6">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-4">
             <div>
               <h3 className="text-lg font-black text-white flex items-center gap-2 font-display">
@@ -385,12 +386,12 @@ export function OperationalGrowthJourney({
             </div>
 
           </div>
-        </div>
+        </Card>
       )}
 
       {/* SUB-TAB 3: SEFA & NEF LOAN READINESS PROSPECTUS */}
       {activeSubTab === 'funding_readiness' && (
-        <div className="animate-fade-in bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-6">
+        <Card radius="3xl" padding="md" className="animate-fade-in shadow-2xl space-y-6">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-4">
             <div>
               <h3 className="text-lg font-black text-white flex items-center gap-2 font-display">
@@ -474,12 +475,12 @@ export function OperationalGrowthJourney({
             </div>
 
           </div>
-        </div>
+        </Card>
       )}
 
       {/* SUB-TAB 4: STAGE MILESTONES & PERKS */}
       {activeSubTab === 'milestones' && (
-        <div className="animate-fade-in bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-6">
+        <Card radius="3xl" padding="md" className="animate-fade-in shadow-2xl space-y-6">
           <div className="border-b border-slate-800 pb-4">
             <h3 className="text-lg font-black text-white flex items-center gap-2 font-display">
               <Trophy className="w-5 h-5 text-sky-400 shrink-0" />
@@ -521,7 +522,7 @@ export function OperationalGrowthJourney({
             </div>
 
           </div>
-        </div>
+        </Card>
       )}
 
     </div>

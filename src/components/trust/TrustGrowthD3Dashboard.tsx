@@ -22,6 +22,7 @@ import {
   Check,
   FileText
 } from 'lucide-react';
+import { Card } from '../ui/Card';
 
 export interface TrustDataPoint {
   id: string;
@@ -430,7 +431,7 @@ export const TrustGrowthD3Dashboard: React.FC = () => {
   return (
     <div className="space-y-6 text-slate-100 font-sans">
       {/* Header Banner */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 relative overflow-hidden backdrop-blur-xl">
+      <Card radius="2xl" padding="md" className="relative backdrop-blur-xl">
         <div className="absolute -right-10 -top-10 w-60 h-60 bg-blue-500/10 rounded-full blur-3xl pointer-events-none"></div>
         <div className="absolute right-40 bottom-0 w-40 h-40 bg-purple-500/10 rounded-full blur-2xl pointer-events-none"></div>
 
@@ -498,7 +499,7 @@ export const TrustGrowthD3Dashboard: React.FC = () => {
             </button>
           </div>
         </div>
-      </div>
+      </Card>
 
       {/* Top Analytics Metrics Bar */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -566,7 +567,7 @@ export const TrustGrowthD3Dashboard: React.FC = () => {
       </div>
 
       {/* Main D3 Chart Container */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 relative">
+      <Card radius="2xl" padding="md" className="relative">
         {/* Chart Controls Toolbar */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-800 pb-4 mb-4">
           <div className="flex items-center gap-2 flex-wrap">
@@ -654,7 +655,7 @@ export const TrustGrowthD3Dashboard: React.FC = () => {
             Click any data point on graph to inspect detailed compliance audit trail
           </div>
         </div>
-      </div>
+      </Card>
 
       {/* Selected Point Inspection Panel */}
       {selectedPoint && (
@@ -719,7 +720,7 @@ export const TrustGrowthD3Dashboard: React.FC = () => {
       )}
 
       {/* Monthly Milestones & Timeline Log */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6">
+      <Card radius="2xl" padding="md">
         <h3 className="text-base font-bold text-white mb-4 flex items-center gap-2 font-mono">
           <Layers className="w-4 h-4 text-amber-400" />
           Verified Monthly Milestones Audit Log ({baseProfile.name})
@@ -767,7 +768,7 @@ export const TrustGrowthD3Dashboard: React.FC = () => {
             </div>
           ))}
         </div>
-      </div>
+      </Card>
     </div>
   );
 };

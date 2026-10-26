@@ -3,6 +3,7 @@ import { DollarSign, Plus, Trash2, ArrowUpRight, TrendingUp, CheckCircle, Packag
 import { BusinessInfo, SaleItem, InventoryItem } from '../../types';
 import CsvBatchImporter from '../agent/CsvBatchImporter';
 import { generateAndDownloadStorefrontQrPosterPdf, generateAndDownloadStorefrontQrPoster } from '../../lib/certificates/StorefrontQrPosterGenerator';
+import { Card } from '../ui/Card';
 
 const BusinessInventory = React.lazy(() => import('./BusinessInventory'));
 
@@ -198,7 +199,7 @@ export default function BusinessDashboard({
             </div>
 
             {/* SALE LOGGER FORM CONTAINER */}
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl" id="retail-sales-logger">
+            <Card radius="2xl" padding="md" className="shadow-xl" id="retail-sales-logger">
               <div className="flex items-center justify-between border-b border-sidebar-border border-slate-800 pb-3 mb-4">
                 <div className="flex items-center gap-2">
                   <Plus className="w-5 h-5 text-blue-400" />
@@ -260,10 +261,10 @@ export default function BusinessDashboard({
                   <Plus className="w-4 h-4" /> Log Checkout
                 </button>
               </form>
-            </div>
+            </Card>
 
             {/* LEDGER STREAM LINES */}
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl" id="retail-ledger-stream">
+            <Card radius="2xl" padding="md" className="shadow-xl" id="retail-ledger-stream">
               <div className="flex justify-between items-center border-b border-slate-800 pb-3 mb-4">
                 <h4 className="text-sm font-extrabold text-slate-100">Daily Cash Book Audit Lines</h4>
                 <span className="text-[9px] bg-slate-800 text-slate-300 font-mono px-2 py-0.5 rounded border border-slate-700/50">
@@ -314,7 +315,7 @@ export default function BusinessDashboard({
                   </tbody>
                 </table>
               </div>
-            </div>
+            </Card>
 
           </div>
 

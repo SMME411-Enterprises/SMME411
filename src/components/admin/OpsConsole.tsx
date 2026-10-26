@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import BackButton from '../ui/BackButton';
+import { Card } from '../ui/Card';
+import { StatusBadge } from '../ui/StatusBadge';
 import { 
   Activity,
   Settings,
@@ -876,12 +878,8 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <span className="bg-rose-500/10 text-rose-400 border border-rose-500/20 px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider font-mono">
-                TOWNSHIP MONITOR OS
-              </span>
-              <span className="bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-4 py-0.5 rounded-full text-[9px] font-mono uppercase font-bold text-center">
-                ACCESS ROLE: {currentUser?.role.toUpperCase()}
-              </span>
+              <StatusBadge tone="info" size="xs" label="TOWNSHIP MONITOR OS" className="tracking-wider" />
+              <StatusBadge tone="info" size="xs" label={`ACCESS ROLE: ${currentUser?.role.toUpperCase()}`} className="text-center" />
             </div>
             <h1 className="text-xl md:text-2xl font-black text-white uppercase tracking-tight font-mono flex items-center gap-2">
               <Terminal className="w-5 h-5 text-indigo-400" />
@@ -1729,9 +1727,7 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
               </h2>
               <p className="text-xxs text-slate-400">System performance and container resources, polled from the backend every 4 seconds -- no WebSocket connection exists.</p>
             </div>
-            <span className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-3 py-1 rounded-full text-xxs font-mono font-bold animate-pulse">
-              ● POLLING EVERY 4S
-            </span>
+            <StatusBadge tone="success" size="md" label="● POLLING EVERY 4S" className="animate-pulse" />
           </div>
 
           {/* GAUGES GRID (Part 4.1 specs) */}
@@ -1837,7 +1833,7 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 animate-fade-in" id="cmd-terminal-tab">
           
           {/* Main terminal screen */}
-          <div className="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-3xl p-6 flex flex-col h-[520px] select-text">
+          <Card radius="3xl" className="lg:col-span-2 flex flex-col h-[520px] select-text">
             <div className="flex justify-between items-center pb-3 border-b border-slate-800 mb-4 font-mono select-none">
               <div className="flex items-center gap-2">
                 <div className="w-3 h-3 rounded-full bg-rose-500"></div>
@@ -1888,7 +1884,7 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
                 EXECUTE
               </button>
             </form>
-          </div>
+          </Card>
 
           {/* Right diagnostic panel */}
           <div className="space-y-6">
@@ -1926,7 +1922,7 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
               )}
 
               {/* Tuning stats */}
-              <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 font-mono text-xxs space-y-3">
+              <Card radius="2xl" className="font-mono text-xxs space-y-3">
                 <div className="flex justify-between">
                   <span className="text-slate-400">Thread Lock Contention:</span>
                   <span className={tuningMetrics.isOptimized ? "text-emerald-400 font-bold font-mono" : "text-slate-200 font-mono"}>
@@ -1951,7 +1947,7 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
                     {tuningMetrics.ioQueueDepth}
                   </span>
                 </div>
-              </div>
+              </Card>
             </div>
 
             {/* Quick OS commands instructions */}
@@ -1986,10 +1982,13 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
               </p>
             </div>
             
-            <div className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 py-1 px-3 rounded-full text-[9px] font-mono uppercase font-bold flex items-center gap-1.5 shrink-0">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-              Scheduler running
-            </div>
+            <StatusBadge
+              tone="success"
+              size="md"
+              label="Scheduler running"
+              icon={<span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>}
+              className="shrink-0"
+            />
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

@@ -23,6 +23,7 @@ import {
   Mail
 } from 'lucide-react';
 import { BusinessInfo } from '../../types';
+import { Card } from '../ui/Card';
 
 const EmailDashboard = React.lazy(() => import('../email/EmailDashboard').then(m => ({ default: m.EmailDashboard })));
 
@@ -796,7 +797,7 @@ export default function SMMECommandNode({
       </div>
 
       {/* SYSTEM COMMUNICATIONS & SMTP GATEWAY INTEGRATED INTO COMMAND CENTRE */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-5" id="smme-email-smtp-desk">
+      <Card radius="2xl" className="shadow-xl space-y-5" id="smme-email-smtp-desk">
         <div className="flex items-center gap-2.5 border-b border-slate-800 pb-3">
           <Mail className="w-5.5 h-5.5 text-indigo-400" />
           <div>
@@ -807,7 +808,7 @@ export default function SMMECommandNode({
         <React.Suspense fallback={<div className="p-6 text-center text-xs text-slate-400">Loading SMTP Gateway...</div>}>
           <EmailDashboard />
         </React.Suspense>
-      </div>
+      </Card>
 
     </div>
   );

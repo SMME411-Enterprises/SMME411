@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
-import { 
+import { Card } from '../ui/Card';
+import { StatusBadge } from '../ui/StatusBadge';
+import {
   Building2, 
   Workflow, 
   Database, 
@@ -558,8 +560,8 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
   const totalSimulatedBilling = invoices.reduce((sum, inv) => sum + inv.amount, 0);
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-6" id="franchisee-portal-root">
-      
+    <Card radius="3xl" className="shadow-xl space-y-6" id="franchisee-portal-root">
+
       {/* BRAND HEADER BANNER */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-gradient-to-r from-slate-950 via-slate-900 to-indigo-950/20 p-5 rounded-2xl border border-slate-800">
         <div className="space-y-1">
@@ -701,9 +703,7 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
                   <span className="text-[9px] text-indigo-400 font-mono font-black uppercase tracking-wider block">ACTIVE BLUEPRINT CARD</span>
                   <h3 className="font-extrabold text-white text-sm flex items-center gap-1.5">{selectedWorkflow.name}</h3>
                 </div>
-                <div className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[9px] px-2.5 py-1 rounded font-mono font-black uppercase">
-                  ACTIVE PIPELINE
-                </div>
+                <StatusBadge tone="success" size="sm" label="ACTIVE PIPELINE" />
               </div>
 
               <div className="space-y-4 text-xs text-slate-300 leading-relaxed">
@@ -912,7 +912,7 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
             <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3">
               <div className="flex justify-between items-center border-b border-slate-900 pb-2">
                 <span className="text-xs font-bold text-white uppercase tracking-wider">Table 2: subscriptions (Ecosystem Buyers)</span>
-                <span className="text-[8px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded font-mono font-extrabold">ACTIVE REPLICATED</span>
+                <StatusBadge tone="success" size="xs" label="ACTIVE REPLICATED" />
               </div>
               <p className="text-[10px] text-slate-500 font-sans">Tracks which spaza shops, zone captains or wholesalers have purchased which workflow licenses.</p>
 
@@ -932,9 +932,7 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
                         <td className="py-2 text-white font-sans text-xs font-bold">{s.stakeholder}</td>
                         <td className="py-2 text-slate-400">{s.workflow}</td>
                         <td className="py-2 text-right">
-                          <span className="px-1.5 py-0.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded font-mono text-[8px] uppercase font-black">
-                            {s.status}
-                          </span>
+                          <StatusBadge tone="success" size="xs" label={s.status} />
                         </td>
                         <td className="py-2 text-right text-slate-500">{s.start_date}</td>
                       </tr>
@@ -948,7 +946,7 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
             <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3">
               <div className="flex justify-between items-center border-b border-slate-900 pb-2">
                 <span className="text-xs font-bold text-white uppercase tracking-wider">Table 3: workflow_executions (Computation Audit Logs)</span>
-                <span className="text-[8px] bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-2 py-0.5 rounded font-mono font-extrabold">SYSTEM LOGS</span>
+                <StatusBadge tone="info" size="xs" label="SYSTEM LOGS" />
               </div>
               <p className="text-[10px] text-slate-500">Chronological list of background AI runs executing output generated reports for customers.</p>
 
@@ -982,7 +980,7 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
             <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3">
               <div className="flex justify-between items-center border-b border-slate-900 pb-2">
                 <span className="text-xs font-bold text-white uppercase tracking-wider">Table 4: invoices (Sandbox Preview)</span>
-                <span className="text-[8px] bg-amber-500/10 text-amber-400 border border-amber-500/20 px-2 py-0.5 rounded font-mono font-extrabold">SANDBOX -- NOT REAL PAYMENTS</span>
+                <StatusBadge tone="warning" size="xs" label="SANDBOX -- NOT REAL PAYMENTS" />
               </div>
               <p className="text-[10px] text-slate-500">Simulated invoice records generated by running a workflow below. No real PayFast payment is charged or collected here.</p>
 
@@ -1004,11 +1002,7 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
                         <td className="py-2 text-white font-sans text-xs">{i.stakeholder}</td>
                         <td className="py-2 text-emerald-400 text-xs font-bold">R {i.amount.toFixed(2)}</td>
                         <td className="py-2 text-right">
-                          <span className={`px-1.5 py-0.5 rounded font-mono text-[8px] uppercase font-black ${
-                            i.status === 'paid' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
-                          }`}>
-                            {i.status}
-                          </span>
+                          <StatusBadge tone={i.status === 'paid' ? 'success' : 'warning'} size="xs" label={i.status} />
                         </td>
                         <td className="py-2 text-right text-slate-500">{i.due_date}</td>
                       </tr>
@@ -1055,6 +1049,6 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
         </p>
       </div>
 
-    </div>
+    </Card>
   );
 }

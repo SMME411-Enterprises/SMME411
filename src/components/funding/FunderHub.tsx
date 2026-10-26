@@ -34,6 +34,7 @@ import FundingPipeline from '../dashboard/FundingPipeline';
 import FundingPassport from './FundingPassport';
 import { automatedApplicationProcessor, fromFunderProfileRow, fromApplicationRow } from '../../lib/funders/ApplicationProcessor';
 import { TRUST_SCORE_BASELINE, formatTrustScore, isFundingReady } from '../../lib/score/trustScale';
+import { Card } from '../ui/Card';
 
 interface FunderHubProps {
   onTriggerNotification?: (message: string, type?: 'success' | 'info' | 'warning' | 'error') => void;
@@ -556,7 +557,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
       </div>
 
       {/* PERSPECTIVE MANAGER BAR */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col md:flex-row justify-between items-center gap-4 shadow-lg">
+      <Card radius="2xl" padding="sm" className="flex flex-col md:flex-row justify-between items-center gap-4 shadow-lg">
         <div className="flex items-center gap-3">
           <div className="p-2.5 bg-blue-500/10 text-blue-400 rounded-xl">
             <Building2 className="w-5 h-5" />
@@ -601,11 +602,11 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
             </button>
           )}
         </div>
-      </div>
+      </Card>
 
       {/* PERSPECTIVE A: ONBOARDING ENGINE */}
       {!activeFunder && (
-        <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 lg:p-8 space-y-8 shadow-2xl relative overflow-hidden">
+        <Card radius="3xl" padding="md" className="space-y-8 shadow-2xl relative lg:p-8">
           
           {/* HEADER HERO */}
           <div className="relative z-10 space-y-2 text-center max-w-2xl mx-auto">
@@ -845,7 +846,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                   <p className="text-xxs text-slate-400">Processed under secured RSA PayGate clearing frameworks</p>
                 </div>
 
-                <div className="bg-slate-900 border border-slate-800 p-4 rounded-xl space-y-3 Divide-y divide-slate-800 text-xs font-sans">
+                <Card padding="sm" className="space-y-3 Divide-y divide-slate-800 text-xs font-sans">
                   <div className="flex justify-between pb-2 text-slate-300">
                     <span>Selected Plan:</span>
                     <strong className="text-slate-100">{pricingPlans.find(p => p.tier === selectedTier)?.name}</strong>
@@ -868,7 +869,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                       R {funderTierPricing[selectedTier].annualFee.toLocaleString()}
                     </strong>
                   </div>
-                </div>
+                </Card>
 
                 <div className="space-y-3">
                   <h3 className="text-xxs font-black text-slate-400 uppercase tracking-widest block">Choose Clearing Channel</h3>
@@ -911,7 +912,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                   Your funder dashboard is now operational. You can immediately inspect verified business registers, execute scoring models, and process instant loans.
                 </p>
 
-                <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl text-left text-xxs font-sans space-y-2">
+                <Card radius="2xl" padding="sm" className="text-left text-xxs font-sans space-y-2">
                   <div className="flex gap-2 text-slate-300">
                     <span className="text-emerald-400">✓</span>
                     <span>Continuous automated telemetry dashboard active</span>
@@ -924,7 +925,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                     <span className="text-emerald-400">✓</span>
                     <span>Secure encrypted success transaction clearance</span>
                   </div>
-                </div>
+                </Card>
 
                 <button
                   onClick={() => {
@@ -948,7 +949,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
             <span>Success fee rate: 0.5% - 2%</span>
           </div>
 
-        </div>
+        </Card>
       )}
 
       {/* PERSPECTIVE B: COMPREHENSIVE CONTROL DASHBOARD */}
@@ -957,7 +958,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
           
           {/* TOP CORE STATISTICS PANEL */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 animate-fade-in">
-            <div className="bg-slate-900 border border-slate-800 p-4 rounded-2xl space-y-1 shadow-md">
+            <Card radius="2xl" padding="sm" className="space-y-1 shadow-md">
               <div className="flex justify-between items-center">
                 <span className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider">Ready Opportunities</span>
                 <SlidersHorizontal className="w-3.5 h-3.5 text-blue-400 animate-pulse" />
@@ -966,9 +967,9 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                 {filteredApps.filter(a => a.status === 'pending').length} SMMES
               </strong>
               <span className="text-[10px] text-slate-400 block font-sans">Vetted & pending underwriting</span>
-            </div>
+            </Card>
 
-            <div className="bg-slate-900 border border-slate-800 p-4 rounded-2xl space-y-1 shadow-md">
+            <Card radius="2xl" padding="sm" className="space-y-1 shadow-md">
               <div className="flex justify-between items-center">
                 <span className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider">Active Outstanding</span>
                 <Banknote className="w-3.5 h-3.5 text-emerald-400" />
@@ -977,9 +978,9 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                 R {outstandingSum.toLocaleString()}
               </strong>
               <span className="text-[10px] text-slate-400 block font-sans">Accumulated active capital</span>
-            </div>
+            </Card>
 
-            <div className="bg-slate-900 border border-slate-800 p-4 rounded-2xl space-y-1 shadow-md">
+            <Card radius="2xl" padding="sm" className="space-y-1 shadow-md">
               <div className="flex justify-between items-center">
                 <span className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider">SMME Portfolio Success</span>
                 <TrendingUp className="w-3.5 h-3.5 text-indigo-400" />
@@ -988,9 +989,9 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                 {activeLoans.length} Loans
               </strong>
               <span className="text-[10px] text-slate-400 block font-sans">Disbursed with active schedules</span>
-            </div>
+            </Card>
 
-            <div className="bg-slate-900 border border-slate-800 p-4 rounded-2xl space-y-1 shadow-md">
+            <Card radius="2xl" padding="sm" className="space-y-1 shadow-md">
               <div className="flex justify-between items-center">
                 <span className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider">Success Fees Paid</span>
                 <Clock className="w-3.5 h-3.5 text-pink-400" />
@@ -999,11 +1000,11 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                 R {totalRepaidSum.toLocaleString()}
               </strong>
               <span className="text-[10px] text-slate-400 block font-sans">Success revenue shares</span>
-            </div>
+            </Card>
           </div>
 
           {/* DUAL CORE CONTROLLER: PIPELINE vs PORTFOLIO MAP */}
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden shadow-xl" id="funder-portal-tabs-system">
+          <Card radius="3xl" padding="none" className="shadow-xl" id="funder-portal-tabs-system">
             
             {/* SUBTABS BAR */}
             <div className="border-b border-slate-800/80 bg-slate-950 px-6 py-4 flex flex-col sm:flex-row justify-between items-center gap-4">
@@ -1693,7 +1694,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
               )}
 
             </div>
-          </div>
+          </Card>
 
         </div>
       )}

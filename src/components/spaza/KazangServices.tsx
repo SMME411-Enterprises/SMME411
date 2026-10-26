@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { Sparkles, Phone, Zap, Tv, Receipt, CreditCard, DollarSign, Truck, Check, Printer, FileText, RefreshCw } from 'lucide-react';
 import { sellVAS } from '../../lib/kazang/kazang.service';
+import { StatusBadge } from '../ui/StatusBadge';
 
 interface KazangServicesProps {
   businessId: string;
@@ -131,10 +132,12 @@ export function KazangServices({
           <h4 className="text-sm font-extrabold text-white">Value Added Services (VAS)</h4>
           <p className="text-xxs text-slate-400">Generate extra monthly revenues with airtime, power bills & cash services</p>
         </div>
-        <span className="text-[9px] font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2.5 py-0.5 rounded-full font-black uppercase tracking-wider flex items-center gap-1 shrink-0 animate-pulse">
-          <Sparkles className="w-2.5 h-2.5" /> 
-          Commission Active (5%)
-        </span>
+        <StatusBadge
+          tone="success"
+          icon={<Sparkles className="w-2.5 h-2.5" />}
+          label="Commission Active (5%)"
+          className="animate-pulse shrink-0"
+        />
       </div>
 
       {/* COMPONENT GRID VIEW */}

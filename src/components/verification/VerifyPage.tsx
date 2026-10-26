@@ -20,6 +20,8 @@ import { QrScannerModal } from './QrScannerModal';
 import BusinessPassportView from '../compliance/BusinessPassportView';
 import BackButton from '../ui/BackButton';
 import { StatusBadge } from '../ui/StatusBadge';
+import { ModalShell } from '../ui/ModalShell';
+import { Card } from '../ui/Card';
 import { Header } from '../layout/Header';
 import { Footer } from '../layout/Footer';
 
@@ -2068,9 +2070,15 @@ export default function VerifyPage() {
 
       {/* digital document viewer modal */}
       {selectedDocForPreview && (
-        <div className="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-[110] flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 max-w-xl w-full space-y-6 shadow-2xl relative animate-fade-in text-left">
-            <button 
+        <ModalShell
+          isOpen={!!selectedDocForPreview}
+          onClose={() => setSelectedDocForPreview(null)}
+          closeOnBackdropClick={false}
+          maxWidth="xl"
+          zIndex={150}
+          panelClassName="p-6 space-y-6 animate-fade-in text-left"
+        >
+            <button
               type="button"
               onClick={() => setSelectedDocForPreview(null)}
               className="absolute top-4 right-4 text-slate-500 hover:text-white transition-colors cursor-pointer p-1"
@@ -2267,13 +2275,13 @@ export default function VerifyPage() {
                       )}
                     </div>
                   ) : (
-                    <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 text-center space-y-3 h-44 flex flex-col justify-center items-center">
+                    <Card className="text-center space-y-3 h-44 flex flex-col justify-center items-center">
                       <FileText size={40} className="text-indigo-400" />
                       <div>
                         <span className="text-[10px] font-bold text-slate-300 block">{selectedDocForPreview.fileName}</span>
                         <span className="text-[8px] text-slate-500 block uppercase">{selectedDocForPreview.fileSize} • Upload date {selectedDocForPreview.uploadDate}</span>
                       </div>
-                    </div>
+                    </Card>
                   )}
 
                   <div className="bg-slate-900/60 border border-slate-800/80 p-3 rounded-xl text-center">
@@ -2331,8 +2339,7 @@ export default function VerifyPage() {
                 Close View
               </button>
             </div>
-          </div>
-        </div>
+        </ModalShell>
       )}
     </div>
       <Footer />

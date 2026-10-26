@@ -30,6 +30,7 @@ import { SLAContract } from '../../types';
 import { supabase } from '../../lib/db/supabase';
 import HumanEscalation from './HumanEscalation';
 import BackButton from '../ui/BackButton';
+import { Card } from '../ui/Card';
 import { Header } from '../layout/Header';
 import { Footer } from '../layout/Footer';
 
@@ -250,7 +251,7 @@ export function BusinessSupportPage({
       </div>
       
       {/* HEADER SECTION */}
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 flex flex-col md:flex-row justify-between items-center gap-4 relative overflow-hidden shadow-2xl">
+      <Card radius="3xl" padding="md" className="flex flex-col md:flex-row justify-between items-center gap-4 relative shadow-2xl">
         <div className="absolute inset-0 bg-gradient-to-r from-blue-500/5 to-purple-500/5 pointer-events-none"></div>
         <div className="flex items-center gap-4 relative z-10">
           <div className="p-3 bg-blue-500/10 border border-blue-500/25 text-blue-400 rounded-2xl">
@@ -268,7 +269,7 @@ export function BusinessSupportPage({
             Self-service tools below
           </span>
         </div>
-      </div>
+      </Card>
 
       {/* CORE SECTORS NAVIGATION ROW */}
       <div className="bg-slate-900 border border-slate-800 p-2 rounded-2xl grid grid-cols-2 md:grid-cols-5 gap-2 shadow-md">
@@ -348,7 +349,7 @@ export function BusinessSupportPage({
         
         {/* TAB 1: AI COACH THOKOZANI */}
         {activeSubTab === 'ai-coach' && (
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-6 shadow-xl animate-fade-in">
+          <Card radius="3xl" padding="md" className="space-y-6 shadow-xl animate-fade-in">
             <div className="flex items-center gap-3 border-b border-slate-800 pb-4">
               <div className="p-2.5 bg-blue-500/10 border border-blue-500/20 text-blue-400 rounded-xl">
                 <Sparkles className="w-5 h-5 animate-pulse" />
@@ -420,12 +421,12 @@ export function BusinessSupportPage({
                 </button>
               </div>
             </div>
-          </div>
+          </Card>
         )}
 
         {/* TAB 2: SIMPLE DICTIONARY */}
         {activeSubTab === 'dictionary' && (
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-6 shadow-xl animate-fade-in font-sans">
+          <Card radius="3xl" padding="md" className="space-y-6 shadow-xl animate-fade-in font-sans">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-slate-800 pb-4">
               <div className="flex items-center gap-3">
                 <div className="p-2.5 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 rounded-xl">
@@ -481,14 +482,14 @@ export function BusinessSupportPage({
                 </div>
               </div>
             </div>
-          </div>
+          </Card>
         )}
 
         {/* TAB 3: MUNICIPAL DISPUTES */}
         {activeSubTab === 'municipal' && (
           <div className="space-y-6 animate-fade-in font-sans">
             
-            <div className="bg-slate-900 border border-slate-800 p-6 rounded-3xl space-y-6 shadow-xl">
+            <Card radius="3xl" padding="md" className="space-y-6 shadow-xl">
               <div className="flex items-center gap-3 border-b border-slate-800 pb-4">
                 <div className="p-2.5 bg-pink-500/10 border border-pink-500/20 text-pink-400 rounded-xl">
                   <ShieldAlert className="w-5 h-5 animate-pulse" />
@@ -615,14 +616,14 @@ export function BusinessSupportPage({
                 </div>
 
               </div>
-            </div>
+            </Card>
 
           </div>
         )}
 
         {/* TAB 4: HELP TICKETS */}
         {activeSubTab === 'tickets' && (
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-6 shadow-xl animate-fade-in font-sans">
+          <Card radius="3xl" padding="md" className="space-y-6 shadow-xl animate-fade-in font-sans">
             <div className="flex items-center gap-3 border-b border-slate-800 pb-4">
               <div className="p-2.5 bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 rounded-xl">
                 <HelpCircle className="w-5 h-5" />
@@ -707,11 +708,11 @@ export function BusinessSupportPage({
               </div>
 
             </div>
-          </div>
+          </Card>
         )}
 
         {activeSubTab === 'connect' && (
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-6 animate-fade-in" id="connect-subtab-panel">
+          <Card radius="3xl" padding="md" className="space-y-6 animate-fade-in" id="connect-subtab-panel">
             <div className="border-b border-slate-800 pb-4">
               <h2 className="text-base font-black text-white uppercase tracking-tight flex items-center gap-2">
                 <Mail className="w-5 h-5 text-rose-400" />
@@ -919,7 +920,7 @@ export function BusinessSupportPage({
               </div>
 
             </div>
-          </div>
+          </Card>
         )}
 
       </div>

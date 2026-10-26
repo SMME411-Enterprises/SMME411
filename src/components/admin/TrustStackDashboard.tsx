@@ -9,6 +9,7 @@ import {
 import { supabase } from '../../lib/db/supabase';
 import { trustStackService, TrustCategory, TrustElement, BusinessTrustStackItem } from '../../lib/trust/trust-stack';
 import { OfflineQRVerifier } from '../../lib/security/OfflineQRVerifier';
+import { Card } from '../ui/Card';
 
 export function TrustStackDashboard() {
   const [businesses, setBusinesses] = useState<any[]>([]);
@@ -150,7 +151,7 @@ export function TrustStackDashboard() {
       {/* Main split workarea */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column: Businesses list (4 cols) */}
-        <div className="lg:col-span-4 bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-4">
+        <Card radius="2xl" className="lg:col-span-4 space-y-4">
           <div className="flex justify-between items-center border-b border-slate-800 pb-3">
             <h3 className="font-bold text-sm text-white font-mono uppercase tracking-wider">Enterprise Accounts</h3>
             <button 
@@ -197,10 +198,10 @@ export function TrustStackDashboard() {
               );
             })}
           </div>
-        </div>
+        </Card>
 
         {/* Right Column: Trust Stack Verification Grid (8 cols) */}
-        <div className="lg:col-span-8 bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-6">
+        <Card radius="2xl" className="lg:col-span-8 space-y-6">
           {selectedBusiness ? (
             <div className="space-y-6">
               {/* Header profile banner */}
@@ -294,7 +295,7 @@ export function TrustStackDashboard() {
               Select an SMME account from the left pane to launch the Trust Stack Simulator.
             </div>
           )}
-        </div>
+        </Card>
       </div>
     </div>
   );

@@ -1,5 +1,6 @@
 // src/components/investor/InvestorHub.tsx
 import React, { useState, useEffect } from 'react';
+import { StatusBadge } from '../ui/StatusBadge';
 import { 
   AreaChart, 
   Area, 
@@ -804,13 +805,11 @@ export function InvestorHub({ onTriggerNotification, onNavigateToTab }: Investor
                     <td className="py-3">{merchant.founder}</td>
                     <td className="py-3">{merchant.sector}</td>
                     <td className="py-3 text-center">
-                      <span className={`px-2.5 py-0.5 rounded-full font-bold text-[9px] ${
-                        merchant.trustScore >= 80 ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' :
-                        merchant.trustScore >= 60 ? 'bg-indigo-500/10 text-indigo-400 border border-indigo-500/20' :
-                        'bg-amber-500/10 text-amber-400 border border-amber-500/20'
-                      }`}>
-                        {merchant.trustScore} / 100
-                      </span>
+                      <StatusBadge
+                        label={`${merchant.trustScore} / 100`}
+                        tone={merchant.trustScore >= 80 ? 'success' : merchant.trustScore >= 60 ? 'info' : 'warning'}
+                        size="xs"
+                      />
                     </td>
                     <td className="py-3 text-center">{merchant.employees}</td>
                     <td className="py-3 text-right font-semibold">{merchant.monthlyRevenue}</td>

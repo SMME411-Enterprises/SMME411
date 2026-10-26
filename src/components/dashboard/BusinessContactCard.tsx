@@ -29,6 +29,7 @@ import { downloadQRCodePNG, getBusinessProfileUrl } from '../../lib/qr/qrUtility
 import { AnimatedTrustScore } from '../trust/AnimatedTrustScore';
 import { WebShareButton } from '../common/WebShareButton';
 import { formatTrustScore } from '../../lib/score/trustScale';
+import { Card } from '../ui/Card';
 
 interface BusinessContactCardProps {
   businessInfo: BusinessInfo;
@@ -138,7 +139,7 @@ export default function BusinessContactCard({ businessInfo, triggerNotification 
   };
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-6" id="business-contact-card-subview">
+    <Card radius="3xl" padding="md" className="shadow-xl space-y-6" id="business-contact-card-subview">
       
       {/* MODULE HEADER AND STYLE SELECTOR */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-slate-800 pb-4">
@@ -403,6 +404,6 @@ export default function BusinessContactCard({ businessInfo, triggerNotification 
 
       </div>
 
-    </div>
+    </Card>
   );
 }

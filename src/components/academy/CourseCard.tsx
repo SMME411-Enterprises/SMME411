@@ -61,7 +61,7 @@ export function CourseCard({
 
       {/* Course Title */}
       <div className="space-y-1">
-        <h3 className="text-xs font-black text-white leading-snug tracking-tight">
+        <h3 className="text-xs font-black text-slate-100 leading-snug tracking-tight">
           {course.title}
         </h3>
         
@@ -131,7 +131,7 @@ export function CourseCard({
         ) : progress === undefined ? (
           <button 
             onClick={onEnroll}
-            className="w-full py-2 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 font-black text-[9px] uppercase tracking-widest rounded-xl transition-all inline-flex items-center justify-center gap-1 hover:text-white"
+            className="w-full py-2 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 font-black text-[9px] uppercase tracking-widest rounded-xl transition-all inline-flex items-center justify-center gap-1 hover:text-slate-100"
           >
             <BookOpen className="w-3 h-3" />
             Enroll Now

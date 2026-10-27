@@ -454,7 +454,7 @@ export function AutomationDashboard() {
                 No Real Scheduler Connected
               </span>
             </div>
-            <h1 className="text-2xl font-black text-white tracking-tight">
+            <h1 className="text-2xl font-black text-slate-100 tracking-tight">
               Marketing & Outreach Automation Central
             </h1>
             <p className="text-xs text-slate-400 max-w-2xl leading-relaxed">
@@ -477,7 +477,7 @@ export function AutomationDashboard() {
 
               <button
                 onClick={handleSimulateCronTick}
-                className="p-1.5 bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-300 hover:text-white rounded-xl transition-all"
+                className="p-1.5 bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-300 hover:text-slate-100 rounded-xl transition-all"
                 title="Add one simulated example event (local only, no real cron runs)"
               >
                 <RefreshCw className="w-3.5 h-3.5 animate-spin-slow" />
@@ -515,7 +515,7 @@ export function AutomationDashboard() {
           className={`px-4 py-2 rounded-xl font-extrabold uppercase tracking-wider transition-all ${
             subTab === 'marketing'
               ? 'bg-gradient-to-r from-indigo-600 to-indigo-700 text-white shadow-lg shadow-indigo-950/40'
-              : 'text-slate-400 hover:text-white'
+              : 'text-slate-400 hover:text-slate-100'
           }`}
         >
           Outreach & Campaign Marketing
@@ -525,7 +525,7 @@ export function AutomationDashboard() {
           className={`px-4 py-2 rounded-xl font-extrabold uppercase tracking-wider transition-all ${
             subTab === 'operations'
               ? 'bg-gradient-to-r from-indigo-600 to-indigo-700 text-white shadow-lg shadow-indigo-950/40'
-              : 'text-slate-400 hover:text-white'
+              : 'text-slate-400 hover:text-slate-100'
           }`}
         >
           Ecosystem Capacity & Active Scaling
@@ -550,7 +550,7 @@ export function AutomationDashboard() {
             <FileText className="w-4 h-4" />
           </div>
           <span className="text-[10px] text-slate-500 block uppercase font-mono tracking-wider">Content Items Gen</span>
-          <span className="text-2xl font-black text-white mt-1 block">
+          <span className="text-2xl font-black text-slate-100 mt-1 block">
             {stats.contentGenerated}
           </span>
           <span className="text-[9px] text-slate-500 font-mono mt-1 block font-bold">
@@ -563,7 +563,7 @@ export function AutomationDashboard() {
             <Share2 className="w-4 h-4" />
           </div>
           <span className="text-[10px] text-slate-500 block uppercase font-mono tracking-wider">Buffered Social Share</span>
-          <span className="text-2xl font-black text-white mt-1 block">
+          <span className="text-2xl font-black text-slate-100 mt-1 block">
             {stats.socialPosts}
           </span>
           <span className="text-[9px] text-slate-500 font-mono mt-1 block font-bold">
@@ -576,7 +576,7 @@ export function AutomationDashboard() {
             <MessageSquare className="w-4 h-4" />
           </div>
           <span className="text-[10px] text-slate-500 block uppercase font-mono tracking-wider">WhatsApp Dispatches</span>
-          <span className="text-2xl font-black text-white mt-1 block">
+          <span className="text-2xl font-black text-slate-100 mt-1 block">
             {stats.whatsappMessages.toLocaleString()}
           </span>
           <span className="text-[9px] text-slate-500 font-mono mt-1 block font-bold">
@@ -589,7 +589,7 @@ export function AutomationDashboard() {
             <Mail className="w-4 h-4" />
           </div>
           <span className="text-[10px] text-slate-500 block uppercase font-mono tracking-wider">Newsletter Click CTR</span>
-          <span className="text-2xl font-black text-white mt-1 block">
+          <span className="text-2xl font-black text-slate-100 mt-1 block">
             {stats.newsletterOpens}%
           </span>
           <span className="text-[9px] text-slate-500 font-mono mt-1 block font-bold">
@@ -608,7 +608,7 @@ export function AutomationDashboard() {
           <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 space-y-4">
             <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
               <Sparkles className="w-4.5 h-4.5 text-yellow-500 fill-yellow-500/10" />
-              <h3 className="font-extrabold text-sm text-white">Manual Agent Content Invocations</h3>
+              <h3 className="font-extrabold text-sm text-slate-100">Manual Agent Content Invocations</h3>
             </div>
             
             <p className="text-xs text-slate-400 font-sans leading-relaxed">
@@ -627,11 +627,11 @@ export function AutomationDashboard() {
                     <Calendar className="w-4.5 h-4.5" />
                   </div>
                   <div>
-                    <span className="text-[11px] font-black uppercase text-white block">Generate Calendar</span>
+                    <span className="text-[11px] font-black uppercase text-slate-100 block">Generate Calendar</span>
                     <span className="text-[8px] text-slate-500 block mt-0.5">Real weekly content plan (ContentPipeline)</span>
                   </div>
                 </div>
-                <Play className="w-3.5 h-3.5 text-slate-600 group-hover:text-white transition-colors" />
+                <Play className="w-3.5 h-3.5 text-slate-600 group-hover:text-slate-100 transition-colors" />
               </button>
 
               {/* 2. BLOG POST */}
@@ -645,11 +645,11 @@ export function AutomationDashboard() {
                     <FileText className="w-4.5 h-4.5" />
                   </div>
                   <div>
-                    <span className="text-[11px] font-black uppercase text-white block">Generate SEO Blog</span>
+                    <span className="text-[11px] font-black uppercase text-slate-100 block">Generate SEO Blog</span>
                     <span className="text-[8px] text-slate-500 block mt-0.5">Real draft: live AI, or honest fallback</span>
                   </div>
                 </div>
-                <Play className="w-3.5 h-3.5 text-slate-600 group-hover:text-white transition-colors" />
+                <Play className="w-3.5 h-3.5 text-slate-600 group-hover:text-slate-100 transition-colors" />
               </button>
 
               {/* 3. SOCIAL MEDIA DISTRIBUTION */}
@@ -663,11 +663,11 @@ export function AutomationDashboard() {
                     <Share2 className="w-4.5 h-4.5" />
                   </div>
                   <div>
-                    <span className="text-[11px] font-black uppercase text-white block">Draft Social Posts</span>
+                    <span className="text-[11px] font-black uppercase text-slate-100 block">Draft Social Posts</span>
                     <span className="text-[8px] text-slate-500 block mt-0.5">Real captions drafted, not sent anywhere</span>
                   </div>
                 </div>
-                <Play className="w-3.5 h-3.5 text-slate-600 group-hover:text-white transition-colors" />
+                <Play className="w-3.5 h-3.5 text-slate-600 group-hover:text-slate-100 transition-colors" />
               </button>
 
               {/* 4. WEEKLY NEWSLETTER */}
@@ -681,11 +681,11 @@ export function AutomationDashboard() {
                     <Mail className="w-4.5 h-4.5" />
                   </div>
                   <div>
-                    <span className="text-[11px] font-black uppercase text-white block">Compile Newsletter</span>
+                    <span className="text-[11px] font-black uppercase text-slate-100 block">Compile Newsletter</span>
                     <span className="text-[8px] text-slate-500 block mt-0.5">Formats weekly spaza updates & deals</span>
                   </div>
                 </div>
-                <Play className="w-3.5 h-3.5 text-slate-600 group-hover:text-white transition-colors" />
+                <Play className="w-3.5 h-3.5 text-slate-600 group-hover:text-slate-100 transition-colors" />
               </button>
 
               {/* 5. WHATSAPP BROADCAST */}
@@ -699,11 +699,11 @@ export function AutomationDashboard() {
                     <MessageSquare className="w-4.5 h-4.5" />
                   </div>
                   <div>
-                    <span className="text-[11px] font-black uppercase text-white block">WhatsApp Broadcast</span>
+                    <span className="text-[11px] font-black uppercase text-slate-100 block">WhatsApp Broadcast</span>
                     <span className="text-[8px] text-slate-500 block mt-0.5">Sends daily compliance & ledger tips</span>
                   </div>
                 </div>
-                <Play className="w-3.5 h-3.5 text-slate-600 group-hover:text-white transition-colors" />
+                <Play className="w-3.5 h-3.5 text-slate-600 group-hover:text-slate-100 transition-colors" />
               </button>
 
               {/* 6. CONTENT PERFORMANCE */}
@@ -717,11 +717,11 @@ export function AutomationDashboard() {
                     <BarChart2 className="w-4.5 h-4.5" />
                   </div>
                   <div>
-                    <span className="text-[11px] font-black uppercase text-white block">Performance Audit</span>
+                    <span className="text-[11px] font-black uppercase text-slate-100 block">Performance Audit</span>
                     <span className="text-[8px] text-slate-500 block mt-0.5">Optimizes newsletter templates by CTR</span>
                   </div>
                 </div>
-                <Play className="w-3.5 h-3.5 text-slate-600 group-hover:text-white transition-colors" />
+                <Play className="w-3.5 h-3.5 text-slate-600 group-hover:text-slate-100 transition-colors" />
               </button>
 
               {/* 7. SEO OPTIMIZATION */}
@@ -735,11 +735,11 @@ export function AutomationDashboard() {
                     <RefreshCw className="w-4.5 h-4.5" />
                   </div>
                   <div>
-                    <span className="text-[11px] font-black uppercase text-white block">SEO MAP OPTIMIZER</span>
+                    <span className="text-[11px] font-black uppercase text-slate-100 block">SEO MAP OPTIMIZER</span>
                     <span className="text-[8px] text-slate-500 block mt-0.5">Audits local map rankings & search</span>
                   </div>
                 </div>
-                <Play className="w-3.5 h-3.5 text-slate-600 group-hover:text-white transition-colors" />
+                <Play className="w-3.5 h-3.5 text-slate-600 group-hover:text-slate-100 transition-colors" />
               </button>
 
               {/* 8. COMPETITOR MONITORING */}
@@ -753,11 +753,11 @@ export function AutomationDashboard() {
                     <Database className="w-4.5 h-4.5" />
                   </div>
                   <div>
-                    <span className="text-[11px] font-black uppercase text-white block">Competitor Scan</span>
+                    <span className="text-[11px] font-black uppercase text-slate-100 block">Competitor Scan</span>
                     <span className="text-[8px] text-slate-500 block mt-0.5">Scrapes local neighborhood retail index</span>
                   </div>
                 </div>
-                <Play className="w-3.5 h-3.5 text-slate-600 group-hover:text-white transition-colors" />
+                <Play className="w-3.5 h-3.5 text-slate-600 group-hover:text-slate-100 transition-colors" />
               </button>
 
               {/* 9. LEAD MAGNET DISTRIBUTION */}
@@ -771,11 +771,11 @@ export function AutomationDashboard() {
                     <Send className="w-4.5 h-4.5" />
                   </div>
                   <div>
-                    <span className="text-[11px] font-black uppercase text-white block">Dispatch Grant Packs</span>
+                    <span className="text-[11px] font-black uppercase text-slate-100 block">Dispatch Grant Packs</span>
                     <span className="text-[8px] text-slate-500 block mt-0.5">Texts grant PDF application checkmarks</span>
                   </div>
                 </div>
-                <Play className="w-3.5 h-3.5 text-slate-600 group-hover:text-white transition-colors" />
+                <Play className="w-3.5 h-3.5 text-slate-600 group-hover:text-slate-100 transition-colors" />
               </button>
             </div>
 
@@ -784,7 +784,7 @@ export function AutomationDashboard() {
               <div className="bg-slate-950 border border-slate-800 rounded-2xl p-6 text-center space-y-3 animate-pulse">
                 <Loader2 className="w-8 h-8 animate-spin text-blue-400 mx-auto" />
                 <div>
-                  <h4 className="text-[10px] font-black tracking-widest text-white uppercase">GENERATING CONTENT...</h4>
+                  <h4 className="text-[10px] font-black tracking-widest text-slate-100 uppercase">GENERATING CONTENT...</h4>
                   <p className="text-[9px] text-slate-500 font-mono mt-1">
                     {['content-calendar', 'blog-post', 'social-distribute'].includes(activeTrigger || '')
                       ? `Calling real AgencyInABox/ContentPipeline generator for: ${activeTrigger}`
@@ -800,7 +800,7 @@ export function AutomationDashboard() {
                 <div className="flex items-center justify-between border-b border-slate-800 pb-2">
                   <div className="flex items-center gap-2">
                     <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
-                    <span className="text-[10px] font-black uppercase text-white tracking-wider font-mono">
+                    <span className="text-[10px] font-black uppercase text-slate-100 tracking-wider font-mono">
                       {generatedOutput.title}
                     </span>
                   </div>
@@ -808,7 +808,7 @@ export function AutomationDashboard() {
                     onClick={() => {
                       navigator.clipboard.writeText(generatedOutput.content);
                     }}
-                    className="p-1 text-slate-400 hover:text-white transition-colors"
+                    className="p-1 text-slate-400 hover:text-slate-100 transition-colors"
                     title="Copy content"
                   >
                     <Copy className="w-3.5 h-3.5" />
@@ -845,7 +845,7 @@ export function AutomationDashboard() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
               <div className="flex items-center gap-2">
                 <Radio className="w-5 h-5 text-indigo-400 animate-pulse" />
-                <h3 className="font-extrabold text-sm text-white">Make.com Scenario Registries ({scenarios.length})</h3>
+                <h3 className="font-extrabold text-sm text-slate-100">Make.com Scenario Registries ({scenarios.length})</h3>
               </div>
               
               <div className="flex items-center gap-2">
@@ -875,7 +875,7 @@ export function AutomationDashboard() {
                       placeholder="e.g. TARIFFS_SCAPER"
                       value={newScenarioName}
                       onChange={(e) => setNewScenarioName(e.target.value)}
-                      className="w-full bg-slate-900 border border-slate-800 rounded-lg p-2 text-white outline-none focus:border-indigo-600 font-mono"
+                      className="w-full bg-slate-900 border border-slate-800 rounded-lg p-2 text-slate-100 outline-none focus:border-indigo-600 font-mono"
                     />
                   </div>
                   <div className="space-y-1">
@@ -886,7 +886,7 @@ export function AutomationDashboard() {
                       placeholder="e.g. Every Friday, 3 PM"
                       value={newScenarioTrigger}
                       onChange={(e) => setNewScenarioTrigger(e.target.value)}
-                      className="w-full bg-slate-900 border border-slate-800 rounded-lg p-2 text-white outline-none focus:border-indigo-600 font-mono"
+                      className="w-full bg-slate-900 border border-slate-800 rounded-lg p-2 text-slate-100 outline-none focus:border-indigo-600 font-mono"
                     />
                   </div>
                 </div>
@@ -899,7 +899,7 @@ export function AutomationDashboard() {
                     placeholder="Extracts wholesale fuel markup percentages to update delivery pools..."
                     value={newScenarioPurpose}
                     onChange={(e) => setNewScenarioPurpose(e.target.value)}
-                    className="w-full bg-slate-900 border border-slate-800 rounded-lg p-2 text-white outline-none focus:border-indigo-600"
+                    className="w-full bg-slate-900 border border-slate-800 rounded-lg p-2 text-slate-100 outline-none focus:border-indigo-600"
                   />
                 </div>
 
@@ -910,7 +910,7 @@ export function AutomationDashboard() {
                     required
                     value={newScenarioWebhook}
                     onChange={(e) => setNewScenarioWebhook(e.target.value)}
-                    className="w-full bg-slate-900 border border-slate-800 rounded-lg p-2 text-white outline-none focus:border-indigo-600 font-mono"
+                    className="w-full bg-slate-900 border border-slate-800 rounded-lg p-2 text-slate-100 outline-none focus:border-indigo-600 font-mono"
                   />
                 </div>
 
@@ -930,7 +930,7 @@ export function AutomationDashboard() {
                 placeholder="Search scenario registries..."
                 value={scenarioSearchQuery}
                 onChange={(e) => setScenarioSearchQuery(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-600 font-sans"
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-indigo-600 font-sans"
               />
             </div>
 
@@ -950,7 +950,7 @@ export function AutomationDashboard() {
                     onClick={() => setSelectedScenarioIndex(scenarios.findIndex(s => s.id === sc.id))}
                     className={`p-3.5 rounded-2xl border transition-all cursor-pointer flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 ${
                       selectedScenarioIndex === scenarios.findIndex(s => s.id === sc.id)
-                        ? 'bg-slate-950 border-indigo-600/40 text-white' 
+                        ? 'bg-slate-950 border-indigo-600/40 text-slate-100' 
                         : 'bg-slate-950/40 border-slate-800 hover:bg-slate-950/80 text-slate-300'
                     }`}
                   >
@@ -963,7 +963,7 @@ export function AutomationDashboard() {
 
                       <div className="space-y-1">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-[11px] font-black uppercase text-white font-mono break-all sm:break-normal">
+                          <span className="text-[11px] font-black uppercase text-slate-100 font-mono break-all sm:break-normal">
                             {sc.name}
                           </span>
                           <span className={`text-[8px] font-mono px-1.5 py-0.5 rounded font-black uppercase ${
@@ -1031,7 +1031,7 @@ export function AutomationDashboard() {
           {/* PREREQUISITES VERIFIABILTY MODULE */}
           <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 space-y-4">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <div className="flex items-center gap-2 text-white">
+              <div className="flex items-center gap-2 text-slate-100">
                 <Settings className="w-4.5 h-4.5 text-blue-400" />
                 <h3 className="font-extrabold text-sm">Outreach Variable Assets</h3>
               </div>
@@ -1045,7 +1045,7 @@ export function AutomationDashboard() {
                     setIsConfigEditing(true);
                   }
                 }}
-                className="text-[9px] font-black uppercase px-2.5 py-1 rounded bg-slate-950 text-slate-300 hover:text-white border border-slate-800 transition-all"
+                className="text-[9px] font-black uppercase px-2.5 py-1 rounded bg-slate-950 text-slate-300 hover:text-slate-100 border border-slate-800 transition-all"
               >
                 {isConfigEditing ? 'Save Keys' : 'Edit Configuration'}
               </button>
@@ -1077,7 +1077,7 @@ export function AutomationDashboard() {
                         const val = e.target.value;
                         setEditingEnv(prev => ({ ...prev, [key]: val }));
                       }}
-                      className="w-full bg-slate-900 border border-slate-800 focus:border-indigo-600 p-1.5 rounded text-[10px] text-white outline-none"
+                      className="w-full bg-slate-900 border border-slate-800 focus:border-indigo-600 p-1.5 rounded text-[10px] text-slate-100 outline-none"
                     />
                   ) : (
                     <span className="text-slate-300 font-bold block truncate max-w-full select-all">
@@ -1099,7 +1099,7 @@ export function AutomationDashboard() {
           {/* WEBHOOK SANDBOX PING GENERATOR */}
           <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 space-y-4">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <div className="flex items-center gap-2 text-white">
+              <div className="flex items-center gap-2 text-slate-100">
                 <Terminal className="w-4.5 h-4.5 text-pink-400" />
                 <h3 className="font-extrabold text-sm">Webhook Route Sandbox</h3>
               </div>
@@ -1118,7 +1118,7 @@ export function AutomationDashboard() {
                   <button
                     key={tpl.name}
                     onClick={() => setTestPayloadText(tpl.body)}
-                    className="px-2 py-1 bg-slate-950 text-slate-400 hover:text-white border border-slate-800 hover:border-pink-500/40 rounded-lg text-[9px] font-mono transition-colors cursor-pointer"
+                    className="px-2 py-1 bg-slate-950 text-slate-400 hover:text-slate-100 border border-slate-800 hover:border-pink-500/40 rounded-lg text-[9px] font-mono transition-colors cursor-pointer"
                   >
                     + {tpl.name}
                   </button>
@@ -1172,7 +1172,7 @@ export function AutomationDashboard() {
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Activity className="w-4.5 h-4.5 text-emerald-400 animate-pulse" />
-                  <h3 className="font-extrabold text-sm text-white">Webhook Activity Stream</h3>
+                  <h3 className="font-extrabold text-sm text-slate-100">Webhook Activity Stream</h3>
                 </div>
                 <button
                   onClick={handleClearLogs}
@@ -1188,7 +1188,7 @@ export function AutomationDashboard() {
                 placeholder="Search activity logs..."
                 value={logSearchQuery}
                 onChange={(e) => setLogSearchQuery(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-1.5 text-[10px] text-white focus:outline-none focus:border-indigo-600 font-mono"
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-1.5 text-[10px] text-slate-100 focus:outline-none focus:border-indigo-600 font-mono"
               />
 
               {/* Log Level Quick Filter Toggles */}

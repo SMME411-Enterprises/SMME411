@@ -881,7 +881,7 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
               <StatusBadge tone="info" size="xs" label="TOWNSHIP MONITOR OS" className="tracking-wider" />
               <StatusBadge tone="info" size="xs" label={`ACCESS ROLE: ${currentUser?.role.toUpperCase()}`} className="text-center" />
             </div>
-            <h1 className="text-xl md:text-2xl font-black text-white uppercase tracking-tight font-mono flex items-center gap-2">
+            <h1 className="text-xl md:text-2xl font-black text-slate-100 uppercase tracking-tight font-mono flex items-center gap-2">
               <Terminal className="w-5 h-5 text-indigo-400" />
               SMME411 Integrated Command Centre
             </h1>
@@ -894,97 +894,97 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
           <div className="flex flex-wrap gap-1 bg-slate-900 border border-slate-800 p-1 rounded-xl shrink-0 font-mono text-[10px]">
             <button 
               onClick={() => setActiveTab('overview')} 
-              className={`px-3 py-1.5 rounded-lg font-bold uppercase transition-all ${activeTab === 'overview' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'}`}
+              className={`px-3 py-1.5 rounded-lg font-bold uppercase transition-all ${activeTab === 'overview' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-100'}`}
             >
               Overview
             </button>
             <button 
               onClick={() => setActiveTab('agents')} 
-              className={`px-3 py-1.5 rounded-lg font-bold uppercase transition-all ${activeTab === 'agents' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'}`}
+              className={`px-3 py-1.5 rounded-lg font-bold uppercase transition-all ${activeTab === 'agents' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-100'}`}
             >
               Agents
             </button>
             <button 
               onClick={() => setActiveTab('deploy')} 
-              className={`px-3 py-1.5 rounded-lg font-bold uppercase transition-all ${activeTab === 'deploy' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'}`}
+              className={`px-3 py-1.5 rounded-lg font-bold uppercase transition-all ${activeTab === 'deploy' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-100'}`}
             >
               Deploy Pipeline
             </button>
             <button 
               onClick={() => setActiveTab('monitor')} 
-              className={`px-3 py-1.5 rounded-lg font-bold uppercase transition-all ${activeTab === 'monitor' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'}`}
+              className={`px-3 py-1.5 rounded-lg font-bold uppercase transition-all ${activeTab === 'monitor' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-100'}`}
             >
               Monitor
             </button>
             <button 
               onClick={() => setActiveTab('revenue')} 
-              className={`px-3 py-1.5 rounded-lg font-bold uppercase transition-all ${activeTab === 'revenue' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'}`}
+              className={`px-3 py-1.5 rounded-lg font-bold uppercase transition-all ${activeTab === 'revenue' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-100'}`}
             >
               💵 Revenues & Billing
             </button>
             <button 
               onClick={() => setActiveTab('reconciliation')} 
-              className={`px-3 py-1.5 rounded-lg font-bold uppercase transition-all ${activeTab === 'reconciliation' ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-900/30' : 'text-slate-400 hover:text-white'}`}
+              className={`px-3 py-1.5 rounded-lg font-bold uppercase transition-all ${activeTab === 'reconciliation' ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-900/30' : 'text-slate-400 hover:text-slate-100'}`}
             >
               ⚖️ EOD Reconcile & Escrow
             </button>
             <button 
               onClick={() => setActiveTab('field_telemetry')} 
-              className={`px-3 py-1.5 rounded-lg font-bold uppercase transition-all ${activeTab === 'field_telemetry' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'}`}
+              className={`px-3 py-1.5 rounded-lg font-bold uppercase transition-all ${activeTab === 'field_telemetry' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-100'}`}
             >
               📍 Field Telemetry & PTT
             </button>
             <button 
               onClick={() => setActiveTab('dlq_mesh')} 
-              className={`px-3 py-1.5 rounded-lg font-bold uppercase transition-all ${activeTab === 'dlq_mesh' ? 'bg-purple-600 text-white' : 'text-slate-400 hover:text-white'}`}
+              className={`px-3 py-1.5 rounded-lg font-bold uppercase transition-all ${activeTab === 'dlq_mesh' ? 'bg-purple-600 text-white' : 'text-slate-400 hover:text-slate-100'}`}
             >
               ⚡ DLQ & Circuit Mesh
             </button>
             <button 
               onClick={() => setActiveTab('logs')} 
-              className={`px-3 py-1.5 rounded-lg font-bold uppercase transition-all ${activeTab === 'logs' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'}`}
+              className={`px-3 py-1.5 rounded-lg font-bold uppercase transition-all ${activeTab === 'logs' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-100'}`}
             >
               Logs View
             </button>
             <button 
               onClick={() => setActiveTab('terminal_os')} 
-              className={`px-3 py-1.5 rounded-lg font-bold uppercase transition-all ${activeTab === 'terminal_os' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'}`}
+              className={`px-3 py-1.5 rounded-lg font-bold uppercase transition-all ${activeTab === 'terminal_os' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-100'}`}
             >
               Kernel CLI
             </button>
             <button 
               onClick={() => setActiveTab('scheduler')} 
-              className={`px-3 py-1.5 rounded-lg font-bold uppercase transition-all ${activeTab === 'scheduler' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'}`}
+              className={`px-3 py-1.5 rounded-lg font-bold uppercase transition-all ${activeTab === 'scheduler' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-100'}`}
             >
               Daemon Tasks
             </button>
             <button 
               onClick={() => setActiveTab('trust_stack')} 
-              className={`px-3 py-1.5 rounded-lg font-bold uppercase transition-all ${activeTab === 'trust_stack' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'}`}
+              className={`px-3 py-1.5 rounded-lg font-bold uppercase transition-all ${activeTab === 'trust_stack' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-100'}`}
             >
               🛡️ Trust System
             </button>
             <button 
               onClick={() => setActiveTab('nfc_audit')} 
-              className={`px-3 py-1.5 rounded-lg font-bold uppercase transition-all ${activeTab === 'nfc_audit' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'}`}
+              className={`px-3 py-1.5 rounded-lg font-bold uppercase transition-all ${activeTab === 'nfc_audit' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-100'}`}
             >
               📶 NFC Audit
             </button>
             <button 
               onClick={() => setActiveTab('comms')} 
-              className={`px-3 py-1.5 rounded-lg font-bold uppercase transition-all ${activeTab === 'comms' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'}`}
+              className={`px-3 py-1.5 rounded-lg font-bold uppercase transition-all ${activeTab === 'comms' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-100'}`}
             >
               📧 Comms Hub
             </button>
             <button 
               onClick={() => setActiveTab('obsidian')} 
-              className={`px-3 py-1.5 rounded-lg font-bold uppercase transition-all ${activeTab === 'obsidian' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'}`}
+              className={`px-3 py-1.5 rounded-lg font-bold uppercase transition-all ${activeTab === 'obsidian' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-100'}`}
             >
               💎 Obsidian & White-Label
             </button>
             <button
               onClick={() => setActiveTab('settings')} 
-              className={`px-3 py-1.5 rounded-lg font-bold uppercase transition-all ${activeTab === 'settings' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'}`}
+              className={`px-3 py-1.5 rounded-lg font-bold uppercase transition-all ${activeTab === 'settings' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-100'}`}
             >
               Settings
             </button>
@@ -1063,7 +1063,7 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
                 <span className="text-[9px] text-slate-400 uppercase font-bold tracking-wider">TOTAL SMME REGISTERED</span>
                 {founderEvidence ? (
                   <div>
-                    <span className="text-sm font-bold text-white">{founderEvidence.total_businesses}</span>
+                    <span className="text-sm font-bold text-slate-100">{founderEvidence.total_businesses}</span>
                     <span className="text-[8px] text-emerald-400 block mt-0.5">+{founderEvidence.new_businesses_30d} last 30 days</span>
                   </div>
                 ) : (
@@ -1099,7 +1099,7 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
                 <span className="text-[9px] text-slate-400 uppercase font-bold tracking-wider">FUNDING UNLOCKED</span>
                 {founderEvidence ? (
                   <div>
-                    <span className="text-sm font-bold text-white">{founderEvidence.businesses_funded} SMMEs funded</span>
+                    <span className="text-sm font-bold text-slate-100">{founderEvidence.businesses_funded} SMMEs funded</span>
                     <span className="text-[8px] text-indigo-400 block mt-0.5">R {(founderEvidence.total_funding_unlocked / 1000000).toFixed(1)} M total value</span>
                   </div>
                 ) : (
@@ -1144,7 +1144,7 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
                 <span className="text-[9px] text-slate-300 uppercase font-bold tracking-wider">COOPERATIVE DISBURSED STATUS</span>
                 {founderEvidence ? (
                   <div>
-                    <span className="text-sm font-bold text-white">R {founderEvidence.total_funding_unlocked.toLocaleString()}</span>
+                    <span className="text-sm font-bold text-slate-100">R {founderEvidence.total_funding_unlocked.toLocaleString()}</span>
                     <span className="text-[8px] text-teal-400 block mt-0.5">Approved funding recorded across all funders</span>
                   </div>
                 ) : (
@@ -1402,7 +1402,7 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
             <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl flex flex-col justify-between h-28 relative overflow-hidden">
               <span className="block text-slate-400 font-bold uppercase tracking-wider text-[9px]">API Latency Status</span>
               <div className="my-2">
-                <span className="text-lg font-black block text-white">{systemHealth.api.responseTime != null ? `${systemHealth.api.responseTime} ms` : '—'}</span>
+                <span className="text-lg font-black block text-slate-100">{systemHealth.api.responseTime != null ? `${systemHealth.api.responseTime} ms` : '—'}</span>
                 <span className="text-[9px] text-slate-500 flex items-center gap-0.5">● No response-time tracking wired yet</span>
               </div>
               <div className="w-full bg-slate-800/60 border border-slate-700 text-slate-400 rounded p-1 text-[8px] text-center font-bold tracking-widest uppercase">
@@ -1413,7 +1413,7 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
             <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl flex flex-col justify-between h-28 relative overflow-hidden">
               <span className="block text-slate-400 font-bold uppercase tracking-wider text-[9px]">PostgreSQL (Client count)</span>
               <div className="my-2">
-                <span className="text-lg font-black block text-white">{systemHealth.database.connections != null ? `${systemHealth.database.connections} Active client pools` : '—'}</span>
+                <span className="text-lg font-black block text-slate-100">{systemHealth.database.connections != null ? `${systemHealth.database.connections} Active client pools` : '—'}</span>
                 <span className="text-[9px] text-slate-500 flex items-center gap-0.5">● HTTPS/REST client -- no pool to count</span>
               </div>
               <div className="w-full bg-slate-800/60 border border-slate-700 text-slate-400 rounded p-1 text-[8px] text-center font-bold tracking-widest uppercase">
@@ -1424,7 +1424,7 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
             <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl flex flex-col justify-between h-28 relative overflow-hidden">
               <span className="block text-slate-400 font-bold uppercase tracking-wider text-[9px]">WhatsApp Gateway Broker</span>
               <div className="my-2">
-                <span className="text-lg font-black block text-white">{systemHealth.whatsapp.messagesPerMinute != null ? `${systemHealth.whatsapp.messagesPerMinute} Msg/min inbound` : '—'}</span>
+                <span className="text-lg font-black block text-slate-100">{systemHealth.whatsapp.messagesPerMinute != null ? `${systemHealth.whatsapp.messagesPerMinute} Msg/min inbound` : '—'}</span>
                 <span className="text-[9px] text-slate-500">● No message-rate counter wired yet</span>
               </div>
               <div className="w-full bg-slate-800/60 border border-slate-700 text-slate-400 rounded p-1 text-[8px] text-center font-bold tracking-widest uppercase">
@@ -1435,7 +1435,7 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
             <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl flex flex-col justify-between h-28 relative overflow-hidden">
               <span className="block text-slate-400 font-bold uppercase tracking-wider text-[9px]">Pending Queue Workloads</span>
               <div className="my-2">
-                <span className="text-lg font-black block text-white">{systemHealth.queue.pending != null ? `${systemHealth.queue.pending} Jobs queued` : '—'}</span>
+                <span className="text-lg font-black block text-slate-100">{systemHealth.queue.pending != null ? `${systemHealth.queue.pending} Jobs queued` : '—'}</span>
                 <span className="text-[9px] text-slate-500 flex items-center gap-0.5">● No job-queue depth counter wired yet</span>
               </div>
               <div className="w-full bg-slate-800/60 border border-slate-700 text-slate-400 rounded p-1 text-[8px] text-center font-bold tracking-widest uppercase">
@@ -1451,7 +1451,7 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
             {/* Quick Actions (Part 2.1 specs) */}
             <div className="bg-slate-900 border border-slate-800 p-5 rounded-3xl space-y-4">
               <div>
-                <h3 className="font-extrabold text-sm text-white uppercase tracking-tight font-mono flex items-center gap-2">
+                <h3 className="font-extrabold text-sm text-slate-100 uppercase tracking-tight font-mono flex items-center gap-2">
                   <Sliders className="w-4 h-4 text-indigo-400" />
                   Quick Action Utilities
                 </h3>
@@ -1492,7 +1492,7 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
               <div className="bg-slate-950 p-4 border border-slate-800 rounded-2xl flex items-start gap-3">
                 <Info className="w-5 h-5 text-indigo-400 shrink-0 mt-0.5 animate-pulse" />
                 <div className="text-[9px] leading-relaxed text-slate-400">
-                  <strong className="text-white block font-mono">EMERGENCY STOP WORKER ACTIVE:</strong>
+                  <strong className="text-slate-100 block font-mono">EMERGENCY STOP WORKER ACTIVE:</strong>
                   In case of critical network anomalies or third-party API leak issues, clicking emergency halts blocks incoming automated micro-matching hooks instantly.
                   <button 
                     onClick={() => {
@@ -1509,7 +1509,7 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
             {/* Recent Activity Logs (Part 2.1 specs) */}
             <div className="bg-slate-900 border border-slate-800 p-5 rounded-3xl space-y-4 font-mono flex flex-col justify-between">
               <div>
-                <h3 className="font-extrabold text-sm text-white uppercase tracking-tight flex items-center gap-2">
+                <h3 className="font-extrabold text-sm text-slate-100 uppercase tracking-tight flex items-center gap-2">
                   <Activity className="w-4 h-4 text-emerald-400" />
                   Recent System Telemetry Events
                 </h3>
@@ -1524,7 +1524,7 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
                         {act.type === 'deploy' ? '🚀' : act.type === 'backup' ? '💾' : '⚠️'}
                       </div>
                       <div>
-                        <span className="block font-bold text-white leading-tight">{act.title}</span>
+                        <span className="block font-bold text-slate-100 leading-tight">{act.title}</span>
                         <span className="text-[9px] text-slate-500">{act.timeAgo}</span>
                       </div>
                     </div>
@@ -1547,7 +1547,7 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
 
           {/* QUICK COMMANDS / REFERENCE INFO */}
           <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5">
-            <h3 className="font-mono text-xs uppercase tracking-wider font-extrabold text-white mb-3">
+            <h3 className="font-mono text-xs uppercase tracking-wider font-extrabold text-slate-100 mb-3">
               🛠️ Command Centre Integrations Cheat Sheet
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1556,7 +1556,7 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
                 <p className="text-xxs text-slate-400">Trigger immediate full builds from CI environments using bearer tokens:</p>
                 <div className="bg-slate-900 border border-slate-800 p-2 text-[9px] rounded-lg font-mono text-emerald-400 overflow-x-auto select-all leading-normal flex justify-between items-center">
                   <code>{"curl -X POST https://cmd.smme411.biz/api/command-centre/deploy -H \"Authorization: Bearer $TOKEN\" -d '{\"type\":\"full\"}'"}</code>
-                  <Copy className="w-3.5 h-3.5 text-slate-500 shrink-0 cursor-pointer ml-2 hover:text-white" onClick={() => { if (triggerNotification) triggerNotification("Copied to clipboard", "Shell deploy script copied", "success") }} />
+                  <Copy className="w-3.5 h-3.5 text-slate-500 shrink-0 cursor-pointer ml-2 hover:text-slate-100" onClick={() => { if (triggerNotification) triggerNotification("Copied to clipboard", "Shell deploy script copied", "success") }} />
                 </div>
               </div>
 
@@ -1565,7 +1565,7 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
                 <p className="text-xxs text-slate-400 font-sans">Triggered by monitoring suites like Sentry or BetterStack instantly:</p>
                 <div className="bg-slate-900 border border-slate-800 p-2 text-[9px] rounded-lg font-mono text-emerald-400 overflow-x-auto select-all leading-normal flex justify-between items-center">
                   <code>curl -X POST https://cmd.smme411.biz/api/command-centre/agents/restart -H "Authorization:..."</code>
-                  <Copy className="w-3.5 h-3.5 text-slate-500 shrink-0 cursor-pointer ml-2 hover:text-white" onClick={() => { if (triggerNotification) triggerNotification("Copied to clipboard", "Shell restart script copied", "success") }} />
+                  <Copy className="w-3.5 h-3.5 text-slate-500 shrink-0 cursor-pointer ml-2 hover:text-slate-100" onClick={() => { if (triggerNotification) triggerNotification("Copied to clipboard", "Shell restart script copied", "success") }} />
                 </div>
               </div>
             </div>
@@ -1596,7 +1596,7 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
               
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
                 <div className="space-y-1">
-                  <h3 className="font-extrabold text-sm text-white uppercase tracking-tight font-mono flex items-center gap-1.5">
+                  <h3 className="font-extrabold text-sm text-slate-100 uppercase tracking-tight font-mono flex items-center gap-1.5">
                     <Sliders className="w-4 h-4 text-indigo-400" />
                     One-Click Pipeline Deployer
                   </h3>
@@ -1681,7 +1681,7 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
             {/* Deploy history (Part 2.1 specs) */}
             <div className="bg-slate-900 border border-slate-800 p-5 rounded-3xl space-y-4 font-mono text-center flex flex-col justify-between">
               <div className="text-left">
-                <h3 className="font-extrabold text-white text-xs uppercase tracking-wide">Historical deployments log</h3>
+                <h3 className="font-extrabold text-slate-100 text-xs uppercase tracking-wide">Historical deployments log</h3>
                 <span className="text-[9px] text-slate-500 block">Audited checklist of system releases:</span>
               </div>
 
@@ -1690,7 +1690,7 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
                   <div key={dh.id} className="py-2.5 flex justify-between items-center bg-slate-950/20 p-2 rounded-xl mb-1.5 border border-slate-800/40">
                     <div>
                       <div className="flex items-center gap-1">
-                        <strong className="text-white text-[10px]">v{dh.version}</strong>
+                        <strong className="text-slate-100 text-[10px]">v{dh.version}</strong>
                         <span className="text-[8px] bg-slate-900 border border-slate-800 text-slate-400 px-1 rounded-sm uppercase">{dh.deployedBy.split(' ')[0]}</span>
                       </div>
                       <span className="text-[8px] text-slate-500 mt-1 block">{dh.date}</span>
@@ -1721,7 +1721,7 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
           
           <div className="flex items-center justify-between border-b border-slate-800 pb-4">
             <div className="space-y-1">
-              <h2 className="text-sm font-black text-white uppercase tracking-wider font-mono flex items-center gap-2">
+              <h2 className="text-sm font-black text-slate-100 uppercase tracking-wider font-mono flex items-center gap-2">
                 <Activity className="text-emerald-400 w-5 h-5" />
                 Real-Time Gauges & Sentry Stream
               </h2>
@@ -1735,7 +1735,7 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
             
             <div className="p-4 bg-slate-900 border border-slate-800 rounded-3xl flex flex-col justify-between h-32 relative">
               <span className="block text-slate-400 text-[8px] uppercase font-bold text-left leading-tight">CPU Core load</span>
-              <span className="text-xl font-mono font-black text-white my-3 block">{metrics.cpu != null ? `${metrics.cpu}%` : '—'}</span>
+              <span className="text-xl font-mono font-black text-slate-100 my-3 block">{metrics.cpu != null ? `${metrics.cpu}%` : '—'}</span>
               <div className="w-full bg-slate-950 h-1.5 rounded-full overflow-hidden border border-slate-800">
                 <div className={`h-full ${(metrics.cpu ?? 0) > 80 ? 'bg-rose-500' : 'bg-emerald-500'}`} style={{ width: `${metrics.cpu ?? 0}%` }}></div>
               </div>
@@ -1744,7 +1744,7 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
 
             <div className="p-4 bg-slate-900 border border-slate-800 rounded-3xl flex flex-col justify-between h-32 relative">
               <span className="block text-slate-400 text-[8px] uppercase font-bold text-left leading-tight">Memory Alloc</span>
-              <span className="text-xl font-mono font-black text-white my-3 block">{metrics.memory != null ? `${metrics.memory}%` : '—'}</span>
+              <span className="text-xl font-mono font-black text-slate-100 my-3 block">{metrics.memory != null ? `${metrics.memory}%` : '—'}</span>
               <div className="w-full bg-slate-950 h-1.5 rounded-full overflow-hidden border border-slate-800">
                 <div className={`h-full ${(metrics.memory ?? 0) > 80 ? 'bg-rose-500' : 'bg-emerald-500'}`} style={{ width: `${metrics.memory ?? 0}%` }}></div>
               </div>
@@ -1806,7 +1806,7 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
               fabricating a stream. */}
           <div className="bg-slate-900 border border-slate-800 p-5 rounded-3xl font-mono space-y-4">
             <div className="flex justify-between items-center">
-              <h3 className="text-xs uppercase font-extrabold text-white flex items-center gap-1">
+              <h3 className="text-xs uppercase font-extrabold text-slate-100 flex items-center gap-1">
                 <Shield className="w-4 h-4 text-slate-500" />
                 Sentry Active Exception Alerts & BetterStack triggers
               </h3>
@@ -1852,7 +1852,7 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
               {terminalHistory.map((line, idx) => {
                 if (line.startsWith('trados@township-os:~$')) {
                   return (
-                    <div key={idx} className="text-white font-bold mt-2 font-mono">
+                    <div key={idx} className="text-slate-100 font-bold mt-2 font-mono">
                       {line}
                     </div>
                   );
@@ -1875,7 +1875,7 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
                 placeholder="Type 'help' to review diagnostic commands..."
                 value={terminalInput}
                 onChange={(e) => setTerminalInput(e.target.value)}
-                className="grow bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xxs font-mono text-white focus:outline-none focus:border-indigo-500"
+                className="grow bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xxs font-mono text-slate-100 focus:outline-none focus:border-indigo-500"
               />
               <button 
                 type="submit"
@@ -1974,7 +1974,7 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
           
           <div className="border-b border-slate-800 pb-4 flex justify-between items-center">
             <div className="space-y-1">
-              <h2 className="text-sm font-black text-white uppercase tracking-wider font-mono flex items-center gap-2">
+              <h2 className="text-sm font-black text-slate-100 uppercase tracking-wider font-mono flex items-center gap-2">
                 <Clock className="w-5 h-5 text-indigo-400" /> System Daemon Cron Scheduler
               </h2>
               <p className="text-xxs text-slate-400">
@@ -2063,7 +2063,7 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
                   disabled={task.status !== 'active'}
                   className={`w-full py-1.5 rounded-xl font-bold font-mono text-[9px] flex items-center justify-center gap-1.5 transition-all ${
                     task.status === 'active' 
-                      ? 'bg-slate-800 hover:bg-slate-800 text-indigo-400 border border-slate-800 hover:text-white cursor-pointer' 
+                      ? 'bg-slate-800 hover:bg-slate-800 text-indigo-400 border border-slate-800 hover:text-slate-100 cursor-pointer' 
                       : 'bg-slate-900 text-slate-500 border border-transparent cursor-not-allowed'
                   }`}
                 >
@@ -2143,7 +2143,7 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
           
           <div className="border-b border-slate-800 pb-4 flex justify-between items-center">
             <div className="space-y-1">
-              <h2 className="text-sm font-black text-white uppercase tracking-wider font-mono">Environment Configuration</h2>
+              <h2 className="text-sm font-black text-slate-100 uppercase tracking-wider font-mono">Environment Configuration</h2>
               <p className="text-xxs text-slate-400">Configure sensitive secrets and live system API credentials securely in sandbox runtime context.</p>
             </div>
             
@@ -2179,7 +2179,7 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
                       const temp = e.target.value;
                       setEnvVars(prev => ({ ...prev, [key]: temp }));
                     }}
-                    className="bg-slate-950 border border-slate-800 rounded-xl text-xxs text-white p-2.5 grow focus:outline-none focus:border-indigo-500"
+                    className="bg-slate-950 border border-slate-800 rounded-xl text-xxs text-slate-100 p-2.5 grow focus:outline-none focus:border-indigo-500"
                   />
                   <button 
                     onClick={() => handleUpdateEnvVar(key, val)}

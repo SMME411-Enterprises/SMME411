@@ -523,7 +523,7 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
               <GraduationCap className="w-3.5 h-3.5" />
               SMME411 Business Academy & Rewards
             </div>
-            <h1 className="text-2xl lg:text-3xl font-black text-white tracking-tight leading-none">
+            <h1 className="text-2xl lg:text-3xl font-black text-slate-100 tracking-tight leading-none">
               Business Academy & SEFA Bounty Tracker
             </h1>
             <p className="text-xxs text-slate-400 max-w-2xl leading-relaxed">
@@ -536,8 +536,8 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
               onClick={() => setActiveSection('study')}
               className={`px-4 py-2.5 rounded-xl font-bold font-mono text-[10px] uppercase tracking-wider transition-all flex items-center gap-2 border ${
                 activeSection === 'study' 
-                  ? 'bg-indigo-600 text-white border-indigo-500 shadow-lg shadow-indigo-500/15' 
-                  : 'bg-slate-950/80 text-slate-400 border-slate-800 hover:text-white'
+                  ? 'bg-indigo-600 text-white border-indigo-500 shadow-lg shadow-indigo-500/15'
+                  : 'bg-slate-950/80 text-slate-400 border-slate-800 hover:text-slate-100'
               }`}
             >
               <BookOpen className="w-3.5 h-3.5" />
@@ -547,8 +547,8 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
               onClick={() => setActiveSection('bounty')}
               className={`px-4 py-2.5 rounded-xl font-bold font-mono text-[10px] uppercase tracking-wider transition-all flex items-center gap-2 border ${
                 activeSection === 'bounty' 
-                  ? 'bg-emerald-600 text-white border-emerald-500 shadow-lg shadow-emerald-500/15' 
-                  : 'bg-slate-950/80 text-slate-400 border-slate-800 hover:text-white'
+                  ? 'bg-emerald-600 text-white border-emerald-500 shadow-lg shadow-emerald-500/15'
+                  : 'bg-slate-950/80 text-slate-400 border-slate-800 hover:text-slate-100'
               }`}
             >
               <Coins className="w-3.5 h-3.5 animate-pulse" />
@@ -588,7 +588,7 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
                 <div className="space-y-4">
                   <div className="flex items-center gap-2 border-b border-slate-800 pb-2">
                     <BookOpen className="w-4 h-4 text-sky-400" />
-                    <h2 className="text-sm font-black text-white uppercase tracking-tight">Continue Learning</h2>
+                    <h2 className="text-sm font-black text-slate-100 uppercase tracking-tight">Continue Learning</h2>
                   </div>
                   
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -609,7 +609,7 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
               <div className="space-y-4">
                 <div className="flex items-center gap-2 border-b border-slate-800 pb-2">
                   <Compass className="w-4 h-4 text-amber-400" />
-                  <h2 className="text-sm font-black text-white uppercase tracking-tight">Recommended for You</h2>
+                  <h2 className="text-sm font-black text-slate-100 uppercase tracking-tight">Recommended for You</h2>
                 </div>
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -636,7 +636,7 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
                     <div className="flex items-center gap-2">
                       <span className="text-lg">🎯</span>
                       <div>
-                        <h2 className="text-sm font-black text-white uppercase tracking-tight">Spaza Shop Mastery Track</h2>
+                        <h2 className="text-sm font-black text-slate-100 uppercase tracking-tight">Spaza Shop Mastery Track</h2>
                         <p className="text-[10px] text-slate-500 font-medium">Specifically designed for spaza shop owners & informal food retailers (Standard & Small Businesses)</p>
                       </div>
                     </div>
@@ -662,7 +662,7 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
                     <div className="flex items-center gap-2">
                       <span className="text-lg">📈</span>
                       <div>
-                        <h2 className="text-sm font-black text-white uppercase tracking-tight">Small Business Growth Track</h2>
+                        <h2 className="text-sm font-black text-slate-100 uppercase tracking-tight">Small Business Growth Track</h2>
                         <p className="text-[10px] text-slate-500 font-medium">Specifically tailored for registered Pty Ltd entities, legal cooperatives, and enterprise scaling</p>
                       </div>
                     </div>
@@ -688,7 +688,7 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
               <div className="space-y-4">
                 <div className="flex items-center gap-2 border-b border-slate-800 pb-2">
                   <Layers className="w-4 h-4 text-pink-400" />
-                  <h2 className="text-sm font-black text-white uppercase tracking-tight">Essential Business Skills</h2>
+                  <h2 className="text-sm font-black text-slate-100 uppercase tracking-tight">Essential Business Skills</h2>
                 </div>
                 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -713,7 +713,7 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
                 <div className="space-y-4 bg-slate-950/30 p-5 rounded-2xl border border-dashed border-slate-800">
                   <div className="flex items-center gap-2 border-b border-slate-800 pb-2">
                     <Award className="w-4.5 h-4.5 text-emerald-400" />
-                    <h3 className="text-sm font-black text-white">Your Earned Trade Certificates</h3>
+                    <h3 className="text-sm font-black text-slate-100">Your Earned Trade Certificates</h3>
                   </div>
 
                   {completedCourses.length === 0 ? (
@@ -728,7 +728,7 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
                         <div key={course.id} className="bg-slate-950 border border-emerald-500/20 p-4 rounded-xl flex items-center justify-between gap-3">
                           <div className="space-y-1">
                             <span className="text-[8px] font-mono text-emerald-400 uppercase tracking-widest font-black block">COURSE COMPLETE</span>
-                            <h4 className="text-xxs font-black text-white leading-snug">{course.title}</h4>
+                            <h4 className="text-xxs font-black text-slate-100 leading-snug">{course.title}</h4>
                             <span className="text-[8px] text-slate-500 block font-mono">ID: {course.id.toUpperCase()}-SME411</span>
                           </div>
                           <div className="shrink-0 animate-bounce">
@@ -753,7 +753,7 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
 
                 <div className="space-y-4">
                   <div className="border-b border-slate-900 pb-3">
-                    <span className="text-xl font-black text-white tracking-tight block">{completedCourses.length}</span>
+                    <span className="text-xl font-black text-slate-100 tracking-tight block">{completedCourses.length}</span>
                     <span className="text-[9px] text-slate-400 font-medium">Courses Completed</span>
                   </div>
 
@@ -812,7 +812,7 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
                 <Smartphone className="w-5 h-5" />
               </div>
               <span className="text-[8px] text-slate-500 block font-mono font-bold uppercase tracking-widest">REGISTERED ROSTER</span>
-              <p className="text-2xl font-black text-white">{totalStores}</p>
+              <p className="text-2xl font-black text-slate-100">{totalStores}</p>
               <p className="text-[9px] text-indigo-300">Managed local micro-trader entities</p>
             </div>
 
@@ -837,7 +837,7 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
             <div className="bg-gradient-to-br from-indigo-950 to-slate-950 border border-indigo-800 p-5 rounded-2xl space-y-2 relative overflow-hidden flex flex-col justify-between">
               <div className="space-y-1">
                 <span className="text-[8px] text-indigo-400 block font-mono font-bold uppercase tracking-widest">DISBURSEMENT PIPELINE</span>
-                <p className="text-sm font-black text-white leading-tight">SEFA Wholesale Fund</p>
+                <p className="text-sm font-black text-slate-100 leading-tight">SEFA Wholesale Fund</p>
                 <p className="text-[9px] text-slate-400 leading-normal">Bounty pool cap: R {potentialMaxAcrossAll}</p>
               </div>
 
@@ -892,7 +892,7 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
                     placeholder="Search by Spaza, Owner, or Township..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-900 pl-9 pr-3 py-2 text-xxs font-semibold text-white rounded-xl placeholder-slate-600 outline-none focus:border-slate-800 focus:bg-slate-950 focus:text-slate-100"
+                    className="w-full bg-slate-950 border border-slate-900 pl-9 pr-3 py-2 text-xxs font-semibold text-slate-100 rounded-xl placeholder-slate-600 outline-none focus:border-slate-800 focus:bg-slate-950 focus:text-slate-100"
                   />
                 </div>
 
@@ -903,7 +903,7 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
                       onClick={() => setStatusFilter(filter)}
                       className={`px-3 py-1.5 rounded-lg text-[9px] font-mono font-bold uppercase transition-all ${
                         statusFilter === filter 
-                          ? 'bg-slate-800 text-white' 
+                          ? 'bg-slate-800 text-slate-100' 
                           : 'bg-slate-950 text-slate-500 border border-slate-900 hover:text-slate-300'
                       }`}
                     >
@@ -951,7 +951,7 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-900 pb-3">
                           <div className="space-y-1">
                             <div className="flex items-center gap-2 flex-wrap">
-                              <h3 className="text-xs font-black text-white">{s.name}</h3>
+                              <h3 className="text-xs font-black text-slate-100">{s.name}</h3>
                               <span className="text-[8px] bg-slate-900 border border-slate-800 text-slate-400 px-2 py-0.5 rounded font-mono uppercase">
                                 {s.township}
                               </span>
@@ -1017,7 +1017,7 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
                                 >
                                   <Minus className="w-3 h-3" />
                                 </button>
-                                <span className="text-xxs font-black text-white px-2 min-w-[16px] text-center font-mono">
+                                <span className="text-xxs font-black text-slate-100 px-2 min-w-[16px] text-center font-mono">
                                   {s.whatsappSales}
                                 </span>
                                 <button
@@ -1082,7 +1082,7 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
                                 >
                                   <Minus className="w-3 h-3" />
                                 </button>
-                                <span className="text-xxs font-black text-white px-2 min-w-[16px] text-center font-mono">
+                                <span className="text-xxs font-black text-slate-100 px-2 min-w-[16px] text-center font-mono">
                                   {s.coursesFinished}
                                 </span>
                                 <button
@@ -1133,14 +1133,14 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
                             <span className="text-slate-400 font-bold">Payout Breakdown Matrix:</span>
                             <div className="flex items-center gap-1.5">
                               <span className={`w-2 h-2 rounded-full ${isWaQualified ? 'bg-emerald-400 animate-ping' : 'bg-slate-600'}`} />
-                              <span className={isWaQualified ? 'text-white font-extrabold' : 'text-slate-500'}>
+                              <span className={isWaQualified ? 'text-slate-100 font-extrabold' : 'text-slate-500'}>
                                 WhatsApp integration (R350)
                               </span>
                             </div>
                             <span className="text-slate-700 font-bold font-mono">|</span>
                             <div className="flex items-center gap-1.5">
                               <span className={`w-2 h-2 rounded-full ${isAcQualified ? 'bg-emerald-400 animate-ping' : 'bg-slate-600'}`} />
-                              <span className={isAcQualified ? 'text-white font-extrabold' : 'text-slate-500'}>
+                              <span className={isAcQualified ? 'text-slate-100 font-extrabold' : 'text-slate-500'}>
                                 Trade Academy certificate (R350)
                               </span>
                             </div>
@@ -1148,7 +1148,7 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
 
                           <div className="flex items-center gap-2">
                             <span className="text-slate-500 font-mono">Potential:</span>
-                            <span className="text-[11px] font-black font-mono text-white bg-slate-900 border border-slate-800 px-2 py-0.5 rounded">
+                            <span className="text-[11px] font-black font-mono text-slate-100 bg-slate-900 border border-slate-800 px-2 py-0.5 rounded">
                               R {
                                 (s.whatsappBountyStatus === 'synced' ? 350 : 0) + 
                                 (s.academyBountyStatus === 'synced' ? 350 : 0) +
@@ -1172,7 +1172,7 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
               <div className="flex items-center gap-2 border-b border-slate-900 pb-2.5">
                 <History className="w-4 h-4 text-emerald-400 animate-pulse" />
                 <div>
-                  <h3 className="text-xs font-black text-white">Sandbox Sync Audit Logs</h3>
+                  <h3 className="text-xs font-black text-slate-100">Sandbox Sync Audit Logs</h3>
                   <p className="text-[9px] text-slate-500 font-medium">Simulated ledger entries, stored locally in this browser only</p>
                 </div>
               </div>
@@ -1197,7 +1197,7 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
                       </div>
 
                       <div className="space-y-0.5">
-                        <span className="text-[10px] font-black text-white block truncate leading-tight">
+                        <span className="text-[10px] font-black text-slate-100 block truncate leading-tight">
                           {log.spazaName}
                         </span>
                         <span className="text-[9px] text-slate-400 font-medium block">

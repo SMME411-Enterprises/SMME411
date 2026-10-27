@@ -60,7 +60,7 @@ export function CRMInteractionsLog({
       {/* Top Filter Bar */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div>
-          <h3 className="text-base font-bold text-white flex items-center gap-2">
+          <h3 className="text-base font-bold text-slate-100 flex items-center gap-2">
             <span>Stakeholder Interactions & Activity Trail</span>
             <span className="text-xs font-mono font-normal text-slate-400">({interactions.length} entries)</span>
           </h3>
@@ -77,7 +77,7 @@ export function CRMInteractionsLog({
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               placeholder="Search contact, notes..."
-              className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white focus:outline-none"
+              className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl pl-9 pr-3 py-1.5 text-xs text-slate-100 focus:outline-none"
             />
           </div>
           <button
@@ -126,7 +126,7 @@ export function CRMInteractionsLog({
                 </div>
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-bold text-white font-sans">{item.contactName}</span>
+                    <span className="text-xs font-bold text-slate-100 font-sans">{item.contactName}</span>
                     <span className="px-2 py-0.5 rounded text-[10px] font-mono uppercase bg-slate-900 border border-slate-800 text-slate-300">
                       {item.type.replace('_', ' ')}
                     </span>

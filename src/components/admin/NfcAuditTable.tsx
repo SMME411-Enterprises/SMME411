@@ -224,7 +224,7 @@ export function NfcAuditTable() {
             <ShieldCheck className="w-5 h-5" />
           </div>
           <div>
-            <h4 className="text-sm font-extrabold text-white uppercase tracking-wider flex items-center gap-2">
+            <h4 className="text-sm font-extrabold text-slate-100 uppercase tracking-wider flex items-center gap-2">
               Simulated NFC Audit Log
             </h4>
             <p className="text-[10px] text-slate-400 mt-0.5">
@@ -236,7 +236,7 @@ export function NfcAuditTable() {
         <div className="flex flex-wrap gap-2 w-full sm:w-auto">
           <button
             onClick={toggleExpandAll}
-            className="p-2 bg-slate-900 border border-slate-800 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-all flex items-center gap-1.5 cursor-pointer"
+            className="p-2 bg-slate-900 border border-slate-800 text-slate-400 hover:text-slate-100 rounded-lg hover:bg-slate-800 transition-all flex items-center gap-1.5 cursor-pointer"
             title={expandedRowIds.length === filteredLogs.length ? "Collapse All Details" : "Expand All Details"}
           >
             <Layers className="w-3.5 h-3.5 text-indigo-400" />
@@ -247,7 +247,7 @@ export function NfcAuditTable() {
 
           <button
             onClick={loadLogs}
-            className="p-2 bg-slate-900 border border-slate-800 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-all flex items-center gap-1.5 cursor-pointer"
+            className="p-2 bg-slate-900 border border-slate-800 text-slate-400 hover:text-slate-100 rounded-lg hover:bg-slate-800 transition-all flex items-center gap-1.5 cursor-pointer"
             title="Reload Logs"
           >
             <RefreshCw className="w-3.5 h-3.5" />
@@ -311,7 +311,7 @@ export function NfcAuditTable() {
                 onClick={() => setStatusFilter(filter)}
                 className={`flex-1 py-1 text-[9px] font-extrabold uppercase rounded-md transition-all cursor-pointer ${
                   statusFilter === filter
-                    ? 'bg-slate-800 text-white border border-slate-700'
+                    ? 'bg-slate-800 text-slate-100 border border-slate-700'
                     : 'text-slate-500 hover:text-slate-300'
                 }`}
               >
@@ -325,7 +325,7 @@ export function NfcAuditTable() {
         <div className="md:col-span-3 flex justify-end gap-1">
           <button
             onClick={() => setSortOrder(prev => prev === 'desc' ? 'asc' : 'desc')}
-            className="w-full bg-slate-950 border border-slate-800 hover:border-slate-700 rounded-lg py-2 px-3 flex items-center justify-between text-slate-400 hover:text-white transition-all cursor-pointer"
+            className="w-full bg-slate-950 border border-slate-800 hover:border-slate-700 rounded-lg py-2 px-3 flex items-center justify-between text-slate-400 hover:text-slate-100 transition-all cursor-pointer"
           >
             <span className="text-[10px] uppercase font-bold flex items-center gap-1">
               <Clock className="w-3.5 h-3.5 text-slate-500" /> Sort Order:
@@ -388,7 +388,7 @@ export function NfcAuditTable() {
                                 e.stopPropagation();
                                 toggleRowExpansion(log.id);
                               }}
-                              className="p-1 rounded hover:bg-slate-800 text-slate-400 hover:text-white transition-colors"
+                              className="p-1 rounded hover:bg-slate-800 text-slate-400 hover:text-slate-100 transition-colors"
                               title={isExpanded ? "Collapse Details" : "Expand Details"}
                             >
                               {isExpanded ? (
@@ -444,7 +444,7 @@ export function NfcAuditTable() {
                               className={`px-2 py-1 rounded text-[9px] font-bold border transition-colors flex items-center gap-1 cursor-pointer ${
                                 isExpanded 
                                   ? 'bg-indigo-950/60 text-indigo-300 border-indigo-800/80' 
-                                  : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white'
+                                  : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-slate-100'
                               }`}
                             >
                               <span>{isExpanded ? 'Hide' : 'Details'}</span>
@@ -480,7 +480,7 @@ export function NfcAuditTable() {
                                     <AlertTriangle className="w-3.5 h-3.5" />
                                   </span>
                                   <div>
-                                    <span className="text-[10px] font-black text-white uppercase tracking-wider flex items-center gap-2">
+                                    <span className="text-[10px] font-black text-slate-100 uppercase tracking-wider flex items-center gap-2">
                                       Simulated Entry Detail
                                       <span className="text-[8.5px] px-2 py-0.2 rounded bg-amber-950 border border-amber-800 text-amber-300 font-mono">
                                         NOT REAL HARDWARE DATA
@@ -523,7 +523,7 @@ export function NfcAuditTable() {
                                           e.stopPropagation();
                                           handleCopyCoordinates(log.gpsCoordinates!, log.id);
                                         }}
-                                        className="p-0.5 hover:text-white transition-colors cursor-pointer shrink-0"
+                                        className="p-0.5 hover:text-slate-100 transition-colors cursor-pointer shrink-0"
                                         title="Copy"
                                       >
                                         {copiedId === log.id ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3 text-slate-500" />}
@@ -560,7 +560,7 @@ export function NfcAuditTable() {
                 </span>
                 <button
                   onClick={() => setSelectedRecord(null)}
-                  className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800 transition-colors cursor-pointer"
+                  className="text-slate-500 hover:text-slate-100 p-1 rounded hover:bg-slate-800 transition-colors cursor-pointer"
                 >
                   Close
                 </button>
@@ -569,7 +569,7 @@ export function NfcAuditTable() {
               <div className="space-y-3">
                 <div>
                   <span className="text-[8px] text-slate-500 uppercase font-black block">Log Event Identity</span>
-                  <span className="text-sm font-extrabold text-white font-mono">{selectedRecord.id}</span>
+                  <span className="text-sm font-extrabold text-slate-100 font-mono">{selectedRecord.id}</span>
                 </div>
 
                 <div className="p-3 bg-slate-950 border border-slate-800 rounded-xl space-y-2">
@@ -671,7 +671,7 @@ export function NfcAuditTable() {
       {/* Summary Footer bar */}
       <div className="bg-slate-900 px-6 py-3 border-t border-slate-800 flex flex-col md:flex-row justify-between items-start md:items-center gap-3 text-[10px] text-slate-400">
         <div className="flex flex-wrap gap-4">
-          <span>Total Logged Events: <strong className="text-white font-bold">{auditLogs.length}</strong></span>
+          <span>Total Logged Events: <strong className="text-slate-100 font-bold">{auditLogs.length}</strong></span>
           <span className="text-emerald-400">Verified Passes: <strong className="font-bold">{auditLogs.filter(l => l.status === 'VERIFIED').length}</strong></span>
           <span className="text-rose-400">Blocked Failures: <strong className="font-bold">{auditLogs.filter(l => l.status === 'FAILED').length}</strong></span>
         </div>

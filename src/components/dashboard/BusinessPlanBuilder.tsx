@@ -163,7 +163,7 @@ export default function BusinessPlanBuilder({ businessInfo, triggerNotification 
     <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-5" id="business-plan-builder">
       <div className="flex justify-between items-center border-b border-slate-800 pb-3">
         <div>
-          <h3 className="font-extrabold text-white text-base flex items-center gap-2">
+          <h3 className="font-extrabold text-slate-100 text-base flex items-center gap-2">
             <FileText className="w-5 h-5 text-indigo-400" />
             Business Plan Builder
           </h3>
@@ -178,7 +178,7 @@ export default function BusinessPlanBuilder({ businessInfo, triggerNotification 
             value={summary}
             onChange={(e) => setSummary(e.target.value)}
             rows={3}
-            className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-600 p-2.5 rounded-xl text-xs text-white outline-none leading-relaxed transition-all"
+            className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-600 p-2.5 rounded-xl text-xs text-slate-100 outline-none leading-relaxed transition-all"
             placeholder="What does your business do, in a few sentences?"
           />
         </div>
@@ -188,7 +188,7 @@ export default function BusinessPlanBuilder({ businessInfo, triggerNotification 
             value={problemSolution}
             onChange={(e) => setProblemSolution(e.target.value)}
             rows={3}
-            className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-600 p-2.5 rounded-xl text-xs text-white outline-none leading-relaxed transition-all"
+            className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-600 p-2.5 rounded-xl text-xs text-slate-100 outline-none leading-relaxed transition-all"
             placeholder="What problem are you solving, and how?"
           />
         </div>
@@ -198,7 +198,7 @@ export default function BusinessPlanBuilder({ businessInfo, triggerNotification 
             value={targetMarket}
             onChange={(e) => setTargetMarket(e.target.value)}
             rows={3}
-            className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-600 p-2.5 rounded-xl text-xs text-white outline-none leading-relaxed transition-all"
+            className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-600 p-2.5 rounded-xl text-xs text-slate-100 outline-none leading-relaxed transition-all"
             placeholder="Who are your customers?"
           />
         </div>
@@ -208,7 +208,7 @@ export default function BusinessPlanBuilder({ businessInfo, triggerNotification 
             value={strategy}
             onChange={(e) => setStrategy(e.target.value)}
             rows={3}
-            className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-600 p-2.5 rounded-xl text-xs text-white outline-none leading-relaxed transition-all"
+            className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-600 p-2.5 rounded-xl text-xs text-slate-100 outline-none leading-relaxed transition-all"
             placeholder="How will you reach and sell to them?"
           />
         </div>

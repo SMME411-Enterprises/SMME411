@@ -250,7 +250,7 @@ export default function BusinessPassportView({ businessId, triggerNotification }
       {/* HEADER SECTION */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-slate-800 pb-4">
         <div>
-          <h2 className="font-extrabold text-white text-base flex items-center gap-2">
+          <h2 className="font-extrabold text-slate-100 text-base flex items-center gap-2">
             <FileText className="w-5 h-5 text-sky-400" />
             Verifiable Business Credit Passport Centerpiece
           </h2>
@@ -338,7 +338,7 @@ export default function BusinessPassportView({ businessId, triggerNotification }
           <div className="flex justify-between items-center bg-slate-950 p-4 border border-slate-800 rounded-xl">
             <div className="space-y-1 text-left">
               <span className="text-[9px] text-slate-500 uppercase tracking-widest font-mono">SEALED STATE CREDENTIAL</span>
-              <h4 className="text-sm font-extrabold text-white text-bold">{displayedPassport.businessName}</h4>
+              <h4 className="text-sm font-extrabold text-slate-100 text-bold">{displayedPassport.businessName}</h4>
               <div className="flex items-center gap-2 text-xxs text-slate-400 font-sans">
                 <span>CIPC: {displayedPassport.registrationNumber || 'Unregistered'}</span>
                 <span>•</span>
@@ -381,7 +381,7 @@ export default function BusinessPassportView({ businessId, triggerNotification }
             
             {/* BOOKKEEPING & INTEGRITY */}
             <div className="p-3.5 bg-slate-950/60 border border-slate-900 rounded-xl space-y-3.5">
-              <span className="font-extrabold text-white block uppercase text-[10px] tracking-wider border-b border-slate-900 pb-1.5 font-mono">
+              <span className="font-extrabold text-slate-100 block uppercase text-[10px] tracking-wider border-b border-slate-900 pb-1.5 font-mono">
                 Ledger Quality & Bookkeeping Balance
               </span>
 
@@ -418,7 +418,7 @@ export default function BusinessPassportView({ businessId, triggerNotification }
 
             {/* FUNDING DISBURSEMENT QUALIFICATION */}
             <div className="p-3.5 bg-slate-950/60 border border-slate-900 rounded-xl space-y-3.5">
-              <span className="font-extrabold text-white block uppercase text-[10px] tracking-wider border-b border-slate-900 pb-1.5 font-mono">
+              <span className="font-extrabold text-slate-100 block uppercase text-[10px] tracking-wider border-b border-slate-900 pb-1.5 font-mono">
                 Underwriting & Loan Disbursal Bracket
               </span>
 

@@ -16,7 +16,7 @@ export function BankAccountLinkModal({ businessId, isOpen, onClose, onVerified }
       <div className="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-2xl relative shadow-2xl overflow-y-auto max-h-[90vh]">
         <button 
           onClick={onClose} 
-          className="absolute right-6 top-6 text-slate-400 hover:text-white transition-colors cursor-pointer z-10"
+          className="absolute right-6 top-6 text-slate-400 hover:text-slate-100 transition-colors cursor-pointer z-10"
           id="close-bank-modal"
         >
           <X className="w-5 h-5" />

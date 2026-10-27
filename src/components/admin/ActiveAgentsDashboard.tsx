@@ -23,7 +23,7 @@ export function ActiveAgentsDashboard({
       
       <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4 bg-slate-950 p-5 rounded-3xl border border-slate-800">
         <div className="space-y-1">
-          <h2 className="text-sm font-black text-white uppercase tracking-wider font-mono flex items-center gap-1.5">
+          <h2 className="text-sm font-black text-slate-100 uppercase tracking-wider font-mono flex items-center gap-1.5">
             <Zap className="w-4 h-4 text-amber-400 animate-bounce" />
             Planned micro-agents (status tracker)
           </h2>
@@ -55,7 +55,7 @@ export function ActiveAgentsDashboard({
                   {agent.type === 'grant' && '🎁'}
                 </div>
                 <div>
-                  <h3 className="font-black text-white text-xs">{agent.name}</h3>
+                  <h3 className="font-black text-slate-100 text-xs">{agent.name}</h3>
                   <p className="text-slate-400 text-[10px] font-sans mt-0.5">{agent.description}</p>
                 </div>
               </div>

@@ -75,7 +75,7 @@ export const DeadLetterQueuePanel: React.FC<DeadLetterQueuePanelProps> = ({ trig
             <div className="w-8 h-8 rounded-lg bg-purple-500/10 border border-purple-500/30 flex items-center justify-center text-purple-400">
               <Activity className="w-4 h-4" />
             </div>
-            <h2 className="text-lg font-black text-white tracking-tight">Statutory Circuit Breakers & Dead-Letter Queue (DLQ)</h2>
+            <h2 className="text-lg font-black text-slate-100 tracking-tight">Statutory Circuit Breakers & Dead-Letter Queue (DLQ)</h2>
             <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-purple-500/20 text-purple-300 border border-purple-500/30">
               Self-Healing Mesh
             </span>
@@ -115,12 +115,12 @@ export const DeadLetterQueuePanel: React.FC<DeadLetterQueuePanelProps> = ({ trig
                 </span>
               </div>
 
-              <h4 className="text-sm font-bold text-white mb-2">{breaker.serviceName}</h4>
+              <h4 className="text-sm font-bold text-slate-100 mb-2">{breaker.serviceName}</h4>
 
               <div className="space-y-1 text-[11px] font-mono text-slate-400">
                 <div className="flex justify-between">
                   <span>Latency:</span>
-                  <span className="text-white font-bold">{breaker.latencyMs} ms</span>
+                  <span className="text-slate-100 font-bold">{breaker.latencyMs} ms</span>
                 </div>
                 <div className="flex justify-between">
                   <span>24h Uptime:</span>
@@ -151,7 +151,7 @@ export const DeadLetterQueuePanel: React.FC<DeadLetterQueuePanelProps> = ({ trig
       {/* Dead-Letter Queue Table */}
       <div className="bg-slate-900/70 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
         <div className="p-4 border-b border-slate-800 flex items-center justify-between">
-          <h3 className="text-sm font-bold text-white flex items-center gap-2">
+          <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
             <AlertOctagon className="w-4 h-4 text-rose-400" />
             Dead-Letter Event Queue ({dlq.length} Records)
           </h3>
@@ -176,7 +176,7 @@ export const DeadLetterQueuePanel: React.FC<DeadLetterQueuePanelProps> = ({ trig
             <tbody className="divide-y divide-slate-800/60">
               {dlq.map((item) => (
                 <tr key={item.id} className="hover:bg-slate-800/30 transition-colors">
-                  <td className="py-3 px-4 font-bold text-white">{item.id}</td>
+                  <td className="py-3 px-4 font-bold text-slate-100">{item.id}</td>
                   <td className="py-3 px-4 text-indigo-400">{item.serviceKey}</td>
                   <td className="py-3 px-4 text-slate-200">{item.eventType}</td>
                   <td className="py-3 px-4 text-rose-400 text-[11px] max-w-xs truncate">{item.errorMessage}</td>

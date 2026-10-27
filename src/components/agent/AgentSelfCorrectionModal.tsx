@@ -53,7 +53,7 @@ export function AgentSelfCorrectionModal({
           <button 
             type="button"
             onClick={onClose}
-            className="text-slate-500 hover:text-white transition-colors p-1 cursor-pointer"
+            className="text-slate-500 hover:text-slate-100 transition-colors p-1 cursor-pointer"
             title="Close Audit"
           >
             <X className="w-4 h-4" />

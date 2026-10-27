@@ -175,7 +175,7 @@ export function OfflineCertScannerModal({ isOpen, onClose, onTriggerNotification
               <WifiOff className="w-6 h-6" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-white uppercase tracking-wider flex items-center gap-2">
+              <h3 className="text-base font-bold text-slate-100 uppercase tracking-wider flex items-center gap-2">
                 Offline Certificate Scanner
                 <span className="text-[10px] px-2 py-0.5 rounded-full bg-indigo-950 text-indigo-300 border border-indigo-800">
                   ZERO NETWORK
@@ -192,7 +192,7 @@ export function OfflineCertScannerModal({ isOpen, onClose, onTriggerNotification
               stopCamera();
               onClose();
             }}
-            className="p-2 bg-slate-800 hover:bg-slate-800 border border-slate-700 text-slate-400 hover:text-white rounded-xl transition cursor-pointer"
+            className="p-2 bg-slate-800 hover:bg-slate-800 border border-slate-700 text-slate-400 hover:text-slate-100 rounded-xl transition cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -259,7 +259,7 @@ export function OfflineCertScannerModal({ isOpen, onClose, onTriggerNotification
                     value={manualPayload}
                     onChange={(e) => setManualPayload(e.target.value)}
                     placeholder="Paste SMME411:// payload or raw JSON..."
-                    className="w-full bg-slate-900 border border-slate-800 focus:border-indigo-500 rounded-xl pl-8 pr-16 py-2 text-xs text-white placeholder-slate-500 font-mono focus:outline-none"
+                    className="w-full bg-slate-900 border border-slate-800 focus:border-indigo-500 rounded-xl pl-8 pr-16 py-2 text-xs text-slate-100 placeholder-slate-500 font-mono focus:outline-none"
                   />
                   <button
                     type="button"
@@ -308,7 +308,7 @@ export function OfflineCertScannerModal({ isOpen, onClose, onTriggerNotification
                   >
                     {result.isValid ? 'Signature Verified Offline' : 'Not Valid'}
                   </span>
-                  {result.certificateId && <h4 className="text-sm font-bold text-white mt-1 font-mono">{result.certificateId}</h4>}
+                  {result.certificateId && <h4 className="text-sm font-bold text-slate-100 mt-1 font-mono">{result.certificateId}</h4>}
                 </div>
               </div>
 

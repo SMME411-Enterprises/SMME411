@@ -1210,11 +1210,11 @@ export default function HomePortal({
                 </span>
               )}
             </div>
-            <h2 className="text-2xl font-black text-white tracking-tight leading-none">
-              Welcome back, <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-sky-300">{businessInfo.owner}</span>
+            <h2 className="text-2xl font-black text-slate-100 tracking-tight leading-none">
+              Welcome back, <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-sky-300 light:from-blue-600 light:to-sky-600">{businessInfo.owner}</span>
             </h2>
             <p className="text-xs text-slate-300 max-w-xl font-medium">
-              You are currently viewing the <strong className="text-white">{businessInfo.name}</strong> growth workspace portal. Leverage pooled logistics, dynamic bookkeeping registries, and verified Trust credentials to scale from Informal to Banked & Fundable.
+              You are currently viewing the <strong className="text-slate-100">{businessInfo.name}</strong> growth workspace portal. Leverage pooled logistics, dynamic bookkeeping registries, and verified Trust credentials to scale from Informal to Banked & Fundable.
             </p>
           </div>
 

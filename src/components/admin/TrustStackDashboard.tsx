@@ -112,7 +112,7 @@ export function TrustStackDashboard() {
           </div>
           <div>
             <div className="text-[10px] font-mono text-slate-400 uppercase tracking-wider">Verified Stack Engines</div>
-            <div className="text-xl font-bold text-white">4 Dimensional Matrix</div>
+            <div className="text-xl font-bold text-slate-100">4 Dimensional Matrix</div>
           </div>
         </div>
 
@@ -122,7 +122,7 @@ export function TrustStackDashboard() {
           </div>
           <div>
             <div className="text-[10px] font-mono text-slate-400 uppercase tracking-wider">Compliance Multipliers</div>
-            <div className="text-xl font-bold text-white">Up to +100 Score Pts</div>
+            <div className="text-xl font-bold text-slate-100">Up to +100 Score Pts</div>
           </div>
         </div>
 
@@ -132,7 +132,7 @@ export function TrustStackDashboard() {
           </div>
           <div>
             <div className="text-[10px] font-mono text-slate-400 uppercase tracking-wider">Simulated Registrations</div>
-            <div className="text-xl font-bold text-white">{businesses.length} SMMEs Vetted</div>
+            <div className="text-xl font-bold text-slate-100">{businesses.length} SMMEs Vetted</div>
           </div>
         </div>
       </div>
@@ -153,7 +153,7 @@ export function TrustStackDashboard() {
         {/* Left Column: Businesses list (4 cols) */}
         <Card radius="2xl" className="lg:col-span-4 space-y-4">
           <div className="flex justify-between items-center border-b border-slate-800 pb-3">
-            <h3 className="font-bold text-sm text-white font-mono uppercase tracking-wider">Enterprise Accounts</h3>
+            <h3 className="font-bold text-sm text-slate-100 font-mono uppercase tracking-wider">Enterprise Accounts</h3>
             <button 
               onClick={loadBusinesses} 
               className="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg transition-all"
@@ -208,14 +208,14 @@ export function TrustStackDashboard() {
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center bg-slate-950/60 p-4 rounded-xl border border-slate-800 gap-4">
                 <div>
                   <div className="text-[9px] font-mono text-indigo-400 uppercase tracking-wider">ACTIVE WORKSPACE</div>
-                  <h4 className="text-base font-bold text-white uppercase">{selectedBusiness.name}</h4>
+                  <h4 className="text-base font-bold text-slate-100 uppercase">{selectedBusiness.name}</h4>
                   <p className="text-[10px] text-slate-400">Owner: {selectedBusiness.owner} • Est: {selectedBusiness.established}</p>
                 </div>
                 
                 <div className="flex items-center gap-4">
                   <div className="text-center bg-slate-900 border border-slate-800 px-4 py-2 rounded-xl">
                     <div className="text-[8px] font-mono text-slate-500 uppercase">Current Score</div>
-                    <div className="text-lg font-bold text-white font-mono">{selectedBusiness.trustScore || selectedBusiness.trust_score || 45} PTS</div>
+                    <div className="text-lg font-bold text-slate-100 font-mono">{selectedBusiness.trustScore || selectedBusiness.trust_score || 45} PTS</div>
                   </div>
                   <div className="text-center bg-slate-900 border border-slate-800 px-4 py-2 rounded-xl">
                     <div className="text-[8px] font-mono text-slate-500 uppercase">Active Credentials</div>
@@ -228,7 +228,7 @@ export function TrustStackDashboard() {
 
               {/* Dimensional Stack Grid */}
               <div className="space-y-6">
-                <h5 className="font-bold text-xs text-white font-mono uppercase tracking-wider">Trust Stack Verification Pipeline</h5>
+                <h5 className="font-bold text-xs text-slate-100 font-mono uppercase tracking-wider">Trust Stack Verification Pipeline</h5>
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {categories.map((cat) => {
@@ -242,7 +242,7 @@ export function TrustStackDashboard() {
                             {getIcon(cat.icon)}
                           </div>
                           <div>
-                            <h6 className="font-bold text-xs text-white">{cat.name}</h6>
+                            <h6 className="font-bold text-xs text-slate-100">{cat.name}</h6>
                             <p className="text-[9px] text-slate-500">{cat.description}</p>
                           </div>
                         </div>
@@ -256,7 +256,7 @@ export function TrustStackDashboard() {
                               <div key={el.id} className="flex justify-between items-start gap-3 p-3 bg-slate-900/60 border border-slate-800 rounded-xl">
                                 <div className="space-y-0.5 flex-1">
                                   <div className="flex items-center gap-1.5">
-                                    <span className="font-bold text-[11px] text-white leading-tight">{el.name}</span>
+                                    <span className="font-bold text-[11px] text-slate-100 leading-tight">{el.name}</span>
                                     <span className="text-[9px] font-mono text-emerald-400 bg-emerald-500/10 px-1.5 py-0.2 rounded font-extrabold">+{el.points_weight} PTS</span>
                                   </div>
                                   <p className="text-[10px] text-slate-400 leading-normal">{el.description}</p>

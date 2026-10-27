@@ -119,7 +119,7 @@ export function AuditLog({ triggerNotification }: AuditLogProps) {
               LEDGER VERIFICATION AUDIT TRAIL
             </span>
           </div>
-          <h2 className="text-sm font-black text-white uppercase tracking-wider flex items-center gap-1.5 font-mono">
+          <h2 className="text-sm font-black text-slate-100 uppercase tracking-wider flex items-center gap-1.5 font-mono">
             <Server className="w-4 h-4 text-indigo-400" />
             Verification Pipeline Logs
           </h2>
@@ -160,7 +160,7 @@ export function AuditLog({ triggerNotification }: AuditLogProps) {
             placeholder="Filter by message text, action identifier, log ID..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full bg-slate-900 border border-slate-800 rounded-xl py-2.5 pl-10 pr-4 text-xxs text-white focus:outline-none focus:border-slate-700"
+            className="w-full bg-slate-900 border border-slate-800 rounded-xl py-2.5 pl-10 pr-4 text-xxs text-slate-100 focus:outline-none focus:border-slate-700"
           />
         </div>
 
@@ -170,7 +170,7 @@ export function AuditLog({ triggerNotification }: AuditLogProps) {
             <button 
               key={f}
               onClick={() => setFilter(f)}
-              className={`flex-1 text-center py-1.5 px-2 rounded-lg transition-all capitalize ${filter === f ? 'bg-indigo-600 text-white shadow-inner' : 'text-slate-400 hover:text-white'}`}
+              className={`flex-1 text-center py-1.5 px-2 rounded-lg transition-all capitalize ${filter === f ? 'bg-indigo-600 text-white shadow-inner' : 'text-slate-400 hover:text-slate-100'}`}
             >
               {f === 'all' ? 'All Trace' : f}
             </button>

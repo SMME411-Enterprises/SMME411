@@ -126,7 +126,7 @@ export function AIActionButtons({ actions, onExecuteAction, className = '' }: AI
                   <IconComponent className="w-3.5 h-3.5" />
                 </div>
                 <div className="truncate">
-                  <div className="text-xs font-bold text-slate-200 group-hover:text-white truncate">
+                  <div className="text-xs font-bold text-slate-200 group-hover:text-slate-100 truncate">
                     {action.label}
                   </div>
                   {action.description && (

@@ -44,7 +44,7 @@ export function CRMStatsHeader({
               POPIA Compliant
             </span>
           </div>
-          <h1 className="text-2xl font-bold font-sans text-white flex items-center gap-2.5">
+          <h1 className="text-2xl font-bold font-sans text-slate-100 flex items-center gap-2.5">
             Customer Relationships & Sales Pipeline
           </h1>
           <p className="text-xs text-slate-400 mt-1 max-w-2xl">
@@ -72,7 +72,7 @@ export function CRMStatsHeader({
 
           <button
             onClick={onOpenOutreach}
-            className="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white border border-slate-700 text-xs font-bold font-mono rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer"
+            className="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-slate-100 border border-slate-700 text-xs font-bold font-mono rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <Send className="w-3.5 h-3.5 text-emerald-400" />
             <span>Broadcast</span>
@@ -80,7 +80,7 @@ export function CRMStatsHeader({
 
           <button
             onClick={onOpenQuoteGenerator}
-            className="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white border border-slate-700 text-xs font-bold font-mono rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer"
+            className="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-slate-100 border border-slate-700 text-xs font-bold font-mono rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <FileText className="w-3.5 h-3.5 text-amber-400" />
             <span>Quote</span>
@@ -104,7 +104,7 @@ export function CRMStatsHeader({
             <span className="text-[10px] font-mono uppercase font-bold tracking-wider">Contacts</span>
             <Users className="w-3.5 h-3.5 text-indigo-400" />
           </div>
-          <div className="text-xl font-black text-white font-mono">
+          <div className="text-xl font-black text-slate-100 font-mono">
             {metrics.totalContacts}
           </div>
           <div className="text-[10px] text-slate-500 mt-0.5 flex items-center gap-1 font-mono">
@@ -120,7 +120,7 @@ export function CRMStatsHeader({
             <span className="text-[10px] font-mono uppercase font-bold tracking-wider">Active Deals</span>
             <TrendingUp className="w-3.5 h-3.5 text-emerald-400" />
           </div>
-          <div className="text-xl font-black text-white font-mono">
+          <div className="text-xl font-black text-slate-100 font-mono">
             {metrics.activeDealsCount}
           </div>
           <div className="text-[10px] text-emerald-400 font-mono mt-0.5">
@@ -162,7 +162,7 @@ export function CRMStatsHeader({
             <span className="text-[10px] font-mono uppercase font-bold tracking-wider">POPIA Consent</span>
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
           </div>
-          <div className="text-xl font-black text-white font-mono">
+          <div className="text-xl font-black text-slate-100 font-mono">
             {metrics.popiaConsentRate}%
           </div>
           <div className={`text-[10px] mt-0.5 font-mono ${metrics.popiaConsentRate >= 100 ? 'text-emerald-400' : 'text-amber-400'}`}>

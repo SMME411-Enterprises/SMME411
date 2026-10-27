@@ -124,7 +124,7 @@ export default function DistributionChannelsDashboard() {
   return (
     <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4" id="distribution-channels">
       <div className="border-b border-slate-800 pb-3">
-        <h3 className="font-extrabold text-white text-base flex items-center gap-2">
+        <h3 className="font-extrabold text-slate-100 text-base flex items-center gap-2">
           <Radio className="w-5 h-5 text-indigo-400" />
           Distribution Channels
         </h3>
@@ -144,7 +144,7 @@ export default function DistributionChannelsDashboard() {
             </div>
             {card.count > 0 ? (
               <>
-                <p className="text-lg font-extrabold text-white">R {card.volume.toLocaleString()}</p>
+                <p className="text-lg font-extrabold text-slate-100">R {card.volume.toLocaleString()}</p>
                 <p className="text-[10px] text-slate-500">{card.count} completed transaction{card.count === 1 ? '' : 's'}</p>
                 {card.extra && <p className="text-[10px] text-emerald-400">{card.extra}</p>}
               </>

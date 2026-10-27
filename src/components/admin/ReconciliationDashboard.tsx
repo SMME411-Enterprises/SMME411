@@ -73,7 +73,7 @@ export const ReconciliationDashboard: React.FC<ReconciliationDashboardProps> = (
             <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
               <DollarSign className="w-4 h-4" />
             </div>
-            <h2 className="text-lg font-black text-white tracking-tight">Autonomous Dual-Entry & Escrow Reconciliation</h2>
+            <h2 className="text-lg font-black text-slate-100 tracking-tight">Autonomous Dual-Entry & Escrow Reconciliation</h2>
             <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
               Zero-Drift Engine
             </span>
@@ -99,7 +99,7 @@ export const ReconciliationDashboard: React.FC<ReconciliationDashboardProps> = (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-slate-900/60 border border-slate-800 p-4 rounded-xl">
           <span className="text-[11px] text-slate-400 font-mono uppercase block">Total Audited POS Volume</span>
-          <span className="text-2xl font-black text-white mt-1 block">R{totalPosAllTime.toLocaleString('en-ZA', { minimumFractionDigits: 2 })}</span>
+          <span className="text-2xl font-black text-slate-100 mt-1 block">R{totalPosAllTime.toLocaleString('en-ZA', { minimumFractionDigits: 2 })}</span>
           <div className="flex items-center gap-1.5 text-[11px] text-emerald-400 mt-2 font-mono">
             <CheckCircle className="w-3 h-3" /> 100% matched to POS hashes
           </div>
@@ -139,7 +139,7 @@ export const ReconciliationDashboard: React.FC<ReconciliationDashboardProps> = (
           className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
             activeSubTab === 'eod_reconcile'
               ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-900/20'
-              : 'text-slate-400 hover:text-white'
+              : 'text-slate-400 hover:text-slate-100'
           }`}
         >
           <Layers className="w-3.5 h-3.5" />
@@ -150,7 +150,7 @@ export const ReconciliationDashboard: React.FC<ReconciliationDashboardProps> = (
           className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
             activeSubTab === 'funder_escrow'
               ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-900/20'
-              : 'text-slate-400 hover:text-white'
+              : 'text-slate-400 hover:text-slate-100'
           }`}
         >
           <TrendingUp className="w-3.5 h-3.5" />
@@ -162,7 +162,7 @@ export const ReconciliationDashboard: React.FC<ReconciliationDashboardProps> = (
       {activeSubTab === 'eod_reconcile' && (
         <div className="bg-slate-900/70 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
           <div className="p-4 border-b border-slate-800 flex items-center justify-between">
-            <h3 className="text-sm font-bold text-white flex items-center gap-2">
+            <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
               <FileText className="w-4 h-4 text-indigo-400" />
               Automated Daily Dual-Entry Settlement Journal
             </h3>
@@ -188,7 +188,7 @@ export const ReconciliationDashboard: React.FC<ReconciliationDashboardProps> = (
               <tbody className="divide-y divide-slate-800/60 font-mono">
                 {batches.map((batch) => (
                   <tr key={batch.id} className="hover:bg-slate-800/30 transition-colors">
-                    <td className="py-3 px-4 font-bold text-white">{batch.id}</td>
+                    <td className="py-3 px-4 font-bold text-slate-100">{batch.id}</td>
                     <td className="py-3 px-4 text-slate-400">{batch.batchDate}</td>
                     <td className="py-3 px-4 text-emerald-400 font-bold">
                       R{batch.totalPosVolume.toLocaleString('en-ZA', { minimumFractionDigits: 2 })}
@@ -206,7 +206,7 @@ export const ReconciliationDashboard: React.FC<ReconciliationDashboardProps> = (
                     </td>
                     <td className="py-3 px-4">
                       <div className="flex flex-col text-[11px]">
-                        <span className="text-white font-bold">R{batch.actualBankFeedBalance.toLocaleString('en-ZA', { minimumFractionDigits: 2 })}</span>
+                        <span className="text-slate-100 font-bold">R{batch.actualBankFeedBalance.toLocaleString('en-ZA', { minimumFractionDigits: 2 })}</span>
                         {batch.discrepancyAmount === 0 ? (
                           <span className="text-[10px] text-emerald-400">0.00 Variance</span>
                         ) : (
@@ -247,17 +247,17 @@ export const ReconciliationDashboard: React.FC<ReconciliationDashboardProps> = (
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
                       {escrow.id}
                     </span>
-                    <h3 className="font-extrabold text-white text-base">{escrow.applicantBusinessName}</h3>
+                    <h3 className="font-extrabold text-slate-100 text-base">{escrow.applicantBusinessName}</h3>
                   </div>
                   <span className="text-xs text-slate-400 font-mono mt-1 block">
-                    Funder Facility: <strong className="text-white">{escrow.funderName}</strong>
+                    Funder Facility: <strong className="text-slate-100">{escrow.funderName}</strong>
                   </span>
                 </div>
 
                 <div className="flex items-center gap-4 bg-slate-950/60 px-4 py-2 rounded-xl border border-slate-800 font-mono text-xs">
                   <div>
                     <span className="text-[10px] text-slate-500 block uppercase">Total Facility</span>
-                    <span className="font-bold text-white">R{escrow.totalFacilityAmount.toLocaleString()}</span>
+                    <span className="font-bold text-slate-100">R{escrow.totalFacilityAmount.toLocaleString()}</span>
                   </div>
                   <div className="border-l border-slate-800 pl-3">
                     <span className="text-[10px] text-emerald-500 block uppercase">Released</span>
@@ -299,7 +299,7 @@ export const ReconciliationDashboard: React.FC<ReconciliationDashboardProps> = (
                         </span>
                       </div>
 
-                      <span className="text-xl font-black text-white block mb-1">
+                      <span className="text-xl font-black text-slate-100 block mb-1">
                         R{tranche.amount.toLocaleString()}
                       </span>
 

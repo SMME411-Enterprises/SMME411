@@ -380,7 +380,7 @@ export function BeneficialOwnership({ businessId }: BeneficialOwnershipProps) {
             <Users className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-sm font-black text-white uppercase tracking-wider">CIPC Beneficial Ownership Register</h2>
+            <h2 className="text-sm font-black text-slate-100 uppercase tracking-wider">CIPC Beneficial Ownership Register</h2>
             <p className="text-xxs text-slate-400">Track and declare interest, control and natural person ownership details</p>
           </div>
         </div>
@@ -429,7 +429,7 @@ export function BeneficialOwnership({ businessId }: BeneficialOwnershipProps) {
         <div className="bg-slate-950/40 border border-slate-800 p-5 rounded-xl space-y-4">
           <div className="flex justify-between items-center pb-2 border-b border-slate-900">
             <div>
-              <h3 className="text-xs font-extrabold text-white uppercase tracking-wider">Beneficial Owners List</h3>
+              <h3 className="text-xs font-extrabold text-slate-100 uppercase tracking-wider">Beneficial Owners List</h3>
               <p className="text-[10px] text-slate-500">{owners.length} registered natural persons</p>
             </div>
             <button 
@@ -504,7 +504,7 @@ export function BeneficialOwnership({ businessId }: BeneficialOwnershipProps) {
         <div className="bg-slate-950/40 border border-slate-800 p-5 rounded-xl space-y-4">
           <div className="flex justify-between items-center pb-2 border-b border-slate-900">
             <div>
-              <h3 className="text-xs font-extrabold text-white uppercase tracking-wider">Securities / Members Register</h3>
+              <h3 className="text-xs font-extrabold text-slate-100 uppercase tracking-wider">Securities / Members Register</h3>
               <p className="text-[10px] text-slate-500">{securities.length} share ledger records</p>
             </div>
             <div className="flex gap-1.5">
@@ -574,7 +574,7 @@ export function BeneficialOwnership({ businessId }: BeneficialOwnershipProps) {
               <CheckCircle className="w-5 h-5" />
             </div>
             <div>
-              <h4 className="text-xs font-extrabold text-white uppercase tracking-wider">Declaration Recorded on SMME411</h4>
+              <h4 className="text-xs font-extrabold text-slate-100 uppercase tracking-wider">Declaration Recorded on SMME411</h4>
               <p className="text-[10px] text-slate-400">Not yet filed with CIPC -- file this yourself at bizportal.gov.za</p>
             </div>
           </div>
@@ -617,7 +617,7 @@ export function BeneficialOwnership({ businessId }: BeneficialOwnershipProps) {
       ) : (
         <div className="bg-slate-950/20 border border-slate-800 p-5 rounded-xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div className="space-y-1">
-            <h4 className="text-xs font-extrabold text-white uppercase tracking-wider">Required: Annual Beneficial Register Certification</h4>
+            <h4 className="text-xs font-extrabold text-slate-100 uppercase tracking-wider">Required: Annual Beneficial Register Certification</h4>
             <p className="text-xxs text-slate-400">Complete beneficial owner profiling above before submitting declaration to CIPC.</p>
           </div>
           <div className="flex gap-2 w-full sm:w-auto">
@@ -652,7 +652,7 @@ export function BeneficialOwnership({ businessId }: BeneficialOwnershipProps) {
             
             <div className="flex items-center gap-2 pb-3 border-b border-slate-800/60">
               <Users className="w-5 h-5 text-blue-400" />
-              <h3 className="text-sm font-black text-white uppercase tracking-wider">Add Beneficial Owner</h3>
+              <h3 className="text-sm font-black text-slate-100 uppercase tracking-wider">Add Beneficial Owner</h3>
             </div>
 
             <div className="space-y-4 py-4 overflow-y-auto pr-1">
@@ -775,7 +775,7 @@ export function BeneficialOwnership({ businessId }: BeneficialOwnershipProps) {
             
             <div className="flex items-center gap-2 pb-3 border-b border-slate-800/60">
               <FileText className="w-5 h-5 text-blue-400" />
-              <h3 className="text-sm font-black text-white uppercase tracking-wider">Add share registry entry</h3>
+              <h3 className="text-sm font-black text-slate-100 uppercase tracking-wider">Add share registry entry</h3>
             </div>
 
             <div className="space-y-4 py-4 overflow-y-auto pr-1">

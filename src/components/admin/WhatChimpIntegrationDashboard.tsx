@@ -218,7 +218,7 @@ export function WhatChimpIntegrationDashboard() {
                 <MessageSquare className="w-6 h-6" />
               </div>
               <div>
-                <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white flex items-center gap-3">
+                <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-100 flex items-center gap-3">
                   WhatChimp WhatsApp Enterprise Engine
                   <span className="text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-mono font-medium border border-emerald-500/30">
                     Phase 1–4 Ready
@@ -258,7 +258,7 @@ export function WhatChimpIntegrationDashboard() {
                 {chimpStatus === null ? 'CHECKING...' : chimpStatus.configured ? 'CONNECTED' : 'NOT CONFIGURED'}
               </span>
             </div>
-            <div className="text-lg font-black text-white font-mono flex items-center gap-2">
+            <div className="text-lg font-black text-slate-100 font-mono flex items-center gap-2">
               {chimpStatus?.configured
                 ? <ShieldCheck className="w-4 h-4 text-emerald-400" />
                 : <XCircle className="w-4 h-4 text-amber-400" />}
@@ -278,7 +278,7 @@ export function WhatChimpIntegrationDashboard() {
                 {chimpStatus === null ? 'CHECKING...' : chimpStatus.phoneNumberId ? 'SET' : 'NOT SET'}
               </span>
             </div>
-            <div className="text-lg font-black text-white font-mono flex items-center gap-2">
+            <div className="text-lg font-black text-slate-100 font-mono flex items-center gap-2">
               <QrCode className="w-4 h-4 text-indigo-400" />
               {chimpStatus?.phoneNumberId ? 'Configured' : 'Not Configured'}
             </div>
@@ -292,7 +292,7 @@ export function WhatChimpIntegrationDashboard() {
               <span>MESSAGE TEMPLATES</span>
               <span className="text-emerald-400 font-bold">{Object.keys(WHATCHIMP_TEMPLATES).length} REGISTERED</span>
             </div>
-            <div className="text-lg font-black text-white font-mono flex items-center gap-2">
+            <div className="text-lg font-black text-slate-100 font-mono flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-emerald-400" />
               In Template Registry
             </div>
@@ -307,7 +307,7 @@ export function WhatChimpIntegrationDashboard() {
               <span>POPIA & META OPT-OUT</span>
               <span className="text-amber-400 font-bold">ACTIVE</span>
             </div>
-            <div className="text-lg font-black text-white font-mono flex items-center gap-2">
+            <div className="text-lg font-black text-slate-100 font-mono flex items-center gap-2">
               <Lock className="w-4 h-4 text-amber-400" />
               "STOP" Handled
             </div>
@@ -365,7 +365,7 @@ export function WhatChimpIntegrationDashboard() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {/* Prerequisites Card */}
               <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-4">
-                <h3 className="text-base font-bold text-white flex items-center gap-2">
+                <h3 className="text-base font-bold text-slate-100 flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-400" />
                   3.1 Prerequisites Checklist
                 </h3>
@@ -396,7 +396,7 @@ export function WhatChimpIntegrationDashboard() {
 
               {/* Co-Existence & QR Code Linking */}
               <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-4">
-                <h3 className="text-base font-bold text-white flex items-center gap-2">
+                <h3 className="text-base font-bold text-slate-100 flex items-center gap-2">
                   <QrCode className="w-4 h-4 text-indigo-400" />
                   3.2 & 3.3 WhatChimp Account Setup & Co-existence
                 </h3>
@@ -437,7 +437,7 @@ export function WhatChimpIntegrationDashboard() {
             <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <h3 className="text-base font-bold text-white flex items-center gap-2">
+                  <h3 className="text-base font-bold text-slate-100 flex items-center gap-2">
                     <Layers className="w-4 h-4 text-emerald-400" />
                     3.4 Meta Approved Message Templates ({Object.keys(WHATCHIMP_TEMPLATES).length})
                   </h3>
@@ -489,7 +489,7 @@ export function WhatChimpIntegrationDashboard() {
                         </span>
                       </div>
 
-                      <div className="font-mono text-xs font-bold text-white">{tmpl.name}</div>
+                      <div className="font-mono text-xs font-bold text-slate-100">{tmpl.name}</div>
                       <div className="text-[11px] text-slate-400 leading-relaxed font-sans">{tmpl.purpose}</div>
 
                       <div className="p-2.5 rounded bg-slate-950 border border-slate-800 text-slate-300 text-xs font-mono">
@@ -536,7 +536,7 @@ export function WhatChimpIntegrationDashboard() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {/* 4.1 Incoming Webhook Simulator */}
               <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-4">
-                <h3 className="text-base font-bold text-white flex items-center gap-2">
+                <h3 className="text-base font-bold text-slate-100 flex items-center gap-2">
                   <Radio className="w-4 h-4 text-emerald-400" />
                   4.1 Incoming Message Webhook Simulator
                 </h3>
@@ -551,7 +551,7 @@ export function WhatChimpIntegrationDashboard() {
                       type="text"
                       value={testPhoneNumber}
                       onChange={e => setTestPhoneNumber(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-xs font-mono text-white focus:border-emerald-500 outline-none"
+                      className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-xs font-mono text-slate-100 focus:border-emerald-500 outline-none"
                     />
                   </div>
 
@@ -563,7 +563,7 @@ export function WhatChimpIntegrationDashboard() {
                         value={testIncomingMessage}
                         onChange={e => setTestIncomingMessage(e.target.value)}
                         placeholder="e.g. 1, funding, verify, passport, agent, stop..."
-                        className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-xs font-mono text-white focus:border-emerald-500 outline-none"
+                        className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-xs font-mono text-slate-100 focus:border-emerald-500 outline-none"
                       />
                       <button
                         onClick={handleTestIncomingWebhook}
@@ -621,7 +621,7 @@ export function WhatChimpIntegrationDashboard() {
 
               {/* 4.2 Outgoing Dispatcher via WhatChimp API */}
               <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-4">
-                <h3 className="text-base font-bold text-white flex items-center gap-2">
+                <h3 className="text-base font-bold text-slate-100 flex items-center gap-2">
                   <Send className="w-4 h-4 text-indigo-400" />
                   4.2 Outgoing WhatChimp API Dispatcher
                 </h3>
@@ -636,7 +636,7 @@ export function WhatChimpIntegrationDashboard() {
                       type="text"
                       value={outgoingPhone}
                       onChange={e => setOutgoingPhone(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-xs font-mono text-white focus:border-indigo-500 outline-none"
+                      className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-xs font-mono text-slate-100 focus:border-indigo-500 outline-none"
                     />
                   </div>
 
@@ -645,7 +645,7 @@ export function WhatChimpIntegrationDashboard() {
                     <select
                       value={outgoingTemplate}
                       onChange={e => setOutgoingTemplate(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-xs font-mono text-white focus:border-indigo-500 outline-none"
+                      className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-xs font-mono text-slate-100 focus:border-indigo-500 outline-none"
                     >
                       {Object.keys(WHATCHIMP_TEMPLATES).map(k => (
                         <option key={k} value={k}>{k} ({WHATCHIMP_TEMPLATES[k].category})</option>
@@ -660,7 +660,7 @@ export function WhatChimpIntegrationDashboard() {
                         type="text"
                         value={templateVar1}
                         onChange={e => setTemplateVar1(e.target.value)}
-                        className="w-full px-2.5 py-1.5 rounded bg-slate-950 border border-slate-800 text-xs font-mono text-white outline-none"
+                        className="w-full px-2.5 py-1.5 rounded bg-slate-950 border border-slate-800 text-xs font-mono text-slate-100 outline-none"
                       />
                     </div>
                     <div>
@@ -669,7 +669,7 @@ export function WhatChimpIntegrationDashboard() {
                         type="text"
                         value={templateVar2}
                         onChange={e => setTemplateVar2(e.target.value)}
-                        className="w-full px-2.5 py-1.5 rounded bg-slate-950 border border-slate-800 text-xs font-mono text-white outline-none"
+                        className="w-full px-2.5 py-1.5 rounded bg-slate-950 border border-slate-800 text-xs font-mono text-slate-100 outline-none"
                       />
                     </div>
                   </div>
@@ -702,7 +702,7 @@ export function WhatChimpIntegrationDashboard() {
 
             {/* 4.3 N8N AI Agent Integration Workflow Schema */}
             <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-4">
-              <h3 className="text-base font-bold text-white flex items-center gap-2">
+              <h3 className="text-base font-bold text-slate-100 flex items-center gap-2">
                 <Cpu className="w-4 h-4 text-amber-400" />
                 4.3 N8N AI Agent Workflow Blueprint (Advanced Multi-Step Automation)
               </h3>
@@ -749,7 +749,7 @@ export function WhatChimpIntegrationDashboard() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800 space-y-2">
                 <div className="text-xs font-mono font-bold text-emerald-400">WELCOME FLOW</div>
-                <div className="text-xs text-white font-bold">New Contact Greeting</div>
+                <div className="text-xs text-slate-100 font-bold">New Contact Greeting</div>
                 <div className="text-[11px] text-slate-400 space-y-1 font-mono">
                   <div>1️⃣ → Trust Score flow</div>
                   <div>2️⃣ → Funding flow</div>
@@ -760,7 +760,7 @@ export function WhatChimpIntegrationDashboard() {
 
               <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800 space-y-2">
                 <div className="text-xs font-mono font-bold text-indigo-400">TRUST SCORE FLOW</div>
-                <div className="text-xs text-white font-bold">Algorithmic Assessment</div>
+                <div className="text-xs text-slate-100 font-bold">Algorithmic Assessment</div>
                 <div className="text-[11px] text-slate-400 space-y-1">
                   <div>• Fetch live score via API</div>
                   <div>• Send improvement steps</div>
@@ -770,7 +770,7 @@ export function WhatChimpIntegrationDashboard() {
 
               <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800 space-y-2">
                 <div className="text-xs font-mono font-bold text-purple-400">FUNDING FLOW</div>
-                <div className="text-xs text-white font-bold">SEFA & Micro-Loans</div>
+                <div className="text-xs text-slate-100 font-bold">SEFA & Micro-Loans</div>
                 <div className="text-[11px] text-slate-400 space-y-1">
                   <div>• Audit pre-approval status</div>
                   <div>• Instant application link</div>
@@ -780,7 +780,7 @@ export function WhatChimpIntegrationDashboard() {
 
               <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800 space-y-2">
                 <div className="text-xs font-mono font-bold text-amber-400">HANDOFF RULES</div>
-                <div className="text-xs text-white font-bold">Advisor Escalation</div>
+                <div className="text-xs text-slate-100 font-bold">Advisor Escalation</div>
                 <div className="text-[11px] text-slate-400 space-y-1">
                   <div>• Triggered on "agent/human"</div>
                   <div>• Auto-escalates on 2 errors</div>
@@ -791,7 +791,7 @@ export function WhatChimpIntegrationDashboard() {
 
             {/* 5.2 Broadcast Campaigns Dispatcher */}
             <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-4">
-              <h3 className="text-base font-bold text-white flex items-center gap-2">
+              <h3 className="text-base font-bold text-slate-100 flex items-center gap-2">
                 <Radio className="w-4 h-4 text-emerald-400" />
                 5.2 WhatChimp Broadcast Campaign Dispatcher
               </h3>
@@ -815,7 +815,7 @@ export function WhatChimpIntegrationDashboard() {
                         : 'bg-slate-950 border-slate-800'
                     }`}
                   >
-                    <div className="text-xs font-bold text-white">{c.title}</div>
+                    <div className="text-xs font-bold text-slate-100">{c.title}</div>
                     <div className="text-[10px] text-slate-400 mt-1">Freq: {c.freq}</div>
                     <div className="text-[10px] font-mono text-emerald-400 mt-1">Template: {c.tmpl}</div>
                   </div>
@@ -837,7 +837,7 @@ export function WhatChimpIntegrationDashboard() {
 
               <div className="flex items-center justify-between pt-2">
                 <div className="text-xs font-mono text-slate-400">
-                  Will send to: <strong className="text-white">{parsedBroadcastRecipients.length} number{parsedBroadcastRecipients.length === 1 ? '' : 's'}</strong>
+                  Will send to: <strong className="text-slate-100">{parsedBroadcastRecipients.length} number{parsedBroadcastRecipients.length === 1 ? '' : 's'}</strong>
                 </div>
                 <button
                   onClick={handleTriggerBroadcast}
@@ -864,13 +864,13 @@ export function WhatChimpIntegrationDashboard() {
             {/* Live Advisor Handoff Queue */}
             <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-4">
               <div className="flex items-center justify-between">
-                <h3 className="text-base font-bold text-white flex items-center gap-2">
+                <h3 className="text-base font-bold text-slate-100 flex items-center gap-2">
                   <UserCheck className="w-4 h-4 text-amber-400" />
                   Live Human Advisor Escalation Queue ({handoffQueue.length})
                 </h3>
                 <button
                   onClick={refreshHandoffQueue}
-                  className="text-xs font-mono text-slate-400 hover:text-white flex items-center gap-1"
+                  className="text-xs font-mono text-slate-400 hover:text-slate-100 flex items-center gap-1"
                 >
                   <RefreshCw className="w-3 h-3" /> Refresh
                 </button>
@@ -885,7 +885,7 @@ export function WhatChimpIntegrationDashboard() {
                   {handoffQueue.map(ticket => (
                     <div key={ticket.id} className="p-3.5 rounded-xl bg-slate-950 border border-amber-500/30 flex items-center justify-between text-xs">
                       <div>
-                        <div className="font-bold text-white flex items-center gap-2">
+                        <div className="font-bold text-slate-100 flex items-center gap-2">
                           <span>{ticket.businessName}</span>
                           <span className="text-[10px] font-mono text-slate-400">({ticket.from})</span>
                           <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-mono text-[10px] font-bold">
@@ -922,7 +922,7 @@ export function WhatChimpIntegrationDashboard() {
             <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800">
               <div className="flex items-center gap-2 mb-2">
                 <AlertTriangle className="w-4 h-4 text-amber-400" />
-                <h3 className="text-sm font-bold text-white">Analytics & Reporting KPIs not yet available</h3>
+                <h3 className="text-sm font-bold text-slate-100">Analytics & Reporting KPIs not yet available</h3>
               </div>
               <p className="text-xs text-slate-400">
                 Ad-to-chat CTR, chat reply rate, qualification rate, time-to-first-human, and cost-per-qualified-lead
@@ -933,7 +933,7 @@ export function WhatChimpIntegrationDashboard() {
 
             {/* 6.3 Tier Escalation Path */}
             <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-4">
-              <h3 className="text-base font-bold text-white flex items-center gap-2">
+              <h3 className="text-base font-bold text-slate-100 flex items-center gap-2">
                 <TrendingUp className="w-4 h-4 text-emerald-400" />
                 6.3 Meta WhatsApp Cloud API Tier Escalation Path
               </h3>

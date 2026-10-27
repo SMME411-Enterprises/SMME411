@@ -147,12 +147,12 @@ export function HeroSection({ onCtaClick, businessScore }: HeroSectionProps) {
         </div>
 
         {/* Dynamic Typography Title */}
-        <h1 
-          className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-tight sm:leading-none font-sans" 
+        <h1
+          className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-slate-100 leading-tight sm:leading-none font-sans"
           id="home-hero-heading"
         >
           The Operating System for <br className="hidden sm:inline" />
-          <span className="bg-clip-text text-transparent bg-gradient-to-r from-blue-400 via-indigo-300 to-emerald-400">
+          <span className="bg-clip-text text-transparent bg-gradient-to-r from-blue-400 via-indigo-300 to-emerald-400 light:from-blue-600 light:via-indigo-600 light:to-emerald-600">
             South African Entrepreneurs
           </span>
         </h1>

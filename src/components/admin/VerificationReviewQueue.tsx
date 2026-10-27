@@ -97,7 +97,7 @@ export function VerificationReviewQueue() {
             <ShieldCheck className="w-5 h-5" />
           </div>
           <div>
-            <h4 className="text-sm font-extrabold text-white uppercase tracking-wider">
+            <h4 className="text-sm font-extrabold text-slate-100 uppercase tracking-wider">
               Document Verification Queue
             </h4>
             <p className="text-[10px] text-slate-400 mt-0.5">
@@ -127,7 +127,7 @@ export function VerificationReviewQueue() {
           </div>
           <button
             onClick={load}
-            className="p-2 bg-slate-900 border border-slate-800 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-all cursor-pointer"
+            className="p-2 bg-slate-900 border border-slate-800 text-slate-400 hover:text-slate-100 rounded-lg hover:bg-slate-800 transition-all cursor-pointer"
             title="Reload"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
@@ -234,7 +234,7 @@ export function VerificationReviewQueue() {
                     value={rejectReason}
                     onChange={e => setRejectReason(e.target.value)}
                     placeholder="Reason for rejection (shown in the trader's review notes)"
-                    className="flex-grow bg-slate-900 border border-slate-800 rounded-lg p-2 text-[11px] text-white placeholder-slate-500 outline-none focus:border-rose-500/50"
+                    className="flex-grow bg-slate-900 border border-slate-800 rounded-lg p-2 text-[11px] text-slate-100 placeholder-slate-500 outline-none focus:border-rose-500/50"
                   />
                   <button
                     onClick={() => handleReject(r.id)}

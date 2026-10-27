@@ -61,7 +61,7 @@ export function ProactiveInsights({ businessId = 'b-gugulethu-trader', onNavigat
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Lightbulb className="w-5 h-5 text-amber-400" />
-          <h3 className="font-bold text-white tracking-tight">💡 Proactive AI Insights</h3>
+          <h3 className="font-bold text-slate-100 tracking-tight">💡 Proactive AI Insights</h3>
         </div>
         <span className="text-xxs font-mono text-slate-400 uppercase tracking-widest">
           {insights.length} Active Intelligence Triggers

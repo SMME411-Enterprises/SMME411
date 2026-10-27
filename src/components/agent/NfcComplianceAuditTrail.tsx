@@ -399,7 +399,7 @@ export function NfcComplianceAuditTrail({
                   {selectedEventModal.status === 'VERIFIED' ? <ShieldCheck className="w-5 h-5" /> : <ShieldAlert className="w-5 h-5" />}
                 </div>
                 <div>
-                  <h3 className="text-sm font-black text-white uppercase tracking-wide">
+                  <h3 className="text-sm font-black text-slate-100 uppercase tracking-wide">
                     Simulated Entry Detail
                   </h3>
                   <p className="text-[11px] text-slate-400 font-sans">
@@ -410,7 +410,7 @@ export function NfcComplianceAuditTrail({
               <button
                 type="button"
                 onClick={() => setSelectedEventModal(null)}
-                className="p-1 bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white rounded-lg transition-colors cursor-pointer"
+                className="p-1 bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-slate-100 rounded-lg transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -425,7 +425,7 @@ export function NfcComplianceAuditTrail({
               <div className="relative z-10 text-center space-y-1">
                 <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-slate-900/90 border border-indigo-500/40 rounded-full shadow-lg">
                   <MapPin className="w-3.5 h-3.5 text-indigo-400 animate-bounce" />
-                  <span className="text-xs font-bold text-white">
+                  <span className="text-xs font-bold text-slate-100">
                     {selectedEventModal.gpsCoordinates || 'Not recorded (simulation only)'}
                   </span>
                 </div>
@@ -439,7 +439,7 @@ export function NfcComplianceAuditTrail({
             <div className="grid grid-cols-2 gap-3 text-xs">
               <div className="bg-slate-950 p-3 rounded-xl border border-slate-800 space-y-1">
                 <span className="text-[9px] text-slate-500 uppercase font-black block">Officer Name</span>
-                <span className="font-bold text-white block">{selectedEventModal.officer}</span>
+                <span className="font-bold text-slate-100 block">{selectedEventModal.officer}</span>
                 <span className="text-[10px] text-slate-400 block">{selectedEventModal.role} ({selectedEventModal.agency || 'Not recorded'})</span>
               </div>
               <div className="bg-slate-950 p-3 rounded-xl border border-slate-800 space-y-1">
@@ -501,7 +501,7 @@ export function NfcComplianceAuditTrail({
                   <Calendar className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-black text-white uppercase tracking-wide">
+                  <h3 className="text-sm font-black text-slate-100 uppercase tracking-wide">
                     Export Full Audit PDF — Select Date Range
                   </h3>
                   <p className="text-[11px] text-slate-400 font-sans mt-0.5">
@@ -512,7 +512,7 @@ export function NfcComplianceAuditTrail({
               <button
                 type="button"
                 onClick={() => setIsPdfModalOpen(false)}
-                className="text-slate-400 hover:text-white p-1 bg-slate-800 hover:bg-slate-700 rounded-lg transition-colors cursor-pointer"
+                className="text-slate-400 hover:text-slate-100 p-1 bg-slate-800 hover:bg-slate-700 rounded-lg transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -532,7 +532,7 @@ export function NfcComplianceAuditTrail({
                     className={`py-2 px-2.5 rounded-xl border text-center font-bold transition-all cursor-pointer ${
                       pdfPreset === preset
                         ? 'bg-indigo-600 border-indigo-500 text-white shadow-md'
-                        : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white hover:border-slate-700'
+                        : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-100 hover:border-slate-700'
                     }`}
                   >
                     {preset === 'ALL_TIME' ? 'All Time' : preset === 'TODAY' ? 'Today' : preset === 'LAST_7_DAYS' ? 'Last 7 Days' : 'Last 30 Days'}
@@ -632,7 +632,7 @@ export function NfcComplianceAuditTrail({
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-sm font-extrabold text-white tracking-wide uppercase flex items-center gap-2">
+              <h3 className="text-sm font-extrabold text-slate-100 tracking-wide uppercase flex items-center gap-2">
                 Simulated NFC Scan History
                 <span className="text-[10px] px-2 py-0.5 rounded-md bg-amber-950 border border-amber-800/60 text-amber-300 font-bold">
                   SIMULATED -- LOCAL DEVICE ONLY
@@ -686,7 +686,7 @@ export function NfcComplianceAuditTrail({
           <button
             type="button"
             onClick={() => exportNfcAuditLogToJson(auditTrail, territory, onTriggerNotification)}
-            className="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
+            className="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-slate-100 text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
             title="Download NFC Compliance Audit Trail as JSON"
           >
             <Download className="w-3.5 h-3.5 text-slate-400" />
@@ -829,7 +829,7 @@ export function NfcComplianceAuditTrail({
                           {isVerified ? <CheckCircle2 className="w-3 h-3" /> : <AlertCircle className="w-3 h-3" />}
                           {isVerified ? 'VERIFIED' : 'FAILED ATTEMPT'}
                         </span>
-                        <span className="text-xs font-black text-white">
+                        <span className="text-xs font-black text-slate-100">
                           {record.officer}
                         </span>
                         <span className="text-[10px] text-slate-400 bg-slate-950 px-2 py-0.5 rounded border border-slate-800">
@@ -932,7 +932,7 @@ export function NfcComplianceAuditTrail({
                       {isVerified ? <ShieldCheck className="w-4 h-4" /> : <ShieldAlert className="w-4 h-4" />}
                     </div>
                     <div>
-                      <div className="text-xs font-black text-white">{record.officer}</div>
+                      <div className="text-xs font-black text-slate-100">{record.officer}</div>
                       <div className="text-[10px] text-slate-400">{record.role}</div>
                     </div>
                   </div>

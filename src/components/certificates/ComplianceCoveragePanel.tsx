@@ -145,7 +145,7 @@ export function ComplianceCoveragePanel({
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h3 className="text-xs font-black text-white uppercase tracking-wider">
+              <h3 className="text-xs font-black text-slate-100 uppercase tracking-wider">
                 Compliance Coverage Statistics
               </h3>
               <span className="bg-emerald-500/10 text-emerald-400 text-[9px] font-bold px-2 py-0.5 rounded-full border border-emerald-500/20">
@@ -304,7 +304,7 @@ export function ComplianceCoveragePanel({
                   <button
                     type="button"
                     onClick={() => setSelectedCategory(null)}
-                    className="text-slate-500 hover:text-white text-[10px] font-bold"
+                    className="text-slate-500 hover:text-slate-100 text-[10px] font-bold"
                   >
                     Close ✕
                   </button>

@@ -427,7 +427,7 @@ export function ShiftSummaryDashboard({ visits, onboardedSpazas, agentName = 'Fi
               Attempted Visits
             </span>
             <div className="flex items-baseline gap-1.5">
-              <span className="text-xl font-mono font-black text-white">{totalAttemptedCount}</span>
+              <span className="text-xl font-mono font-black text-slate-100">{totalAttemptedCount}</span>
               <span className="text-[10px] text-slate-500 font-mono">patrols</span>
             </div>
             <div className="w-full bg-slate-950/80 h-1 rounded-full overflow-hidden">

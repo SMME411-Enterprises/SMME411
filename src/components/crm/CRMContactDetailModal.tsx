@@ -103,7 +103,7 @@ export function CRMContactDetailModal({
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2 mb-1">
-                <h2 className="text-xl font-black text-white">{contact.name}</h2>
+                <h2 className="text-xl font-black text-slate-100">{contact.name}</h2>
                 <StatusBadge tone="info" label={contact.type.replace('_', ' ')} className="uppercase" />
                 {contact.churnRisk === 'high' && (
                   <StatusBadge tone="error" label="High Churn Risk" />
@@ -134,7 +134,7 @@ export function CRMContactDetailModal({
             </button>
             <button
               onClick={onClose}
-              className="p-2 text-slate-400 hover:text-white bg-slate-800/50 hover:bg-slate-800 rounded-xl transition cursor-pointer"
+              className="p-2 text-slate-400 hover:text-slate-100 bg-slate-800/50 hover:bg-slate-800 rounded-xl transition cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -168,7 +168,7 @@ export function CRMContactDetailModal({
             className={`px-3.5 py-1.5 text-xs font-mono font-bold rounded-xl transition cursor-pointer ${
               activeTab === 'overview'
                 ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
+                : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/50'
             }`}
           >
             Overview
@@ -178,7 +178,7 @@ export function CRMContactDetailModal({
             className={`px-3.5 py-1.5 text-xs font-mono font-bold rounded-xl transition cursor-pointer ${
               activeTab === 'deals'
                 ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
+                : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/50'
             }`}
           >
             Deals ({contactDeals.length})
@@ -188,7 +188,7 @@ export function CRMContactDetailModal({
             className={`px-3.5 py-1.5 text-xs font-mono font-bold rounded-xl transition cursor-pointer ${
               activeTab === 'notes'
                 ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
+                : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/50'
             }`}
           >
             Notes ({contact.notes?.length || 0})
@@ -198,7 +198,7 @@ export function CRMContactDetailModal({
             className={`px-3.5 py-1.5 text-xs font-mono font-bold rounded-xl transition cursor-pointer ${
               activeTab === 'interactions'
                 ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
+                : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/50'
             }`}
           >
             Log Activity
@@ -240,7 +240,7 @@ export function CRMContactDetailModal({
                 <span className="text-[10px] font-mono text-slate-400 uppercase">POPIA Consent</span>
                 <div className="flex items-center gap-1.5 mt-0.5">
                   <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                  <span className="text-xs font-bold font-mono text-white">Active</span>
+                  <span className="text-xs font-bold font-mono text-slate-100">Active</span>
                 </div>
                 <span className="text-[10px] text-slate-500 font-mono">
                   {contact.consentDate ? new Date(contact.consentDate).toLocaleDateString() : 'Verified'}
@@ -253,7 +253,7 @@ export function CRMContactDetailModal({
               <div className="space-y-3">
                 <div>
                   <span className="text-slate-400 font-mono">Phone:</span>
-                  <p className="text-white font-mono font-medium">{contact.phone}</p>
+                  <p className="text-slate-100 font-mono font-medium">{contact.phone}</p>
                 </div>
                 <div>
                   <span className="text-slate-400 font-mono">WhatsApp:</span>
@@ -261,14 +261,14 @@ export function CRMContactDetailModal({
                 </div>
                 <div>
                   <span className="text-slate-400 font-mono">Email:</span>
-                  <p className="text-white font-mono">{contact.email || 'Not provided'}</p>
+                  <p className="text-slate-100 font-mono">{contact.email || 'Not provided'}</p>
                 </div>
               </div>
 
               <div className="space-y-3">
                 <div>
                   <span className="text-slate-400 font-mono">Address:</span>
-                  <p className="text-white">{contact.address || 'Township location'}, {contact.township}</p>
+                  <p className="text-slate-100">{contact.address || 'Township location'}, {contact.township}</p>
                 </div>
                 <div>
                   <span className="text-slate-400 font-mono">Stage:</span>
@@ -276,7 +276,7 @@ export function CRMContactDetailModal({
                     <select
                       value={contact.stage}
                       onChange={e => onUpdateStage(contact.id, e.target.value as ContactStage)}
-                      className="bg-slate-900 border border-slate-700 text-white rounded-lg px-2 py-1 text-xs font-mono cursor-pointer"
+                      className="bg-slate-900 border border-slate-700 text-slate-100 rounded-lg px-2 py-1 text-xs font-mono cursor-pointer"
                     >
                       <option value="lead">Lead</option>
                       <option value="contacted">Contacted</option>
@@ -318,7 +318,7 @@ export function CRMContactDetailModal({
                   className="bg-slate-950 border border-slate-800 p-4 rounded-2xl flex items-center justify-between gap-4"
                 >
                   <div className="space-y-1">
-                    <h4 className="text-sm font-bold text-white">{deal.title}</h4>
+                    <h4 className="text-sm font-bold text-slate-100">{deal.title}</h4>
                     <div className="flex items-center gap-2 text-xs text-slate-400 font-mono">
                       <span>Stage: {deal.stage.replace('_', ' ')}</span>
                       <span>•</span>
@@ -351,7 +351,7 @@ export function CRMContactDetailModal({
                 value={newNoteText}
                 onChange={e => setNewNoteText(e.target.value)}
                 placeholder="Log a client note, preference, delivery instruction, or stokvel detail..."
-                className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-2xl p-3 text-xs text-white focus:outline-none resize-none"
+                className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-2xl p-3 text-xs text-slate-100 focus:outline-none resize-none"
               />
               <div className="flex justify-end">
                 <button
@@ -400,7 +400,7 @@ export function CRMContactDetailModal({
                   <select
                     value={interactionType}
                     onChange={e => setInteractionType(e.target.value as CRMInteraction['type'])}
-                    className="w-full bg-slate-900 border border-slate-700 text-white text-xs rounded-xl px-2.5 py-1.5 focus:outline-none cursor-pointer"
+                    className="w-full bg-slate-900 border border-slate-700 text-slate-100 text-xs rounded-xl px-2.5 py-1.5 focus:outline-none cursor-pointer"
                   >
                     <option value="whatsapp">WhatsApp</option>
                     <option value="call">Phone Call</option>
@@ -420,7 +420,7 @@ export function CRMContactDetailModal({
                     value={interactionSummary}
                     onChange={e => setInteractionSummary(e.target.value)}
                     placeholder="e.g. Sent pro-forma quote for 200kg Maize Meal"
-                    className="w-full bg-slate-900 border border-slate-700 text-white text-xs rounded-xl px-3 py-1.5 focus:outline-none"
+                    className="w-full bg-slate-900 border border-slate-700 text-slate-100 text-xs rounded-xl px-3 py-1.5 focus:outline-none"
                   />
                 </div>
               </div>
@@ -432,7 +432,7 @@ export function CRMContactDetailModal({
                   value={interactionOutcome}
                   onChange={e => setInteractionOutcome(e.target.value)}
                   placeholder="e.g. Client agreed to EFT deposit tomorrow"
-                  className="w-full bg-slate-900 border border-slate-700 text-white text-xs rounded-xl px-3 py-1.5 focus:outline-none"
+                  className="w-full bg-slate-900 border border-slate-700 text-slate-100 text-xs rounded-xl px-3 py-1.5 focus:outline-none"
                 />
               </div>
 

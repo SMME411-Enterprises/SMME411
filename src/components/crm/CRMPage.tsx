@@ -372,7 +372,7 @@ export function CRMPage({
             className={`px-4 py-2 text-xs font-mono font-bold rounded-xl transition flex items-center gap-2 cursor-pointer ${
               activeTab === 'pipeline'
                 ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+                : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/60'
             }`}
           >
             <Kanban className="w-4 h-4" />
@@ -387,7 +387,7 @@ export function CRMPage({
             className={`px-4 py-2 text-xs font-mono font-bold rounded-xl transition flex items-center gap-2 cursor-pointer ${
               activeTab === 'contacts'
                 ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+                : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/60'
             }`}
           >
             <Users className="w-4 h-4" />
@@ -402,7 +402,7 @@ export function CRMPage({
             className={`px-4 py-2 text-xs font-mono font-bold rounded-xl transition flex items-center gap-2 cursor-pointer ${
               activeTab === 'quotes'
                 ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+                : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/60'
             }`}
           >
             <FileText className="w-4 h-4" />
@@ -417,7 +417,7 @@ export function CRMPage({
             className={`px-4 py-2 text-xs font-mono font-bold rounded-xl transition flex items-center gap-2 cursor-pointer ${
               activeTab === 'interactions'
                 ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+                : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/60'
             }`}
           >
             <Activity className="w-4 h-4" />
@@ -429,7 +429,7 @@ export function CRMPage({
             className={`px-4 py-2 text-xs font-mono font-bold rounded-xl transition flex items-center gap-2 cursor-pointer ${
               activeTab === 'outreach'
                 ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+                : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/60'
             }`}
           >
             <Send className="w-4 h-4" />

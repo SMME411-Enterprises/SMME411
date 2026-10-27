@@ -402,7 +402,7 @@ export default function EffortlessCompliance({
               </span>
               <ComplianceStatusBadge businessInfo={businessInfo} size="sm" />
             </div>
-            <h3 className="text-sm font-black text-white tracking-tight uppercase mt-1">Overall Health</h3>
+            <h3 className="text-sm font-black text-slate-100 tracking-tight uppercase mt-1">Overall Health</h3>
           </div>
 
           <div className="flex items-center gap-5 my-6 z-10">
@@ -430,7 +430,7 @@ export default function EffortlessCompliance({
                 />
               </svg>
               <div className="absolute flex flex-col items-center">
-                <span className="text-2xl font-black font-mono text-white leading-none">{complianceScore}</span>
+                <span className="text-2xl font-black font-mono text-slate-100 leading-none">{complianceScore}</span>
                 <span className="text-[9px] text-slate-500 uppercase font-mono mt-0.5">/100</span>
               </div>
             </div>
@@ -566,7 +566,7 @@ export default function EffortlessCompliance({
           <div>
             <div className="flex items-center gap-1.5">
               <Calendar className="w-5 h-5 text-indigo-400" />
-              <h3 className="text-sm font-black text-white tracking-tight uppercase">Automated South African Filing Calendar</h3>
+              <h3 className="text-sm font-black text-slate-100 tracking-tight uppercase">Automated South African Filing Calendar</h3>
             </div>
             <p className="text-xxs text-slate-400">Monitor all SARS, CIPC, and Labour Department schedules based on registration</p>
           </div>
@@ -592,7 +592,7 @@ export default function EffortlessCompliance({
             <tbody className="divide-y divide-slate-800/50 text-slate-300">
               {obligations.map((ob) => (
                 <tr key={ob.id} className="hover:bg-slate-900/20 transition-colors">
-                  <td className="p-3 font-semibold text-white flex items-center gap-2">
+                  <td className="p-3 font-semibold text-slate-100 flex items-center gap-2">
                     <span className={`w-1.5 h-1.5 rounded-full ${
                       ob.agency === 'SARS' ? 'bg-indigo-500' :
                       ob.agency === 'CIPC' ? 'bg-sky-500' :
@@ -665,7 +665,7 @@ export default function EffortlessCompliance({
                   F
                 </div>
                 <div>
-                  <h3 className="text-xs font-black text-white uppercase tracking-wider font-mono">Finnie (Local Compliance AI)</h3>
+                  <h3 className="text-xs font-black text-slate-100 uppercase tracking-wider font-mono">Finnie (Local Compliance AI)</h3>
                   <p className="text-[10px] text-emerald-400 font-mono">Active (RSA-Vetted Knowledge Engine)</p>
                 </div>
               </div>
@@ -739,7 +739,7 @@ export default function EffortlessCompliance({
                 value={chatInput}
                 onChange={e => setChatInput(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter') handleAskQuestion(chatInput); }}
-                className="flex-grow bg-slate-900 border border-slate-800 rounded-xl p-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500/50"
+                className="flex-grow bg-slate-900 border border-slate-800 rounded-xl p-2.5 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-indigo-500/50"
               />
               <button
                 onClick={() => handleAskQuestion(chatInput)}

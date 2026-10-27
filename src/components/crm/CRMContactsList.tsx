@@ -98,12 +98,12 @@ export function CRMContactsList({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search by name, shop name, township, phone, or tags (e.g. Gugulethu, Kota, VIP)..."
-              className="w-full pl-10 pr-4 py-2.5 bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none transition font-sans"
+              className="w-full pl-10 pr-4 py-2.5 bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl text-xs text-slate-100 placeholder-slate-500 focus:outline-none transition font-sans"
             />
             {searchQuery && (
               <button
                 onClick={() => setSearchQuery('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white text-xs"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-100 text-xs"
               >
                 ✕
               </button>
@@ -153,7 +153,7 @@ export function CRMContactsList({
         {filteredContacts.length === 0 ? (
           <div className="bg-slate-900 border border-slate-800 rounded-2xl p-12 text-center space-y-3">
             <UserCheck className="w-10 h-10 text-slate-600 mx-auto" />
-            <h3 className="text-base font-bold text-white">No matching contacts found</h3>
+            <h3 className="text-base font-bold text-slate-100">No matching contacts found</h3>
             <p className="text-xs text-slate-400 max-w-sm mx-auto">
               Try adjusting your search criteria or add a new customer or business lead to your CRM.
             </p>
@@ -178,7 +178,7 @@ export function CRMContactsList({
                   </div>
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-sm font-bold text-white font-sans">{contact.name}</h3>
+                      <h3 className="text-sm font-bold text-slate-100 font-sans">{contact.name}</h3>
                       {contact.companyName && (
                         <span className="text-xs text-slate-300 font-medium">
                           • {contact.companyName}

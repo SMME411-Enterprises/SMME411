@@ -272,7 +272,7 @@ export function AIPredictionsTab({ project, onTriggerNotification }: AIPredictio
               <Bot className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-white flex items-center gap-2">
+              <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
                 <span>AI Strategic Synthesis Engine</span>
                 <span className="text-[10px] font-mono px-2 py-0.5 bg-indigo-500/20 text-indigo-300 rounded-full">Automated Planning</span>
               </h3>

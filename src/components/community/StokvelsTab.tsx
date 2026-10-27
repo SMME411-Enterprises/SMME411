@@ -114,7 +114,7 @@ export function StokvelsTab({ businessInfo, triggerNotification }: StokvelsTabPr
       <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-4">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div>
-            <h2 className="text-lg font-bold text-white flex items-center gap-2">
+            <h2 className="text-lg font-bold text-slate-100 flex items-center gap-2">
               <ShoppingBag className="text-emerald-400" size={20} />
               <span>Cooperative Bulk Buying Stokvels</span>
             </h2>
@@ -160,7 +160,7 @@ export function StokvelsTab({ businessInfo, triggerNotification }: StokvelsTabPr
                     </div>
 
                     <div>
-                      <h3 className="text-sm font-bold text-white">{pool.name}</h3>
+                      <h3 className="text-sm font-bold text-slate-100">{pool.name}</h3>
                       <span className="text-xs text-slate-400 font-mono block mt-1">{pool.region}</span>
                     </div>
 
@@ -225,7 +225,7 @@ export function StokvelsTab({ businessInfo, triggerNotification }: StokvelsTabPr
         closeOnBackdropClick={false}
         panelClassName="p-6 space-y-4 shadow-2xl"
       >
-            <h3 className="text-base font-bold text-white">Form New Cooperative Buying Pool</h3>
+            <h3 className="text-base font-bold text-slate-100">Form New Cooperative Buying Pool</h3>
             <form onSubmit={handleCreatePool} className="space-y-3">
               <div>
                 <label className="text-xs font-mono text-slate-300 block mb-1">Pool Name</label>
@@ -235,7 +235,7 @@ export function StokvelsTab({ businessInfo, triggerNotification }: StokvelsTabPr
                   placeholder="e.g. Khayelitsha Bakery Flour Bulk Buying Pool"
                   value={newPoolName}
                   onChange={(e) => setNewPoolName(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-slate-100 focus:outline-none focus:border-indigo-500 font-mono"
                 />
               </div>
 
@@ -244,7 +244,7 @@ export function StokvelsTab({ businessInfo, triggerNotification }: StokvelsTabPr
                 <select
                   value={newPoolCategory}
                   onChange={(e) => setNewPoolCategory(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-white focus:outline-none font-mono"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-slate-100 focus:outline-none font-mono"
                 >
                   <option value="FMCG Wholesale">FMCG Wholesale Staples</option>
                   <option value="Construction & Hardware">Construction & Hardware</option>
@@ -261,7 +261,7 @@ export function StokvelsTab({ businessInfo, triggerNotification }: StokvelsTabPr
                   placeholder="e.g. Gugulethu & Khayelitsha, WC"
                   value={newPoolRegion}
                   onChange={(e) => setNewPoolRegion(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-white focus:outline-none font-mono"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-slate-100 focus:outline-none font-mono"
                 />
               </div>
 
@@ -272,7 +272,7 @@ export function StokvelsTab({ businessInfo, triggerNotification }: StokvelsTabPr
                   placeholder="e.g. R1,500"
                   value={newPoolMinOrder}
                   onChange={(e) => setNewPoolMinOrder(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-white focus:outline-none font-mono"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-slate-100 focus:outline-none font-mono"
                 />
               </div>
 
@@ -282,7 +282,7 @@ export function StokvelsTab({ businessInfo, triggerNotification }: StokvelsTabPr
                   type="date"
                   value={newPoolNextOrderDate}
                   onChange={(e) => setNewPoolNextOrderDate(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-white focus:outline-none font-mono"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-slate-100 focus:outline-none font-mono"
                 />
               </div>
 
@@ -293,7 +293,7 @@ export function StokvelsTab({ businessInfo, triggerNotification }: StokvelsTabPr
                   placeholder="e.g. R8,000 / mo -- your own estimate, shown as-is to members"
                   value={newPoolSavingsEstimate}
                   onChange={(e) => setNewPoolSavingsEstimate(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-white focus:outline-none font-mono"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-slate-100 focus:outline-none font-mono"
                 />
                 <span className="text-[10px] text-slate-500 flex items-center gap-1 mt-1">
                   <AlertTriangle size={10} />

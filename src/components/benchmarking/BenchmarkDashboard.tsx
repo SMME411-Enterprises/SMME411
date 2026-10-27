@@ -97,7 +97,7 @@ export function BenchmarkDashboard({ businessId }: { businessId: string }) {
             <div className="bg-indigo-500/15 p-2 rounded-xl text-indigo-400 border border-indigo-500/20">
               <TrendingUp className="w-5 h-5" />
             </div>
-            <h2 className="text-lg font-black text-white tracking-tight">Kasi Business Benchmarking</h2>
+            <h2 className="text-lg font-black text-slate-100 tracking-tight">Kasi Business Benchmarking</h2>
           </div>
           <p className="text-xs text-slate-400 font-sans leading-relaxed">
             Your real business metrics compared against {benchmarks?.peerGroupSize ?? 0} other real registered businesses in the {benchmarks?.industry || 'same'} industry.
@@ -153,7 +153,7 @@ export function BenchmarkDashboard({ businessId }: { businessId: string }) {
                   <div className={`p-2 rounded-xl border ${metric.color}`}>
                     <MetricIcon className="w-4 h-4" />
                   </div>
-                  <span className="font-extrabold text-xs text-white group-hover:text-indigo-300 transition-colors">
+                  <span className="font-extrabold text-xs text-slate-100 group-hover:text-indigo-300 transition-colors">
                     {metric.label}
                   </span>
                 </div>

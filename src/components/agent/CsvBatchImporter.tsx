@@ -247,7 +247,7 @@ export function CsvBatchImporter({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-800">
         <div>
           <div className="flex items-center gap-2">
-            <h5 className="text-sm font-extrabold text-white uppercase tracking-wider flex items-center gap-2">
+            <h5 className="text-sm font-extrabold text-slate-100 uppercase tracking-wider flex items-center gap-2">
               <FileSpreadsheet className="w-5 h-5 text-emerald-400" />
               Field Agent Spaza Shop CSV Batch Importer
             </h5>
@@ -360,7 +360,7 @@ export function CsvBatchImporter({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
           <div className="flex items-center gap-2">
             <Database className="w-4 h-4 text-emerald-400" />
-            <h6 className="font-extrabold text-white text-xs uppercase tracking-wider">
+            <h6 className="font-extrabold text-slate-100 text-xs uppercase tracking-wider">
               Offline Data Queue ({offlineQueue.length} Registered Spazas)
             </h6>
             {queuedCount > 0 && (
@@ -414,7 +414,7 @@ export function CsvBatchImporter({
               <tbody className="divide-y divide-slate-800">
                 {offlineQueue.map((item) => (
                   <tr key={item.id} className="hover:bg-slate-800/30">
-                    <td className="py-2.5 font-bold text-white">
+                    <td className="py-2.5 font-bold text-slate-100">
                       <div>{item.businessName}</div>
                       <div className="text-[9px] text-slate-500 font-normal">{item.sector}</div>
                     </td>

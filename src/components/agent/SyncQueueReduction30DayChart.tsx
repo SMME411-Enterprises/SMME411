@@ -24,7 +24,7 @@ export const SyncQueueReduction30DayChart: React.FC<Props> = () => {
           <TrendingDown className="w-5 h-5" />
         </div>
         <div>
-          <h4 className="text-xs font-extrabold text-white uppercase tracking-wide font-mono">
+          <h4 className="text-xs font-extrabold text-slate-100 uppercase tracking-wide font-mono">
             30-Day Daily Sync Queue Length Reduction
           </h4>
           <p className="text-[11px] text-slate-400 font-sans mt-0.5">
@@ -36,7 +36,7 @@ export const SyncQueueReduction30DayChart: React.FC<Props> = () => {
       <div className="bg-slate-900/60 border border-slate-800/80 rounded-xl p-5 flex items-center gap-3">
         <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0" />
         <div>
-          <h5 className="text-sm font-bold text-white">Historical trend not yet tracked</h5>
+          <h5 className="text-sm font-bold text-slate-100">Historical trend not yet tracked</h5>
           <p className="text-xs text-slate-400 font-sans mt-1 leading-relaxed">
             The offline sync queue only tracks current state, not a persisted daily history of queue
             length over time. This chart will populate once that history is recorded; it will not show

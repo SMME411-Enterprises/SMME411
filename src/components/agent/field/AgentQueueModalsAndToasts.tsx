@@ -51,7 +51,7 @@ export function AgentQueueModalsAndToasts({
                 <Trash2 className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-sm font-extrabold text-white uppercase tracking-wide">
+                <h3 className="text-sm font-extrabold text-slate-100 uppercase tracking-wide">
                   Confirm Record Removal
                 </h3>
                 <p className="text-[11px] text-slate-400 font-sans">
@@ -71,7 +71,7 @@ export function AgentQueueModalsAndToasts({
               </div>
               <div className="flex justify-between text-slate-400">
                 <span>Business / Record:</span>
-                <strong className="text-white truncate max-w-[200px]">
+                <strong className="text-slate-100 truncate max-w-[200px]">
                   {itemToRemove.data?.businessName || itemToRemove.data?.product || itemToRemove.id}
                 </strong>
               </div>

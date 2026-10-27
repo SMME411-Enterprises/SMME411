@@ -625,21 +625,21 @@ export function InteractiveVisitsMap({ visits, onToggleVisit, agentName = 'Field
         <div className="absolute bottom-3 right-3 flex items-center bg-slate-950/92 border border-slate-800 p-1 rounded-xl shadow-lg gap-1">
           <button 
             onClick={handleZoomIn} 
-            className="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-white rounded-lg transition-colors cursor-pointer"
+            className="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-slate-100 rounded-lg transition-colors cursor-pointer"
             title="Zoom In"
           >
             <ZoomIn className="w-3.5 h-3.5" />
           </button>
           <button 
             onClick={handleZoomOut} 
-            className="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-white rounded-lg transition-colors cursor-pointer"
+            className="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-slate-100 rounded-lg transition-colors cursor-pointer"
             title="Zoom Out"
           >
             <ZoomOut className="w-3.5 h-3.5" />
           </button>
           <button 
             onClick={handleResetZoom} 
-            className="p-1.5 hover:bg-slate-800 text-[9.5px] font-mono text-slate-400 hover:text-white rounded-lg transition-colors px-1 cursor-pointer"
+            className="p-1.5 hover:bg-slate-800 text-[9.5px] font-mono text-slate-400 hover:text-slate-100 rounded-lg transition-colors px-1 cursor-pointer"
             title="Reset Scope"
           >
             1x
@@ -772,7 +772,7 @@ export function InteractiveVisitsMap({ visits, onToggleVisit, agentName = 'Field
               <span className="text-[10px] uppercase tracking-wider font-mono font-bold text-slate-500">
                 Selected Grid Node • SPZ-0{selectedWithCoords.id}
               </span>
-              <h5 className="font-bold text-sm text-white">{selectedWithCoords.name}</h5>
+              <h5 className="font-bold text-sm text-slate-100">{selectedWithCoords.name}</h5>
               <p className="text-xxs text-slate-400 font-mono flex items-center gap-1 leading-snug">
                 <MapPin className="w-2.5 h-2.5 text-rose-500 shrink-0" />
                 {selectedWithCoords.location}
@@ -805,7 +805,7 @@ export function InteractiveVisitsMap({ visits, onToggleVisit, agentName = 'Field
                 onClick={() => onToggleVisit(selectedWithCoords.id)}
                 className={`px-3 py-1.5 rounded-lg text-xxs font-mono font-bold uppercase transition-all flex items-center justify-center gap-1 h-full cursor-pointer ${
                   selectedWithCoords.status === 'visited'
-                    ? 'bg-slate-950 border border-slate-800 text-slate-400 hover:text-white hover:bg-slate-900'
+                    ? 'bg-slate-950 border border-slate-800 text-slate-400 hover:text-slate-100 hover:bg-slate-900'
                     : 'bg-emerald-500 text-slate-950 hover:bg-emerald-400'
                 }`}
               >

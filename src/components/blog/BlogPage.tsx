@@ -749,8 +749,8 @@ export function BlogPage() {
               <Sparkles className="w-3.5 h-3.5" />
               TRUST SYSTEM BLOG
             </div>
-            <h1 className="text-4xl sm:text-5xl font-black text-white tracking-tight leading-none uppercase">
-              Ecosystem <span className="bg-gradient-to-r from-indigo-400 to-cyan-400 bg-clip-text text-transparent">Insights Hub</span>
+            <h1 className="text-4xl sm:text-5xl font-black text-slate-100 tracking-tight leading-none uppercase">
+              Ecosystem <span className="bg-gradient-to-r from-indigo-400 to-cyan-400 light:from-indigo-600 light:to-cyan-600 bg-clip-text text-transparent">Insights Hub</span>
             </h1>
             <p className="text-xs sm:text-sm text-slate-400 leading-relaxed font-sans">
               Optimized for search engines, voice agents, and generative answer assistants. Read fully audited economic studies on Mitchells Plain, Gugulethu, and Cape Town Ward 39 traders.

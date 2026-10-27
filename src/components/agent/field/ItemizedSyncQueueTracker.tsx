@@ -511,7 +511,7 @@ export function ItemizedSyncQueueTracker({
             id="filter-tab-all"
             onClick={() => setFilterTab('all')}
             className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
-              filterTab === 'all' ? 'bg-slate-800 text-white shadow-xs' : 'text-slate-400 hover:text-slate-200'
+              filterTab === 'all' ? 'bg-slate-800 text-slate-100 shadow-xs' : 'text-slate-400 hover:text-slate-200'
             }`}
           >
             All ({totalCount})
@@ -894,7 +894,7 @@ export function ItemizedSyncQueueTracker({
                       <button
                         type="button"
                         onClick={() => setEditingItemId(null)}
-                        className="text-slate-400 hover:text-white cursor-pointer"
+                        className="text-slate-400 hover:text-slate-100 cursor-pointer"
                       >
                         <X className="w-4 h-4" />
                       </button>
@@ -953,7 +953,7 @@ export function ItemizedSyncQueueTracker({
                       <button
                         type="button"
                         onClick={() => setEditingItemId(null)}
-                        className="px-3 py-1.5 text-xs text-slate-400 hover:text-white rounded-lg cursor-pointer"
+                        className="px-3 py-1.5 text-xs text-slate-400 hover:text-slate-100 rounded-lg cursor-pointer"
                       >
                         Cancel
                       </button>

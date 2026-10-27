@@ -413,7 +413,7 @@ export function IntegratedCertificate({ certificate, onNavigateToTab }: Integrat
           <h3 className="text-[10px] font-mono font-black uppercase text-amber-500 tracking-wider">
             Verified SMME Compliance Badge
           </h3>
-          <h2 className="text-base font-sans font-black text-white uppercase tracking-tight">
+          <h2 className="text-base font-sans font-black text-slate-100 uppercase tracking-tight">
             {certificate.businessName}
           </h2>
           <p className="text-[9.5px] text-slate-500 font-mono">ID: {certificate.id} • Verified Registry</p>

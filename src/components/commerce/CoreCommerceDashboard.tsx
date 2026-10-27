@@ -538,7 +538,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
           <span className="text-[10px] bg-emerald-500/15 border border-emerald-500/20 text-emerald-400 px-3 py-1 rounded-full uppercase font-mono font-bold tracking-widest">
             SMME411 RETAIL ENGINE
           </span>
-          <h1 className="text-xl font-black text-white uppercase tracking-tight font-mono mt-2">
+          <h1 className="text-xl font-black text-slate-100 uppercase tracking-tight font-mono mt-2">
             Automated Point of Sale & Supply Pipeline
           </h1>
           <p className="text-xxs text-slate-400 mt-1 max-w-xl">
@@ -550,21 +550,21 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
         <div className="flex bg-slate-900 border border-slate-800 p-1 rounded-xl font-mono text-[10px] shadow-inner">
           <button 
             onClick={() => setSubTab('pos')}
-            className={`px-4 py-2 rounded-lg flex items-center gap-1.5 font-bold uppercase transition-all whitespace-nowrap ${subTab === 'pos' ? 'bg-emerald-600 text-white shadow-lg' : 'text-slate-400 hover:text-white'}`}
+            className={`px-4 py-2 rounded-lg flex items-center gap-1.5 font-bold uppercase transition-all whitespace-nowrap ${subTab === 'pos' ? 'bg-emerald-600 text-white shadow-lg' : 'text-slate-400 hover:text-slate-100'}`}
           >
             <ShoppingCart className="w-3.5 h-3.5" />
             POS Register & Sales
           </button>
           <button 
             onClick={() => setSubTab('inventory')}
-            className={`px-4 py-2 rounded-lg flex items-center gap-1.5 font-bold uppercase transition-all whitespace-nowrap ${subTab === 'inventory' ? 'bg-emerald-600 text-white shadow-lg' : 'text-slate-400 hover:text-white'}`}
+            className={`px-4 py-2 rounded-lg flex items-center gap-1.5 font-bold uppercase transition-all whitespace-nowrap ${subTab === 'inventory' ? 'bg-emerald-600 text-white shadow-lg' : 'text-slate-400 hover:text-slate-100'}`}
           >
             <Layers className="w-3.5 h-3.5" />
             Stock Manager
           </button>
           <button 
             onClick={() => setSubTab('procure')}
-            className={`px-4 py-2 rounded-lg flex items-center gap-1.5 font-bold uppercase transition-all whitespace-nowrap ${subTab === 'procure' ? 'bg-emerald-600 text-white shadow-lg' : 'text-slate-400 hover:text-white'}`}
+            className={`px-4 py-2 rounded-lg flex items-center gap-1.5 font-bold uppercase transition-all whitespace-nowrap ${subTab === 'procure' ? 'bg-emerald-600 text-white shadow-lg' : 'text-slate-400 hover:text-slate-100'}`}
           >
             <Truck className="w-3.5 h-3.5" />
             Supplier Procurement ({purchaseOrders.length})
@@ -587,7 +587,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
                     placeholder="Scan SKU or type item name..."
                     value={posSearchSearch}
                     onChange={(e) => setPosSearchSearch(e.target.value)}
-                    className="bg-slate-950 border border-slate-800 rounded-xl py-2 pl-9 pr-4 text-xs font-mono w-full focus:outline-none focus:border-emerald-600 text-white"
+                    className="bg-slate-950 border border-slate-800 rounded-xl py-2 pl-9 pr-4 text-xs font-mono w-full focus:outline-none focus:border-emerald-600 text-slate-100"
                   />
                 </div>
 
@@ -660,13 +660,13 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
 
                       <div className="space-y-1">
                         <span className="block text-slate-500 text-[8px] uppercase">{p.category}</span>
-                        <h4 className="font-bold text-white text-xs group-hover:text-emerald-400 transition-colors leading-tight">{p.productName}</h4>
+                        <h4 className="font-bold text-slate-100 text-xs group-hover:text-emerald-400 transition-colors leading-tight">{p.productName}</h4>
                         <span className="text-slate-400 text-[10px] font-bold block mt-1">R {p.unitPrice.toFixed(2)}</span>
                       </div>
 
                       <div className="border-t border-slate-800 pt-2.5 flex items-center justify-between text-[9px]">
-                        <span className="text-slate-500">Stock count: <strong className="text-white">{p.currentStock} units</strong></span>
-                        <Plus className="w-3.5 h-3.5 text-slate-400 group-hover:text-white transition-colors" />
+                        <span className="text-slate-500">Stock count: <strong className="text-slate-100">{p.currentStock} units</strong></span>
+                        <Plus className="w-3.5 h-3.5 text-slate-400 group-hover:text-slate-100 transition-colors" />
                       </div>
                     </div>
                   );
@@ -679,7 +679,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
               <div className="bg-slate-900 border border-slate-800 p-5 rounded-3xl grid grid-cols-3 gap-4 text-center font-mono text-xxs">
                 <div className="space-y-1">
                   <span className="text-slate-400 block text-[9px] uppercase">Today's Transactions</span>
-                  <strong className="text-white text-base block font-mono">{dailyReport.transactionCount} clear purchases</strong>
+                  <strong className="text-slate-100 text-base block font-mono">{dailyReport.transactionCount} clear purchases</strong>
                 </div>
                 <div className="space-y-1 border-x border-slate-800">
                   <span className="text-emerald-400 block text-[9px] uppercase">Today's POS Sales (Incl VAT)</span>
@@ -687,7 +687,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
                 </div>
                 <div className="space-y-1">
                   <span className="text-slate-400 block text-[9px] uppercase">Average Ticket Value</span>
-                  <strong className="text-white text-base block font-mono">R {dailyReport.averageTicket.toLocaleString()}</strong>
+                  <strong className="text-slate-100 text-base block font-mono">R {dailyReport.averageTicket.toLocaleString()}</strong>
                 </div>
               </div>
             )}
@@ -698,13 +698,13 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
             
             <div className="space-y-4 max-h-[340px] overflow-y-auto scrollbar-none">
               <div className="flex justify-between items-center border-b border-slate-800 pb-3">
-                <h3 className="font-black text-xs text-white uppercase tracking-tight flex items-center gap-1.5">
+                <h3 className="font-black text-xs text-slate-100 uppercase tracking-tight flex items-center gap-1.5">
                   <ShoppingBag className="w-4 h-4 text-emerald-400" />
                   Active POS Invoice
                 </h3>
-                <button 
+                <button
                   onClick={handleClearCart}
-                  className="text-slate-500 hover:text-white text-[9px] uppercase font-bold"
+                  className="text-slate-500 hover:text-slate-100 text-[9px] uppercase font-bold"
                 >
                   Clear Cart
                 </button>

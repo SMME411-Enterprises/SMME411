@@ -145,7 +145,7 @@ export function AddEditContactModal({
               <User className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-white">
+              <h2 className="text-lg font-bold text-slate-100">
                 {initialContact ? 'Edit Contact Profile' : 'Register New CRM Contact'}
               </h2>
               <p className="text-xs text-slate-400">
@@ -155,7 +155,7 @@ export function AddEditContactModal({
           </div>
           <button
             onClick={onClose}
-            className="p-2 text-slate-400 hover:text-white bg-slate-800/50 hover:bg-slate-800 rounded-xl transition cursor-pointer"
+            className="p-2 text-slate-400 hover:text-slate-100 bg-slate-800/50 hover:bg-slate-800 rounded-xl transition cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -175,7 +175,7 @@ export function AddEditContactModal({
                 value={name}
                 onChange={e => setName(e.target.value)}
                 placeholder="e.g. Nomsa Dlamini"
-                className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl px-3 py-2 text-sm text-white focus:outline-none"
+                className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none"
               />
             </div>
 
@@ -188,7 +188,7 @@ export function AddEditContactModal({
                 value={companyName}
                 onChange={e => setCompanyName(e.target.value)}
                 placeholder="e.g. Mama Dlamini Catering"
-                className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl px-3 py-2 text-sm text-white focus:outline-none"
+                className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none"
               />
             </div>
           </div>
@@ -201,7 +201,7 @@ export function AddEditContactModal({
               <select
                 value={type}
                 onChange={e => setType(e.target.value as ContactType)}
-                className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl px-3 py-2 text-sm text-white focus:outline-none cursor-pointer"
+                className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none cursor-pointer"
               >
                 <option value="retail_customer">Retail Shopper</option>
                 <option value="wholesale_client">Wholesale Client (B2B)</option>
@@ -220,7 +220,7 @@ export function AddEditContactModal({
                 value={role}
                 onChange={e => setRole(e.target.value)}
                 placeholder="e.g. Managing Director"
-                className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl px-3 py-2 text-sm text-white focus:outline-none"
+                className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none"
               />
             </div>
 
@@ -231,7 +231,7 @@ export function AddEditContactModal({
               <select
                 value={stage}
                 onChange={e => setStage(e.target.value as ContactStage)}
-                className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl px-3 py-2 text-sm text-white focus:outline-none cursor-pointer"
+                className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none cursor-pointer"
               >
                 <option value="lead">Lead / Prospect</option>
                 <option value="contacted">Contacted</option>
@@ -259,7 +259,7 @@ export function AddEditContactModal({
                   value={phone}
                   onChange={e => setPhone(e.target.value)}
                   placeholder="072 555 1892"
-                  className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl pl-9 pr-3 py-2 text-sm text-white focus:outline-none font-mono"
+                  className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl pl-9 pr-3 py-2 text-sm text-slate-100 focus:outline-none font-mono"
                 />
               </div>
             </div>
@@ -275,7 +275,7 @@ export function AddEditContactModal({
                   value={whatsapp}
                   onChange={e => setWhatsapp(e.target.value)}
                   placeholder="+27 72 555 1892"
-                  className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl pl-9 pr-3 py-2 text-sm text-white focus:outline-none font-mono"
+                  className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl pl-9 pr-3 py-2 text-sm text-slate-100 focus:outline-none font-mono"
                 />
               </div>
             </div>
@@ -291,7 +291,7 @@ export function AddEditContactModal({
                   value={email}
                   onChange={e => setEmail(e.target.value)}
                   placeholder="nomsa@dlaminicatering.co.za"
-                  className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl pl-9 pr-3 py-2 text-sm text-white focus:outline-none"
+                  className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl pl-9 pr-3 py-2 text-sm text-slate-100 focus:outline-none"
                 />
               </div>
             </div>
@@ -306,7 +306,7 @@ export function AddEditContactModal({
               <select
                 value={township}
                 onChange={e => setTownship(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl px-3 py-2 text-sm text-white focus:outline-none cursor-pointer"
+                className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none cursor-pointer"
               >
                 {TOWNSHIPS.map(t => (
                   <option key={t} value={t}>{t}</option>
@@ -321,7 +321,7 @@ export function AddEditContactModal({
               <select
                 value={province}
                 onChange={e => setProvince(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl px-3 py-2 text-sm text-white focus:outline-none cursor-pointer"
+                className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none cursor-pointer"
               >
                 {PROVINCES.map(p => (
                   <option key={p} value={p}>{p}</option>
@@ -338,7 +338,7 @@ export function AddEditContactModal({
                 value={address}
                 onChange={e => setAddress(e.target.value)}
                 placeholder="Section 4, Stand 1042"
-                className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl px-3 py-2 text-sm text-white focus:outline-none"
+                className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none"
               />
             </div>
           </div>
@@ -352,7 +352,7 @@ export function AddEditContactModal({
               <select
                 value={preferredChannel}
                 onChange={e => setPreferredChannel(e.target.value as PreferredChannel)}
-                className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl px-3 py-2 text-sm text-white focus:outline-none cursor-pointer"
+                className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none cursor-pointer"
               >
                 <option value="whatsapp">WhatsApp Direct</option>
                 <option value="sms">SMS Text</option>
@@ -389,7 +389,7 @@ export function AddEditContactModal({
                   value={creditLimit}
                   onChange={e => setCreditLimit(Number(e.target.value))}
                   placeholder="0"
-                  className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl pl-8 pr-3 py-2 text-sm text-white focus:outline-none font-mono"
+                  className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl pl-8 pr-3 py-2 text-sm text-slate-100 focus:outline-none font-mono"
                 />
               </div>
             </div>
@@ -412,7 +412,7 @@ export function AddEditContactModal({
                   }
                 }}
                 placeholder="Type tag and press Enter (e.g. VIP Buyer, Stokvel)"
-                className="flex-1 bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none"
+                className="flex-1 bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl px-3 py-1.5 text-xs text-slate-100 focus:outline-none"
               />
               <button
                 type="button"
@@ -452,7 +452,7 @@ export function AddEditContactModal({
               className="mt-0.5 w-4 h-4 rounded border-slate-700 bg-slate-900 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
             />
             <label htmlFor="popiaConsent" className="text-xs text-slate-300 cursor-pointer">
-              <span className="font-bold text-white flex items-center gap-1.5">
+              <span className="font-bold text-slate-100 flex items-center gap-1.5">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 inline" />
                 POPIA Section 69 Marketing & Privacy Consent
               </span>

@@ -108,7 +108,7 @@ export function EmbeddableBadge({ businessId, size = 'medium', initialLevel = Ce
             <div className="absolute -inset-1.5 bg-gradient-to-r from-purple-500/20 to-indigo-500/20 blur pointer-events-none opacity-40"></div>
             <Sparkles className="w-12 h-12 text-purple-400 mb-2 animate-bounce" />
             <span className="text-[10px] font-mono tracking-widest text-purple-300 font-bold">SMME411 ELITE</span>
-            <span className="text-xs font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-300 uppercase tracking-wider mt-1">PREMIER</span>
+            <span className="text-xs font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-300 light:from-purple-600 light:to-pink-600 uppercase tracking-wider mt-1">PREMIER</span>
             <span className="text-[7.5px] font-mono mt-2 bg-gradient-to-r from-purple-600 to-indigo-600 text-white px-2 py-0.5 rounded-full uppercase tracking-wider border border-purple-400/40">Verified DNA</span>
           </div>
         );

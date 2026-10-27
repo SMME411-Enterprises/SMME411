@@ -47,7 +47,7 @@ export function AgentSyncSummaryModal({
           </span>
           <button 
             onClick={onClose}
-            className="text-slate-500 hover:text-white transition-colors p-1 cursor-pointer"
+            className="text-slate-500 hover:text-slate-100 transition-colors p-1 cursor-pointer"
             title="Dismiss Dialog"
           >
             <X className="w-4 h-4" />
@@ -93,7 +93,7 @@ export function AgentSyncSummaryModal({
             <div className="flex items-start gap-3 bg-emerald-950/30 border border-emerald-900/40 p-4 rounded-xl">
               <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5 animate-bounce" />
               <div className="space-y-1">
-                <h4 className="text-xs font-black text-white uppercase tracking-wider">Transmission Complete</h4>
+                <h4 className="text-xs font-black text-slate-100 uppercase tracking-wider">Transmission Complete</h4>
                 <p className="text-[11px] text-emerald-300 leading-normal">
                   All local records successfully authenticated with the central database registry. No telemetry errors detected.
                 </p>
@@ -127,7 +127,7 @@ export function AgentSyncSummaryModal({
                         <div className="absolute top-0 left-0 h-full w-1 bg-emerald-500"></div>
                         <div className="flex items-start justify-between gap-2 pl-1">
                           <div>
-                            <h5 className="text-xs font-bold text-white uppercase tracking-tight">{data.businessName || 'Unnamed SMME'}</h5>
+                            <h5 className="text-xs font-bold text-slate-100 uppercase tracking-tight">{data.businessName || 'Unnamed SMME'}</h5>
                             <p className="text-[10px] text-indigo-400 mt-0.5">{data.ownerName || 'N/A'}</p>
                           </div>
                           <div className="flex flex-col items-end gap-1.5">

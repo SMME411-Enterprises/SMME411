@@ -120,7 +120,7 @@ export function AgentHardwareNfcModal({
               </span>
               <button 
                 onClick={onClose}
-                className="text-slate-500 hover:text-white transition-colors p-1 cursor-pointer"
+                className="text-slate-500 hover:text-slate-100 transition-colors p-1 cursor-pointer"
                 title="Cancel Scan"
               >
                 <X className="w-4 h-4" />
@@ -143,7 +143,7 @@ export function AgentHardwareNfcModal({
                     }}
                     className={`py-1.5 text-[10px] font-black uppercase rounded-lg transition-all cursor-pointer ${
                       nfcMode === 'single'
-                        ? 'bg-indigo-600/25 text-white border border-indigo-500/40'
+                        ? 'bg-indigo-600/25 text-slate-100 border border-indigo-500/40'
                         : 'text-slate-500 hover:text-slate-300'
                     }`}
                   >
@@ -160,7 +160,7 @@ export function AgentHardwareNfcModal({
                     }}
                     className={`py-1.5 text-[10px] font-black uppercase rounded-lg transition-all cursor-pointer ${
                       nfcMode === 'batch'
-                        ? 'bg-indigo-600/25 text-white border border-indigo-500/40'
+                        ? 'bg-indigo-600/25 text-slate-100 border border-indigo-500/40'
                         : 'text-slate-500 hover:text-slate-300'
                     }`}
                   >
@@ -234,7 +234,7 @@ export function AgentHardwareNfcModal({
                             placeholder="Officer Lindiwe" 
                             value={newOfficer}
                             onChange={(e) => setNewOfficer(e.target.value)}
-                            className="w-full bg-slate-900 border border-slate-800 rounded-lg p-1.5 text-white focus:outline-none focus:border-indigo-500 font-sans"
+                            className="w-full bg-slate-900 border border-slate-800 rounded-lg p-1.5 text-slate-100 focus:outline-none focus:border-indigo-500 font-sans"
                           />
                         </div>
                         <div>

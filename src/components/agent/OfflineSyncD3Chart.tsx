@@ -30,7 +30,7 @@ export function OfflineSyncD3Chart({ onTriggerNotification }: OfflineSyncD3Chart
             <Activity className="w-5 h-5 animate-pulse" />
           </div>
           <div>
-            <h4 className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
+            <h4 className="text-xs font-bold text-slate-100 uppercase tracking-wider flex items-center gap-2">
               Offline Queue Sync Status
               <span className="text-[9px] px-2 py-0.5 rounded-full bg-indigo-950 text-indigo-300 border border-indigo-800">
                 LIVE QUEUE SNAPSHOT
@@ -60,7 +60,7 @@ export function OfflineSyncD3Chart({ onTriggerNotification }: OfflineSyncD3Chart
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
         <div className="bg-slate-900/80 border border-slate-800 p-3 rounded-xl">
           <span className="text-[10px] text-slate-400 uppercase font-bold block mb-1">Queued Items</span>
-          <div className="text-xl font-extrabold text-white">
+          <div className="text-xl font-extrabold text-slate-100">
             {liveQueueStats.total}
           </div>
         </div>
@@ -95,7 +95,7 @@ export function OfflineSyncD3Chart({ onTriggerNotification }: OfflineSyncD3Chart
       <div className="bg-slate-900/60 border border-slate-800/80 rounded-xl p-5 flex items-center gap-3">
         <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0" />
         <div>
-          <h5 className="text-sm font-bold text-white">Historical sync trend not yet tracked</h5>
+          <h5 className="text-sm font-bold text-slate-100">Historical sync trend not yet tracked</h5>
           <p className="text-xs text-slate-400 font-sans mt-1 leading-relaxed">
             The offline sync queue only tracks current state, not a persisted history of past sync
             success rates or latency over time. This chart will populate once that history is

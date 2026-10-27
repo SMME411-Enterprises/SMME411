@@ -31,7 +31,7 @@ export function DashboardHeader({ businessInfo, onRefresh, onNavigateToComplianc
             onNavigateToCompliance={onNavigateToCompliance}
           />
         </div>
-        <h1 className="text-xl font-black text-white mt-1 tracking-tight">
+        <h1 className="text-xl font-black text-slate-100 mt-1 tracking-tight">
           Welcome, {businessInfo?.owner || 'SMME Officer'}
         </h1>
         <p className="text-xxs text-slate-400 mt-0.5">
@@ -47,7 +47,7 @@ export function DashboardHeader({ businessInfo, onRefresh, onNavigateToComplianc
         {onRefresh && (
           <button
             onClick={onRefresh}
-            className="p-2 bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-xl text-slate-400 hover:text-white transition-colors cursor-pointer"
+            className="p-2 bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-xl text-slate-400 hover:text-slate-100 transition-colors cursor-pointer"
             title="Refresh statistics"
           >
             <RefreshCw className="w-3.5 h-3.5" />

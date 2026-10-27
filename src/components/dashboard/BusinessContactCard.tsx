@@ -82,7 +82,7 @@ const THEME_STYLES: Record<CardTheme, {
     name: 'Soweto Obsidian',
     bgGradient: 'from-slate-900 via-slate-950 to-zinc-900/60',
     borderClass: 'border-slate-800 shadow-slate-950/20',
-    badgeClass: 'bg-slate-800 text-white border border-slate-700',
+    badgeClass: 'bg-slate-800 text-slate-100 border border-slate-700',
     buttonClass: 'bg-slate-800 hover:bg-slate-700 border-slate-700',
     accentText: 'text-slate-300'
   }
@@ -145,7 +145,7 @@ export default function BusinessContactCard({ businessInfo, triggerNotification 
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-slate-800 pb-4">
         <div className="space-y-1">
           <span className="text-[10px] text-emerald-400 font-mono tracking-widest font-black uppercase block">SHAREABLE DIGITAL NFC CARD</span>
-          <h3 className="font-extrabold text-white text-base">Your Unified Kasi Business Passport Card</h3>
+          <h3 className="font-extrabold text-slate-100 text-base">Your Unified Kasi Business Passport Card</h3>
           <p className="text-xxs text-slate-400">Share verifiable credentials, dynamic live QR codes, and performance metrics instantly with major wholesalers and lenders.</p>
         </div>
 

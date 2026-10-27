@@ -298,7 +298,7 @@ export function AIAdvisorDashboard({ businessInfo, triggerNotification, onNaviga
           <span className="text-[10px] bg-indigo-500/15 border border-indigo-500/20 text-indigo-400 px-3 py-1 rounded-full uppercase font-mono font-bold tracking-widest">
             SMME411 AI COOPERATIVE ADVISORS
           </span>
-          <h1 className="text-xl font-black text-white uppercase tracking-tight font-mono mt-2">
+          <h1 className="text-xl font-black text-slate-100 uppercase tracking-tight font-mono mt-2">
             Ask Your Dedicated Township Advisors
           </h1>
           <p className="text-xxs text-slate-400 max-w-xl">
@@ -308,7 +308,7 @@ export function AIAdvisorDashboard({ businessInfo, triggerNotification, onNaviga
 
         <div className="bg-slate-900 border border-slate-800 rounded-2xl px-4 py-2 text-right shrink-0">
           <span className="text-xs text-slate-400 font-mono block">Ecosystem Trust Meter:</span>
-          <strong className="text-sm font-black text-white font-mono">{trustScore} / 1000</strong>
+          <strong className="text-sm font-black text-slate-100 font-mono">{trustScore} / 1000</strong>
         </div>
       </div>
 
@@ -326,7 +326,7 @@ export function AIAdvisorDashboard({ businessInfo, triggerNotification, onNaviga
             className={`flex flex-col text-left px-4 py-2 rounded-xl transition-all cursor-pointer shrink-0 font-mono ${
               activeSubView === tab.id
                 ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20'
-                : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-white hover:bg-slate-800'
+                : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-slate-100 hover:bg-slate-800'
             }`}
           >
             <span className="text-xs font-black">{tab.label}</span>
@@ -376,7 +376,7 @@ export function AIAdvisorDashboard({ businessInfo, triggerNotification, onNaviga
               className={`w-full p-2.5 rounded-xl text-xxs font-mono font-bold flex items-center justify-between text-left transition-all ${
                 selectedType === btn.id 
                   ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-500/10' 
-                  : 'bg-slate-950 border border-slate-800 text-slate-400 hover:text-white hover:border-slate-700'
+                  : 'bg-slate-950 border border-slate-800 text-slate-400 hover:text-slate-100 hover:border-slate-700'
               }`}
             >
               <span className="flex items-center gap-2">
@@ -411,7 +411,7 @@ export function AIAdvisorDashboard({ businessInfo, triggerNotification, onNaviga
                     {coach.avatar}
                   </div>
                   <div>
-                    <h3 className="font-extrabold text-white text-sm uppercase tracking-tight font-mono">{coach.title}</h3>
+                    <h3 className="font-extrabold text-slate-100 text-sm uppercase tracking-tight font-mono">{coach.title}</h3>
                     <span className="text-[10px] text-slate-400 block">{coach.role}  ●  {coach.slogan}</span>
                   </div>
                 </div>
@@ -429,7 +429,7 @@ export function AIAdvisorDashboard({ businessInfo, triggerNotification, onNaviga
               {/* Central Recommendation */}
               <div className="bg-slate-950/70 p-5 border border-slate-800 rounded-2xl space-y-2">
                 <span className="text-[9px] uppercase tracking-wider text-slate-400 font-mono block">Rule-Based Checklist Recommendation (not AI-generated):</span>
-                <p className="text-xs md:text-sm tracking-tight text-white font-mono leading-relaxed">
+                <p className="text-xs md:text-sm tracking-tight text-slate-100 font-mono leading-relaxed">
                   "{advice?.recommendation}"
                 </p>
                 <button
@@ -443,7 +443,7 @@ export function AIAdvisorDashboard({ businessInfo, triggerNotification, onNaviga
 
               {/* Reasoning (Part 2.2 Specs) */}
               <div className="space-y-3">
-                <h4 className="font-mono text-[10px] font-extrabold text-white uppercase tracking-widest flex items-center gap-1.5 border-b border-slate-800 pb-2">
+                <h4 className="font-mono text-[10px] font-extrabold text-slate-100 uppercase tracking-widest flex items-center gap-1.5 border-b border-slate-800 pb-2">
                   <Gauge className="w-3.5 h-3.5 text-indigo-400" />
                   Reasoning & Parameter Breakdown
                 </h4>
@@ -459,7 +459,7 @@ export function AIAdvisorDashboard({ businessInfo, triggerNotification, onNaviga
 
               {/* Action items with redirects (Part 2.2 Specs) */}
               <div className="space-y-3">
-                <h4 className="font-mono text-[10px] font-extrabold text-white uppercase tracking-widest flex items-center gap-1.5">
+                <h4 className="font-mono text-[10px] font-extrabold text-slate-100 uppercase tracking-widest flex items-center gap-1.5">
                   <Target className="w-3.5 h-3.5 text-emerald-400" />
                   Interactive Action Items
                 </h4>
@@ -468,7 +468,7 @@ export function AIAdvisorDashboard({ businessInfo, triggerNotification, onNaviga
                     <button 
                       key={idx}
                       onClick={() => handleActionClick(act.link)}
-                      className="p-3 bg-slate-950 hover:bg-indigo-950/20 border border-slate-800 hover:border-slate-700 text-left text-xxs font-mono text-white rounded-xl flex justify-between items-center transition-all group cursor-pointer"
+                      className="p-3 bg-slate-950 hover:bg-indigo-950/20 border border-slate-800 hover:border-slate-700 text-left text-xxs font-mono text-slate-100 rounded-xl flex justify-between items-center transition-all group cursor-pointer"
                     >
                       <span className="flex items-center gap-2">
                         <span className="w-4 h-4 rounded-full bg-indigo-600/10 text-indigo-400 text-[9px] flex items-center justify-center font-bold">
@@ -521,7 +521,7 @@ export function AIAdvisorDashboard({ businessInfo, triggerNotification, onNaviga
                         className={`px-2 py-0.5 rounded-lg font-bold transition-all ${
                           chatMode === 'fast'
                             ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                            : 'text-slate-400 hover:text-white'
+                            : 'text-slate-400 hover:text-slate-100'
                         }`}
                         title="Low-latency fast mode using gemini-3.1-flash-lite"
                       >
@@ -532,7 +532,7 @@ export function AIAdvisorDashboard({ businessInfo, triggerNotification, onNaviga
                         className={`px-2 py-0.5 rounded-lg font-bold transition-all ${
                           chatMode === 'complex'
                             ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30'
-                            : 'text-slate-400 hover:text-white'
+                            : 'text-slate-400 hover:text-slate-100'
                         }`}
                         title="Deep reasoning complex analysis using gemini-3.1-pro-preview"
                       >
@@ -543,7 +543,7 @@ export function AIAdvisorDashboard({ businessInfo, triggerNotification, onNaviga
                         className={`px-2 py-0.5 rounded-lg font-bold transition-all ${
                           chatMode === 'general'
                             ? 'bg-blue-500/20 text-blue-300 border border-blue-500/30'
-                            : 'text-slate-400 hover:text-white'
+                            : 'text-slate-400 hover:text-slate-100'
                         }`}
                         title="General tasks using gemini-3.5-flash"
                       >

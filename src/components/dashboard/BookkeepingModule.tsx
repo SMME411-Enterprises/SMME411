@@ -116,7 +116,7 @@ export default function BookkeepingModule({ triggerNotification }: BookkeepingMo
       {/* HEADER BAR */}
       <div className="flex justify-between items-center border-b border-slate-800 pb-3">
         <div>
-          <h3 className="font-extrabold text-white text-base flex items-center gap-2">
+          <h3 className="font-extrabold text-slate-100 text-base flex items-center gap-2">
             <Wallet className="w-5 h-5 text-emerald-400" />
             Bookkeeping & Cash Ledger
           </h3>

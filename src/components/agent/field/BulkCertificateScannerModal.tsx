@@ -465,7 +465,7 @@ export function BulkCertificateScannerModal({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-base sm:text-lg font-black uppercase tracking-tight text-white flex items-center gap-2">
+                <h3 className="text-base sm:text-lg font-black uppercase tracking-tight text-slate-100 flex items-center gap-2">
                   Continuous Bulk QR Scanner
                 </h3>
                 <span className="bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[10px] font-mono font-bold px-2 py-0.5 rounded-full uppercase flex items-center gap-1">
@@ -488,7 +488,7 @@ export function BulkCertificateScannerModal({
               <Layers className="w-4 h-4 text-emerald-400" />
               <div className="text-right">
                 <div className="text-[9px] uppercase tracking-wider font-bold text-emerald-400/80">Batch Count</div>
-                <div className="text-base font-black text-white leading-tight">{scannedBatch.length} SCANNED</div>
+                <div className="text-base font-black text-slate-100 leading-tight">{scannedBatch.length} SCANNED</div>
               </div>
             </div>
 
@@ -496,7 +496,7 @@ export function BulkCertificateScannerModal({
               type="button"
               id="bulk-scanner-close-btn"
               onClick={onClose}
-              className="p-2 bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white rounded-xl transition-colors cursor-pointer"
+              className="p-2 bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-slate-100 rounded-xl transition-colors cursor-pointer"
               title="Close Bulk Scanner"
             >
               <X className="w-5 h-5" />
@@ -612,7 +612,7 @@ export function BulkCertificateScannerModal({
                   <button
                     type="button"
                     onClick={() => startCamera(selectedCameraId)}
-                    className="mt-2 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-mono flex items-center gap-1.5 cursor-pointer"
+                    className="mt-2 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-100 rounded-xl text-xs font-mono flex items-center gap-1.5 cursor-pointer"
                   >
                     <RefreshCw className="w-3.5 h-3.5" /> Retry Camera Access
                   </button>

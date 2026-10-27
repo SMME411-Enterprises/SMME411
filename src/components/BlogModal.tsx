@@ -73,7 +73,7 @@ export default function BlogModal({ blogId, onClose, triggerNotification }: Blog
           <div className="flex items-center gap-2">
             <button 
               onClick={onClose}
-              className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl transition-all"
+              className="p-1.5 text-slate-400 hover:text-slate-100 hover:bg-slate-800 rounded-xl transition-all"
               id="blog-back-btn"
             >
               <ArrowLeft className="w-4 h-4" />
@@ -84,7 +84,7 @@ export default function BlogModal({ blogId, onClose, triggerNotification }: Blog
           </div>
           <button 
             onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl transition-all"
+            className="p-1.5 text-slate-400 hover:text-slate-100 hover:bg-slate-800 rounded-xl transition-all"
             id="blog-close-btn"
           >
             <X className="w-4.5 h-4.5" />
@@ -93,7 +93,7 @@ export default function BlogModal({ blogId, onClose, triggerNotification }: Blog
 
         {/* Blog Post Content */}
         <div className="space-y-4">
-          <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight leading-snug">
+          <h2 className="text-xl sm:text-2xl font-black text-slate-100 tracking-tight leading-snug">
             {post.title}
           </h2>
 

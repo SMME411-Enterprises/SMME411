@@ -1,16 +1,29 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap');
 @import "tailwindcss";
 
-/* This app was built dark-first: every component uses raw, unprefixed
+/* This app was built dark-first: most components use raw, unprefixed
    Tailwind slate-palette utilities (bg-slate-900, text-slate-100,
-   border-slate-800, ...) as ITS dark theme, with no `dark:` variants
-   anywhere. So light mode here is the opt-in state, toggled via a
+   border-slate-800, ...) as THEIR dark theme, with no `dark:` variants.
+   So light mode here is the opt-in state for them, toggled via a
    `.light` class on <html> (see src/lib/ThemeContext.tsx) rather than
    the conventional `dark:`-variant-on-a-light-default setup. This
    custom variant lets components opt into `light:`-prefixed overrides
    where the blanket color-ramp inversion below isn't enough (a
    hardcoded hex, a gradient, an image). */
 @custom-variant light (&:where(.light, .light *));
+
+/* src/components/command-centre/ (~31 files) was instead written with
+   the conventional light-default-base + `dark:`-variant convention
+   (e.g. `bg-white dark:bg-slate-900`) and no override existed for it,
+   so its `dark:` utilities only ever followed the OS's
+   prefers-color-scheme media query, never this app's own toggle --
+   that subtree silently ignored both the toggle AND the rest of the
+   app's otherwise-always-dark default. ThemeContext toggles `.dark` on
+   <html> opposite to `.light` (dark when theme === 'dark', our
+   default) so this directive makes that subtree follow the same
+   toggle as everything else, with no changes needed in any of its 31
+   files. */
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;

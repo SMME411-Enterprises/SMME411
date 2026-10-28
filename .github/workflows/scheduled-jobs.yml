@@ -1,0 +1,65 @@
+# .github/workflows/scheduled-jobs.yml
+#
+# Runs backend/cron/activate-cron-jobs.sh on a schedule -- this script
+# previously existed in the repo but wasn't wired into any scheduler
+# anywhere (no crontab, systemd timer, or hosting-platform cron config
+# called it), so none of its tasks ever ran automatically.
+#
+# Two separate schedules because the script's tasks have two different
+# intended cadences (see the script's own comments): the daily win
+# summary should fire once a day, the follow-up engine every 4 hours.
+# Each scheduled run only triggers the matching task (via the script's
+# first argument) so the daily summary doesn't get sent 6x a day just
+# because this workflow also needs to run the follow-up engine more
+# often. workflow_dispatch runs every task once, for manual testing.
+#
+# Like backup-database.yml, this only does anything once the repo
+# secrets below are actually set; until then each run fails loudly
+# (by design) rather than reporting a green check for cron tasks that
+# never actually fired.
+#
+# Required repository secrets (Settings -> Secrets and variables -> Actions):
+#   SUPABASE_URL                -- same project the app already uses
+#   SUPABASE_SERVICE_ROLE_KEY   -- needed to call the Edge Functions
+#
+# Not wired up yet: the script's 4th task (a health check against the
+# running app's own /api/monitor endpoint) needs APP_BASE_URL, the app's
+# real deployed URL. There's no deployment yet, so that task is skipped
+# by the script itself until APP_BASE_URL is set as a secret here and a
+# matching schedule is added below.
+name: Scheduled Backend Jobs
+
+on:
+  schedule:
+    # 18:00 UTC daily -- daily win summary + action feed cleanup.
+    - cron: "0 18 * * *"
+    # Every 4 hours -- follow-up engine.
+    - cron: "0 */4 * * *"
+  workflow_dispatch: {}
+
+jobs:
+  daily-tasks:
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '0 18 * * *'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Run daily win summary + action feed cleanup
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: bash backend/cron/activate-cron-jobs.sh daily
+
+  followup-task:
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '0 */4 * * *'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Run follow-up engine
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: bash backend/cron/activate-cron-jobs.sh followup

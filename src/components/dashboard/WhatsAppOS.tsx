@@ -321,19 +321,19 @@ export default function WhatsAppOS({
         <div className="px-3 py-2 bg-[#111b21] border-t border-slate-800 flex items-center gap-1.5 overflow-x-auto scrollbar-none text-[10px] font-mono shrink-0">
           <span className="text-emerald-400 font-bold shrink-0 flex items-center gap-1">
             <Command className="w-3 h-3" />
-            Commands:
+            Try asking about:
           </span>
           {Object.entries(WHATSAPP_COMMANDS).slice(0, 8).map(([cmd, label]) => (
             <button
               key={cmd}
               type="button"
               onClick={() => {
-                setInputValue(`/${cmd}`);
+                setInputValue(label);
               }}
               className="px-2 py-0.5 bg-slate-800 hover:bg-emerald-950 hover:text-emerald-300 text-slate-300 border border-slate-700 hover:border-emerald-700 rounded-full shrink-0 transition-colors cursor-pointer"
               title={label}
             >
-              /{cmd}
+              {label}
             </button>
           ))}
         </div>

@@ -47,7 +47,7 @@ router.get('/', requireAdminRole, async (_req, res) => {
     logError(err, { context: 'Fetching investors from Supabase, falling back to SQLite' });
   }
 
-  // Persistent SQLite retrieval
+  // In-memory fallback retrieval (not persistent -- see backend/db/sqlite.js)
   try {
     const rows = await allSql('SELECT * FROM investors');
     if (rows && rows.length > 0) {
@@ -84,7 +84,8 @@ router.post('/', async (req, res) => {
     created_at: now
   };
 
-  // Always write to SQLite database
+  // Mirror to the in-memory fallback store (not persistent -- see
+  // backend/db/sqlite.js); the Supabase write below is the durable copy.
   try {
     await runSql(
       `INSERT INTO investors (id, name, fund_type, email, phone, ticket_size, asset_allocation, active_deals, min_ticket, created_at)
@@ -110,7 +111,7 @@ router.post('/', async (req, res) => {
     logError(err, { context: 'Creating investor in Supabase' });
   }
 
-  logInfo('Investor registered successfully in SQLite and Supabase', { id, name });
+  logInfo('Investor registered successfully in Supabase (and the in-memory fallback store)', { id, name });
   res.json({ success: true, investor: investorRecord });
 });
 

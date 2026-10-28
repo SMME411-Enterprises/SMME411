@@ -367,7 +367,7 @@ export function GeographicComplianceHeatmap({
         </div>
 
         {/* Right Col: Active Zone Deep Insights Card */}
-        <Card radius="xl" className="space-y-4 flex flex-col justify-between">
+        <Card radius="xl" padding="sm" className="space-y-4 flex flex-col justify-between">
 
           <div className="space-y-3">
             <div className="flex items-center justify-between border-b border-slate-800 pb-2">

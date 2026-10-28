@@ -31,8 +31,10 @@ function ensureCsrfSessionId(req, res) {
 // imported before backend/server.js calls dotenv.config() — a top-level
 // `const` here would permanently see an empty value even when
 // INTERNAL_SIGNING_KEY is set via .env.local. By request time,
-// checkFailFastWebhookSecrets() in server.js has already run and either
-// validated the real key or injected a fallback (see backend/server.js).
+// checkFailFastWebhookSecrets() in server.js has already run: it exits
+// the process if INTERNAL_SIGNING_KEY is still unset in production, so
+// the dev fallback below can only ever be reached in local/dev/test, not
+// in production (see backend/server.js).
 const { generateCsrfToken, doubleCsrfProtection } = doubleCsrf({
   getSecret: () => process.env.INTERNAL_SIGNING_KEY || 'dev_csrf_secret_fallback_smme411_do_not_use_in_production',
   getSessionIdentifier: (req) => ensureCsrfSessionId(req, req.res || req),

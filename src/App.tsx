@@ -13,6 +13,7 @@ import { ReferralAttributionCapture } from './components/agency/ReferralAttribut
 
 // Directly import core HomePortal to prevent dynamic import chunk failure on root route
 import HomePortal from './components/HomePortal';
+import { OwnerGovernanceHub } from './components/admin/OwnerGovernanceHub';
 
 // Helper function to retry failed dynamic imports (e.g. stale Vite dev chunks)
 function lazyWithRetry<T extends React.ComponentType<any>>(
@@ -74,7 +75,6 @@ const BusinessDirectory = lazyWithRetry(() => import('./components/public/Busine
 const BackendAccessGuard = lazyWithRetry(() => import('./components/admin/BackendAccessGuard').then(m => ({ default: m.BackendAccessGuard })));
 const TrustGrowthD3Dashboard = lazyWithRetry(() => import('./components/trust/TrustGrowthD3Dashboard').then(m => ({ default: m.TrustGrowthD3Dashboard })));
 const WhatChimpIntegrationDashboard = lazyWithRetry(() => import('./components/admin/WhatChimpIntegrationDashboard').then(m => ({ default: m.WhatChimpIntegrationDashboard })));
-const OwnerGovernanceHub = lazyWithRetry(() => import('./components/admin/OwnerGovernanceHub').then(m => ({ default: m.OwnerGovernanceHub })));
 const CRMPage = lazyWithRetry(() => import('./components/crm/CRMPage'));
 
 export default function App() {

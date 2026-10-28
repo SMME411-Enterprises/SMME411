@@ -42,23 +42,14 @@ curl -s -X POST "${SUPABASE_URL}/rest/v1/rpc/execute_sql_maintenance" \
   -d "{\"query\": \"${CLEANUP_SQL}\"}" || echo "⚠️ Cleanup failed"
 
 # ====================================================================
-# TASK 3: COMPLIANCE AUDIT (Sunday midnight only)
-# ====================================================================
-DAY_OF_WEEK=$(date +%u)
-HOUR_OF_DAY=$(date +%H)
-
-if [ "$DAY_OF_WEEK" -eq 7 ] && [ "$HOUR_OF_DAY" -eq "00" ]; then
-    echo "🤖 Weekly compliance audit triggered..."
-    
-    curl -s -X POST "${SUPABASE_URL}/functions/v1/compliance-audit" \
-      -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" \
-      -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" \
-      -H "Content-Type: application/json" \
-      -d '{"trigger": "weekly"}' || echo "⚠️ Compliance audit failed"
-fi
-
-# ====================================================================
-# TASK 4: FOLLOW-UP ENGINE (Every 4 hours)
+# TASK 3: FOLLOW-UP ENGINE (Every 4 hours)
+#
+# (A former "TASK 3: Weekly compliance audit" ran here, POSTing to
+# ${SUPABASE_URL}/functions/v1/compliance-audit on Sunday midnight --
+# removed because no supabase/functions/compliance-audit directory has
+# ever existed in this repo, so that call 404d on every run it ever
+# fired. No evidence elsewhere in the repo of an intended real target to
+# repoint it to.)
 # ====================================================================
 echo "📱 Triggering Follow-Up Engine..."
 
@@ -69,7 +60,7 @@ curl -s -X POST "${SUPABASE_URL}/functions/v1/followup-engine" \
   -d '{"trigger": "cron"}' || echo "⚠️ Follow-up Engine failed"
 
 # ====================================================================
-# TASK 5: SYSTEM INTEGRATION HEALTH MONITOR (Every 5 minutes via cron)
+# TASK 4: SYSTEM INTEGRATION HEALTH MONITOR (Every 5 minutes via cron)
 # ====================================================================
 echo "🔍 Triggering Production Monitor System Health check..."
 

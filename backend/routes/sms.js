@@ -91,7 +91,6 @@ export async function dispatchSms(recipients, message) {
 export async function processScheduledSms() {
   const list = readScheduledSms();
   const now = Date.now();
-  let changed = false;
 
   for (const item of list) {
     if (item.status !== 'pending') continue;
@@ -108,10 +107,14 @@ export async function processScheduledSms() {
       item.error = err.message;
       logError(err, { context: 'Scheduled SMS dispatch', id: item.id });
     }
-    changed = true;
-  }
 
-  if (changed) writeScheduledSms(list);
+    // Persisted right after this one item's real SMS dispatch, not batched
+    // until the whole loop finishes -- a crash/restart partway through a
+    // large batch used to leave already-dispatched items still marked
+    // 'pending' on disk, so they got re-sent (real duplicate SMS) on the
+    // next 60s tick after restart.
+    writeScheduledSms(list);
+  }
 }
 
 // POST /api/sms

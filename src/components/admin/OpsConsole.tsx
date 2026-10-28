@@ -1922,7 +1922,7 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
               )}
 
               {/* Tuning stats */}
-              <Card radius="2xl" className="font-mono text-xxs space-y-3">
+              <Card radius="2xl" padding="sm" className="font-mono text-xxs space-y-3">
                 <div className="flex justify-between">
                   <span className="text-slate-400">Thread Lock Contention:</span>
                   <span className={tuningMetrics.isOptimized ? "text-emerald-400 font-bold font-mono" : "text-slate-200 font-mono"}>

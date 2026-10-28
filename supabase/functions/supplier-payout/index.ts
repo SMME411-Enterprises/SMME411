@@ -14,7 +14,31 @@ Deno.serve(async (req) => {
     }
 
     const supabase = createClient(supabaseUrl, supabaseKey);
-    
+
+    // Idempotency guard: a retry or double-click on the same orderReference
+    // used to create a second real facilitation (debt obligation) and
+    // attempt a second real Ozow payout for the same order. There is no
+    // migration tracking this table's schema (it predates this repo's
+    // supabase/migrations history) so a DB-level unique constraint can't be
+    // safely added without risking a conflict with whatever the live schema
+    // actually is -- this is an application-level check instead.
+    const { data: existingFacilitation } = await supabase
+      .from('facilitations')
+      .select()
+      .eq('supplier_reference', orderReference)
+      .maybeSingle();
+
+    if (existingFacilitation) {
+      return new Response(JSON.stringify({
+        success: true,
+        alreadyProcessed: true,
+        payoutSuccess: existingFacilitation.status === 'active',
+        facilitation: existingFacilitation
+      }), {
+        headers: { 'Content-Type': 'application/json' }
+      });
+    }
+
     // Get supplier details
     const { data: supplier, error: sErr } = await supabase
       .from('suppliers')
@@ -111,11 +135,17 @@ Deno.serve(async (req) => {
         .eq('id', facilitation.id);
     }
 
-    // Set up VRP mandate for repayment on 5th
+    // Set up VRP mandate for repayment on 5th. No real mandate provider is
+    // wired up anywhere in this codebase (grepped for VRP/mandate -- this
+    // is the only reference), so this is honestly reported as simulated
+    // rather than silently logging success for a mandate that was never
+    // actually created with a bank.
+    let mandateSetup: 'simulated' | 'failed' = 'simulated';
     try {
       await setupVRPMandate(userId, totalToRepay);
     } catch (vrpErr) {
-      console.warn('VRP Mandate setup skipped or deferred:', vrpErr);
+      console.warn('VRP Mandate setup failed:', vrpErr);
+      mandateSetup = 'failed';
     }
   
     // Notify user via simulated WhatsApp trigger. This used to claim
@@ -138,6 +168,7 @@ Deno.serve(async (req) => {
       success: true,
       payoutSuccess,
       payoutReference: payoutSuccess ? payoutReference : null,
+      mandateSetup,
       facilitation: facilitation || { user_id: userId, supplier_id: supplierId, amount, total_to_repay: totalToRepay }
     }), {
       headers: { 'Content-Type': 'application/json' }
@@ -152,8 +183,11 @@ Deno.serve(async (req) => {
 });
 
 // Helper variables/closures
+// Stub: no real VRP mandate provider is integrated. Callers must treat this
+// as simulated (see the `mandateSetup` response field above), not as a real
+// bank-side recurring payment authorization.
 async function setupVRPMandate(userId: string, amount: number) {
-  console.log(`[VRP] Standard variable recurring payment initialized of R${amount} for user ${userId}`);
+  console.log(`[VRP] (simulated) Standard variable recurring payment initialized of R${amount} for user ${userId}`);
 }
 
 async function sendWhatsApp(phone: string, message: string) {

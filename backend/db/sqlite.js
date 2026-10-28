@@ -1,6 +1,12 @@
 // backend/db/sqlite.js
-// Safe in-memory database helper for Township Trader OS
-
+// In-memory fallback store for Township Trader OS -- NOT persistent.
+// Despite callers historically referring to this as "SQLite", there is no
+// sqlite3 driver and no disk file here: `tables` is a plain in-process
+// Map(), parsed via a hand-rolled regex SQL subset. Every row written here
+// lives only in this process's RAM and is lost on restart/redeploy/crash.
+// It exists purely as a same-request fallback for routes that write to
+// Supabase first and fall back to this store only when that write fails --
+// it is not a durable secondary datastore.
 const tables = new Map();
 
 function getTable(tableName) {

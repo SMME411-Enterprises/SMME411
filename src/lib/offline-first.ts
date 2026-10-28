@@ -4,7 +4,7 @@ import { api, APIError } from './api/APIClient';
 
 export interface OfflineQueueItem {
   id: string;
-  action: 'order' | 'sale' | 'stock' | 'score' | 'field_visit';
+  action: 'order' | 'sale' | 'stock' | 'score' | 'field_visit' | 'certificate';
   data: any;
   timestamp: string;
   retries: number;
@@ -21,7 +21,7 @@ export interface OfflineQueueItem {
 export interface OfflineConflict {
   id: string;
   queueItemId?: string;
-  action: 'order' | 'sale' | 'stock' | 'score' | 'field_visit';
+  action: 'order' | 'sale' | 'stock' | 'score' | 'field_visit' | 'certificate';
   localData: any;
   serverData: any;
   localVersion: number;
@@ -115,7 +115,7 @@ class OfflineFirstEngine {
 
   // Queue any action to client storage when offline/online
   async queueAction(
-    action: 'order' | 'sale' | 'stock' | 'score' | 'field_visit',
+    action: 'order' | 'sale' | 'stock' | 'score' | 'field_visit' | 'certificate',
     data: any,
     priority?: 'high' | 'medium' | 'low'
   ): Promise<OfflineQueueItem> {
@@ -127,10 +127,10 @@ class OfflineFirstEngine {
       retries: 0,
       synced: false,
       priority: priority || (
-        (action === 'sale' || action === 'order' || action === 'stock') 
-          ? 'high' 
-          : action === 'score' 
-            ? 'medium' 
+        (action === 'sale' || action === 'order' || action === 'stock' || action === 'certificate')
+          ? 'high'
+          : action === 'score'
+            ? 'medium'
             : 'low'
       )
     };
@@ -251,8 +251,8 @@ class OfflineFirstEngine {
     
     // Task Differentiation logic
     const biTasks = pending.filter(item => item.action === 'sale' || item.action === 'order' || item.action === 'stock');
-    const registrationTasks = pending.filter(item => item.action === 'score');
-    const otherTasks = pending.filter(item => item.action !== 'sale' && item.action !== 'order' && item.action !== 'stock' && item.action !== 'score');
+    const registrationTasks = pending.filter(item => item.action === 'score' || item.action === 'certificate');
+    const otherTasks = pending.filter(item => item.action !== 'sale' && item.action !== 'order' && item.action !== 'stock' && item.action !== 'score' && item.action !== 'certificate');
 
     console.log(`[Offline Engine] Differentiating sync tasks. Pending BI Metrics: ${biTasks.length}, Registration Metadata: ${registrationTasks.length}`);
 
@@ -641,6 +641,27 @@ class OfflineFirstEngine {
           message: err?.message || 'Could not save the field visit record.',
           nonRetryable: err instanceof APIError && (err.status === 401 || err.status === 403),
           failedAtStep: 1
+        };
+      }
+    }
+
+    if (item.action === 'certificate') {
+      // The certificate itself was already built and signed client-side
+      // (see CertificateEngine.issueCertificate) -- this just re-attempts
+      // persisting it and the follow-up steps (profile upgrade,
+      // notification, badge) that only make sense once the certifications
+      // row actually exists. Dynamically imported (rather than a static
+      // import at the top of this file) so this module -- used from plain
+      // Node contexts too -- never has to eagerly load CertificateEngine.
+      try {
+        const { certificateEngine } = await import('./certificates/CertificateEngine');
+        await certificateEngine.retryPersistCertificate(item.data.certificate, item.data.businessId);
+      } catch (err: any) {
+        throw {
+          code: 'ERR_CERTIFICATE_PERSIST_FAILED',
+          message: err?.message || 'Could not persist the certificate record.',
+          nonRetryable: false,
+          failedAtStep: 3
         };
       }
     }

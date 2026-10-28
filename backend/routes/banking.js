@@ -71,7 +71,7 @@ router.get('/accounts', async (req, res) => {
     logError(err, { context: 'Supabase bank_accounts query' });
   }
 
-  // Persistent SQLite retrieval
+  // In-memory fallback retrieval (not persistent -- see backend/db/sqlite.js)
   try {
     let sqliteSql = 'SELECT * FROM bank_accounts';
     let params = [];
@@ -181,7 +181,9 @@ router.post('/verify', async (req, res) => {
   const accountId = `acc-${Date.now()}`;
   const now = new Date().toISOString();
   
-  // Save to SQLite
+  // Mirror to the in-memory fallback store (not persistent -- see
+  // backend/db/sqlite.js) so a Supabase outage still has a same-process
+  // read path; the Supabase write below is the durable copy.
   try {
     await runSql(
       `INSERT INTO bank_accounts (id, business_id, bank_name, account_number, account_type, branch_code, verification_status, micro_deposit_1, micro_deposit_2, created_at)

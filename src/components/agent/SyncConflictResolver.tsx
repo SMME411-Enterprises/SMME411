@@ -500,7 +500,7 @@ export function SyncConflictResolver({
           )}
 
           {activeConflict && (
-            <Card radius="xl" className="space-y-4">
+            <Card radius="xl" padding="sm" className="space-y-4">
 
               {/* Conflict metadata card */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 bg-amber-950/20 border border-amber-900/40 rounded-xl">

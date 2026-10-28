@@ -151,7 +151,7 @@ export function TrustStackDashboard() {
       {/* Main split workarea */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column: Businesses list (4 cols) */}
-        <Card radius="2xl" className="lg:col-span-4 space-y-4">
+        <Card radius="2xl" padding="sm" className="lg:col-span-4 space-y-4">
           <div className="flex justify-between items-center border-b border-slate-800 pb-3">
             <h3 className="font-bold text-sm text-slate-100 font-mono uppercase tracking-wider">Enterprise Accounts</h3>
             <button 

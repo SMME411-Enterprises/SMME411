@@ -766,7 +766,7 @@ export function InteractiveVisitsMap({ visits, onToggleVisit, agentName = 'Field
       </div>
 
       {selectedWithCoords ? (
-        <Card radius="2xl" className="space-y-3 shadow-xl transition-all duration-300 animate-fadeIn" id="map-node-inspector-pane">
+        <Card radius="2xl" padding="sm" className="space-y-3 shadow-xl transition-all duration-300 animate-fadeIn" id="map-node-inspector-pane">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div className="space-y-0.5">
               <span className="text-[10px] uppercase tracking-wider font-mono font-bold text-slate-500">
@@ -833,7 +833,7 @@ export function InteractiveVisitsMap({ visits, onToggleVisit, agentName = 'Field
       )}
 
       {/* Geofence Compliance Audit Log Card */}
-      <Card radius="2xl" className="space-y-4 shadow-xl" id="geofence-compliance-audit-log">
+      <Card radius="2xl" padding="sm" className="space-y-4 shadow-xl" id="geofence-compliance-audit-log">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-3">
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-5 h-5 text-indigo-400" />

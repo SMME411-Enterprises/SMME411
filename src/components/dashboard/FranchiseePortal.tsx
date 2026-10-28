@@ -54,6 +54,11 @@ interface WorkflowDefinition {
   margin: string;
   actionCommand: string;
   icon: React.ComponentType<any>;
+  // Optional plain-language gloss shown under "Functional Outline" for
+  // workflows whose pricing/ownership/protection terms are genuinely easy
+  // to misread (franchise royalties, collateral-backed credit) -- most
+  // workflows don't need one, their `details` field is clear on its own.
+  clarifyingNote?: string;
 }
 
 const WORKFLOWS: WorkflowDefinition[] = [
@@ -258,7 +263,8 @@ const WORKFLOWS: WorkflowDefinition[] = [
     name: 'Micro-Franchise Creator',
     category: 'captain',
     price: 'R 1,999 one-off + 5% franchise royalties',
-    details: 'A complete framework to help top captains systemize their Ward-level operations into independent franchise systems. Generates training guides, contractor covenants, and payouts.',
+    details: 'Turns a top-performing Zone Captain into the owner of their own mini-franchise: a defined ward territory where they recruit and manage sub-captains under their own brand, instead of working directly for SMME411. Generates the training materials, contracts, and procedures needed to run it.',
+    clarifyingNote: 'Ownership here means territory rights, not shop ownership: the R 1,999 one-off fee buys a captain exclusive rights to operate and sub-license their assigned ward. The "5% franchise royalties" is an ongoing cut of what sub-captains earn in that territory, paid to the captain who owns it -- not a one-time payment. "Legacy" in this context means that territory and its royalty stream stay with the captain who built it (it is not reassigned to someone else while they remain active and in good standing) and can be formally handed down to a successor the captain nominates, the same way a small business passes to a chosen successor. It is a revenue-share and operating-rights agreement, not a share in SMME411 itself or a registered franchise in the CIPC/franchise-disclosure sense.',
     inputDescription: 'Top performing captain metrics, sub-franchisees listing, ward maps.',
     outputList: [
       '📚 10 Self-guided WhatsApp training models for sub-captains',
@@ -328,7 +334,8 @@ const WORKFLOWS: WorkflowDefinition[] = [
     name: 'Dynamic Stock Collateral Underwriter',
     category: 'premium',
     price: 'R 2,500/month or 1.5% underwritten value',
-    details: 'Secures informal micro-loans by converting live spaza inventory levels and bulk trading history pipelines into reliable collateral indices accepted by registered financial underwriters.',
+    details: "Turns a spaza shop's own stock on the shelf into something a lender will accept as security for a loan, by scoring its sales history and current inventory value into a grade a registered financial underwriter can act on.",
+    clarifyingNote: 'This is not spaza insurance in the normal sense -- it does not pay out if stock is stolen, damaged, or destroyed (fire, flood, break-in), and it is not a registered FSCA-licensed insurance product. It is collateral-backed credit scoring: it lets a shop\'s existing stock stand in for the collateral a bank would otherwise demand, so the shop can qualify for a loan it couldn\'t get on paperwork alone. A shop still needs separate, real asset/stock insurance (through a registered insurer) to be protected against loss of that stock.',
     inputDescription: '3-Month transaction ledgers, current inventory valuations, peer trust rating score.',
     outputList: [
       '💳 Formalized stock audit collateral verification profile',
@@ -712,11 +719,26 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
                   <p>{selectedWorkflow.details}</p>
                 </div>
 
+                {selectedWorkflow.clarifyingNote && (
+                  <div className="bg-amber-500/5 border border-amber-500/20 p-3 rounded-xl flex items-start gap-2">
+                    <HelpCircle className="w-3.5 h-3.5 text-amber-400 mt-0.5 shrink-0" />
+                    <div>
+                      <span className="font-black text-amber-400 uppercase font-mono text-[8px] block mb-1">Plain-Language: What This Actually Means</span>
+                      <p className="text-xxs text-slate-300 leading-snug">{selectedWorkflow.clarifyingNote}</p>
+                    </div>
+                  </div>
+                )}
+
                 <div className="grid grid-cols-2 gap-4">
                   <div className="bg-slate-900/60 p-3 rounded-xl border border-slate-800">
                     <span className="font-black text-slate-500 uppercase font-mono text-[8px] block mb-1">Target Billing Structure</span>
                     <span className="text-xs font-extrabold text-amber-400 block">{selectedWorkflow.price}</span>
                     <span className="text-[8px] font-mono text-slate-400 uppercase">{selectedWorkflow.margin}</span>
+                    {selectedWorkflow.price.includes('/month') && (
+                      <p className="text-[8px] text-slate-500 leading-snug mt-1.5 pt-1.5 border-t border-slate-800">
+                        "/month" means a recurring charge billed every month, not a single payment -- it repeats automatically (like a subscription or loan instalment) until the shop or captain cancels it. It keeps being billed whether or not the workflow is actively used that month.
+                      </p>
+                    )}
                   </div>
 
                   <div className="bg-slate-900/60 p-3 rounded-xl border border-slate-800">

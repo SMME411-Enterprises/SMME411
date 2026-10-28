@@ -73,9 +73,13 @@ export const investmentTracks: InvestmentTrack[] = [
     riskProfile: 'medium',
     
     description: `
-      Transform informal spaza shops into formal franchise assets.
-      200 franchisees. R 5,000 activation. R 1,000/month for 10 years.
-      Franchisee owns business after 10 years (sellable asset).
+      Transform informal spaza shops into formal franchise outlets.
+      200 franchisees. R 5,000 once-off activation fee, then R 1,000/month
+      in franchise fees for up to 10 years. From Year 7, a franchisee may
+      buy out their own outlet outright for a fee based on their trailing
+      annual payments; any outlet not bought out is sold as part of a
+      single investor portfolio sale at the Year 10 full-term exit --
+      see Exit Terms below.
     `,
     
     useOfFunds: [

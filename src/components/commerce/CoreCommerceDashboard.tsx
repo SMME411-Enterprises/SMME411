@@ -1454,7 +1454,14 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
             <div className="grid grid-cols-2 gap-2 pt-2">
               <button
                 onClick={() => {
-                  if (triggerNotification) triggerNotification("Printing Receipt", "Sending thermal print command to connected Bluetooth printer...", "info");
+                  // No Bluetooth/thermal-printer integration exists anywhere
+                  // in this app -- this used to claim one was connected and
+                  // receiving a print command regardless. window.print()
+                  // is a real action: it opens the browser's own print
+                  // dialog, which can target any printer the device
+                  // actually has configured (including a Bluetooth one via
+                  // the OS's own driver).
+                  window.print();
                 }}
                 className="bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-200 py-2 rounded-xl text-[10px] font-bold uppercase flex items-center justify-center gap-1.5 transition cursor-pointer"
               >
@@ -1464,13 +1471,25 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
 
               <button
                 onClick={() => {
-                  if (triggerNotification) triggerNotification("WhatsApp Receipt Sent 📲", `Digital receipt sent to customer record for ${lastReceiptData.customer}.`, "success");
+                  // No WhatsApp number is captured at checkout (customerName
+                  // is a free-text name only), and no automatic send
+                  // integration is wired here -- this used to claim
+                  // "Digital receipt sent" regardless, with nothing actually
+                  // sent. Instead, open WhatsApp's own real "click to chat"
+                  // link pre-filled with the receipt text so the merchant
+                  // can pick a real recipient and send it themselves.
+                  const itemLines = lastReceiptData.items
+                    .map((item: any) => `${item.quantity} x ${item.productName} - R${item.totalPrice.toFixed(2)}`)
+                    .join('\n');
+                  const message = `SMME411 Receipt\nRef: ${lastReceiptData.txId} | ${lastReceiptData.timestamp}\nCustomer: ${lastReceiptData.customer}\n\n${itemLines}\n\nTotal: R${lastReceiptData.total.toFixed(2)}`;
+                  window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
+                  if (triggerNotification) triggerNotification("Opening WhatsApp", "Pick a contact in WhatsApp to send this receipt to.", "info");
                   setShowReceiptModal(false);
                 }}
                 className="bg-emerald-600 hover:bg-emerald-500 text-white py-2 rounded-xl text-[10px] font-bold uppercase flex items-center justify-center gap-1.5 shadow-lg transition cursor-pointer"
               >
                 <MessageSquare className="w-3.5 h-3.5" />
-                WhatsApp Receipt
+                Share via WhatsApp
               </button>
             </div>
         </ModalShell>

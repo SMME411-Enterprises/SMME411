@@ -168,7 +168,7 @@ export function FourTrackComparisonTable() {
               <td className="p-3.5 font-medium text-slate-200">Processing Margin</td>
               <td className="p-3.5 bg-emerald-950/5 text-slate-600">—</td>
               <td className="p-3.5 text-blue-400 font-bold">1% of volume</td>
-              <td className="p-3.5 text-amber-500 font-bold">1.5% of volume</td>
+              <td className="p-3.5 text-slate-600">—</td>
               <td className="p-3.5 bg-purple-950/5 text-purple-300 font-bold">1.5% of volume</td>
             </tr>
 
@@ -189,34 +189,34 @@ export function FourTrackComparisonTable() {
 
             <tr>
               <td className="p-3.5 font-medium text-slate-200">Target equity pool</td>
-              <td className="p-3.5 bg-emerald-950/5 text-emerald-400 font-bold">12%</td>
-              <td className="p-3.5 text-blue-400 font-bold">8%</td>
-              <td className="p-3.5 text-amber-500 font-bold">8%</td>
-              <td className="p-3.5 bg-purple-950/5 text-purple-400 font-extrabold">15% pool</td>
+              <td className="p-3.5 bg-emerald-950/5 text-emerald-400 font-bold">{spaza.investorBenefits.equityPool}%</td>
+              <td className="p-3.5 text-blue-400 font-bold">{gateway.investorBenefits.equityPool}%</td>
+              <td className="p-3.5 text-amber-500 font-bold">{speedpoint.investorBenefits.equityPool}%</td>
+              <td className="p-3.5 bg-purple-950/5 text-purple-400 font-extrabold">{ecosystem.investorBenefits.equityPool}% pool</td>
             </tr>
 
             <tr>
               <td className="p-3.5 font-medium text-slate-200">Direct Volume Revenue Share</td>
-              <td className="p-3.5 bg-emerald-950/5 text-slate-400">15% on-fees</td>
-              <td className="p-3.5 text-slate-400">0.5% volume share</td>
-              <td className="p-3.5 text-slate-400">0.5% volume share</td>
-              <td className="p-3.5 bg-purple-950/5 text-purple-300">10% + 0.3% volume</td>
+              <td className="p-3.5 bg-emerald-950/5 text-slate-400">{spaza.investorBenefits.directVolumeRevenueShare}</td>
+              <td className="p-3.5 text-slate-400">{gateway.investorBenefits.directVolumeRevenueShare}</td>
+              <td className="p-3.5 text-slate-400">{speedpoint.investorBenefits.directVolumeRevenueShare}</td>
+              <td className="p-3.5 bg-purple-950/5 text-purple-300">{ecosystem.investorBenefits.directVolumeRevenueShare}</td>
             </tr>
 
             <tr>
               <td className="p-3.5 font-medium text-slate-200">Advisory Board Seat</td>
-              <td className="p-3.5 bg-emerald-950/5 text-slate-400">Qualify ≥ R 2.0M</td>
-              <td className="p-3.5 text-slate-400">Qualify ≥ R 1.5M</td>
-              <td className="p-3.5 text-slate-400">Qualify ≥ R 1.5M</td>
-              <td className="p-3.5 bg-purple-950/5 text-purple-300">Qualify ≥ R 2.5M</td>
+              <td className="p-3.5 bg-emerald-950/5 text-slate-400">Qualify ≥ R {(spaza.investorBenefits.advisoryBoardThreshold / 1000000).toFixed(1)}M</td>
+              <td className="p-3.5 text-slate-400">Qualify ≥ R {(gateway.investorBenefits.advisoryBoardThreshold / 1000000).toFixed(1)}M</td>
+              <td className="p-3.5 text-slate-400">Qualify ≥ R {(speedpoint.investorBenefits.advisoryBoardThreshold / 1000000).toFixed(1)}M</td>
+              <td className="p-3.5 bg-purple-950/5 text-purple-300">Qualify ≥ R {(ecosystem.investorBenefits.advisoryBoardThreshold / 1000000).toFixed(1)}M</td>
             </tr>
 
             <tr>
               <td className="p-3.5 font-medium text-slate-200">Preferred Hurdle Rate</td>
-              <td className="p-3.5 bg-emerald-950/5 text-emerald-400 font-bold">8.0% hurdle</td>
-              <td className="p-3.5 text-blue-400">10.0% hurdle</td>
-              <td className="p-3.5 text-amber-500">10.0% hurdle</td>
-              <td className="p-3.5 bg-purple-950/5 text-purple-400 font-bold animate-pulse">10.0% hurdle</td>
+              <td className="p-3.5 bg-emerald-950/5 text-emerald-400 font-bold">{spaza.investorBenefits.hurdleRate.toFixed(1)}% hurdle</td>
+              <td className="p-3.5 text-blue-400">{gateway.investorBenefits.hurdleRate.toFixed(1)}% hurdle</td>
+              <td className="p-3.5 text-amber-500">{speedpoint.investorBenefits.hurdleRate.toFixed(1)}% hurdle</td>
+              <td className="p-3.5 bg-purple-950/5 text-purple-400 font-bold animate-pulse">{ecosystem.investorBenefits.hurdleRate.toFixed(1)}% hurdle</td>
             </tr>
 
             {/* Exit Terms header */}

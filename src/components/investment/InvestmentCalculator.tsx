@@ -42,7 +42,7 @@ export function InvestmentCalculator({ selectedTrackId, onGenerateTermSheet }: I
         id: uuid,
         signedAt: now,
         sharesEstimated: estShares > 0 ? estShares : 1.5,
-        preferredPayoutRate: track.id === 'spaza_franchise' ? '8.0% Base Hurdle' : '10.0% Base Hurdle'
+        preferredPayoutRate: `${track.investorBenefits.hurdleRate.toFixed(1)}% Base Hurdle`
       });
 
       if (onGenerateTermSheet) {

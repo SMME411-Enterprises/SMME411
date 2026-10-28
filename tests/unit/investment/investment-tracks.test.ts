@@ -57,6 +57,33 @@ describe('investmentTracks data integrity', () => {
       expect(track.timeHorizon).toBeGreaterThan(0);
     }
   });
+
+  // investorBenefits previously existed only as two separate hardcoded
+  // copies (FourTrackComparison.tsx's "Redeemable Investor Benefits" table
+  // and InvestmentCalculator.tsx's handleCreateTermSheet ternary), neither
+  // connected to this data model -- the same drift risk the top-of-file
+  // comment already describes for IRR/MOIC/term. Pinned here now that both
+  // UI surfaces read from track.investorBenefits instead.
+  test('every track exposes investorBenefits with sane values', () => {
+    for (const track of investmentTracks) {
+      expect(track.investorBenefits).toBeDefined();
+      expect(track.investorBenefits.equityPool).toBeGreaterThan(0);
+      expect(track.investorBenefits.hurdleRate).toBeGreaterThan(0);
+      expect(track.investorBenefits.advisoryBoardThreshold).toBeGreaterThan(0);
+      expect(track.investorBenefits.directVolumeRevenueShare.length).toBeGreaterThan(0);
+    }
+  });
+
+  // Speedpoint Devices previously showed a "1.5% of volume" Processing
+  // Margin in FourTrackComparison.tsx that was copy-pasted from Full
+  // Ecosystem's rate -- speedpoint_devices has no percentage-of-volume
+  // revenue stream at all. This pins down the absence so the bug can't
+  // silently come back.
+  test('Speedpoint Devices has no rate-based (percentage-of-volume) revenue stream', () => {
+    const speedpoint = trackById('speedpoint_devices');
+    const rateStream = speedpoint.revenueStreams.find((s) => s.rate !== undefined);
+    expect(rateStream).toBeUndefined();
+  });
 });
 
 describe('investmentTracks exit terms', () => {

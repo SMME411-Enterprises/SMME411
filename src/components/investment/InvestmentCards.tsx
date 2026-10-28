@@ -69,7 +69,7 @@ export function SpazaFranchiseCard({ selected, onSelect }: InvestmentCardProps) 
           <span>💰</span> <span>R 1,000/month fees</span>
         </div>
         <div className="text-[9px] text-slate-300 flex items-center gap-1.5 leading-tight">
-          <span>🏆</span> <span>10-year ownership</span>
+          <span>🏆</span> <span>Buyout option from Yr 7</span>
         </div>
       </div>
       

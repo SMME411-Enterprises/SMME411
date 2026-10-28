@@ -137,16 +137,16 @@ export function AIPredictionsTab({ project, onTriggerNotification }: AIPredictio
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-900 p-5 rounded-2xl border border-slate-800 shadow-xs">
         <div>
           <div className="flex items-center gap-2">
             <span className="text-xl">🔮</span>
-            <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">AI-Powered Forecasting & Predictive Model</h2>
-            <span className="px-2 py-0.5 text-[10px] font-mono font-bold bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 rounded-full">
+            <h2 className="text-lg sm:text-xl font-bold text-slate-100">AI-Powered Forecasting & Predictive Model</h2>
+            <span className="px-2 py-0.5 text-[10px] font-mono font-bold bg-indigo-500/10 text-indigo-400 light:text-indigo-600 border border-indigo-500/20 rounded-full">
               Gemini 3.1 Neural Sim
             </span>
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-xs text-slate-400 mt-1">
             Dynamic macroeconomic forecasting based on South African township market velocity, fuel volatility & grant capital flows.
           </p>
         </div>
@@ -178,9 +178,9 @@ export function AIPredictionsTab({ project, onTriggerNotification }: AIPredictio
       </div>
 
       {/* Interactive Sensitivity Controls */}
-      <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
+      <div className="bg-slate-900 p-5 rounded-2xl border border-slate-800 shadow-xs">
         <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
+          <div className="flex items-center gap-2 text-sm font-bold text-slate-100">
             <Sliders className="w-4 h-4 text-indigo-500" />
             <span>Macroeconomic & Operational Sensitivity Stress-Testers</span>
           </div>
@@ -189,10 +189,10 @@ export function AIPredictionsTab({ project, onTriggerNotification }: AIPredictio
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           {/* Slider 1 */}
-          <div className="space-y-2 p-3.5 bg-slate-50 dark:bg-slate-950/60 rounded-xl border border-slate-200/60 dark:border-slate-800/80">
+          <div className="space-y-2 p-3.5 bg-slate-950/60 rounded-xl border border-slate-800/80">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-slate-700 dark:text-slate-300">WhatsApp POS Adoption</span>
-              <span className="font-mono font-bold text-indigo-600 dark:text-indigo-400">{whatsappAdoption}%</span>
+              <span className="font-semibold text-slate-300">WhatsApp POS Adoption</span>
+              <span className="font-mono font-bold text-indigo-400 light:text-indigo-600">{whatsappAdoption}%</span>
             </div>
             <input
               type="range"
@@ -206,10 +206,10 @@ export function AIPredictionsTab({ project, onTriggerNotification }: AIPredictio
           </div>
 
           {/* Slider 2 */}
-          <div className="space-y-2 p-3.5 bg-slate-50 dark:bg-slate-950/60 rounded-xl border border-slate-200/60 dark:border-slate-800/80">
+          <div className="space-y-2 p-3.5 bg-slate-950/60 rounded-xl border border-slate-800/80">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-slate-700 dark:text-slate-300">SEFA Grant Tranche</span>
-              <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400">R{sefaGrantTranche.toLocaleString()}k</span>
+              <span className="font-semibold text-slate-300">SEFA Grant Tranche</span>
+              <span className="font-mono font-bold text-emerald-400 light:text-emerald-600">R{sefaGrantTranche.toLocaleString()}k</span>
             </div>
             <input
               type="range"
@@ -224,10 +224,10 @@ export function AIPredictionsTab({ project, onTriggerNotification }: AIPredictio
           </div>
 
           {/* Slider 3 */}
-          <div className="space-y-2 p-3.5 bg-slate-50 dark:bg-slate-950/60 rounded-xl border border-slate-200/60 dark:border-slate-800/80">
+          <div className="space-y-2 p-3.5 bg-slate-950/60 rounded-xl border border-slate-800/80">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-slate-700 dark:text-slate-300">Fuel & Power Shock Rate</span>
-              <span className="font-mono font-bold text-rose-600 dark:text-rose-400">+{fuelShockRate}%</span>
+              <span className="font-semibold text-slate-300">Fuel & Power Shock Rate</span>
+              <span className="font-mono font-bold text-rose-400 light:text-rose-600">+{fuelShockRate}%</span>
             </div>
             <input
               type="range"

@@ -33,9 +33,9 @@ export function DailySchedule({ schedule, onAdd, onRemove }: DailyScheduleProps)
   };
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+    <div className="bg-slate-900 rounded-xl p-6 border border-slate-800 shadow-sm">
       <div className="flex items-center justify-between mb-4">
-        <h3 className="font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+        <h3 className="font-bold text-base text-slate-100 flex items-center gap-2">
           <Calendar className="w-5 h-5 text-blue-500" />
           Today's Operational Schedule
         </h3>
@@ -50,19 +50,19 @@ export function DailySchedule({ schedule, onAdd, onRemove }: DailyScheduleProps)
         {schedule.map((item, idx) => (
           <div
             key={idx}
-            className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60 flex items-center justify-between gap-2"
+            className="p-3.5 rounded-xl bg-slate-800/60 border border-slate-700/60 flex items-center justify-between gap-2"
           >
             <div className="flex items-center gap-3 min-w-0">
-              <div className="p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800 shadow-xs shrink-0">
+              <div className="p-2 rounded-lg bg-slate-900 border border-slate-800 shadow-xs shrink-0">
                 {getIcon(item.type)}
               </div>
               <div className="min-w-0">
-                <h4 className="text-xs font-bold text-slate-900 dark:text-white truncate">{item.title}</h4>
+                <h4 className="text-xs font-bold text-slate-100 truncate">{item.title}</h4>
                 <span className="text-[10px] text-slate-400 font-mono capitalize">{item.type} session</span>
               </div>
             </div>
             <div className="flex items-center gap-2 shrink-0">
-              <div className="text-xs font-mono font-bold text-slate-700 dark:text-slate-300 px-2.5 py-1 rounded bg-slate-200/60 dark:bg-slate-800">
+              <div className="text-xs font-mono font-bold text-slate-300 px-2.5 py-1 rounded bg-slate-800">
                 {item.time}
               </div>
               {onRemove && (
@@ -70,7 +70,7 @@ export function DailySchedule({ schedule, onAdd, onRemove }: DailyScheduleProps)
                   type="button"
                   aria-label={`Remove ${item.title}`}
                   onClick={() => onRemove(idx)}
-                  className="p-1 rounded-md text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer"
+                  className="p-1 rounded-md text-slate-400 hover:text-rose-500 hover:bg-rose-950/30 light:hover:bg-rose-50 cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -81,12 +81,12 @@ export function DailySchedule({ schedule, onAdd, onRemove }: DailyScheduleProps)
       </div>
 
       {onAdd && (
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 mt-4 pt-4 border-t border-slate-100 dark:border-slate-800">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 mt-4 pt-4 border-t border-slate-800">
           <input
             type="time"
             value={time}
             onChange={(e) => setTime(e.target.value)}
-            className="text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+            className="text-xs px-3 py-2 rounded-lg border border-slate-700 bg-slate-800 text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
           />
           <input
             type="text"
@@ -99,12 +99,12 @@ export function DailySchedule({ schedule, onAdd, onRemove }: DailyScheduleProps)
               }
             }}
             placeholder="What's happening..."
-            className="flex-1 text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+            className="flex-1 text-xs px-3 py-2 rounded-lg border border-slate-700 bg-slate-800 text-slate-200 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
           />
           <select
             value={type}
             onChange={(e) => setType(e.target.value)}
-            className="text-xs px-2 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+            className="text-xs px-2 py-2 rounded-lg border border-slate-700 bg-slate-800 text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
           >
             <option value="block">Focus block</option>
             <option value="call">Call</option>

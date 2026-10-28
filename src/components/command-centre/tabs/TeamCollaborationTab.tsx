@@ -42,9 +42,9 @@ export function TeamCollaborationTab({ project }: { project: string }) {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold text-slate-900 dark:text-white">Team Collaboration & Workspace</h2>
+          <h2 className="text-xl font-bold text-slate-100">Team Collaboration & Workspace</h2>
           <p className="text-xs text-slate-500">Cross-department coordination, activity feeds, and shared project assets</p>
-          <p className="text-[10px] text-amber-600 dark:text-amber-400 font-semibold mt-0.5">
+          <p className="text-[10px] text-amber-400 light:text-amber-600 font-semibold mt-0.5">
             Illustrative preview -- team roster, activity, and files below are placeholder data, not live records from real colleagues yet.
           </p>
         </div>
@@ -52,7 +52,7 @@ export function TeamCollaborationTab({ project }: { project: string }) {
           <button
             type="button"
             onClick={() => setActiveSection('announcements')}
-            className="px-3.5 py-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs"
+            className="px-3.5 py-2 border border-slate-700 bg-slate-900 rounded-lg hover:bg-slate-800 text-xs font-semibold text-slate-200 transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs"
           >
             <Megaphone className="w-3.5 h-3.5 text-amber-500" />
             Announcement
@@ -60,7 +60,7 @@ export function TeamCollaborationTab({ project }: { project: string }) {
           <button
             type="button"
             onClick={() => setActiveSection('files')}
-            className="px-3.5 py-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs"
+            className="px-3.5 py-2 border border-slate-700 bg-slate-900 rounded-lg hover:bg-slate-800 text-xs font-semibold text-slate-200 transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs"
           >
             <Share2 className="w-3.5 h-3.5 text-blue-500" />
             Share File
@@ -69,7 +69,7 @@ export function TeamCollaborationTab({ project }: { project: string }) {
       </div>
 
       {/* Navigation Sub-Tabs */}
-      <div className="flex gap-1.5 border-b border-slate-200 dark:border-slate-800 pb-2 overflow-x-auto">
+      <div className="flex gap-1.5 border-b border-slate-800 pb-2 overflow-x-auto">
         <TabButton
           label="Activity Feed"
           active={activeSection === 'activity'}

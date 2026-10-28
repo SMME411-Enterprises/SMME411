@@ -379,7 +379,7 @@ router.post('/ledger', requireAuthenticatedUser, async (req, res) => {
       businessId,
       'platformActivity',
       newEntry.trust_points_gained,
-      `Sales ledger entry logged: R${newEntry.amount}`,
+      `${newEntry.type === 'EXPENSE' ? 'Expense' : 'Sales'} ledger entry logged: R${newEntry.amount}`,
       { entryId: newEntry.id, amount: newEntry.amount }
     );
     newTrustScore = result.overall;
@@ -429,7 +429,7 @@ router.delete('/ledger/:id', requireAuthenticatedUser, async (req, res) => {
         businessId,
         'platformActivity',
         -removed.trust_points_gained,
-        `Sales ledger entry voided: R${removed.amount}`,
+        `${removed.type === 'EXPENSE' ? 'Expense' : 'Sales'} ledger entry voided: R${removed.amount}`,
         { entryId: removed.id }
       );
       newTrustScore = result.overall;

@@ -80,7 +80,7 @@ const STAKEHOLDER_MATRIX: StakeholderMatrixItem[] = [
     goal: 'Recruit, certify, train, and activate logistics pipelines',
     channel: 'WhatsApp Groups, Voice Notes, Telegram Broadcasts',
     frequency: 'Daily operational tasks, weekly strategy sync',
-    valueProp: 'Earn R 30,000/month in passive bulk commissions'
+    valueProp: 'Become the recognized trade leader for your ward -- a paid commission structure is in design, not live yet'
   },
   {
     type: 'investor',
@@ -202,7 +202,7 @@ To establish bulletproof institutional transparency, SMMEs are equipped with a l
       "Track and drive compliance completeness toward 100% via the visual progress bar",
       "Verify B-BBEE Level-1 credentials and tax clearance PINs using the live previewer",
       "Conduct municipal spatial bylaw and trading permit audits",
-      "Monitor commission payouts on verified FMCG volumes"
+      "Track ward-level onboarding and compliance progress for recognition standing"
     ],
     markdown: `This operational guide equips Ward Ambassadors and Zone Captains with standardized field procedures to audit and formalize local trade corridors.
 
@@ -211,8 +211,8 @@ To establish bulletproof institutional transparency, SMMEs are equipped with a l
 - **Driving Compliance Completeness**: Zone Captains should inspect the merchant's **Compliance Completeness Gauge** and actively help them source outstanding documents. Guide them in uploading missing SARS Tax Pin and B-BBEE Affidavit documents.
 - **Live Miniature Previews**: Audit submitted certificates on-the-go by clicking the interactive SARS or B-BBEE document thumbnails in the digital ledger. This displays the full-sized secure document mockup for swift visual confirmation.
 
-## 💰 2. Performance-Based Commission Structure
-- Zone Captains receive a flat **3% commission** on verified FMCG transactions processed by merchants under their direct ward supervision. Commissions are dispatched nightly to linked digital wallets.`
+## 💰 2. Compensation Status
+- A transaction-based Zone Captain commission structure is still in design and **is not live yet** -- captains are not currently paid a commission on merchant FMCG volumes. Early captains are recruited today on a ward-leadership and recognition basis; a paid rollout will be communicated directly to active captains before it goes live, with no retroactive promises implied by onboarding today.`
   },
   investor: {
     title: "v3.0 Micro-Ledger Underwriting & Credit Risk SOP",
@@ -1515,14 +1515,14 @@ export default function StakeholderOutreach({ businessInfo, triggerNotification 
                   <div className="p-3.5 bg-slate-900 rounded-xl border border-purple-950/40 relative">
                     <span className="text-[9px] font-mono text-purple-400 font-black block">DAY 1 - RECOGNITION MESSAGE:</span>
                     <p className="text-xxs text-slate-300 font-sans mt-0.5 leading-normal italic">
-                      "Hey, Thabo! You saved R 1,840 on bulk flour this month with SMME411. That's top 10% in Soweto Ward 12! Ever thought of helping neighbor shops do the same and earning commissions?"
+                      "Hey, Thabo! You saved R 1,840 on bulk flour this month with SMME411. That's top 10% in Soweto Ward 12! Ever thought of helping neighbor shops do the same and becoming a recognized Zone Captain?"
                     </p>
                   </div>
 
                   <div className="p-3.5 bg-slate-900 rounded-xl border border-purple-950/40 relative">
-                    <span className="text-[9px] font-mono text-purple-400 font-black block">DAY 2 - COMMISSION OPPORTUNITY:</span>
+                    <span className="text-[9px] font-mono text-purple-400 font-black block">DAY 2 - ZONE CAPTAIN ROLE:</span>
                     <p className="text-xxs text-slate-300 font-sans mt-0.5 leading-normal italic">
-                      "Zone Captains earn over R 30,000 monthly passive income by onboarding neighbors and certifying local compliance passports. Takes just 5 hours a week. Sonti from Ward 15 reached R 32k last month!"
+                      "Zone Captains lead onboarding and compliance certification for their ward -- just 5 hours a week. A paid commission structure is in design and not live yet, but early captains get recognized leadership status and first access when it rolls out."
                     </p>
                   </div>
 

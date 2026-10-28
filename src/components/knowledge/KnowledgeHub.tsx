@@ -1,15 +1,15 @@
 // src/components/knowledge/KnowledgeHub.tsx
 import React, { useState, useEffect } from 'react';
-import { 
-  BookOpen, 
-  Sparkles, 
-  Calendar, 
-  Award, 
-  MapPin, 
-  ArrowRight, 
-  ShieldCheck, 
-  TrendingUp, 
-  FileText, 
+import {
+  BookOpen,
+  Sparkles,
+  Calendar,
+  Award,
+  MapPin,
+  ArrowRight,
+  ShieldCheck,
+  TrendingUp,
+  FileText,
   ChevronRight,
   Bookmark,
   Users
@@ -48,8 +48,8 @@ export function KnowledgeHub({ businessId }: KnowledgeHubProps) {
   }, [businessId]);
 
   return (
-    <div className="space-y-8 text-slate-800">
-      
+    <div className="space-y-8 text-slate-100">
+
       {/* HEADER HERO */}
       <div className="bg-[#003425] text-white p-7 rounded-3xl text-left shadow-lg relative overflow-hidden flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
         <div className="space-y-2 relative z-10">
@@ -73,34 +73,34 @@ export function KnowledgeHub({ businessId }: KnowledgeHubProps) {
             <strong className="text-base font-black text-white">LEVEL 2 COMPLIANT</strong>
           </div>
         </div>
-        
+
         {/* Decorative corner background element */}
         <div className="absolute right-0 bottom-0 top-0 w-1/3 bg-radial from-emerald-500/10 to-transparent pointer-events-none" />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        
+
         {/* TIMELINE SECTION - LEFT (2/3) */}
         <div className="lg:col-span-2 space-y-5 text-left">
-          <div className="flex justify-between items-center pb-2 border-b border-slate-100">
-            <h3 className="text-sm font-black text-slate-800 uppercase tracking-wider flex items-center gap-2">
-              <Calendar className="w-4.5 h-4.5 text-[#006A4E]" /> Historical Business Milestones
+          <div className="flex justify-between items-center pb-2 border-b border-slate-800">
+            <h3 className="text-sm font-black text-slate-100 uppercase tracking-wider flex items-center gap-2">
+              <Calendar className="w-4.5 h-4.5 text-emerald-400 light:text-[#006A4E]" /> Historical Business Milestones
             </h3>
-            <span className="text-xxs text-slate-400 font-medium">Auto-recorded actions</span>
+            <span className="text-xxs text-slate-500 font-medium">Auto-recorded actions</span>
           </div>
 
           {loading ? (
-            <div className="py-12 text-center text-xs text-slate-400 font-mono">Loading dynamic milestones...</div>
+            <div className="py-12 text-center text-xs text-slate-500 font-mono">Loading dynamic milestones...</div>
           ) : timelineEvents.length === 0 ? (
-            <div className="bg-slate-50 rounded-2xl p-8 border border-slate-100 text-center text-xs text-slate-400">
+            <div className="bg-slate-800/60 rounded-2xl p-8 border border-slate-800 text-center text-xs text-slate-500">
               No recorded journey milestones found for this business profile.
             </div>
           ) : (
-            <div className="relative border-l border-slate-100 pl-6 ml-3 space-y-6">
+            <div className="relative border-l border-slate-800 pl-6 ml-3 space-y-6">
               {timelineEvents.map((event) => (
                 <div key={event.id} className="relative group text-left">
                   {/* Bullet indicator */}
-                  <div className={`absolute -left-[31px] top-1 w-5 h-5 rounded-full border-2 border-white flex items-center justify-center text-white ${
+                  <div className={`absolute -left-[31px] top-1 w-5 h-5 rounded-full border-2 border-slate-900 light:border-white flex items-center justify-center text-white ${
                     event.type === 'milestone' ? 'bg-[#006A4E]' :
                     event.type === 'achievement' ? 'bg-amber-500' :
                     event.type === 'alert' ? 'bg-rose-500' :
@@ -115,25 +115,25 @@ export function KnowledgeHub({ businessId }: KnowledgeHubProps) {
 
                   <div className="space-y-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-xxs font-bold text-slate-400 font-mono">
+                      <span className="text-xxs font-bold text-slate-500 font-mono">
                         {new Date(event.date).toLocaleDateString('en-ZA', { year: 'numeric', month: 'short', day: 'numeric' })}
                       </span>
                       <span className={`text-[9px] px-2 py-0.5 rounded font-black uppercase tracking-wider select-none ${
-                        event.type === 'milestone' ? 'bg-[#006A4E]/10 text-[#006A4E]' :
-                        event.type === 'achievement' ? 'bg-amber-100 text-amber-800' :
-                        event.type === 'alert' ? 'bg-red-50/70 text-red-700' :
-                        'bg-sky-50 text-sky-700'
+                        event.type === 'milestone' ? 'bg-emerald-500/10 text-emerald-400 light:bg-[#006A4E]/10 light:text-[#006A4E]' :
+                        event.type === 'achievement' ? 'bg-amber-900/30 text-amber-300 light:bg-amber-100 light:text-amber-800' :
+                        event.type === 'alert' ? 'bg-red-950/40 text-red-400 light:bg-red-50/70 light:text-red-700' :
+                        'bg-sky-950/40 text-sky-400 light:bg-sky-50 light:text-sky-700'
                       }`}>
                         {event.type}
                       </span>
                       {event.scoreImpact && (
-                        <span className="text-[9px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded flex items-center gap-0.5">
+                        <span className="text-[9px] font-bold text-emerald-400 bg-emerald-950/40 light:text-emerald-600 light:bg-emerald-50 px-1.5 py-0.5 rounded flex items-center gap-0.5">
                           +{event.scoreImpact} pts
                         </span>
                       )}
                     </div>
-                    <h4 className="text-xs font-black text-slate-800 group-hover:text-[#006A4E] transition-colors">{event.title}</h4>
-                    <p className="text-xxs text-slate-500 leading-relaxed max-w-xl">{event.description}</p>
+                    <h4 className="text-xs font-black text-slate-100 group-hover:text-emerald-400 light:group-hover:text-[#006A4E] transition-colors">{event.title}</h4>
+                    <p className="text-xxs text-slate-400 leading-relaxed max-w-xl">{event.description}</p>
                   </div>
                 </div>
               ))}
@@ -143,24 +143,24 @@ export function KnowledgeHub({ businessId }: KnowledgeHubProps) {
 
         {/* SIDE STORIES & HELP RESOURCES Column - RIGHT (1/3) */}
         <div className="space-y-6 text-left">
-          
+
           {/* STORIES */}
-          <div className="bg-slate-50 rounded-2xl border border-slate-100 p-5 space-y-4">
-            <h4 className="text-xs font-black text-slate-800 uppercase tracking-wider flex items-center gap-1.5 pb-2 border-b border-slate-100">
-              <Users className="w-4 h-4 text-[#006A4E]" /> Verified SMME Success Stories
+          <div className="bg-slate-800/60 rounded-2xl border border-slate-800 p-5 space-y-4">
+            <h4 className="text-xs font-black text-slate-100 uppercase tracking-wider flex items-center gap-1.5 pb-2 border-b border-slate-800">
+              <Users className="w-4 h-4 text-emerald-400 light:text-[#006A4E]" /> Verified SMME Success Stories
             </h4>
-            
+
             <div className="space-y-3.5">
               {loading ? (
-                <div className="text-center font-mono py-6 text-xxs text-slate-400">Loading stories...</div>
+                <div className="text-center font-mono py-6 text-xxs text-slate-500">Loading stories...</div>
               ) : stories.slice(0, 3).map((story) => (
-                <div key={story.businessId} className="text-left space-y-1 group cursor-pointer block hover:bg-slate-100/40 p-2 rounded-xl transition-all">
-                  <span className="text-[8px] bg-[#006A4E]/10 text-[#006A4E] px-1.5 py-0.5 rounded font-black tracking-widest uppercase">
+                <div key={story.businessId} className="text-left space-y-1 group cursor-pointer block hover:bg-slate-800/40 p-2 rounded-xl transition-all">
+                  <span className="text-[8px] bg-emerald-500/10 text-emerald-400 light:bg-[#006A4E]/10 light:text-[#006A4E] px-1.5 py-0.5 rounded font-black tracking-widest uppercase">
                     {story.location}
                   </span>
-                  <h5 className="text-xs font-black text-slate-800 group-hover:text-[#006A4E] transition-colors">{story.businessName}</h5>
-                  <p className="text-xxs text-slate-500 line-clamp-2 leading-relaxed">{story.quote}</p>
-                  <div className="text-[10px] text-[#006A4E] font-extrabold flex items-center gap-0.5 pt-1">
+                  <h5 className="text-xs font-black text-slate-100 group-hover:text-emerald-400 light:group-hover:text-[#006A4E] transition-colors">{story.businessName}</h5>
+                  <p className="text-xxs text-slate-400 line-clamp-2 leading-relaxed">{story.quote}</p>
+                  <div className="text-[10px] text-emerald-400 light:text-[#006A4E] font-extrabold flex items-center gap-0.5 pt-1">
                     Read verification journey <ChevronRight className="w-3 h-3" />
                   </div>
                 </div>
@@ -170,8 +170,8 @@ export function KnowledgeHub({ businessId }: KnowledgeHubProps) {
 
           {/* HELP RESOURCES */}
           <div className="bg-[#006A4E]/5 rounded-2xl border border-[#006A4E]/10 p-5 space-y-4">
-            <h4 className="text-xs font-black text-slate-800 uppercase tracking-wider flex items-center gap-1.5 pb-2 border-b border-[#006A4E]/10">
-              <BookOpen className="w-4 h-4 text-[#006A4E]" /> Helpful South African Guides
+            <h4 className="text-xs font-black text-slate-100 uppercase tracking-wider flex items-center gap-1.5 pb-2 border-b border-[#006A4E]/10">
+              <BookOpen className="w-4 h-4 text-emerald-400 light:text-[#006A4E]" /> Helpful South African Guides
             </h4>
 
             <div className="space-y-2.5">
@@ -180,13 +180,13 @@ export function KnowledgeHub({ businessId }: KnowledgeHubProps) {
                 { title: 'POPIA compliance check', desc: 'Sovereign consumer data privacy protection rules', link: '#popia' },
                 { title: 'SARS Tax clearance guide', desc: 'Tendering compliance levels for public bids', link: '#tax' }
               ].map((guide, i) => (
-                <div key={i} className="flex gap-2.5 items-start p-1.5 rounded-xl hover:bg-white/40 cursor-pointer transition-all">
-                  <div className="w-6.5 h-6.5 bg-[#006A4E]/10 text-[#006A4E] rounded-lg flex items-center justify-center shrink-0 mt-0.5 font-bold text-xs">
+                <div key={i} className="flex gap-2.5 items-start p-1.5 rounded-xl hover:bg-slate-800/40 cursor-pointer transition-all">
+                  <div className="w-6.5 h-6.5 bg-emerald-500/10 text-emerald-400 light:bg-[#006A4E]/10 light:text-[#006A4E] rounded-lg flex items-center justify-center shrink-0 mt-0.5 font-bold text-xs">
                     {i + 1}
                   </div>
                   <div className="text-left">
-                    <h5 className="text-xxs font-black text-slate-800">{guide.title}</h5>
-                    <p className="text-[9px] text-slate-500 mt-0.5">{guide.desc}</p>
+                    <h5 className="text-xxs font-black text-slate-100">{guide.title}</h5>
+                    <p className="text-[9px] text-slate-400 mt-0.5">{guide.desc}</p>
                   </div>
                 </div>
               ))}
@@ -198,7 +198,7 @@ export function KnowledgeHub({ businessId }: KnowledgeHubProps) {
       </div>
 
       {/* FULL KNOWLEDGE REPOSITORY & ARTICLE ARCHIVE */}
-      <div className="pt-6 border-t border-slate-200">
+      <div className="pt-6 border-t border-slate-800">
         <KnowledgeBaseRepository />
       </div>
 

@@ -15,7 +15,7 @@ import {
   isOptedOut
 } from '../../src/lib/whatsapp/whatchimp-client';
 
-function mockSupabase({ profiles, business, certificate }: { profiles?: any[]; business?: any; certificate?: any } = {}) {
+function mockSupabase({ profiles, business, certificate, ledgerInsertError }: { profiles?: any[]; business?: any; certificate?: any; ledgerInsertError?: any } = {}) {
   jest.doMock('@supabase/supabase-js', () => ({
     createClient: jest.fn().mockImplementation(() => ({
       from: jest.fn().mockImplementation((table: string) => {
@@ -33,6 +33,15 @@ function mockSupabase({ profiles, business, certificate }: { profiles?: any[]; b
           order: () => builder,
           limit: () => builder,
           maybeSingle: async () => resultFor(),
+          // TrustScoreEngine's own Supabase calls use .single() (not
+          // .maybeSingle()); each of its lookups already catches its own
+          // errors internally and falls back to a default score, so this
+          // just needs to resolve rather than throw.
+          single: async () => resultFor(),
+          upsert: async () => ({ error: null }),
+          // Used by message-processor.ts's recordLedgerEntry when a WhatsApp
+          // "sale"/"expense" message writes a real ledger_entries row.
+          insert: async () => ({ error: table === 'ledger_entries' ? (ledgerInsertError ?? null) : null }),
           then: (resolve: any) => resolve(resultFor()),
         };
         return builder;
@@ -138,6 +147,54 @@ describe('WhatChimp WhatsApp Enterprise Integration', () => {
       expect(result.intent).toBe('unregistered');
       expect(result.response).toContain('Welcome to SMME411');
       expect(result.response).toContain('smme411.biz/onboarding');
+    });
+
+    // WhatsAppFirstDashboard.tsx's headline claim ("write down your sales...
+    // by sending easy text messages on WhatsApp") used to be false: the real
+    // webhook pipeline had no sale/expense intent at all, so typing "sale
+    // 1500" silently fell through to the generic "I didn't quite catch
+    // that" fallback. These pin down the real parsing + ledger write that
+    // now backs that claim.
+    it('should classify "sale"/"expense" messages as ledger-logging intents', async () => {
+      mockSupabase();
+      const { classifyIntent } = await import('../../src/lib/whatsapp/message-processor');
+      expect(classifyIntent('sale 1500')).toBe('log_sale');
+      expect(classifyIntent('sold R850 maize meal')).toBe('log_sale');
+      expect(classifyIntent('expense 300 stock')).toBe('log_expense');
+      expect(classifyIntent('spent R120 on paraffin')).toBe('log_expense');
+      // Unrelated messages must not be misclassified as ledger commands.
+      expect(classifyIntent('order maize')).not.toBe('log_sale');
+      expect(classifyIntent('order maize')).not.toBe('log_expense');
+    });
+
+    it('should parse the amount and free-text description out of a ledger command', async () => {
+      mockSupabase();
+      const { parseLedgerCommand } = await import('../../src/lib/whatsapp/message-processor');
+      expect(parseLedgerCommand('sale 1500')).toEqual({ type: 'SALE', amount: 1500, description: '' });
+      expect(parseLedgerCommand('sold R850 maize meal')).toEqual({ type: 'SALE', amount: 850, description: 'maize meal' });
+      expect(parseLedgerCommand('expense 300 stock')).toEqual({ type: 'EXPENSE', amount: 300, description: 'stock' });
+      expect(parseLedgerCommand('spent R120 on paraffin')).toEqual({ type: 'EXPENSE', amount: 120, description: 'paraffin' });
+      expect(parseLedgerCommand('order maize')).toBeNull();
+    });
+
+    it('should log a real sale to ledger_entries and reply with a confirmation naming the real business', async () => {
+      mockSupabase({ profiles: [REGISTERED_PROFILE], business: REGISTERED_BUSINESS });
+      const { processWhatsAppMessage } = await import('../../src/lib/whatsapp/message-processor');
+      const result = await processWhatsAppMessage('+27768883000', 'sale 500 maize meal');
+      expect(result.intent).toBe('log_sale');
+      expect(result.response).toContain('Sale logged: R500');
+      expect(result.response).toContain('maize meal');
+      expect(result.response).toContain('Zulu Kasi Spaza');
+      expect(result.response).not.toContain("couldn't save");
+    });
+
+    it('should fail closed (not claim success) when the ledger write itself fails', async () => {
+      mockSupabase({ profiles: [REGISTERED_PROFILE], business: REGISTERED_BUSINESS, ledgerInsertError: { message: 'insert failed' } });
+      const { processWhatsAppMessage } = await import('../../src/lib/whatsapp/message-processor');
+      const result = await processWhatsAppMessage('+27768883000', 'expense 300 stock');
+      expect(result.intent).toBe('log_expense');
+      expect(result.response).toContain("couldn't save");
+      expect(result.response).not.toContain('logged: R300');
     });
   });
 

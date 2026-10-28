@@ -204,12 +204,6 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
             time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) 
           }]);
 
-          // Extract score updates returned from backend simulation
-          if (data.scoreInfo) {
-            setTrustScore(data.scoreInfo.score);
-            setSalesLogged(16 + (data.scoreInfo.salesLogged - 16));
-            setRevenueTotal(data.scoreInfo.revenueLogged);
-          }
         }, 800);
       } else {
         throw new Error('Non-200 webhook answer');
@@ -360,13 +354,13 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
               Most shop owners run their stores on their phones, not on big computers!
             </h2>
             <p className="text-xs text-slate-400 max-w-3xl leading-relaxed">
-              You walk around and work hard on your feet to run your shop. You don't have time to sit at a desk. So, you can write down your sales, add new grocery stock, and check your trust rating simply by sending easy text messages on WhatsApp. This web page acts as your shop's official report card to watch your progress!
+              You walk around and work hard on your feet to run your shop. You don't have time to sit at a desk. So, you can write down your sales and expenses (just type "sale 500" or "expense 200"), and check your trust rating, simply by sending easy text messages on WhatsApp. This web page acts as your shop's official report card to watch your progress!
             </p>
           </div>
 
           <div className="bg-indigo-950/20 border border-indigo-900/30 rounded-2xl p-4 shrink-0 sm:max-w-xs text-xxs leading-relaxed">
             <span className="text-indigo-400 font-bold block uppercase mb-1">WhatsApp Commands</span>
-            <span className="text-indigo-300 block">📞 Use daily to write down your sales, buy groceries in bulk, and check your score.</span>
+            <span className="text-indigo-300 block">📞 Use daily to log sales and expenses, and check your score.</span>
             <span className="text-indigo-300/70 block mt-1">💻 Use this website to print out easy profit charts and show them to helpers.</span>
           </div>
         </div>
@@ -458,7 +452,7 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
                 <button type="button" onClick={() => handleSimulateCommand('sale 1500')} className="text-[8px] bg-slate-900 hover:bg-slate-800 px-2 py-0.7 rounded text-emerald-400 font-mono font-bold">sale 1500</button>
                 <button type="button" onClick={() => handleSimulateCommand('score')} className="text-[8px] bg-slate-900 hover:bg-slate-800 px-2 py-0.7 rounded text-amber-400 font-mono font-bold">score check</button>
                 <button type="button" onClick={() => handleSimulateCommand('funding')} className="text-[8px] bg-slate-900 hover:bg-slate-800 px-2 py-0.7 rounded text-[#00a884] font-mono font-bold">funding check</button>
-                <button type="button" onClick={() => handleSimulateCommand('order maize')} className="text-[8px] bg-slate-900 hover:bg-slate-800 px-2 py-0.7 rounded text-slate-400 font-mono font-bold">order maize</button>
+                <button type="button" onClick={() => handleSimulateCommand('expense 300 maize stock')} className="text-[8px] bg-slate-900 hover:bg-slate-800 px-2 py-0.7 rounded text-slate-400 font-mono font-bold">expense 300 maize stock</button>
               </div>
             </div>
 

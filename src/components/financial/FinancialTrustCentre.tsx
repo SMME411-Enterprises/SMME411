@@ -233,7 +233,7 @@ export function FinancialTrustCentre() {
               <span className="p-1.5 bg-indigo-500/10 text-indigo-400 rounded-lg">
                 <Shield className="w-5 h-5" />
               </span>
-              <h2 className="text-xl font-black text-white tracking-tight">Financial Trust Centre</h2>
+              <h2 className="text-xl font-black text-slate-100 tracking-tight">Financial Trust Centre</h2>
             </div>
             <p className="text-slate-400 text-sm max-w-2xl leading-relaxed">
               Real-time banking intelligence, automated cashflow analysis, fraud protection, and score-unlocked capital matching.
@@ -303,13 +303,13 @@ export function FinancialTrustCentre() {
                       />
                     </svg>
                     <div className="absolute inset-0 flex flex-col items-center justify-center">
-                      <span className="text-2xl font-black text-white font-mono">{overallScore}</span>
+                      <span className="text-2xl font-black text-slate-100 font-mono">{overallScore}</span>
                       <span className="text-[9px] text-slate-500 uppercase tracking-widest font-bold">Score</span>
                     </div>
                   </div>
                   
                   <div>
-                    <h3 className="text-lg font-black text-white tracking-tight">Verified Creditability</h3>
+                    <h3 className="text-lg font-black text-slate-100 tracking-tight">Verified Creditability</h3>
                     <div className="flex flex-wrap items-center gap-2 mt-1">
                       <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border ${getTrustLevelColor(trustLevel?.level || 0)}`}>
                         {trustLevel ? getTrustLevelName(trustLevel.level) : 'Level 0'}
@@ -323,7 +323,7 @@ export function FinancialTrustCentre() {
 
                 <div className="flex flex-col items-center sm:items-end text-center sm:text-right">
                   <span className="text-[10px] text-slate-500 uppercase tracking-wider font-bold">Monthly Turnover</span>
-                  <span className="text-xl font-black text-white font-mono mt-1">
+                  <span className="text-xl font-black text-slate-100 font-mono mt-1">
                     R{health.monthlyTurnover.toLocaleString()}
                   </span>
                   <span className="text-xs text-emerald-400 font-medium flex items-center gap-0.5 mt-0.5 font-mono">
@@ -363,26 +363,26 @@ export function FinancialTrustCentre() {
 
             {/* In-depth Account Metrics */}
             <Card padding="md">
-              <h3 className="text-sm font-black text-white mb-4 flex items-center gap-2">
+              <h3 className="text-sm font-black text-slate-100 mb-4 flex items-center gap-2">
                 <BarChart3 className="w-4 h-4 text-indigo-400" />
                 Verified Bank Account Analytics
               </h3>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div className="p-4 bg-slate-950 rounded-xl border border-slate-800 text-center">
                   <span className="block text-[10px] text-slate-500 font-bold uppercase tracking-wider">Average Balance</span>
-                  <span className="block text-sm font-bold text-white mt-1 font-mono">R{health.avgBalance.toLocaleString()}</span>
+                  <span className="block text-sm font-bold text-slate-100 mt-1 font-mono">R{health.avgBalance.toLocaleString()}</span>
                 </div>
                 <div className="p-4 bg-slate-950 rounded-xl border border-slate-800 text-center">
                   <span className="block text-[10px] text-slate-500 font-bold uppercase tracking-wider">Inflow Consistency</span>
-                  <span className="block text-sm font-bold text-white mt-1 font-mono">{health.cashFlowConsistency}%</span>
+                  <span className="block text-sm font-bold text-slate-100 mt-1 font-mono">{health.cashFlowConsistency}%</span>
                 </div>
                 <div className="p-4 bg-slate-950 rounded-xl border border-slate-800 text-center">
                   <span className="block text-[10px] text-slate-500 font-bold uppercase tracking-wider">Months Positive</span>
-                  <span className="block text-sm font-bold text-white mt-1 font-mono">{health.monthsPositiveCashflow} / 12</span>
+                  <span className="block text-sm font-bold text-slate-100 mt-1 font-mono">{health.monthsPositiveCashflow} / 12</span>
                 </div>
                 <div className="p-4 bg-slate-950 rounded-xl border border-slate-800 text-center">
                   <span className="block text-[10px] text-slate-500 font-bold uppercase tracking-wider">Account Age</span>
-                  <span className="block text-sm font-bold text-white mt-1 font-mono">{health.accountAgeMonths} mos</span>
+                  <span className="block text-sm font-bold text-slate-100 mt-1 font-mono">{health.accountAgeMonths} mos</span>
                 </div>
               </div>
             </Card>
@@ -409,7 +409,7 @@ export function FinancialTrustCentre() {
             {recommendations.length > 0 && (
               <Card className="p-5 bg-slate-900 border border-slate-800">
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-sm font-black text-white flex items-center gap-1.5">
+                  <h3 className="text-sm font-black text-slate-100 flex items-center gap-1.5">
                     <Zap className="w-4 h-4 text-amber-400" />
                     Growth Recommendations
                   </h3>
@@ -457,7 +457,7 @@ export function FinancialTrustCentre() {
             {benefits.length > 0 && (
               <Card className="p-5 bg-slate-900 border border-slate-800">
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-sm font-black text-white flex items-center gap-1.5">
+                  <h3 className="text-sm font-black text-slate-100 flex items-center gap-1.5">
                     <Star className="w-4 h-4 text-indigo-400" />
                     Unlocked Partner Benefits
                   </h3>
@@ -518,7 +518,7 @@ export function FinancialTrustCentre() {
           {/* Simulation Link-up Form */}
           <div className="lg:col-span-2">
             <Card padding="md">
-              <h3 className="text-base font-black text-white mb-2 flex items-center gap-2">
+              <h3 className="text-base font-black text-slate-100 mb-2 flex items-center gap-2">
                 <Activity className="w-5 h-5 text-indigo-400" />
                 Open-Banking API Sandbox Simulator
               </h3>

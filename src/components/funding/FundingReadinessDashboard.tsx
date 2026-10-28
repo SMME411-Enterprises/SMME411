@@ -193,7 +193,7 @@ export default function FundingReadinessDashboard({ businessInfo, salesList }: F
           {/* LEDGER ANALYSIS METRICS */}
           <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
             <div className="border-b border-slate-800 pb-2">
-              <h3 className="font-extrabold text-white text-base">Shop Records & Calculations</h3>
+              <h3 className="font-extrabold text-slate-100 text-base">Shop Records & Calculations</h3>
               <p className="text-xxs text-slate-400">Your total profit and profit margins calculated from your sales records</p>
             </div>
 
@@ -225,7 +225,7 @@ export default function FundingReadinessDashboard({ businessInfo, salesList }: F
           {/* CREDIT READINESS COMPLIANCE BENCHMARKS */}
           <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
             <div className="border-b border-slate-800 pb-2">
-              <h3 className="font-extrabold text-white text-base">Credit Underwriting Benchmarks</h3>
+              <h3 className="font-extrabold text-slate-100 text-base">Credit Underwriting Benchmarks</h3>
               <p className="text-xxs text-slate-400">Institutional indicators required to secure formal credit facilities in South Africa.</p>
             </div>
 
@@ -278,7 +278,7 @@ export default function FundingReadinessDashboard({ businessInfo, salesList }: F
             <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
               <Calculator className="w-5 h-5 text-indigo-400 animate-pulse" />
               <div>
-                <h3 className="font-extrabold text-white text-base">Revolving Credit Calculator</h3>
+                <h3 className="font-extrabold text-slate-100 text-base">Revolving Credit Calculator</h3>
                 <p className="text-xxs text-slate-400">Simulate reorder micro-loan costs</p>
               </div>
             </div>
@@ -365,7 +365,7 @@ export default function FundingReadinessDashboard({ businessInfo, salesList }: F
       <Card radius="3xl" padding="md" className="space-y-6">
         <div className="border-b border-slate-800 pb-3 flex justify-between items-center">
           <div>
-            <h3 className="font-extrabold text-white text-base">South African Investor Match Panel</h3>
+            <h3 className="font-extrabold text-slate-100 text-base">South African Investor Match Panel</h3>
             <p className="text-xxs text-slate-400">Matched programs dynamically compiled from your current enterprise Trust standing.</p>
           </div>
           <span className="px-2.5 py-1 bg-indigo-500/10 text-indigo-400 text-[10px] font-mono rounded-lg border border-indigo-500/20">
@@ -391,7 +391,7 @@ export default function FundingReadinessDashboard({ businessInfo, salesList }: F
                           <Sparkles className="w-2.5 h-2.5" /> Featured Spaza Fund Option
                         </span>
                       )}
-                      <h4 className="font-extrabold text-white text-xs leading-tight">{investor.name}</h4>
+                      <h4 className="font-extrabold text-slate-100 text-xs leading-tight">{investor.name}</h4>
                       <span className="text-[8px] font-mono text-slate-500 uppercase">{investor.type}</span>
                     </div>
                     <span className="text-emerald-400 font-mono font-extrabold text-xs shrink-0">{investor.matchScore}% Match</span>
@@ -400,7 +400,7 @@ export default function FundingReadinessDashboard({ businessInfo, salesList }: F
                   <div className="space-y-1 bg-slate-900/40 p-2.5 border border-slate-800 rounded-xl text-[10px]">
                     <div className="flex justify-between">
                       <span className="text-slate-500">Fund Range:</span>
-                      <span className="text-white font-bold">{investor.fundingRange}</span>
+                      <span className="text-slate-100 font-bold">{investor.fundingRange}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-slate-500">SMME Target:</span>

@@ -255,7 +255,7 @@ export function CohortPerformanceDashboard() {
         <div className="bg-slate-950 border border-slate-800 p-5 rounded-3xl space-y-2">
           <span className="block text-[8px] text-slate-500 uppercase tracking-widest font-mono">Traders Evaluated</span>
           <div className="flex justify-between items-baseline">
-            <span className="text-xl font-black text-white font-mono">{dynamicStats.tradersCount.toLocaleString()}</span>
+            <span className="text-xl font-black text-slate-100 font-mono">{dynamicStats.tradersCount.toLocaleString()}</span>
           </div>
           <span className="block text-[9px] text-slate-400 font-sans">Active in Soweto & Gugs</span>
         </div>
@@ -264,7 +264,7 @@ export function CohortPerformanceDashboard() {
         <div className="bg-slate-950 border border-slate-800 p-5 rounded-3xl space-y-2">
           <span className="block text-[8px] text-slate-500 uppercase tracking-widest font-mono font-bold">AVG TRUST SCORE</span>
           <div className="flex justify-between items-baseline">
-            <span className="text-xl font-black text-white font-mono">{dynamicStats.avgScoreStart} → {dynamicStats.avgScoreEnd}</span>
+            <span className="text-xl font-black text-slate-100 font-mono">{dynamicStats.avgScoreStart} → {dynamicStats.avgScoreEnd}</span>
             <div className="text-emerald-400 text-xxs font-mono font-bold flex items-center gap-0.5">
               <TrendingUp className="w-3 h-3" />
               +{dynamicStats.avgScoreEnd - dynamicStats.avgScoreStart} pts
@@ -277,7 +277,7 @@ export function CohortPerformanceDashboard() {
         <div className="bg-slate-950 border border-slate-800 p-5 rounded-3xl space-y-2">
           <span className="block text-[8px] text-slate-500 uppercase tracking-widest font-mono">TRADER REVENUE LEVEL</span>
           <div className="flex justify-between items-baseline">
-            <span className="text-xl font-black text-white font-mono">{dynamicStats.revenueGrowth}%</span>
+            <span className="text-xl font-black text-slate-100 font-mono">{dynamicStats.revenueGrowth}%</span>
           </div>
           <span className="block text-[9px] text-slate-400 font-sans">Year-over-year growth avg</span>
         </div>
@@ -286,7 +286,7 @@ export function CohortPerformanceDashboard() {
         <div className="bg-slate-950 border border-slate-800 p-5 rounded-3xl space-y-2">
           <span className="block text-[8px] text-slate-500 uppercase tracking-widest font-mono">CIPC & TAX CERTIFIED</span>
           <div className="flex justify-between items-baseline">
-            <span className="text-xl font-black text-white font-mono">{dynamicStats.complianceRate}%</span>
+            <span className="text-xl font-black text-slate-100 font-mono">{dynamicStats.complianceRate}%</span>
           </div>
           <span className="block text-[9px] text-slate-400 font-sans">Auto SAR compliances checked</span>
         </div>
@@ -295,7 +295,7 @@ export function CohortPerformanceDashboard() {
         <div className="bg-slate-950 border border-slate-800 p-5 rounded-3xl col-span-2 lg:col-span-1 space-y-2">
           <span className="block text-[8px] text-slate-500 uppercase tracking-widest font-mono">FUNDINGS DISBURSED</span>
           <div className="flex justify-between items-baseline">
-            <span className="text-xl font-black text-white font-mono">{dynamicStats.fundingDisbursed}</span>
+            <span className="text-xl font-black text-slate-100 font-mono">{dynamicStats.fundingDisbursed}</span>
           </div>
           <span className="block text-[9px] text-slate-400 font-sans">Seed vouchers & lines settled</span>
         </div>
@@ -321,7 +321,7 @@ export function CohortPerformanceDashboard() {
               <button 
                 onClick={() => setActiveMetricTab('score')}
                 className={`px-3 py-1.5 rounded-lg font-bold uppercase transition-all ${
-                  activeMetricTab === 'score' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'
+                  activeMetricTab === 'score' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-100'
                 }`}
               >
                 Avg Score
@@ -329,7 +329,7 @@ export function CohortPerformanceDashboard() {
               <button 
                 onClick={() => setActiveMetricTab('funding')}
                 className={`px-3 py-1.5 rounded-lg font-bold uppercase transition-all ${
-                  activeMetricTab === 'funding' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'
+                  activeMetricTab === 'funding' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-100'
                 }`}
               >
                 Approved (M)
@@ -337,7 +337,7 @@ export function CohortPerformanceDashboard() {
               <button 
                 onClick={() => setActiveMetricTab('revenue')}
                 className={`px-3 py-1.5 rounded-lg font-bold uppercase transition-all ${
-                  activeMetricTab === 'revenue' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'
+                  activeMetricTab === 'revenue' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-100'
                 }`}
               >
                 Growth
@@ -419,7 +419,7 @@ export function CohortPerformanceDashboard() {
         
         <div className="flex justify-between items-center">
           <div className="space-y-0.5">
-            <h3 className="text-white font-bold text-xs uppercase tracking-wider font-mono">Detailed Cohort Analysis</h3>
+            <h3 className="text-slate-100 font-bold text-xs uppercase tracking-wider font-mono">Detailed Cohort Analysis</h3>
             <p className="text-[10px] text-slate-500">Segmented tracking matrix of active spazas separated by registration date groups.</p>
           </div>
           <span className="text-[9px] font-mono text-indigo-400 flex items-center gap-1">
@@ -444,7 +444,7 @@ export function CohortPerformanceDashboard() {
             <tbody className="divide-y divide-slate-800/50 bg-slate-950/20">
               {cohorts.map((item, idx) => (
                 <tr key={idx} className="hover:bg-slate-900/40 transition-colors">
-                  <td className="p-4 pl-5 font-bold text-white text-xxs font-mono flex items-center gap-1.5">
+                  <td className="p-4 pl-5 font-bold text-slate-100 text-xxs font-mono flex items-center gap-1.5">
                     <span className="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
                     {item.month}
                   </td>

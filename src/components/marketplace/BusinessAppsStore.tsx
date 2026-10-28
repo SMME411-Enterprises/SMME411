@@ -284,7 +284,7 @@ export function BusinessAppsStore({ onTriggerNotification }: BusinessAppsStorePr
                 VAS Demo Simulation
               </span>
             </div>
-            <h3 className="text-xl font-extrabold text-white flex items-center gap-2 mt-2">
+            <h3 className="text-xl font-extrabold text-slate-100 flex items-center gap-2 mt-2">
               <ShoppingBag className="w-6 h-6 text-indigo-400" />
               BizStore & VAS Services
             </h3>
@@ -369,7 +369,7 @@ export function BusinessAppsStore({ onTriggerNotification }: BusinessAppsStorePr
                       className={`px-4 py-2 rounded-lg font-semibold transition-colors flex items-center gap-1.5 cursor-pointer ${
                         isInstalled 
                           ? 'bg-emerald-950/40 text-emerald-400 border border-emerald-800/40' 
-                          : 'bg-slate-900 hover:bg-slate-800 text-slate-200 hover:text-white'
+                          : 'bg-slate-900 hover:bg-slate-800 text-slate-200 hover:text-slate-100'
                       }`}
                     >
                       {isInstalled ? (
@@ -407,7 +407,7 @@ export function BusinessAppsStore({ onTriggerNotification }: BusinessAppsStorePr
             <div className="bg-slate-950 p-4 rounded-xl border border-slate-800/60 flex items-center justify-between">
               <div>
                 <span className="text-slate-500 block uppercase text-[9px] font-bold">Float Wallet Balance</span>
-                <span className="text-base font-black text-white">R {vasWalletBalance.toFixed(2)}</span>
+                <span className="text-base font-black text-slate-100">R {vasWalletBalance.toFixed(2)}</span>
               </div>
               <Wallet className="w-8 h-8 text-indigo-400/80" />
             </div>
@@ -431,7 +431,7 @@ export function BusinessAppsStore({ onTriggerNotification }: BusinessAppsStorePr
             
             {/* Left side: Sale Terminal form */}
             <div className="lg:col-span-7 bg-slate-950 border border-slate-800 p-5 rounded-2xl space-y-4">
-              <h4 className="text-sm font-extrabold text-white uppercase font-mono flex items-center gap-1.5">
+              <h4 className="text-sm font-extrabold text-slate-100 uppercase font-mono flex items-center gap-1.5">
                 <Smartphone className="w-4 h-4 text-emerald-400" /> Dispatch New Voucher / Service
               </h4>
 
@@ -441,7 +441,7 @@ export function BusinessAppsStore({ onTriggerNotification }: BusinessAppsStorePr
                   type="button"
                   onClick={() => { setVasCategory('airtime'); setVasProvider('MTN'); }}
                   className={`py-2 text-[10px] font-mono font-black uppercase rounded-lg transition-all cursor-pointer ${
-                    vasCategory === 'airtime' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'
+                    vasCategory === 'airtime' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-100'
                   }`}
                 >
                   📱 Airtime / Data
@@ -450,7 +450,7 @@ export function BusinessAppsStore({ onTriggerNotification }: BusinessAppsStorePr
                   type="button"
                   onClick={() => { setVasCategory('electricity'); setVasProvider('Eskom'); }}
                   className={`py-2 text-[10px] font-mono font-black uppercase rounded-lg transition-all cursor-pointer ${
-                    vasCategory === 'electricity' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'
+                    vasCategory === 'electricity' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-100'
                   }`}
                 >
                   ⚡ Electricity
@@ -459,7 +459,7 @@ export function BusinessAppsStore({ onTriggerNotification }: BusinessAppsStorePr
                   type="button"
                   onClick={() => { setVasCategory('dstv'); setVasProvider('DSTV Premium'); }}
                   className={`py-2 text-[10px] font-mono font-black uppercase rounded-lg transition-all cursor-pointer ${
-                    vasCategory === 'dstv' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'
+                    vasCategory === 'dstv' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-100'
                   }`}
                 >
                   📺 DSTV & Bills

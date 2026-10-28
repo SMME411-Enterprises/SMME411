@@ -283,7 +283,7 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
                   placeholder="e.g. Liam Naidoo"
                   value={ndaForm.name}
                   onChange={(e) => setNdaForm({ ...ndaForm, name: e.target.value })}
-                  className="w-full text-xs font-mono bg-slate-900 border border-slate-800 text-white p-2.5 rounded-lg focus:border-indigo-500 outline-none"
+                  className="w-full text-xs font-mono bg-slate-900 border border-slate-800 text-slate-100 p-2.5 rounded-lg focus:border-indigo-500 outline-none"
                 />
               </div>
 
@@ -295,7 +295,7 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
                   placeholder="e.g. liam@investsafrica.com"
                   value={ndaForm.email}
                   onChange={(e) => setNdaForm({ ...ndaForm, email: e.target.value })}
-                  className="w-full text-xs font-mono bg-slate-900 border border-slate-800 text-white p-2.5 rounded-lg focus:border-indigo-500 outline-none"
+                  className="w-full text-xs font-mono bg-slate-900 border border-slate-800 text-slate-100 p-2.5 rounded-lg focus:border-indigo-500 outline-none"
                 />
               </div>
 
@@ -307,7 +307,7 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
                   placeholder="e.g. Oasis Fund Management"
                   value={ndaForm.company}
                   onChange={(e) => setNdaForm({ ...ndaForm, company: e.target.value })}
-                  className="w-full text-xs font-mono bg-slate-900 border border-slate-800 text-white p-2.5 rounded-lg focus:border-indigo-500 outline-none"
+                  className="w-full text-xs font-mono bg-slate-900 border border-slate-800 text-slate-100 p-2.5 rounded-lg focus:border-indigo-500 outline-none"
                 />
               </div>
             </div>
@@ -352,8 +352,8 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
               <span className="text-[9px] uppercase font-mono bg-indigo-500/15 border border-indigo-500/25 text-indigo-300 px-2 py-0.5 rounded-full inline-block">
                 {ndaSimulated ? 'Envelope Recorded (Simulated)' : 'Envelope Dispatched'}
               </span>
-              <h4 className="text-sm font-bold text-white uppercase font-mono">Mutual NDA Ready for Electronic Signature</h4>
-              <p className="text-xxs text-indigo-300 font-mono">Envelope Reference: <span className="text-white font-semibold">{envelopeId}</span></p>
+              <h4 className="text-sm font-bold text-slate-100 uppercase font-mono">Mutual NDA Ready for Electronic Signature</h4>
+              <p className="text-xxs text-indigo-300 font-mono">Envelope Reference: <span className="text-slate-100 font-semibold">{envelopeId}</span></p>
             </div>
             {ndaSimulated ? (
               <>
@@ -368,7 +368,7 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
               </>
             ) : (
               <>
-                <p className="text-xs text-slate-400 leading-normal">A real DocuSign signing request has been emailed to <span className="text-white font-semibold">{ndaForm.email}</span>. Open it, complete the signature there, then come back and check your status below.</p>
+                <p className="text-xs text-slate-400 leading-normal">A real DocuSign signing request has been emailed to <span className="text-slate-100 font-semibold">{ndaForm.email}</span>. Open it, complete the signature there, then come back and check your status below.</p>
                 <button
                   type="button"
                   onClick={checkRealStatus}
@@ -402,7 +402,7 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
           <span className="text-[9px] uppercase tracking-widest font-mono text-indigo-400 bg-indigo-500/10 border border-indigo-500/25 px-2.5 py-0.5 rounded-full inline-block mb-1.5">
             🔒 Signed & Authorized Datastream
           </span>
-          <h2 className="text-lg md:text-xl font-bold text-white tracking-tight uppercase flex items-center gap-2">
+          <h2 className="text-lg md:text-xl font-bold text-slate-100 tracking-tight uppercase flex items-center gap-2">
             <Compass className="w-5 h-5 text-indigo-400" /> Institutional Investor Hub & Telemetry
           </h2>
           <p className="text-xxs text-slate-400">Aggregated portfolio trust ratings, regional revenue growth, and live underwriting telemetry.</p>
@@ -451,7 +451,7 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
                 <div key={idx} className="bg-slate-950 p-4 border border-slate-900 rounded-xl space-y-2 relative overflow-hidden">
                   <span className="text-[9px] text-slate-500 block uppercase font-mono tracking-widest">{card.label}</span>
                   <div className="flex items-center justify-between">
-                    <span className="text-base font-bold text-white font-mono">{card.amt}</span>
+                    <span className="text-base font-bold text-slate-100 font-mono">{card.amt}</span>
                     <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${card.color}`}>
                       <Icon className="w-4 h-4" />
                     </div>
@@ -522,7 +522,7 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
               </PieChart>
             </ResponsiveContainer>
             <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-              <span className="text-[15px] font-bold text-white">{realBusinesses.length}</span>
+              <span className="text-[15px] font-bold text-slate-100">{realBusinesses.length}</span>
               <span className="text-[7.5px] text-slate-500 uppercase font-mono">Businesses</span>
             </div>
           </div>
@@ -553,7 +553,7 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
               <div key={c.id} className="bg-slate-900/60 border border-slate-800 rounded-xl p-3 space-y-2 text-xs">
                 <div className="flex justify-between items-start">
                   <div>
-                    <span className="text-white font-bold">{c.investorCompany}</span>
+                    <span className="text-slate-100 font-bold">{c.investorCompany}</span>
                     <span className="text-slate-500 font-mono text-[10px] block">{c.investorName} · {c.investorEmail}</span>
                   </div>
                   <span className="text-emerald-400 font-mono font-bold">R {c.amount.toLocaleString()} ({c.instrument})</span>
@@ -601,7 +601,7 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
                 placeholder="Search business name..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full text-xs font-mono bg-slate-900 border border-slate-800 text-white pl-9 pr-3 py-2 rounded-xl focus:border-indigo-500 outline-none"
+                className="w-full text-xs font-mono bg-slate-900 border border-slate-800 text-slate-100 pl-9 pr-3 py-2 rounded-xl focus:border-indigo-500 outline-none"
               />
             </div>
 
@@ -637,7 +637,7 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
                 const verification = biz.verification_state || 'unverified';
                 return (
                 <tr key={biz.id} className="hover:bg-slate-900/25 duration-100">
-                  <td className="py-3 font-semibold text-white">{biz.business_name || biz.name}</td>
+                  <td className="py-3 font-semibold text-slate-100">{biz.business_name || biz.name}</td>
                   <td className="py-3">{biz.industry || 'Uncategorized'}</td>
                   <td className="py-3 text-center">
                     <StatusBadge
@@ -697,7 +697,7 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
             {commitmentSuccessId ? (
               <div className="text-center space-y-3 py-4">
                 <CheckCircle className="w-10 h-10 text-emerald-400 mx-auto" />
-                <h3 className="text-sm font-bold text-white uppercase font-mono">Interest Recorded</h3>
+                <h3 className="text-sm font-bold text-slate-100 uppercase font-mono">Interest Recorded</h3>
                 <p className="text-xs text-slate-400 leading-relaxed">
                   Your expression of interest is pending -- no funds have moved. Our team will follow up to arrange the real transfer before anything is credited.
                 </p>
@@ -711,8 +711,8 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
             ) : (
               <>
                 <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-bold text-white uppercase font-mono">Express Investment Interest</h3>
-                  <button onClick={() => setInterestBusinessId(null)} className="text-slate-500 hover:text-white text-xs font-bold cursor-pointer">✕</button>
+                  <h3 className="text-sm font-bold text-slate-100 uppercase font-mono">Express Investment Interest</h3>
+                  <button onClick={() => setInterestBusinessId(null)} className="text-slate-500 hover:text-slate-100 text-xs font-bold cursor-pointer">✕</button>
                 </div>
                 <p className="text-[10.5px] text-slate-400 leading-relaxed">
                   This records a real expression of interest for our team to follow up on -- it is not a binding commitment and no money moves until a real bank transfer is confirmed.
@@ -724,7 +724,7 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
                     min={1000}
                     value={commitmentAmount}
                     onChange={(e) => setCommitmentAmount(Number(e.target.value))}
-                    className="w-full text-xs font-mono bg-slate-950 border border-slate-800 text-white p-2.5 rounded-lg focus:border-indigo-500 outline-none"
+                    className="w-full text-xs font-mono bg-slate-950 border border-slate-800 text-slate-100 p-2.5 rounded-lg focus:border-indigo-500 outline-none"
                   />
                 </div>
                 <div className="space-y-1">
@@ -745,7 +745,7 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
                     value={commitmentNote}
                     onChange={(e) => setCommitmentNote(e.target.value)}
                     rows={2}
-                    className="w-full text-xs font-mono bg-slate-950 border border-slate-800 text-white p-2.5 rounded-lg focus:border-indigo-500 outline-none resize-none"
+                    className="w-full text-xs font-mono bg-slate-950 border border-slate-800 text-slate-100 p-2.5 rounded-lg focus:border-indigo-500 outline-none resize-none"
                   />
                 </div>
                 <button

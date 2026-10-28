@@ -401,14 +401,14 @@ export function PublicSuccessStories({ onStartJourney, triggerNotification }: Pu
       {isSubmitFormOpen && (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fade-in overflow-y-auto">
           <div className="bg-white rounded-3xl max-w-2xl w-full border border-slate-200 overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
-            <div className="bg-slate-900 text-white p-5 flex justify-between items-center shrink-0">
+            <div className="bg-slate-900 text-slate-100 p-5 flex justify-between items-center shrink-0">
               <div className="space-y-1">
                 <h3 className="font-black text-sm uppercase tracking-wider flex items-center gap-1.5 text-amber-400">
                   <Star className="w-4 h-4 fill-amber-400" /> Share Your Business Success Story
                 </h3>
                 {!user && <p className="text-[10px] text-amber-300 leading-relaxed font-mono">Sign in to publish -- this needs your verified business account.</p>}
               </div>
-              <button type="button" onClick={() => setIsSubmitFormOpen(false)} className="p-1 rounded-full hover:bg-slate-800 text-slate-400 hover:text-white transition-colors cursor-pointer">
+              <button type="button" onClick={() => setIsSubmitFormOpen(false)} className="p-1 rounded-full hover:bg-slate-800 text-slate-400 hover:text-slate-100 transition-colors cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
             </div>

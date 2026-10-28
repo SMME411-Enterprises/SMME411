@@ -28,7 +28,7 @@ export function RecommendationsWidget({ onAction }: WidgetProps) {
               onClick={() => onAction && onAction(`view_${rec.task}`)}
               className="bg-slate-950 hover:bg-slate-900 p-2.5 rounded-lg border border-slate-800/50 flex items-center justify-between text-xxs cursor-pointer group transition-all"
             >
-              <span className="text-slate-300 font-medium group-hover:text-white">{rec.text}</span>
+              <span className="text-slate-300 font-medium group-hover:text-slate-100">{rec.text}</span>
               <ArrowUpRight className="w-3.5 h-3.5 text-slate-500 group-hover:text-indigo-400 transition-colors" />
             </div>
           ))}

@@ -59,14 +59,14 @@ export function BackButton({
   const getVariantStyles = () => {
     switch (variant) {
       case 'outline':
-        return 'bg-transparent hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700/80';
+        return 'bg-transparent hover:bg-slate-800 text-slate-300 hover:text-slate-100 border border-slate-700/80';
       case 'ghost':
-        return 'bg-transparent hover:bg-slate-800/60 text-slate-400 hover:text-white border border-transparent';
+        return 'bg-transparent hover:bg-slate-800/60 text-slate-400 hover:text-slate-100 border border-transparent';
       case 'subtle':
-        return 'bg-slate-900/60 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800/60';
+        return 'bg-slate-900/60 hover:bg-slate-800 text-slate-300 hover:text-slate-100 border border-slate-800/60';
       case 'default':
       default:
-        return 'bg-slate-900 hover:bg-slate-800 text-slate-200 hover:text-white border border-slate-800 shadow-md';
+        return 'bg-slate-900 hover:bg-slate-800 text-slate-200 hover:text-slate-100 border border-slate-800 shadow-md';
     }
   };
 
@@ -89,7 +89,7 @@ export function BackButton({
           onClick={handleHome}
           id={`${id}-home`}
           title="Back to Home"
-          className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white rounded-xl border border-slate-800 text-xs font-mono transition-all cursor-pointer shadow-md"
+          className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-slate-100 rounded-xl border border-slate-800 text-xs font-mono transition-all cursor-pointer shadow-md"
         >
           <Home className="w-3.5 h-3.5 shrink-0" />
           <span className="hidden sm:inline">Home</span>
@@ -102,7 +102,7 @@ export function BackButton({
           onClick={handleHome}
           id={`${id}-close`}
           title="Close page"
-          className="inline-flex items-center justify-center p-1.5 bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white rounded-full border border-slate-800 transition-all cursor-pointer shadow-md"
+          className="inline-flex items-center justify-center p-1.5 bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-slate-100 rounded-full border border-slate-800 transition-all cursor-pointer shadow-md"
         >
           <X className="w-4 h-4" />
         </button>

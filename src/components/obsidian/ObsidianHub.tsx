@@ -224,7 +224,7 @@ export function ObsidianHub() {
             className={`flex items-center gap-1.5 py-1 px-2 hover:bg-slate-800 rounded-lg cursor-pointer border ${
               selectedFile === node.path 
                 ? 'bg-blue-600/10 text-blue-400 border-blue-500/20' 
-                : 'text-slate-400 border-transparent hover:text-white'
+                : 'text-slate-400 border-transparent hover:text-slate-100'
             }`}
             style={{ paddingLeft: `${depth * 14 + 8}px` }}
           >
@@ -245,7 +245,7 @@ export function ObsidianHub() {
           <span className="text-[10px] bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-3 py-1 rounded-full font-black uppercase tracking-widest">
             Obsidian Local-First MD Engine
           </span>
-          <h2 className="text-xl md:text-2xl font-black text-white tracking-tight mt-2">
+          <h2 className="text-xl md:text-2xl font-black text-slate-100 tracking-tight mt-2">
             Local Obsidian Vault & Agent Memory Hub
           </h2>
           <p className="text-xs text-slate-400 mt-1 max-w-xl">
@@ -257,7 +257,7 @@ export function ObsidianHub() {
           <button 
             onClick={() => setActiveTab('vault')}
             className={`px-3 py-1.5 text-xxs font-extrabold uppercase tracking-widest rounded-lg flex items-center gap-1.5 transition-all ${
-              activeTab === 'vault' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'
+              activeTab === 'vault' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-slate-100'
             }`}
           >
             <Folder className="w-3.5 h-3.5" /> Vault
@@ -265,7 +265,7 @@ export function ObsidianHub() {
           <button 
             onClick={() => setActiveTab('agent')}
             className={`px-3 py-1.5 text-xxs font-extrabold uppercase tracking-widest rounded-lg flex items-center gap-1.5 transition-all ${
-              activeTab === 'agent' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'
+              activeTab === 'agent' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-slate-100'
             }`}
           >
             <Cpu className="w-3.5 h-3.5 animate-pulse" /> Agent Memory
@@ -273,7 +273,7 @@ export function ObsidianHub() {
           <button 
             onClick={() => setActiveTab('architecture')}
             className={`px-3 py-1.5 text-xxs font-extrabold uppercase tracking-widest rounded-lg flex items-center gap-1.5 transition-all ${
-              activeTab === 'architecture' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'
+              activeTab === 'architecture' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-slate-100'
             }`}
           >
             <Code className="w-3.5 h-3.5" /> Specs
@@ -340,7 +340,7 @@ export function ObsidianHub() {
               <div className="flex gap-2">
                 <button 
                   onClick={() => selectFile(selectedFile)}
-                  className="bg-slate-900 hover:bg-slate-800 border border-slate-800 p-2 rounded-lg text-slate-400 hover:text-white transition-all select-none"
+                  className="bg-slate-900 hover:bg-slate-800 border border-slate-800 p-2 rounded-lg text-slate-400 hover:text-slate-100 transition-all select-none"
                   title="Reload note from engine"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
@@ -375,7 +375,7 @@ export function ObsidianHub() {
               <Cpu className="w-7 h-7" />
             </div>
             <div>
-              <h3 className="text-sm font-black text-white uppercase tracking-wider">AI Agent with Obsidian Long-Term Memory</h3>
+              <h3 className="text-sm font-black text-slate-100 uppercase tracking-wider">AI Agent with Obsidian Long-Term Memory</h3>
               <p className="text-xxs text-slate-400">Trigger simulated Obsidian Local REST API + Supabase hybrid inference loops</p>
             </div>
           </div>
@@ -471,7 +471,7 @@ export function ObsidianHub() {
       {activeTab === 'architecture' && (
         <div className="bg-slate-950 border border-slate-900 rounded-3xl p-6 text-left space-y-6">
           <div className="pb-4 border-b border-slate-900">
-            <h3 className="text-sm font-black text-white uppercase tracking-wider">Obsidian 3-Layer Integration Architecture</h3>
+            <h3 className="text-sm font-black text-slate-100 uppercase tracking-wider">Obsidian 3-Layer Integration Architecture</h3>
             <p className="text-xxs text-slate-400">Clean division of programmatic structures, system parameters, and relational tracking.</p>
           </div>
 

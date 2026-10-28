@@ -41,7 +41,7 @@ export function GoalSelector({ businessType, onSelect, onBack }: GoalSelectorPro
         {onBack && (
           <button
             onClick={onBack}
-            className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-white transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-100 transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
             Back to business type
@@ -56,7 +56,7 @@ export function GoalSelector({ businessType, onSelect, onBack }: GoalSelectorPro
         <div className="inline-flex items-center justify-center p-3 bg-violet-500/10 rounded-2xl text-violet-400 border border-violet-500/20 mb-4">
           <Sparkles className="w-6 h-6 animate-pulse" />
         </div>
-        <h2 className="text-2xl font-black text-white tracking-tight sm:text-3xl">What is your primary goal right now?</h2>
+        <h2 className="text-2xl font-black text-slate-100 tracking-tight sm:text-3xl">What is your primary goal right now?</h2>
         <p className="text-slate-400 mt-2 text-sm max-w-lg mx-auto">
           Tell us what you want to achieve first, and we'll configure custom quick-actions to fast-track your success.
         </p>
@@ -79,7 +79,7 @@ export function GoalSelector({ businessType, onSelect, onBack }: GoalSelectorPro
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <span className="text-xl">{goal.icon}</span>
-                  <h4 className="text-sm font-bold text-slate-200 group-hover:text-white transition-colors duration-300">
+                  <h4 className="text-sm font-bold text-slate-200 group-hover:text-slate-100 transition-colors duration-300">
                     {goal.label}
                   </h4>
                 </div>

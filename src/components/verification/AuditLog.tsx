@@ -211,7 +211,7 @@ export function AuditLog({ limit = 50, autoRefresh = true, refreshIntervalMs = 5
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <Shield className="w-4.5 h-4.5 text-blue-400 fill-blue-500/10" />
-            <h3 className="text-sm font-black text-white tracking-wider uppercase font-mono">
+            <h3 className="text-sm font-black text-slate-100 tracking-wider uppercase font-mono">
               Verification Audit Stream
             </h3>
           </div>
@@ -232,7 +232,7 @@ export function AuditLog({ limit = 50, autoRefresh = true, refreshIntervalMs = 5
           <button
             onClick={fetchLogs}
             disabled={loading}
-            className="p-1.5 bg-slate-900 border border-slate-800 hover:bg-slate-800 hover:text-white text-slate-400 rounded-lg transition-all cursor-pointer"
+            className="p-1.5 bg-slate-900 border border-slate-800 hover:bg-slate-800 hover:text-slate-100 text-slate-400 rounded-lg transition-all cursor-pointer"
             title="Refresh logs"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
@@ -251,7 +251,7 @@ export function AuditLog({ limit = 50, autoRefresh = true, refreshIntervalMs = 5
         <div className="flex items-center justify-between border-b border-slate-800/80 pb-2">
           <div className="flex items-center gap-2">
             <TrendingUp className="w-4 h-4 text-emerald-400" />
-            <h4 className="text-xs font-bold text-white uppercase font-mono tracking-wider">
+            <h4 className="text-xs font-bold text-slate-100 uppercase font-mono tracking-wider">
               Audit Event Distribution Over Time
             </h4>
           </div>
@@ -303,7 +303,7 @@ export function AuditLog({ limit = 50, autoRefresh = true, refreshIntervalMs = 5
             placeholder="Search records, messages..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-9 pr-4 py-1.5 bg-slate-900 border border-slate-800/80 rounded-xl text-xxs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500/60"
+            className="w-full pl-9 pr-4 py-1.5 bg-slate-900 border border-slate-800/80 rounded-xl text-xxs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-indigo-500/60"
           />
         </div>
 

@@ -22,7 +22,7 @@ export function RevenueWidget({ salesList = [], onAction }: WidgetProps) {
 
         <div className="space-y-1">
           <span className="text-xxs text-slate-500 uppercase font-mono block">Aggregate Balance</span>
-          <span className="text-3xl font-black text-white block">R {displayVal.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+          <span className="text-3xl font-black text-slate-100 block">R {displayVal.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
         </div>
 
         <p className="text-xxs text-slate-400 mt-2">
@@ -37,7 +37,7 @@ export function RevenueWidget({ salesList = [], onAction }: WidgetProps) {
         {onAction && (
           <button 
             onClick={() => onAction('view_ledger')}
-            className="text-[10px] font-mono text-indigo-400 hover:text-white transition"
+            className="text-[10px] font-mono text-indigo-400 hover:text-slate-100 transition"
           >
             Ledger →
           </button>

@@ -59,7 +59,7 @@ export function FAQSection() {
           <div className="inline-flex items-center gap-2 bg-indigo-500/10 border border-indigo-500/20 px-3 py-1 rounded-full text-[10px] font-bold text-indigo-300 uppercase tracking-widest">
             <HelpCircle className="w-3.5 h-3.5" /> Frequently Asked Questions
           </div>
-          <h2 className="text-2xl font-black text-white tracking-tight sm:text-3xl">
+          <h2 className="text-2xl font-black text-slate-100 tracking-tight sm:text-3xl">
             SMME Growth & Verification Portal FAQ
           </h2>
           <p className="text-xs sm:text-sm text-slate-400 max-w-xl mx-auto">
@@ -77,12 +77,12 @@ export function FAQSection() {
             placeholder="Search FAQs (e.g. onboarding, trust score, compliance)..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-10 py-2.5 bg-slate-900 border border-slate-800 focus:border-indigo-500 rounded-2xl text-xs sm:text-sm text-white placeholder-slate-500 outline-none focus:ring-1 focus:ring-indigo-500 transition-all font-sans shadow-inner"
+            className="w-full pl-10 pr-10 py-2.5 bg-slate-900 border border-slate-800 focus:border-indigo-500 rounded-2xl text-xs sm:text-sm text-slate-100 placeholder-slate-500 outline-none focus:ring-1 focus:ring-indigo-500 transition-all font-sans shadow-inner"
           />
           {searchQuery && (
             <button
               onClick={() => setSearchQuery('')}
-              className="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-white"
+              className="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-100"
             >
               <X className="w-4 h-4" />
             </button>
@@ -117,7 +117,7 @@ export function FAQSection() {
                       }`}>
                         <IconComponent className="w-4 h-4" />
                       </div>
-                      <span className="font-extrabold text-xs sm:text-sm text-slate-100 hover:text-white transition-colors">
+                      <span className="font-extrabold text-xs sm:text-sm text-slate-100 hover:text-slate-100 transition-colors">
                         {item.question}
                       </span>
                     </div>

@@ -217,7 +217,7 @@ export function SocialMediaShareWidget({ certificate, onNotification }: SocialMe
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h3 className="text-base font-black uppercase tracking-tight text-white flex items-center gap-2">
+              <h3 className="text-base font-black uppercase tracking-tight text-slate-100 flex items-center gap-2">
                 Social Media Sharing Hub
               </h3>
               <span className="bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[9px] font-mono font-bold px-2 py-0.5 rounded-full uppercase">
@@ -240,7 +240,7 @@ export function SocialMediaShareWidget({ certificate, onNotification }: SocialMe
               className={`px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold uppercase transition-all cursor-pointer ${
                 selectedStyle === style
                   ? 'bg-indigo-600 text-white shadow-md'
-                  : 'text-slate-400 hover:text-white hover:bg-slate-900'
+                  : 'text-slate-400 hover:text-slate-100 hover:bg-slate-900'
               }`}
             >
               {style}
@@ -375,7 +375,7 @@ export function SocialMediaShareWidget({ certificate, onNotification }: SocialMe
           <button
             type="button"
             onClick={() => handleCopyCaption(currentCaption.linkedin)}
-            className="flex items-center gap-1 text-[10px] font-mono font-bold text-indigo-400 hover:text-white transition-colors cursor-pointer bg-slate-900 hover:bg-slate-800 border border-slate-800 px-2.5 py-1 rounded-lg"
+            className="flex items-center gap-1 text-[10px] font-mono font-bold text-indigo-400 hover:text-slate-100 transition-colors cursor-pointer bg-slate-900 hover:bg-slate-800 border border-slate-800 px-2.5 py-1 rounded-lg"
           >
             {copiedCaption ? (
               <>

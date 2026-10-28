@@ -122,7 +122,7 @@ export default function TransformationDashboard({
         <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/10 rounded-bl-full pointer-events-none animate-pulse"></div>
         <div className="space-y-1 z-10">
           <span className="text-[10px] text-blue-400 font-extrabold uppercase tracking-widest block">Operational Growth Journey</span>
-          <h2 className="text-xl font-extrabold text-white tracking-tight">Enterprise Scaling Roadmap</h2>
+          <h2 className="text-xl font-extrabold text-slate-100 tracking-tight">Enterprise Scaling Roadmap</h2>
           <p className="text-xxs text-slate-400 max-w-xl leading-relaxed">
             Transition your business from an Informal Idea Validator to a fully compliant, fundable, employing Township Champion with automated milestones.
           </p>
@@ -143,7 +143,7 @@ export default function TransformationDashboard({
       {/* ROADMAP TIMELINE */}
       <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4" id="transformation-timeline">
         <div className="flex justify-between items-center pb-2 border-b border-sidebar-border border-slate-800">
-          <h3 className="text-sm font-bold text-white flex items-center gap-1.5">
+          <h3 className="text-sm font-bold text-slate-100 flex items-center gap-1.5">
             <Compass className="w-4 h-4 text-blue-400" />
             Venture Lifecycles
           </h3>
@@ -163,7 +163,7 @@ export default function TransformationDashboard({
                   isCompleted
                     ? 'border-emerald-500/20 bg-emerald-500/5 text-slate-300'
                     : isActive
-                    ? 'border-blue-600 bg-blue-500/10 text-white font-extrabold scale-[1.03] shadow-md shadow-blue-500/10'
+                    ? 'border-blue-600 bg-blue-500/10 text-slate-100 font-extrabold scale-[1.03] shadow-md shadow-blue-500/10'
                     : 'border-slate-800 bg-slate-950/50 text-slate-500'
                 }`}
               >
@@ -199,7 +199,7 @@ export default function TransformationDashboard({
           <div className="flex items-center gap-2">
             <Activity className="w-5 h-5 text-indigo-400 animate-pulse" />
             <div>
-              <h3 className="font-extrabold text-white text-sm uppercase tracking-wider">Automated Enterprise Journey Audit</h3>
+              <h3 className="font-extrabold text-slate-100 text-sm uppercase tracking-wider">Automated Enterprise Journey Audit</h3>
               <p className="text-xxs text-slate-400 leading-none">Simulate real-time regulatory compliance diagnostics across township databases</p>
             </div>
           </div>
@@ -262,7 +262,7 @@ export default function TransformationDashboard({
                     ) : (
                       <span className="w-3 h-3 block border border-slate-800 rounded-sm"></span>
                     )}
-                    <span className={isActive ? "text-white font-bold" : isPassed ? "text-slate-500" : "text-slate-600"}>
+                    <span className={isActive ? "text-slate-100 font-bold" : isPassed ? "text-slate-500" : "text-slate-600"}>
                       {step}
                     </span>
                   </div>
@@ -281,7 +281,7 @@ export default function TransformationDashboard({
               <div className="space-y-1">
                 <span className="text-[10px] text-slate-500 uppercase font-mono font-bold tracking-wider block">Diagnostics Clearance Rating</span>
                 <div className="relative inline-flex items-center justify-center mt-2">
-                  <span className="text-3xl font-black text-white font-mono">
+                  <span className="text-3xl font-black text-slate-100 font-mono">
                     {Math.round(
                       ((businessInfo.registered ? 1 : 0) + 
                        (!!businessInfo.beeLevel ? 1 : 0) + 
@@ -499,7 +499,7 @@ export default function TransformationDashboard({
         {/* GROWTH COMPLIANCE MISSIONS */}
         <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
           <div className="flex justify-between items-center border-b border-slate-800 pb-2">
-            <h3 className="text-sm font-bold text-white flex items-center gap-1.5">
+            <h3 className="text-sm font-bold text-slate-100 flex items-center gap-1.5">
               Active Growth & Compliance Missions
             </h3>
             <span className="text-[10px] bg-slate-800 text-slate-300 font-mono px-2 py-0.5 rounded border border-slate-700/60">

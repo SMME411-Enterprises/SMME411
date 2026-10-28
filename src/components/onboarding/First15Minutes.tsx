@@ -49,7 +49,7 @@ export function First15Minutes({
         <div className="inline-flex items-center gap-2 px-3 py-1 bg-indigo-500/10 border border-indigo-500/20 rounded-full text-indigo-400 text-xs font-mono">
           <Clock className="w-3.5 h-3.5" /> Fast-Track Onboarding Journey
         </div>
-        <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+        <h1 className="text-2xl sm:text-3xl font-bold text-slate-100 tracking-tight">
           Get Your Business Verified in 15 Minutes
         </h1>
         <p className="text-sm text-slate-400 max-w-lg mx-auto">

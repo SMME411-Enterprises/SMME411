@@ -56,7 +56,7 @@ export function InvestmentCalculator({ selectedTrackId, onGenerateTermSheet }: I
       <div className="flex items-center gap-2 border-b border-slate-900 pb-3">
         <Calculator className="w-4 h-4 text-purple-400" />
         <div>
-          <h3 className="text-xs font-black text-white uppercase tracking-tight">Interactive Capital Modeler</h3>
+          <h3 className="text-xs font-black text-slate-100 uppercase tracking-tight">Interactive Capital Modeler</h3>
           <p className="text-[9px] text-slate-500 font-mono">Dynamic underwriting outcomes based on target MOIC weights</p>
         </div>
       </div>
@@ -68,7 +68,7 @@ export function InvestmentCalculator({ selectedTrackId, onGenerateTermSheet }: I
             <span className="text-xl shrink-0">{track.icon}</span>
             <div>
               <span className="text-[8px] font-mono text-slate-500 uppercase block">Selected Venture Track</span>
-              <span className="text-xxs font-black text-white">{track.name}</span>
+              <span className="text-xxs font-black text-slate-100">{track.name}</span>
             </div>
           </div>
           <span className="text-[8px] font-mono bg-purple-950/40 border border-purple-900/30 text-purple-300 px-2 py-0.5 rounded">
@@ -82,7 +82,7 @@ export function InvestmentCalculator({ selectedTrackId, onGenerateTermSheet }: I
             <label className="text-xxs font-bold text-slate-400 uppercase tracking-tight">
               Investment Principal (ZAR)
             </label>
-            <span className="text-xs font-black text-white font-mono font-bold bg-slate-900 border border-slate-800 px-3 py-1 rounded">
+            <span className="text-xs font-black text-slate-100 font-mono font-bold bg-slate-900 border border-slate-800 px-3 py-1 rounded">
               R {amount.toLocaleString('en-ZA')}
             </span>
           </div>
@@ -132,7 +132,7 @@ export function InvestmentCalculator({ selectedTrackId, onGenerateTermSheet }: I
 
           <div className="bg-slate-900/60 border border-slate-800 p-3.5 rounded-xl space-y-1">
             <span className="text-[8px] text-slate-500 font-mono block uppercase">Internal Return (IRR)</span>
-            <strong className="text-sm font-black text-white block font-bold font-mono">
+            <strong className="text-sm font-black text-slate-100 block font-bold font-mono">
               {track.targetIRR}%
             </strong>
             <span className="text-[7.5px] text-slate-400 font-mono block">
@@ -179,7 +179,7 @@ export function InvestmentCalculator({ selectedTrackId, onGenerateTermSheet }: I
             <div className="flex items-start gap-2.5">
               <ShieldCheck className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5 animate-pulse" />
               <div className="space-y-0.5">
-                <span className="text-[10px] text-white font-bold block">Illustrative Term Sheet Model</span>
+                <span className="text-[10px] text-slate-100 font-bold block">Illustrative Term Sheet Model</span>
                 <p className="text-[8.5px] text-slate-400 leading-normal">
                   This is a client-side illustrative model only -- it is not saved, not a legal term sheet, and does not constitute a B-BBEE or DTIC compliance determination. Have a qualified advisor review actual B-BBEE and equity structuring before relying on these figures.
                 </p>

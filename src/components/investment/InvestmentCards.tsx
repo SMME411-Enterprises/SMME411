@@ -34,7 +34,7 @@ export function SpazaFranchiseCard({ selected, onSelect }: InvestmentCardProps) 
       </div>
       
       <div className="space-y-1">
-        <h3 className="text-sm font-black text-white">Spaza Franchise</h3>
+        <h3 className="text-sm font-black text-slate-100">Spaza Franchise</h3>
         <p className="text-xxs text-slate-400 line-clamp-1">Activate 200 formal spaza shops</p>
       </div>
 
@@ -46,15 +46,15 @@ export function SpazaFranchiseCard({ selected, onSelect }: InvestmentCardProps) 
       <div className="grid grid-cols-3 gap-1 bg-slate-900/60 p-2 rounded-xl text-center text-[9px]">
         <div className="flex flex-col">
           <span className="text-[7.5px] text-slate-500 font-mono">IRR</span>
-          <strong className="text-white font-black text-xxs mt-0.5">{track.targetIRR}%</strong>
+          <strong className="text-slate-100 font-black text-xxs mt-0.5">{track.targetIRR}%</strong>
         </div>
         <div className="flex flex-col border-x border-slate-900">
           <span className="text-[7.5px] text-slate-500 font-mono">MOIC</span>
-          <strong className="text-white font-black text-xxs mt-0.5">{track.targetMOIC}x</strong>
+          <strong className="text-slate-100 font-black text-xxs mt-0.5">{track.targetMOIC}x</strong>
         </div>
         <div className="flex flex-col">
           <span className="text-[7.5px] text-slate-500 font-mono">TERM</span>
-          <strong className="text-white font-black text-xxs mt-0.5">{track.timeHorizon} Yrs</strong>
+          <strong className="text-slate-100 font-black text-xxs mt-0.5">{track.timeHorizon} Yrs</strong>
         </div>
       </div>
       
@@ -106,7 +106,7 @@ export function PaymentGatewayCard({ selected, onSelect }: InvestmentCardProps) 
       </div>
       
       <div className="space-y-1">
-        <h3 className="text-sm font-black text-white">Payment Gateway</h3>
+        <h3 className="text-sm font-black text-slate-100">Payment Gateway</h3>
         <p className="text-xxs text-slate-400 line-clamp-1">Build the software infrastructure</p>
       </div>
 
@@ -118,15 +118,15 @@ export function PaymentGatewayCard({ selected, onSelect }: InvestmentCardProps) 
       <div className="grid grid-cols-3 gap-1 bg-slate-900/60 p-2 rounded-xl text-center text-[9px]">
         <div className="flex flex-col">
           <span className="text-[7.5px] text-slate-500 font-mono">IRR</span>
-          <strong className="text-white font-black text-xxs mt-0.5">{track.targetIRR}%</strong>
+          <strong className="text-slate-100 font-black text-xxs mt-0.5">{track.targetIRR}%</strong>
         </div>
         <div className="flex flex-col border-x border-slate-900">
           <span className="text-[7.5px] text-slate-500 font-mono">MOIC</span>
-          <strong className="text-white font-black text-xxs mt-0.5">{track.targetMOIC}x</strong>
+          <strong className="text-slate-100 font-black text-xxs mt-0.5">{track.targetMOIC}x</strong>
         </div>
         <div className="flex flex-col">
           <span className="text-[7.5px] text-slate-500 font-mono">TERM</span>
-          <strong className="text-white font-black text-xxs mt-0.5">{track.timeHorizon} Yrs</strong>
+          <strong className="text-slate-100 font-black text-xxs mt-0.5">{track.timeHorizon} Yrs</strong>
         </div>
       </div>
 
@@ -178,7 +178,7 @@ export function SpeedpointDevicesCard({ selected, onSelect }: InvestmentCardProp
       </div>
       
       <div className="space-y-1">
-        <h3 className="text-sm font-black text-white">Speedpoint Devices</h3>
+        <h3 className="text-sm font-black text-slate-100">Speedpoint Devices</h3>
         <p className="text-xxs text-slate-400 line-clamp-1">Deploy 5,000 physical machines</p>
       </div>
 
@@ -190,15 +190,15 @@ export function SpeedpointDevicesCard({ selected, onSelect }: InvestmentCardProp
       <div className="grid grid-cols-3 gap-1 bg-slate-900/60 p-2 rounded-xl text-center text-[9px]">
         <div className="flex flex-col">
           <span className="text-[7.5px] text-slate-500 font-mono">IRR</span>
-          <strong className="text-white font-black text-xxs mt-0.5">{track.targetIRR}%</strong>
+          <strong className="text-slate-100 font-black text-xxs mt-0.5">{track.targetIRR}%</strong>
         </div>
         <div className="flex flex-col border-x border-slate-900">
           <span className="text-[7.5px] text-slate-500 font-mono">MOIC</span>
-          <strong className="text-white font-black text-xxs mt-0.5">{track.targetMOIC}x</strong>
+          <strong className="text-slate-100 font-black text-xxs mt-0.5">{track.targetMOIC}x</strong>
         </div>
         <div className="flex flex-col">
           <span className="text-[7.5px] text-slate-500 font-mono">TERM</span>
-          <strong className="text-white font-black text-xxs mt-0.5">{track.timeHorizon} Yrs</strong>
+          <strong className="text-slate-100 font-black text-xxs mt-0.5">{track.timeHorizon} Yrs</strong>
         </div>
       </div>
 
@@ -250,7 +250,7 @@ export function FullEcosystemCard({ selected, onSelect }: InvestmentCardProps) {
       </div>
       
       <div className="space-y-1">
-        <h3 className="text-sm font-black text-white">Full Ecosystem</h3>
+        <h3 className="text-sm font-black text-slate-100">Full Ecosystem</h3>
         <p className="text-xxs text-slate-400 line-clamp-1">Franchise + Gateway + Devices</p>
       </div>
 
@@ -262,15 +262,15 @@ export function FullEcosystemCard({ selected, onSelect }: InvestmentCardProps) {
       <div className="grid grid-cols-3 gap-1 bg-slate-900/60 p-2 rounded-xl text-center text-[9px]">
         <div className="flex flex-col">
           <span className="text-[7.5px] text-slate-500 font-mono">IRR</span>
-          <strong className="text-white font-black text-xxs mt-0.5">{track.targetIRR}%</strong>
+          <strong className="text-slate-100 font-black text-xxs mt-0.5">{track.targetIRR}%</strong>
         </div>
         <div className="flex flex-col border-x border-slate-900 font-bold">
           <span className="text-[7.5px] text-slate-500 font-mono">MOIC</span>
-          <strong className="text-white font-black text-xxs mt-0.5">{track.targetMOIC}x</strong>
+          <strong className="text-slate-100 font-black text-xxs mt-0.5">{track.targetMOIC}x</strong>
         </div>
         <div className="flex flex-col">
           <span className="text-[7.5px] text-slate-500 font-mono">TERM</span>
-          <strong className="text-white font-black text-xxs mt-0.5">{track.timeHorizon} Yrs</strong>
+          <strong className="text-slate-100 font-black text-xxs mt-0.5">{track.timeHorizon} Yrs</strong>
         </div>
       </div>
       

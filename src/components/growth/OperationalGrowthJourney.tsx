@@ -114,7 +114,7 @@ export function OperationalGrowthJourney({
               )}
             </div>
 
-            <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight font-display">
+            <h1 className="text-2xl sm:text-3xl font-black text-slate-100 tracking-tight font-display">
               Operational Growth Journey
             </h1>
             <p className="text-xs text-slate-300 leading-relaxed font-medium">
@@ -129,7 +129,7 @@ export function OperationalGrowthJourney({
               <span className="text-[9px] text-slate-400 font-extrabold uppercase tracking-wider block">Trust Score</span>
               <div className="flex items-center gap-1.5 justify-center sm:justify-start">
                 <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span className="text-lg font-black text-white font-mono">{businessInfo.trustScore}</span>
+                <span className="text-lg font-black text-slate-100 font-mono">{businessInfo.trustScore}</span>
                 <span className="text-[10px] text-emerald-400 font-bold">+15%</span>
               </div>
             </div>
@@ -138,7 +138,7 @@ export function OperationalGrowthJourney({
               <span className="text-[9px] text-slate-400 font-extrabold uppercase tracking-wider block">Est. YoY Growth</span>
               <div className="flex items-center gap-1.5 justify-center sm:justify-start">
                 <TrendingUp className="w-4 h-4 text-indigo-400 shrink-0" />
-                <span className="text-lg font-black text-white font-mono">+38.5%</span>
+                <span className="text-lg font-black text-slate-100 font-mono">+38.5%</span>
               </div>
             </div>
 
@@ -244,7 +244,7 @@ export function OperationalGrowthJourney({
         <Card radius="3xl" padding="md" className="animate-fade-in shadow-2xl space-y-6">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-4">
             <div>
-              <h3 className="text-lg font-black text-white flex items-center gap-2 font-display">
+              <h3 className="text-lg font-black text-slate-100 flex items-center gap-2 font-display">
                 <Calculator className="w-5 h-5 text-emerald-400 shrink-0" />
                 South African B-BBEE Recognition & ESD Calculator
               </h3>
@@ -315,7 +315,7 @@ export function OperationalGrowthJourney({
                     max="50"
                     value={youthEmployees}
                     onChange={(e) => setYouthEmployees(Number(e.target.value))}
-                    className="w-full h-10 px-3 bg-slate-900 border border-slate-800 rounded-xl text-white font-mono text-sm outline-none focus:border-indigo-500"
+                    className="w-full h-10 px-3 bg-slate-900 border border-slate-800 rounded-xl text-slate-100 font-mono text-sm outline-none focus:border-indigo-500"
                   />
                   <span className="text-[10px] text-slate-400 block">Qualifies for ETI Youth Employment Tax Incentive</span>
                 </div>
@@ -328,7 +328,7 @@ export function OperationalGrowthJourney({
                     step="5000"
                     value={esdSpend}
                     onChange={(e) => setEsdSpend(Number(e.target.value))}
-                    className="w-full h-10 px-3 bg-slate-900 border border-slate-800 rounded-xl text-white font-mono text-sm outline-none focus:border-indigo-500"
+                    className="w-full h-10 px-3 bg-slate-900 border border-slate-800 rounded-xl text-slate-100 font-mono text-sm outline-none focus:border-indigo-500"
                   />
                   <span className="text-[10px] text-slate-400 block">Corporate Enterprise & Supplier Dev Contribution</span>
                 </div>
@@ -340,7 +340,7 @@ export function OperationalGrowthJourney({
             <div className="bg-slate-950 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between gap-5 relative">
               <div className="space-y-4">
                 <div className="flex items-center justify-between border-b border-slate-900 pb-3">
-                  <span className="text-xs font-extrabold text-white uppercase tracking-wider font-mono">B-BBEE Scorecard</span>
+                  <span className="text-xs font-extrabold text-slate-100 uppercase tracking-wider font-mono">B-BBEE Scorecard</span>
                   <Award className="w-5 h-5 text-amber-400 shrink-0" />
                 </div>
 
@@ -394,7 +394,7 @@ export function OperationalGrowthJourney({
         <Card radius="3xl" padding="md" className="animate-fade-in shadow-2xl space-y-6">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-4">
             <div>
-              <h3 className="text-lg font-black text-white flex items-center gap-2 font-display">
+              <h3 className="text-lg font-black text-slate-100 flex items-center gap-2 font-display">
                 <Coins className="w-5 h-5 text-amber-400 shrink-0" />
                 SEFA & NEF Creditworthiness Prospectus
               </h3>
@@ -417,18 +417,18 @@ export function OperationalGrowthJourney({
             <div className="bg-slate-950 p-4 border border-slate-800 rounded-2xl space-y-3">
               <div className="flex justify-between items-start">
                 <div>
-                  <h4 className="font-extrabold text-white text-sm">SEFA Micro-Credit</h4>
+                  <h4 className="font-extrabold text-slate-100 text-sm">SEFA Micro-Credit</h4>
                   <span className="text-[10px] text-slate-400 font-mono">Tier 1 SMME Facility</span>
                 </div>
                 <span className="px-2 py-0.5 bg-emerald-500/15 text-emerald-400 text-[10px] font-mono font-bold rounded">Pre-Approved</span>
               </div>
-              <div className="text-2xl font-black text-white font-mono">R 50,000 - R 250,000</div>
+              <div className="text-2xl font-black text-slate-100 font-mono">R 50,000 - R 250,000</div>
               <p className="text-xxs text-slate-400 leading-relaxed">
                 Requires 60 days of verified cashbook ledger inputs and active municipal permit.
               </p>
               <button 
                 onClick={() => triggerNotification("Application Initiated", "SEFA Micro-Credit portal opened for fast verification", "success")}
-                className="w-full h-9 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-white text-xs font-bold rounded-xl transition-all cursor-pointer"
+                className="w-full h-9 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-100 text-xs font-bold rounded-xl transition-all cursor-pointer"
               >
                 Apply SEFA Micro-Credit
               </button>
@@ -437,18 +437,18 @@ export function OperationalGrowthJourney({
             <div className="bg-slate-950 p-4 border border-slate-800 rounded-2xl space-y-3">
               <div className="flex justify-between items-start">
                 <div>
-                  <h4 className="font-extrabold text-white text-sm">NEF Township Fund</h4>
+                  <h4 className="font-extrabold text-slate-100 text-sm">NEF Township Fund</h4>
                   <span className="text-[10px] text-slate-400 font-mono">Expansion Capital</span>
                 </div>
                 <span className="px-2 py-0.5 bg-indigo-500/15 text-indigo-400 text-[10px] font-mono font-bold rounded">Eligible</span>
               </div>
-              <div className="text-2xl font-black text-white font-mono">R 250,000 - R 1,500,000</div>
+              <div className="text-2xl font-black text-slate-100 font-mono">R 250,000 - R 1,500,000</div>
               <p className="text-xxs text-slate-400 leading-relaxed">
                 For registered Pty Ltd enterprises with B-BBEE Level 1 status and 3+ employees.
               </p>
               <button 
                 onClick={() => triggerNotification("NEF Prospectus Generated", "Township expansion portfolio compiled", "success")}
-                className="w-full h-9 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-white text-xs font-bold rounded-xl transition-all cursor-pointer"
+                className="w-full h-9 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-100 text-xs font-bold rounded-xl transition-all cursor-pointer"
               >
                 Apply NEF Expansion
               </button>
@@ -457,18 +457,18 @@ export function OperationalGrowthJourney({
             <div className="bg-slate-950 p-4 border border-slate-800 rounded-2xl space-y-3">
               <div className="flex justify-between items-start">
                 <div>
-                  <h4 className="font-extrabold text-white text-sm">Wholesaler Credit Line</h4>
+                  <h4 className="font-extrabold text-slate-100 text-sm">Wholesaler Credit Line</h4>
                   <span className="text-[10px] text-slate-400 font-mono">Inventory Revolving</span>
                 </div>
                 <span className="px-2 py-0.5 bg-amber-500/15 text-amber-400 text-[10px] font-mono font-bold rounded">Active (30-day)</span>
               </div>
-              <div className="text-2xl font-black text-white font-mono">R 35,000 Limit</div>
+              <div className="text-2xl font-black text-slate-100 font-mono">R 35,000 Limit</div>
               <p className="text-xxs text-slate-400 leading-relaxed">
                 Direct stock financing via Metro & Township Wholesalers buyer pool syndicate.
               </p>
               <button 
                 onClick={() => onNavigateToTab?.('procure')}
-                className="w-full h-9 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-white text-xs font-bold rounded-xl transition-all cursor-pointer"
+                className="w-full h-9 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-100 text-xs font-bold rounded-xl transition-all cursor-pointer"
               >
                 Open Bulk Inventory Pool
               </button>
@@ -482,7 +482,7 @@ export function OperationalGrowthJourney({
       {activeSubTab === 'milestones' && (
         <Card radius="3xl" padding="md" className="animate-fade-in shadow-2xl space-y-6">
           <div className="border-b border-slate-800 pb-4">
-            <h3 className="text-lg font-black text-white flex items-center gap-2 font-display">
+            <h3 className="text-lg font-black text-slate-100 flex items-center gap-2 font-display">
               <Trophy className="w-5 h-5 text-sky-400 shrink-0" />
               Enterprise Lifecycle Perks & Perks Directory
             </h3>
@@ -495,21 +495,21 @@ export function OperationalGrowthJourney({
             
             <div className="p-4 bg-slate-950 border border-emerald-500/30 rounded-2xl space-y-2">
               <span className="text-[10px] text-emerald-400 font-mono font-bold uppercase">Stage 1 - Survivalist</span>
-              <h4 className="text-sm font-extrabold text-white">Cashbook Ledger Active</h4>
+              <h4 className="text-sm font-extrabold text-slate-100">Cashbook Ledger Active</h4>
               <p className="text-xxs text-slate-400">Unlocked: Basic WhatsApp OS Bot, Daily sales log.</p>
               <span className="text-[10px] text-emerald-400 font-bold block">✓ Completed</span>
             </div>
 
             <div className="p-4 bg-slate-950 border border-emerald-500/30 rounded-2xl space-y-2">
               <span className="text-[10px] text-emerald-400 font-mono font-bold uppercase">Stage 2 - Registered</span>
-              <h4 className="text-sm font-extrabold text-white">CIPC & Tax Formalization</h4>
+              <h4 className="text-sm font-extrabold text-slate-100">CIPC & Tax Formalization</h4>
               <p className="text-xxs text-slate-400">Unlocked: Free CIPC name registration, Sworn BEE Level 1 Affidavit.</p>
               <span className="text-[10px] text-emerald-400 font-bold block">✓ Completed</span>
             </div>
 
             <div className="p-4 bg-slate-950 border border-indigo-500/40 rounded-2xl space-y-2 shadow-lg shadow-indigo-500/10">
               <span className="text-[10px] text-indigo-400 font-mono font-bold uppercase">Stage 3 - Compliant (Current)</span>
-              <h4 className="text-sm font-extrabold text-white">Permits & SLAs</h4>
+              <h4 className="text-sm font-extrabold text-slate-100">Permits & SLAs</h4>
               <p className="text-xxs text-slate-400">Unlocked: Municipal trading permit, Wholesaler SLA protection, SEFA fast-track.</p>
               <span className="text-[10px] text-indigo-400 font-bold block">In Progress (785 Trust DNA)</span>
             </div>

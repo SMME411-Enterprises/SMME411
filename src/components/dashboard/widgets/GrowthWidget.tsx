@@ -30,7 +30,7 @@ export function GrowthWidget({ onAction }: WidgetProps) {
         {onAction && (
           <button 
             onClick={() => onAction('view_intelligence')}
-            className="text-[10px] font-mono text-indigo-400 hover:text-white transition"
+            className="text-[10px] font-mono text-indigo-400 hover:text-slate-100 transition"
           >
             Insights →
           </button>

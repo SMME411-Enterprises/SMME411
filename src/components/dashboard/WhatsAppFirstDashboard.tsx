@@ -356,7 +356,7 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
               <span className="w-1.5 h-1.5 rounded-full bg-pink-400 animate-ping"></span>
               Why WhatsApp First?
             </div>
-            <h2 className="text-xl font-black text-white tracking-tight">
+            <h2 className="text-xl font-black text-slate-100 tracking-tight">
               Most shop owners run their stores on their phones, not on big computers!
             </h2>
             <p className="text-xs text-slate-400 max-w-3xl leading-relaxed">
@@ -439,7 +439,7 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
                 value={inputText}
                 onChange={(e) => setInputText(e.target.value)}
                 placeholder="Type command on WhatsApp..."
-                className="flex-1 bg-slate-950 border border-slate-800 text-xs px-3 py-2 text-white outline-none rounded-full focus:border-[#128c7e]"
+                className="flex-1 bg-slate-950 border border-slate-800 text-xs px-3 py-2 text-slate-100 outline-none rounded-full focus:border-[#128c7e]"
               />
               <button 
                 type="submit"
@@ -473,7 +473,7 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
           <div className="grid grid-cols-3 gap-4">
             <div className="bg-slate-950 border border-slate-800 p-4 rounded-2xl relative overflow-hidden">
               <span className="text-[9px] text-slate-500 block uppercase font-mono">Trust Score</span>
-              <span className="text-xl font-black text-white mt-0.5 block">{formatTrustScore(trustScore)}</span>
+              <span className="text-xl font-black text-slate-100 mt-0.5 block">{formatTrustScore(trustScore)}</span>
               <div className="flex items-center gap-1 mt-1 text-[8px] text-indigo-400 font-mono font-bold">
                 <Award className="w-3.5 h-3.5" />
                 {getTrustTier(trustScore).name} Tier
@@ -482,13 +482,13 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
 
             <div className="bg-slate-950 border border-slate-800 p-4 rounded-2xl relative overflow-hidden">
               <span className="text-[9px] text-slate-500 block uppercase font-mono">Sales Syncs</span>
-              <span className="text-xl font-black text-white mt-0.5 block">{salesLogged} logged</span>
+              <span className="text-xl font-black text-slate-100 mt-0.5 block">{salesLogged} logged</span>
               <span className="text-[8px] text-emerald-400 block mt-1 font-mono">✓ 100% via WhatsApp</span>
             </div>
 
             <div className="bg-slate-950 border border-slate-800 p-4 rounded-2xl relative overflow-hidden">
               <span className="text-[9px] text-slate-500 block uppercase font-mono">Revenue tracked</span>
-              <span className="text-xl font-black text-white mt-0.5 block">R {revenueTotal.toLocaleString()}</span>
+              <span className="text-xl font-black text-slate-100 mt-0.5 block">R {revenueTotal.toLocaleString()}</span>
               <span className="text-[8px] text-[#00a884] block mt-1 font-mono">✓ Ready for capital audit</span>
             </div>
           </div>
@@ -498,7 +498,7 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div className="flex items-center gap-2">
                 <TrendingUp className="w-4.5 h-4.5 text-blue-400" />
-                <h3 className="font-extrabold text-sm text-white">Trust DNA & Activity Velocity (Last 30 Days)</h3>
+                <h3 className="font-extrabold text-sm text-slate-100">Trust DNA & Activity Velocity (Last 30 Days)</h3>
               </div>
               <span className="text-xxs text-slate-500 font-mono">Updated: Today</span>
             </div>
@@ -549,7 +549,7 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div className="flex items-center gap-2">
                 <Radio className="w-4.5 h-4.5 text-pink-400 animate-pulse" />
-                <h3 className="font-extrabold text-sm text-white flex items-center gap-1.5">
+                <h3 className="font-extrabold text-sm text-slate-100 flex items-center gap-1.5">
                   WhatsApp Broadcast & Gateway Billing Engine
                 </h3>
               </div>
@@ -594,7 +594,7 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
                 <select 
                   value={campaignMethod}
                   onChange={(e) => setCampaignMethod(e.target.value as 'payfast' | 'ozow')}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 font-mono text-xs focus:outline-none focus:border-slate-700 text-white font-bold"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 font-mono text-xs focus:outline-none focus:border-slate-700 text-slate-100 font-bold"
                 >
                   <option value="ozow">🇿🇦 Ozow (Instant EFT Gateway)</option>
                   <option value="payfast">🇿🇦 PayFast (EFT & Card Sandbox)</option>
@@ -611,7 +611,7 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
                     value={customClientName}
                     onChange={(e) => setCustomClientName(e.target.value)}
                     placeholder="e.g. Soweto Fresh Food Vendor"
-                    className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2 text-xxs text-white"
+                    className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2 text-xxs text-slate-100"
                   />
                 </div>
                 <div className="space-y-1">
@@ -621,7 +621,7 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
                     value={campaignAmount}
                     onChange={(e) => setCampaignAmount(e.target.value)}
                     placeholder="e.g. 1250"
-                    className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2 text-xxs text-white font-mono"
+                    className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2 text-xxs text-slate-100 font-mono"
                   />
                 </div>
               </div>
@@ -700,7 +700,7 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
 
               <button 
                 onClick={handleTriggerSimulatedCheckout}
-                className="py-2.5 px-4 bg-slate-950 border border-slate-800 hover:bg-slate-900 text-slate-300 hover:text-white font-extrabold text-xxs font-mono rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                className="py-2.5 px-4 bg-slate-950 border border-slate-800 hover:bg-slate-900 text-slate-300 hover:text-slate-100 font-extrabold text-xxs font-mono rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <CreditCard className="w-3.5 h-3.5 text-emerald-400" />
                 SIMULATE DIRECT CHECKOUT
@@ -894,7 +894,7 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
           <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 space-y-4">
             <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
               <FileSpreadsheet className="w-4.5 h-4.5 text-pink-400" />
-              <h3 className="font-extrabold text-sm text-white">Download Shop Progress Reports</h3>
+              <h3 className="font-extrabold text-sm text-slate-100">Download Shop Progress Reports</h3>
             </div>
 
             <p className="text-xxs text-slate-400 leading-relaxed">
@@ -931,7 +931,7 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
           <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 space-y-4">
             <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
               <History className="w-4.5 h-4.5 text-purple-400" />
-              <h3 className="font-extrabold text-sm text-white">Historical Sync Log</h3>
+              <h3 className="font-extrabold text-sm text-slate-100">Historical Sync Log</h3>
             </div>
 
             <div className="overflow-x-auto">

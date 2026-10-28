@@ -128,7 +128,7 @@ export function BusinessDirectory() {
             tone="info"
             size="md"
           />
-          <h1 className="text-xl md:text-2xl font-black text-white uppercase tracking-tight font-sans">
+          <h1 className="text-xl md:text-2xl font-black text-slate-100 uppercase tracking-tight font-sans">
             SMME411 Business Directory
           </h1>
           <p className="text-xs md:text-sm text-slate-400 leading-relaxed font-sans">
@@ -137,10 +137,10 @@ export function BusinessDirectory() {
 
           <div className="flex flex-wrap gap-4 pt-1 text-xxs font-mono text-slate-400 uppercase tracking-widest">
             <span className="bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-xl flex items-center gap-1.5">
-              <strong className="text-white">{total}</strong> Published Listings
+              <strong className="text-slate-100">{total}</strong> Published Listings
             </span>
             <span className="bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-xl flex items-center gap-1.5">
-              <strong className="text-white">{distinctIndustries.length}</strong> Industry Sectors Shown
+              <strong className="text-slate-100">{distinctIndustries.length}</strong> Industry Sectors Shown
             </span>
           </div>
         </div>
@@ -157,7 +157,7 @@ export function BusinessDirectory() {
             placeholder="Search by name, city, industry..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full bg-slate-900 border border-slate-800 rounded-xl pl-10 pr-4 py-2 text-xxs text-white focus:outline-none focus:border-indigo-500 font-mono"
+            className="w-full bg-slate-900 border border-slate-800 rounded-xl pl-10 pr-4 py-2 text-xxs text-slate-100 focus:outline-none focus:border-indigo-500 font-mono"
           />
         </div>
 
@@ -229,7 +229,7 @@ export function BusinessDirectory() {
                     </div>
                   </div>
 
-                  <h3 className="text-white font-bold text-sm pt-2 hover:text-indigo-400 transition-colors leading-snug">
+                  <h3 className="text-slate-100 font-bold text-sm pt-2 hover:text-indigo-400 transition-colors leading-snug">
                     {bz.title}
                   </h3>
 
@@ -258,7 +258,7 @@ export function BusinessDirectory() {
                 {/* Button Action */}
                 <button
                   onClick={() => setSelectedBusinessId(bz.businessId)}
-                  className="w-full bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white font-mono text-xxs font-bold py-2 rounded-xl flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                  className="w-full bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-slate-100 font-mono text-xxs font-bold py-2 rounded-xl flex items-center justify-center gap-1.5 transition-all cursor-pointer"
                 >
                   Inspect Public DNA
                   <ArrowUpRight className="w-3.5 h-3.5 text-indigo-400" />
@@ -282,7 +282,7 @@ export function BusinessDirectory() {
 
             <button
               onClick={() => setSelectedBusinessId(null)}
-              className="absolute top-4 right-4 text-slate-400 hover:text-white p-1 rounded-full hover:bg-slate-800 transition-all cursor-pointer z-10"
+              className="absolute top-4 right-4 text-slate-400 hover:text-slate-100 p-1 rounded-full hover:bg-slate-800 transition-all cursor-pointer z-10"
               title="Close modal"
             >
               <X className="w-5 h-5" />

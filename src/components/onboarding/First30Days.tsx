@@ -168,7 +168,7 @@ export function First30Days({ businessType, goal }: First30DaysProps) {
             <Calendar className="w-4 h-4 animate-pulse" />
             <span>Operational Roadmap</span>
           </div>
-          <h1 className="text-2xl font-black text-white tracking-tight mt-1">Your First 30 Days Journey</h1>
+          <h1 className="text-2xl font-black text-slate-100 tracking-tight mt-1">Your First 30 Days Journey</h1>
           <p className="text-slate-400 text-xs mt-1">
             Complete these essential milestones to establish trust and qualify for business funding.
           </p>
@@ -181,7 +181,7 @@ export function First30Days({ businessType, goal }: First30DaysProps) {
           <div>
             <div className="text-[10px] font-mono text-slate-500 font-bold uppercase tracking-wider">Overall Progress</div>
             <div className="flex items-center gap-2">
-              <span className="text-sm font-black text-white">{completedCount}/{tasks.length}</span>
+              <span className="text-sm font-black text-slate-100">{completedCount}/{tasks.length}</span>
               <span className="text-xxs font-mono text-emerald-400 font-bold">({progressPercent}%)</span>
             </div>
           </div>
@@ -213,7 +213,7 @@ export function First30Days({ businessType, goal }: First30DaysProps) {
               ${task.status === 'completed' 
                 ? 'bg-emerald-950/15 border-emerald-500/20 text-slate-300' 
                 : task.status === 'in_progress'
-                ? 'bg-indigo-950/20 border-indigo-500/30 text-white shadow-lg'
+                ? 'bg-indigo-950/20 border-indigo-500/30 text-slate-100 shadow-lg'
                 : task.status === 'locked'
                 ? 'bg-slate-950/20 border-slate-900/60 opacity-40 text-slate-500'
                 : 'bg-slate-950/60 border-slate-800 text-slate-300 hover:border-slate-700'

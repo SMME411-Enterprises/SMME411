@@ -10,7 +10,7 @@ export function ThemeToggle() {
   return (
     <button
       onClick={toggleTheme}
-      className="p-2 rounded-lg border border-slate-700/50 bg-slate-900/60 text-slate-300 hover:text-white transition-all cursor-pointer flex items-center gap-1.5 text-xs font-mono"
+      className="p-2 rounded-lg border border-slate-700/50 bg-slate-900/60 text-slate-300 hover:text-slate-100 transition-all cursor-pointer flex items-center gap-1.5 text-xs font-mono"
       title={isLight ? 'Switch to dark mode' : 'Switch to light mode'}
     >
       {isLight ? (

@@ -32,7 +32,7 @@ export function TrustTimeline({ history }: TrustTimelineProps) {
             <Clock className="w-4 h-4 text-indigo-400" />
             <span>Audit History</span>
           </div>
-          <h3 className="text-lg font-bold font-sans text-white mt-1">Your Trust DNA Journey</h3>
+          <h3 className="text-lg font-bold font-sans text-slate-100 mt-1">Your Trust DNA Journey</h3>
         </div>
 
         <div className="flex items-center gap-2 text-xs font-mono text-emerald-400 bg-emerald-950/80 px-3 py-1.5 rounded-xl border border-emerald-500/30">
@@ -64,7 +64,7 @@ export function TrustTimeline({ history }: TrustTimelineProps) {
             <div className="flex-1 flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3.5 bg-slate-800/60 hover:bg-slate-800 border border-slate-700/60 rounded-xl transition-all">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="font-mono font-bold text-white text-base">{entry.score} pts</span>
+                  <span className="font-mono font-bold text-slate-100 text-base">{entry.score} pts</span>
                   {entry.pointsGained && (
                     <span className="text-[10px] font-mono text-emerald-400 bg-emerald-950 px-1.5 py-0.5 rounded border border-emerald-500/30">
                       +{entry.pointsGained}

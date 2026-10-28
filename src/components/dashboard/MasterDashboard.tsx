@@ -91,7 +91,7 @@ export function MasterDashboard({
                 className={`px-3 py-1.5 rounded-xl text-xs font-mono font-bold flex items-center gap-1.5 transition cursor-pointer select-none ${
                   activeMode === m.id
                     ? 'bg-indigo-600 text-white shadow-md'
-                    : 'bg-slate-950 text-slate-400 hover:text-white hover:bg-slate-800/80'
+                    : 'bg-slate-950 text-slate-400 hover:text-slate-100 hover:bg-slate-800/80'
                 }`}
               >
                 <span>{m.icon}</span>

@@ -55,7 +55,7 @@ export function GranularTrustScore({ score, level: levelProp, breakdown = [] }: 
           <div>
             <h3 className="text-xs uppercase font-mono tracking-wider font-extrabold text-slate-400">Trust Score Engine</h3>
             <div className="flex items-baseline gap-2 mt-0.5">
-              <span className="text-3xl font-black text-white font-mono tracking-tight">{score}</span>
+              <span className="text-3xl font-black text-slate-100 font-mono tracking-tight">{score}</span>
               <span className="text-xs text-slate-500 font-mono font-bold">/ 1000 pts</span>
             </div>
           </div>
@@ -86,7 +86,7 @@ export function GranularTrustScore({ score, level: levelProp, breakdown = [] }: 
                 
                 <div className="flex-1 space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-slate-200 font-sans group-hover:text-white transition-colors">{item.label}</span>
+                    <span className="text-xs font-bold text-slate-200 font-sans group-hover:text-slate-100 transition-colors">{item.label}</span>
                     <span className="text-xxs font-mono font-black text-indigo-400">+{item.points} pts</span>
                   </div>
                   

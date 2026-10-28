@@ -141,7 +141,7 @@ export function SARSVerification({ businessId, onVerified }: SARSVerificationPro
               value={refValue}
               onChange={(e) => setRefValue(e.target.value)}
               placeholder="9123456789"
-              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-emerald-500 font-mono"
+              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-slate-100 placeholder-slate-600 focus:outline-none focus:border-emerald-500 font-mono"
             />
           </div>
 

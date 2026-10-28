@@ -378,7 +378,7 @@ export function OnboardingWizard() {
   };
 
   return (
-    <div className="pt-4 md:pt-6 pb-16 px-4 max-w-4xl mx-auto space-y-6 text-white font-sans min-h-screen bg-slate-950">
+    <div className="pt-4 md:pt-6 pb-16 px-4 max-w-4xl mx-auto space-y-6 text-slate-100 font-sans min-h-screen bg-slate-950">
       
       {/* Header Bar */}
       <div className="flex justify-between items-center">
@@ -403,7 +403,7 @@ export function OnboardingWizard() {
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="text-sm font-bold text-white">{user.name || 'Registered Account'}</h3>
+                  <h3 className="text-sm font-bold text-slate-100">{user.name || 'Registered Account'}</h3>
                   <span className="text-[9px] font-mono font-black uppercase px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
                     {user.role || 'Member'}
                   </span>
@@ -437,7 +437,7 @@ export function OnboardingWizard() {
           <div className="space-y-4">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>
-                <h3 className="text-base font-black text-white flex items-center gap-2">
+                <h3 className="text-base font-black text-slate-100 flex items-center gap-2">
                   <Sparkles className="w-4 h-4 text-amber-400" />
                   Sign Up or Log In to Save Your Business Passport
                 </h3>
@@ -502,7 +502,7 @@ export function OnboardingWizard() {
           <button
             onClick={() => setMode('wizard')}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold font-mono transition-colors cursor-pointer ${
-              mode === 'wizard' ? 'bg-indigo-600 text-white shadow' : 'bg-slate-800 text-slate-400 hover:text-white'
+              mode === 'wizard' ? 'bg-indigo-600 text-white shadow' : 'bg-slate-800 text-slate-400 hover:text-slate-100'
             }`}
           >
             Multi-Step Wizard
@@ -510,7 +510,7 @@ export function OnboardingWizard() {
           <button
             onClick={() => setMode('path_selection')}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold font-mono transition-colors cursor-pointer ${
-              mode === 'path_selection' ? 'bg-indigo-600 text-white shadow' : 'bg-slate-800 text-slate-400 hover:text-white'
+              mode === 'path_selection' ? 'bg-indigo-600 text-white shadow' : 'bg-slate-800 text-slate-400 hover:text-slate-100'
             }`}
           >
             Path Selection
@@ -518,7 +518,7 @@ export function OnboardingWizard() {
           <button
             onClick={() => setMode('progressive')}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold font-mono transition-colors cursor-pointer ${
-              mode === 'progressive' ? 'bg-indigo-600 text-white shadow' : 'bg-slate-800 text-slate-400 hover:text-white'
+              mode === 'progressive' ? 'bg-indigo-600 text-white shadow' : 'bg-slate-800 text-slate-400 hover:text-slate-100'
             }`}
           >
             Progressive View
@@ -526,7 +526,7 @@ export function OnboardingWizard() {
           <button
             onClick={() => setMode('unified')}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold font-mono transition-colors cursor-pointer ${
-              mode === 'unified' ? 'bg-indigo-600 text-white shadow' : 'bg-slate-800 text-slate-400 hover:text-white'
+              mode === 'unified' ? 'bg-indigo-600 text-white shadow' : 'bg-slate-800 text-slate-400 hover:text-slate-100'
             }`}
           >
             Unified Form
@@ -551,7 +551,7 @@ export function OnboardingWizard() {
         <ProgressiveOnboarding onFinishAll={() => setMode('wizard')} />
       ) : mode === 'unified' ? (
         <Card className="p-6 bg-slate-900 border-slate-800 space-y-4">
-          <h3 className="text-base font-bold text-white">Unified Registration & Onboarding Form</h3>
+          <h3 className="text-base font-bold text-slate-100">Unified Registration & Onboarding Form</h3>
           <UnifiedForm
             fields={[
               {
@@ -608,7 +608,7 @@ export function OnboardingWizard() {
             <div className="flex justify-between items-center text-xs font-mono font-bold text-slate-300 mb-2">
               <span className="flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-indigo-400" />
-                Step {currentStep + 1} of {steps.length}: <span className="text-white font-sans text-sm">{step.title}</span>
+                Step {currentStep + 1} of {steps.length}: <span className="text-slate-100 font-sans text-sm">{step.title}</span>
               </span>
               <span className="px-2.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-400 border border-indigo-500/30">
                 {Math.round(progress)}% Completed
@@ -632,7 +632,7 @@ export function OnboardingWizard() {
                     flex-shrink-0 flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-mono font-bold transition-all cursor-pointer
                     ${isCompleted ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' : ''}
                     ${isCurrent ? 'bg-indigo-600 text-white border border-indigo-400/50 shadow-md shadow-indigo-950/50' : ''}
-                    ${!isCompleted && !isCurrent ? 'bg-slate-900 text-slate-400 border border-slate-800 hover:text-white' : ''}
+                    ${!isCompleted && !isCurrent ? 'bg-slate-900 text-slate-400 border border-slate-800 hover:text-slate-100' : ''}
                   `}
                 >
                   {isCompleted ? (
@@ -651,7 +651,7 @@ export function OnboardingWizard() {
             {generating ? (
               <div className="text-center py-12 space-y-4">
                 <Loader2 className="w-12 h-12 animate-spin text-indigo-400 mx-auto" />
-                <h3 className="text-xl font-bold text-white">Migrating Database & Generating Assets</h3>
+                <h3 className="text-xl font-bold text-slate-100">Migrating Database & Generating Assets</h3>
                 <p className="text-slate-400 text-sm max-w-md mx-auto">
                   Running automated schema migration `038_onboarding_schema.sql`, updating Supabase business tables, and creating your SMME Trust Passport...
                 </p>
@@ -668,7 +668,7 @@ export function OnboardingWizard() {
                       })()}
                     </div>
                     <div>
-                      <h3 className="text-lg font-bold text-white flex items-center gap-2">
+                      <h3 className="text-lg font-bold text-slate-100 flex items-center gap-2">
                         {step.title}
                         {step.status === 'completed' && (
                           <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
@@ -695,7 +695,7 @@ export function OnboardingWizard() {
                           type="text"
                           value={formData.businessName}
                           onChange={(e) => handleInputChange('businessName', e.target.value)}
-                          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"
+                          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500"
                         />
                       </div>
                       <div>
@@ -703,7 +703,7 @@ export function OnboardingWizard() {
                         <select
                           value={formData.sector}
                           onChange={(e) => handleInputChange('sector', e.target.value)}
-                          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"
+                          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500"
                         >
                           <option value="Retail / Spaza Shop">Retail / Spaza Shop</option>
                           <option value="Manufacturing & Crafts">Manufacturing & Crafts</option>
@@ -718,7 +718,7 @@ export function OnboardingWizard() {
                         <select
                           value={formData.province}
                           onChange={(e) => handleInputChange('province', e.target.value)}
-                          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"
+                          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500"
                         >
                           <option value="Western Cape">Western Cape</option>
                           <option value="Gauteng">Gauteng</option>
@@ -738,7 +738,7 @@ export function OnboardingWizard() {
                           type="text"
                           value={formData.city}
                           onChange={(e) => handleInputChange('city', e.target.value)}
-                          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"
+                          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500"
                         />
                       </div>
 
@@ -748,7 +748,7 @@ export function OnboardingWizard() {
                           type="text"
                           value={formData.ownerName}
                           onChange={(e) => handleInputChange('ownerName', e.target.value)}
-                          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"
+                          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500"
                         />
                       </div>
 
@@ -758,7 +758,7 @@ export function OnboardingWizard() {
                           type="email"
                           value={formData.email}
                           onChange={(e) => handleInputChange('email', e.target.value)}
-                          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"
+                          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500"
                         />
                       </div>
                     </div>
@@ -782,7 +782,7 @@ export function OnboardingWizard() {
                           value={formData.cipcNumber}
                           onChange={(e) => handleInputChange('cipcNumber', e.target.value)}
                           placeholder="e.g. 2023/485938/07 or K2026/194828/07"
-                          className="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white font-mono focus:outline-none focus:border-indigo-500"
+                          className="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-slate-100 font-mono focus:outline-none focus:border-indigo-500"
                         />
                         <button
                           type="button"
@@ -849,7 +849,7 @@ export function OnboardingWizard() {
                           value={formData.sarsPin}
                           onChange={(e) => handleInputChange('sarsPin', e.target.value)}
                           placeholder="e.g. 9847291048"
-                          className="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white font-mono focus:outline-none focus:border-indigo-500"
+                          className="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-slate-100 font-mono focus:outline-none focus:border-indigo-500"
                         />
                         <button
                           type="button"
@@ -917,7 +917,7 @@ export function OnboardingWizard() {
                           value={formData.idNumber}
                           onChange={(e) => handleInputChange('idNumber', e.target.value)}
                           placeholder="e.g. 8804125089083"
-                          className="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white font-mono focus:outline-none focus:border-indigo-500"
+                          className="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-slate-100 font-mono focus:outline-none focus:border-indigo-500"
                         />
                         <button
                           type="button"
@@ -955,7 +955,7 @@ export function OnboardingWizard() {
                           </span>
                         </div>
                         <p className="text-xs text-slate-300">
-                          Identity verified for South African citizen owner <strong className="text-white">{formData.ownerName}</strong>.
+                          Identity verified for South African citizen owner <strong className="text-slate-100">{formData.ownerName}</strong>.
                         </p>
                       </div>
                     )}
@@ -971,7 +971,7 @@ export function OnboardingWizard() {
                         <select
                           value={formData.bankName}
                           onChange={(e) => handleInputChange('bankName', e.target.value)}
-                          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"
+                          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500"
                         >
                           <option value="Standard Bank South Africa">Standard Bank South Africa</option>
                           <option value="First National Bank (FNB)">First National Bank (FNB)</option>
@@ -989,7 +989,7 @@ export function OnboardingWizard() {
                           type="text"
                           value={formData.accountHolder}
                           onChange={(e) => handleInputChange('accountHolder', e.target.value)}
-                          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"
+                          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500"
                         />
                       </div>
 
@@ -999,7 +999,7 @@ export function OnboardingWizard() {
                           type="text"
                           value={formData.accountNumber}
                           onChange={(e) => handleInputChange('accountNumber', e.target.value)}
-                          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-indigo-500 font-mono"
+                          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500 font-mono"
                         />
                       </div>
 
@@ -1009,7 +1009,7 @@ export function OnboardingWizard() {
                           type="text"
                           value={formData.branchCode}
                           onChange={(e) => handleInputChange('branchCode', e.target.value)}
-                          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-indigo-500 font-mono"
+                          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500 font-mono"
                         />
                       </div>
                     </div>
@@ -1046,7 +1046,7 @@ export function OnboardingWizard() {
                           </span>
                         </div>
                         <p className="text-xs text-slate-300">
-                          Account <strong className="text-white">...{formData.accountNumber.slice(-4)}</strong> at {formData.bankName} is queued for manual review; Trust Points are awarded once verified.
+                          Account <strong className="text-slate-100">...{formData.accountNumber.slice(-4)}</strong> at {formData.bankName} is queued for manual review; Trust Points are awarded once verified.
                         </p>
                       </div>
                     )}
@@ -1062,7 +1062,7 @@ export function OnboardingWizard() {
                           <span className="text-[10px] font-mono uppercase tracking-widest text-indigo-400 font-bold">
                             SOUTH AFRICAN SMME TRUST PASSPORT
                           </span>
-                          <h2 className="text-xl font-black text-white">{formData.businessName}</h2>
+                          <h2 className="text-xl font-black text-slate-100">{formData.businessName}</h2>
                           <p className="text-xs text-slate-400 font-mono">{formData.sector} • {formData.province}</p>
                         </div>
                         <div className="text-right">

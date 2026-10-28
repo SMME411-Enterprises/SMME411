@@ -907,7 +907,7 @@ export function NetworkInsights() {
       {/* Dynamic Header Information */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-black text-white tracking-tight flex items-center">
+          <h2 className="text-xl font-black text-slate-100 tracking-tight flex items-center">
             <Globe className="w-5.5 h-5.5 text-indigo-400 mr-2.5" />
             Township Co-op Business & Procurement Network (Illustrative Demo)
           </h2>
@@ -925,7 +925,7 @@ export function NetworkInsights() {
               placeholder="Search members or pools..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full sm:w-48 px-3 py-2 pl-8 bg-slate-950 border border-slate-800 hover:border-slate-700 focus:border-indigo-500 rounded-xl text-xxs font-mono text-white outline-none placeholder:text-slate-600 transition-colors shadow-md"
+              className="w-full sm:w-48 px-3 py-2 pl-8 bg-slate-950 border border-slate-800 hover:border-slate-700 focus:border-indigo-500 rounded-xl text-xxs font-mono text-slate-100 outline-none placeholder:text-slate-600 transition-colors shadow-md"
             />
             <svg className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
           </div>
@@ -997,14 +997,14 @@ export function NetworkInsights() {
               {/* Dynamic tooltip on hover */}
               {hoveredNode && (
                 <div className="absolute top-16 left-4 bg-slate-900/95 border border-indigo-500/20 px-3.5 py-2 rounded-xl text-xxs font-mono space-y-1 shadow-xl pointer-events-none animate-slide-up">
-                  <div className="font-extrabold text-white flex items-center gap-1">
+                  <div className="font-extrabold text-slate-100 flex items-center gap-1">
                     <span className={`w-1.5 h-1.5 rounded-full ${
                       hoveredNode.type === 'supplier' ? 'bg-indigo-400' : hoveredNode.type === 'pool' ? 'bg-emerald-400' : 'bg-orange-400'
                     }`} />
                     {hoveredNode.name}
                   </div>
-                  <div className="text-slate-400">Type: <span className="text-white capitalize">{hoveredNode.type}</span></div>
-                  <div className="text-slate-400">Region: <span className="text-white">{hoveredNode.region}</span></div>
+                  <div className="text-slate-400">Type: <span className="text-slate-100 capitalize">{hoveredNode.type}</span></div>
+                  <div className="text-slate-400">Region: <span className="text-slate-100">{hoveredNode.region}</span></div>
                   <div className="text-indigo-400 font-extrabold">{hoveredNode.metric}</div>
                 </div>
               )}
@@ -1020,7 +1020,7 @@ export function NetworkInsights() {
             <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
               <HeartPulse className="w-5 h-5 text-emerald-400 shrink-0" />
               <div>
-                <h3 className="text-xs font-extrabold text-white uppercase tracking-wider">Procurement Health Desk</h3>
+                <h3 className="text-xs font-extrabold text-slate-100 uppercase tracking-wider">Procurement Health Desk</h3>
                 <p className="text-[9px] font-mono text-slate-400 uppercase tracking-widest">Active Region: {selectedRegion}</p>
               </div>
             </div>
@@ -1064,14 +1064,14 @@ export function NetworkInsights() {
                   <span className="text-[9px] font-mono text-slate-500 flex items-center gap-1">
                     <Clock className="w-3 h-3 text-orange-400" /> Avg Lead Time
                   </span>
-                  <span className="text-xs font-black text-white mt-1 font-mono">{activeHealth.leadTime}</span>
+                  <span className="text-xs font-black text-slate-100 mt-1 font-mono">{activeHealth.leadTime}</span>
                 </div>
 
                 <div className="bg-slate-950 p-2.5 rounded-xl border border-slate-800 flex flex-col justify-between">
                   <span className="text-[9px] font-mono text-slate-500 flex items-center gap-1">
                     <AlertTriangle className="w-3 h-3 text-indigo-400" /> Logistics Risk
                   </span>
-                  <span className="text-xs font-black text-white mt-1 font-mono">{activeHealth.logisticsRisk}%</span>
+                  <span className="text-xs font-black text-slate-100 mt-1 font-mono">{activeHealth.logisticsRisk}%</span>
                 </div>
               </div>
 
@@ -1087,7 +1087,7 @@ export function NetworkInsights() {
             <div className="flex items-center justify-between border-b border-slate-800 pb-2">
               <div className="flex items-center gap-2">
                 <TrendingUp className="w-4.5 h-4.5 text-indigo-400" />
-                <h4 className="text-xs font-extrabold text-white uppercase tracking-wider">Trending Categories</h4>
+                <h4 className="text-xs font-extrabold text-slate-100 uppercase tracking-wider">Trending Categories</h4>
               </div>
               <span className="text-[9px] font-mono bg-slate-950 border border-slate-800 px-2 py-0.5 rounded text-indigo-300">
                 District Activity
@@ -1109,7 +1109,7 @@ export function NetworkInsights() {
           <Card className="p-5 bg-slate-900 border border-slate-800 rounded-2xl shadow-xl space-y-3">
             <div className="flex items-center gap-2 border-b border-slate-800 pb-2">
               <PlusCircle className="w-4.5 h-4.5 text-emerald-400 shrink-0" />
-              <h4 className="text-xs font-extrabold text-white uppercase tracking-wider">Suggest Local Category</h4>
+              <h4 className="text-xs font-extrabold text-slate-100 uppercase tracking-wider">Suggest Local Category</h4>
             </div>
 
             <p className="text-[10px] text-slate-400 leading-relaxed font-mono">
@@ -1123,7 +1123,7 @@ export function NetworkInsights() {
                   placeholder="e.g. Poultry, Bakery Supplies"
                   value={suggestionName}
                   onChange={(e) => setSuggestionName(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 hover:border-slate-700 focus:border-indigo-500 rounded-xl text-xs font-mono text-white outline-none placeholder:text-slate-600 transition-colors"
+                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 hover:border-slate-700 focus:border-indigo-500 rounded-xl text-xs font-mono text-slate-100 outline-none placeholder:text-slate-600 transition-colors"
                   maxLength={25}
                   required
                 />

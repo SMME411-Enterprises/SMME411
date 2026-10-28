@@ -128,7 +128,7 @@ export function AuditBadgeLegend({
             <HelpCircle className="w-4 h-4" />
           </div>
           <div>
-            <h3 className="text-xs font-black text-white uppercase tracking-wider font-mono flex items-center gap-1.5">
+            <h3 className="text-xs font-black text-slate-100 uppercase tracking-wider font-mono flex items-center gap-1.5">
               <span>Audit Badge Status Guide</span>
               <span className="text-[9px] font-normal text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded-full border border-indigo-500/20">
                 Regulatory Legend
@@ -164,7 +164,7 @@ export function AuditBadgeLegend({
                 <button
                   type="button"
                   onClick={() => toggleExpand(item.id)}
-                  className="text-[10px] font-mono text-slate-400 hover:text-white flex items-center gap-1 px-2 py-1 rounded bg-slate-900/80 border border-slate-800 hover:border-slate-700 transition cursor-pointer"
+                  className="text-[10px] font-mono text-slate-400 hover:text-slate-100 flex items-center gap-1 px-2 py-1 rounded bg-slate-900/80 border border-slate-800 hover:border-slate-700 transition cursor-pointer"
                 >
                   <span>{isExpanded ? 'Hide Details' : 'Details'}</span>
                   {isExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
@@ -180,7 +180,7 @@ export function AuditBadgeLegend({
               {isExpanded && (
                 <div className="pt-2 border-t border-slate-800/80 space-y-2 text-[10px] font-mono text-slate-300 animate-fadeIn">
                   <div className="space-y-1 bg-slate-950/60 p-2.5 rounded-lg border border-slate-800">
-                    <p><strong className="text-white">What it Means:</strong> {item.details.whatItMeans}</p>
+                    <p><strong className="text-slate-100">What it Means:</strong> {item.details.whatItMeans}</p>
                     <p><strong className="text-indigo-300">Target Documents:</strong> {item.details.documentsNeeded}</p>
                     <p><strong className="text-emerald-400">Required Action:</strong> {item.details.ownerAction}</p>
                     <div className="flex items-center justify-between pt-1 text-[9px]">

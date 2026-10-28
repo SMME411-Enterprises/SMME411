@@ -97,7 +97,7 @@ export function EnhancedBusinessPassport({ passport }: EnhancedBusinessPassportP
             <div className="w-7 h-7 rounded-lg bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
               <Shield size={14} className="animate-pulse" />
             </div>
-            <h2 className="text-sm font-black text-white uppercase tracking-wider font-mono">Business Passport</h2>
+            <h2 className="text-sm font-black text-slate-100 uppercase tracking-wider font-mono">Business Passport</h2>
           </div>
           <p className="text-[10px] text-slate-500 font-mono mt-1">OFFICIAL TOWNSHIP TRADER TRUST COMPLIANCE CARD</p>
         </div>
@@ -134,15 +134,15 @@ export function EnhancedBusinessPassport({ passport }: EnhancedBusinessPassportP
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1 bg-slate-950/30 p-3 rounded-xl border border-slate-900/60">
               <span className="text-[9px] font-mono text-slate-500 uppercase tracking-wider">Business Name</span>
-              <p className="text-xs font-bold text-white truncate">{passport.businessName}</p>
+              <p className="text-xs font-bold text-slate-100 truncate">{passport.businessName}</p>
             </div>
             <div className="space-y-1 bg-slate-950/30 p-3 rounded-xl border border-slate-900/60">
               <span className="text-[9px] font-mono text-slate-500 uppercase tracking-wider">Authorized Representative</span>
-              <p className="text-xs font-bold text-white truncate">{passport.ownerName}</p>
+              <p className="text-xs font-bold text-slate-100 truncate">{passport.ownerName}</p>
             </div>
             <div className="space-y-1 bg-slate-950/30 p-3 rounded-xl border border-slate-900/60">
               <span className="text-[9px] font-mono text-slate-500 uppercase tracking-wider">CIPC Registration</span>
-              <p className="text-xs font-bold text-white font-mono truncate">{passport.registrationNumber || 'N/A'}</p>
+              <p className="text-xs font-bold text-slate-100 font-mono truncate">{passport.registrationNumber || 'N/A'}</p>
             </div>
             <div className="space-y-1 bg-slate-950/30 p-3 rounded-xl border border-slate-900/60">
               <span className="text-[9px] font-mono text-slate-500 uppercase tracking-wider">Ledger Status</span>

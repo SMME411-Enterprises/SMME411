@@ -179,7 +179,7 @@ export default function PublicBusinessProfile({
           ) : (
             <button
               onClick={() => onClose!()}
-              className="flex items-center gap-1.5 text-xs font-mono font-bold uppercase text-slate-400 hover:text-white transition-all cursor-pointer"
+              className="flex items-center gap-1.5 text-xs font-mono font-bold uppercase text-slate-400 hover:text-slate-100 transition-all cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>Go Back</span>
@@ -259,7 +259,7 @@ export default function PublicBusinessProfile({
                         </span>
                       )}
                     </div>
-                    <h1 className="text-xl md:text-2xl font-black text-white uppercase tracking-tight mt-1">{business.name}</h1>
+                    <h1 className="text-xl md:text-2xl font-black text-slate-100 uppercase tracking-tight mt-1">{business.name}</h1>
                   </div>
                 </div>
 
@@ -293,7 +293,7 @@ export default function PublicBusinessProfile({
               
               {/* About description */}
               <Card radius="3xl" padding="md" className="md:p-8 space-y-4">
-                <h3 className="font-bold text-xs text-white uppercase tracking-wider font-mono">Corporate Mission & Profile</h3>
+                <h3 className="font-bold text-xs text-slate-100 uppercase tracking-wider font-mono">Corporate Mission & Profile</h3>
                 <p className="text-xs text-slate-300 leading-relaxed font-sans">
                   {business.description || `${business.name} is a high-performing South African SMME delivering top-tier ${business.industry || 'services'}. Fully verified via the SMME411 compliance stack, confirming active commercial operations, POPIA conformity, and SARS digital compliance pin status.`}
                 </p>
@@ -310,7 +310,7 @@ export default function PublicBusinessProfile({
               {/* Dynamic Score breakdown */}
               <Card radius="3xl" padding="md" className="md:p-8 space-y-6">
                 <div>
-                  <h3 className="font-bold text-xs text-white uppercase tracking-wider font-mono">Verified DNA Trust Metrics</h3>
+                  <h3 className="font-bold text-xs text-slate-100 uppercase tracking-wider font-mono">Verified DNA Trust Metrics</h3>
                   <p className="text-[10px] text-slate-400 mt-0.5 font-sans">Automated weights retrieved directly from connected governmental and commercial API gateways.</p>
                 </div>
 
@@ -364,7 +364,7 @@ export default function PublicBusinessProfile({
 
               {/* Active Certificates Showcase */}
               <Card radius="3xl" padding="md" className="md:p-8 space-y-4">
-                <h3 className="font-bold text-xs text-white uppercase tracking-wider font-mono">Issued Trust Certificates</h3>
+                <h3 className="font-bold text-xs text-slate-100 uppercase tracking-wider font-mono">Issued Trust Certificates</h3>
 
                 {certificates.length === 0 ? (
                   <p className="text-[10px] text-slate-500 font-mono">No active certificates have been issued to this business yet.</p>
@@ -381,7 +381,7 @@ export default function PublicBusinessProfile({
                           </span>
                         </div>
                         <div className="space-y-0.5 font-mono">
-                          <p className="text-white font-bold text-[10px] select-all">{cert.certificate_number}</p>
+                          <p className="text-slate-100 font-bold text-[10px] select-all">{cert.certificate_number}</p>
                           <p className="text-[9px] text-slate-500">Issued: {cert.issue_date} • Expires: {cert.expiry_date}</p>
                         </div>
                       </div>
@@ -397,7 +397,7 @@ export default function PublicBusinessProfile({
 
               {/* Institutional Funding matches / actions */}
               <Card radius="3xl" padding="md" className="space-y-4">
-                <h3 className="font-bold text-xs text-white uppercase tracking-wider font-mono">Investor Readiness</h3>
+                <h3 className="font-bold text-xs text-slate-100 uppercase tracking-wider font-mono">Investor Readiness</h3>
                 
                 <div className="p-4 bg-slate-950 border border-slate-800 rounded-2xl text-center space-y-3">
                   <span className="text-[9px] uppercase font-mono tracking-widest text-slate-400 block">SMME CAPITAL PIPELINE</span>
@@ -435,7 +435,7 @@ export default function PublicBusinessProfile({
 
               {/* Secure communications panel */}
               <Card radius="3xl" padding="md" className="space-y-4">
-                <h3 className="font-bold text-xs text-white uppercase tracking-wider font-mono">Communications</h3>
+                <h3 className="font-bold text-xs text-slate-100 uppercase tracking-wider font-mono">Communications</h3>
                 
                 <div className="space-y-3 text-[10px] font-mono text-slate-400">
                   <div className="flex items-start gap-2">

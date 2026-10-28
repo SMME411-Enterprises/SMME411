@@ -253,7 +253,7 @@ export default function SMMECommandNode({
           <span className="text-[10px] bg-blue-500/10 text-blue-300 font-mono font-black uppercase tracking-widest px-2.5 py-1 rounded-full border border-blue-500/20">
             SMME OPERATIONS COMMAND
           </span>
-          <h2 className="text-lg font-black text-white mt-1">Daily Operations & Basic Management Desk</h2>
+          <h2 className="text-lg font-black text-slate-100 mt-1">Daily Operations & Basic Management Desk</h2>
           <p className="text-xxs text-slate-400">Manage township rosters, mitigate environmental micro-risks, and review cash book metrics.</p>
         </div>
 
@@ -276,7 +276,7 @@ export default function SMMECommandNode({
               <div className="flex items-center gap-2">
                 <CheckSquare className="w-5 h-5 text-blue-400" />
                 <div>
-                  <h3 className="text-xs font-extrabold text-white uppercase tracking-wider">EOD Operational Quality Gate</h3>
+                  <h3 className="text-xs font-extrabold text-slate-100 uppercase tracking-wider">EOD Operational Quality Gate</h3>
                   <p className="text-[10px] text-slate-400 leading-none">Complete core protocols daily to bolster Trust Passport consistency</p>
                 </div>
               </div>
@@ -341,7 +341,7 @@ export default function SMMECommandNode({
               <div className="flex items-center gap-2">
                 <Zap className="w-5 h-5 text-amber-400 animate-pulse" />
                 <div>
-                  <h3 className="text-xs font-extrabold text-white uppercase tracking-wider">Kasi Rotational Infrastructure Risk Desk</h3>
+                  <h3 className="text-xs font-extrabold text-slate-100 uppercase tracking-wider">Kasi Rotational Infrastructure Risk Desk</h3>
                   <p className="text-[10px] text-slate-400 leading-none">Simulate load shedding, transport blockades & apply microgrid solutions</p>
                 </div>
               </div>
@@ -362,7 +362,7 @@ export default function SMMECommandNode({
                   <button 
                     onClick={() => simulateIncident('load_shedding')}
                     disabled={activeIncident !== null}
-                    className="w-full text-left p-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 disabled:opacity-50 text-[10.5px] font-bold text-slate-300 hover:text-white flex items-center justify-between"
+                    className="w-full text-left p-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 disabled:opacity-50 text-[10.5px] font-bold text-slate-300 hover:text-slate-100 flex items-center justify-between"
                   >
                     Load Shedding <Zap className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                   </button>
@@ -370,7 +370,7 @@ export default function SMMECommandNode({
                   <button 
                     onClick={() => simulateIncident('water_outage')}
                     disabled={activeIncident !== null}
-                    className="w-full text-left p-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 disabled:opacity-50 text-[10.5px] font-bold text-slate-300 hover:text-white flex items-center justify-between"
+                    className="w-full text-left p-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 disabled:opacity-50 text-[10.5px] font-bold text-slate-300 hover:text-slate-100 flex items-center justify-between"
                   >
                     Water Interruption <Droplet className="w-3.5 h-3.5 text-sky-400 shrink-0" />
                   </button>
@@ -378,7 +378,7 @@ export default function SMMECommandNode({
                   <button 
                     onClick={() => simulateIncident('transport_strike')}
                     disabled={activeIncident !== null}
-                    className="w-full text-left p-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 disabled:opacity-50 text-[10.5px] font-bold text-slate-300 hover:text-white flex items-center justify-between"
+                    className="w-full text-left p-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 disabled:opacity-50 text-[10.5px] font-bold text-slate-300 hover:text-slate-100 flex items-center justify-between"
                   >
                     Logistics Strike <Briefcase className="w-3.5 h-3.5 text-rose-500 shrink-0" />
                   </button>
@@ -386,7 +386,7 @@ export default function SMMECommandNode({
                   <button 
                     onClick={() => simulateIncident('internet_down')}
                     disabled={activeIncident !== null}
-                    className="w-full text-left p-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 disabled:opacity-50 text-[10.5px] font-bold text-slate-300 hover:text-white flex items-center justify-between"
+                    className="w-full text-left p-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 disabled:opacity-50 text-[10.5px] font-bold text-slate-300 hover:text-slate-100 flex items-center justify-between"
                   >
                     Fiber Cable Break <AlertTriangle className="w-3.5 h-3.5 text-yellow-400 shrink-0" />
                   </button>
@@ -542,7 +542,7 @@ export default function SMMECommandNode({
               <div className="flex items-center gap-1.5">
                 <Users className="w-5 h-5 text-indigo-400" />
                 <div>
-                  <h3 className="text-xs font-extrabold text-white uppercase tracking-wider">Township Staff & Shifts</h3>
+                  <h3 className="text-xs font-extrabold text-slate-100 uppercase tracking-wider">Township Staff & Shifts</h3>
                   <p className="text-[10px] text-slate-400">Calculate daily wages and log check-in metrics</p>
                 </div>
               </div>
@@ -672,7 +672,7 @@ export default function SMMECommandNode({
             <div className="bg-slate-950 p-3.5 border border-slate-800 rounded-xl space-y-2.5 font-mono text-xxs text-left whitespace-normal">
               <div className="flex justify-between items-center text-xs">
                 <span className="text-slate-400 font-sans font-bold">Estimated Daily Shift Payroll:</span>
-                <span className="text-white font-extrabold">ZAR {totalShiftCost.toFixed(2)}</span>
+                <span className="text-slate-100 font-extrabold">ZAR {totalShiftCost.toFixed(2)}</span>
               </div>
               
               <button 
@@ -689,7 +689,7 @@ export default function SMMECommandNode({
             <div className="flex items-center gap-1.5 border-b border-slate-800 pb-3">
               <PiggyBank className="w-5 h-5 text-emerald-400" />
               <div>
-                <h3 className="text-xs font-extrabold text-white uppercase tracking-wider">Continuous Capital Runway Tracker</h3>
+                <h3 className="text-xs font-extrabold text-slate-100 uppercase tracking-wider">Continuous Capital Runway Tracker</h3>
                 <p className="text-[10px] text-slate-400">Benchmark cash on hand vs immediate trading liabilities</p>
               </div>
             </div>
@@ -751,7 +751,7 @@ export default function SMMECommandNode({
                 <div className="flex items-center justify-between border-b border-slate-900 pb-2">
                   <div>
                     <span className="text-[9px] text-slate-400 uppercase font-mono block">Estimated Reserve Runway</span>
-                    <span className="text-2xl font-black text-white font-mono">{runwayDays} Days</span>
+                    <span className="text-2xl font-black text-slate-100 font-mono">{runwayDays} Days</span>
                   </div>
 
                   <div className="text-right">
@@ -801,7 +801,7 @@ export default function SMMECommandNode({
         <div className="flex items-center gap-2.5 border-b border-slate-800 pb-3">
           <Mail className="w-5.5 h-5.5 text-indigo-400" />
           <div>
-            <h3 className="text-xs font-extrabold text-white uppercase tracking-wider">System Communications & SMTP Gateway</h3>
+            <h3 className="text-xs font-extrabold text-slate-100 uppercase tracking-wider">System Communications & SMTP Gateway</h3>
             <p className="text-[10px] text-slate-400">Configure transactional triggers, monitor delivery health logs, and verify SMTP connectivity for regional notifications.</p>
           </div>
         </div>

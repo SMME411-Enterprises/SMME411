@@ -65,7 +65,7 @@ export default function LegalHub({ activeTab: propActiveTab }: LegalHubProps) {
               <Scale className="w-5 h-5" />
               <span className="text-xs font-mono uppercase tracking-wider font-bold">SMME411 Compliance Platform</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
+            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-100">
               Legal & POPIA Governance Hub
             </h1>
             <p className="text-slate-400 text-sm max-w-2xl leading-relaxed">
@@ -96,7 +96,7 @@ export default function LegalHub({ activeTab: propActiveTab }: LegalHubProps) {
                   onClick={() => handleTabChange(tab.id as any)}
                   className={`w-full text-left p-4 rounded-xl border transition-all flex gap-3.5 items-start ${
                     isSelected 
-                      ? 'bg-indigo-600/10 border-indigo-500 text-white shadow-lg shadow-indigo-950/20' 
+                      ? 'bg-indigo-600/10 border-indigo-500 text-slate-100 shadow-lg shadow-indigo-950/20'
                       : 'bg-slate-900 border-slate-800/80 text-slate-400 hover:border-slate-700 hover:text-slate-200'
                   }`}
                 >
@@ -130,7 +130,7 @@ export default function LegalHub({ activeTab: propActiveTab }: LegalHubProps) {
                     <Lock className="w-6 h-6" />
                   </span>
                   <div>
-                    <h2 className="text-lg font-black text-white tracking-tight">Privacy Policy</h2>
+                    <h2 className="text-lg font-black text-slate-100 tracking-tight">Privacy Policy</h2>
                     <p className="text-xs text-slate-500 font-mono">Last updated: July 2, 2026</p>
                   </div>
                 </div>
@@ -144,7 +144,7 @@ export default function LegalHub({ activeTab: propActiveTab }: LegalHubProps) {
                   </div>
 
                   <section className="space-y-2">
-                    <h3 className="text-sm font-bold text-white uppercase tracking-wider font-mono">1. Information We Collect</h3>
+                    <h3 className="text-sm font-bold text-slate-100 uppercase tracking-wider font-mono">1. Information We Collect</h3>
                     <p>
                       We collect minimal information necessary to generate secure digital identities and compliance verification certificates for township SMMEs:
                     </p>
@@ -157,7 +157,7 @@ export default function LegalHub({ activeTab: propActiveTab }: LegalHubProps) {
                   </section>
 
                   <section className="space-y-2">
-                    <h3 className="text-sm font-bold text-white uppercase tracking-wider font-mono">2. How We Use Your Data</h3>
+                    <h3 className="text-sm font-bold text-slate-100 uppercase tracking-wider font-mono">2. How We Use Your Data</h3>
                     <p>
                       Your data is exclusively processed to establish creditability indicators, unlock supply chain access, and match your enterprise with accredited capital partners:
                     </p>
@@ -170,7 +170,7 @@ export default function LegalHub({ activeTab: propActiveTab }: LegalHubProps) {
                   </section>
 
                   <section className="space-y-2">
-                    <h3 className="text-sm font-bold text-white uppercase tracking-wider font-mono">3. Security Safeguards</h3>
+                    <h3 className="text-sm font-bold text-slate-100 uppercase tracking-wider font-mono">3. Security Safeguards</h3>
                     <p>
                       We utilize enterprise-grade security structures. Your personal information is protected with state-of-the-art encryption protocols in flight and at rest.
                     </p>
@@ -180,7 +180,7 @@ export default function LegalHub({ activeTab: propActiveTab }: LegalHubProps) {
                   </section>
 
                   <section className="space-y-2">
-                    <h3 className="text-sm font-bold text-white uppercase tracking-wider font-mono">4. Your Rights under POPIA</h3>
+                    <h3 className="text-sm font-bold text-slate-100 uppercase tracking-wider font-mono">4. Your Rights under POPIA</h3>
                     <p>
                       As a South African data subject, you hold absolute authority over your business data under POPIA:
                     </p>
@@ -208,7 +208,7 @@ export default function LegalHub({ activeTab: propActiveTab }: LegalHubProps) {
                     <FileText className="w-6 h-6" />
                   </span>
                   <div>
-                    <h2 className="text-lg font-black text-white tracking-tight">Terms of Service</h2>
+                    <h2 className="text-lg font-black text-slate-100 tracking-tight">Terms of Service</h2>
                     <p className="text-xs text-slate-500 font-mono">Last updated: October 15, 2026</p>
                   </div>
                 </div>
@@ -222,7 +222,7 @@ export default function LegalHub({ activeTab: propActiveTab }: LegalHubProps) {
                   </div>
 
                   <section className="space-y-2">
-                    <h3 className="text-sm font-bold text-white uppercase tracking-wider font-mono">1. User Account & Eligibility</h3>
+                    <h3 className="text-sm font-bold text-slate-100 uppercase tracking-wider font-mono">1. User Account & Eligibility</h3>
                     <p>
                       Our services are designed exclusively for South African micro, small, and medium enterprises (SMMEs), including sole proprietors, informal spaza shops, township traders, and registered close corporations:
                     </p>
@@ -234,7 +234,7 @@ export default function LegalHub({ activeTab: propActiveTab }: LegalHubProps) {
                   </section>
 
                   <section className="space-y-2">
-                    <h3 className="text-sm font-bold text-white uppercase tracking-wider font-mono">2. Accurate Recording & Ledger Use</h3>
+                    <h3 className="text-sm font-bold text-slate-100 uppercase tracking-wider font-mono">2. Accurate Recording & Ledger Use</h3>
                     <p>
                       The accuracy of your verified Creditability and Trust Score depends on the authenticity of records entered into your Sales Cash Ledger:
                     </p>
@@ -244,14 +244,14 @@ export default function LegalHub({ activeTab: propActiveTab }: LegalHubProps) {
                   </section>
 
                   <section className="space-y-2">
-                    <h3 className="text-sm font-bold text-white uppercase tracking-wider font-mono">3. Partner Directory & Content Hosting</h3>
+                    <h3 className="text-sm font-bold text-slate-100 uppercase tracking-wider font-mono">3. Partner Directory & Content Hosting</h3>
                     <p>
                       Our public directory serves to promote local township trade and link micro-businesses with surrounding corporate supply chains. SMME411 makes no guarantees regarding external corporate procurement SLA outcomes but guarantees transparent verification audit trails.
                     </p>
                   </section>
 
                   <section className="space-y-2">
-                    <h3 className="text-sm font-bold text-white uppercase tracking-wider font-mono">4. Fees, Payments &amp; Refund Policy</h3>
+                    <h3 className="text-sm font-bold text-slate-100 uppercase tracking-wider font-mono">4. Fees, Payments &amp; Refund Policy</h3>
                     <p>
                       Some SMME411 services are paid. Pricing is shown before you confirm any purchase, and all payments are processed by Payfast or Ozow, our third-party payment gateways -- SMME411 never stores your card or online banking credentials; that data is handled entirely within Payfast's/Ozow's own PCI-compliant systems.
                     </p>
@@ -271,7 +271,7 @@ export default function LegalHub({ activeTab: propActiveTab }: LegalHubProps) {
                   </section>
 
                   <section className="space-y-2">
-                    <h3 className="text-sm font-bold text-white uppercase tracking-wider font-mono">5. Safe Harbor Declaration</h3>
+                    <h3 className="text-sm font-bold text-slate-100 uppercase tracking-wider font-mono">5. Safe Harbor Declaration</h3>
                     <p>
                       SMME411 operates as a safe, non-punitive platform. Informing municipal officers of your trading presence through our permit portal is designed to streamline registration, prevent illegal municipal evictions, and unlock compliance-driven sponsorships. Your trade logs are never shared with regulatory bodies for punitive taxation audits.
                     </p>

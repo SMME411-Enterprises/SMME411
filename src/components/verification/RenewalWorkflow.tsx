@@ -118,7 +118,7 @@ export const RenewalWorkflow: React.FC<RenewalWorkflowProps> = ({
         <button
           type="button"
           onClick={onClose}
-          className="absolute top-4 right-4 text-slate-500 hover:text-white transition-colors cursor-pointer"
+          className="absolute top-4 right-4 text-slate-500 hover:text-slate-100 transition-colors cursor-pointer"
         >
           <X size={18} />
         </button>
@@ -128,7 +128,7 @@ export const RenewalWorkflow: React.FC<RenewalWorkflowProps> = ({
             <div className="bg-emerald-600/15 p-1.5 rounded-lg text-emerald-400 border border-emerald-500/20">
               <Shield size={18} className={status === 'running' ? 'animate-pulse' : ''} />
             </div>
-            <h3 className="text-sm font-black text-white uppercase tracking-wider font-mono">
+            <h3 className="text-sm font-black text-slate-100 uppercase tracking-wider font-mono">
               Certificate Renewal
             </h3>
           </div>

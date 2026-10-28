@@ -15,7 +15,7 @@ export function showCelebration(celebration: MilestoneCelebration) {
   popup.innerHTML = `
     <div class="bg-slate-900 border border-emerald-500/40 rounded-3xl p-8 max-w-md w-full text-center shadow-2xl space-y-4 font-sans text-slate-100 relative transform transition-all animate-bounce-in">
       <div class="text-6xl mb-2 animate-pulse">${celebration.icon}</div>
-      <h2 class="text-2xl font-black text-white font-mono uppercase tracking-tight">${celebration.label}</h2>
+      <h2 class="text-2xl font-black text-slate-100 font-mono uppercase tracking-tight">${celebration.label}</h2>
       <p class="text-sm text-slate-300 leading-relaxed font-sans">${celebration.message}</p>
       <button class="mt-6 w-full px-6 py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-mono font-bold uppercase text-xs tracking-wider rounded-xl transition shadow-lg cursor-pointer">
         Continue

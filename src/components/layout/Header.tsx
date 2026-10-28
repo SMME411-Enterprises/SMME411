@@ -313,7 +313,7 @@ function MegaMenu({ groups, onNavigate, onClose }: MegaMenuProps) {
                   </span>
                   <span className="flex-1 min-w-0">
                     <span className="flex items-center gap-2">
-                      <span className="text-xs font-semibold text-slate-200 group-hover:text-white transition-colors">
+                      <span className="text-xs font-semibold text-slate-200 group-hover:text-slate-100 transition-colors">
                         {item.label}
                       </span>
                       {item.badge && (
@@ -682,8 +682,8 @@ export function Header({
                   aria-controls="mega-menu"
                   className={`h-9 flex items-center gap-1.5 px-3 rounded-xl text-xs font-semibold transition-all duration-150 cursor-pointer ${
                     megaOpen
-                      ? 'bg-slate-800 text-white'
-                      : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+                      ? 'bg-slate-800 text-slate-100'
+                      : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/60'
                   }`}
                 >
                   <Grid className="w-3.5 h-3.5 text-blue-400 shrink-0" />
@@ -711,7 +711,7 @@ export function Header({
                     <button
                       key={link.label}
                       onClick={() => navigate(link.href!)}
-                      className="h-9 flex items-center px-3 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-slate-800/60 transition-all duration-150 text-left cursor-pointer"
+                      className="h-9 flex items-center px-3 rounded-xl text-xs font-semibold text-slate-400 hover:text-slate-100 hover:bg-slate-800/60 transition-all duration-150 text-left cursor-pointer"
                     >
                       {link.label}
                     </button>
@@ -721,7 +721,7 @@ export function Header({
                       href={link.href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="h-9 flex items-center px-3 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-slate-800/60 transition-all duration-150"
+                      className="h-9 flex items-center px-3 rounded-xl text-xs font-semibold text-slate-400 hover:text-slate-100 hover:bg-slate-800/60 transition-all duration-150"
                     >
                       {link.label}
                     </a>
@@ -733,7 +733,7 @@ export function Header({
                     className={`h-9 flex items-center px-3 rounded-xl text-xs font-semibold transition-all duration-150 cursor-pointer ${
                       activeTab === link.tab
                         ? 'bg-blue-500/15 text-blue-400 border border-blue-500/20 font-extrabold'
-                        : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+                        : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/60'
                     }`}
                   >
                     {link.label}
@@ -752,7 +752,7 @@ export function Header({
                 <button
                   type="button"
                   onClick={() => setShowNotificationCenter(!showNotificationCenter)}
-                  className="h-9 w-9 flex items-center justify-center rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 hover:text-white transition cursor-pointer relative"
+                  className="h-9 w-9 flex items-center justify-center rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 hover:text-slate-100 transition cursor-pointer relative"
                   title="Notifications"
                 >
                   <Sparkles className="w-4 h-4 text-amber-400" />
@@ -834,7 +834,7 @@ export function Header({
                   <button
                     type="button"
                     onClick={() => onNavigate?.('home')}
-                    className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 active:scale-95 text-white text-xs font-bold transition-all duration-200 cursor-pointer shrink-0"
+                    className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 active:scale-95 text-slate-100 text-xs font-bold transition-all duration-200 cursor-pointer shrink-0"
                   >
                     <LayoutDashboard className="w-3.5 h-3.5 text-blue-400 shrink-0" />
                     <span className="hidden sm:inline">Dashboard</span>
@@ -854,7 +854,7 @@ export function Header({
 
               {/* Mobile hamburger */}
               <button
-                className="md:hidden flex items-center justify-center w-9 h-9 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 hover:text-white hover:bg-slate-700 transition-all cursor-pointer shrink-0"
+                className="md:hidden flex items-center justify-center w-9 h-9 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 hover:text-slate-100 hover:bg-slate-700 transition-all cursor-pointer shrink-0"
                 onClick={() => setMobileOpen((v) => !v)}
                 aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
                 aria-expanded={mobileOpen}
@@ -947,7 +947,7 @@ export function Header({
                       <button
                         key={link.label}
                         onClick={() => { navigate(link.href!); setMobileOpen(false); }}
-                        className="w-full text-left block px-3 py-2.5 rounded-xl text-sm font-semibold text-slate-400 hover:text-white hover:bg-slate-800/60 transition-all cursor-pointer bg-transparent border-none"
+                        className="w-full text-left block px-3 py-2.5 rounded-xl text-sm font-semibold text-slate-400 hover:text-slate-100 hover:bg-slate-800/60 transition-all cursor-pointer bg-transparent border-none"
                       >
                         {link.label}
                       </button>
@@ -957,7 +957,7 @@ export function Header({
                         href={link.href}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="block px-3 py-2.5 rounded-xl text-sm font-semibold text-slate-400 hover:text-white hover:bg-slate-800/60 transition-all"
+                        className="block px-3 py-2.5 rounded-xl text-sm font-semibold text-slate-400 hover:text-slate-100 hover:bg-slate-800/60 transition-all"
                       >
                         {link.label}
                       </a>
@@ -966,7 +966,7 @@ export function Header({
                     <button
                       key={link.label}
                       onClick={() => { link.tab && onNavigate?.(link.tab); setMobileOpen(false); }}
-                      className="w-full text-left px-3 py-2.5 rounded-xl text-sm font-semibold text-slate-400 hover:text-white hover:bg-slate-800/60 transition-all cursor-pointer bg-transparent border-none"
+                      className="w-full text-left px-3 py-2.5 rounded-xl text-sm font-semibold text-slate-400 hover:text-slate-100 hover:bg-slate-800/60 transition-all cursor-pointer bg-transparent border-none"
                     >
                       {link.label}
                     </button>

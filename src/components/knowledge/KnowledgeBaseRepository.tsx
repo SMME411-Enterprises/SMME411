@@ -271,7 +271,7 @@ export function KnowledgeBaseRepository({ onAskAI, onNavigateToTab }: KnowledgeB
                 Verified Regulatory Standards
               </span>
             </div>
-            <h2 className="text-lg sm:text-xl font-bold text-white tracking-tight mt-0.5">
+            <h2 className="text-lg sm:text-xl font-bold text-slate-100 tracking-tight mt-0.5">
               Local Funding, CIPC, SARS & Procurement Intelligence
             </h2>
           </div>
@@ -291,12 +291,12 @@ export function KnowledgeBaseRepository({ onAskAI, onNavigateToTab }: KnowledgeB
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="Search funding guides, SARS tax filing deadlines, CIPC annual returns, B-BBEE affidavits..."
-          className="w-full bg-slate-950 border border-slate-700 rounded-xl pl-11 pr-4 py-3 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 font-sans shadow-inner"
+          className="w-full bg-slate-950 border border-slate-700 rounded-xl pl-11 pr-4 py-3 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-indigo-500 font-sans shadow-inner"
         />
         {searchQuery && (
           <button
             onClick={() => setSearchQuery('')}
-            className="absolute right-3 top-3 text-slate-400 hover:text-white p-1"
+            className="absolute right-3 top-3 text-slate-400 hover:text-slate-100 p-1"
           >
             ✕
           </button>
@@ -312,7 +312,7 @@ export function KnowledgeBaseRepository({ onAskAI, onNavigateToTab }: KnowledgeB
             className={`px-3.5 py-2 text-xs font-mono font-bold rounded-xl transition flex items-center gap-2 cursor-pointer ${
               selectedCategory === cat.id
                 ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
-                : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
+                : 'bg-slate-950 text-slate-400 hover:text-slate-100 border border-slate-800'
             }`}
           >
             {cat.icon}
@@ -418,7 +418,7 @@ export function KnowledgeBaseRepository({ onAskAI, onNavigateToTab }: KnowledgeB
                 <span className="text-xxs font-mono font-bold text-indigo-400 uppercase bg-indigo-500/10 px-2.5 py-0.5 rounded-full border border-indigo-500/20">
                   {selectedArticle.category} Guide
                 </span>
-                <h3 className="text-lg font-bold text-white tracking-tight pt-1">
+                <h3 className="text-lg font-bold text-slate-100 tracking-tight pt-1">
                   {selectedArticle.title}
                 </h3>
                 <p className="text-xxs font-mono text-slate-400">
@@ -427,7 +427,7 @@ export function KnowledgeBaseRepository({ onAskAI, onNavigateToTab }: KnowledgeB
               </div>
               <button
                 onClick={() => setSelectedArticle(null)}
-                className="text-slate-400 hover:text-white p-1 rounded-lg"
+                className="text-slate-400 hover:text-slate-100 p-1 rounded-lg"
               >
                 ✕
               </button>

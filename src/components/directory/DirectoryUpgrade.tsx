@@ -99,7 +99,7 @@ export function DirectoryUpgrade({ currentTier = 'free', onUpgrade }: DirectoryU
             >
               <div className="space-y-3">
                 <div className="flex justify-between items-center">
-                  <div className="tier-name font-bold font-mono uppercase text-xs tracking-wider text-white">
+                  <div className="tier-name font-bold font-mono uppercase text-xs tracking-wider text-slate-100">
                     {tier.name}
                   </div>
                   {isCurrent && (
@@ -110,7 +110,7 @@ export function DirectoryUpgrade({ currentTier = 'free', onUpgrade }: DirectoryU
                 </div>
                 
                 <div className="space-y-1">
-                  <div className="tier-price text-xl font-black text-white font-mono">{tier.price}</div>
+                  <div className="tier-price text-xl font-black text-slate-100 font-mono">{tier.price}</div>
                   <div className="tier-period text-[9px] text-slate-400 font-mono uppercase tracking-widest">{tier.period}</div>
                 </div>
 
@@ -148,7 +148,7 @@ export function DirectoryUpgrade({ currentTier = 'free', onUpgrade }: DirectoryU
         <div className="flex items-center gap-2.5">
           <Shield className="w-8 h-8 text-indigo-400 shrink-0" />
           <div className="text-left">
-            <span className="font-bold text-[11px] block text-white uppercase tracking-wider">Choose SA Clearing Gateway</span>
+            <span className="font-bold text-[11px] block text-slate-100 uppercase tracking-wider">Choose SA Clearing Gateway</span>
             <div className="flex gap-2 mt-1.5">
               <button 
                 type="button" 
@@ -190,7 +190,7 @@ export function DirectoryUpgrade({ currentTier = 'free', onUpgrade }: DirectoryU
           <div className="flex items-center gap-2.5">
             <Sparkles className="w-5 h-5 text-amber-400" />
             <div>
-              <h3 className="text-sm font-black uppercase tracking-wider font-mono text-white">
+              <h3 className="text-sm font-black uppercase tracking-wider font-mono text-slate-100">
                 Elite Status Application Form
               </h3>
               <p className="text-[10px] text-slate-400 font-sans">Submit verified credentials & trade volume estimates for accredited corporate and municipal procurement badge.</p>
@@ -207,7 +207,7 @@ export function DirectoryUpgrade({ currentTier = 'free', onUpgrade }: DirectoryU
               <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
               {docSuccessMsg}
             </span>
-            <button type="button" onClick={() => setDocSuccessMsg(null)} className="text-slate-400 hover:text-white text-xs">✕</button>
+            <button type="button" onClick={() => setDocSuccessMsg(null)} className="text-slate-400 hover:text-slate-100 text-xs">✕</button>
           </div>
         )}
 
@@ -310,7 +310,7 @@ export function DirectoryUpgrade({ currentTier = 'free', onUpgrade }: DirectoryU
                   <div className="flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 text-emerald-400" />
                     <div>
-                      <span className="text-white font-bold block">{doc.category} Ref #{doc.ref}</span>
+                      <span className="text-slate-100 font-bold block">{doc.category} Ref #{doc.ref}</span>
                       <span className="text-[10px] text-slate-400">{doc.fileName} — {doc.date}</span>
                     </div>
                   </div>

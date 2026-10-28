@@ -188,7 +188,7 @@ export function IdentityVerification({ businessId, onVerified }: IdentityVerific
               value={refValue}
               onChange={(e) => setRefValue(e.target.value)}
               placeholder={docType === 'CIPC' ? '2023/123456/07' : '9201015182083'}
-              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-blue-500 font-mono"
+              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-slate-100 placeholder-slate-600 focus:outline-none focus:border-blue-500 font-mono"
             />
           </div>
 

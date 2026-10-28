@@ -42,7 +42,7 @@ export function TrustScoreWidget({ businessInfo, onAction }: WidgetProps) {
         </div>
 
         <div className="flex items-baseline gap-2">
-          <span className="text-3xl font-black text-white">{score}</span>
+          <span className="text-3xl font-black text-slate-100">{score}</span>
           <span className="text-slate-500 text-xs font-mono">/ 1000</span>
         </div>
         
@@ -74,7 +74,7 @@ export function TrustScoreWidget({ businessInfo, onAction }: WidgetProps) {
         {onAction && (
           <button 
             onClick={() => onAction('view_trust')}
-            className="text-[10px] font-mono text-indigo-400 hover:text-white transition"
+            className="text-[10px] font-mono text-indigo-400 hover:text-slate-100 transition"
           >
             Trust Center →
           </button>

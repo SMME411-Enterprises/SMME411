@@ -24,7 +24,7 @@ function HealthCard({ title, value, icon, desc, onClick }: HealthCardProps) {
         <span className="text-lg select-none">{icon}</span>
       </div>
       <div className="mt-4">
-        <h3 className="text-xl font-mono font-black text-white">{value}</h3>
+        <h3 className="text-xl font-mono font-black text-slate-100">{value}</h3>
         {desc && <p className="text-[10px] text-slate-400 mt-1 font-sans">{desc}</p>}
       </div>
     </div>

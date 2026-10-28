@@ -48,7 +48,7 @@ export function WidgetSelector({ onAddWidget, activeWidgetIds }: WidgetSelectorP
         <div className="flex items-center gap-2">
           <Sliders className="w-4 h-4 text-indigo-400" />
           <div>
-            <h4 className="text-xs font-black text-white uppercase tracking-wider">Customize Workspace Dashboard</h4>
+            <h4 className="text-xs font-black text-slate-100 uppercase tracking-wider">Customize Workspace Dashboard</h4>
             <p className="text-[10px] text-slate-400 mt-0.5">Toggle widgets to arrange your primary operational overview.</p>
           </div>
         </div>
@@ -75,7 +75,7 @@ export function WidgetSelector({ onAddWidget, activeWidgetIds }: WidgetSelectorP
                   className="flex items-center justify-between gap-3 p-2 rounded-lg border border-slate-900 bg-slate-900/40 hover:bg-slate-900 transition-colors"
                 >
                   <div className="flex-1 min-w-0">
-                    <span className="text-xxs font-black text-white block truncate">{tpl.title}</span>
+                    <span className="text-xxs font-black text-slate-100 block truncate">{tpl.title}</span>
                     <span className="text-[9px] text-slate-500 block truncate">{tpl.description}</span>
                   </div>
                   

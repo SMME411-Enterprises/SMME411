@@ -29,7 +29,7 @@ export function CertificatesWidget({ onAction }: WidgetProps) {
               className="bg-slate-950 hover:bg-slate-900 p-2 rounded-lg border border-slate-800 flex items-center justify-between text-xxs cursor-pointer group transition-all"
             >
               <div className="flex items-center gap-2">
-                <span className="text-slate-300 font-medium group-hover:text-white">{cert.title}</span>
+                <span className="text-slate-300 font-medium group-hover:text-slate-100">{cert.title}</span>
               </div>
               <Download className="w-3.5 h-3.5 text-slate-500 group-hover:text-indigo-400 transition-colors" />
             </div>
@@ -42,7 +42,7 @@ export function CertificatesWidget({ onAction }: WidgetProps) {
         {onAction && (
           <button 
             onClick={() => onAction('view_passport')}
-            className="text-[10px] font-mono text-indigo-400 hover:text-white transition"
+            className="text-[10px] font-mono text-indigo-400 hover:text-slate-100 transition"
           >
             My Passport →
           </button>

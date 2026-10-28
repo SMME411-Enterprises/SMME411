@@ -237,7 +237,7 @@ export function VerificationPipeline() {
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center justify-between border-b border-slate-900 pb-5 gap-4">
           <div>
-            <h1 className="text-xl font-black text-white flex items-center gap-2 uppercase tracking-tight">
+            <h1 className="text-xl font-black text-slate-100 flex items-center gap-2 uppercase tracking-tight">
               <Shield className="w-6 h-6 text-indigo-400" />
               Document Verification Pipeline
             </h1>
@@ -284,7 +284,7 @@ export function VerificationPipeline() {
         {summary && (
           <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
             <Card className="p-4 bg-slate-900/40 border-slate-900 text-center flex flex-col justify-center">
-              <div className="text-xl font-extrabold text-white">{summary.total || 0}</div>
+              <div className="text-xl font-extrabold text-slate-100">{summary.total || 0}</div>
               <div className="text-[9px] text-slate-500 uppercase font-mono mt-0.5">Total Uploads</div>
             </Card>
             <Card className="p-4 bg-slate-900/40 border-slate-900 text-center flex flex-col justify-center">
@@ -308,7 +308,7 @@ export function VerificationPipeline() {
 
         {/* Submission Panel */}
         <Card className="p-6 bg-slate-900/25 border-slate-900">
-          <h2 className="text-xs font-black text-white uppercase tracking-wider mb-4 flex items-center gap-1.5">
+          <h2 className="text-xs font-black text-slate-100 uppercase tracking-wider mb-4 flex items-center gap-1.5">
             <FileText className="w-4 h-4 text-indigo-400" />
             Submit Compliance Documents
           </h2>
@@ -403,7 +403,7 @@ export function VerificationPipeline() {
 
         {/* Verification History */}
         <div className="space-y-4">
-          <h2 className="text-xs font-black text-white uppercase tracking-wider flex items-center gap-1.5">
+          <h2 className="text-xs font-black text-slate-100 uppercase tracking-wider flex items-center gap-1.5">
             <Clock className="w-4 h-4 text-indigo-400" />
             Verification History & Pipeline Progress
           </h2>
@@ -421,7 +421,7 @@ export function VerificationPipeline() {
                   <div className="flex items-center gap-3.5">
                     {getStatusIcon(request.status)}
                     <div>
-                      <h4 className="font-extrabold text-xs text-white">
+                      <h4 className="font-extrabold text-xs text-slate-100">
                         {getTypeLabel(request.verification_type)}
                       </h4>
                       <div className="flex flex-wrap items-center gap-2 text-[10px] text-slate-500 font-mono mt-0.5">
@@ -483,7 +483,7 @@ export function VerificationPipeline() {
                           value={disputeReason}
                           onChange={e => setDisputeReason(e.target.value)}
                           placeholder="Explain why you believe this rejection is wrong..."
-                          className="flex-grow bg-slate-950 border border-slate-800 rounded-lg p-2 text-[11px] text-white placeholder-slate-500 outline-none focus:border-fuchsia-500/50"
+                          className="flex-grow bg-slate-950 border border-slate-800 rounded-lg p-2 text-[11px] text-slate-100 placeholder-slate-500 outline-none focus:border-fuchsia-500/50"
                         />
                         <button
                           onClick={() => handleDispute(request.id)}
@@ -529,7 +529,7 @@ export function VerificationPipeline() {
         {/* Verified Documents Registry */}
         {documents.length > 0 && (
           <div className="space-y-4">
-            <h2 className="text-xs font-black text-white uppercase tracking-wider flex items-center gap-1.5">
+            <h2 className="text-xs font-black text-slate-100 uppercase tracking-wider flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4 text-emerald-400" />
               Verified Cryptographic Registry
             </h2>
@@ -539,7 +539,7 @@ export function VerificationPipeline() {
                   <div className="flex items-start gap-3.5">
                     <CheckCircle className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
                     <div className="flex-1 space-y-1">
-                      <h4 className="font-extrabold text-xs text-white uppercase tracking-tight">{getTypeLabel(doc.document_type.toLowerCase())}</h4>
+                      <h4 className="font-extrabold text-xs text-slate-100 uppercase tracking-tight">{getTypeLabel(doc.document_type.toLowerCase())}</h4>
                       <p className="text-[10px] text-slate-400 font-mono">Reference: <strong className="text-slate-200">{doc.document_number}</strong></p>
                       
                       <div className="flex items-center gap-2 text-[9px] text-slate-500 font-mono pt-1">

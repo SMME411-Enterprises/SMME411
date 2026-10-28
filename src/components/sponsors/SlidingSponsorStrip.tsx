@@ -292,8 +292,8 @@ export function SlidingSponsorStrip({
                     {sp.logoText}
                   </div>
                   <div className="flex flex-col text-left">
-                    <span className="text-[10px] font-bold text-slate-300 group-hover:text-white flex items-center gap-0.5 transition-colors">
-                      {sp.name}
+                    <span className="text-[10px] font-bold text-slate-300 group-hover:text-slate-100 flex items-center gap-0.5 transition-colors">
+    {sp.name}
                       <ExternalLink size={8} className="text-slate-500 group-hover:text-sky-400 transition-colors" />
                     </span>
                     <span className="text-[8px] text-slate-500 font-mono">Supplier Hub</span>
@@ -313,8 +313,8 @@ export function SlidingSponsorStrip({
                     {sp.logoText}
                   </div>
                   <div className="flex flex-col text-left">
-                    <span className="text-[10px] font-bold text-slate-300 group-hover:text-white flex items-center gap-0.5 transition-colors">
-                      {sp.name}
+                    <span className="text-[10px] font-bold text-slate-300 group-hover:text-slate-100 flex items-center gap-0.5 transition-colors">
+    {sp.name}
                       <ExternalLink size={8} className="text-slate-500 group-hover:text-sky-400 transition-colors" />
                     </span>
                     <span className="text-[8px] text-slate-500 font-mono">Supplier Hub</span>
@@ -362,7 +362,7 @@ export function SlidingSponsorStrip({
                   <button
                     type="button"
                     onClick={() => { setPaid(false); setSubmitting(false); }}
-                    className="flex items-center gap-1 px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white rounded-lg text-xs font-mono font-medium transition-colors cursor-pointer"
+                    className="flex items-center gap-1 px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-slate-100 rounded-lg text-xs font-mono font-medium transition-colors cursor-pointer"
                     title="Go Back to Form"
                   >
                     <ArrowLeft size={13} />
@@ -372,7 +372,7 @@ export function SlidingSponsorStrip({
                   <button
                     type="button"
                     onClick={() => setIsDemoUpgrade(true)}
-                    className="flex items-center gap-1 px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white rounded-lg text-xs font-mono font-medium transition-colors cursor-pointer"
+                    className="flex items-center gap-1 px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-slate-100 rounded-lg text-xs font-mono font-medium transition-colors cursor-pointer"
                     title="Go Back to Program Overview"
                   >
                     <ArrowLeft size={13} />
@@ -390,7 +390,7 @@ export function SlidingSponsorStrip({
 
               <button 
                 onClick={() => setIsModalOpen(false)}
-                className="p-1.5 text-slate-400 hover:text-white bg-slate-800/50 hover:bg-slate-800 rounded-xl transition-all cursor-pointer shrink-0"
+                className="p-1.5 text-slate-400 hover:text-slate-100 bg-slate-800/50 hover:bg-slate-800 rounded-xl transition-all cursor-pointer shrink-0"
                 title="Close Dialog"
               >
                 <X size={16} />
@@ -406,7 +406,7 @@ export function SlidingSponsorStrip({
                       <Sparkles size={24} />
                     </div>
                     <div className="space-y-2">
-                      <h3 className="text-base font-black uppercase tracking-wider font-mono text-white text-center">Upgrade to list your business here</h3>
+                      <h3 className="text-base font-black uppercase tracking-wider font-mono text-slate-100 text-center">Upgrade to list your business here</h3>
                       <p className="text-xs text-slate-400 leading-relaxed max-w-sm mx-auto text-center">
                         Replace this demo placeholder with your own company logo, custom redirect link, and business details. Reach over 2,500 active township SMMEs and retail suppliers.
                       </p>
@@ -414,7 +414,7 @@ export function SlidingSponsorStrip({
                     <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 text-left space-y-1 text-xs">
                       <div className="flex justify-between text-slate-400">
                         <span>Display Duration:</span>
-                        <span className="text-white font-bold">30 Days</span>
+                        <span className="text-slate-100 font-bold">30 Days</span>
                       </div>
                       <div className="flex justify-between text-slate-400">
                         <span>Monthly Rate:</span>
@@ -461,7 +461,7 @@ export function SlidingSponsorStrip({
                           placeholder="e.g., Khayelitsha Fresh Fruits"
                           value={name}
                           onChange={(e) => setName(e.target.value)}
-                          className="w-full px-3.5 py-2.5 text-xs bg-slate-950 border border-slate-800 rounded-xl focus:border-indigo-500 outline-none font-sans text-white placeholder-slate-600 transition-colors"
+                          className="w-full px-3.5 py-2.5 text-xs bg-slate-950 border border-slate-800 rounded-xl focus:border-indigo-500 outline-none font-sans text-slate-100 placeholder-slate-600 transition-colors"
                         />
                       </div>
 
@@ -476,7 +476,7 @@ export function SlidingSponsorStrip({
                           placeholder="https://yourwebsite.co.za"
                           value={url}
                           onChange={(e) => setUrl(e.target.value)}
-                          className="w-full px-3.5 py-2.5 text-xs bg-slate-950 border border-slate-800 rounded-xl focus:border-indigo-500 outline-none font-sans text-white placeholder-slate-600 transition-colors"
+                          className="w-full px-3.5 py-2.5 text-xs bg-slate-950 border border-slate-800 rounded-xl focus:border-indigo-500 outline-none font-sans text-slate-100 placeholder-slate-600 transition-colors"
                         />
                       </div>
 
@@ -502,7 +502,7 @@ export function SlidingSponsorStrip({
                               }`}
                             >
                               <span className="block text-xs font-black uppercase font-mono">{opt.label}</span>
-                              <span className="block text-xs font-bold text-white mt-0.5">{opt.fee}</span>
+                              <span className="block text-xs font-bold text-slate-100 mt-0.5">{opt.fee}</span>
                               <span className="block text-[9px] text-slate-500 font-sans mt-0.5">{opt.desc}</span>
                             </button>
                           ))}
@@ -574,11 +574,11 @@ export function SlidingSponsorStrip({
                     <div className="bg-slate-950/80 p-3.5 rounded-xl border border-slate-800 space-y-2">
                       <div className="flex items-center justify-between text-xs font-mono text-slate-400">
                         <span>Listing Fee ({duration} Days):</span>
-                        <strong className="text-white">R {calculateFee(duration)}.00</strong>
+                        <strong className="text-slate-100">R {calculateFee(duration)}.00</strong>
                       </div>
                       <div className="flex items-center justify-between text-xs font-mono text-slate-400">
                         <span>Platform Service VAT (15%):</span>
-                        <strong className="text-white">R {(calculateFee(duration) * 0.15).toFixed(2)}</strong>
+                        <strong className="text-slate-100">R {(calculateFee(duration) * 0.15).toFixed(2)}</strong>
                       </div>
                       <div className="border-t border-slate-800 my-1"></div>
                       <div className="flex items-center justify-between text-xs font-mono text-amber-400">
@@ -624,9 +624,9 @@ export function SlidingSponsorStrip({
                   <div className="space-y-1.5">
                     <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-950 border border-slate-800 text-xs font-mono text-emerald-400 font-bold">
                       <span>Gateway Active:</span>
-                      <span className="text-white uppercase">{selectedGateway === 'payfast' ? '🔴 Payfast Card' : '🟢 Ozow InstantEFT'}</span>
+                      <span className="text-slate-100 uppercase">{selectedGateway === 'payfast' ? '🔴 Payfast Card' : '🟢 Ozow InstantEFT'}</span>
                     </div>
-                    <h3 className="text-base font-black uppercase tracking-wider font-mono text-white">Redirecting to Secure Checkout</h3>
+                    <h3 className="text-base font-black uppercase tracking-wider font-mono text-slate-100">Redirecting to Secure Checkout</h3>
                     <p className="text-xs text-slate-300 leading-relaxed max-w-sm mx-auto">
                       Your secure {selectedGateway === 'payfast' ? 'Payfast Card' : 'Ozow InstantEFT'} payment portal is opening in a new tab. Your sponsor ad will remain active once completed.
                     </p>
@@ -636,7 +636,7 @@ export function SlidingSponsorStrip({
                   <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 max-w-sm mx-auto text-left space-y-2 font-mono text-xs shadow-inner">
                     <div className="flex justify-between items-center text-slate-400 border-b border-slate-800 pb-1.5">
                       <span>BUSINESS NAME:</span>
-                      <strong className="text-white truncate max-w-[170px]">{name || 'Partner Sponsor'}</strong>
+                      <strong className="text-slate-100 truncate max-w-[170px]">{name || 'Partner Sponsor'}</strong>
                     </div>
                     <div className="flex justify-between items-center text-slate-400 border-b border-slate-800 pb-1.5">
                       <span>TRANSACTION REF:</span>
@@ -694,7 +694,7 @@ export function SlidingSponsorStrip({
       >
             <button
               onClick={() => setIsAnalyticsOpen(false)}
-              className="absolute top-5 right-5 p-2 text-slate-400 hover:text-white bg-slate-800/60 hover:bg-slate-800 rounded-2xl transition-all z-10 cursor-pointer"
+              className="absolute top-5 right-5 p-2 text-slate-400 hover:text-slate-100 bg-slate-800/60 hover:bg-slate-800 rounded-2xl transition-all z-10 cursor-pointer"
               title="Close Dialog"
             >
               <X size={18} />
@@ -707,7 +707,7 @@ export function SlidingSponsorStrip({
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="text-base font-black uppercase tracking-wider font-mono text-white">Automated Partner Ad Reports</h3>
+                  <h3 className="text-base font-black uppercase tracking-wider font-mono text-slate-100">Automated Partner Ad Reports</h3>
                   <span className="bg-indigo-500/15 text-indigo-400 text-[9px] font-mono px-2 py-0.5 rounded-md border border-indigo-500/25">Live Views & Visits</span>
                 </div>
                 <p className="text-xs text-slate-400 font-sans">Automated traffic, impressions, and direct web link visit ledger for business advertisements.</p>
@@ -720,7 +720,7 @@ export function SlidingSponsorStrip({
               <select
                 value={selectedAdForReport}
                 onChange={(e) => setSelectedAdForReport(e.target.value)}
-                className="w-full sm:w-auto bg-slate-900 border border-slate-800 focus:border-indigo-500 text-white rounded-xl px-3 py-1.5 text-xs font-mono outline-none cursor-pointer"
+                className="w-full sm:w-auto bg-slate-900 border border-slate-800 focus:border-indigo-500 text-slate-100 rounded-xl px-3 py-1.5 text-xs font-mono outline-none cursor-pointer"
               >
                 {sponsors.map(sp => (
                   <option key={sp.id} value={sp.id}>
@@ -741,7 +741,7 @@ export function SlidingSponsorStrip({
                       <span className="text-[10px] font-mono font-bold uppercase text-slate-400">Ad Views (Impressions)</span>
                       <Eye size={14} className="text-sky-400" />
                     </div>
-                    <div className="text-2xl font-black font-mono text-white">
+                    <div className="text-2xl font-black font-mono text-slate-100">
                       {analyticsRecord.views.toLocaleString()}
                     </div>
                     <div className="text-[9px] text-slate-500 font-mono">
@@ -860,7 +860,7 @@ export function SlidingSponsorStrip({
               <span>SMME411 Partner Ad Analytics Engine</span>
               <button
                 onClick={() => setIsAnalyticsOpen(false)}
-                className="px-4 py-1.5 bg-slate-800 hover:bg-slate-700 text-white rounded-xl transition-all cursor-pointer font-bold"
+                className="px-4 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-100 rounded-xl transition-all cursor-pointer font-bold"
               >
                 Close Reports
               </button>

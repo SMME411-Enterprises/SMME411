@@ -106,7 +106,7 @@ export function ComplianceNotificationToast({
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h4 className="text-xs font-black text-white uppercase tracking-wider font-mono flex items-center gap-1.5">
+              <h4 className="text-xs font-black text-slate-100 uppercase tracking-wider font-mono flex items-center gap-1.5">
                 <span>Compliance Audit Warning</span>
               </h4>
               <span className="text-[9px] font-mono font-extrabold px-2 py-0.5 rounded-full bg-rose-500/15 border border-rose-500/30 text-rose-400 uppercase">
@@ -114,7 +114,7 @@ export function ComplianceNotificationToast({
               </span>
             </div>
             <p className="text-[11px] text-slate-300 font-sans mt-0.5">
-              CIPC Annual Return & SARS Tax Clearance status require an audit update for <strong className="text-white">{businessName}</strong>.
+              CIPC Annual Return & SARS Tax Clearance status require an audit update for <strong className="text-slate-100">{businessName}</strong>.
             </p>
           </div>
         </div>
@@ -123,7 +123,7 @@ export function ComplianceNotificationToast({
         <button
           type="button"
           onClick={() => setIsDismissed(true)}
-          className="text-slate-400 hover:text-white p-1 rounded-lg transition-colors cursor-pointer shrink-0"
+          className="text-slate-400 hover:text-slate-100 p-1 rounded-lg transition-colors cursor-pointer shrink-0"
           title="Dismiss"
         >
           <X className="w-4 h-4" />

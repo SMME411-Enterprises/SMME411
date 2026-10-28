@@ -162,7 +162,7 @@ export function HeroSection({ onCtaClick, businessScore }: HeroSectionProps) {
           className="text-base sm:text-lg text-slate-300 max-w-2xl leading-relaxed font-sans" 
           id="home-hero-description"
         >
-          SMME411 is <strong className="text-white">South Africa's Small Business Operating System</strong>. Register, get funded, track compliance, map your supply chain, and scale from a single unified hub. Everything you need to start, run, and grow is built-in.
+          SMME411 is <strong className="text-slate-100">South Africa's Small Business Operating System</strong>. Register, get funded, track compliance, map your supply chain, and scale from a single unified hub. Everything you need to start, run, and grow is built-in.
         </p>
 
         {/* Interactive Main Call-to-Actions */}
@@ -177,7 +177,7 @@ export function HeroSection({ onCtaClick, businessScore }: HeroSectionProps) {
           </button>
           
           <button 
-            className="w-full sm:w-auto bg-slate-900/85 hover:bg-slate-800 active:scale-95 text-slate-300 hover:text-white border border-slate-800 hover:border-slate-700 text-xs font-bold uppercase tracking-wide px-6 py-4 rounded-xl transition-all cursor-pointer backdrop-blur-sm"
+            className="w-full sm:w-auto bg-slate-900/85 hover:bg-slate-800 active:scale-95 text-slate-300 hover:text-slate-100 border border-slate-800 hover:border-slate-700 text-xs font-bold uppercase tracking-wide px-6 py-4 rounded-xl transition-all cursor-pointer backdrop-blur-sm"
             onClick={() => {
               const roadmapEl = document.getElementById('welcome-growth-portal');
               if (roadmapEl) roadmapEl.scrollIntoView({ behavior: 'smooth' });
@@ -204,9 +204,9 @@ export function HeroSection({ onCtaClick, businessScore }: HeroSectionProps) {
               <Building2 className="w-6 h-6" />
             </div>
             <div>
-              <span className="block text-3xl sm:text-4xl font-extrabold text-white tracking-tight leading-none">
-                <AnimatedNumber 
-                  value={stats.businesses} 
+              <span className="block text-3xl sm:text-4xl font-extrabold text-slate-100 tracking-tight leading-none">
+                <AnimatedNumber
+                  value={stats.businesses}
                   format={(val) => Math.floor(val).toLocaleString() + '+'} 
                 />
               </span>
@@ -225,9 +225,9 @@ export function HeroSection({ onCtaClick, businessScore }: HeroSectionProps) {
               <MapPin className="w-6 h-6" />
             </div>
             <div>
-              <span className="block text-3xl sm:text-4xl font-extrabold text-white tracking-tight leading-none">
-                <AnimatedNumber 
-                  value={stats.townships} 
+              <span className="block text-3xl sm:text-4xl font-extrabold text-slate-100 tracking-tight leading-none">
+                <AnimatedNumber
+                  value={stats.townships}
                   format={(val) => Math.floor(val).toString()} 
                 />
               </span>
@@ -246,9 +246,9 @@ export function HeroSection({ onCtaClick, businessScore }: HeroSectionProps) {
               <Coins className="w-6 h-6" />
             </div>
             <div>
-              <span className="block text-3xl sm:text-4xl font-extrabold text-white tracking-tight leading-none">
-                <AnimatedNumber 
-                  value={stats.funding} 
+              <span className="block text-3xl sm:text-4xl font-extrabold text-slate-100 tracking-tight leading-none">
+                <AnimatedNumber
+                  value={stats.funding}
                   format={(val) => 'R ' + (val / 1000000).toFixed(1) + 'M'} 
                 />
               </span>

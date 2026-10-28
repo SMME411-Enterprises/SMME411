@@ -205,8 +205,8 @@ export function BankStatementUpload({ onVerificationComplete }: BankStatementUpl
           onClick={() => setActiveTab('upload')}
           className={`px-4 py-2 text-xs font-bold uppercase tracking-wider border-b-2 transition-colors ${
             activeTab === 'upload'
-              ? 'border-indigo-500 text-white'
-              : 'border-transparent text-slate-400 hover:text-white'
+              ? 'border-indigo-500 text-slate-100'
+              : 'border-transparent text-slate-400 hover:text-slate-100'
           }`}
         >
           Verify Bank Statement
@@ -215,8 +215,8 @@ export function BankStatementUpload({ onVerificationComplete }: BankStatementUpl
           onClick={() => setActiveTab('history')}
           className={`px-4 py-2 text-xs font-bold uppercase tracking-wider border-b-2 transition-colors ${
             activeTab === 'history'
-              ? 'border-indigo-500 text-white'
-              : 'border-transparent text-slate-400 hover:text-white'
+              ? 'border-indigo-500 text-slate-100'
+              : 'border-transparent text-slate-400 hover:text-slate-100'
           }`}
         >
           Statement History ({history.length})
@@ -231,7 +231,7 @@ export function BankStatementUpload({ onVerificationComplete }: BankStatementUpl
               <Shield className="w-24 h-24 stroke-1" />
             </div>
 
-            <h3 className="text-sm font-extrabold text-white flex items-center gap-2 uppercase tracking-wide">
+            <h3 className="text-sm font-extrabold text-slate-100 flex items-center gap-2 uppercase tracking-wide">
               <Sparkles className="w-4 h-4 text-indigo-400" />
               Bank Statement Upload
             </h3>
@@ -265,7 +265,7 @@ export function BankStatementUpload({ onVerificationComplete }: BankStatementUpl
                 <div className="space-y-3">
                   <FileCheck className="w-10 h-10 text-emerald-400 mx-auto" />
                   <div>
-                    <p className="text-xs font-bold text-white max-w-xs truncate mx-auto">{file.name}</p>
+                    <p className="text-xs font-bold text-slate-100 max-w-xs truncate mx-auto">{file.name}</p>
                     <p className="text-[10px] text-slate-500 font-mono mt-0.5">{(file.size / (1024 * 1024)).toFixed(2)} MB</p>
                   </div>
                 </div>
@@ -273,7 +273,7 @@ export function BankStatementUpload({ onVerificationComplete }: BankStatementUpl
                 <div className="space-y-3">
                   <Upload className="w-10 h-10 text-slate-500 mx-auto" />
                   <div>
-                    <p className="text-xs font-bold text-white">Drag & drop your bank statement here</p>
+                    <p className="text-xs font-bold text-slate-100">Drag & drop your bank statement here</p>
                     <p className="text-[10px] text-slate-400 mt-1">or click to browse your local device</p>
                   </div>
                   <p className="text-[9px] text-slate-500 font-mono uppercase tracking-wider">PDF, JPG, PNG up to 10MB</p>
@@ -341,7 +341,7 @@ export function BankStatementUpload({ onVerificationComplete }: BankStatementUpl
               <div className="flex items-center gap-2">
                 <Clock className="w-5 h-5 text-amber-400" />
                 <div>
-                  <h4 className="text-xs font-black uppercase text-white tracking-wider">Received -- Queued for Manual Review</h4>
+                  <h4 className="text-xs font-black uppercase text-slate-100 tracking-wider">Received -- Queued for Manual Review</h4>
                   <p className="text-[10px] text-slate-400">No automated parsing or fraud scoring was performed. A reviewer will confirm your turnover and account details against the actual statement.</p>
                 </div>
               </div>
@@ -368,7 +368,7 @@ export function BankStatementUpload({ onVerificationComplete }: BankStatementUpl
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-extrabold text-white">{record.metadata?.fileName || 'Bank Statement'}</span>
+                        <span className="text-xs font-extrabold text-slate-100">{record.metadata?.fileName || 'Bank Statement'}</span>
                         {getStatusBadge(record.status)}
                       </div>
                       <div className="flex flex-wrap gap-x-4 gap-y-1 text-xxs text-slate-500 font-mono mt-0.5">

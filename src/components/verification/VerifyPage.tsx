@@ -309,11 +309,11 @@ export default function VerifyPage() {
           <div className="grid grid-cols-2 gap-2 text-[9px] bg-slate-900/60 p-3 rounded-lg border border-slate-800/40">
             <div>
               <span className="block text-slate-500 uppercase text-[8px]">New Overall Score:</span>
-              <span className="font-bold text-white">{apiResponse.newScore} pts</span>
+              <span className="font-bold text-slate-100">{apiResponse.newScore} pts</span>
             </div>
             <div>
               <span className="block text-slate-500 uppercase text-[8px]">Trust Tier Level:</span>
-              <span className="font-bold text-white">{apiResponse.level}</span>
+              <span className="font-bold text-slate-100">{apiResponse.level}</span>
             </div>
           </div>
         </div>
@@ -905,35 +905,35 @@ export default function VerifyPage() {
         <div className="search-tabs flex border-b border-slate-800 font-mono text-xxs uppercase tracking-wider overflow-x-auto" id="search-tabs-triggers">
           <button
             id="tab-btn-cert-id"
-            className={`pb-3 px-4 font-bold transition-all border-b-2 cursor-pointer whitespace-nowrap ${searchType === 'id' ? 'border-indigo-500 text-white' : 'border-transparent text-slate-500 hover:text-slate-300'}`}
+            className={`pb-3 px-4 font-bold transition-all border-b-2 cursor-pointer whitespace-nowrap ${searchType === 'id' ? 'border-indigo-500 text-slate-100' : 'border-transparent text-slate-500 hover:text-slate-300'}`}
             onClick={() => { setSearchType('id'); setError(''); }}
           >
             Certificate ID
           </button>
           <button
             id="tab-btn-biz-name"
-            className={`pb-3 px-4 font-bold transition-all border-b-2 cursor-pointer whitespace-nowrap ${searchType === 'name' ? 'border-indigo-500 text-white' : 'border-transparent text-slate-500 hover:text-slate-300'}`}
+            className={`pb-3 px-4 font-bold transition-all border-b-2 cursor-pointer whitespace-nowrap ${searchType === 'name' ? 'border-indigo-500 text-slate-100' : 'border-transparent text-slate-500 hover:text-slate-300'}`}
             onClick={() => { setSearchType('name'); setError(''); }}
           >
             Business Name
           </button>
           <button
             id="tab-btn-qr-scan"
-            className={`pb-3 px-4 font-bold transition-all border-b-2 cursor-pointer whitespace-nowrap ${searchType === 'qr' ? 'border-indigo-500 text-white' : 'border-transparent text-slate-500 hover:text-slate-300'}`}
+            className={`pb-3 px-4 font-bold transition-all border-b-2 cursor-pointer whitespace-nowrap ${searchType === 'qr' ? 'border-indigo-500 text-slate-100' : 'border-transparent text-slate-500 hover:text-slate-300'}`}
             onClick={() => { setSearchType('qr'); setError(''); }}
           >
             Scan QR Code
           </button>
           <button
             id="tab-btn-cipc-live"
-            className={`pb-3 px-4 font-bold transition-all border-b-2 cursor-pointer whitespace-nowrap ${searchType === 'cipc' ? 'border-indigo-500 text-white' : 'border-transparent text-slate-500 hover:text-slate-300'}`}
+            className={`pb-3 px-4 font-bold transition-all border-b-2 cursor-pointer whitespace-nowrap ${searchType === 'cipc' ? 'border-indigo-500 text-slate-100' : 'border-transparent text-slate-500 hover:text-slate-300'}`}
             onClick={() => { setSearchType('cipc'); setError(''); setApiResponse(null); setApiError(null); }}
           >
             CIPC Live API
           </button>
           <button
             id="tab-btn-sars-live"
-            className={`pb-3 px-4 font-bold transition-all border-b-2 cursor-pointer whitespace-nowrap ${searchType === 'sars' ? 'border-indigo-500 text-white' : 'border-transparent text-slate-500 hover:text-slate-300'}`}
+            className={`pb-3 px-4 font-bold transition-all border-b-2 cursor-pointer whitespace-nowrap ${searchType === 'sars' ? 'border-indigo-500 text-slate-100' : 'border-transparent text-slate-500 hover:text-slate-300'}`}
             onClick={() => { setSearchType('sars'); setError(''); setApiResponse(null); setApiError(null); }}
           >
             SARS Live API
@@ -970,7 +970,7 @@ export default function VerifyPage() {
             <div className="cipc-live-portal bg-slate-950 p-6 rounded-2xl border border-slate-800 space-y-4 font-sans animate-fade-in" id="cipc-live-portal">
               <div className="flex items-center gap-2 mb-2">
                 <Shield className="text-indigo-400 w-5 h-5 shrink-0" />
-                <h3 className="font-extrabold uppercase text-xs text-white tracking-wider font-mono">CIPC Live Registry Provider</h3>
+                <h3 className="font-extrabold uppercase text-xs text-slate-100 tracking-wider font-mono">CIPC Live Registry Provider</h3>
               </div>
               <p className="text-xxs text-slate-400 font-mono leading-relaxed max-w-xl">
                 Validate your business's registration status against the format CIPC uses. This verifies your own business -- not a lookup on another enterprise.
@@ -984,7 +984,7 @@ export default function VerifyPage() {
                     placeholder="e.g. K2026/194828/07"
                     value={cipcReg}
                     onChange={(e) => setCipcReg(e.target.value)}
-                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono"
+                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-slate-100 focus:outline-none focus:border-indigo-500 font-mono"
                   />
                 </div>
               </div>
@@ -1006,7 +1006,7 @@ export default function VerifyPage() {
             <div className="sars-live-portal bg-slate-950 p-6 rounded-2xl border border-slate-800 space-y-4 font-sans animate-fade-in" id="sars-live-portal">
               <div className="flex items-center gap-2 mb-2">
                 <Shield className="text-emerald-400 w-5 h-5 shrink-0" />
-                <h3 className="font-extrabold uppercase text-xs text-white tracking-wider font-mono">SARS Tax Pin live Provider</h3>
+                <h3 className="font-extrabold uppercase text-xs text-slate-100 tracking-wider font-mono">SARS Tax Pin live Provider</h3>
               </div>
               <p className="text-xxs text-slate-400 font-mono leading-relaxed max-w-xl">
                 Audit your tax compliance status format against SARS requirements. This verifies your own business -- not a lookup on another enterprise.
@@ -1020,7 +1020,7 @@ export default function VerifyPage() {
                     placeholder="e.g. 9084223115"
                     value={sarsTax}
                     onChange={(e) => setSarsTax(e.target.value)}
-                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono"
+                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-slate-100 focus:outline-none focus:border-indigo-500 font-mono"
                   />
                 </div>
               </div>
@@ -1061,7 +1061,7 @@ export default function VerifyPage() {
                      placeholder={searchType === 'id' ? 'e.g., SMME-VER-2026-001' : 'Enter registered business name'}
                      value={searchValue}
                      onChange={(e) => setSearchValue(e.target.value)}
-                     className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-indigo-500 text-xs font-mono"
+                     className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-slate-100 focus:outline-none focus:border-indigo-500 text-xs font-mono"
                   />
                 </div>
                 <button 
@@ -1140,7 +1140,7 @@ export default function VerifyPage() {
               </div>
               <div>
                 <StatusBadge tone="success" label="Verified Success" />
-                <h2 className="text-lg md:text-xl font-bold text-white uppercase">{result.businessName}</h2>
+                <h2 className="text-lg md:text-xl font-bold text-slate-100 uppercase">{result.businessName}</h2>
               </div>
             </div>
 
@@ -1195,7 +1195,7 @@ export default function VerifyPage() {
                     value={whatsappPhone}
                     onChange={(e) => setWhatsappPhone(e.target.value)}
                     placeholder="e.g. +27821234567"
-                    className="w-full bg-slate-900 border border-slate-800 focus:border-[#25D366] text-white font-mono text-xs py-2 px-3.5 rounded-xl outline-none transition-all"
+                    className="w-full bg-slate-900 border border-slate-800 focus:border-[#25D366] text-slate-100 font-mono text-xs py-2 px-3.5 rounded-xl outline-none transition-all"
                   />
                   {whatsappPhone && (
                     <span className="absolute right-3 top-2 text-[8px] font-mono text-[#25D366] font-bold uppercase">Ready</span>
@@ -1260,7 +1260,7 @@ export default function VerifyPage() {
                   id="btn-toggle-cert-security-tooltip"
                   onClick={() => setShowLevelTooltip(!showLevelTooltip)}
                   onMouseEnter={() => setShowLevelTooltip(true)}
-                  className="p-1 hover:text-white text-indigo-400 rounded-full transition-colors cursor-pointer focus:outline-none flex items-center justify-center"
+                  className="p-1 hover:text-slate-100 text-indigo-400 rounded-full transition-colors cursor-pointer focus:outline-none flex items-center justify-center"
                   aria-label="Explain security levels"
                   title="Click to view trust level definitions and download audit trail"
                 >
@@ -1296,7 +1296,7 @@ export default function VerifyPage() {
                 >
                   <div className="flex items-center gap-2 border-b border-slate-800 pb-2">
                     <Shield size={14} className="text-indigo-400" />
-                    <span className="text-[10px] font-mono font-extrabold uppercase text-white tracking-widest">SMME411 Security Levels</span>
+                    <span className="text-[10px] font-mono font-extrabold uppercase text-slate-100 tracking-widest">SMME411 Security Levels</span>
                   </div>
                   <div className="space-y-2.5 text-[10px]">
                     <div className="space-y-0.5">
@@ -1391,17 +1391,17 @@ export default function VerifyPage() {
             </div>
             <div className="flex justify-between border-b border-slate-800/50 py-2">
               <span className="text-slate-500">LOCATION SCOPE:</span>
-              <span className="text-white font-extrabold truncate max-w-[150px]">{result.location}</span>
+              <span className="text-slate-100 font-extrabold truncate max-w-[150px]">{result.location}</span>
             </div>
             <div className="flex justify-between border-b border-slate-800/50 py-2 items-center">
               <span className="text-slate-500">SERIAL ISSUANCE:</span>
               <div className="flex items-center gap-2">
-                <span className="text-white select-all" id="cert-id-value">{result.verificationId}</span>
+                <span className="text-slate-100 select-all" id="cert-id-value">{result.verificationId}</span>
                 <button
                   type="button"
                   id="btn-copy-cert-id"
                   onClick={() => handleCopyId(result.verificationId)}
-                  className="flex items-center gap-1 bg-slate-800 hover:bg-slate-700 hover:text-white text-indigo-400 font-mono font-bold px-2 py-1 rounded border border-slate-700 transition-all cursor-pointer text-[9px] active:scale-95"
+                  className="flex items-center gap-1 bg-slate-800 hover:bg-slate-700 hover:text-slate-100 text-indigo-400 font-mono font-bold px-2 py-1 rounded border border-slate-700 transition-all cursor-pointer text-[9px] active:scale-95"
                   title="Copy Verification ID to clipboard"
                 >
                   {copied ? (
@@ -1420,7 +1420,7 @@ export default function VerifyPage() {
             </div>
             <div className="flex justify-between border-b border-slate-800/50 py-2">
               <span className="text-slate-500">ISSUE TIMESTAMP:</span>
-              <span className="text-white">{new Date(result.issueDate).toLocaleDateString()}</span>
+              <span className="text-slate-100">{new Date(result.issueDate).toLocaleDateString()}</span>
             </div>
             <div className="flex justify-between border-b border-slate-800/50 py-2 md:col-span-2">
               <span className="text-slate-500">EXPIRATION THRESHOLD:</span>
@@ -1675,7 +1675,7 @@ export default function VerifyPage() {
                             </div>
                             <div className="space-y-0.5">
                               <div className="flex items-center gap-2">
-                                <h4 className="text-xxs font-bold text-white uppercase tracking-tight">{doc.name}</h4>
+                                <h4 className="text-xxs font-bold text-slate-100 uppercase tracking-tight">{doc.name}</h4>
                                 <span className="text-[8px] bg-emerald-950/40 text-emerald-400 border border-emerald-900/40 px-1.5 py-0.5 rounded font-mono font-bold">
                                   {doc.status}
                                 </span>
@@ -1717,7 +1717,7 @@ export default function VerifyPage() {
                     <div className="border border-dashed border-slate-800 rounded-2xl p-4 bg-slate-900/20 space-y-4">
                       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                         <div>
-                          <h4 className="text-xxs font-bold font-mono text-white uppercase tracking-wider">Upload Compliance Document</h4>
+                          <h4 className="text-xxs font-bold font-mono text-slate-100 uppercase tracking-wider">Upload Compliance Document</h4>
                           <p className="text-[9px] text-slate-500 font-sans leading-relaxed">
                             Add a new clearance, BB-BEE certificate, or municipal spatial trader permit to this ledger.
                           </p>
@@ -1808,7 +1808,7 @@ export default function VerifyPage() {
                     
                     <div className="space-y-1">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-                        <span className={`text-[11px] font-bold tracking-tight uppercase font-mono ${isCompleted ? 'text-white' : 'text-slate-500'}`}>
+                        <span className={`text-[11px] font-bold tracking-tight uppercase font-mono ${isCompleted ? 'text-slate-100' : 'text-slate-500'}`}>
                           {milestone.label}
                         </span>
                         {isCompleted && (
@@ -1888,7 +1888,7 @@ export default function VerifyPage() {
               type="button"
               id="btn-copy-verification-link"
               onClick={() => handleCopyLink(`${window.location.origin}/verify/${result.verificationId}`)}
-              className="w-full sm:w-auto flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 text-white font-mono font-bold py-2.5 px-5 rounded-2xl text-[10px] tracking-wider uppercase transition-all cursor-pointer shadow-lg active:scale-95 border border-slate-800"
+              className="w-full sm:w-auto flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 text-slate-100 font-mono font-bold py-2.5 px-5 rounded-2xl text-[10px] tracking-wider uppercase transition-all cursor-pointer shadow-lg active:scale-95 border border-slate-800"
               title="Copy certificate verification link to clipboard"
             >
               {shareCopied ? (
@@ -1943,7 +1943,7 @@ export default function VerifyPage() {
               type="button"
               id="btn-download-certificate"
               onClick={downloadCertificateSVG}
-              className="w-full sm:w-auto flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 hover:text-white text-white font-mono font-bold py-2.5 px-5 rounded-2xl text-[10px] tracking-wider uppercase transition-all cursor-pointer shadow-lg shadow-slate-600/10 active:scale-95 border border-slate-700/50"
+              className="w-full sm:w-auto flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 hover:text-slate-100 text-slate-100 font-mono font-bold py-2.5 px-5 rounded-2xl text-[10px] tracking-wider uppercase transition-all cursor-pointer shadow-lg shadow-slate-600/10 active:scale-95 border border-slate-700/50"
               title="Download official compliance certificate as SVG document"
             >
               <Download size={14} className="text-slate-300" /> SVG Certificate
@@ -2081,7 +2081,7 @@ export default function VerifyPage() {
             <button
               type="button"
               onClick={() => setSelectedDocForPreview(null)}
-              className="absolute top-4 right-4 text-slate-500 hover:text-white transition-colors cursor-pointer p-1"
+              className="absolute top-4 right-4 text-slate-500 hover:text-slate-100 transition-colors cursor-pointer p-1"
             >
               <X size={18} />
             </button>
@@ -2095,7 +2095,7 @@ export default function VerifyPage() {
                   <span className="text-[8px] bg-slate-950 text-indigo-400 border border-indigo-500/20 px-2 py-0.5 rounded font-mono font-bold uppercase tracking-wider">
                     SECURED DIGITAL LEDGER RECORD
                   </span>
-                  <h3 className="text-sm font-black text-white uppercase tracking-wider font-mono mt-0.5">
+                  <h3 className="text-sm font-black text-slate-100 uppercase tracking-wider font-mono mt-0.5">
                     {selectedDocForPreview.name}
                   </h3>
                 </div>
@@ -2124,22 +2124,22 @@ export default function VerifyPage() {
                     <div className="grid grid-cols-2 gap-2">
                       <div>
                         <span className="text-slate-500 text-[7px] uppercase block">TAX REFERENCE NUMBER</span>
-                        <span className="text-white font-bold">9482819482</span>
+                        <span className="text-slate-100 font-bold">9482819482</span>
                       </div>
                       <div>
                         <span className="text-slate-500 text-[7px] uppercase block">PIN DEPUTY</span>
-                        <span className="text-white font-bold">SARS-PIN-2026A</span>
+                        <span className="text-slate-100 font-bold">SARS-PIN-2026A</span>
                       </div>
                     </div>
 
                     <div className="grid grid-cols-2 gap-2 pt-1">
                       <div>
                         <span className="text-slate-500 text-[7px] uppercase block">ENTERPRISE NAME</span>
-                        <span className="text-white font-bold truncate block">{result?.businessName}</span>
+                        <span className="text-slate-100 font-bold truncate block">{result?.businessName}</span>
                       </div>
                       <div>
                         <span className="text-slate-500 text-[7px] uppercase block">ISSUED BY AUTHORITY</span>
-                        <span className="text-white font-bold">Commissioner Office</span>
+                        <span className="text-slate-100 font-bold">Commissioner Office</span>
                       </div>
                     </div>
                   </div>
@@ -2169,18 +2169,18 @@ export default function VerifyPage() {
                     <div className="grid grid-cols-2 gap-2">
                       <div>
                         <span className="text-slate-500 text-[7px] uppercase block">BLACK OWNERSHIP PERCENTAGE</span>
-                        <span className="text-white font-bold">100.00%</span>
+                        <span className="text-slate-100 font-bold">100.00%</span>
                       </div>
                       <div>
                         <span className="text-slate-500 text-[7px] uppercase block">BLACK FEMALE OWNERSHIP</span>
-                        <span className="text-white font-bold">51.00%</span>
+                        <span className="text-slate-100 font-bold">51.00%</span>
                       </div>
                     </div>
 
                     <div className="grid grid-cols-2 gap-2 pt-1">
                       <div>
                         <span className="text-slate-500 text-[7px] uppercase block">ENTERPRISE NAME</span>
-                        <span className="text-white font-bold truncate block">{result?.businessName}</span>
+                        <span className="text-slate-100 font-bold truncate block">{result?.businessName}</span>
                       </div>
                       <div>
                         <span className="text-slate-500 text-[7px] uppercase block">B-BBEE RECOGNITION LEVEL</span>
@@ -2191,7 +2191,7 @@ export default function VerifyPage() {
 
                   <div className="bg-slate-900/60 border border-slate-800/80 p-3 rounded-xl space-y-2 text-center">
                     <div className="text-[7px] text-slate-500 uppercase tracking-widest">REGULATORY DECLARATION</div>
-                    <div className="text-[12px] text-white font-black uppercase tracking-wider">LEVEL 1 CONTRIBUTOR</div>
+                    <div className="text-[12px] text-slate-100 font-black uppercase tracking-wider">LEVEL 1 CONTRIBUTOR</div>
                     <p className="text-[8px] text-slate-400 font-sans leading-normal px-2">
                       Sworn affidavit signed and witnessed by a registered Commissioner of Oaths. Standard micro-merchant rules apply.
                     </p>
@@ -2214,18 +2214,18 @@ export default function VerifyPage() {
                     <div className="grid grid-cols-2 gap-2">
                       <div>
                         <span className="text-slate-500 text-[7px] uppercase block">REGISTRATION NUMBER</span>
-                        <span className="text-white font-bold">{result?.verificationId}</span>
+                        <span className="text-slate-100 font-bold">{result?.verificationId}</span>
                       </div>
                       <div>
                         <span className="text-slate-500 text-[7px] uppercase block">ENTERPRISE TYPE</span>
-                        <span className="text-white font-bold">Private Company (Pty) Ltd</span>
+                        <span className="text-slate-100 font-bold">Private Company (Pty) Ltd</span>
                       </div>
                     </div>
 
                     <div className="grid grid-cols-2 gap-2 pt-1">
                       <div>
                         <span className="text-slate-500 text-[7px] uppercase block">ENTERPRISE NAME</span>
-                        <span className="text-white font-bold truncate block">{result?.businessName}</span>
+                        <span className="text-slate-100 font-bold truncate block">{result?.businessName}</span>
                       </div>
                       <div>
                         <span className="text-slate-500 text-[7px] uppercase block">COMPLIANCE FILINGS</span>
@@ -2236,7 +2236,7 @@ export default function VerifyPage() {
 
                   <div className="bg-slate-900/60 border border-slate-800/80 p-3 rounded-xl space-y-1.5 text-center">
                     <div className="text-[7px] text-slate-500 uppercase tracking-widest">REGULATORY DIRECTIVES</div>
-                    <div className="text-[11px] text-white font-bold">DISCLOSURE COMPLIANT</div>
+                    <div className="text-[11px] text-slate-100 font-bold">DISCLOSURE COMPLIANT</div>
                     <p className="text-[8px] text-slate-400 font-sans leading-normal px-2">
                       Beneficial ownership and directorship filings match verified identities. Cryptographic checksum signed by CIPC Node.
                     </p>
@@ -2250,7 +2250,7 @@ export default function VerifyPage() {
                       <span className="text-slate-400 font-extrabold text-[12px] tracking-wider block">LEDGER RECORD</span>
                       <span className="text-[7px] text-slate-500 block">CUSTOM UPLOADED DOCUMENT</span>
                     </div>
-                    <div className="bg-slate-950 border border-slate-800 px-2 py-0.5 rounded text-white text-[8px] font-black uppercase tracking-wider">
+                    <div className="bg-slate-950 border border-slate-800 px-2 py-0.5 rounded text-slate-100 text-[8px] font-black uppercase tracking-wider">
                       COMPLIANT
                     </div>
                   </div>
@@ -2305,11 +2305,11 @@ export default function VerifyPage() {
             <div className="bg-slate-950/50 rounded-xl p-3 border border-slate-800 space-y-1 text-xxs font-mono text-slate-400">
               <div className="flex justify-between border-b border-slate-900/60 py-1">
                 <span className="text-slate-500">Document Authority:</span>
-                <span className="text-white">{selectedDocForPreview.issuer}</span>
+                <span className="text-slate-100">{selectedDocForPreview.issuer}</span>
               </div>
               <div className="flex justify-between border-b border-slate-900/60 py-1">
                 <span className="text-slate-500">Upload Record Date:</span>
-                <span className="text-white">{selectedDocForPreview.uploadDate}</span>
+                <span className="text-slate-100">{selectedDocForPreview.uploadDate}</span>
               </div>
               <div className="flex justify-between border-b border-slate-900/60 py-1">
                 <span className="text-slate-500">Document Fingerprint:</span>

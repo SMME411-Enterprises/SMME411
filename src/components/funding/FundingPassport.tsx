@@ -32,7 +32,7 @@ export default function FundingPassport({ businessInfo, salesList }: FundingPass
             <div className="absolute -top-1 -right-1 w-3 h-3 bg-emerald-400 rounded-full border border-slate-900"></div>
           </div>
           <div>
-            <h3 className="font-extrabold text-white text-base flex items-center gap-2">
+            <h3 className="font-extrabold text-slate-100 text-base flex items-center gap-2">
               SMME Business DNA Passport
               <span className="text-[9px] bg-blue-500/15 text-blue-400 border border-blue-500/30 px-1.5 py-0.5 rounded font-bold uppercase">Official</span>
             </h3>

@@ -385,7 +385,7 @@ export default function WhatsAppOS({
               className={`py-1.5 rounded-lg text-[9px] font-bold font-mono uppercase transition-all whitespace-nowrap cursor-pointer ${
                 activeTemplate === 'receipt' 
                   ? 'bg-[#00a884] text-white border border-[#00a884]' 
-                  : 'text-slate-400 hover:text-white'
+                  : 'text-slate-400 hover:text-slate-100'
               }`}
             >
               Receipt
@@ -395,7 +395,7 @@ export default function WhatsAppOS({
               className={`py-1.5 rounded-lg text-[9px] font-bold font-mono uppercase transition-all whitespace-nowrap cursor-pointer ${
                 activeTemplate === 'bulk_proc' 
                   ? 'bg-[#00a884] text-white border border-[#00a884]' 
-                  : 'text-slate-400 hover:text-white'
+                  : 'text-slate-400 hover:text-slate-100'
               }`}
             >
               Wholesale
@@ -405,7 +405,7 @@ export default function WhatsAppOS({
               className={`py-1.5 rounded-lg text-[9px] font-bold font-mono uppercase transition-all whitespace-nowrap cursor-pointer ${
                 activeTemplate === 'sefa_compliance' 
                   ? 'bg-[#00a884] text-white border border-[#00a884]' 
-                  : 'text-slate-400 hover:text-white'
+                  : 'text-slate-400 hover:text-slate-100'
               }`}
             >
               SEFA Cert

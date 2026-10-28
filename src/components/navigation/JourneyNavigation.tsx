@@ -102,7 +102,7 @@ export function JourneyNavigation({ user }: JourneyNavigationProps) {
                 </div>
                 
                 <div className="flex flex-col min-w-0">
-                  <span className={`text-[11px] truncate ${isActive ? 'font-bold text-white' : isCompleted ? 'text-slate-300 font-medium' : 'text-slate-500'}`}>
+                  <span className={`text-[11px] truncate ${isActive ? 'font-bold text-slate-100' : isCompleted ? 'text-slate-300 font-medium' : 'text-slate-500'}`}>
                     {step}
                   </span>
                   <span className="text-[9px] font-mono text-slate-500 select-none uppercase tracking-tight">

@@ -534,7 +534,7 @@ export const QRScanner: React.FC<QRScannerProps> = ({ onScanSuccess, onError, se
           <button
             type="button"
             onClick={() => setScanStatus(null)}
-            className="text-slate-400 hover:text-white text-[10px] uppercase font-bold px-1.5 py-0.5 rounded cursor-pointer"
+            className="text-slate-400 hover:text-slate-100 text-[10px] uppercase font-bold px-1.5 py-0.5 rounded cursor-pointer"
           >
             ×
           </button>
@@ -651,7 +651,7 @@ export const QRScanner: React.FC<QRScannerProps> = ({ onScanSuccess, onError, se
                       <button
                         type="button"
                         onClick={() => setShowScanGuide(false)}
-                        className="text-slate-400 hover:text-white font-bold cursor-pointer text-[8px] bg-slate-900 hover:bg-slate-800 border border-slate-800 px-1.5 py-0.5 rounded transition-colors"
+                        className="text-slate-400 hover:text-slate-100 font-bold cursor-pointer text-[8px] bg-slate-900 hover:bg-slate-800 border border-slate-800 px-1.5 py-0.5 rounded transition-colors"
                       >
                         HIDE
                       </button>
@@ -868,7 +868,7 @@ export const QRScanner: React.FC<QRScannerProps> = ({ onScanSuccess, onError, se
                           </div>
                           <div className="flex flex-col min-w-[90px]">
                             <div className="flex items-center gap-1">
-                              <span className="text-[9px] font-bold text-slate-200 group-hover:text-white truncate max-w-[85px] transition-colors">
+                              <span className="text-[9px] font-bold text-slate-200 group-hover:text-slate-100 truncate max-w-[85px] transition-colors">
                                 {scan.name}
                               </span>
                               <span className={`text-[7px] font-mono font-extrabold uppercase px-1 py-0.2 rounded border ${
@@ -920,7 +920,7 @@ export const QRScanner: React.FC<QRScannerProps> = ({ onScanSuccess, onError, se
                     if (manualCodeError) setManualCodeError(null);
                   }}
                   placeholder="e.g. CERT-2026-0819 or full URL"
-                  className="w-full bg-slate-900 border border-slate-800 focus:border-indigo-500 rounded-lg pl-8 pr-16 py-2 text-xs text-white placeholder-slate-500 font-mono focus:outline-none"
+                  className="w-full bg-slate-900 border border-slate-800 focus:border-indigo-500 rounded-lg pl-8 pr-16 py-2 text-xs text-slate-100 placeholder-slate-500 font-mono focus:outline-none"
                 />
                 <button
                   type="button"

@@ -449,7 +449,7 @@ export function BusinessIntelligenceDashboard() {
     return (
       <div className="text-center py-16 bg-slate-950 text-slate-200 rounded-xl border border-slate-800 max-w-xl mx-auto my-8">
         <Activity className="w-16 h-16 text-slate-600 mx-auto mb-4" />
-        <h3 className="text-xl font-black text-white">No Intelligence Data</h3>
+        <h3 className="text-xl font-black text-slate-100">No Intelligence Data</h3>
         <p className="text-slate-400 mt-2 text-sm px-8">Start taking actions across the platform to build your business intelligence profile.</p>
         <Button className="mt-6" onClick={fetchIntelligence}>
           <RefreshCw className="w-4 h-4 mr-2" /> Try Again
@@ -475,7 +475,7 @@ export function BusinessIntelligenceDashboard() {
                 </span>
               )}
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight flex items-center gap-2 mt-2">
+            <h1 className="text-2xl sm:text-3xl font-black text-slate-100 tracking-tight flex items-center gap-2 mt-2">
               <Activity className="w-8 h-8 text-indigo-500" />
               Intelligence & Strategy Hub
             </h1>
@@ -552,7 +552,7 @@ export function BusinessIntelligenceDashboard() {
                   </div>
                   <div>
                     <span className="text-[10px] font-bold uppercase tracking-wider font-mono text-slate-500">Projected Year-5 Turnover</span>
-                    <h3 className="text-3xl font-black text-white mt-1.5 font-mono">
+                    <h3 className="text-3xl font-black text-slate-100 mt-1.5 font-mono">
                       R {targetYearProjection['Turnover (ZAR)'].toLocaleString()}
                     </h3>
                   </div>
@@ -568,7 +568,7 @@ export function BusinessIntelligenceDashboard() {
                   </div>
                   <div>
                     <span className="text-[10px] font-bold uppercase tracking-wider font-mono text-slate-500">Projected Year-5 Trust Score</span>
-                    <h3 className="text-3xl font-black text-white mt-1.5 font-mono">
+                    <h3 className="text-3xl font-black text-slate-100 mt-1.5 font-mono">
                       {targetYearProjection['Trust Score']} <span className="text-xs text-slate-500">/ 1000</span>
                     </h3>
                   </div>
@@ -586,7 +586,7 @@ export function BusinessIntelligenceDashboard() {
                   </div>
                   <div>
                     <span className="text-[10px] font-bold uppercase tracking-wider font-mono text-slate-500">Funding Limit Pre-Approved</span>
-                    <h3 className="text-3xl font-black text-white mt-1.5 font-mono">
+                    <h3 className="text-3xl font-black text-slate-100 mt-1.5 font-mono">
                       R {Math.round((targetYearProjection['Trust Score'] / 1000) * 120000).toLocaleString()}
                     </h3>
                   </div>
@@ -604,7 +604,7 @@ export function BusinessIntelligenceDashboard() {
                 <Card className="lg:col-span-1 p-6 bg-slate-900 border border-slate-800/70 space-y-6">
                   <div className="border-b border-slate-800 pb-3 flex items-center gap-2">
                     <Sliders className="w-5 h-5 text-indigo-400" />
-                    <h3 className="text-sm font-bold uppercase tracking-wider font-mono text-white">Strategic Growth Levers</h3>
+                    <h3 className="text-sm font-bold uppercase tracking-wider font-mono text-slate-100">Strategic Growth Levers</h3>
                   </div>
 
                   <p className="text-xxs text-slate-400 leading-normal">
@@ -615,7 +615,7 @@ export function BusinessIntelligenceDashboard() {
                     {/* Compliance Lever */}
                     <div className="space-y-1.5 p-3.5 rounded-xl border border-slate-800 bg-slate-950/40">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-white flex items-center gap-2">
+                        <span className="text-xs font-bold text-slate-100 flex items-center gap-2">
                           <Shield className="w-4 h-4 text-emerald-400" /> CIPC & POPIA Audit
                         </span>
                         <input
@@ -633,7 +633,7 @@ export function BusinessIntelligenceDashboard() {
                     {/* Bank Linking Lever */}
                     <div className="space-y-1.5 p-3.5 rounded-xl border border-slate-800 bg-slate-950/40">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-white flex items-center gap-2">
+                        <span className="text-xs font-bold text-slate-100 flex items-center gap-2">
                           <DollarSign className="w-4 h-4 text-indigo-400" /> Active Bank Ledger Sync
                         </span>
                         <input
@@ -651,7 +651,7 @@ export function BusinessIntelligenceDashboard() {
                     {/* Digital POS Lever */}
                     <div className="space-y-1.5 p-3.5 rounded-xl border border-slate-800 bg-slate-950/40">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-white flex items-center gap-2">
+                        <span className="text-xs font-bold text-slate-100 flex items-center gap-2">
                           <Zap className="w-4 h-4 text-sky-400" /> WhatsApp Commerce POS
                         </span>
                         <input
@@ -669,7 +669,7 @@ export function BusinessIntelligenceDashboard() {
                     {/* Procurement Lever */}
                     <div className="space-y-1.5 p-3.5 rounded-xl border border-slate-800 bg-slate-950/40">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-white flex items-center gap-2">
+                        <span className="text-xs font-bold text-slate-100 flex items-center gap-2">
                           <Building className="w-4 h-4 text-purple-400" /> Corporate Supply Chain
                         </span>
                         <input
@@ -687,7 +687,7 @@ export function BusinessIntelligenceDashboard() {
                     {/* Youth Employment Slider */}
                     <div className="space-y-2 p-3.5 rounded-xl border border-slate-800 bg-slate-950/40">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-white flex items-center gap-2">
+                        <span className="text-xs font-bold text-slate-100 flex items-center gap-2">
                           <UserCheck className="w-4 h-4 text-pink-400" /> Youth Staffing (Jobs)
                         </span>
                         <span className="text-xs font-bold text-indigo-400 font-mono">{levers.staffing} Employed</span>
@@ -708,7 +708,7 @@ export function BusinessIntelligenceDashboard() {
                     {/* Capex Investment Slider */}
                     <div className="space-y-2 p-3.5 rounded-xl border border-slate-800 bg-slate-950/40">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-white flex items-center gap-2">
+                        <span className="text-xs font-bold text-slate-100 flex items-center gap-2">
                           <SlidersHorizontal className="w-4 h-4 text-teal-400" /> Capex Asset Investment
                         </span>
                         <span className="text-xs font-bold text-indigo-400 font-mono">R {levers.capexInvestment.toLocaleString()}</span>
@@ -804,7 +804,7 @@ export function BusinessIntelligenceDashboard() {
                           <span className="text-xxs font-mono text-indigo-400 font-bold">Year 1</span>
                           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
                         </div>
-                        <h4 className="text-xs font-bold text-white">Trust Foundation</h4>
+                        <h4 className="text-xs font-bold text-slate-100">Trust Foundation</h4>
                         <p className="text-[10px] text-slate-500 leading-normal">
                           Register CIPC, establish POPIA compliance structure, and activate TraderOS passport.
                         </p>
@@ -820,7 +820,7 @@ export function BusinessIntelligenceDashboard() {
                             <div className="w-3.5 h-3.5 rounded-full border border-slate-700" />
                           )}
                         </div>
-                        <h4 className="text-xs font-bold text-white">Financial Sync</h4>
+                        <h4 className="text-xs font-bold text-slate-100">Financial Sync</h4>
                         <p className="text-[10px] text-slate-500 leading-normal">
                           Secure digital bank sync, unlock formal transaction tracking & commercial rating.
                         </p>
@@ -836,7 +836,7 @@ export function BusinessIntelligenceDashboard() {
                             <div className="w-3.5 h-3.5 rounded-full border border-slate-700" />
                           )}
                         </div>
-                        <h4 className="text-xs font-bold text-white">Transactional POS</h4>
+                        <h4 className="text-xs font-bold text-slate-100">Transactional POS</h4>
                         <p className="text-[10px] text-slate-500 leading-normal">
                           Scale digital sales through automated WhatsApp order checking & mobile catalog lines.
                         </p>
@@ -852,7 +852,7 @@ export function BusinessIntelligenceDashboard() {
                             <div className="w-3.5 h-3.5 rounded-full border border-slate-700" />
                           )}
                         </div>
-                        <h4 className="text-xs font-bold text-white">Job Creation</h4>
+                        <h4 className="text-xs font-bold text-slate-100">Job Creation</h4>
                         <p className="text-[10px] text-slate-500 leading-normal">
                           Integrate youth staffing, multiply community impact index score to earn tax rebates.
                         </p>
@@ -868,7 +868,7 @@ export function BusinessIntelligenceDashboard() {
                             <div className="w-3.5 h-3.5 rounded-full border border-slate-700" />
                           )}
                         </div>
-                        <h4 className="text-xs font-bold text-white">Corporate Supply</h4>
+                        <h4 className="text-xs font-bold text-slate-100">Corporate Supply</h4>
                         <p className="text-[10px] text-slate-500 leading-normal">
                           Unlock institutional procurement pipelines and credit lines over R100,000.
                         </p>
@@ -888,7 +888,7 @@ export function BusinessIntelligenceDashboard() {
                     <Sparkles className="w-6 h-6" />
                   </div>
                   <div className="space-y-1">
-                    <h3 className="text-sm font-bold text-white uppercase tracking-tight">Lock in Your Strategic Pipeline Plan</h3>
+                    <h3 className="text-sm font-bold text-slate-100 uppercase tracking-tight">Lock in Your Strategic Pipeline Plan</h3>
                     <p className="text-xs text-slate-400 leading-relaxed">
                       Download this analytical forecast model prospectus. Submit it directly to our partner local credit providers to pre-qualify for formal commercial assets funding.
                     </p>
@@ -922,7 +922,7 @@ export function BusinessIntelligenceDashboard() {
                 {data.trends.data && data.trends.data.length > 0 && (
                   <Card>
                     <div className="flex items-center justify-between mb-6">
-                      <h3 className="text-base font-bold text-white tracking-tight flex items-center">
+                      <h3 className="text-base font-bold text-slate-100 tracking-tight flex items-center">
                         <BarChart3 className="w-4.5 h-4.5 text-indigo-400 mr-2" />
                         Ledger Activity Momentum
                       </h3>
@@ -959,7 +959,7 @@ export function BusinessIntelligenceDashboard() {
 
                 {/* Recent Events List */}
                 <Card className="p-6 bg-slate-900 border border-slate-800">
-                  <h3 className="text-base font-bold text-white mb-5 tracking-tight flex items-center">
+                  <h3 className="text-base font-bold text-slate-100 mb-5 tracking-tight flex items-center">
                     <Activity className="w-4.5 h-4.5 text-indigo-400 mr-2" />
                     Ledger Activity History
                   </h3>
@@ -974,7 +974,7 @@ export function BusinessIntelligenceDashboard() {
                           }`} />
                         </div>
                         <div className="flex-1">
-                          <p className="text-sm font-bold text-white">{event.eventName}</p>
+                          <p className="text-sm font-bold text-slate-100">{event.eventName}</p>
                           <div className="flex items-center gap-2 mt-1">
                             <span className="text-xxs font-bold uppercase tracking-wider text-slate-500">{event.eventCategory}</span>
                             <span className="text-slate-600 text-[10px]">•</span>
@@ -1003,7 +1003,7 @@ export function BusinessIntelligenceDashboard() {
                       className="flex items-center justify-between cursor-pointer border-b border-slate-800 pb-3" 
                       onClick={() => setShowInsights(!showInsights)}
                     >
-                      <h4 className="font-bold text-white text-sm flex items-center uppercase tracking-wider">
+                      <h4 className="font-bold text-slate-100 text-sm flex items-center uppercase tracking-wider">
                         <Zap className="w-4 h-4 mr-2 text-amber-400" />
                         AI Insights ({data.topInsights.length})
                       </h4>
@@ -1039,7 +1039,7 @@ export function BusinessIntelligenceDashboard() {
                       className="flex items-center justify-between cursor-pointer border-b border-slate-800 pb-3" 
                       onClick={() => setShowMilestones(!showMilestones)}
                     >
-                      <h4 className="font-bold text-white text-sm flex items-center uppercase tracking-wider">
+                      <h4 className="font-bold text-slate-100 text-sm flex items-center uppercase tracking-wider">
                         <Award className="w-4 h-4 mr-2 text-amber-400" />
                         Milestones ({data.milestones.length})
                       </h4>
@@ -1051,7 +1051,7 @@ export function BusinessIntelligenceDashboard() {
                           <div key={milestone.id} className="flex items-center gap-3.5 p-3.5 bg-slate-950/60 rounded-xl border border-slate-800/50">
                             <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
                             <div className="flex-1">
-                              <p className="text-xs font-bold text-white">{milestone.milestoneData?.name || milestone.milestoneType}</p>
+                              <p className="text-xs font-bold text-slate-100">{milestone.milestoneData?.name || milestone.milestoneType}</p>
                               <p className="text-[10px] text-slate-400 mt-0.5">
                                 {new Date(milestone.achievedAt).toLocaleDateString()}
                               </p>
@@ -1065,21 +1065,21 @@ export function BusinessIntelligenceDashboard() {
 
                 {/* Quick Stats Summary Card */}
                 <Card className="p-5 bg-slate-900 border border-slate-800">
-                  <h4 className="font-bold text-white text-sm uppercase tracking-wider border-b border-slate-800 pb-3 mb-4">
+                  <h4 className="font-bold text-slate-100 text-sm uppercase tracking-wider border-b border-slate-800 pb-3 mb-4">
                     Ledger Vitality Stats
                   </h4>
                   <div className="space-y-3 font-mono text-xs text-slate-300">
                     <div className="flex justify-between border-b border-slate-800/40 pb-2">
                       <span className="text-slate-500">Unique Event Types</span>
-                      <span className="font-bold text-white">{data.summary.uniqueEventTypes}</span>
+                      <span className="font-bold text-slate-100">{data.summary.uniqueEventTypes}</span>
                     </div>
                     <div className="flex justify-between border-b border-slate-800/40 pb-2">
                       <span className="text-slate-500">Total Milestones</span>
-                      <span className="font-bold text-white">{data.summary.totalMilestones}</span>
+                      <span className="font-bold text-slate-100">{data.summary.totalMilestones}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-slate-500">Last Ledger Entry</span>
-                      <span className="font-bold text-white">
+                      <span className="font-bold text-slate-100">
                         {data.summary.lastEventAt 
                           ? new Date(data.summary.lastEventAt).toLocaleDateString()
                           : 'Never'
@@ -1120,7 +1120,7 @@ export function BusinessIntelligenceDashboard() {
                       <span className="p-1.5 bg-indigo-500/10 rounded-lg border border-indigo-500/20 text-indigo-400">
                         <Lock className="w-4.5 h-4.5" />
                       </span>
-                      <h3 className="text-lg font-black text-white tracking-tight">Anonymized Insights Consent</h3>
+                      <h3 className="text-lg font-black text-slate-100 tracking-tight">Anonymized Insights Consent</h3>
                     </div>
                     <p className="text-xs text-slate-400 leading-relaxed max-w-2xl">
                       The SMME411 Business Intelligence Network is designed to leverage secure, aggregated, and fully anonymized operational metrics once enough businesses opt in -- it is not yet live. No names, phone numbers, or corporate credentials would ever be shared. This toggle only saves your preference for when it launches.
@@ -1165,7 +1165,7 @@ export function BusinessIntelligenceDashboard() {
                         </span>
                         <Sparkles className="w-4 h-4 text-amber-400/80" />
                       </div>
-                      <h4 className="text-sm font-extrabold text-white group-hover:text-indigo-400 transition-colors duration-150 tracking-tight">
+                      <h4 className="text-sm font-extrabold text-slate-100 group-hover:text-indigo-400 transition-colors duration-150 tracking-tight">
                         {insight.title}
                       </h4>
                       <p className="text-xs text-slate-400 leading-relaxed">
@@ -1187,7 +1187,7 @@ export function BusinessIntelligenceDashboard() {
                   <div>
                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
                       <div className="space-y-1">
-                        <h3 className="text-base font-bold text-white tracking-tight flex items-center">
+                        <h3 className="text-base font-bold text-slate-100 tracking-tight flex items-center">
                           <Building className="w-5 h-5 text-indigo-400 mr-2" />
                           Regional Supplier Performance Index
                         </h3>
@@ -1230,7 +1230,7 @@ export function BusinessIntelligenceDashboard() {
                             .filter((s) => supplierRegionFilter === 'ALL' || s.region === supplierRegionFilter)
                             .map((supplier) => (
                               <tr key={supplier.id} className="text-xs hover:bg-slate-950/20 group transition duration-150">
-                                <td className="py-4 font-bold text-white group-hover:text-indigo-400 transition-colors">
+                                <td className="py-4 font-bold text-slate-100 group-hover:text-indigo-400 transition-colors">
                                   {supplier.name}
                                 </td>
                                 <td className="py-4 text-slate-400 font-mono text-xxs tracking-wider">
@@ -1276,7 +1276,7 @@ export function BusinessIntelligenceDashboard() {
                 {/* Right Side: Seasonal Township Industry Forecast */}
                 <Card radius="2xl" className="flex flex-col justify-between">
                   <div>
-                    <h3 className="text-base font-bold text-white tracking-tight mb-1 flex items-center">
+                    <h3 className="text-base font-bold text-slate-100 tracking-tight mb-1 flex items-center">
                       <SlidersHorizontal className="w-5 h-5 text-indigo-400 mr-2" />
                       Township Demand Forecasts
                     </h3>
@@ -1288,7 +1288,7 @@ export function BusinessIntelligenceDashboard() {
                       {networkData.seasonalTrends.map((trend) => (
                         <div key={trend.sector} className="p-4 bg-slate-950/60 rounded-xl border border-slate-800/80">
                           <div className="flex justify-between items-center mb-2.5">
-                            <span className="text-xs font-black text-white">{trend.sector}</span>
+                            <span className="text-xs font-black text-slate-100">{trend.sector}</span>
                             <span className="text-xxs font-mono text-slate-500">Peak Period</span>
                           </div>
                           
@@ -1322,7 +1322,7 @@ export function BusinessIntelligenceDashboard() {
               {/* Section 3: Strategic Funding Matches & Success Rates */}
               <Card radius="2xl">
                 <div className="mb-6">
-                  <h3 className="text-base font-bold text-white tracking-tight flex items-center">
+                  <h3 className="text-base font-bold text-slate-100 tracking-tight flex items-center">
                     <UserCheck className="w-5 h-5 text-indigo-400 mr-2" />
                     Capital Allocation & Funding Product Performance
                   </h3>
@@ -1343,7 +1343,7 @@ export function BusinessIntelligenceDashboard() {
                             {product.conversionTimeDays}d Avg
                           </span>
                         </div>
-                        <h4 className="text-xs font-black text-white leading-snug">
+                        <h4 className="text-xs font-black text-slate-100 leading-snug">
                           {product.name}
                         </h4>
                       </div>
@@ -1355,7 +1355,7 @@ export function BusinessIntelligenceDashboard() {
                         </div>
                         <div className="flex justify-between items-center text-xs">
                           <span className="text-slate-500 font-mono">Avg Amount</span>
-                          <span className="font-extrabold text-white font-mono">R{product.avgAmount.toLocaleString()}</span>
+                          <span className="font-extrabold text-slate-100 font-mono">R{product.avgAmount.toLocaleString()}</span>
                         </div>
                         <div className="flex justify-between items-center text-xs">
                           <span className="text-slate-500 font-mono">Growth Lift</span>

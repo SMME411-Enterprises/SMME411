@@ -283,7 +283,7 @@ export function TrustCentre({ businessId = 'b-gugulethu-trader' }: TrustCentrePr
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
           <div>
-            <h1 className="text-3xl font-black text-white flex items-center tracking-tight">
+            <h1 className="text-3xl font-black text-slate-100 flex items-center tracking-tight">
               <Shield className="w-8 h-8 mr-2 text-blue-500" />
               Business Trust System
             </h1>
@@ -293,7 +293,7 @@ export function TrustCentre({ businessId = 'b-gugulethu-trader' }: TrustCentrePr
           </div>
           <div className="flex items-center gap-4 self-start md:self-auto">
             <span className="text-xs text-slate-500 font-mono">Last updated: {new Date().toLocaleString()}</span>
-            <Button variant="outline" size="sm" onClick={fetchTrustCentre} className="border-slate-800 text-slate-300 hover:text-white hover:bg-slate-800">
+            <Button variant="outline" size="sm" onClick={fetchTrustCentre} className="border-slate-800 text-slate-300 hover:text-slate-100 hover:bg-slate-800">
               <RefreshCw className="w-4 h-4 mr-2 text-blue-400" />
               Refresh
             </Button>
@@ -307,7 +307,7 @@ export function TrustCentre({ businessId = 'b-gugulethu-trader' }: TrustCentrePr
             className={`px-4 py-2.5 text-xs font-mono font-black uppercase border-b-2 transition-all cursor-pointer ${
               trustTab === 'compliance'
                 ? 'border-blue-500 text-blue-400 font-extrabold'
-                : 'border-transparent text-slate-400 hover:text-white hover:border-slate-700'
+                : 'border-transparent text-slate-400 hover:text-slate-100 hover:border-slate-700'
             }`}
           >
             Corporate Compliance
@@ -317,7 +317,7 @@ export function TrustCentre({ businessId = 'b-gugulethu-trader' }: TrustCentrePr
             className={`px-4 py-2.5 text-xs font-mono font-black uppercase border-b-2 transition-all flex items-center gap-1.5 cursor-pointer ${
               trustTab === 'financial'
                 ? 'border-blue-500 text-blue-400 font-extrabold'
-                : 'border-transparent text-slate-400 hover:text-white hover:border-slate-700'
+                : 'border-transparent text-slate-400 hover:text-slate-100 hover:border-slate-700'
             }`}
           >
             <Wallet className="w-4 h-4" />
@@ -328,7 +328,7 @@ export function TrustCentre({ businessId = 'b-gugulethu-trader' }: TrustCentrePr
             className={`px-4 py-2.5 text-xs font-mono font-black uppercase border-b-2 transition-all flex items-center gap-1.5 cursor-pointer ${
               trustTab === 'badges'
                 ? 'border-blue-500 text-blue-400 font-extrabold'
-                : 'border-transparent text-slate-400 hover:text-white hover:border-slate-700'
+                : 'border-transparent text-slate-400 hover:text-slate-100 hover:border-slate-700'
             }`}
           >
             <BadgeCheck className="w-4 h-4" />
@@ -339,7 +339,7 @@ export function TrustCentre({ businessId = 'b-gugulethu-trader' }: TrustCentrePr
             className={`px-4 py-2.5 text-xs font-mono font-black uppercase border-b-2 transition-all flex items-center gap-1.5 cursor-pointer ${
               trustTab === 'certifications'
                 ? 'border-blue-500 text-blue-400 font-extrabold'
-                : 'border-transparent text-slate-400 hover:text-white hover:border-slate-700'
+                : 'border-transparent text-slate-400 hover:text-slate-100 hover:border-slate-700'
             }`}
           >
             <Award className="w-4 h-4 text-amber-400" />
@@ -350,7 +350,7 @@ export function TrustCentre({ businessId = 'b-gugulethu-trader' }: TrustCentrePr
             className={`px-4 py-2.5 text-xs font-mono font-black uppercase border-b-2 transition-all flex items-center gap-1.5 cursor-pointer ${
               trustTab === 'growth'
                 ? 'border-blue-500 text-blue-400 font-extrabold'
-                : 'border-transparent text-slate-400 hover:text-white hover:border-slate-700'
+                : 'border-transparent text-slate-400 hover:text-slate-100 hover:border-slate-700'
             }`}
           >
             <TrendingUp className="w-4 h-4 text-blue-400" />
@@ -365,7 +365,7 @@ export function TrustCentre({ businessId = 'b-gugulethu-trader' }: TrustCentrePr
               <Sparkles className="w-4 h-4 animate-spin-slow" />
             </div>
             <div>
-              <h5 className="font-extrabold text-white">{toast.title}</h5>
+              <h5 className="font-extrabold text-slate-100">{toast.title}</h5>
               <p className="text-[10px] text-slate-400 mt-0.5">{toast.desc}</p>
             </div>
           </div>
@@ -426,7 +426,7 @@ export function TrustCentre({ businessId = 'b-gugulethu-trader' }: TrustCentrePr
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <Card className="p-5 border-l-4 border-l-indigo-500 bg-slate-900 border border-slate-800">
                     <div className="flex items-start justify-between mb-3">
-                      <h4 className="font-black text-white text-sm flex items-center gap-2">
+                      <h4 className="font-black text-slate-100 text-sm flex items-center gap-2">
                         <Wallet className="w-5 h-5 text-indigo-400" />
                         Business Passport
                       </h4>
@@ -449,7 +449,7 @@ export function TrustCentre({ businessId = 'b-gugulethu-trader' }: TrustCentrePr
 
                   <Card className="p-5 border-l-4 border-l-amber-500 bg-slate-900 border border-slate-800">
                     <div className="flex items-start justify-between mb-3">
-                      <h4 className="font-black text-white text-sm flex items-center gap-2">
+                      <h4 className="font-black text-slate-100 text-sm flex items-center gap-2">
                         <Award className="w-5 h-5 text-amber-400" />
                         SMME Certification
                       </h4>
@@ -569,7 +569,7 @@ export function TrustCentre({ businessId = 'b-gugulethu-trader' }: TrustCentrePr
                 {/* Trust Benefits */}
                 <Card className="p-5 bg-slate-900 border border-slate-800">
                   <div className="flex items-center justify-between cursor-pointer mb-3" onClick={() => setExpandedBenefits(!expandedBenefits)}>
-                    <h4 className="font-black text-white text-sm flex items-center gap-2">
+                    <h4 className="font-black text-slate-100 text-sm flex items-center gap-2">
                       <Star className="w-5 h-5 text-amber-400 fill-amber-400" />
                       Unlocked Trust Benefits
                     </h4>
@@ -614,7 +614,7 @@ export function TrustCentre({ businessId = 'b-gugulethu-trader' }: TrustCentrePr
 
                 {/* Quick Actions */}
                 <Card className="p-5 bg-slate-900 border border-slate-800">
-                  <h4 className="font-black text-white text-sm mb-3 flex items-center gap-2">
+                  <h4 className="font-black text-slate-100 text-sm mb-3 flex items-center gap-2">
                     <TrendingUp className="w-5 h-5 text-emerald-400" />
                     Improve Trust Score
                   </h4>
@@ -652,7 +652,7 @@ export function TrustCentre({ businessId = 'b-gugulethu-trader' }: TrustCentrePr
             {/* Verification Timeline */}
             <Card className="p-6 mt-6 bg-slate-900 border border-slate-800">
               <div className="flex items-center justify-between cursor-pointer" onClick={() => setExpandedTimeline(!expandedTimeline)}>
-                <h3 className="text-lg font-black text-white flex items-center gap-2">
+                <h3 className="text-lg font-black text-slate-100 flex items-center gap-2">
                   <Clock className="w-5 h-5 text-slate-400" />
                   Verification Timeline Logs
                 </h3>
@@ -691,7 +691,7 @@ export function TrustCentre({ businessId = 'b-gugulethu-trader' }: TrustCentrePr
 
             {/* Level Progression Flow */}
             <Card className="p-6 mt-6 overflow-x-auto bg-slate-900 border border-slate-800">
-              <h3 className="text-lg font-black text-white mb-6 flex items-center gap-2">
+              <h3 className="text-lg font-black text-slate-100 mb-6 flex items-center gap-2">
                 <Sparkles className="w-5 h-5 text-amber-400" />
                 Your Trust Journey Path
               </h3>
@@ -764,7 +764,7 @@ export function TrustCentre({ businessId = 'b-gugulethu-trader' }: TrustCentrePr
             <button
               type="button"
               onClick={() => setVerifyStep(null)}
-              className="absolute -top-3 -right-3 z-10 w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 flex items-center justify-center cursor-pointer transition-colors"
+              className="absolute -top-3 -right-3 z-10 w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-slate-100 border border-slate-700 flex items-center justify-center cursor-pointer transition-colors"
             >
               <X className="w-4 h-4" />
             </button>
@@ -785,7 +785,7 @@ export function TrustCentre({ businessId = 'b-gugulethu-trader' }: TrustCentrePr
             <button
               type="button"
               onClick={() => setVerifyStep(null)}
-              className="absolute -top-3 -right-3 z-10 w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 flex items-center justify-center cursor-pointer transition-colors"
+              className="absolute -top-3 -right-3 z-10 w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-slate-100 border border-slate-700 flex items-center justify-center cursor-pointer transition-colors"
             >
               <X className="w-4 h-4" />
             </button>

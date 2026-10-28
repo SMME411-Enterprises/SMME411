@@ -254,7 +254,7 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
           <div className="mx-auto w-12 h-12 rounded-full bg-indigo-500/10 flex items-center justify-center text-indigo-400">
             <Landmark className="w-6 h-6 animate-pulse" />
           </div>
-          <h2 className="font-extrabold text-white text-base tracking-tight">SMME411 Investment Hub Signature Barrier</h2>
+          <h2 className="font-extrabold text-slate-100 text-base tracking-tight">SMME411 Investment Hub Signature Barrier</h2>
           <p className="text-xxs text-slate-400">Please sign the mutual Non-Disclosure Agreement (NDA) to inspect formal funding tracks & B-BBEE securitized pools.</p>
         </div>
 
@@ -281,7 +281,7 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
                   type="text"
                   required
                   placeholder="e.g. Johnathan Doe"
-                  className="w-full bg-slate-900 border border-slate-800 p-2 rounded text-white font-sans focus:border-indigo-500"
+                  className="w-full bg-slate-900 border border-slate-800 p-2 rounded text-slate-100 font-sans focus:border-indigo-500"
                   value={ndaForm.name}
                   onChange={e => setNdaForm({...ndaForm, name: e.target.value})}
                 />
@@ -293,7 +293,7 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
                   type="email"
                   required
                   placeholder="e.g. john@venturcapital.co.za"
-                  className="w-full bg-slate-900 border border-slate-800 p-2 rounded text-white font-sans focus:border-indigo-500"
+                  className="w-full bg-slate-900 border border-slate-800 p-2 rounded text-slate-100 font-sans focus:border-indigo-500"
                   value={ndaForm.email}
                   onChange={e => setNdaForm({...ndaForm, email: e.target.value})}
                 />
@@ -304,7 +304,7 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
                 <input
                   type="text"
                   placeholder="e.g. Cape Venture Funds"
-                  className="w-full bg-slate-900 border border-slate-800 p-2 rounded text-white font-sans focus:border-indigo-500"
+                  className="w-full bg-slate-900 border border-slate-800 p-2 rounded text-slate-100 font-sans focus:border-indigo-500"
                   value={ndaForm.firm}
                   onChange={e => setNdaForm({...ndaForm, firm: e.target.value})}
                 />
@@ -353,7 +353,7 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
               </>
             ) : (
               <>
-                <p className="text-xxs text-slate-400 leading-normal">A real DocuSign signing request has been emailed to <span className="text-white font-semibold">{ndaForm.email}</span>. Open it, complete the signature there, then come back and check your status.</p>
+                <p className="text-xxs text-slate-400 leading-normal">A real DocuSign signing request has been emailed to <span className="text-slate-100 font-semibold">{ndaForm.email}</span>. Open it, complete the signature there, then come back and check your status.</p>
                 <button
                   type="button"
                   onClick={checkRealStatus}
@@ -385,7 +385,7 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
         <div>
           <div className="flex items-center gap-2">
             <Landmark className="w-5 h-5 text-indigo-400" />
-            <h2 className="font-extrabold text-white text-base">
+            <h2 className="font-extrabold text-slate-100 text-base">
               Investor Pitch Hub & SMME411 Securitization
             </h2>
             <span className="text-[8px] bg-slate-950 border border-slate-800 px-2.5 py-0.5 rounded-full text-indigo-400 font-bold uppercase font-mono tracking-wider">
@@ -402,7 +402,7 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
             className={`px-3 py-1.5 rounded-lg font-black uppercase transition-all whitespace-nowrap ${
               subTab === 'tracks' 
                 ? 'bg-indigo-600 text-white shadow' 
-                : 'text-slate-400 hover:text-white'
+                : 'text-slate-400 hover:text-slate-100'
             }`}
           >
             Venture Tracks
@@ -412,7 +412,7 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
             className={`px-3 py-1.5 rounded-lg font-black uppercase transition-all whitespace-nowrap ${
               subTab === 'traction_dashboard' 
                 ? 'bg-indigo-600 text-white shadow' 
-                : 'text-slate-400 hover:text-white'
+                : 'text-slate-400 hover:text-slate-100'
             }`}
           >
             📈 Live Traction
@@ -422,7 +422,7 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
             className={`px-3 py-1.5 rounded-lg font-black uppercase transition-all whitespace-nowrap ${
               subTab === 'telemetry' 
                 ? 'bg-indigo-600 text-white shadow' 
-                : 'text-slate-400 hover:text-white'
+                : 'text-slate-400 hover:text-slate-100'
             }`}
           >
             Auditable Telemetry
@@ -432,7 +432,7 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
             className={`px-3 py-1.5 rounded-lg font-black uppercase transition-all whitespace-nowrap ${
               subTab === 'cohorts' 
                 ? 'bg-indigo-600 text-white shadow' 
-                : 'text-slate-400 hover:text-white'
+                : 'text-slate-400 hover:text-slate-100'
             }`}
           >
             Cohort Analytics
@@ -442,7 +442,7 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
             className={`px-3 py-1.5 rounded-lg font-black uppercase transition-all whitespace-nowrap ${
               subTab === 'dna' 
                 ? 'bg-indigo-600 text-white shadow' 
-                : 'text-slate-400 hover:text-white'
+                : 'text-slate-400 hover:text-slate-100'
             }`}
           >
             Sovereign DNA™
@@ -495,7 +495,7 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
                 <div className="flex items-center gap-2">
                   <span className="text-2xl">{selectedTrack.icon}</span>
                   <div>
-                    <h3 className="text-sm font-black text-white">{selectedTrack.name}</h3>
+                    <h3 className="text-sm font-black text-slate-100">{selectedTrack.name}</h3>
                     <p className="text-xxs text-indigo-400 font-mono font-bold uppercase">{selectedTrack.tagline}</p>
                   </div>
                 </div>
@@ -662,13 +662,13 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5">
             <div className="bg-slate-950 p-4 rounded-xl border border-slate-800">
               <span className="text-[9px] text-slate-500 block uppercase font-mono tracking-widest">Total Portfolios</span>
-              <span className="text-base font-black text-white block mt-0.5 font-bold font-mono">{metrics.portfolio.total.toLocaleString()}</span>
+              <span className="text-base font-black text-slate-100 block mt-0.5 font-bold font-mono">{metrics.portfolio.total.toLocaleString()}</span>
               <span className="text-[9px] text-slate-400 block mt-1">Matched spaza merchants</span>
             </div>
 
             <div className="bg-slate-950 p-4 rounded-xl border border-slate-800">
               <span className="text-[9px] text-slate-500 block uppercase font-mono tracking-widest">Active Ledgering</span>
-              <span className="text-base font-black text-white block mt-0.5 font-bold font-mono">{metrics.portfolio.active.toLocaleString()}</span>
+              <span className="text-base font-black text-slate-100 block mt-0.5 font-bold font-mono">{metrics.portfolio.active.toLocaleString()}</span>
               <span className="text-[9px] text-slate-400 block mt-1 flex items-center gap-0.5 text-emerald-400">
                 <TrendingUp className="w-3 h-3" /> 71.5% operational velocity
               </span>
@@ -755,7 +755,7 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
                     </PieChart>
                   </ResponsiveContainer>
                   <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                    <span className="text-[16px] font-black font-bold text-white">1.2K</span>
+                    <span className="text-[16px] font-black font-bold text-slate-100">1.2K</span>
                     <span className="text-[8px] text-slate-500 uppercase font-mono">Portfolios</span>
                   </div>
                 </div>

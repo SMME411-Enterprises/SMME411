@@ -89,21 +89,21 @@ export function GrowthMetrics({
               <span className="text-emerald-400 flex items-center gap-1">
                 <Award className="w-3.5 h-3.5" /> Trust Score:
               </span>
-              <strong className="text-white">{data.trustScore} / 1000</strong>
+              <strong className="text-slate-100">{data.trustScore} / 1000</strong>
             </div>
 
             <div className="flex justify-between items-center gap-6">
               <span className="text-cyan-400 flex items-center gap-1">
                 <Coins className="w-3.5 h-3.5" /> Revenue:
               </span>
-              <strong className="text-white">{formatZAR(data.revenue)}</strong>
+              <strong className="text-slate-100">{formatZAR(data.revenue)}</strong>
             </div>
 
             <div className="flex justify-between items-center gap-6">
               <span className="text-amber-400 flex items-center gap-1">
                 <BarChart2 className="w-3.5 h-3.5" /> Monthly POS Orders:
               </span>
-              <strong className="text-white">{data.txCount} txs</strong>
+              <strong className="text-slate-100">{data.txCount} txs</strong>
             </div>
           </div>
         </div>
@@ -138,7 +138,7 @@ export function GrowthMetrics({
             </span>
           </div>
 
-          <h3 className="text-xl font-black text-white tracking-tight flex items-center gap-2 font-display">
+          <h3 className="text-xl font-black text-slate-100 tracking-tight flex items-center gap-2 font-display">
             <TrendingUp className="w-5 h-5 text-emerald-400" />
             Enterprise Growth Metrics & Trust Score Velocity
           </h3>
@@ -157,7 +157,7 @@ export function GrowthMetrics({
               className={`px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold transition-all cursor-pointer ${
                 activeView === 'combined'
                   ? 'bg-indigo-600 text-white shadow-lg'
-                  : 'text-slate-400 hover:text-white'
+                  : 'text-slate-400 hover:text-slate-100'
               }`}
             >
               Combined
@@ -168,7 +168,7 @@ export function GrowthMetrics({
               className={`px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold transition-all cursor-pointer ${
                 activeView === 'trust'
                   ? 'bg-emerald-600 text-white shadow-lg'
-                  : 'text-slate-400 hover:text-white'
+                  : 'text-slate-400 hover:text-slate-100'
               }`}
             >
               Trust Score
@@ -179,7 +179,7 @@ export function GrowthMetrics({
               className={`px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold transition-all cursor-pointer ${
                 activeView === 'revenue'
                   ? 'bg-cyan-600 text-white shadow-lg'
-                  : 'text-slate-400 hover:text-white'
+                  : 'text-slate-400 hover:text-slate-100'
               }`}
             >
               Revenue
@@ -200,7 +200,7 @@ export function GrowthMetrics({
           <button
             type="button"
             onClick={handleExportData}
-            className="p-1.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white transition cursor-pointer"
+            className="p-1.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-slate-100 transition cursor-pointer"
             title="Download Report"
           >
             <Download className="w-3.5 h-3.5" />
@@ -217,7 +217,7 @@ export function GrowthMetrics({
             <Award className="w-3.5 h-3.5 text-emerald-400" />
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-xl font-black text-white">{trustScoreCurrent}</span>
+            <span className="text-xl font-black text-slate-100">{trustScoreCurrent}</span>
             <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/20">
               +{trustScoreGain} pts
             </span>
@@ -234,7 +234,7 @@ export function GrowthMetrics({
             <Coins className="w-3.5 h-3.5 text-cyan-400" />
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-xl font-black text-white">{formatZAR(totalRevenue)}</span>
+            <span className="text-xl font-black text-slate-100">{formatZAR(totalRevenue)}</span>
             <span className="text-[10px] font-bold text-cyan-400 bg-cyan-500/10 px-1.5 py-0.5 rounded border border-cyan-500/20">
               +{revenueGrowthPct}%
             </span>
@@ -251,7 +251,7 @@ export function GrowthMetrics({
             <BarChart2 className="w-3.5 h-3.5 text-amber-400" />
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-xl font-black text-white">380 txs</span>
+            <span className="text-xl font-black text-slate-100">380 txs</span>
             <span className="text-[10px] font-bold text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded border border-amber-500/20">
               High Density
             </span>
@@ -354,7 +354,7 @@ export function GrowthMetrics({
         <div className="flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
           <span>
-            <strong className="text-white">Audit Verified:</strong> Your steady cashbook turnover gains have unlocked <span className="text-emerald-400 font-bold">Level 4 Elite Funding Standing</span>.
+            <strong className="text-slate-100">Audit Verified:</strong> Your steady cashbook turnover gains have unlocked <span className="text-emerald-400 font-bold">Level 4 Elite Funding Standing</span>.
           </span>
         </div>
 

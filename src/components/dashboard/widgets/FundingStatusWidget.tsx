@@ -28,7 +28,7 @@ export function FundingStatusWidget({ businessInfo, onAction }: WidgetProps) {
                 style={{ width: `${readinessScore}%` }}
               />
             </div>
-            <span className="text-sm font-black text-white font-mono shrink-0">{readinessScore}%</span>
+            <span className="text-sm font-black text-slate-100 font-mono shrink-0">{readinessScore}%</span>
           </div>
         </div>
 
@@ -42,7 +42,7 @@ export function FundingStatusWidget({ businessInfo, onAction }: WidgetProps) {
         {onAction && (
           <button 
             onClick={() => onAction('view_funding')}
-            className="text-[10px] font-mono text-indigo-400 hover:text-white transition"
+            className="text-[10px] font-mono text-indigo-400 hover:text-slate-100 transition"
           >
             Apply Now →
           </button>

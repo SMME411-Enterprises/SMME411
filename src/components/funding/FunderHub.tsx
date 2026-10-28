@@ -563,7 +563,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
             <Building2 className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="font-extrabold text-white text-sm">Institutional Funder Portal</h2>
+            <h2 className="font-extrabold text-slate-100 text-sm">Institutional Funder Portal</h2>
             <p className="text-xxs text-slate-400">Manage CIPC authenticated business portfolios and automated underwriting assets</p>
           </div>
         </div>
@@ -573,7 +573,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
             <div className="flex items-center gap-2 bg-slate-950 px-3.5 py-1.5 rounded-xl border border-slate-800 text-xxs">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
               <span className="text-slate-400">Active Funder:</span>
-              <strong className="text-white font-mono">{activeFunder.name}</strong>
+              <strong className="text-slate-100 font-mono">{activeFunder.name}</strong>
               <button 
                 onClick={() => {
                   setActiveFunder(null);
@@ -610,7 +610,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
           
           {/* HEADER HERO */}
           <div className="relative z-10 space-y-2 text-center max-w-2xl mx-auto">
-            <h1 className="text-2xl lg:text-3xl font-black text-white tracking-tight uppercase">Become an SMME411 Funding Partner</h1>
+            <h1 className="text-2xl lg:text-3xl font-black text-slate-100 tracking-tight uppercase">Become an SMME411 Funding Partner</h1>
             <p className="text-xs text-slate-300 leading-relaxed font-sans">
               Access pre-screened, credit-underwritten, and compliance-certified South African township enterprises backed by continuous digital ledger histories.
             </p>
@@ -668,7 +668,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                           </div>
                           
                           <div>
-                            <h3 className="font-extrabold text-xs text-white group-hover:text-blue-400 transition-colors leading-tight">{plan.name}</h3>
+                            <h3 className="font-extrabold text-xs text-slate-100 group-hover:text-blue-400 transition-colors leading-tight">{plan.name}</h3>
                             <p className="text-[10px] text-slate-500 mt-1 leading-snug">{plan.desc}</p>
                           </div>
                         </div>
@@ -695,13 +695,13 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
               <form onSubmit={handleProfileSubmit} className="max-w-3xl mx-auto space-y-6 animate-fade-in bg-slate-950 border border-slate-800 p-6 rounded-2xl">
                 <div className="border-b border-slate-900 pb-3 flex justify-between items-center">
                   <div>
-                    <h2 className="text-sm font-black text-white uppercase tracking-wider">Organizational Credentials & Lending parameters</h2>
+                    <h2 className="text-sm font-black text-slate-100 uppercase tracking-wider">Organizational Credentials & Lending parameters</h2>
                     <p className="text-xxs text-slate-400">Pre-populate compliance tokens used for standard NCR risk-score cards</p>
                   </div>
                   <button 
                     type="button" 
                     onClick={() => setOnboardStep(1)} 
-                    className="text-xxs text-slate-400 hover:text-white"
+                    className="text-xxs text-slate-400 hover:text-slate-100"
                   >
                     ← Back
                   </button>
@@ -842,7 +842,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
               <div className="max-w-lg mx-auto space-y-6 animate-fade-in bg-slate-950 border border-slate-800 p-6 rounded-2xl relative">
                 <div className="text-center space-y-2">
                   <CreditCard className="w-8 h-8 text-indigo-400 mx-auto animate-bounce" />
-                  <h2 className="text-sm font-black text-white uppercase tracking-wider">Commit Institutional Subscription</h2>
+                  <h2 className="text-sm font-black text-slate-100 uppercase tracking-wider">Commit Institutional Subscription</h2>
                   <p className="text-xxs text-slate-400">Processed under secured RSA PayGate clearing frameworks</p>
                 </div>
 
@@ -864,7 +864,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                     <strong className="text-slate-100">{(funderTierPricing[selectedTier].successFee * 100).toFixed(1)}% of approval volume</strong>
                   </div>
                   <div className="flex justify-between pt-2.5 items-baseline border-t border-slate-800">
-                    <span className="font-extrabold text-white text-[11px] uppercase">Immediate Due:</span>
+                    <span className="font-extrabold text-slate-100 text-[11px] uppercase">Immediate Due:</span>
                     <strong className="text-lg text-emerald-400 font-mono font-black">
                       R {funderTierPricing[selectedTier].annualFee.toLocaleString()}
                     </strong>
@@ -904,7 +904,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                 <CheckCircle className="w-12 h-12 text-emerald-400 mx-auto" />
                 
                 <div className="space-y-1.5">
-                  <h2 className="text-base font-black text-white uppercase tracking-wider">Welcome to SMME411 Partner Grid!</h2>
+                  <h2 className="text-base font-black text-slate-100 uppercase tracking-wider">Welcome to SMME411 Partner Grid!</h2>
                   <p className="text-xxxs text-slate-400">Pre-authenticated token activated successfully</p>
                 </div>
 
@@ -963,7 +963,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                 <span className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider">Ready Opportunities</span>
                 <SlidersHorizontal className="w-3.5 h-3.5 text-blue-400 animate-pulse" />
               </div>
-              <strong className="text-2xl text-white font-black block font-mono">
+              <strong className="text-2xl text-slate-100 font-black block font-mono">
                 {filteredApps.filter(a => a.status === 'pending').length} SMMES
               </strong>
               <span className="text-[10px] text-slate-400 block font-sans">Vetted & pending underwriting</span>
@@ -974,7 +974,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                 <span className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider">Active Outstanding</span>
                 <Banknote className="w-3.5 h-3.5 text-emerald-400" />
               </div>
-              <strong className="text-2xl text-white font-black block font-mono">
+              <strong className="text-2xl text-slate-100 font-black block font-mono">
                 R {outstandingSum.toLocaleString()}
               </strong>
               <span className="text-[10px] text-slate-400 block font-sans">Accumulated active capital</span>
@@ -985,7 +985,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                 <span className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider">SMME Portfolio Success</span>
                 <TrendingUp className="w-3.5 h-3.5 text-indigo-400" />
               </div>
-              <strong className="text-2xl text-white font-black block font-mono">
+              <strong className="text-2xl text-slate-100 font-black block font-mono">
                 {activeLoans.length} Loans
               </strong>
               <span className="text-[10px] text-slate-400 block font-sans">Disbursed with active schedules</span>
@@ -1089,11 +1089,11 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                     >
                       <div className="flex justify-between items-start">
                         <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400">All Pipelines</span>
-                        <span className="font-mono text-xs font-black text-white">
+                        <span className="font-mono text-xs font-black text-slate-100">
                           {applications.filter(a => a.status === 'pending').length}
                         </span>
                       </div>
-                      <h4 className="font-extrabold text-white text-xs mt-1.5 font-sans">Ecosystem Queue</h4>
+                      <h4 className="font-extrabold text-slate-100 text-xs mt-1.5 font-sans">Ecosystem Queue</h4>
                       <p className="text-[10px] text-slate-500 mt-1 leading-snug">Unified micro-lending and bank-tier expansion applications review matrix.</p>
                     </button>
 
@@ -1115,7 +1115,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                           }).length}
                         </span>
                       </div>
-                      <h4 className="font-extrabold text-white text-xs mt-1.5 font-sans">Township Spaza Channel</h4>
+                      <h4 className="font-extrabold text-slate-100 text-xs mt-1.5 font-sans">Township Spaza Channel</h4>
                       <p className="text-[10px] text-slate-400 mt-1 leading-snug">Tailored R2k - R15k micro-capital underwritten on alternative POS restock scorecards with 4.5% APR.</p>
                     </button>
 
@@ -1137,7 +1137,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                           }).length}
                         </span>
                       </div>
-                      <h4 className="font-extrabold text-white text-xs mt-1.5 font-sans">SMME Expansion Scheme</h4>
+                      <h4 className="font-extrabold text-slate-100 text-xs mt-1.5 font-sans">SMME Expansion Scheme</h4>
                       <p className="text-[10px] text-slate-400 mt-1 leading-snug">Pre-qualified CIPC formal businesses claiming R50k - R500k capital under commercial DFI regulations.</p>
                     </button>
                   </div>
@@ -1177,7 +1177,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                           {filteredApps.filter(a => a.status === 'pending').map((app) => (
                             <tr key={app.id} className="hover:bg-slate-950/40 text-slate-300 transition-colors">
                               <td className="py-3.5 px-4">
-                                <div className="font-extrabold text-white text-xs flex items-center gap-1.5 flex-wrap">
+                                <div className="font-extrabold text-slate-100 text-xs flex items-center gap-1.5 flex-wrap">
                                   <span>{app.businessName}</span>
                                   {(() => {
                                     const nLower = app.businessName.toLowerCase();
@@ -1208,7 +1208,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                                   <span className={`w-2 h-2 rounded-full ${
                                     isFundingReady(app.businessSnapshot?.trustScore || TRUST_SCORE_BASELINE) ? 'bg-emerald-400' : (app.businessSnapshot?.trustScore || TRUST_SCORE_BASELINE) >= 500 ? 'bg-indigo-400' : 'bg-amber-500'
                                   }`}></span>
-                                  <span className="font-mono text-white font-extrabold">{formatTrustScore(app.businessSnapshot?.trustScore || TRUST_SCORE_BASELINE)}</span>
+                                  <span className="font-mono text-slate-100 font-extrabold">{formatTrustScore(app.businessSnapshot?.trustScore || TRUST_SCORE_BASELINE)}</span>
                                 </div>
                               </td>
                               <td className="py-3.5 px-4 font-mono text-slate-200">
@@ -1259,13 +1259,13 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                   {disbursingApp && (
                     <div className="bg-slate-950 border border-emerald-500/30 rounded-2xl p-5 space-y-3 animate-fade-in">
                       <div className="flex items-center justify-between">
-                        <h4 className="font-black text-white uppercase tracking-wider text-xs flex items-center gap-2">
+                        <h4 className="font-black text-slate-100 uppercase tracking-wider text-xs flex items-center gap-2">
                           <Activity className="w-4 h-4 text-emerald-400" />
                           Confirm Real Disbursement: {disbursingApp.businessName}
                         </h4>
                         <button
                           onClick={() => { setDisbursingApp(null); setPendingDisbursementId(null); }}
-                          className="text-slate-500 hover:text-white font-mono text-xs cursor-pointer"
+                          className="text-slate-500 hover:text-slate-100 font-mono text-xs cursor-pointer"
                         >
                           ✕
                         </button>
@@ -1279,7 +1279,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                           value={bankReferenceInput}
                           onChange={(e) => setBankReferenceInput(e.target.value)}
                           placeholder="Real bank confirmation reference (e.g. FNB-EFT-88213421)"
-                          className="flex-1 bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-[11px] font-mono text-white focus:outline-none focus:border-emerald-500"
+                          className="flex-1 bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-[11px] font-mono text-slate-100 focus:outline-none focus:border-emerald-500"
                         />
                         <button
                           onClick={handleConfirmDisbursement}
@@ -1299,13 +1299,13 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                         <div className="flex items-center gap-2">
                           <Activity className="w-4 h-4 text-blue-400 animate-pulse" />
                           <div>
-                            <h4 className="font-black text-white uppercase tracking-wider">Dynamic Score-Card Valuation: {reviewApplication.businessName}</h4>
+                            <h4 className="font-black text-slate-100 uppercase tracking-wider">Dynamic Score-Card Valuation: {reviewApplication.businessName}</h4>
                             <p className="text-xxs text-slate-400">Reviewing Snapshot taken on: {new Date(reviewApplication.createdAt).toLocaleString()}</p>
                           </div>
                         </div>
                         <button
                           onClick={() => setReviewApplication(null)}
-                          className="text-slate-500 hover:text-white font-mono text-xs cursor-pointer"
+                          className="text-slate-500 hover:text-slate-100 font-mono text-xs cursor-pointer"
                         >
                           [Cancel]
                         </button>
@@ -1492,7 +1492,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                             </div>
                             <p className="text-[10px] font-sans">
                               SMME scorecard recommendation: 
-                              <strong className="text-white block mt-0.5">
+                              <strong className="text-slate-100 block mt-0.5">
                                 {isFundingReady(reviewApplication.businessSnapshot?.trustScore || 0) 
                                   ? '⭐️ Subsidized tier qualifying (7.5% simple APR recommended).' 
                                   : '⚠️ Standard risk bracket tier (12.0% annual recommended).'}
@@ -1526,7 +1526,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                     {/* LEFT PANEL: ACTIVE LOANS LISTING */}
                     <div className="lg:col-span-2 space-y-4">
                       <div className="border-b border-slate-800 pb-2 flex justify-between items-center">
-                        <h4 className="text-xs font-black text-white uppercase tracking-wide">Active Capital Outlays</h4>
+                        <h4 className="text-xs font-black text-slate-100 uppercase tracking-wide">Active Capital Outlays</h4>
                         <span className="text-slate-500 text-xxs font-mono">{activeLoans.length} Active Accounts</span>
                       </div>
 
@@ -1552,7 +1552,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                                 return (
                                   <tr key={loan.id} className="border-b border-slate-800/40 hover:bg-slate-950/20">
                                     <td className="py-3 px-3">
-                                      <div className="font-extrabold text-white text-xs">{loan.businessName}</div>
+                                      <div className="font-extrabold text-slate-100 text-xs">{loan.businessName}</div>
                                       <div className="text-[10px] text-slate-500 italic font-sans">Account: {loan.id}</div>
                                     </td>
                                     <td className="py-3 px-3 font-mono font-bold text-slate-200 text-center text-xs">
@@ -1618,7 +1618,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                               <div key={node.id} className="p-4 bg-slate-950 border border-rose-500/20 rounded-2xl space-y-3 hover:border-rose-500/40 transition-colors">
                                 <div className="flex justify-between items-start">
                                   <div>
-                                    <strong className="text-white text-xs block">{node.businessName}</strong>
+                                    <strong className="text-slate-100 text-xs block">{node.businessName}</strong>
                                     <span className="text-[9px] font-mono text-slate-500 block mt-0.5">SMME credit rating warning</span>
                                   </div>
                                   <span className="text-xxs font-black text-rose-400 font-mono">
@@ -1661,7 +1661,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
               {dashboardTab === 'transacting' && (
                 <div className="space-y-4 animate-fade-in">
                   <div className="border-b border-slate-800 pb-2">
-                    <h4 className="text-xs font-black text-white uppercase tracking-wide">Ecosystem Capital Movements log</h4>
+                    <h4 className="text-xs font-black text-slate-100 uppercase tracking-wide">Ecosystem Capital Movements log</h4>
                   </div>
 
                   {transactions.length === 0 ? (
@@ -1675,7 +1675,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                           <div className="space-y-1">
                             <div className="flex items-center gap-2">
                               <span className={`w-1.5 h-1.5 rounded-full ${tx.type === 'subscription' ? 'bg-indigo-400' : 'bg-emerald-400'}`}></span>
-                              <strong className="text-white text-xs">{tx.description}</strong>
+                              <strong className="text-slate-100 text-xs">{tx.description}</strong>
                             </div>
                             <span className="text-slate-500 text-[10px] block">{new Date(tx.createdAt).toLocaleString()}</span>
                           </div>

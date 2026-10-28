@@ -65,7 +65,7 @@ export function ComplianceWidget({ businessInfo, onAction }: WidgetProps) {
           {/* B-BBEE Item */}
           <div className="bg-slate-950 p-2.5 rounded-lg border border-slate-800 flex items-center justify-between text-xxs">
             <span className="text-slate-400 pl-5">B-BBEE Recognition</span>
-            <span className="text-white font-mono font-bold">{businessInfo?.beeLevel || 'Not Rated'}</span>
+            <span className="text-slate-100 font-mono font-bold">{businessInfo?.beeLevel || 'Not Rated'}</span>
           </div>
         </div>
       </div>
@@ -75,7 +75,7 @@ export function ComplianceWidget({ businessInfo, onAction }: WidgetProps) {
         {onAction && (
           <button 
             onClick={() => onAction('view_compliance')}
-            className="text-[10px] font-mono font-bold text-indigo-400 hover:text-white transition cursor-pointer"
+            className="text-[10px] font-mono font-bold text-indigo-400 hover:text-slate-100 transition cursor-pointer"
           >
             Manage Records →
           </button>

@@ -146,7 +146,7 @@ export default function POPIADashboard({ businessId = 'b-gugulethu-trader' }: PO
         </div>
         <div>
           <span className="text-[10px] bg-slate-800 border border-slate-700 px-2 py-0.5 rounded-full font-mono font-bold text-indigo-400">ZA POPI ACT COMPLIANCE</span>
-          <h2 className="text-lg font-black uppercase tracking-tight text-white mt-1">POPIA Data Protection Dashboard</h2>
+          <h2 className="text-lg font-black uppercase tracking-tight text-slate-100 mt-1">POPIA Data Protection Dashboard</h2>
         </div>
       </div>
 
@@ -155,27 +155,27 @@ export default function POPIADashboard({ businessId = 'b-gugulethu-trader' }: PO
           <span className="text-xxs font-mono text-slate-500 uppercase tracking-wider block">Compliance Status</span>
           <div className="flex items-center gap-2 mt-2">
             <CheckCircle className="w-5 h-5 text-emerald-400" />
-            <span className="text-sm font-bold text-white">100% SECURE CHECK</span>
+            <span className="text-sm font-bold text-slate-100">100% SECURE CHECK</span>
           </div>
         </div>
         <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800">
           <span className="text-xxs font-mono text-slate-500 uppercase tracking-wider block">Consent Locks</span>
           <div className="flex items-center gap-2 mt-2">
             <Lock className="w-5 h-5 text-indigo-400" />
-            <span className="text-sm font-bold text-white">2 Active Agreements</span>
+            <span className="text-sm font-bold text-slate-100">2 Active Agreements</span>
           </div>
         </div>
         <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800">
           <span className="text-xxs font-mono text-slate-500 uppercase tracking-wider block">Regulator Penalty Protection</span>
           <div className="flex items-center gap-2 mt-2">
             <Shield className="w-5 h-5 text-indigo-400 text-emerald-500" />
-            <span className="text-sm font-bold text-white">Up to R10M Shielded</span>
+            <span className="text-sm font-bold text-slate-100">Up to R10M Shielded</span>
           </div>
         </div>
       </div>
 
       <div className="space-y-4" id="popia-consent-management-section">
-        <h3 className="font-extrabold text-white text-xs uppercase tracking-wider font-mono">My Active Personal Consents</h3>
+        <h3 className="font-extrabold text-slate-100 text-xs uppercase tracking-wider font-mono">My Active Personal Consents</h3>
         <p className="text-xxs text-slate-400 leading-relaxed max-w-xl">
           Under South African POPIA regulations, you hold sovereign authority to enable or terminate standard data sharing tunnels at any point.
         </p>
@@ -193,7 +193,7 @@ export default function POPIADashboard({ businessId = 'b-gugulethu-trader' }: PO
                 className={`text-xxs font-mono font-bold uppercase py-2 px-4 rounded-xl border transition-all cursor-pointer ${
                   consent.consent_given 
                     ? 'bg-emerald-500/10 border-emerald-500 text-emerald-400 hover:bg-emerald-500/20' 
-                    : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white hover:bg-slate-800'
+                    : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-100 hover:bg-slate-800'
                 }`}
                 id={`btn-toggle-consent-${consent.id}`}
               >
@@ -206,7 +206,7 @@ export default function POPIADashboard({ businessId = 'b-gugulethu-trader' }: PO
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2" id="popia-footer-actions-grid">
         <div className="space-y-3" id="popia-audit-logs-column">
-          <h4 className="font-extrabold text-white text-xxs uppercase tracking-wider font-mono">POPIA Security Audit Trail</h4>
+          <h4 className="font-extrabold text-slate-100 text-xxs uppercase tracking-wider font-mono">POPIA Security Audit Trail</h4>
           <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 max-h-[140px] overflow-y-auto space-y-2 font-mono scrollbar-thin" id="audit-trail-scroller">
             {auditLogs.map(log => (
               <div key={log.id} className="text-[10px] text-slate-400 border-b border-slate-900 pb-1.5" id={`audit-log-${log.id}`}>
@@ -219,7 +219,7 @@ export default function POPIADashboard({ businessId = 'b-gugulethu-trader' }: PO
 
         <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 flex flex-col justify-between gap-4" id="privacy-leverage-box">
           <div>
-            <h4 className="font-extrabold text-white text-xxs uppercase tracking-wider font-mono flex items-center gap-1.5">
+            <h4 className="font-extrabold text-slate-100 text-xxs uppercase tracking-wider font-mono flex items-center gap-1.5">
               <AlertTriangle className="w-3.5 h-3.5 text-amber-500" /> Direct Data Sovereignty Tools
             </h4>
             <p className="text-xxs text-slate-400 pt-1.5 leading-relaxed">

@@ -22,7 +22,7 @@ export function BusinessJourneyProgress({ currentLevel = 4, onNavigateToTab }: J
     <div className="p-6 bg-slate-900 border border-slate-800 rounded-2xl shadow-xl">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h2 className="text-xl font-bold text-white tracking-tight">Your Business Journey</h2>
+          <h2 className="text-xl font-bold text-slate-100 tracking-tight">Your Business Journey</h2>
           <p className="text-xs text-slate-400 mt-1">
             Progress through the 8 official SMME411 compliance milestones.
           </p>
@@ -73,7 +73,7 @@ export function BusinessJourneyProgress({ currentLevel = 4, onNavigateToTab }: J
 
                   {isCurrent && (
                     <div className="mt-3 text-xs text-indigo-200 bg-slate-900/90 border border-indigo-500/30 p-3 rounded-xl space-y-2">
-                      <div className="font-semibold text-white flex items-center gap-1.5">
+                      <div className="font-semibold text-slate-100 flex items-center gap-1.5">
                         <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
                         Complete these 3 tasks to advance to {levels[index + 1]?.name || 'Next Tier'}:
                       </div>
@@ -84,7 +84,7 @@ export function BusinessJourneyProgress({ currentLevel = 4, onNavigateToTab }: J
                       </ul>
                       <button
                         onClick={() => onNavigateToTab?.('verification')}
-                        className="mt-2 text-xs font-medium text-indigo-300 hover:text-white flex items-center gap-1 cursor-pointer pt-1"
+                        className="mt-2 text-xs font-medium text-indigo-300 hover:text-slate-100 flex items-center gap-1 cursor-pointer pt-1"
                       >
                         Start Next Task <ArrowRight className="w-3 h-3" />
                       </button>

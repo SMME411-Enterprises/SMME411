@@ -400,7 +400,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-sm font-extrabold text-white tracking-wide">
+              <h3 className="text-sm font-extrabold text-slate-100 tracking-wide">
                 Scan Certificate QR Code
               </h3>
               <p className="text-[11px] text-slate-400 font-mono">
@@ -411,7 +411,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
 
           <button
             onClick={onClose}
-            className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+            className="p-2 rounded-xl text-slate-400 hover:text-slate-100 hover:bg-slate-800 transition cursor-pointer"
             title="Close scanner modal"
           >
             <X className="w-5 h-5" />
@@ -490,7 +490,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
                     className={`absolute top-3 right-3 p-2.5 rounded-full backdrop-blur-md border transition cursor-pointer ${
                       isFlashOn
                         ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-lg shadow-amber-500/30'
-                        : 'bg-slate-900/80 text-slate-300 border-slate-700 hover:text-white'
+                        : 'bg-slate-900/80 text-slate-300 border-slate-700 hover:text-slate-100'
                     }`}
                     title={isFlashOn ? 'Turn Flashlight Off' : 'Turn Flashlight On'}
                   >
@@ -526,7 +526,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
                   setSelectedCameraId(id);
                   if (cameraActive) startCamera(id);
                 }}
-                className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 text-white text-xs focus:outline-none focus:border-blue-500 cursor-pointer"
+                className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 text-slate-100 text-xs focus:outline-none focus:border-blue-500 cursor-pointer"
               >
                 {cameras.map((cam, idx) => (
                   <option key={cam.deviceId || idx} value={cam.deviceId}>
@@ -566,7 +566,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
                     if (manualError) setManualError(null);
                   }}
                   placeholder="e.g., CERT-2026-0819 or paste verification link"
-                  className="w-full bg-slate-950 border border-slate-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 rounded-xl pl-9 pr-24 py-2.5 text-xs text-white placeholder-slate-500 font-mono transition-colors focus:outline-none"
+                  className="w-full bg-slate-950 border border-slate-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 rounded-xl pl-9 pr-24 py-2.5 text-xs text-slate-100 placeholder-slate-500 font-mono transition-colors focus:outline-none"
                   disabled={validationState === 'validating'}
                 />
                 <div className="absolute right-1.5 flex items-center gap-1">
@@ -579,7 +579,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
                         setManualError(null);
                         hapticQuickTick();
                       }}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-slate-800 transition cursor-pointer"
                       title="Clear input"
                     >
                       <X className="w-3.5 h-3.5" />

@@ -43,7 +43,7 @@ export function MilestonesWidget({ onAction }: WidgetProps) {
         {onAction && (
           <button 
             onClick={() => onAction('view_levels')}
-            className="text-[10px] font-mono text-indigo-400 hover:text-white transition"
+            className="text-[10px] font-mono text-indigo-400 hover:text-slate-100 transition"
           >
             SMME Levels →
           </button>

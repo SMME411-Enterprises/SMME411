@@ -35,7 +35,7 @@ export function MobileDashboard() {
       <div className="py-4">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-black text-white">Dashboard</h1>
+            <h1 className="text-2xl font-black text-slate-100">Dashboard</h1>
             <p className="text-sm text-slate-400 font-medium">Welcome back, Sipho</p>
           </div>
           <TrustBadge level="GOLD" trustScore={785} size="sm" />
@@ -50,7 +50,7 @@ export function MobileDashboard() {
             <Card key={stat.label} padding="sm" className="text-center bg-slate-900 border-slate-800">
               <Icon className="w-5 h-5 text-indigo-400 mx-auto mb-1" />
               <p className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">{stat.label}</p>
-              <p className="text-lg font-black text-white mt-0.5">{stat.value}</p>
+              <p className="text-lg font-black text-slate-100 mt-0.5">{stat.value}</p>
               <span className="text-xxs font-mono font-bold text-emerald-400">{stat.change}</span>
             </Card>
           );

@@ -14,7 +14,7 @@ export function RegionalCoverage() {
       <div className="space-y-4">
         <div className="space-y-1.5">
           <h2 
-            className="text-xl sm:text-2xl font-extrabold tracking-tight text-white flex items-center gap-2" 
+            className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-100 flex items-center gap-2"
             id="regional-coverage-heading"
           >
             <span className="w-2.5 h-2.5 bg-emerald-500 rounded-full inline-block" />
@@ -32,7 +32,7 @@ export function RegionalCoverage() {
           {regions.map(region => (
             <span 
               key={region} 
-              className="px-4 py-2 rounded-full text-[10px] font-mono font-black uppercase tracking-wider bg-slate-900 border border-slate-800 text-slate-400 hover:text-white hover:border-slate-700 hover:bg-slate-800 cursor-pointer transition-all duration-200 select-none shadow-sm" 
+              className="px-4 py-2 rounded-full text-[10px] font-mono font-black uppercase tracking-wider bg-slate-900 border border-slate-800 text-slate-400 hover:text-slate-100 hover:border-slate-700 hover:bg-slate-800 cursor-pointer transition-all duration-200 select-none shadow-sm"
               id={`region-tag-${region.toLowerCase().replace(/[^a-z0-9]/g, '-')}`}
             >
               🇿🇦 {region}
@@ -45,7 +45,7 @@ export function RegionalCoverage() {
       <div className="space-y-5" id="regional-success-stories">
         <div className="space-y-1">
           <h3 
-            className="text-lg font-bold text-white flex items-center gap-2" 
+            className="text-lg font-bold text-slate-100 flex items-center gap-2"
             id="success-stories-heading"
           >
             <Award className="w-5 h-5 text-yellow-400" />
@@ -78,7 +78,7 @@ export function RegionalCoverage() {
 
             <div className="space-y-1">
               <div className="text-xs text-slate-500 font-mono uppercase tracking-wider">Business Type</div>
-              <h4 className="text-base font-extrabold text-white">Spaza Shop</h4>
+              <h4 className="text-base font-extrabold text-slate-100">Spaza Shop</h4>
             </div>
 
             <div className="pt-3 border-t border-slate-900 flex items-center gap-2">
@@ -108,7 +108,7 @@ export function RegionalCoverage() {
 
             <div className="space-y-1">
               <div className="text-xs text-slate-500 font-mono uppercase tracking-wider">Business Type</div>
-              <h4 className="text-base font-extrabold text-white">Farm Stall</h4>
+              <h4 className="text-base font-extrabold text-slate-100">Farm Stall</h4>
             </div>
 
             <div className="pt-3 border-t border-slate-900 flex items-center gap-2">
@@ -138,7 +138,7 @@ export function RegionalCoverage() {
 
             <div className="space-y-1">
               <div className="text-xs text-slate-500 font-mono uppercase tracking-wider">Business Type</div>
-              <h4 className="text-base font-extrabold text-white">Tech Startup</h4>
+              <h4 className="text-base font-extrabold text-slate-100">Tech Startup</h4>
             </div>
 
             <div className="pt-3 border-t border-slate-900 flex items-center gap-2">

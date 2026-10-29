@@ -77,6 +77,7 @@ const FOOTER_COLUMNS: FooterColumn[] = [
     links: [
       { label: 'Privacy Policy', href: '/legal/privacy' },
       { label: 'Terms of Service', href: '/legal/terms' },
+      { label: 'Refund Policy', href: '/legal/refund' },
       { label: 'POPIA Compliance', href: '/legal/popia' },
       { label: 'Verification Hub', href: '/verification' },
     ],

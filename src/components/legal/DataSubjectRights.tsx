@@ -110,20 +110,34 @@ export function DataSubjectRights({ businessId, triggerNotification }: DataSubje
     setConsents(updated);
     localStorage.setItem(`consent_${businessId}`, JSON.stringify(updated));
 
-    await supabase.from('consents').upsert({
-      id: `con-${businessId}-${consentType}`,
+    // Previously wrote to a `consents` table that does not exist anywhere
+    // in this codebase's migrations, and never checked the write's `error`
+    // -- so "Consent Registered" fired unconditionally even though nothing
+    // was ever actually saved. Writes to the real popia_consent table
+    // (the same one POPIADashboard.tsx uses) instead, and only claims
+    // success when the write actually succeeds.
+    const { error } = await supabase.from('popia_consent').upsert({
       business_id: businessId,
       consent_type: consentType,
-      allowed: value,
+      consent_given: value,
       updated_at: new Date().toISOString()
-    });
+    }, { onConflict: 'business_id,consent_type' });
 
     if (triggerNotification) {
-      triggerNotification(
-        "Consent Registered ✓", 
-        `POPIA profile preferences for ${consentType} updated.`, 
-        "success"
-      );
+      if (error) {
+        console.warn('Failed to save consent preference to popia_consent:', error);
+        triggerNotification(
+          "Consent Not Saved",
+          `Could not save your preference for ${consentType} -- saved in this browser only. Try again later.`,
+          "alert"
+        );
+      } else {
+        triggerNotification(
+          "Consent Registered ✓",
+          `POPIA profile preferences for ${consentType} updated.`,
+          "success"
+        );
+      }
     }
   };
 

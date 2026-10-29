@@ -172,6 +172,7 @@ export default function App() {
                 <Route path="/legal/popia" element={<LegalHub activeTab="popia" />} />
                 <Route path="/legal/privacy" element={<LegalHub activeTab="privacy" />} />
                 <Route path="/legal/terms" element={<LegalHub activeTab="terms" />} />
+                <Route path="/legal/refund" element={<LegalHub activeTab="refund" />} />
                 <Route path="/about" element={<AboutPage />} />
                 <Route path="/docs" element={<DeveloperDocsPage />} />
                 <Route path="/blog" element={<BlogPage />} />

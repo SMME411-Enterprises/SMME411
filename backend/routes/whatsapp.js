@@ -298,13 +298,25 @@ export const requireWhatsAppAdminOrAuth = async (req, res, next) => {
 
 // POST /api/whatsapp/send-compliance
 router.post('/send-compliance', requireWhatsAppAdminOrAuth, async (req, res) => {
-  const { phoneNumber, businessId, businessName, trustScore, verificationLink } = req.body;
-  
+  const { phoneNumber, businessId, businessName, trustScore, level, verificationLink } = req.body;
+
   if (!phoneNumber || !businessName || !businessId) {
     return res.status(400).json({ success: false, error: 'Missing required parameters' });
   }
 
-  const messageText = `*SMME411 Compliance & Trust Network*\n\nOfficial Compliance Confirmation:\nEnterprise: *${businessName}*\nVerification ID: \`${businessId}\`\nTrust Score Index: *${trustScore} PTS*\nStatus: *ACTIVE & FULLY VERIFIED*\n\nThe compliance pipeline (SARS Tax Clearance, CIPC Beneficial Ownership, and Municipal spatial trading permits) has been audited and verified.\n\nVerify official certificate online at:\n${verificationLink}`;
+  // Previously claimed every share was "ACTIVE & FULLY VERIFIED" with a
+  // full SARS/CIPC/municipal audit trail regardless of the certificate's
+  // actual level -- even a self-declared BRONZE level. Matches the
+  // level-appropriate labels VerifyPage.tsx already shows in-app.
+  const LEVEL_LABELS = {
+    BRONZE: 'Bronze (Self-Declared)',
+    SILVER: 'Silver (Document Verified)',
+    GOLD: 'Gold (Field Verified)',
+    PLATINUM: 'Platinum (Trust Verified)',
+  };
+  const levelLabel = LEVEL_LABELS[String(level || '').toUpperCase()] || 'Unverified';
+
+  const messageText = `*SMME411 Compliance & Trust Network*\n\nOfficial Compliance Confirmation:\nEnterprise: *${businessName}*\nVerification ID: \`${businessId}\`\nTrust Score Index: *${trustScore} PTS*\nStatus: *ACTIVE / ${levelLabel.toUpperCase()}*\n\nVerification level: ${levelLabel}.\n\nVerify official certificate online at:\n${verificationLink}`;
 
   // WHATSAPP_TOKEN / WHATSAPP_PHONE_ID (not *_API_TOKEN / *_PHONE_NUMBER_ID)
   // -- matches the names used everywhere else in this project (.env.example,

@@ -17,7 +17,6 @@ import { ComplianceDocumentsSection } from './ComplianceDocumentsSection';
 import { RenewalWorkflow } from './RenewalWorkflow';
 import { AuditDisplay } from './AuditDisplay';
 import { QrScannerModal } from './QrScannerModal';
-import BusinessPassportView from '../compliance/BusinessPassportView';
 import BackButton from '../ui/BackButton';
 import { StatusBadge } from '../ui/StatusBadge';
 import { ModalShell } from '../ui/ModalShell';
@@ -357,6 +356,15 @@ export default function VerifyPage() {
     setDigitalAudits([]);
   }, [result]);
 
+  // Previously faked a full verification pipeline after a fixed 1500ms
+  // delay: marked every upload 'VERIFIED' with an invented issuer/auditor
+  // name, awarded a flat +15 trust-score bump with no real computation
+  // behind it, and claimed a "SHA-256 integrity" check and a "cryptographic
+  // audit" that never ran. Nothing here reaches a backend -- there is no
+  // document-parsing/OCR or registry cross-check wired up (same honest gap
+  // already disclosed for POST /api/banking/verify-document). Keeps the
+  // document attached to this session for the trader's own reference only,
+  // with no fabricated verification status or score impact.
   const uploadDocFile = (file: File) => {
     setDocUploading(true);
     setTimeout(() => {
@@ -366,13 +374,7 @@ export default function VerifyPage() {
         cipc: 'CIPC Enterprise Disclosure Document',
         trading: 'Municipal Trading Permit'
       };
-      const issuerLabels = {
-        sars: 'South African Revenue Service (SARS)',
-        bbbee: 'Commissioner of Oaths',
-        cipc: 'Companies and Intellectual Property Commission (CIPC)',
-        trading: 'Metropolitan Municipality'
-      };
-      
+
       const newDoc = {
         id: `doc-${Date.now()}`,
         name: typeLabels[docType],
@@ -380,42 +382,14 @@ export default function VerifyPage() {
         fileName: file.name,
         fileSize: `${(file.size / 1024).toFixed(0)} KB`,
         uploadDate: new Date().toLocaleDateString(),
-        status: 'VERIFIED',
-        issuer: issuerLabels[docType],
+        status: 'LOCAL ONLY',
+        issuer: 'Not yet submitted for review',
         fileData: URL.createObjectURL(file)
       };
-      
+
       setComplianceDocs(prev => [newDoc, ...prev]);
       setDocUploading(false);
-      
-      const auditLogItem = {
-        id: `audit-${Date.now()}`,
-        created_at: new Date().toISOString(),
-        component: docType === 'sars' ? 'compliance' : 'certification',
-        points_added: 15,
-        new_score: (result?.trustScore || 700) + 15,
-        reason: `Uploaded and verified digital copy of ${typeLabels[docType]}: ${file.name}. Integrity hash secured.`
-      };
-      setAudits(prev => [auditLogItem, ...prev]);
-
-      // Add to digital audits
-      const newDigitalAudit = {
-        id: `da-new-${Date.now()}`,
-        timestamp: new Date().toLocaleString('en-ZA'),
-        auditor: issuerLabels[docType] + ' Automated Agent',
-        outcome: `PASSED - digital document match verified (+15 points)`,
-        status: 'success'
-      };
-      setDigitalAudits(prev => [newDigitalAudit, ...prev]);
-      
-      setResult(prev => {
-        if (!prev) return null;
-        return {
-          ...prev,
-          trustScore: Math.min(999, prev.trustScore + 15)
-        };
-      });
-    }, 1500);
+    }, 600);
   };
 
   const handleDocUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -487,6 +461,7 @@ export default function VerifyPage() {
           businessId: result.verificationId,
           businessName: result.businessName,
           trustScore: result.trustScore,
+          level: result.level,
           verificationLink: `${window.location.origin}/verify/${result.verificationId}`
         })
       });
@@ -745,7 +720,7 @@ export default function VerifyPage() {
 
       <g transform="translate(400, 520)" text-anchor="middle">
         <text font-family="system-ui, sans-serif" font-size="8" fill="#475569">EXPIRATION THRESHOLD: ${new Date(result.expiryDate).toLocaleDateString()}</text>
-        <text y="12" font-family="system-ui, sans-serif" font-size="7" fill="#334155">© 2016 SMME411. ALL RIGHTS RESERVED.</text>
+        <text y="12" font-family="system-ui, sans-serif" font-size="7" fill="#334155">© ${new Date().getFullYear()} SMME411. ALL RIGHTS RESERVED.</text>
       </g>
     </svg>`;
 
@@ -1240,8 +1215,8 @@ export default function VerifyPage() {
                       {"\n"}Enterprise: *{result.businessName}*
                       {"\n"}Verification ID: `{result.verificationId}`
                       {"\n"}Trust Score Index: *{result.trustScore} PTS*
-                      {"\n"}Status: *ACTIVE & FULLY VERIFIED*
-                      {"\n\n"}The compliance pipeline (SARS Tax Clearance, CIPC Beneficial Ownership, and Municipal spatial trading permits) has been audited and verified.
+                      {"\n"}Status: *ACTIVE / {stageLabel.toUpperCase()}*
+                      {"\n\n"}Verification level: {stageLabel}.
                       {"\n\n"}Verify official certificate online at:
                       {"\n"}{window.location.origin}/verify/{result.verificationId}
                     </pre>
@@ -1387,7 +1362,7 @@ export default function VerifyPage() {
             </div>
             <div className="flex justify-between border-b border-slate-800/50 py-2">
               <span className="text-slate-500 font-bold text-emerald-400">STATUS:</span>
-              <span className="text-emerald-400 font-bold">ACTIVE / FULL COMPLIANCE</span>
+              <span className="text-emerald-400 font-bold uppercase">ACTIVE / {stageLabel}</span>
             </div>
             <div className="flex justify-between border-b border-slate-800/50 py-2">
               <span className="text-slate-500">LOCATION SCOPE:</span>
@@ -1641,7 +1616,7 @@ export default function VerifyPage() {
                         Digital Compliance Documents Ledger
                       </h3>
                       <p className="text-[9px] text-slate-500 font-mono">
-                        {complianceDocs.length} Verified government and trade certificates active
+                        {complianceDocs.length} document{complianceDocs.length === 1 ? '' : 's'} attached in this session
                       </p>
                     </div>
                   </div>
@@ -1653,7 +1628,7 @@ export default function VerifyPage() {
                 {isDocumentsExpanded && (
                   <div className="documents-ledger-content bg-slate-950/20 border border-slate-900 rounded-2xl p-4 md:p-5 space-y-5 animate-fade-in">
                     <p className="text-[10px] text-slate-400 font-sans leading-relaxed">
-                      Cryptographically secure copies of original government certificates and local permits. Documents are audited, sealed, and integrated into the public verification ledger.
+                      Documents you attach here stay in this browser session for your own reference only -- nothing is uploaded, parsed, or submitted for review from this screen. To have a document formally vetted, use the Manual Document Vetting flow instead.
                     </p>
 
                     {/* SARS & B-BBEE Compliance Thumbnails Previewer Component */}
@@ -1748,14 +1723,14 @@ export default function VerifyPage() {
                           {docUploading ? (
                             <>
                               <Loader2 size={24} className="animate-spin text-indigo-400" />
-                              <span className="text-[9px] font-mono text-indigo-400 uppercase tracking-widest font-extrabold">Cryptographically verifying &amp; pinning file...</span>
+                              <span className="text-[9px] font-mono text-indigo-400 uppercase tracking-widest font-extrabold">Adding to this session...</span>
                             </>
                           ) : (
                             <>
                               <UploadCloud size={24} className="text-slate-500" />
                               <div className="space-y-0.5">
                                 <span className="text-[10px] font-bold text-slate-300 block">Drag &amp; drop file here, or click to select</span>
-                                <span className="text-[8px] font-mono text-slate-500 block uppercase">Supports PDF, PNG, JPG (Max 5MB) • SHA-256 integrity auto-signed</span>
+                                <span className="text-[8px] font-mono text-slate-500 block uppercase">Supports PDF, PNG, JPG (Max 5MB) • Kept in this browser only</span>
                               </div>
                             </>
                           )}
@@ -1789,13 +1764,13 @@ export default function VerifyPage() {
               Official timeline documenting when this enterprise achieved verified milestones, unlocking higher Trust and facilitation caps.
             </p>
 
+            {!result.milestones || result.milestones.length === 0 ? (
+              <p className="text-[10px] text-slate-500 font-mono italic">
+                Milestone history unavailable for this certificate.
+              </p>
+            ) : null}
             <div className="relative border-l border-slate-800 pl-4 ml-2.5 space-y-4 py-1" id="milestones-timeline">
-              {(result.milestones || [
-                { stage: 'BRONZE', label: 'Bronze Level (Self-Declared)', date: '2026-01-15', score: 350, description: 'Completed digital registration form and self-declared business details.', status: 'COMPLETED' },
-                { stage: 'SILVER', label: 'Silver Level (Document Verified)', date: result.level === 'SILVER' || result.level === 'GOLD' || result.level === 'PLATINUM' ? result.issueDate : null, score: result.trustScore, description: 'Submitted CIPC registration documents, identity proofs, and bank statements verified by our system.', status: result.level === 'SILVER' || result.level === 'GOLD' || result.level === 'PLATINUM' ? 'COMPLETED' : 'PENDING' },
-                { stage: 'GOLD', label: 'Gold Level (Field Verified)', date: result.level === 'GOLD' || result.level === 'PLATINUM' ? result.issueDate : null, score: result.level === 'GOLD' || result.level === 'PLATINUM' ? 850 : null, description: 'Requires a physical site visit, verification of stock inventory, and a physical bookkeeping audit by a Zone Captain.', status: result.level === 'GOLD' || result.level === 'PLATINUM' ? 'COMPLETED' : 'PENDING' },
-                { stage: 'PLATINUM', label: 'Platinum Level (Trust Verified)', date: result.level === 'PLATINUM' ? result.issueDate : null, score: result.level === 'PLATINUM' ? 950 : null, description: 'Requires maintaining >95% repayment rates, active POS systems, and compliant bookkeeping logs for 6 consecutive months.', status: result.level === 'PLATINUM' ? 'COMPLETED' : 'PENDING' }
-              ]).map((milestone, idx) => {
+              {(result.milestones || []).map((milestone, idx) => {
                 const isCompleted = milestone.status === 'COMPLETED';
                 return (
                   <div key={idx} className="relative group/milestone" id={`milestone-step-${milestone.stage.toLowerCase()}`}>
@@ -2047,8 +2022,8 @@ export default function VerifyPage() {
       <RenewalWorkflow
         isOpen={isRenewing}
         isExpedited={isExpeditedRenewal}
-        businessName={result?.businessName || 'Gugulethu Enterprise'}
-        registrationNumber={result?.registrationNumber || '2024/893012/07'}
+        businessName={result?.businessName || ''}
+        registrationNumber={result?.registrationNumber || ''}
         certificateLevel={result?.level || (result as any)?.trustLevel}
         onClose={() => {
           setIsRenewing(false);
@@ -2093,7 +2068,7 @@ export default function VerifyPage() {
                 </div>
                 <div>
                   <span className="text-[8px] bg-slate-950 text-indigo-400 border border-indigo-500/20 px-2 py-0.5 rounded font-mono font-bold uppercase tracking-wider">
-                    SECURED DIGITAL LEDGER RECORD
+                    ATTACHED TO THIS SESSION
                   </span>
                   <h3 className="text-sm font-black text-slate-100 uppercase tracking-wider font-mono mt-0.5">
                     {selectedDocForPreview.name}
@@ -2102,230 +2077,57 @@ export default function VerifyPage() {
               </div>
             </div>
 
-            {/* Simulated Document Mockup */}
-            <div className="bg-slate-950 rounded-2xl p-5 border border-slate-800 space-y-4 font-mono select-none overflow-hidden relative">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-500/5 rounded-full blur-3xl pointer-events-none" />
-              
-              {selectedDocForPreview.type === 'sars' ? (
-                <div className="space-y-4">
-                  {/* SARS header */}
-                  <div className="flex justify-between items-center border-b border-red-900/40 pb-3">
-                    <div className="text-left">
-                      <span className="text-red-500 font-extrabold text-[12px] tracking-widest block">SARS</span>
-                      <span className="text-[7px] text-slate-500 block">SOUTH AFRICAN REVENUE SERVICE</span>
-                    </div>
-                    <div className="bg-emerald-950/60 border border-emerald-900/50 px-2 py-0.5 rounded text-emerald-400 text-[8px] font-black uppercase tracking-wider flex items-center gap-1">
-                      <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse" />
-                      COMPLIANT
-                    </div>
-                  </div>
+            {/* Real file preview -- previously rendered a fabricated SARS/
+                B-BBEE/CIPC mockup here (fake tax reference numbers, fake
+                ownership percentages, fake "COMPLIANT"/"ACTIVE GOOD
+                STANDING" seals) regardless of what was actually uploaded.
+                Shows only the real attached file now; nothing here has
+                been submitted, parsed, or verified. */}
+            <div className="bg-slate-950 rounded-2xl p-5 border border-slate-800 space-y-4 overflow-hidden relative">
+              <div className="bg-amber-500/5 border border-amber-500/20 rounded-xl p-3 text-[10px] text-amber-200/90 font-sans leading-relaxed">
+                This is a local preview only. Nothing was submitted for review, and no government registry was checked.
+              </div>
 
-                  <div className="space-y-2 text-[9px] text-slate-300">
-                    <div className="grid grid-cols-2 gap-2">
-                      <div>
-                        <span className="text-slate-500 text-[7px] uppercase block">TAX REFERENCE NUMBER</span>
-                        <span className="text-slate-100 font-bold">9482819482</span>
-                      </div>
-                      <div>
-                        <span className="text-slate-500 text-[7px] uppercase block">PIN DEPUTY</span>
-                        <span className="text-slate-100 font-bold">SARS-PIN-2026A</span>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2 pt-1">
-                      <div>
-                        <span className="text-slate-500 text-[7px] uppercase block">ENTERPRISE NAME</span>
-                        <span className="text-slate-100 font-bold truncate block">{result?.businessName}</span>
-                      </div>
-                      <div>
-                        <span className="text-slate-500 text-[7px] uppercase block">ISSUED BY AUTHORITY</span>
-                        <span className="text-slate-100 font-bold">Commissioner Office</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="bg-slate-900/60 border border-slate-800/80 p-3 rounded-xl space-y-2 text-center relative overflow-hidden">
-                    <div className="text-[7px] text-slate-500 uppercase tracking-widest">STATUS VERIFICATION GUARANTEE</div>
-                    <div className="text-[13px] text-emerald-400 font-black tracking-wider uppercase">ACTIVE GOOD STANDING</div>
-                    <p className="text-[8px] text-slate-400 font-sans leading-normal px-2">
-                      This enterprise has filed all required corporate returns. The tax status has been cross-referenced with the SARS central digital registry.
-                    </p>
-                  </div>
-                </div>
-              ) : selectedDocForPreview.type === 'bbbee' ? (
-                <div className="space-y-4">
-                  {/* B-BBEE Header */}
-                  <div className="flex justify-between items-center border-b border-indigo-900/40 pb-3">
-                    <div className="text-left">
-                      <span className="text-indigo-400 font-extrabold text-[12px] tracking-wider block">B-BBEE AFFIDAVIT</span>
-                      <span className="text-[7px] text-slate-500 block">EXEMPTED MICRO ENTERPRISE (EME)</span>
-                    </div>
-                    <div className="bg-amber-950/60 border border-amber-900/50 px-2 py-0.5 rounded text-amber-400 text-[8px] font-black uppercase tracking-wider">
-                      LEVEL 1 STATUS
-                    </div>
-                  </div>
-
-                  <div className="space-y-2 text-[9px] text-slate-300">
-                    <div className="grid grid-cols-2 gap-2">
-                      <div>
-                        <span className="text-slate-500 text-[7px] uppercase block">BLACK OWNERSHIP PERCENTAGE</span>
-                        <span className="text-slate-100 font-bold">100.00%</span>
-                      </div>
-                      <div>
-                        <span className="text-slate-500 text-[7px] uppercase block">BLACK FEMALE OWNERSHIP</span>
-                        <span className="text-slate-100 font-bold">51.00%</span>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2 pt-1">
-                      <div>
-                        <span className="text-slate-500 text-[7px] uppercase block">ENTERPRISE NAME</span>
-                        <span className="text-slate-100 font-bold truncate block">{result?.businessName}</span>
-                      </div>
-                      <div>
-                        <span className="text-slate-500 text-[7px] uppercase block">B-BBEE RECOGNITION LEVEL</span>
-                        <span className="text-white font-bold text-amber-400">135% Recognition</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="bg-slate-900/60 border border-slate-800/80 p-3 rounded-xl space-y-2 text-center">
-                    <div className="text-[7px] text-slate-500 uppercase tracking-widest">REGULATORY DECLARATION</div>
-                    <div className="text-[12px] text-slate-100 font-black uppercase tracking-wider">LEVEL 1 CONTRIBUTOR</div>
-                    <p className="text-[8px] text-slate-400 font-sans leading-normal px-2">
-                      Sworn affidavit signed and witnessed by a registered Commissioner of Oaths. Standard micro-merchant rules apply.
-                    </p>
-                  </div>
-                </div>
-              ) : selectedDocForPreview.type === 'cipc' ? (
-                <div className="space-y-4">
-                  {/* CIPC Header */}
-                  <div className="flex justify-between items-center border-b border-blue-900/40 pb-3">
-                    <div className="text-left">
-                      <span className="text-blue-400 font-extrabold text-[12px] tracking-wider block">CIPC REGISTRY</span>
-                      <span className="text-[7px] text-slate-500 block">COMPANIES AND INTELLECTUAL PROPERTY COMMISSION</span>
-                    </div>
-                    <div className="bg-blue-950/60 border border-blue-900/50 px-2 py-0.5 rounded text-blue-400 text-[8px] font-black uppercase tracking-wider">
-                      ACTIVE COMPANY
-                    </div>
-                  </div>
-
-                  <div className="space-y-2 text-[9px] text-slate-300">
-                    <div className="grid grid-cols-2 gap-2">
-                      <div>
-                        <span className="text-slate-500 text-[7px] uppercase block">REGISTRATION NUMBER</span>
-                        <span className="text-slate-100 font-bold">{result?.verificationId}</span>
-                      </div>
-                      <div>
-                        <span className="text-slate-500 text-[7px] uppercase block">ENTERPRISE TYPE</span>
-                        <span className="text-slate-100 font-bold">Private Company (Pty) Ltd</span>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2 pt-1">
-                      <div>
-                        <span className="text-slate-500 text-[7px] uppercase block">ENTERPRISE NAME</span>
-                        <span className="text-slate-100 font-bold truncate block">{result?.businessName}</span>
-                      </div>
-                      <div>
-                        <span className="text-slate-500 text-[7px] uppercase block">COMPLIANCE FILINGS</span>
-                        <span className="text-emerald-400 font-bold">Annual returns up-to-date</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="bg-slate-900/60 border border-slate-800/80 p-3 rounded-xl space-y-1.5 text-center">
-                    <div className="text-[7px] text-slate-500 uppercase tracking-widest">REGULATORY DIRECTIVES</div>
-                    <div className="text-[11px] text-slate-100 font-bold">DISCLOSURE COMPLIANT</div>
-                    <p className="text-[8px] text-slate-400 font-sans leading-normal px-2">
-                      Beneficial ownership and directorship filings match verified identities. Cryptographic checksum signed by CIPC Node.
-                    </p>
-                  </div>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {/* Generic uploaded document */}
-                  <div className="flex justify-between items-center border-b border-slate-800 pb-3">
-                    <div className="text-left">
-                      <span className="text-slate-400 font-extrabold text-[12px] tracking-wider block">LEDGER RECORD</span>
-                      <span className="text-[7px] text-slate-500 block">CUSTOM UPLOADED DOCUMENT</span>
-                    </div>
-                    <div className="bg-slate-950 border border-slate-800 px-2 py-0.5 rounded text-slate-100 text-[8px] font-black uppercase tracking-wider">
-                      COMPLIANT
-                    </div>
-                  </div>
-
-                  {selectedDocForPreview.fileData ? (
-                    <div className="flex items-center justify-center border border-slate-800 rounded-xl overflow-hidden bg-slate-900 h-44">
-                      {selectedDocForPreview.fileName.match(/\.(jpg|jpeg|png)$/i) ? (
-                        <img 
-                          src={selectedDocForPreview.fileData} 
-                          alt="Uploaded Document Copy" 
-                          className="h-full w-full object-contain"
-                          referrerPolicy="no-referrer"
-                        />
-                      ) : (
-                        <div className="text-center p-4 space-y-2">
-                          <FileText size={40} className="mx-auto text-indigo-400" />
-                          <div>
-                            <span className="text-[10px] font-bold text-slate-300 block">{selectedDocForPreview.fileName}</span>
-                            <span className="text-[8px] text-slate-500 block uppercase">Digital copy verified in local sandbox</span>
-                          </div>
-                        </div>
-                      )}
-                    </div>
+              {selectedDocForPreview.fileData ? (
+                <div className="flex items-center justify-center border border-slate-800 rounded-xl overflow-hidden bg-slate-900 h-44">
+                  {selectedDocForPreview.fileName.match(/\.(jpg|jpeg|png)$/i) ? (
+                    <img
+                      src={selectedDocForPreview.fileData}
+                      alt="Attached document"
+                      className="h-full w-full object-contain"
+                      referrerPolicy="no-referrer"
+                    />
                   ) : (
-                    <Card className="text-center space-y-3 h-44 flex flex-col justify-center items-center">
-                      <FileText size={40} className="text-indigo-400" />
+                    <div className="text-center p-4 space-y-2">
+                      <FileText size={40} className="mx-auto text-indigo-400" />
                       <div>
                         <span className="text-[10px] font-bold text-slate-300 block">{selectedDocForPreview.fileName}</span>
-                        <span className="text-[8px] text-slate-500 block uppercase">{selectedDocForPreview.fileSize} • Upload date {selectedDocForPreview.uploadDate}</span>
+                        <span className="text-[8px] text-slate-500 block uppercase">File kept in this browser only</span>
                       </div>
-                    </Card>
-                  )}
-
-                  <div className="bg-slate-900/60 border border-slate-800/80 p-3 rounded-xl text-center">
-                    <div className="text-[7px] text-slate-500 uppercase tracking-widest">SHA-256 LEDGER INTEGRITY CHECK</div>
-                    <div className="text-[9px] text-indigo-400 font-mono select-all truncate block">
-                      6f827df8d930291ba73efcd873cd8a928baef8392cd7193aef4c72baeeefb9a4
                     </div>
-                  </div>
+                  )}
                 </div>
+              ) : (
+                <Card className="text-center space-y-3 h-44 flex flex-col justify-center items-center">
+                  <FileText size={40} className="text-indigo-400" />
+                  <div>
+                    <span className="text-[10px] font-bold text-slate-300 block">{selectedDocForPreview.fileName}</span>
+                    <span className="text-[8px] text-slate-500 block uppercase">{selectedDocForPreview.fileSize} • Attached {selectedDocForPreview.uploadDate}</span>
+                  </div>
+                </Card>
               )}
-
-              {/* Security Footer of Certificate */}
-              <div className="flex justify-between items-center text-[7px] text-slate-500 border-t border-slate-900/80 pt-3">
-                <span className="uppercase">SMME411 SECURED</span>
-                <span>SHA256: 3a92fd8c...</span>
-                <span className="uppercase">VERIFIED COMPLIANCE</span>
-              </div>
             </div>
 
             {/* Document Metadata Table */}
             <div className="bg-slate-950/50 rounded-xl p-3 border border-slate-800 space-y-1 text-xxs font-mono text-slate-400">
               <div className="flex justify-between border-b border-slate-900/60 py-1">
-                <span className="text-slate-500">Document Authority:</span>
+                <span className="text-slate-500">Review Status:</span>
                 <span className="text-slate-100">{selectedDocForPreview.issuer}</span>
               </div>
-              <div className="flex justify-between border-b border-slate-900/60 py-1">
-                <span className="text-slate-500">Upload Record Date:</span>
+              <div className="flex justify-between py-1">
+                <span className="text-slate-500">Attached:</span>
                 <span className="text-slate-100">{selectedDocForPreview.uploadDate}</span>
               </div>
-              <div className="flex justify-between border-b border-slate-900/60 py-1">
-                <span className="text-slate-500">Document Fingerprint:</span>
-                <span className="text-indigo-400 font-bold select-all">SHA256:f837bd9...</span>
-              </div>
-              <div className="flex justify-between py-1">
-                <span className="text-slate-500">Digital Validation:</span>
-                <span className="text-emerald-400 font-extrabold flex items-center gap-1">
-                  <CheckCircle size={10} /> PASSED COMPLIANT
-                </span>
-              </div>
-            </div>
-
-            {/* Digital Passport View */}
-            <div className="mt-8 pt-8 border-t border-slate-800">
-              <BusinessPassportView businessId="BIZ-411-MAIN" />
             </div>
 
             {/* Actions */}

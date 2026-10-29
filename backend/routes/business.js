@@ -664,6 +664,24 @@ router.get('/health-check/:id/detailed', async (req, res) => {
   }
 });
 
+// GET /me -- resolves the signed-in caller's own business id, server-side,
+// via getOrCreateOwnBusiness (the same resolution banking.js and
+// verification.js already use). Added so standalone frontend routes
+// outside HomePortal's prop-drilled businessInfo (e.g. LegalHub's POPIA/
+// data-subject-rights tabs) have a real way to learn "my own business id"
+// instead of hardcoding a demo id like 'b-gugulethu-trader' for every
+// signed-in user. Registered before the /:id param route below so a
+// literal request to /me is never swallowed by it.
+router.get('/me', requireAuthenticatedUser, async (req, res) => {
+  try {
+    const business = await getOrCreateOwnBusiness(req.user.id);
+    res.json({ success: true, id: business.id, name: business.name });
+  } catch (err) {
+    logWarn('[Business] /me lookup failed:', err.message);
+    res.status(500).json({ success: false, error: 'Could not resolve your business.' });
+  }
+});
+
 // GET /:id
 //
 // Used to silently fall back to global.businessStore['b-gugulethu-trader']

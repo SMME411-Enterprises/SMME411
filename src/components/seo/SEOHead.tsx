@@ -25,7 +25,7 @@ const DEFAULT_TITLE = "SMME411 | South Africa's SMME Operating System & Verified
 const DEFAULT_DESCRIPTION = "SMME411 is South Africa's leading SMME operating system, providing verified DNA trust scoring, CIPC & SARS compliance verification, township spaza formalization, and institutional funding matching for South African small businesses.";
 const DEFAULT_KEYWORDS = "South Africa SMME, SMME Operating System, SMME Trust Score, Spaza Shop Verification, CIPC Compliance, SARS Tax Pin, SEFA SMME Funding, NEF Grants, Township Economy, SMME Directory, Business Formalization";
 const DEFAULT_CANONICAL = "https://smme411.biz";
-const DEFAULT_IMAGE = "https://ais-pre-u6kuxxhcmg4dvpuhqs6af6-768924482935.europe-west2.run.app/public/logo-smme.png";
+const DEFAULT_IMAGE = "https://smme411.biz/logo-smme.png";
 
 export function SEOHead({
   title = DEFAULT_TITLE,

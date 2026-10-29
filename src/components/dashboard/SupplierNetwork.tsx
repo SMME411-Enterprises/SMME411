@@ -30,6 +30,8 @@ import {
   TrendingDown
 } from 'lucide-react';
 import { Supplier, WholesaleItem } from '../../types';
+import { Card } from '../ui/Card';
+import { StatusBadge } from '../ui/StatusBadge';
 
 interface SupplierNetworkProps {
   suppliers: Supplier[];
@@ -551,7 +553,7 @@ export default function SupplierNetwork({
                   <Users className="w-6 h-6 animate-pulse" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-extrabold text-white flex items-center gap-1.5 leading-snug">
+                  <h3 className="text-sm font-extrabold text-slate-100 flex items-center gap-1.5 leading-snug">
                     Shop-to-Shop Procurement Hub
                     <span className="text-[9px] bg-indigo-500/25 text-indigo-300 font-bold px-1.5 py-0.5 rounded border border-indigo-500/30">Pooled Channels</span>
                   </h3>
@@ -574,7 +576,7 @@ export default function SupplierNetwork({
               <form onSubmit={handleCreateCampaignSubmit} className="mb-5 bg-slate-950 border border-slate-800 p-4 rounded-2xl text-xs space-y-4 font-sans animate-slide-down">
                 <div className="flex justify-between items-center pb-2 border-b border-slate-900">
                   <span className="font-extrabold text-indigo-300 block">Propose Shared Wholesale Order Campaign</span>
-                  <button type="button" onClick={() => setIsCreatingCampaign(false)} className="text-slate-400 hover:text-white">✕</button>
+                  <button type="button" onClick={() => setIsCreatingCampaign(false)} className="text-slate-400 hover:text-slate-100">✕</button>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -586,7 +588,7 @@ export default function SupplierNetwork({
                       placeholder="eg. Bulk Flour Bag 20kg"
                       value={newCampaignItem}
                       onChange={e => setNewCampaignItem(e.target.value)}
-                      className="w-full bg-slate-900 border border-slate-800 p-2 rounded text-white"
+                      className="w-full bg-slate-900 border border-slate-800 p-2 rounded text-slate-100"
                     />
                   </div>
 
@@ -610,7 +612,7 @@ export default function SupplierNetwork({
                       max="100"
                       value={newCampaignTarget}
                       onChange={e => setNewCampaignTarget(Number(e.target.value))}
-                      className="w-full bg-slate-900 border border-slate-800 p-2 rounded text-white"
+                      className="w-full bg-slate-900 border border-slate-800 p-2 rounded text-slate-100"
                     />
                   </div>
 
@@ -625,7 +627,7 @@ export default function SupplierNetwork({
                       min="10"
                       value={newCampaignCost}
                       onChange={e => setNewCampaignCost(Number(e.target.value))}
-                      className="w-full bg-slate-900 border border-slate-800 p-2 rounded text-white"
+                      className="w-full bg-slate-900 border border-slate-800 p-2 rounded text-slate-100"
                     />
                   </div>
                 </div>
@@ -738,14 +740,14 @@ export default function SupplierNetwork({
                       <div className="flex items-center gap-2">
                         <button 
                           onClick={() => setMyContributionUnits(u => Math.max(1, u - 1))}
-                          className="w-5 h-5 bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded flex items-center justify-center font-bold text-white text-xs cursor-pointer"
+                          className="w-5 h-5 bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded flex items-center justify-center font-bold text-slate-100 text-xs cursor-pointer"
                         >
                           -
                         </button>
-                        <span className="font-mono text-xs font-black text-white bg-slate-900 px-3 py-0.5 border border-slate-800 rounded">{myContributionUnits} {currentCampaign.unit.toLowerCase().slice(0, -1)}s</span>
+                        <span className="font-mono text-xs font-black text-slate-100 bg-slate-900 px-3 py-0.5 border border-slate-800 rounded">{myContributionUnits} {currentCampaign.unit.toLowerCase().slice(0, -1)}s</span>
                         <button 
                           onClick={() => setMyContributionUnits(u => Math.max(1, u + 1))}
-                          className="w-5 h-5 bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded flex items-center justify-center font-bold text-white text-xs cursor-pointer"
+                          className="w-5 h-5 bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded flex items-center justify-center font-bold text-slate-100 text-xs cursor-pointer"
                         >
                           +
                         </button>
@@ -919,7 +921,7 @@ export default function SupplierNetwork({
               <div className="bg-slate-900 p-2 rounded-lg border border-slate-800 grid grid-cols-2 gap-2 text-[10px] font-mono text-center">
                 <div>
                   <span className="text-slate-500 text-[9px] block uppercase">Suggested Pledge</span>
-                  <span className="font-extrabold text-white">{recommendation.recommendedQuantity} Crates</span>
+                  <span className="font-extrabold text-slate-100">{recommendation.recommendedQuantity} Crates</span>
                 </div>
                 <div>
                   <span className="text-slate-500 text-[9px] block uppercase">Est. Annual Savings</span>
@@ -945,7 +947,7 @@ export default function SupplierNetwork({
             <div className="flex items-center gap-2 border-b border-slate-800 pb-2 mt-1">
               <CreditCard className="w-5 h-5 text-indigo-400" />
               <div>
-                <h3 className="font-extrabold text-white text-sm uppercase tracking-wide">Financial Flexibility Layer & Escrow Lock 💳</h3>
+                <h3 className="font-extrabold text-slate-100 text-sm uppercase tracking-wide">Financial Flexibility Layer & Escrow Lock 💳</h3>
                 <p className="text-xxs text-slate-400 font-sans mt-0.5">Adjust escrow release schedules and secure crop supplier insurance bounds</p>
               </div>
             </div>
@@ -1046,7 +1048,7 @@ export default function SupplierNetwork({
                     <span className="text-slate-400">Combined Escrow Holding:</span>
                     <span className="text-indigo-400 font-bold">R {statsCalculations.finalCost}</span>
                   </div>
-                  <div className="flex justify-between font-bold border-t border-slate-900 pt-1 text-[11px] text-white">
+                  <div className="flex justify-between font-bold border-t border-slate-900 pt-1 text-[11px] text-slate-100">
                     <span>Your Settlement Price:</span>
                     <span className="text-emerald-400 text-xs">R {statsCalculations.finalCost}</span>
                   </div>
@@ -1066,7 +1068,7 @@ export default function SupplierNetwork({
             <div className="flex items-center justify-between border-b border-slate-800 pb-3 mt-1">
               <div className="flex items-center gap-2">
                 <Truck className="w-5 h-5 text-sky-400 animate-pulse" />
-                <h3 className="font-extrabold text-white text-sm uppercase tracking-wide">Wholesale Merchant Directory</h3>
+                <h3 className="font-extrabold text-slate-100 text-sm uppercase tracking-wide">Wholesale Merchant Directory</h3>
               </div>
               <span className="text-xxs text-sky-500 bg-sky-500/15 border border-sky-500/30 px-2.5 py-0.5 rounded-full font-bold">
                 Real-time Proximity Routing Enabled
@@ -1122,7 +1124,7 @@ export default function SupplierNetwork({
           {/* WHOLESALE STOCK CATALOGUE */}
           <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-4 font-sans" id="wholesale-marketplace-items">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h3 className="text-sm font-extrabold text-white uppercase tracking-wide">Stock Purchasing Catalogue</h3>
+              <h3 className="text-sm font-extrabold text-slate-100 uppercase tracking-wide">Stock Purchasing Catalogue</h3>
               <span className="text-[10px] text-slate-400 uppercase font-mono bg-slate-950 px-2 py-0.5 border border-slate-800 rounded">
                 Filtered: {activeSupplier === 'All' ? 'Full Catalog' : activeSupplier}
               </span>
@@ -1166,13 +1168,11 @@ export default function SupplierNetwork({
               <div className="flex items-center gap-2">
                 <Users className="w-5 h-5 text-indigo-400" />
                 <div>
-                  <h3 className="text-sm font-extrabold text-white uppercase tracking-wide">Cooperative Bulletin & Shared Board 📢</h3>
+                  <h3 className="text-sm font-extrabold text-slate-100 uppercase tracking-wide">Cooperative Bulletin & Shared Board 📢</h3>
                   <p className="text-[10px] text-slate-400 mt-0.5">Connect and coordinate delivery logistics directly with neighboring spaza owners</p>
                 </div>
               </div>
-              <span className="text-[9.5px] bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-2.5 py-0.5 rounded-full font-bold">
-                {bulletinMessages.length} Active Posts
-              </span>
+              <StatusBadge tone="info" size="sm" label={`${bulletinMessages.length} Active Posts`} />
             </div>
 
             {/* Form to submit a new message */}
@@ -1234,7 +1234,7 @@ export default function SupplierNetwork({
                 <Coins className="w-6 h-6 text-amber-500" />
               </div>
               <div>
-                <h3 className="font-extrabold text-white text-base">Personal Impact & Viral Referral Program 💰</h3>
+                <h3 className="font-extrabold text-slate-100 text-base">Personal Impact & Viral Referral Program 💰</h3>
                 <p className="text-xxs text-slate-300 mt-1 leading-relaxed">
                   Track your collective bargaining milestones and refer nearby SMMEs to gain stablecoin cash incentives.
                 </p>
@@ -1379,7 +1379,7 @@ export default function SupplierNetwork({
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-slate-800">
               <div className="space-y-1">
                 <span className="bg-blue-600/20 text-blue-400 border border-blue-500/30 px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider block w-fit">Wholesale Partner Channel</span>
-                <h3 className="text-sm font-black text-white flex items-center gap-2">
+                <h3 className="text-sm font-black text-slate-100 flex items-center gap-2">
                   <Award className="w-5 h-5 text-blue-400 animate-pulse" />
                   Wholesale Supplier Onboarding Portal
                 </h3>
@@ -1423,7 +1423,7 @@ export default function SupplierNetwork({
                           placeholder="eg. Cape Town Bulk Distributors"
                           value={subName}
                           onChange={e => setSubName(e.target.value)}
-                          className="w-full bg-slate-900 border border-slate-800 p-2.5 rounded-xl text-white outline-none focus:border-slate-700"
+                          className="w-full bg-slate-900 border border-slate-800 p-2.5 rounded-xl text-slate-100 outline-none focus:border-slate-700"
                         />
                       </div>
 
@@ -1436,7 +1436,7 @@ export default function SupplierNetwork({
                           placeholder="eg. 3.5"
                           value={subDistance}
                           onChange={e => setSubDistance(e.target.value)}
-                          className="w-full bg-slate-900 border border-slate-800 p-2.5 rounded-xl text-white outline-none focus:border-slate-700 font-mono"
+                          className="w-full bg-slate-900 border border-slate-800 p-2.5 rounded-xl text-slate-100 outline-none focus:border-slate-700 font-mono"
                         />
                       </div>
 
@@ -1448,7 +1448,7 @@ export default function SupplierNetwork({
                           placeholder="eg. 500"
                           value={subMinOrder}
                           onChange={e => setSubMinOrder(e.target.value)}
-                          className="w-full bg-slate-900 border border-slate-800 p-2.5 rounded-xl text-white outline-none focus:border-slate-700 font-mono"
+                          className="w-full bg-slate-900 border border-slate-800 p-2.5 rounded-xl text-slate-100 outline-none focus:border-slate-700 font-mono"
                         />
                       </div>
 
@@ -1478,7 +1478,7 @@ export default function SupplierNetwork({
                             placeholder="eg. Wheat Flour 12.5kg"
                             value={subItemName}
                             onChange={e => setSubItemName(e.target.value)}
-                            className="w-full bg-slate-950 border border-slate-800 p-2.5 rounded-xl text-white outline-none"
+                            className="w-full bg-slate-950 border border-slate-800 p-2.5 rounded-xl text-slate-100 outline-none"
                           />
                         </div>
 
@@ -1490,7 +1490,7 @@ export default function SupplierNetwork({
                             placeholder="eg. Pallet of 10"
                             value={subItemPack}
                             onChange={e => setSubItemPack(e.target.value)}
-                            className="w-full bg-slate-950 border border-slate-800 p-2.5 rounded-xl text-white outline-none"
+                            className="w-full bg-slate-950 border border-slate-800 p-2.5 rounded-xl text-slate-100 outline-none"
                           />
                         </div>
 
@@ -1502,7 +1502,7 @@ export default function SupplierNetwork({
                             placeholder="eg. 180"
                             value={subItemPrice}
                             onChange={e => setSubItemPrice(e.target.value)}
-                            className="w-full bg-slate-950 border border-slate-800 p-2.5 rounded-xl text-white outline-none font-mono"
+                            className="w-full bg-slate-950 border border-slate-800 p-2.5 rounded-xl text-slate-100 outline-none font-mono"
                           />
                         </div>
                       </div>
@@ -1575,7 +1575,7 @@ export default function SupplierNetwork({
                             placeholder="Zanele Spaza Wholesales"
                             value={cardHolder}
                             onChange={e => setCardHolder(e.target.value)}
-                            className="w-full bg-slate-950 border border-slate-800 p-2 rounded-xl text-white outline-none"
+                            className="w-full bg-slate-950 border border-slate-800 p-2 rounded-xl text-slate-100 outline-none"
                           />
                         </div>
 
@@ -1588,7 +1588,7 @@ export default function SupplierNetwork({
                             placeholder="4111 2222 3333 4444"
                             value={cardNumber}
                             onChange={e => setCardNumber(e.target.value)}
-                            className="w-full bg-slate-950 border border-slate-800 p-2 rounded-xl text-white outline-none font-mono"
+                            className="w-full bg-slate-950 border border-slate-800 p-2 rounded-xl text-slate-100 outline-none font-mono"
                           />
                         </div>
 
@@ -1601,7 +1601,7 @@ export default function SupplierNetwork({
                               placeholder="12/28"
                               value={cardExpiry}
                               onChange={e => setCardExpiry(e.target.value)}
-                              className="w-full bg-slate-950 border border-slate-800 p-2 rounded-xl text-white outline-none font-mono text-center"
+                              className="w-full bg-slate-950 border border-slate-800 p-2 rounded-xl text-slate-100 outline-none font-mono text-center"
                             />
                           </div>
                           <div className="space-y-1">
@@ -1613,7 +1613,7 @@ export default function SupplierNetwork({
                               placeholder="***"
                               value={cardCVV}
                               onChange={e => setCardCVV(e.target.value)}
-                              className="w-full bg-slate-950 border border-slate-800 p-2 rounded-xl text-white outline-none font-mono text-center"
+                              className="w-full bg-slate-950 border border-slate-800 p-2 rounded-xl text-slate-100 outline-none font-mono text-center"
                             />
                           </div>
                         </div>
@@ -1623,7 +1623,7 @@ export default function SupplierNetwork({
                         <button 
                           type="button" 
                           onClick={() => setOnboardStep(1)} 
-                          className="text-slate-400 hover:text-white hover:underline text-xxs"
+                          className="text-slate-400 hover:text-slate-100 hover:underline text-xxs"
                         >
                           ← Back to details
                         </button>
@@ -1656,7 +1656,7 @@ export default function SupplierNetwork({
                     </div>
 
                     <div className="space-y-1">
-                      <span className="text-sm font-black text-white block">Annual Supplier Listing Registered!</span>
+                      <span className="text-sm font-black text-slate-100 block">Annual Supplier Listing Registered!</span>
                       <p className="text-slate-400 max-w-md mx-auto leading-relaxed">
                         Escrow payment of R {TIER_DETAILS[subTier].price} settled securely on active terminal. <strong>{subName}</strong> listed with verified same day delivery SLA.
                       </p>
@@ -1675,10 +1675,10 @@ export default function SupplierNetwork({
             )}
           </div>
 
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-6">
+          <Card radius="3xl" className="space-y-6">
             <div className="space-y-1">
               <span className="text-[10px] text-emerald-400 uppercase tracking-widest font-black block font-mono">SUPPLIER VOLUME WORKSPACE</span>
-              <h3 className="font-extrabold text-white text-base">Your Active Bulk Wholesale Orders</h3>
+              <h3 className="font-extrabold text-slate-100 text-base">Your Active Bulk Wholesale Orders</h3>
               <p className="text-xxs text-slate-400">Track aggregate purchase volume committed, businesses reached, and operational statistics.</p>
             </div>
 
@@ -1761,19 +1761,19 @@ export default function SupplierNetwork({
                   type="text" 
                   id="flash-item"
                   placeholder="Flash Sale Stock Item Name..." 
-                  className="bg-slate-900 border border-slate-800 rounded-xl p-2.5 text-white"
+                  className="bg-slate-900 border border-slate-800 rounded-xl p-2.5 text-slate-100"
                 />
                 <input 
                   type="number" 
                   id="flash-discount"
                   placeholder="Discount Rate (e.g. 24%)..." 
-                  className="bg-slate-900 border border-slate-800 rounded-xl p-2.5 text-white font-mono"
+                  className="bg-slate-900 border border-slate-800 rounded-xl p-2.5 text-slate-100 font-mono"
                 />
                 <input 
                   type="number" 
                   id="flash-limit"
                   placeholder="Crates limit (e.g. 12)..." 
-                  className="bg-slate-900 border border-slate-800 rounded-xl p-2.5 text-white font-mono"
+                  className="bg-slate-900 border border-slate-800 rounded-xl p-2.5 text-slate-100 font-mono"
                 />
                 <button
                   onClick={() => {
@@ -1817,7 +1817,7 @@ export default function SupplierNetwork({
               </div>
             </div>
 
-          </div>
+          </Card>
 
         </div>
       )}
@@ -1833,7 +1833,7 @@ export default function SupplierNetwork({
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-slate-800">
               <div className="space-y-1">
                 <span className="bg-sky-500/10 text-sky-400 border border-sky-500/30 px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider block w-fit">Central Logistics Hub</span>
-                <h3 className="text-sm font-black text-white flex items-center gap-2">
+                <h3 className="text-sm font-black text-slate-100 flex items-center gap-2">
                   <Truck className="w-5 h-5 text-indigo-400" />
                   Central Direct-to-Shop Consolidated Deliveries
                 </h3>
@@ -1853,7 +1853,7 @@ export default function SupplierNetwork({
                   <div className="space-y-1">
                     <div className="flex justify-between font-mono text-[10px] text-slate-400">
                       <span>Proximity Distance to Gugulethu Hub:</span>
-                      <span className="font-bold text-white">{splitDistKm} km</span>
+                      <span className="font-bold text-slate-100">{splitDistKm} km</span>
                     </div>
                     <input 
                       type="range" 

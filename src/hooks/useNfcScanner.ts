@@ -22,6 +22,13 @@ export interface NfcAuditEntry {
   action: string;
   status: 'VERIFIED' | 'FAILED' | 'FLAGGED';
   frequency: string;
+  // Always true for entries this hook creates -- there is no real NFC/Web
+  // NFC hardware read or server-side credential check behind any of
+  // this, only a timed sequence of client-side log lines against a
+  // locally-entered credential vault. Lets display components (
+  // NfcAuditTable.tsx, NfcComplianceAuditTrail.tsx) label this data
+  // honestly instead of presenting it as a real hardware audit log.
+  simulated: true;
 }
 
 export interface UseNfcScannerOptions {
@@ -41,7 +48,10 @@ export function useNfcScanner(options: UseNfcScannerOptions = {}) {
   const [nfcMode, setNfcMode] = useState<'single' | 'batch'>('single');
   const [batchScanResults, setBatchScanResults] = useState<Array<{ badgeId: string; officer: string; status: string }>>([]);
 
-  // Local storage backed audit trail
+  // Local storage backed audit trail -- starts empty rather than seeded
+  // with fabricated-looking historical entries (two invented officer
+  // names/badge scans that never happened) before any real simulated
+  // scan has run.
   const [nfcAuditTrail, setNfcAuditTrail] = useState<NfcAuditEntry[]>(() => {
     if (typeof window === 'undefined') return [];
     try {
@@ -50,28 +60,7 @@ export function useNfcScanner(options: UseNfcScannerOptions = {}) {
     } catch (e) {
       console.warn('Failed to load initial NFC audit trail:', e);
     }
-    return [
-      {
-        id: 'NFC-EV-81726',
-        timestamp: new Date(Date.now() - 3600000 * 2).toISOString(),
-        badgeId: 'ZA-FIELD-8841',
-        officer: 'Sgt. Gugulethu Mkhize',
-        location: currentArea,
-        action: 'Single Badge Cryptographic Handshake',
-        status: 'VERIFIED',
-        frequency: '13.56 MHz High ISO/IEC 14443',
-      },
-      {
-        id: 'NFC-EV-81710',
-        timestamp: new Date(Date.now() - 3600000 * 8).toISOString(),
-        badgeId: 'ZA-FIELD-7720',
-        officer: 'Insp. Thabo Molefe',
-        location: currentArea,
-        action: 'Batch Proximity Cluster Scan',
-        status: 'VERIFIED',
-        frequency: '13.56 MHz ISO 18092 NFC-F',
-      },
-    ];
+    return [];
   });
 
   const nfcTimeoutsRef = useRef<number[]>([]);
@@ -148,6 +137,7 @@ export function useNfcScanner(options: UseNfcScannerOptions = {}) {
               action: 'Single Badge Cryptographic Handshake',
               status: 'VERIFIED',
               frequency: '13.56 MHz High ISO/IEC 14443',
+              simulated: true,
             };
 
             setNfcAuditTrail(prev => {
@@ -180,6 +170,7 @@ export function useNfcScanner(options: UseNfcScannerOptions = {}) {
               action: 'Single Badge Tap Security Check',
               status: 'FAILED',
               frequency: '13.56 MHz Security Certificate Mismatch',
+              simulated: true,
             };
 
             setNfcAuditTrail(prev => {
@@ -240,6 +231,7 @@ export function useNfcScanner(options: UseNfcScannerOptions = {}) {
             action: 'Batch Array Proximity Handshake',
             status: 'VERIFIED',
             frequency: '13.56 MHz ISO 18092 NFC-F',
+            simulated: true,
           };
 
           setNfcAuditTrail(prev => {

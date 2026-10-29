@@ -34,26 +34,26 @@ export function IndustryAnalyticsTab({ project }: { project: string }) {
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <h2 className="text-xl font-bold text-slate-900 dark:text-white">Township & SME Industry Analytics</h2>
+        <h2 className="text-xl font-bold text-slate-100">Township & SME Industry Analytics</h2>
         <p className="text-xs text-slate-500">Market intelligence and competitive positioning for the South African SMME & township sector</p>
       </div>
 
       {/* Market Overview */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-5">
-          <div className="text-xs text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider">Market Size</div>
-          <div className="text-2xl font-black text-slate-900 dark:text-white mt-1">{marketData.size}</div>
-          <div className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 mt-1">↑ 12.5% YoY Growth</div>
+        <div className="bg-slate-900 rounded-xl border border-slate-800 shadow-sm p-5">
+          <div className="text-xs text-slate-400 font-semibold uppercase tracking-wider">Market Size</div>
+          <div className="text-2xl font-black text-slate-100 mt-1">{marketData.size}</div>
+          <div className="text-xs font-semibold text-emerald-400 light:text-emerald-600 mt-1">↑ 12.5% YoY Growth</div>
         </div>
-        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-5">
-          <div className="text-xs text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider">SMME411 Market Share</div>
-          <div className="text-2xl font-black text-slate-900 dark:text-white mt-1">8%</div>
-          <div className="text-xs font-semibold text-blue-600 dark:text-blue-400 mt-1">↑ Growing rapidly in Gauteng & KZN</div>
+        <div className="bg-slate-900 rounded-xl border border-slate-800 shadow-sm p-5">
+          <div className="text-xs text-slate-400 font-semibold uppercase tracking-wider">SMME411 Market Share</div>
+          <div className="text-2xl font-black text-slate-100 mt-1">8%</div>
+          <div className="text-xs font-semibold text-blue-400 light:text-blue-600 mt-1">↑ Growing rapidly in Gauteng & KZN</div>
         </div>
-        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-5">
-          <div className="text-xs text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider">Fintech Adoption Rate</div>
-          <div className="text-2xl font-black text-slate-900 dark:text-white mt-1">14.8%</div>
-          <div className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 mt-1">Above national sector average</div>
+        <div className="bg-slate-900 rounded-xl border border-slate-800 shadow-sm p-5">
+          <div className="text-xs text-slate-400 font-semibold uppercase tracking-wider">Fintech Adoption Rate</div>
+          <div className="text-2xl font-black text-slate-100 mt-1">14.8%</div>
+          <div className="text-xs font-semibold text-emerald-400 light:text-emerald-600 mt-1">Above national sector average</div>
         </div>
       </div>
 

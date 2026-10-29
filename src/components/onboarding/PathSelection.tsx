@@ -92,7 +92,7 @@ export function PathSelection({ onSelectPath, currentPath, onGoogleSignUp }: Pat
           <Sparkles className="w-3.5 h-3.5" />
           ECOSYSTEM ONBOARDING v2.0
         </div>
-        <h1 className="text-2xl font-black text-white tracking-tight">Access SMME411 Township Network</h1>
+        <h1 className="text-2xl font-black text-slate-100 tracking-tight">Access SMME411 Township Network</h1>
         <p className="text-xxs text-slate-400 max-w-lg mx-auto leading-relaxed">
           Select your relationship with the township business ecosystem. Get tailored workflows, financial tracking, compliance vaults, or global administrative clearance.
         </p>
@@ -157,7 +157,7 @@ export function PathSelection({ onSelectPath, currentPath, onGoogleSignUp }: Pat
                 </div>
 
                 <div className="space-y-1.5">
-                  <h2 className="text-sm font-black text-white">Spaza Shop Owner</h2>
+                  <h2 className="text-sm font-black text-slate-100">Spaza Shop Owner</h2>
                   <p className="text-xxs text-slate-400 leading-normal">
                     I run a local spaza shop, informal street vending stall, or micro food distribution business.
                   </p>
@@ -185,7 +185,7 @@ export function PathSelection({ onSelectPath, currentPath, onGoogleSignUp }: Pat
                 className={`w-full py-2.5 px-4 font-black text-xxs uppercase tracking-wider rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                   currentPath === 'spaza'
                     ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950'
-                    : 'bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white'
+                    : 'bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-slate-100'
                 }`}
               >
                 Start Journey →
@@ -207,7 +207,7 @@ export function PathSelection({ onSelectPath, currentPath, onGoogleSignUp }: Pat
                 </div>
 
                 <div className="space-y-1.5">
-                  <h2 className="text-sm font-black text-white">Small Business Owner</h2>
+                  <h2 className="text-sm font-black text-slate-100">Small Business Owner</h2>
                   <p className="text-xxs text-slate-400 leading-normal">
                     I run a registered PTY, cooperative, local service agency, or logistics company in South Africa.
                   </p>
@@ -235,7 +235,7 @@ export function PathSelection({ onSelectPath, currentPath, onGoogleSignUp }: Pat
                 className={`w-full py-2.5 px-4 font-black text-xxs uppercase tracking-wider rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                   currentPath === 'small_business'
                     ? 'bg-blue-600 hover:bg-blue-500 text-white'
-                    : 'bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white'
+                    : 'bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-slate-100'
                 }`}
               >
                 Start Journey →
@@ -266,7 +266,7 @@ export function PathSelection({ onSelectPath, currentPath, onGoogleSignUp }: Pat
       {activeTab === 'stakeholder' && (
         <form onSubmit={handleStakeholderSignUp} className="space-y-5 animate-fadeIn max-w-xl mx-auto" id="stakeholder-signup-form">
           <div className="space-y-1">
-            <h3 className="text-sm font-black text-white uppercase font-mono text-center">Join as Ecosystem Stakeholder</h3>
+            <h3 className="text-sm font-black text-slate-100 uppercase font-mono text-center">Join as Ecosystem Stakeholder</h3>
             <p className="text-xxs text-slate-400 text-center">
               Invest in promising SMMEs, manage territorial spaza networks, or offer supply chain logistics.
             </p>
@@ -280,7 +280,7 @@ export function PathSelection({ onSelectPath, currentPath, onGoogleSignUp }: Pat
               className={`py-2 text-[9px] font-mono font-black uppercase rounded-lg transition-all ${
                 stakeholderType === 'investor'
                   ? 'bg-indigo-600 text-white'
-                  : 'text-slate-400 hover:text-white'
+                  : 'text-slate-400 hover:text-slate-100'
               }`}
             >
               💰 Funder / VC
@@ -291,7 +291,7 @@ export function PathSelection({ onSelectPath, currentPath, onGoogleSignUp }: Pat
               className={`py-2 text-[9px] font-mono font-black uppercase rounded-lg transition-all ${
                 stakeholderType === 'agent'
                   ? 'bg-indigo-600 text-white'
-                  : 'text-slate-400 hover:text-white'
+                  : 'text-slate-400 hover:text-slate-100'
               }`}
             >
               🚩 Territory Agent
@@ -302,7 +302,7 @@ export function PathSelection({ onSelectPath, currentPath, onGoogleSignUp }: Pat
               className={`py-2 text-[9px] font-mono font-black uppercase rounded-lg transition-all ${
                 stakeholderType === 'supplier'
                   ? 'bg-indigo-600 text-white'
-                  : 'text-slate-400 hover:text-white'
+                  : 'text-slate-400 hover:text-slate-100'
               }`}
             >
               🚚 Bulk Supplier
@@ -319,7 +319,7 @@ export function PathSelection({ onSelectPath, currentPath, onGoogleSignUp }: Pat
                 value={shName}
                 onChange={e => setShName(e.target.value)}
                 placeholder="e.g. Sarah Mendelson"
-                className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl px-4 py-2.5 text-xs text-white placeholder-slate-600 outline-none transition-colors"
+                className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl px-4 py-2.5 text-xs text-slate-100 placeholder-slate-600 outline-none transition-colors"
                 required
               />
             </div>
@@ -333,7 +333,7 @@ export function PathSelection({ onSelectPath, currentPath, onGoogleSignUp }: Pat
                 value={shEmail}
                 onChange={e => setShEmail(e.target.value)}
                 placeholder="e.g. sarah.mendelson@ubuntu.org"
-                className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl px-4 py-2.5 text-xs text-white placeholder-slate-600 outline-none transition-colors"
+                className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl px-4 py-2.5 text-xs text-slate-100 placeholder-slate-600 outline-none transition-colors"
                 required
               />
             </div>
@@ -348,7 +348,7 @@ export function PathSelection({ onSelectPath, currentPath, onGoogleSignUp }: Pat
                 onChange={e => setShPassword(e.target.value)}
                 placeholder="Choose a password"
                 minLength={6}
-                className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl px-4 py-2.5 text-xs text-white placeholder-slate-600 outline-none transition-colors"
+                className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl px-4 py-2.5 text-xs text-slate-100 placeholder-slate-600 outline-none transition-colors"
                 required
               />
             </div>
@@ -362,7 +362,7 @@ export function PathSelection({ onSelectPath, currentPath, onGoogleSignUp }: Pat
                 value={shOrg}
                 onChange={e => setShOrg(e.target.value)}
                 placeholder="e.g. Ubuntu Venture Capital"
-                className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl px-4 py-2.5 text-xs text-white placeholder-slate-600 outline-none transition-colors"
+                className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl px-4 py-2.5 text-xs text-slate-100 placeholder-slate-600 outline-none transition-colors"
                 required
               />
             </div>

@@ -1,5 +1,6 @@
 // src/lib/trust/TrustScoreEngine.ts
 import { createServerSupabaseClient } from '../supabase/serverClient';
+import { getTrustTier } from '../score/trustScale';
 
 export interface TrustScoreComponents {
   identityVerification: number;
@@ -63,9 +64,10 @@ export class TrustScoreEngine {
     // Get current component scores
     const currentScores = await this.getComponentScores(businessId);
     
-    // Add points to the specific component (capped at max)
+    // Add points to the specific component (capped at max, floored at 0 --
+    // `points` can be negative when reversing a prior award)
     const maxScore = this.COMPONENT_MAX_SCORES[component];
-    const newScore = Math.min((currentScores[component] || 0) + points, maxScore);
+    const newScore = Math.max(0, Math.min((currentScores[component] || 0) + points, maxScore));
     
     // Update component score
     await this.updateComponentScore(businessId, component, newScore);
@@ -177,8 +179,12 @@ export class TrustScoreEngine {
       };
     }
 
-    // Update the specific component
-    componentScores[component] = Math.min(score, this.COMPONENT_MAX_SCORES[component]);
+    // Update the specific component. Floored at 0 as well as capped at
+    // max -- every caller so far only ever added positive points, but
+    // reversing a points award (e.g. voiding a ledger entry) legitimately
+    // passes a negative delta through addPoints, and this had no lower
+    // bound at all.
+    componentScores[component] = Math.max(0, Math.min(score, this.COMPONENT_MAX_SCORES[component]));
 
     // Save updated scores. onConflict must be explicit: business_trust_scores'
     // primary key IS business_id, but without naming it here a payload that
@@ -242,13 +248,13 @@ export class TrustScoreEngine {
     };
   }
 
-  // Get trust level based on score
+  // Get trust level based on score. Delegates to trustScale.ts's
+  // getTrustTier instead of its own copy of the 950/850/750/600 cutoffs --
+  // this used to be a second independently-hardcoded copy of those
+  // boundaries (a third existed in TrustBadge.tsx, which had drifted to
+  // 900/750/600/450 before being fixed to also read from trustScale.ts).
   private getLevel(score: number): 'BRONZE' | 'SILVER' | 'GOLD' | 'PLATINUM' | 'DIAMOND' {
-    if (score >= 950) return 'DIAMOND';
-    if (score >= 850) return 'PLATINUM';
-    if (score >= 750) return 'GOLD';
-    if (score >= 600) return 'SILVER';
-    return 'BRONZE';
+    return getTrustTier(score).id.toUpperCase() as 'BRONZE' | 'SILVER' | 'GOLD' | 'PLATINUM' | 'DIAMOND';
   }
 
   // Get human-readable component name

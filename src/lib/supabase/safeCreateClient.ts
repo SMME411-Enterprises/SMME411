@@ -27,6 +27,12 @@ import { createClient, type SupabaseClient, type SupabaseClientOptions } from '@
 // in the `dev` and `start` npm scripts, which sets globalThis.WebSocket
 // so @supabase/realtime-js's own environment detection finds it exactly
 // like a native WebSocket — no per-call-site transport option needed.
+// Vite/rolldown and esbuild both print a "direct eval" warning for the
+// line below -- that's expected and safe to ignore here, not a bug to
+// silence by changing the mechanism: see the dynamic-import/top-level-await
+// history above, which was tried, reverted, and documented precisely
+// because it broke ts-jest. The warning is a one-line build-log line with
+// no runtime effect; swapping it out risks resurrecting that regression.
 let wsTransport: unknown;
 if (typeof WebSocket === 'undefined') {
   try {

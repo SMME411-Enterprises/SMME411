@@ -25,7 +25,7 @@ interface EmailLog {
   to: string;
   from: string;
   subject: string;
-  status: 'delivered' | 'failed';
+  status: 'delivered' | 'simulated' | 'failed';
   service: string;
   isMarketing: boolean;
   error?: string;
@@ -40,8 +40,8 @@ interface EmailStats {
   lastReset: string;
   lastHourlyReset: string;
   activeProvider: string;
-  externalService: string;
   isSMTPConfigured: boolean;
+  isSendGridConfigured: boolean;
   logs: EmailLog[];
   queueLength: number;
 }
@@ -216,7 +216,7 @@ export function EmailDashboard() {
           <span className="text-xs font-mono bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-3 py-1 rounded-full uppercase tracking-widest font-black">
             System Administration
           </span>
-          <h1 className="text-2xl md:text-3xl font-black font-sans tracking-tight text-white uppercase mt-1">
+          <h1 className="text-2xl md:text-3xl font-black font-sans tracking-tight text-slate-100 uppercase mt-1">
             📧 Hybrid Email & SMTP Command
           </h1>
           <p className="text-slate-400 text-xs md:text-sm mt-1 max-w-2xl">
@@ -253,7 +253,7 @@ export function EmailDashboard() {
                 <Clock className="w-4 h-4 text-slate-500" />
               </div>
               <div className="mt-4 flex items-baseline gap-2">
-                <span className="text-3xl font-black font-sans text-white">{stats?.hourlyCount}</span>
+                <span className="text-3xl font-black font-sans text-slate-100">{stats?.hourlyCount}</span>
                 <span className="text-slate-500 text-xs font-mono">/ {stats?.maxPerHour} HR Limit</span>
               </div>
               {/* Progress bar */}
@@ -277,7 +277,7 @@ export function EmailDashboard() {
                 <Activity className="w-4 h-4 text-emerald-400" />
               </div>
               <div className="mt-4 flex items-baseline gap-2">
-                <span className="text-3xl font-black font-sans text-white">{stats?.dailyCount}</span>
+                <span className="text-3xl font-black font-sans text-slate-100">{stats?.dailyCount}</span>
                 <span className="text-slate-500 text-xs font-mono">/ {stats?.maxPerDay} Safety Cap</span>
               </div>
               {/* Progress bar */}
@@ -291,32 +291,43 @@ export function EmailDashboard() {
                 <span>GoDaddy Plan Ceiling: 500</span>
                 <span>Buffer Zone: -20</span>
               </div>
+              {stats?.activeProvider === 'sendgrid' && (
+                <div className="mt-2 text-[10px] font-mono text-amber-500">
+                  ACTIVE_EMAIL_PROVIDER is SendGrid -- this counter only tracks GoDaddy SMTP sends and won't move while SendGrid is active.
+                </div>
+              )}
             </div>
 
-            {/* Hybrid Architecture Integration Status */}
+            {/* Provider Routing Status -- ACTIVE_EMAIL_PROVIDER picks ONE
+                real provider for both transactional and marketing/bulk
+                sends (backend/config/email.js); this used to show a fixed
+                "Transactional: GoDaddy / Marketing: SendGrid" split that
+                never matched reality, since no SendGrid call existed at
+                all and marketing always silently simulated regardless of
+                this panel's claim. */}
             <div className="bg-slate-950 border border-slate-800 p-6 rounded-2xl relative overflow-hidden group shadow-xl">
               <div className="absolute top-0 right-0 w-24 h-24 bg-blue-600/5 rounded-full filter blur-xl transform translate-x-4 -translate-y-4"></div>
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-mono text-blue-400 uppercase tracking-widest font-black">Hybrid Routing Engine</span>
+                <span className="text-[10px] font-mono text-blue-400 uppercase tracking-widest font-black">Email Provider Routing</span>
                 <Layers className="w-4 h-4 text-blue-400" />
               </div>
               <div className="mt-4 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs text-slate-400">Transactional:</span>
-                  <span className="text-xs font-mono text-white bg-indigo-500/10 border border-indigo-500/20 px-2 py-0.5 rounded">
-                    GoDaddy SMTP
+                  <span className="text-xs text-slate-400">Active Provider (ACTIVE_EMAIL_PROVIDER):</span>
+                  <span className="text-xs font-mono text-slate-100 bg-indigo-500/10 border border-indigo-500/20 px-2 py-0.5 rounded uppercase">
+                    {stats?.activeProvider || 'godaddy'}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-xs text-slate-400">Marketing & Bulk:</span>
-                  <span className="text-xs font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded">
-                    {stats?.externalService || 'SendGrid'} Relay
-                  </span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-xs text-slate-400">SMTP Auth:</span>
+                  <span className="text-xs text-slate-400">GoDaddy SMTP:</span>
                   <span className={`text-xs font-mono font-bold ${stats?.isSMTPConfigured ? 'text-emerald-400' : 'text-amber-500'}`}>
-                    {stats?.isSMTPConfigured ? '🔑 CONFIGURED' : '🧪 SANDBOX SIMULATION'}
+                    {stats?.isSMTPConfigured ? '🔑 CONFIGURED' : '🧪 NOT CONFIGURED'}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-xs text-slate-400">SendGrid:</span>
+                  <span className={`text-xs font-mono font-bold ${stats?.isSendGridConfigured ? 'text-emerald-400' : 'text-amber-500'}`}>
+                    {stats?.isSendGridConfigured ? '🔑 CONFIGURED' : '🧪 NOT CONFIGURED'}
                   </span>
                 </div>
               </div>
@@ -331,7 +342,7 @@ export function EmailDashboard() {
                 <ShieldCheck className="w-5 h-5" />
               </div>
               <div>
-                <h2 className="text-lg font-bold text-white tracking-tight">DNS & Sender Authentication Wizard (GoDaddy Domain Portfolio)</h2>
+                <h2 className="text-lg font-bold text-slate-100 tracking-tight">DNS & Sender Authentication Wizard (GoDaddy Domain Portfolio)</h2>
                 <p className="text-xs text-slate-400 mt-0.5">Configure these mandatory DNS TXT records inside your GoDaddy cPanel Domain Portfolio settings to prevent email spoofing and quarantine triggers.</p>
               </div>
             </div>
@@ -345,13 +356,13 @@ export function EmailDashboard() {
                     <span className="text-xs font-mono font-bold text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded">SPF Record</span>
                     <span className="text-[10px] font-mono text-slate-500 uppercase">Type: TXT</span>
                   </div>
-                  <h3 className="text-sm font-bold text-white mt-3">Sender Policy Framework</h3>
+                  <h3 className="text-sm font-bold text-slate-100 mt-3">Sender Policy Framework</h3>
                   <p className="text-xs text-slate-400 mt-1">Authorizes GoDaddy servers to send transactional messages on behalf of your domain.</p>
                   
                   <div className="mt-4 bg-slate-900 border border-slate-800 p-3 rounded-xl space-y-2">
                     <div>
                       <span className="text-[9px] font-mono text-slate-500 block uppercase">Name / Host</span>
-                      <span className="text-xs font-mono text-white">@</span>
+                      <span className="text-xs font-mono text-slate-100">@</span>
                     </div>
                     <div>
                       <span className="text-[9px] font-mono text-slate-500 block uppercase">Value</span>
@@ -376,13 +387,13 @@ export function EmailDashboard() {
                     <span className="text-xs font-mono font-bold text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded">DKIM Record</span>
                     <span className="text-[10px] font-mono text-slate-500 uppercase">Type: TXT</span>
                   </div>
-                  <h3 className="text-sm font-bold text-white mt-3">DomainKeys Identified Mail</h3>
+                  <h3 className="text-sm font-bold text-slate-100 mt-3">DomainKeys Identified Mail</h3>
                   <p className="text-xs text-slate-400 mt-1">Found in cPanel under "Email Deliverability". Signs outgoing headers to prevent spam flaggings.</p>
                   
                   <div className="mt-4 bg-slate-900 border border-slate-800 p-3 rounded-xl space-y-2">
                     <div>
                       <span className="text-[9px] font-mono text-slate-500 block uppercase">Name / Selector</span>
-                      <span className="text-xs font-mono text-white">default._domainkey</span>
+                      <span className="text-xs font-mono text-slate-100">default._domainkey</span>
                     </div>
                     <div>
                       <span className="text-[9px] font-mono text-slate-500 block uppercase">Value</span>
@@ -407,13 +418,13 @@ export function EmailDashboard() {
                     <span className="text-xs font-mono font-bold text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded">DMARC Record</span>
                     <span className="text-[10px] font-mono text-slate-500 uppercase">Type: TXT</span>
                   </div>
-                  <h3 className="text-sm font-bold text-white mt-3">Domain-based Reporting</h3>
+                  <h3 className="text-sm font-bold text-slate-100 mt-3">Domain-based Reporting</h3>
                   <p className="text-xs text-slate-400 mt-1">Recommended protocol to quarantine spoofed emails and route daily bounce reports.</p>
                   
                   <div className="mt-4 bg-slate-900 border border-slate-800 p-3 rounded-xl space-y-2">
                     <div>
                       <span className="text-[9px] font-mono text-slate-500 block uppercase">Name / Host</span>
-                      <span className="text-xs font-mono text-white">_dmarc</span>
+                      <span className="text-xs font-mono text-slate-100">_dmarc</span>
                     </div>
                     <div>
                       <span className="text-[9px] font-mono text-slate-500 block uppercase">Value</span>
@@ -442,7 +453,7 @@ export function EmailDashboard() {
               
               {/* Template selection list */}
               <div className="bg-slate-950 border border-slate-800 p-6 rounded-3xl space-y-4 shadow-lg">
-                <h3 className="text-sm font-black font-mono uppercase tracking-wider text-white border-b border-slate-900 pb-3 flex items-center gap-2">
+                <h3 className="text-sm font-black font-mono uppercase tracking-wider text-slate-100 border-b border-slate-900 pb-3 flex items-center gap-2">
                   <FileCode className="w-4 h-4 text-indigo-400" />
                   Template Portfolio
                 </h3>
@@ -454,8 +465,8 @@ export function EmailDashboard() {
                       onClick={() => handleTemplateSelect(tmpl.id, tmpl.name)}
                       className={`w-full text-left p-3 rounded-xl border transition-all cursor-pointer flex items-center justify-between ${
                         testTemplate === tmpl.id 
-                          ? 'bg-indigo-600/10 border-indigo-500 text-white' 
-                          : 'bg-slate-900 border-slate-800 text-slate-300 hover:bg-slate-800 hover:text-white'
+                          ? 'bg-indigo-600/10 border-indigo-500 text-slate-100'
+                          : 'bg-slate-900 border-slate-800 text-slate-300 hover:bg-slate-800 hover:text-slate-100'
                       }`}
                     >
                       <div className="space-y-1">
@@ -480,7 +491,7 @@ export function EmailDashboard() {
 
               {/* SMTP Tester Form */}
               <div className="bg-slate-950 border border-slate-800 p-6 rounded-3xl space-y-4 shadow-lg">
-                <h3 className="text-sm font-black font-mono uppercase tracking-wider text-white border-b border-slate-900 pb-3 flex items-center gap-2">
+                <h3 className="text-sm font-black font-mono uppercase tracking-wider text-slate-100 border-b border-slate-900 pb-3 flex items-center gap-2">
                   <Send className="w-4 h-4 text-emerald-400" />
                   Live SMTP & Hybrid Tester
                 </h3>
@@ -493,7 +504,7 @@ export function EmailDashboard() {
                       required
                       value={testTo}
                       onChange={(e) => setTestTo(e.target.value)}
-                      className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 font-mono"
+                      className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-slate-100 focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 font-mono"
                     />
                   </div>
 
@@ -504,7 +515,7 @@ export function EmailDashboard() {
                       required
                       value={testSubject}
                       onChange={(e) => setTestSubject(e.target.value)}
-                      className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500"
+                      className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-slate-100 focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500"
                     />
                   </div>
 
@@ -575,7 +586,7 @@ export function EmailDashboard() {
             <div className="lg:col-span-7 bg-slate-950 border border-slate-800 rounded-3xl p-6 shadow-lg flex flex-col justify-between min-h-[500px]">
               <div>
                 <div className="flex items-center justify-between border-b border-slate-900 pb-3 mb-4">
-                  <h3 className="text-sm font-black font-mono uppercase tracking-wider text-white flex items-center gap-2">
+                  <h3 className="text-sm font-black font-mono uppercase tracking-wider text-slate-100 flex items-center gap-2">
                     <Eye className="w-4 h-4 text-indigo-400" />
                     Responsive Render Viewport
                   </h3>
@@ -621,7 +632,7 @@ export function EmailDashboard() {
             {/* Real-time Email Logs */}
             <div className="bg-slate-950 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-4">
               <div className="flex items-center justify-between border-b border-slate-900 pb-3">
-                <h3 className="text-sm font-black font-mono uppercase tracking-wider text-white flex items-center gap-2">
+                <h3 className="text-sm font-black font-mono uppercase tracking-wider text-slate-100 flex items-center gap-2">
                   <Activity className="w-4 h-4 text-indigo-400" />
                   Outbound Logs History & Relay Status
                 </h3>
@@ -635,7 +646,7 @@ export function EmailDashboard() {
                   ) : null}
                   <button
                     onClick={handleClearLogs}
-                    className="text-[10px] font-mono text-slate-400 hover:text-white uppercase transition-all"
+                    className="text-[10px] font-mono text-slate-400 hover:text-slate-100 uppercase transition-all"
                   >
                     Clear History
                   </button>
@@ -671,7 +682,7 @@ export function EmailDashboard() {
                           <td className="py-3.5 px-4 font-mono font-semibold text-slate-300">
                             {log.to}
                           </td>
-                          <td className="py-3.5 px-4 text-white font-medium">
+                          <td className="py-3.5 px-4 text-slate-100 font-medium">
                             {log.subject}
                           </td>
                           <td className="py-3.5 px-4">
@@ -688,6 +699,11 @@ export function EmailDashboard() {
                               <span className="flex items-center gap-1.5 text-emerald-400 font-semibold font-mono text-[10px] uppercase">
                                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
                                 RELAY_OK
+                              </span>
+                            ) : log.status === 'simulated' ? (
+                              <span className="flex items-center gap-1.5 text-amber-400 font-semibold font-mono text-[10px] uppercase" title="No provider configured -- nothing was actually sent">
+                                <span className="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                                SIMULATED
                               </span>
                             ) : (
                               <span className="flex items-center gap-1.5 text-red-400 font-semibold font-mono text-[10px] uppercase" title={log.error}>

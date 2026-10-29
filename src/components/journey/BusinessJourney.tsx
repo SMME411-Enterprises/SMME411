@@ -20,7 +20,7 @@ export function BusinessJourney({ currentLevel = 4, userTrustScore = 785, curren
             <Award className="w-4 h-4 text-amber-400" />
             <span>Enterprise DNA Progress</span>
           </div>
-          <h2 className="text-xl font-bold font-sans text-white mt-1">Your Business Journey</h2>
+          <h2 className="text-xl font-bold font-sans text-slate-100 mt-1">Your Business Journey</h2>
         </div>
         
         <div className="flex items-center gap-3 bg-slate-800/80 px-4 py-2 rounded-xl border border-slate-700/60">

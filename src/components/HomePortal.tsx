@@ -84,9 +84,10 @@ import { BusinessQRCardModal } from './public/BusinessQRCardModal';
 // Navigation additions
 import { NAVIGATION, getVisibleFeatures } from './navigation/SimplifiedNavigation';
 import { MobileNav } from './navigation/MobileNav';
+import { Card } from './ui/Card';
+import { StatusBadge } from './ui/StatusBadge';
 
 // Layout, Onboarding, and Blog components
-import { LogoSMME411 } from './layout/LogoSMME411';
 import { Header } from './layout/Header';
 import { First15Minutes } from './onboarding/First15Minutes';
 import { ContextualOnboarding } from './onboarding/ContextualOnboarding';
@@ -1209,11 +1210,11 @@ export default function HomePortal({
                 </span>
               )}
             </div>
-            <h2 className="text-2xl font-black text-white tracking-tight leading-none">
-              Welcome back, <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-sky-300">{businessInfo.owner}</span>
+            <h2 className="text-2xl font-black text-slate-100 tracking-tight leading-none">
+              Welcome back, <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-sky-300 light:from-blue-600 light:to-sky-600">{businessInfo.owner}</span>
             </h2>
             <p className="text-xs text-slate-300 max-w-xl font-medium">
-              You are currently viewing the <strong className="text-white">{businessInfo.name}</strong> growth workspace portal. Leverage pooled logistics, dynamic bookkeeping registries, and verified Trust credentials to scale from Informal to Banked & Fundable.
+              You are currently viewing the <strong className="text-slate-100">{businessInfo.name}</strong> growth workspace portal. Leverage pooled logistics, dynamic bookkeeping registries, and verified Trust credentials to scale from Informal to Banked & Fundable.
             </p>
           </div>
 
@@ -1454,12 +1455,8 @@ export default function HomePortal({
       >
         <div className="space-y-1 text-left">
           <div className="flex items-center gap-2">
-            <span className="text-[9px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2.5 py-0.5 rounded-full font-mono font-black uppercase tracking-widest leading-none">
-              SMME411 FREE ADVANTAGE
-            </span>
-            <span className="text-[9px] bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-2.5 py-0.5 rounded-full font-mono font-bold uppercase tracking-wider leading-none">
-              R 0 Platform Cost
-            </span>
+            <StatusBadge tone="success" size="xs" label="SMME411 FREE ADVANTAGE" className="tracking-widest leading-none" />
+            <StatusBadge tone="info" size="xs" label="R 0 Platform Cost" className="leading-none" />
           </div>
           <h3 className="text-sm font-extrabold text-white group-hover:text-emerald-300 transition-colors">
             Free Stakeholder Benefits Ecosystem Active
@@ -1619,7 +1616,7 @@ export default function HomePortal({
       </div>
 
       {/* 3. DYNAMIC SPACER WHOLESALE SAVINGS CALCULATOR */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl relative" id="wholesale-savings-calc-box">
+      <Card radius="2xl" className="shadow-xl relative" id="wholesale-savings-calc-box">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between border-b border-slate-800 pb-4 mb-4 gap-3">
           <div>
             <h3 className="text-base font-black text-white flex items-center gap-2">
@@ -1735,7 +1732,7 @@ export default function HomePortal({
             </p>
           </div>
         </div>
-      </div>
+      </Card>
 
       {/* 4. HIGHLIGHTED CTAs SECTION (APPS, REFERRAL, ZONE CAPTAINS) */}
       <div className="space-y-3" id="highlighted-ctas-panel">
@@ -1769,13 +1766,13 @@ export default function HomePortal({
               <div className="space-y-1.5 pt-1 text-xxs font-sans" id="apps-claim-list">
                 <div className="flex items-center justify-between p-2 bg-slate-950 border border-slate-800 rounded-xl">
                   <span className="font-extrabold text-slate-200">WhatsApp OS Sync</span>
-                  <span className="text-[9px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded font-black uppercase">Active</span>
+                  <StatusBadge tone="success" size="xs" label="Active" />
                 </div>
                 
                 <div className="flex items-center justify-between p-2 bg-slate-950 border border-slate-800 rounded-xl">
                   <span className="font-extrabold text-slate-200">Thermal Receipt Printer</span>
                   {installedApps.includes('Thermal Receipt Printer') ? (
-                    <span className="text-[9px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2自动 py-0.5 rounded font-black uppercase">Cleared</span>
+                    <StatusBadge tone="success" size="xs" label="Cleared" />
                   ) : (
                     <button 
                       onClick={() => handleInstallApp('Thermal Receipt Printer')}
@@ -1789,7 +1786,7 @@ export default function HomePortal({
                 <div className="flex items-center justify-between p-2 bg-slate-950 border border-slate-800 rounded-xl font-sans">
                   <span className="font-extrabold text-slate-200">Kasi Pay Unified QR</span>
                   {installedApps.includes('Kasi Pay QR') ? (
-                    <span className="text-[9px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded font-black uppercase">Installed</span>
+                    <StatusBadge tone="success" size="xs" label="Installed" />
                   ) : (
                     <button 
                       onClick={() => handleInstallApp('Kasi Pay QR')}
@@ -2075,9 +2072,9 @@ export default function HomePortal({
           {user?.role === 'admin' ? (
             <PartnerPortal />
           ) : (
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center text-sm text-slate-400">
+            <Card radius="2xl" className="text-center text-sm text-slate-400">
               Partner Network management is restricted to admin accounts.
-            </div>
+            </Card>
           )}
         </div>
       )}
@@ -2157,7 +2154,7 @@ export default function HomePortal({
                 // on refresh and were never subject to the real server-side
                 // scoring in backend/routes/business.js's POST /ledger.
                 try {
-                  const res = await api.post<{ success: boolean; entry: any; trustScoreBonus: number }>('/business/ledger', {
+                  const res = await api.post<{ success: boolean; entry: any; trustScoreBonus: number; newTrustScore?: number }>('/business/ledger', {
                     amount: price * qty,
                     type: 'SALE',
                     description: `${qty}x ${item}`,
@@ -2175,18 +2172,36 @@ export default function HomePortal({
                     date: new Date().toISOString().split('T')[0]
                   };
                   setSalesList(prev => [newSale, ...prev]);
+                  // Prefers the real score the backend's TrustScoreEngine
+                  // just calculated (newTrustScore) over guessing
+                  // prev + bonus, the same pattern the CIPC/SARS/identity
+                  // verification handlers below already use -- a guess
+                  // can drift from the real engine's weighting/caps.
                   setBusinessInfo(prev => ({
                     ...prev,
-                    trustScore: Math.min(990, prev.trustScore + (res.trustScoreBonus || 0))
+                    trustScore: typeof res.newTrustScore === 'number' ? res.newTrustScore : Math.min(990, prev.trustScore + (res.trustScoreBonus || 0))
                   }));
                   triggerNotification("Sale Logged ✓", `Successfully logged sale of ${qty}x ${item} (R ${price * qty})`, "success");
                 } catch (err: any) {
                   triggerNotification("Could Not Log Sale", err?.message || 'Please try again.', "alert");
                 }
               }}
-              onDeleteSale={(id, item, qty) => {
+              onDeleteSale={async (id, item, qty) => {
+                // Used to only ever touch local React state -- the real
+                // ledger_entries row and the real trust-score points
+                // POST /ledger had awarded were never reversed, so
+                // "deleting" a sale here permanently kept its trust-score
+                // bump regardless of what the UI showed.
                 setSalesList(prev => prev.filter(x => x.id !== id));
-                triggerNotification("Sale Cancelled", `Archived sale transaction for ${qty}x ${item}`, "info");
+                try {
+                  const res = await api.request<{ success: boolean; newTrustScore?: number }>(`/business/ledger/${id}`, { method: 'DELETE' });
+                  if (typeof res.newTrustScore === 'number') {
+                    setBusinessInfo(prev => ({ ...prev, trustScore: res.newTrustScore! }));
+                  }
+                  triggerNotification("Sale Cancelled", `Archived sale transaction for ${qty}x ${item}`, "info");
+                } catch (err: any) {
+                  triggerNotification("Could Not Fully Cancel Sale", err?.message || 'The sale was removed from view, but the server record may not have updated.', "alert");
+                }
               }}
             />
           </React.Suspense>

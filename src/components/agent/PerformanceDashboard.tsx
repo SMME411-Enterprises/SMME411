@@ -11,6 +11,7 @@ import {
 import { offlineFirstEngine, SuperAppOffline } from '../../lib/offline-first';
 import { useOfflineQueue } from '../../hooks/useOfflineSync';
 import { GeographicComplianceHeatmap, ZoneComplianceData } from './GeographicComplianceHeatmap';
+import { ModalShell } from '../ui/ModalShell';
 import { OfflineSyncD3Chart } from './OfflineSyncD3Chart';
 import { SyncQueueReduction30DayChart } from './SyncQueueReduction30DayChart';
 import { ShiftProductivityCard } from './ShiftProductivityCard';
@@ -60,7 +61,7 @@ export function PerformanceDashboard({
               <BarChart3 className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-sm font-extrabold text-white tracking-wide uppercase flex items-center gap-2">
+              <h3 className="text-sm font-extrabold text-slate-100 tracking-wide uppercase flex items-center gap-2">
                 Field Agent Performance Dashboard
               </h3>
               <p className="text-[11px] text-slate-400 mt-0.5 font-sans">
@@ -81,7 +82,7 @@ export function PerformanceDashboard({
       <div className="bg-slate-950 border border-slate-800 rounded-xl p-5 flex items-center gap-3">
         <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0" />
         <div>
-          <h5 className="text-sm font-bold text-white">Visit, onboarding and territory trends not yet tracked</h5>
+          <h5 className="text-sm font-bold text-slate-100">Visit, onboarding and territory trends not yet tracked</h5>
           <p className="text-xs text-slate-400 font-sans mt-1 leading-relaxed">
             This codebase doesn't yet persist a log of field visits, daily/weekly onboarding counts, or
             per-territory onboarding breakdowns. This panel will populate once that data is tracked; it will
@@ -122,7 +123,7 @@ export function PerformanceDashboard({
               <Database className="w-5 h-5" />
             </div>
             <div>
-              <h4 className="text-xs font-extrabold text-white uppercase tracking-wide flex items-center gap-2 font-mono">
+              <h4 className="text-xs font-extrabold text-slate-100 uppercase tracking-wide flex items-center gap-2 font-mono">
                 Offline Sync Queue Management
                 <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-900 border border-slate-800 text-indigo-300 font-bold">
                   DATABASE ROWS ({queueRecords.length})
@@ -174,7 +175,7 @@ export function PerformanceDashboard({
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
                 syncFilterTab === tab.id
                   ? 'bg-indigo-600 text-white shadow-sm'
-                  : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800'
+                  : 'bg-slate-900 text-slate-400 hover:text-slate-100 border border-slate-800'
               }`}
             >
               <span>{tab.label}</span>
@@ -207,7 +208,7 @@ export function PerformanceDashboard({
               >
                 <div className="space-y-0.5 min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <span className="font-extrabold text-white truncate max-w-[220px]">
+                    <span className="font-extrabold text-slate-100 truncate max-w-[220px]">
                       {item.data?.businessName || item.data?.product || item.id}
                     </span>
                     <span className="text-[9px] px-1.5 py-0.2 rounded bg-indigo-950 border border-indigo-800/60 text-indigo-300 uppercase font-bold">
@@ -254,14 +255,19 @@ export function PerformanceDashboard({
 
       {/* Confirmation Modal for Deleting Queue Record in Performance Dashboard */}
       {itemToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 max-w-md w-full shadow-2xl space-y-4 font-mono">
+        <ModalShell
+          isOpen={!!itemToDelete}
+          onClose={() => setItemToDelete(null)}
+          closeOnBackdropClick={false}
+          maxWidth="md"
+          panelClassName="p-6 space-y-4 font-mono"
+        >
             <div className="flex items-center gap-3 border-b border-slate-800 pb-3">
               <div className="p-2.5 bg-rose-950 border border-rose-800 rounded-xl text-rose-400">
                 <Trash2 className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-sm font-extrabold text-white uppercase tracking-wide">
+                <h3 className="text-sm font-extrabold text-slate-100 uppercase tracking-wide">
                   Confirm Delete Queue Record
                 </h3>
                 <p className="text-[11px] text-slate-400 font-sans">
@@ -281,7 +287,7 @@ export function PerformanceDashboard({
               </div>
               <div className="flex justify-between text-slate-400">
                 <span>Business / Title:</span>
-                <strong className="text-white truncate max-w-[200px]">
+                <strong className="text-slate-100 truncate max-w-[200px]">
                   {itemToDelete.data?.businessName || itemToDelete.data?.product || itemToDelete.id}
                 </strong>
               </div>
@@ -320,8 +326,7 @@ export function PerformanceDashboard({
                 <span>Delete Record</span>
               </button>
             </div>
-          </div>
-        </div>
+        </ModalShell>
       )}
 
     </div>

@@ -56,7 +56,7 @@ export function FeatureReveal({ businessType, goal, onContinue, onBack }: Featur
         {onBack && (
           <button
             onClick={onBack}
-            className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-white transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-100 transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
             Back to goal
@@ -71,7 +71,7 @@ export function FeatureReveal({ businessType, goal, onContinue, onBack }: Featur
         <div className="inline-flex items-center justify-center p-3 bg-emerald-500/10 rounded-2xl text-emerald-400 border border-emerald-500/20 mb-4 animate-pulse">
           <Compass className="w-6 h-6" />
         </div>
-        <h2 className="text-2xl font-black text-white tracking-tight sm:text-3xl">Your Custom Dashboard is Ready!</h2>
+        <h2 className="text-2xl font-black text-slate-100 tracking-tight sm:text-3xl">Your Custom Dashboard is Ready!</h2>
         <p className="text-slate-400 mt-2 text-sm max-w-lg mx-auto">
           We have customized the SMME411 OS specifically for a <strong className="text-indigo-400">{selectedType.label}</strong> focused on <strong className="text-violet-400">{selectedGoal.label}</strong>.
         </p>

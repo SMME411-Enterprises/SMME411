@@ -49,8 +49,8 @@ export function Tab({ value, icon, children, badge, disabled = false }: TabProps
       onClick={() => context.onSelect(value)}
       className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold whitespace-nowrap transition-all duration-150 cursor-pointer ${
         isSelected
-          ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-400 border border-blue-200 dark:border-blue-800/60 shadow-sm'
-          : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-800/60 border border-transparent'
+          ? 'bg-blue-950/40 text-blue-400 light:bg-blue-50 light:text-blue-700 border border-blue-800/60 light:border-blue-200 shadow-sm'
+          : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent'
       } ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
     >
       {icon && (
@@ -63,8 +63,8 @@ export function Tab({ value, icon, children, badge, disabled = false }: TabProps
         <span
           className={`ml-1 px-1.5 py-0.5 text-xs font-bold rounded-full ${
             isSelected
-              ? 'bg-blue-200 text-blue-800 dark:bg-blue-900 dark:text-blue-300'
-              : 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-400'
+              ? 'bg-blue-900 text-blue-300 light:bg-blue-200 light:text-blue-800'
+              : 'bg-slate-800 text-slate-400'
           }`}
         >
           {badge}

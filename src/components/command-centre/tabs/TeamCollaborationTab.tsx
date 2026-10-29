@@ -12,6 +12,12 @@ import { Megaphone, FileText, Users, Activity, Share2 } from 'lucide-react';
 export function TeamCollaborationTab({ project }: { project: string }) {
   const [activeSection, setActiveSection] = useState('activity');
 
+  // No real team/activity/file-sharing backend exists for this tab yet --
+  // these are illustrative placeholder rows, not live data from any
+  // signed-in colleague's real actions. Previously shown under a
+  // "real-time activity feeds" subtitle with no disclosure, which a fresh
+  // audit flagged as presenting fabricated names/tasks/timestamps as real
+  // to admins using this page for actual decisions.
   const teamMembers = [
     { id: 1, name: 'Thabo Mokoena', role: 'Owner', department: 'Leadership', tasks: { total: 12, completed: 8 }, status: 'online' },
     { id: 2, name: 'Nomusa Khumalo', role: 'Manager', department: 'Operations', tasks: { total: 15, completed: 10 }, status: 'online' },
@@ -36,14 +42,17 @@ export function TeamCollaborationTab({ project }: { project: string }) {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold text-slate-900 dark:text-white">Team Collaboration & Workspace</h2>
-          <p className="text-xs text-slate-500">Cross-department coordination, real-time activity feeds, and shared project assets</p>
+          <h2 className="text-xl font-bold text-slate-100">Team Collaboration & Workspace</h2>
+          <p className="text-xs text-slate-500">Cross-department coordination, activity feeds, and shared project assets</p>
+          <p className="text-[10px] text-amber-400 light:text-amber-600 font-semibold mt-0.5">
+            Illustrative preview -- team roster, activity, and files below are placeholder data, not live records from real colleagues yet.
+          </p>
         </div>
         <div className="flex gap-2">
           <button
             type="button"
             onClick={() => setActiveSection('announcements')}
-            className="px-3.5 py-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs"
+            className="px-3.5 py-2 border border-slate-700 bg-slate-900 rounded-lg hover:bg-slate-800 text-xs font-semibold text-slate-200 transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs"
           >
             <Megaphone className="w-3.5 h-3.5 text-amber-500" />
             Announcement
@@ -51,7 +60,7 @@ export function TeamCollaborationTab({ project }: { project: string }) {
           <button
             type="button"
             onClick={() => setActiveSection('files')}
-            className="px-3.5 py-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs"
+            className="px-3.5 py-2 border border-slate-700 bg-slate-900 rounded-lg hover:bg-slate-800 text-xs font-semibold text-slate-200 transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs"
           >
             <Share2 className="w-3.5 h-3.5 text-blue-500" />
             Share File
@@ -60,7 +69,7 @@ export function TeamCollaborationTab({ project }: { project: string }) {
       </div>
 
       {/* Navigation Sub-Tabs */}
-      <div className="flex gap-1.5 border-b border-slate-200 dark:border-slate-800 pb-2 overflow-x-auto">
+      <div className="flex gap-1.5 border-b border-slate-800 pb-2 overflow-x-auto">
         <TabButton
           label="Activity Feed"
           active={activeSection === 'activity'}

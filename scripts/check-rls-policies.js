@@ -71,6 +71,27 @@ const KNOWN_RLS_RISK = new Set([
 // the same individual review these 49 got.
 const UNREVIEWED_LEGACY_BASELINE = new Set([]);
 
+// table -> reason this table's policy was manually read and confirmed safe,
+// even though this checker cannot see the policy text itself (see
+// findDynamicPolicyTargets below). Only add an entry here after actually
+// reading the EXECUTE format(...) string the migration generates.
+const KNOWN_DYNAMIC_POLICY_REVIEWED = new Set([
+  // 403_crm_schema.sql applies RLS to all five CRM tables via a single
+  // `FOREACH tbl IN ARRAY ARRAY[...] LOOP EXECUTE format('CREATE POLICY ...
+  // ON %I FOR ALL USING (business_id IN (SELECT id FROM businesses WHERE
+  // user_id = auth.uid()))', tbl) END LOOP` block -- manually read and
+  // confirmed owner-scoped (not a bare `true`), plus a separate
+  // service_role-only ALL policy. The literal `ALTER TABLE ... ENABLE ROW
+  // LEVEL SECURITY` for these five tables that this checker DOES see comes
+  // from 439_triage_unreviewed_legacy_rls_baseline.sql, not from this
+  // dynamic block, which is why hasRLS already reads true for them.
+  'crm_contacts',
+  'crm_deals',
+  'crm_interactions',
+  'crm_campaigns',
+  'crm_quotes',
+]);
+
 function stripSqlComments(sql) {
   // Line comments only -- this codebase's migrations don't use /* */ block
   // comments inside policy definitions, and stripping them too risks
@@ -93,12 +114,41 @@ function extractBalancedParens(text, openIdx) {
   return { inner: text.slice(openIdx + 1), endIdx: text.length };
 }
 
+// Detects the "FOREACH tbl IN ARRAY ARRAY[...] LOOP ... EXECUTE
+// format('...CREATE POLICY...', tbl, ...) ... END LOOP" pattern this repo
+// uses (e.g. 403_crm_schema.sql) to apply the same RLS policy to several
+// tables at once via dynamic SQL. The literal-text regexes above can only
+// see a CREATE POLICY statement written out in full -- a policy whose text
+// only exists inside an `EXECUTE format('...', tbl)` string is invisible to
+// them, so a FUTURE migration reusing this exact labor-saving pattern to
+// grant something permissive would pass this checker silently, with the
+// affected table showing zero recorded policies (not "verified safe",
+// simply never looked at). This is not a real SQL engine and doesn't try to
+// evaluate the dynamic SQL -- it detects the pattern itself and surfaces
+// the tables it targets so a human has to read the actual format() string
+// and confirm the policy is safely scoped, the same bar every other finding
+// in this script already requires.
+function findDynamicPolicyTargets(sql, file) {
+  const targets = [];
+  if (!/EXECUTE\s+format\s*\(\s*'[^']*CREATE POLICY/i.test(sql)) return targets;
+
+  const foreachRe = /FOREACH\s+\w+\s+IN\s+ARRAY\s+ARRAY\s*\[([^\]]*)\]/gi;
+  let m;
+  while ((m = foreachRe.exec(sql))) {
+    const stringRe = /'([^']+)'/g;
+    let sm;
+    while ((sm = stringRe.exec(m[1]))) targets.push({ table: sm[1], file });
+  }
+  return targets;
+}
+
 function parseMigrations() {
-  if (!fs.existsSync(migrationsDir)) return { tables: new Map() };
+  if (!fs.existsSync(migrationsDir)) return { tables: new Map(), dynamicPolicyTargets: [] };
   const files = fs.readdirSync(migrationsDir).filter((f) => f.endsWith('.sql')).sort();
 
   // table -> { hasRLS: boolean, policies: Map<policyName, {...}> }
   const tables = new Map();
+  const dynamicPolicyTargets = [];
 
   const getTable = (name) => {
     if (!tables.has(name)) tables.set(name, { hasRLS: false, policies: new Map() });
@@ -165,9 +215,11 @@ function parseMigrations() {
 
       getTable(tableName).policies.set(policyName, { command, roles, usingExpr, withCheckExpr, file });
     }
+
+    dynamicPolicyTargets.push(...findDynamicPolicyTargets(sql, file));
   }
 
-  return { tables };
+  return { tables, dynamicPolicyTargets };
 }
 
 const BARE_TRUE_RE = /^\(?\s*true\s*\)?$/i;
@@ -180,7 +232,7 @@ function isRoleListJustServiceRole(roles) {
 function runCheck() {
   console.log('🔍 Running RLS Policy Coverage Check for SMME411...\n');
 
-  const { tables } = parseMigrations();
+  const { tables, dynamicPolicyTargets } = parseMigrations();
 
   const noRlsFindings = [];
   const permissiveFindings = [];
@@ -236,6 +288,19 @@ function runCheck() {
   const baselinePermissive = permissiveFindings.filter((f) => UNREVIEWED_LEGACY_BASELINE.has(f.table));
   const newPermissive = permissiveFindings.filter((f) => !isSuppressed(f.table));
 
+  // Dedupe by table (a file can list the same table in more than one
+  // FOREACH array across migrations, e.g. an idempotent re-run migration).
+  const dynamicByTable = new Map();
+  for (const t of dynamicPolicyTargets) if (!dynamicByTable.has(t.table)) dynamicByTable.set(t.table, t);
+  const knownDynamic = [...dynamicByTable.values()].filter((f) => KNOWN_DYNAMIC_POLICY_REVIEWED.has(f.table));
+  const newDynamic = [...dynamicByTable.values()].filter((f) => !KNOWN_DYNAMIC_POLICY_REVIEWED.has(f.table));
+
+  if (knownDynamic.length > 0) {
+    console.log(`ℹ️  ${knownDynamic.length} table(s) with RLS applied via dynamic SQL (EXECUTE format), manually reviewed (see KNOWN_DYNAMIC_POLICY_REVIEWED):`);
+    knownDynamic.forEach((f) => console.log(`   - ${f.table} (${f.file}): policy text not visible to this checker, read and confirmed safe by hand`));
+    console.log('');
+  }
+
   const knownCount = knownNoRls.length + knownPermissive.length;
   if (knownCount > 0) {
     console.log(`ℹ️  ${knownCount} known, reviewed-and-intentional RLS risk(s) (see KNOWN_RLS_RISK in this script):`);
@@ -254,7 +319,7 @@ function runCheck() {
   }
 
   const isAdvisoryOnly = process.env.ALLOW_RLS_RISK === 'true';
-  const totalNew = newNoRls.length + newPermissive.length;
+  const totalNew = newNoRls.length + newPermissive.length + newDynamic.length;
 
   if (totalNew === 0) {
     console.log(`✅ Success: ${tables.size} table(s) checked, no NEW RLS coverage gaps detected.`);
@@ -265,8 +330,12 @@ function runCheck() {
     newPermissive.forEach((f) =>
       console.error(`   - ${f.table} (${f.file}): policy "${f.policyName}" grants ${f.command} TO ${f.roles} with an unconditional true -- any such role can write any row`)
     );
+    newDynamic.forEach((f) =>
+      console.error(`   - ${f.table} (${f.file}): RLS policy is applied via EXECUTE format(...) -- this checker cannot read its text, read the migration by hand`)
+    );
     console.error('\nEither scope the policy to the real owner/service-role, enable RLS on the table, or,');
-    console.error('if this is genuinely intentional (reviewed), add the table to KNOWN_RLS_RISK in');
+    console.error('if this is genuinely intentional (reviewed), add the table to KNOWN_RLS_RISK (or,');
+    console.error('for a dynamic-SQL policy, KNOWN_DYNAMIC_POLICY_REVIEWED) in');
     console.error('scripts/check-rls-policies.js with a one-line reason.');
 
     if (isAdvisoryOnly) {

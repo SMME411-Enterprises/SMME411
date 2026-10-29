@@ -21,6 +21,7 @@ import React, { useEffect, useState } from 'react';
 import { Shield, Loader2, X, CheckCircle2, AlertCircle, ExternalLink } from 'lucide-react';
 import { certificationRevenue } from '../../lib/revenue/CertificationRevenue';
 import { CertificationLevel } from '../../lib/certificates/CertificationLevels';
+import { ModalShell } from '../ui/ModalShell';
 
 interface RenewalWorkflowProps {
   isOpen: boolean;
@@ -105,15 +106,19 @@ export const RenewalWorkflow: React.FC<RenewalWorkflowProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, certificateLevel]);
 
-  if (!isOpen) return null;
-
   return (
-    <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-[100] flex items-center justify-center p-4">
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 max-w-lg w-full space-y-6 shadow-2xl relative animate-fade-in text-left">
+    <ModalShell
+      isOpen={isOpen}
+      onClose={onClose}
+      closeOnBackdropClick={false}
+      maxWidth="lg"
+      zIndex={150}
+      panelClassName="p-6 space-y-6 animate-fade-in text-left"
+    >
         <button
           type="button"
           onClick={onClose}
-          className="absolute top-4 right-4 text-slate-500 hover:text-white transition-colors cursor-pointer"
+          className="absolute top-4 right-4 text-slate-500 hover:text-slate-100 transition-colors cursor-pointer"
         >
           <X size={18} />
         </button>
@@ -123,7 +128,7 @@ export const RenewalWorkflow: React.FC<RenewalWorkflowProps> = ({
             <div className="bg-emerald-600/15 p-1.5 rounded-lg text-emerald-400 border border-emerald-500/20">
               <Shield size={18} className={status === 'running' ? 'animate-pulse' : ''} />
             </div>
-            <h3 className="text-sm font-black text-white uppercase tracking-wider font-mono">
+            <h3 className="text-sm font-black text-slate-100 uppercase tracking-wider font-mono">
               Certificate Renewal
             </h3>
           </div>
@@ -181,8 +186,7 @@ export const RenewalWorkflow: React.FC<RenewalWorkflowProps> = ({
             {status === 'success' || status === 'error' ? 'Close' : 'Cancel'}
           </button>
         </div>
-      </div>
-    </div>
+    </ModalShell>
   );
 };
 

@@ -96,7 +96,7 @@ export default async function VerifyPage({ params }: { params: { id: string } })
           </div>
 
           <div className="bg-slate-950 border-t border-slate-900 px-6 py-4 text-[9px] text-slate-500">
-            Resolved directly from SMME411's certificate registry.
+            Resolved directly from SMME411&apos;s certificate registry.
           </div>
 
         </div>

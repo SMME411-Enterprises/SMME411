@@ -9,6 +9,11 @@ import {
 import { aiCopilot } from '../../src/lib/ai/ai-copilot.ts';
 import { requireAuthenticatedUser } from '../middleware/adminAuth.js';
 import { getOrCreateOwnBusiness } from '../lib/business-ownership.js';
+// Real, previously-unused per-user Redis-backed (with in-memory fallback)
+// rate limiter -- every route below calls out to Gemini, so this is what
+// actually caps one account's ability to run up usage/cost, on top of the
+// generic per-IP express-rate-limit already applied to all of /api.
+import { rateLimitMiddleware } from '../../src/lib/rate-limit/RateLimiter.ts';
 
 const router = Router();
 
@@ -40,7 +45,7 @@ router.get('/chat/health', (req, res) => {
 });
 
 // Low-latency Fast Response endpoint (using gemini-3.1-flash-lite)
-router.post('/chat/fast', requireAuthenticatedUser, async (req, res) => {
+router.post('/chat/fast', requireAuthenticatedUser, rateLimitMiddleware('/api/chat/fast'), async (req, res) => {
   const { message, prompt, systemPrompt, score, name } = req.body;
   const inputMessage = message || prompt || 'Quick recommendation request';
   const customSystemPrompt = systemPrompt || `You are Coach Thokozani providing lightning-fast, ultra-concise micro-advice for township merchants. Respond in under 60 words using bullet points.`;
@@ -61,7 +66,7 @@ router.post('/chat/fast', requireAuthenticatedUser, async (req, res) => {
 });
 
 // Complex Analysis & Reasoning endpoint (using gemini-3.1-pro-preview)
-router.post('/chat/complex', requireAuthenticatedUser, async (req, res) => {
+router.post('/chat/complex', requireAuthenticatedUser, rateLimitMiddleware('/api/chat/complex'), async (req, res) => {
   const { message, prompt, ideaDetails, score, name } = req.body;
   let queryMessage = message || prompt || 'Perform deep business analysis';
 
@@ -100,7 +105,7 @@ Structure your deep response with:
 });
 
 // Main chat endpoint with optional mode selector (fast / complex / general)
-router.post('/chat', requireAuthenticatedUser, async (req, res) => {
+router.post('/chat', requireAuthenticatedUser, rateLimitMiddleware('/api/chat'), async (req, res) => {
   const { message, score, name, isIdeaValidation, ideaDetails, mode } = req.body;
   
   if (!process.env.GEMINI_API_KEY) {
@@ -173,7 +178,7 @@ Provide an expert economic analysis in three distinct sections:
 // GEMINI_API_KEY (rather than calling through generateComplexGeminiResponse,
 // whose shared placeholder-string fallback can't be told apart from real
 // output) so the frontend can honestly label which mode produced a result.
-router.post('/ideas/validate', requireAuthenticatedUser, async (req, res) => {
+router.post('/ideas/validate', requireAuthenticatedUser, rateLimitMiddleware('/api/ideas/validate'), async (req, res) => {
   if (!process.env.GEMINI_API_KEY) {
     return res.status(503).json({ success: false, configured: false, error: 'AI-powered idea validation is not configured for this deployment (missing GEMINI_API_KEY).' });
   }
@@ -251,7 +256,7 @@ Respond with ONLY valid JSON (no markdown code fences, no commentary before or a
 // missing GEMINI_API_KEY returns configured:false so the frontend can fall
 // back to its own honestly-labeled rule-based idea templates rather than
 // silently serving placeholder "AI-generated" ideas.
-router.post('/ideas/generate', requireAuthenticatedUser, async (req, res) => {
+router.post('/ideas/generate', requireAuthenticatedUser, rateLimitMiddleware('/api/ideas/generate'), async (req, res) => {
   if (!process.env.GEMINI_API_KEY) {
     return res.status(503).json({ success: false, configured: false, error: 'AI-powered idea generation is not configured for this deployment (missing GEMINI_API_KEY).' });
   }
@@ -313,7 +318,7 @@ Respond with ONLY valid JSON (no markdown code fences, no commentary before or a
   }
 });
 
-router.post('/advisor/chat', requireAuthenticatedUser, async (req, res) => {
+router.post('/advisor/chat', requireAuthenticatedUser, rateLimitMiddleware('/api/advisor/chat'), async (req, res) => {
   const { messages, advisorType, mode } = req.body;
   
   if (!messages || !Array.isArray(messages)) {
@@ -587,7 +592,7 @@ router.get('/pregenerated-content', (req, res) => {
 });
 
 // AI Copilot conversation endpoint
-router.post('/copilot', requireAuthenticatedUser, async (req, res) => {
+router.post('/copilot', requireAuthenticatedUser, rateLimitMiddleware('/api/copilot'), async (req, res) => {
   const { message, history, context, mode } = req.body;
   try {
     if (mode === 'fast') {
@@ -614,7 +619,7 @@ router.post('/copilot', requireAuthenticatedUser, async (req, res) => {
 });
 
 // AI Copilot voice synthesis endpoint
-router.post('/copilot/voice', requireAuthenticatedUser, async (req, res) => {
+router.post('/copilot/voice', requireAuthenticatedUser, rateLimitMiddleware('/api/copilot/voice'), async (req, res) => {
   const { text } = req.body;
   if (!text) {
     return res.status(400).json({ success: false, error: 'Text field is required for voice synthesis' });
@@ -635,7 +640,7 @@ import { GeminiFileSearchService } from '../../src/lib/gemini/file-search-servic
 
 const fileSearchService = new GeminiFileSearchService();
 
-router.post('/gemini/search', requireAuthenticatedUser, async (req, res) => {
+router.post('/gemini/search', requireAuthenticatedUser, rateLimitMiddleware('/api/gemini/search'), async (req, res) => {
   try {
     const { query, fileTypes, businessId, limit } = req.body;
 
@@ -665,7 +670,7 @@ router.post('/gemini/search', requireAuthenticatedUser, async (req, res) => {
   }
 });
 
-router.post('/gemini/ask', requireAuthenticatedUser, async (req, res) => {
+router.post('/gemini/ask', requireAuthenticatedUser, rateLimitMiddleware('/api/gemini/ask'), async (req, res) => {
   try {
     const { question, fileTypes, businessId, context } = req.body;
 
@@ -696,7 +701,7 @@ router.post('/gemini/ask', requireAuthenticatedUser, async (req, res) => {
   }
 });
 
-router.post('/gemini/index', requireAuthenticatedUser, async (req, res) => {
+router.post('/gemini/index', requireAuthenticatedUser, rateLimitMiddleware('/api/gemini/index'), async (req, res) => {
   try {
     const { content, fileName, fileType, businessId } = req.body;
 

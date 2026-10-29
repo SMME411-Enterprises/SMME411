@@ -83,7 +83,7 @@ export function CommunityHub({ businessInfo, triggerNotification }: CommunityHub
               <Users size={14} className="text-indigo-400" />
               <span>Township B2B Peer Ecosystem</span>
             </div>
-            <h1 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight">
+            <h1 className="text-2xl sm:text-4xl font-extrabold text-slate-100 tracking-tight">
               SMME411 Community & Network Hub
             </h1>
             <p className="text-slate-300 text-sm leading-relaxed">
@@ -171,7 +171,7 @@ export function CommunityHub({ businessInfo, triggerNotification }: CommunityHub
           className={`px-4 py-2.5 rounded-xl font-mono text-xs font-bold uppercase transition-all flex items-center gap-2 cursor-pointer ${
             activeTab === 'discovery'
               ? 'bg-indigo-600 text-white border border-indigo-400 shadow-md'
-              : 'bg-slate-950/50 text-slate-400 hover:text-white hover:bg-slate-800 border border-slate-800'
+              : 'bg-slate-950/50 text-slate-400 hover:text-slate-100 hover:bg-slate-800 border border-slate-800'
           }`}
         >
           <Search size={14} />
@@ -184,7 +184,7 @@ export function CommunityHub({ businessInfo, triggerNotification }: CommunityHub
           className={`px-4 py-2.5 rounded-xl font-mono text-xs font-bold uppercase transition-all flex items-center gap-2 cursor-pointer ${
             activeTab === 'stokvels'
               ? 'bg-indigo-600 text-white border border-indigo-400 shadow-md'
-              : 'bg-slate-950/50 text-slate-400 hover:text-white hover:bg-slate-800 border border-slate-800'
+              : 'bg-slate-950/50 text-slate-400 hover:text-slate-100 hover:bg-slate-800 border border-slate-800'
           }`}
         >
           <ShoppingBag size={14} className="text-emerald-400" />
@@ -197,7 +197,7 @@ export function CommunityHub({ businessInfo, triggerNotification }: CommunityHub
           className={`px-4 py-2.5 rounded-xl font-mono text-xs font-bold uppercase transition-all flex items-center gap-2 cursor-pointer ${
             activeTab === 'mentorship'
               ? 'bg-indigo-600 text-white border border-indigo-400 shadow-md'
-              : 'bg-slate-950/50 text-slate-400 hover:text-white hover:bg-slate-800 border border-slate-800'
+              : 'bg-slate-950/50 text-slate-400 hover:text-slate-100 hover:bg-slate-800 border border-slate-800'
           }`}
         >
           <Handshake size={14} className="text-amber-400" />
@@ -210,7 +210,7 @@ export function CommunityHub({ businessInfo, triggerNotification }: CommunityHub
           className={`px-4 py-2.5 rounded-xl font-mono text-xs font-bold uppercase transition-all flex items-center gap-2 cursor-pointer ${
             activeTab === 'forum'
               ? 'bg-indigo-600 text-white border border-indigo-400 shadow-md'
-              : 'bg-slate-950/50 text-slate-400 hover:text-white hover:bg-slate-800 border border-slate-800'
+              : 'bg-slate-950/50 text-slate-400 hover:text-slate-100 hover:bg-slate-800 border border-slate-800'
           }`}
         >
           <MessageSquare size={14} className="text-sky-400" />
@@ -223,7 +223,7 @@ export function CommunityHub({ businessInfo, triggerNotification }: CommunityHub
           className={`px-4 py-2.5 rounded-xl font-mono text-xs font-bold uppercase transition-all flex items-center gap-2 cursor-pointer ${
             activeTab === 'referrals'
               ? 'bg-indigo-600 text-white border border-indigo-400 shadow-md'
-              : 'bg-slate-950/50 text-slate-400 hover:text-white hover:bg-slate-800 border border-slate-800'
+              : 'bg-slate-950/50 text-slate-400 hover:text-slate-100 hover:bg-slate-800 border border-slate-800'
           }`}
         >
           <Gift size={14} className="text-pink-400" />
@@ -236,7 +236,7 @@ export function CommunityHub({ businessInfo, triggerNotification }: CommunityHub
           className={`px-4 py-2.5 rounded-xl font-mono text-xs font-bold uppercase transition-all flex items-center gap-2 cursor-pointer ${
             activeTab === 'awards'
               ? 'bg-amber-600 text-white border border-amber-400 shadow-md'
-              : 'bg-slate-950/50 text-slate-400 hover:text-white hover:bg-slate-800 border border-slate-800'
+              : 'bg-slate-950/50 text-slate-400 hover:text-slate-100 hover:bg-slate-800 border border-slate-800'
           }`}
         >
           <Award size={14} className="text-amber-400" />

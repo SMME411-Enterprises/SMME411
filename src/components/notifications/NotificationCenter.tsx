@@ -18,7 +18,7 @@ export default function NotificationCenter({ notifications, onClearNotification 
   return (
     <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4" id="notifications-sidebar-card">
       <div className="flex justify-between items-center border-b border-slate-800 pb-3">
-        <h3 className="font-extrabold text-white text-base">Municipal & Partner Notifications</h3>
+        <h3 className="font-extrabold text-slate-100 text-base">Municipal & Partner Notifications</h3>
         <span className="text-[10px] bg-slate-800 text-slate-300 font-mono px-2 py-0.5 rounded border border-slate-700">
           {notifications.length} Active
         </span>

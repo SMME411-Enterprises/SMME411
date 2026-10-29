@@ -177,7 +177,7 @@ export function DirectorySearch() {
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-indigo-500/10 text-indigo-400 rounded-full text-[10px] font-mono uppercase tracking-wider font-extrabold">
             <Shield className="w-3 h-3" /> Public Business Registry
           </span>
-          <h2 className="text-xl font-extrabold text-white">South African Business Directory</h2>
+          <h2 className="text-xl font-extrabold text-slate-100">South African Business Directory</h2>
           <p className="text-xs text-slate-400 max-w-xl">
             Vetted, compliant enterprises across South Africa. Discover local services, query POPIA-registered information officers, and explore verified trust profiles.
           </p>
@@ -202,12 +202,12 @@ export function DirectorySearch() {
               placeholder="Search directory by business name, services, industry, or CIPC ref..."
               value={filters.query}
               onChange={(e) => setFilters(prev => ({ ...prev, query: e.target.value }))}
-              className="w-full pl-10 pr-4 py-3 bg-slate-900 border border-slate-800 rounded-xl text-white text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500 font-sans"
+              className="w-full pl-10 pr-4 py-3 bg-slate-900 border border-slate-800 rounded-xl text-slate-100 text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500 font-sans"
             />
             {filters.query && (
               <button
                 onClick={() => setFilters(prev => ({ ...prev, query: '' }))}
-                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-400 hover:text-white"
+                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-400 hover:text-slate-100"
               >
                 <X className="w-3 h-3" />
               </button>
@@ -297,7 +297,7 @@ export function DirectorySearch() {
         {/* Quick Checkbox Options & Reset */}
         <div className="flex flex-wrap items-center justify-between gap-3 pt-2 text-xs font-mono border-t border-slate-900/60">
           <div className="flex flex-wrap items-center gap-4">
-            <label className="flex items-center gap-2 cursor-pointer text-slate-300 hover:text-white select-none">
+            <label className="flex items-center gap-2 cursor-pointer text-slate-300 hover:text-slate-100 select-none">
               <input
                 type="checkbox"
                 checked={filters.isVerified}
@@ -307,7 +307,7 @@ export function DirectorySearch() {
               <span>Verified Only</span>
             </label>
 
-            <label className="flex items-center gap-2 cursor-pointer text-slate-300 hover:text-white select-none">
+            <label className="flex items-center gap-2 cursor-pointer text-slate-300 hover:text-slate-100 select-none">
               <input
                 type="checkbox"
                 checked={filters.isFeatured}
@@ -348,14 +348,14 @@ export function DirectorySearch() {
             <div className="p-4 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Crown className="w-5 h-5 text-amber-400" />
-                <span className="font-mono text-xs font-bold uppercase tracking-wider text-white">
+                <span className="font-mono text-xs font-bold uppercase tracking-wider text-slate-100">
                   Directory Upgrade & Supporting Documentation
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => setShowUpgradeModal(false)}
-                className="p-1 text-slate-400 hover:text-white bg-slate-900 hover:bg-slate-800 rounded-lg cursor-pointer"
+                className="p-1 text-slate-400 hover:text-slate-100 bg-slate-900 hover:bg-slate-800 rounded-lg cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -427,8 +427,8 @@ export function DirectorySearch() {
               <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-indigo-500"></span>
             </span>
             <div className="text-xs text-indigo-200">
-              <span className="font-bold text-white">Global Search Active:</span> Displaying matches for{' '}
-              {navbarQuery ? <span className="text-white font-semibold">"{navbarQuery}"</span> : <span className="text-white font-semibold">all listings</span>}
+              <span className="font-bold text-slate-100">Global Search Active:</span> Displaying matches for{' '}
+              {navbarQuery ? <span className="text-slate-100 font-semibold">"{navbarQuery}"</span> : <span className="text-slate-100 font-semibold">all listings</span>}
               {navbarSector && <> under Sector <span className="text-indigo-400 bg-indigo-500/15 px-1.5 py-0.5 rounded font-mono font-bold text-[10px]">{navbarSector}</span></>}
               {navbarArea && <> in Area <span className="text-indigo-400 bg-indigo-500/15 px-1.5 py-0.5 rounded font-mono font-bold text-[10px]">{navbarArea}</span></>}
             </div>
@@ -452,7 +452,7 @@ export function DirectorySearch() {
                   sortBy: 'trust_score'
                 });
               }}
-              className="text-indigo-400 hover:text-white transition-colors"
+              className="text-indigo-400 hover:text-slate-100 transition-colors"
               title="Clear Global Search"
             >
               <X className="w-4 h-4" />
@@ -509,7 +509,7 @@ export function DirectorySearch() {
               <div className="p-4 space-y-3 flex-1 flex flex-col justify-between">
                 <div className="space-y-1">
                   <div className="flex justify-between items-start gap-2">
-                    <h4 className="font-bold text-xs text-white group-hover:text-indigo-400 transition truncate max-w-[150px]">
+                    <h4 className="font-bold text-xs text-slate-100 group-hover:text-indigo-400 transition truncate max-w-[150px]">
                       {listing.listingTitle}
                     </h4>
                     <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 text-[8px] font-mono font-extrabold rounded border ${getTrustLevelColor(listing.trustLevel)}`}>
@@ -571,7 +571,7 @@ export function DirectorySearch() {
             {/* Close */}
             <button 
               onClick={() => setShowDetail(false)} 
-              className="absolute right-5 top-5 p-1 bg-slate-950 hover:bg-slate-800 text-slate-400 hover:text-white rounded-lg cursor-pointer z-10"
+              className="absolute right-5 top-5 p-1 bg-slate-950 hover:bg-slate-800 text-slate-400 hover:text-slate-100 rounded-lg cursor-pointer z-10"
             >
               <X className="w-4 h-4" />
             </button>
@@ -584,7 +584,7 @@ export function DirectorySearch() {
                   🏢
                 </div>
                 <div>
-                  <h3 className="font-extrabold text-sm text-white">{selectedListing.listingTitle}</h3>
+                  <h3 className="font-extrabold text-sm text-slate-100">{selectedListing.listingTitle}</h3>
                   <p className="text-[10px] text-slate-300">{selectedListing.tagline || 'Verified Local SMME'}</p>
                 </div>
               </div>
@@ -603,7 +603,7 @@ export function DirectorySearch() {
                 <div className="space-y-1 text-center sm:text-left">
                   <div className="text-[9px] font-mono text-slate-500 uppercase">Trust Standing</div>
                   <div className="flex items-center gap-2">
-                    <span className="text-base font-extrabold text-white font-mono">{selectedListing.trustScore} Pts</span>
+                    <span className="text-base font-extrabold text-slate-100 font-mono">{selectedListing.trustScore} Pts</span>
                     <span className={`px-2 py-0.5 rounded text-[9px] font-mono font-extrabold uppercase border ${getTrustLevelColor(selectedListing.trustLevel)}`}>
                       {selectedListing.trustLevel} Level
                     </span>
@@ -623,7 +623,7 @@ export function DirectorySearch() {
                   <div className="space-y-1.5 font-mono text-[10px] text-slate-400">
                     <div className="flex items-center gap-1.5">
                       <Mail className="w-3.5 h-3.5 text-slate-500" />
-                      <a href={`mailto:${selectedListing.publicEmail}`} className="hover:text-white truncate">{selectedListing.publicEmail}</a>
+                      <a href={`mailto:${selectedListing.publicEmail}`} className="hover:text-slate-100 truncate">{selectedListing.publicEmail}</a>
                     </div>
                     {selectedListing.publicPhone && (
                       <div className="flex items-center gap-1.5">
@@ -634,7 +634,7 @@ export function DirectorySearch() {
                     {selectedListing.websiteUrl && (
                       <div className="flex items-center gap-1.5">
                         <Globe className="w-3.5 h-3.5 text-slate-500" />
-                        <a href={selectedListing.websiteUrl} target="_blank" rel="noreferrer" className="hover:text-white flex items-center gap-1">
+                        <a href={selectedListing.websiteUrl} target="_blank" rel="noreferrer" className="hover:text-slate-100 flex items-center gap-1">
                           Website <ExternalLink className="w-3 h-3" />
                         </a>
                       </div>
@@ -645,10 +645,10 @@ export function DirectorySearch() {
                 <div className="p-3 bg-slate-950/40 border border-slate-800 rounded-xl space-y-2">
                   <h6 className="font-bold text-[10px] uppercase text-slate-400 font-mono">Business Registry Data</h6>
                   <div className="space-y-1.5 font-mono text-[10px] text-slate-400">
-                    <div>Industry: <span className="text-white">{selectedListing.industry}</span></div>
-                    {selectedListing.businessType && <div>Type: <span className="text-white">{selectedListing.businessType}</span></div>}
-                    {selectedListing.yearEstablished && <div>Established: <span className="text-white">{selectedListing.yearEstablished}</span></div>}
-                    {selectedListing.employeeCount && <div>Employee Count: <span className="text-white">{selectedListing.employeeCount}</span></div>}
+                    <div>Industry: <span className="text-slate-100">{selectedListing.industry}</span></div>
+                    {selectedListing.businessType && <div>Type: <span className="text-slate-100">{selectedListing.businessType}</span></div>}
+                    {selectedListing.yearEstablished && <div>Established: <span className="text-slate-100">{selectedListing.yearEstablished}</span></div>}
+                    {selectedListing.employeeCount && <div>Employee Count: <span className="text-slate-100">{selectedListing.employeeCount}</span></div>}
                   </div>
                 </div>
               </div>

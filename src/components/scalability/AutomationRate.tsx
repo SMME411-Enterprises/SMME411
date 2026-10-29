@@ -38,7 +38,7 @@ export function AutomationRate() {
       {/* HEADER BLOCK */}
       <div className="bg-slate-950 p-5 rounded-2xl border border-slate-800 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h2 className="font-extrabold text-white text-sm flex items-center gap-2">
+          <h2 className="font-extrabold text-slate-100 text-sm flex items-center gap-2">
             <Cpu className="w-4.5 h-4.5 text-indigo-400" />
             Automation & Capacity Scalability Hub
           </h2>
@@ -53,7 +53,7 @@ export function AutomationRate() {
           <div className="flex justify-between items-start">
             <div>
               <span className="text-[9px] text-slate-500 block uppercase font-mono tracking-widest">Self-Service Ratio</span>
-              <strong className="text-sm font-black text-white font-mono block mt-1">{metrics.ticketsAutomated}%</strong>
+              <strong className="text-sm font-black text-slate-100 font-mono block mt-1">{metrics.ticketsAutomated}%</strong>
             </div>
             <span className="bg-emerald-500/10 text-emerald-400 border border-emerald-950/20 px-2 py-0.5 rounded-full text-[8px] font-bold uppercase font-mono">
               Optimized
@@ -73,7 +73,7 @@ export function AutomationRate() {
           <div className="flex justify-between items-start">
             <div>
               <span className="text-[9px] text-slate-500 block uppercase font-mono tracking-widest">Merchant Setup Onboarding</span>
-              <strong className="text-sm font-black text-white font-mono block mt-1">{metrics.onboardingAutomated}%</strong>
+              <strong className="text-sm font-black text-slate-100 font-mono block mt-1">{metrics.onboardingAutomated}%</strong>
             </div>
             <span className="bg-emerald-500/10 text-emerald-400 border border-emerald-950/20 px-2 py-0.5 rounded-full text-[8px] font-bold uppercase font-mono">
               SLA Locked

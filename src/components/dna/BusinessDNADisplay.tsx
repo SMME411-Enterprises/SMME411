@@ -126,13 +126,13 @@ export function BusinessDNADisplay({ businessId, onTriggerNotification }: Busine
         <div className="lg:col-span-5 bg-gradient-to-br from-indigo-950/40 to-slate-950 p-6 rounded-2xl border border-indigo-950/40 flex flex-col justify-between text-center space-y-4">
           <div className="space-y-1">
             <h3 className="text-xxs font-extrabold text-indigo-400 uppercase tracking-widest font-mono">Sovereign Asset Rating</h3>
-            <h4 className="text-sm font-black text-white">Business DNA™ Profile</h4>
+            <h4 className="text-sm font-black text-slate-100">Business DNA™ Profile</h4>
             <p className="text-[10px] text-slate-400">Underwritten by decentralised Kasi connected OS telemetry</p>
           </div>
 
           <div className="py-4 relative flex flex-col items-center justify-center">
             <div className="w-32 h-32 rounded-full border-2 border-dashed border-indigo-900/40 flex flex-col items-center justify-center bg-slate-950/80 shadow-2xl">
-              <span className="text-3xl font-black text-white font-mono tracking-tighter">{dna.overall}</span>
+              <span className="text-3xl font-black text-slate-100 font-mono tracking-tighter">{dna.overall}</span>
               <span className={`text-[10px] uppercase font-mono px-2.5 py-0.5 rounded-full border mt-1.5 font-bold ${getGradingColor(dna.grade)}`}>
                 Grade {dna.grade}
               </span>
@@ -259,7 +259,7 @@ export function BusinessDNADisplay({ businessId, onTriggerNotification }: Busine
             <Award className="w-5 h-5 text-emerald-400" />
           </div>
           <div>
-            <strong className="text-white text-xs block font-bold leading-none">SMME411 Business DNA™ Score</strong>
+            <strong className="text-slate-100 text-xs block font-bold leading-none">SMME411 Business DNA™ Score</strong>
             <span className="text-[9.5px] text-slate-400 block mt-1">Self-reported, not an official B-BBEE certificate</span>
           </div>
         </div>

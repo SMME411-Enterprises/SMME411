@@ -181,7 +181,7 @@ export const CentralAPIGateway: React.FC = () => {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full bg-slate-900 text-white py-2.5 px-4 rounded-lg font-medium hover:bg-slate-800 transition-colors disabled:opacity-50"
+                className="w-full bg-slate-900 text-slate-100 py-2.5 px-4 rounded-lg font-medium hover:bg-slate-800 transition-colors disabled:opacity-50"
               >
                 {loading ? 'Searching Gateway...' : 'Query Business Network'}
               </button>
@@ -279,7 +279,7 @@ export const CentralAPIGateway: React.FC = () => {
           <button
             type="submit"
             disabled={loading}
-            className="bg-slate-900 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-slate-800 transition-colors"
+            className="bg-slate-900 text-slate-100 px-4 py-2 rounded-lg text-sm font-medium hover:bg-slate-800 transition-colors"
           >
             Index into Gateway
           </button>

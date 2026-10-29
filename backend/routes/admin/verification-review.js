@@ -45,7 +45,11 @@ async function logReviewAction(requestId, action, statusBefore, statusAfter, mes
 // GET /api/admin/verification/queue?status=pending,processing
 router.get('/queue', async (req, res) => {
   try {
-    const statusParam = (req.query.status || 'pending,processing').trim();
+    // Includes 'review' by default so a business's disputed rejection
+    // (backend/routes/trust/verification.js's POST /requests/:id/dispute,
+    // which moves status 'rejected' -> 'review') actually resurfaces here
+    // without an admin needing to know to ask for it explicitly.
+    const statusParam = (req.query.status || 'pending,processing,review').trim();
     const statuses = statusParam === 'all' ? null : statusParam.split(',').map(s => s.trim()).filter(Boolean);
 
     let query = supabase

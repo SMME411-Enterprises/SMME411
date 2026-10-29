@@ -21,6 +21,12 @@ export interface Certificate {
   signature?: string;
   signatureAlgorithm?: string;
   signingKeyVersion?: string;
+  // Set when the certifications insert couldn't reach the database (e.g. a
+  // dropped connection) and was instead handed to the offline queue for
+  // retry -- the object returned to the caller is real and fully signed,
+  // but not yet confirmed persisted. Callers should show this as "queued,
+  // will sync" rather than treating issuance as complete.
+  pendingSync?: boolean;
 }
 
 // Deliberately not Node's `crypto` module -- this file is imported by both
@@ -436,31 +442,67 @@ export class CertificateEngine {
       certificate.signingKeyVersion = signResult.keyVersion;
     }
 
-    const { error: insertCertError } = await this.db.from('certifications').insert(this.toCertificationRow(certificate));
-    if (insertCertError) {
-      throw new Error(`Failed to persist certificate: ${insertCertError.message}`);
+    let insertCertError: any = null;
+    try {
+      const { error } = await this.db.from('certifications').insert(this.toCertificationRow(certificate));
+      insertCertError = error;
+    } catch (err: any) {
+      insertCertError = err;
     }
 
-    // Update public profile
-    await this.updatePublicProfile(businessId, level);
+    if (insertCertError) {
+      // Previously this just threw, silently losing the certificate on a
+      // dropped connection -- unlike every other offline-queueable write in
+      // this app (sales, orders, stock, field visits via offlineFirstEngine).
+      // `window` only exists in the browser/frontend context; the backend
+      // issuance route (backend/routes/certificates.js) has no device-local
+      // queue to fall back to and must keep throwing so its HTTP caller can
+      // retry the request itself.
+      if (typeof window !== 'undefined') {
+        const { offlineFirstEngine } = await import('../offline-first');
+        await offlineFirstEngine.queueAction('certificate', { certificate, businessId }, 'high');
+        return { ...certificate, pendingSync: true };
+      }
+      throw new Error(`Failed to persist certificate: ${insertCertError.message || insertCertError}`);
+    }
 
-    // Notify business
+    await this.finalizeCertificateIssuance(business, businessId, certificate);
+    return certificate;
+  }
+
+  // The steps that only make sense once the certifications row is actually
+  // confirmed persisted -- run either right after a successful insert above,
+  // or later by retryPersistCertificate() once a queued retry succeeds.
+  private async finalizeCertificateIssuance(business: any, businessId: string, certificate: Certificate) {
+    await this.updatePublicProfile(businessId, certificate.level);
     await this.sendCertificateNotification(business, certificate);
 
-    // Also insert automatic badge for them
     const badgePayload: Badge = {
       id: `badge-${Date.now()}`,
       businessId,
-      badgeType: level,
+      badgeType: certificate.level,
       status: 'active',
       issuedAt: new Date().toISOString(),
       embedCode: `<iframe src="https://ais-pre-u6kuxxhcmg4dvpuhqs6af6-768924482935.europe-west2.run.app/badge/${businessId}" title="SMME411 Verified Business" width="220" height="180" style="border:none;"></iframe>`
     };
     await this.db.from('badges').insert(this.toBadgeRow(badgePayload));
-
-    return certificate;
   }
-  
+
+  // Called by offline-first.ts's sync queue when a 'certificate' item comes
+  // up for retry. Re-attempts the insert for the exact same already-signed
+  // certificate (a duplicate-key error here means a prior attempt actually
+  // succeeded server-side before the client learned about it -- that's not
+  // a real failure, just confirmation the row exists) and then runs the
+  // same finalize steps issueCertificate() would have run on first success.
+  public async retryPersistCertificate(certificate: Certificate, businessId: string): Promise<void> {
+    const { error } = await this.db.from('certifications').insert(this.toCertificationRow(certificate));
+    if (error && !/duplicate key|already exists/i.test(error.message || String(error))) {
+      throw new Error(`Failed to persist certificate on retry: ${error.message || error}`);
+    }
+    const business = await this.getBusiness(businessId);
+    await this.finalizeCertificateIssuance(business, businessId, certificate);
+  }
+
   async verifyCertificate(verificationHash: string): Promise<VerificationResult> {
     const { data } = await this.db
       .from('certifications')

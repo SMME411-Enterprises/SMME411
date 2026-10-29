@@ -140,7 +140,7 @@ export function EmptyState({
       </div>
 
       <div className="mt-4 space-y-1.5">
-        <h3 className="text-base font-extrabold text-white tracking-tight">
+        <h3 className="text-base font-extrabold text-slate-100 tracking-tight">
           {displayTitle}
         </h3>
         <p className="text-xs text-slate-300 max-w-sm mx-auto leading-relaxed">

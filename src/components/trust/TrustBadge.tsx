@@ -13,6 +13,7 @@ import {
   TrendingUp
 } from 'lucide-react';
 import { AnimatedTrustScore } from './AnimatedTrustScore';
+import { getTrustTier } from '../../lib/score/trustScale';
 
 interface TrustBadgeProps {
   level: string;
@@ -83,13 +84,14 @@ export default function TrustBadge({
   interactive = false,
   className = ''
 }: TrustBadgeProps) {
-  // Infer level if score is provided and level is empty
-  let finalLevel = level?.toUpperCase() || 'BRONZE';
-  if (trustScore >= 900) finalLevel = 'DIAMOND';
-  else if (trustScore >= 750) finalLevel = 'PLATINUM';
-  else if (trustScore >= 600) finalLevel = 'GOLD';
-  else if (trustScore >= 450) finalLevel = 'SILVER';
-  else finalLevel = 'BRONZE';
+  // Tier is derived from trustScore using the same 600/750/850/950
+  // boundaries as trustScale.ts and TrustScoreEngine.getLevel -- this
+  // used to have its own 450/600/750/900 cutoffs, so the same score could
+  // render as a different tier depending which component showed it (e.g.
+  // 900 was "Diamond" here but "Platinum" everywhere else).
+  const finalLevel = Number.isFinite(trustScore)
+    ? getTrustTier(trustScore).id.toUpperCase()
+    : (level?.toUpperCase() || 'BRONZE');
 
   const finalConfig = BADGE_CONFIG[finalLevel as keyof typeof BADGE_CONFIG] || BADGE_CONFIG.BRONZE;
   const FinalIcon = finalConfig.icon;

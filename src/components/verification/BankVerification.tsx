@@ -20,6 +20,7 @@ import {
   X
 } from 'lucide-react';
 import { bankVerification } from '../../lib/banking/BankVerificationService';
+import { Card } from '../ui/Card';
 
 interface BankVerificationProps {
   businessId: string;
@@ -331,11 +332,11 @@ export function BankVerification({ businessId, onSuccess, onClose }: BankVerific
         <div className="flex justify-end mb-4">
           <button
             onClick={onClose}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white rounded-xl border border-slate-800 text-xs font-mono transition-all cursor-pointer shadow-lg"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-slate-100 rounded-xl border border-slate-800 text-xs font-mono transition-all cursor-pointer shadow-lg"
             id="bank-verify-close-btn"
             title="Close Bank Verification"
           >
-            <X className="w-4 h-4 text-slate-400 hover:text-white" />
+            <X className="w-4 h-4 text-slate-400 hover:text-slate-100" />
             <span>Close Bank Verification</span>
           </button>
         </div>
@@ -373,7 +374,7 @@ export function BankVerification({ businessId, onSuccess, onClose }: BankVerific
                   <Clock className="w-3 h-3" /> Expires: {new Date(score.expiresAt).toLocaleDateString()}
                 </span>
               </div>
-              <h2 className="text-xl font-black text-white font-sans tracking-tight">Active Bank Trust Score</h2>
+              <h2 className="text-xl font-black text-slate-100 font-sans tracking-tight">Active Bank Trust Score</h2>
               <p className="text-xxs text-slate-400 font-mono mt-0.5">Real-time algorithmic risk and cashflow assessment</p>
             </div>
 
@@ -388,15 +389,15 @@ export function BankVerification({ businessId, onSuccess, onClose }: BankVerific
               <div className="space-y-1.5 font-mono text-[10px] text-slate-400 border-l border-slate-800/85 pl-5">
                 <div className="flex items-center gap-1.5">
                   <Clock className="w-3.5 h-3.5 text-indigo-500" />
-                  <span>Account Age: <strong className="text-white">{score.accountAgeMonths} Months</strong></span>
+                  <span>Account Age: <strong className="text-slate-100">{score.accountAgeMonths} Months</strong></span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <TrendingUp className="w-3.5 h-3.5 text-indigo-500" />
-                  <span>Txn Velocity (3M): <strong className="text-white">{score.transactionCount3Months} txns</strong></span>
+                  <span>Txn Velocity (3M): <strong className="text-slate-100">{score.transactionCount3Months} txns</strong></span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <CreditCard className="w-3.5 h-3.5 text-indigo-500" />
-                  <span>Avg Balance: <strong className="text-white">R{(score.averageBalance).toLocaleString()}</strong></span>
+                  <span>Avg Balance: <strong className="text-slate-100">R{(score.averageBalance).toLocaleString()}</strong></span>
                 </div>
               </div>
             </div>
@@ -429,7 +430,7 @@ export function BankVerification({ businessId, onSuccess, onClose }: BankVerific
           </div>
 
           {showForm && (
-            <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-6 shadow-xl animate-slideDown">
+            <Card radius="3xl" padding="md" className="space-y-6 shadow-xl animate-slideDown">
               
               {/* Method Selector Tabs */}
               <div className="grid grid-cols-2 gap-2 bg-slate-950 p-1 rounded-xl border border-slate-800">
@@ -465,7 +466,7 @@ export function BankVerification({ businessId, onSuccess, onClose }: BankVerific
                       <select
                         value={formData.bankName}
                         onChange={handleBankSelect}
-                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-3 text-white focus:outline-none focus:ring-1 focus:ring-indigo-500 font-mono text-xs"
+                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-3 text-slate-100 focus:outline-none focus:ring-1 focus:ring-indigo-500 font-mono text-xs"
                       >
                         <option value="">Choose Bank</option>
                         {SA_BANKS.map(b => (
@@ -479,7 +480,7 @@ export function BankVerification({ businessId, onSuccess, onClose }: BankVerific
                       <select
                         value={formData.accountType}
                         onChange={(e) => setFormData(prev => ({ ...prev, accountType: e.target.value }))}
-                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-3 text-white focus:outline-none focus:ring-1 focus:ring-indigo-500 font-mono text-xs"
+                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-3 text-slate-100 focus:outline-none focus:ring-1 focus:ring-indigo-500 font-mono text-xs"
                       >
                         <option value="business">Business Transactional</option>
                         <option value="cheque">Cheque Account</option>
@@ -497,7 +498,7 @@ export function BankVerification({ businessId, onSuccess, onClose }: BankVerific
                         value={formData.accountHolderName}
                         onChange={(e) => setFormData(prev => ({ ...prev, accountHolderName: e.target.value }))}
                         placeholder="e.g. Gugulethu Traders Pty"
-                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-3 text-white focus:outline-none focus:ring-1 focus:ring-indigo-500 font-mono text-xs"
+                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-3 text-slate-100 focus:outline-none focus:ring-1 focus:ring-indigo-500 font-mono text-xs"
                       />
                     </div>
 
@@ -510,7 +511,7 @@ export function BankVerification({ businessId, onSuccess, onClose }: BankVerific
                         value={formData.accountNumber}
                         onChange={(e) => setFormData(prev => ({ ...prev, accountNumber: e.target.value.replace(/\D/g, '') }))}
                         placeholder="South African Account No"
-                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-3 text-white focus:outline-none focus:ring-1 focus:ring-indigo-500 font-mono text-xs"
+                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-3 text-slate-100 focus:outline-none focus:ring-1 focus:ring-indigo-500 font-mono text-xs"
                       />
                     </div>
                   </div>
@@ -524,7 +525,7 @@ export function BankVerification({ businessId, onSuccess, onClose }: BankVerific
                       value={formData.branchCode}
                       onChange={(e) => setFormData(prev => ({ ...prev, branchCode: e.target.value.replace(/\D/g, '') }))}
                       placeholder="e.g. 250655"
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-3 text-white focus:outline-none focus:ring-1 focus:ring-indigo-500 font-mono text-xs"
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-3 text-slate-100 focus:outline-none focus:ring-1 focus:ring-indigo-500 font-mono text-xs"
                     />
                   </div>
 
@@ -533,7 +534,7 @@ export function BankVerification({ businessId, onSuccess, onClose }: BankVerific
                     <div className="flex items-start gap-2.5">
                       <Lock className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
                       <p className="text-xxs text-slate-400 leading-normal font-mono">
-                        Bank details are encrypted end-to-end under <strong className="text-white">POPIA guidelines</strong>. In-session micro-deposits will be credited to complete automatic verification securely.
+                        Bank details are encrypted end-to-end under <strong className="text-slate-100">POPIA guidelines</strong>. In-session micro-deposits will be credited to complete automatic verification securely.
                       </p>
                     </div>
                   </div>
@@ -555,7 +556,7 @@ export function BankVerification({ businessId, onSuccess, onClose }: BankVerific
                       <select
                         value={formData.bankName}
                         onChange={handleBankSelect}
-                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-3 text-white focus:outline-none text-xs focus:ring-1 focus:ring-indigo-500 font-mono"
+                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-3 text-slate-100 focus:outline-none text-xs focus:ring-1 focus:ring-indigo-500 font-mono"
                       >
                         <option value="">Choose Bank</option>
                         {SA_BANKS.map(b => (
@@ -571,7 +572,7 @@ export function BankVerification({ businessId, onSuccess, onClose }: BankVerific
                         value={formData.accountHolderName}
                         onChange={(e) => setFormData(prev => ({ ...prev, accountHolderName: e.target.value }))}
                         placeholder="e.g. Gugulethu Traders"
-                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-3 text-white focus:outline-none text-xs focus:ring-1 focus:ring-indigo-500 font-mono"
+                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-3 text-slate-100 focus:outline-none text-xs focus:ring-1 focus:ring-indigo-500 font-mono"
                       />
                     </div>
                   </div>
@@ -586,7 +587,7 @@ export function BankVerification({ businessId, onSuccess, onClose }: BankVerific
                         value={formData.accountNumber}
                         onChange={(e) => setFormData(prev => ({ ...prev, accountNumber: e.target.value.replace(/\D/g, '') }))}
                         placeholder="South African Account No"
-                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-3 text-white focus:outline-none text-xs focus:ring-1 focus:ring-indigo-500 font-mono"
+                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-3 text-slate-100 focus:outline-none text-xs focus:ring-1 focus:ring-indigo-500 font-mono"
                       />
                     </div>
 
@@ -599,7 +600,7 @@ export function BankVerification({ businessId, onSuccess, onClose }: BankVerific
                         value={formData.branchCode}
                         onChange={(e) => setFormData(prev => ({ ...prev, branchCode: e.target.value.replace(/\D/g, '') }))}
                         placeholder="e.g. 250655"
-                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-3 text-white focus:outline-none text-xs focus:ring-1 focus:ring-indigo-500 font-mono"
+                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-3 text-slate-100 focus:outline-none text-xs focus:ring-1 focus:ring-indigo-500 font-mono"
                       />
                     </div>
                   </div>
@@ -627,7 +628,7 @@ export function BankVerification({ businessId, onSuccess, onClose }: BankVerific
                         <UploadCloud className="w-6 h-6 mx-auto text-indigo-400" />
                       </div>
                       <div className="space-y-1">
-                        <p className="text-xs font-bold text-white font-sans">Drag & Drop official bank statement PDF here</p>
+                        <p className="text-xs font-bold text-slate-100 font-sans">Drag & Drop official bank statement PDF here</p>
                         <p className="text-[10px] text-slate-500 font-mono">or click to browse local files</p>
                       </div>
                       <p className="text-[9px] text-indigo-400 font-mono">Accepts Standard Bank, FNB, Absa, Nedbank, Capitec (PDF, Max 5MB)</p>
@@ -663,7 +664,7 @@ export function BankVerification({ businessId, onSuccess, onClose }: BankVerific
                 </div>
               )}
 
-            </div>
+            </Card>
           )}
 
           {/* History / Active Verifications */}
@@ -688,7 +689,7 @@ export function BankVerification({ businessId, onSuccess, onClose }: BankVerific
                           {request.bankName.slice(0, 3).toUpperCase()}
                         </div>
                         <div>
-                          <h4 className="text-xs font-extrabold text-white">{request.bankName}</h4>
+                          <h4 className="text-xs font-extrabold text-slate-100">{request.bankName}</h4>
                           <p className="text-[10px] text-slate-500 font-mono">
                             {request.accountHolderName} · *{request.accountNumber.slice(-4)}
                           </p>
@@ -712,7 +713,7 @@ export function BankVerification({ businessId, onSuccess, onClose }: BankVerific
                           <div>
                             <span className="font-bold block">Action Required: Verify Micro-deposits</span>
                             <span className="text-slate-400 text-[9px] leading-normal block mt-0.5">
-                              Enter the two micro-deposit amounts credited to your ledger (e.g. <strong className="text-white">0.45</strong> & <strong className="text-white">0.18</strong>).
+                              Enter the two micro-deposit amounts credited to your ledger (e.g. <strong className="text-slate-100">0.45</strong> & <strong className="text-slate-100">0.18</strong>).
                             </span>
                           </div>
                         </div>
@@ -724,7 +725,7 @@ export function BankVerification({ businessId, onSuccess, onClose }: BankVerific
                               type="number"
                               step="0.01"
                               placeholder="0.00"
-                              className="w-20 bg-slate-900 border border-slate-800 rounded-lg px-2 py-1.5 text-xxs font-mono font-bold text-white text-center focus:outline-none focus:border-indigo-500"
+                              className="w-20 bg-slate-900 border border-slate-800 rounded-lg px-2 py-1.5 text-xxs font-mono font-bold text-slate-100 text-center focus:outline-none focus:border-indigo-500"
                               value={microAmounts.amount1}
                               onChange={(e) => setMicroAmounts(prev => ({ ...prev, amount1: e.target.value }))}
                             />
@@ -735,7 +736,7 @@ export function BankVerification({ businessId, onSuccess, onClose }: BankVerific
                               type="number"
                               step="0.01"
                               placeholder="0.00"
-                              className="w-20 bg-slate-900 border border-slate-800 rounded-lg px-2 py-1.5 text-xxs font-mono font-bold text-white text-center focus:outline-none focus:border-indigo-500"
+                              className="w-20 bg-slate-900 border border-slate-800 rounded-lg px-2 py-1.5 text-xxs font-mono font-bold text-slate-100 text-center focus:outline-none focus:border-indigo-500"
                               value={microAmounts.amount2}
                               onChange={(e) => setMicroAmounts(prev => ({ ...prev, amount2: e.target.value }))}
                             />

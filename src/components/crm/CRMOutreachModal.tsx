@@ -14,6 +14,7 @@ import {
   AlertCircle
 } from 'lucide-react';
 import { CRMContact, CRMOutreachCampaign, CRMTemplate, ContactType } from '../../types/crm';
+import { ModalShell } from '../ui/ModalShell';
 
 interface CRMOutreachModalProps {
   isOpen: boolean;
@@ -89,8 +90,14 @@ export function CRMOutreachModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[170] flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md overflow-y-auto">
-      <div className="relative w-full max-w-2xl bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-5 my-8 max-h-[90vh] overflow-y-auto">
+    <ModalShell
+      isOpen={isOpen}
+      onClose={onClose}
+      closeOnBackdropClick={false}
+      maxWidth="2xl"
+      zIndex={170}
+      panelClassName="p-6 space-y-5 my-8"
+    >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-800 pb-4">
           <div className="flex items-center gap-3">
@@ -98,7 +105,7 @@ export function CRMOutreachModal({
               <Send className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-white">
+              <h2 className="text-lg font-bold text-slate-100">
                 Multi-Channel Stakeholder Outreach Broadcast
               </h2>
               <p className="text-xs text-slate-400">
@@ -108,7 +115,7 @@ export function CRMOutreachModal({
           </div>
           <button
             onClick={onClose}
-            className="p-2 text-slate-400 hover:text-white bg-slate-800/50 hover:bg-slate-800 rounded-xl transition cursor-pointer"
+            className="p-2 text-slate-400 hover:text-slate-100 bg-slate-800/50 hover:bg-slate-800 rounded-xl transition cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -119,7 +126,7 @@ export function CRMOutreachModal({
             <div className="w-16 h-16 rounded-full bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 flex items-center justify-center mx-auto animate-bounce">
               <CheckCircle2 className="w-8 h-8" />
             </div>
-            <h3 className="text-lg font-bold text-white">Broadcast Dispatched</h3>
+            <h3 className="text-lg font-bold text-slate-100">Broadcast Dispatched</h3>
             <p className="text-xs text-slate-400 font-mono">
               Sent to up to {targetContacts.length} contacts via {channel.toUpperCase()} -- see the campaign history for exact delivery results.
             </p>
@@ -134,7 +141,7 @@ export function CRMOutreachModal({
               <select
                 value={selectedTemplateId}
                 onChange={e => handleTemplateChange(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs text-white focus:outline-none cursor-pointer"
+                className="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none cursor-pointer"
               >
                 <option value="">-- Custom Message (No Template) --</option>
                 {templates.map(tpl => (
@@ -156,7 +163,7 @@ export function CRMOutreachModal({
                 value={title}
                 onChange={e => setTitle(e.target.value)}
                 placeholder="e.g. End of Month Bulk FMCG Special"
-                className="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
+                className="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none"
               />
             </div>
 
@@ -215,7 +222,7 @@ export function CRMOutreachModal({
                 <select
                   value={targetSegment}
                   onChange={e => setTargetSegment(e.target.value as any)}
-                  className="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs text-white focus:outline-none cursor-pointer"
+                  className="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none cursor-pointer"
                 >
                   <option value="all">All Verified Contacts ({contacts.filter(c => c.popiaConsent).length})</option>
                   <option value="retail_customer">Retail Shoppers Only</option>
@@ -243,7 +250,7 @@ export function CRMOutreachModal({
                 value={messageBody}
                 onChange={e => setMessageBody(e.target.value)}
                 placeholder="Type your broadcast message..."
-                className="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-2xl p-3 text-xs text-white focus:outline-none resize-none font-sans"
+                className="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-2xl p-3 text-xs text-slate-100 focus:outline-none resize-none font-sans"
               />
               <div className="flex flex-wrap gap-1.5 mt-1.5">
                 <span className="text-[10px] text-slate-500 font-mono">Variables:</span>
@@ -265,7 +272,7 @@ export function CRMOutreachModal({
               <div className="flex items-center gap-2 text-xs text-slate-300">
                 <ShieldCheck className="w-4 h-4 text-emerald-400" />
                 <span>
-                  Estimated Reach: <strong className="text-white font-mono">{targetContacts.length} recipients</strong> (100% POPIA compliant)
+                  Estimated Reach: <strong className="text-slate-100 font-mono">{targetContacts.length} recipients</strong> (100% POPIA compliant)
                 </span>
               </div>
               {channel === 'sms' && (
@@ -295,7 +302,6 @@ export function CRMOutreachModal({
             </div>
           </form>
         )}
-      </div>
-    </div>
+    </ModalShell>
   );
 }

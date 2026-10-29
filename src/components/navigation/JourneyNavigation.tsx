@@ -47,7 +47,7 @@ export function JourneyNavigation({ user }: JourneyNavigationProps) {
             <span className="text-[10px] font-mono font-black text-indigo-400 uppercase tracking-widest block">
               Active Milestone Path
             </span>
-            <h2 className="text-sm font-black text-white font-mono uppercase tracking-wide">
+            <h2 className="text-sm font-black text-slate-100 font-mono uppercase tracking-wide">
               {journey.name}
             </h2>
           </div>
@@ -102,7 +102,7 @@ export function JourneyNavigation({ user }: JourneyNavigationProps) {
                 </div>
                 
                 <div className="flex flex-col min-w-0">
-                  <span className={`text-[11px] truncate ${isActive ? 'font-bold text-white' : isCompleted ? 'text-slate-300 font-medium' : 'text-slate-500'}`}>
+                  <span className={`text-[11px] truncate ${isActive ? 'font-bold text-slate-100' : isCompleted ? 'text-slate-300 font-medium' : 'text-slate-500'}`}>
                     {step}
                   </span>
                   <span className="text-[9px] font-mono text-slate-500 select-none uppercase tracking-tight">

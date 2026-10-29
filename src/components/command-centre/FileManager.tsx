@@ -31,10 +31,10 @@ export function FileManager({ files, onUpload }: FileManagerProps) {
   };
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+    <div className="bg-slate-900 rounded-xl p-6 border border-slate-800 shadow-sm">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
         <div>
-          <h3 className="font-bold text-base text-slate-900 dark:text-white">Project Files & Docs</h3>
+          <h3 className="font-bold text-base text-slate-100">Project Files & Docs</h3>
           <p className="text-xs text-slate-500">Shared executive and technical assets</p>
         </div>
         <div className="flex items-center gap-2">
@@ -45,7 +45,7 @@ export function FileManager({ files, onUpload }: FileManagerProps) {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search files..."
-              className="pl-8 pr-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white focus:outline-none"
+              className="pl-8 pr-3 py-1.5 text-xs bg-slate-800 border border-slate-700 rounded-lg text-slate-100 focus:outline-none"
             />
           </div>
           <button
@@ -59,16 +59,16 @@ export function FileManager({ files, onUpload }: FileManagerProps) {
         </div>
       </div>
 
-      <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200/60 dark:border-slate-800 rounded-xl overflow-hidden">
+      <div className="divide-y divide-slate-800 border border-slate-800 rounded-xl overflow-hidden">
         {filtered.map((file) => (
           <div
             key={file.id}
-            className="p-3.5 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors"
+            className="p-3.5 flex items-center justify-between hover:bg-slate-800/40 transition-colors"
           >
             <div className="flex items-center gap-3 min-w-0">
               {getFileIcon(file.name)}
               <div className="truncate">
-                <p className="text-xs font-semibold text-slate-900 dark:text-white truncate">{file.name}</p>
+                <p className="text-xs font-semibold text-slate-100 truncate">{file.name}</p>
                 <p className="text-[10px] text-slate-400 font-mono">
                   {file.size} • Uploaded by {file.uploadedBy} on {file.uploadedAt}
                 </p>
@@ -93,7 +93,7 @@ export function FileManager({ files, onUpload }: FileManagerProps) {
                     detail: { title: 'No file available', desc: `"${file.name}" has no stored file to download.`, type: 'alert' }
                   }));
                 }}
-                className="p-1.5 text-slate-500 hover:text-blue-600 dark:hover:text-blue-400 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                className="p-1.5 text-slate-500 hover:text-blue-400 light:hover:text-blue-600 rounded-lg hover:bg-slate-800 transition-colors"
                 title="Download file"
               >
                 <Download className="w-4 h-4" />

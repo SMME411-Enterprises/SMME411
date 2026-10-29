@@ -44,7 +44,7 @@ export function MunicipalityOS({ municipalityId = 'muni-soweto', wardQuery, onTr
     return (
       <div className="bg-slate-950 p-12 rounded-3xl border border-slate-800 text-center space-y-4 font-mono max-w-md mx-auto my-12">
         <Building className="w-12 h-12 text-slate-500 mx-auto animate-pulse" id="muni-disabled-icon" />
-        <h3 className="text-white font-bold text-sm">MUNICIPAL OS COMPONENT ARCHIVED</h3>
+        <h3 className="text-slate-100 font-bold text-sm">MUNICIPAL OS COMPONENT ARCHIVED</h3>
         <p className="text-xs text-slate-400 leading-relaxed">
           The 'municipality_dashboard' feature flag is de-activated. Toggle flag inside the config to re-open layout.
         </p>

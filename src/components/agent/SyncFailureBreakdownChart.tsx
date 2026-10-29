@@ -120,14 +120,14 @@ export function SyncFailureBreakdownChart({
       <div className="bg-slate-950 border border-slate-800 rounded-2xl p-6 shadow-2xl font-mono space-y-3">
         <div className="flex items-center gap-2">
           <CheckCircle2 className="w-5 h-5 text-emerald-400" />
-          <h4 className="text-sm font-extrabold text-white uppercase tracking-wider">
+          <h4 className="text-sm font-extrabold text-slate-100 uppercase tracking-wider">
             Sync Diagnostics: Failures by Category
           </h4>
         </div>
         <div className="p-5 rounded-xl bg-slate-900/80 border border-slate-800 space-y-2">
           <div className="flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 text-amber-400" />
-            <h5 className="text-sm font-bold text-white">No sync failures currently queued</h5>
+            <h5 className="text-sm font-bold text-slate-100">No sync failures currently queued</h5>
           </div>
           <p className="text-xs text-slate-400 font-sans leading-relaxed">
             There are no failed offline sync records right now. A historical breakdown of failures by day
@@ -146,7 +146,7 @@ export function SyncFailureBreakdownChart({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
         <div>
           <div className="flex items-center gap-2">
-            <h4 className="text-sm font-extrabold text-white uppercase tracking-wider flex items-center gap-2">
+            <h4 className="text-sm font-extrabold text-slate-100 uppercase tracking-wider flex items-center gap-2">
               <AlertTriangle className="w-5 h-5 text-amber-400" />
               Sync Diagnostics: Failures by Category
             </h4>
@@ -209,7 +209,7 @@ export function SyncFailureBreakdownChart({
             </ResponsiveContainer>
 
             <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-              <span className="text-2xl font-black text-white">{failedRecords.length}</span>
+              <span className="text-2xl font-black text-slate-100">{failedRecords.length}</span>
               <span className="text-[9px] text-slate-400 uppercase font-extrabold tracking-widest">Total Failures</span>
             </div>
           </div>
@@ -222,7 +222,7 @@ export function SyncFailureBreakdownChart({
                 onClick={() => setSelectedCode(g.code)}
                 className={`px-2.5 py-1 rounded-lg text-[10px] font-bold flex items-center gap-1.5 border transition-all cursor-pointer ${
                   activeGroup?.code === g.code
-                    ? 'bg-slate-800 border-slate-600 text-white shadow'
+                    ? 'bg-slate-800 border-slate-600 text-slate-100 shadow'
                     : 'bg-slate-950/40 border-slate-800 text-slate-400 hover:text-slate-200'
                 }`}
               >
@@ -246,11 +246,11 @@ export function SyncFailureBreakdownChart({
                   >
                     <WifiOff className="w-5 h-5 text-slate-950" />
                   </div>
-                  <h5 className="text-sm font-black text-white truncate max-w-[220px]" title={activeGroup.code}>
+                  <h5 className="text-sm font-black text-slate-100 truncate max-w-[220px]" title={activeGroup.code}>
                     {activeGroup.code}
                   </h5>
                 </div>
-                <span className="text-xl font-black text-white">{activeGroup.count}</span>
+                <span className="text-xl font-black text-slate-100">{activeGroup.count}</span>
               </div>
 
               <div className="space-y-1.5 pt-1">

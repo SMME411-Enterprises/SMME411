@@ -1,7 +1,14 @@
 import React from 'react';
 import { BusinessInfo, SaleItem } from '../../types';
+// Note: this is a separate, lighter client-side scoring pass over local
+// BusinessInfo/SaleItem/SLAContract state (not the real backend
+// TrustScoreEngine/business_trust_scores used by the Trust Centre) --
+// it can legitimately differ from a business's real trust score, since it
+// weighs different raw signals. It shares the same 0-1000 scale and tier
+// boundaries (both read from lib/score/trustScale.ts).
 import { getVerificationList, calculateTrustScore, getTrustLevelLabel } from '../../lib/TrustScoreEngine';
 import { QrCode, Shield, Download, MapPin, Printer, HelpCircle } from 'lucide-react';
+import { Card } from '../ui/Card';
 
 interface FundingPassportProps {
   businessInfo: BusinessInfo;
@@ -14,7 +21,7 @@ export default function FundingPassport({ businessInfo, salesList }: FundingPass
   const trustBadge = getTrustLevelLabel(calculatedScore);
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-6 relative overflow-hidden" id="funding-passport-card-structure">
+    <Card radius="3xl" padding="md" className="shadow-2xl space-y-6 relative" id="funding-passport-card-structure">
       <div className="absolute top-0 right-0 w-64 h-64 bg-gradient-to-br from-blue-500/10 to-transparent rounded-bl-full pointer-events-none"></div>
 
       {/* HEADER SECTION ALIGNMENT */}
@@ -25,7 +32,7 @@ export default function FundingPassport({ businessInfo, salesList }: FundingPass
             <div className="absolute -top-1 -right-1 w-3 h-3 bg-emerald-400 rounded-full border border-slate-900"></div>
           </div>
           <div>
-            <h3 className="font-extrabold text-white text-base flex items-center gap-2">
+            <h3 className="font-extrabold text-slate-100 text-base flex items-center gap-2">
               SMME Business DNA Passport
               <span className="text-[9px] bg-blue-500/15 text-blue-400 border border-blue-500/30 px-1.5 py-0.5 rounded font-bold uppercase">Official</span>
             </h3>
@@ -35,7 +42,7 @@ export default function FundingPassport({ businessInfo, salesList }: FundingPass
 
         <div className="text-center md:text-right">
           <span className="text-[9px] text-slate-500 uppercase tracking-widest block font-bold">Comprehensive Score</span>
-          <span className="text-3xl font-black text-blue-400 block mt-0.5 tracking-tight">{calculatedScore}%</span>
+          <span className="text-3xl font-black text-blue-400 block mt-0.5 tracking-tight">{calculatedScore}<span className="text-sm text-slate-500">/1000</span></span>
         </div>
       </div>
 
@@ -127,6 +134,6 @@ export default function FundingPassport({ businessInfo, salesList }: FundingPass
           </button>
         </div>
       </div>
-    </div>
+    </Card>
   );
 }

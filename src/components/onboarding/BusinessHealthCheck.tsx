@@ -1,5 +1,6 @@
 // src/components/onboarding/BusinessHealthCheck.tsx
 import React, { useState, useEffect } from 'react';
+import { Card } from '../ui/Card';
 import { 
   Activity, 
   Shield, 
@@ -63,13 +64,13 @@ export function BusinessHealthCheck({ businessId }: BusinessHealthCheckProps) {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[400px] bg-slate-900 border border-slate-800 rounded-3xl p-8 text-center" id="health-check-loader">
+      <Card radius="3xl" padding="lg" className="flex flex-col items-center justify-center min-h-[400px] text-center" id="health-check-loader">
         <Loader2 className="w-10 h-10 animate-spin text-indigo-500 mb-4" />
         <h3 className="text-sm font-bold text-slate-200">Analyzing Business Health</h3>
         <p className="text-xxs text-slate-500 mt-1 max-w-xs leading-relaxed">
           Retrieving public CIPC filings, counting verified staff rolls, and auditing financial ledgers...
         </p>
-      </div>
+      </Card>
     );
   }
 
@@ -97,7 +98,7 @@ export function BusinessHealthCheck({ businessId }: BusinessHealthCheckProps) {
         <div className="inline-flex items-center justify-center w-14 h-14 bg-indigo-500/10 rounded-2xl border border-indigo-500/20 mb-4">
           <Activity className="w-7 h-7 text-indigo-400" />
         </div>
-        <h1 className="text-2xl font-black text-white tracking-tight sm:text-3xl">
+        <h1 className="text-2xl font-black text-slate-100 tracking-tight sm:text-3xl">
           Your Business Health Check
         </h1>
         <p className="text-slate-400 mt-2 text-xs sm:text-sm max-w-md mx-auto">
@@ -112,7 +113,7 @@ export function BusinessHealthCheck({ businessId }: BusinessHealthCheckProps) {
             <Shield className="w-5 h-5 text-indigo-400" />
             <h3 className="text-xxs font-mono font-bold text-slate-400 uppercase tracking-wider">Trust Score</h3>
           </div>
-          <div className="text-3xl font-black text-white">
+          <div className="text-3xl font-black text-slate-100">
             {health.trustScore}<span className="text-slate-600 text-xs font-normal">/1000</span>
           </div>
           <div className="mt-1 text-xxs font-mono text-indigo-400 font-bold">
@@ -132,7 +133,7 @@ export function BusinessHealthCheck({ businessId }: BusinessHealthCheckProps) {
             <TrendingUp className="w-5 h-5 text-emerald-400" />
             <h3 className="text-xxs font-mono font-bold text-slate-400 uppercase tracking-wider">Funding Score</h3>
           </div>
-          <div className="text-3xl font-black text-white">
+          <div className="text-3xl font-black text-slate-100">
             {health.fundingScore}<span className="text-slate-600 text-xs font-normal">%</span>
           </div>
           <div className="mt-1 text-xxs text-slate-400 font-sans">
@@ -152,7 +153,7 @@ export function BusinessHealthCheck({ businessId }: BusinessHealthCheckProps) {
             <FileCheck className="w-5 h-5 text-purple-400" />
             <h3 className="text-xxs font-mono font-bold text-slate-400 uppercase tracking-wider">Compliance Score</h3>
           </div>
-          <div className="text-3xl font-black text-white">
+          <div className="text-3xl font-black text-slate-100">
             {health.complianceScore}<span className="text-slate-600 text-xs font-normal">%</span>
           </div>
           <div className="mt-1 text-xxs text-slate-400 font-sans">
@@ -172,7 +173,7 @@ export function BusinessHealthCheck({ businessId }: BusinessHealthCheckProps) {
             <Zap className="w-5 h-5 text-amber-400" />
             <h3 className="text-xxs font-mono font-bold text-slate-400 uppercase tracking-wider">Growth Triggers</h3>
           </div>
-          <div className="text-3xl font-black text-white">
+          <div className="text-3xl font-black text-slate-100">
             {health.opportunities}<span className="text-slate-600 text-xs font-normal"> active</span>
           </div>
           <div className="mt-1 text-xxs text-slate-400 font-sans">

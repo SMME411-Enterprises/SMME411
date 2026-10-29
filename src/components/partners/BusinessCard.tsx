@@ -77,7 +77,7 @@ export function BusinessCard({
           {onClose && (
             <button
               onClick={onClose}
-              className="text-slate-400 hover:text-white font-black cursor-pointer text-xs"
+              className="text-slate-400 hover:text-slate-100 font-black cursor-pointer text-xs"
             >
               ✕
             </button>
@@ -116,7 +116,7 @@ export function BusinessCard({
 
           {/* MAIN INFO */}
           <div className="space-y-1 my-3">
-            <h4 className="text-base font-black text-white leading-tight tracking-tight uppercase truncate">
+            <h4 className="text-base font-black text-slate-100 leading-tight tracking-tight uppercase truncate">
               {businessName}
             </h4>
             <div className="flex items-center gap-1.5 text-xs text-slate-300">
@@ -169,13 +169,13 @@ export function BusinessCard({
                     style={{ width: `${trustScorePercent(trustScore)}%` }}
                   />
                 </div>
-                <span className="font-extrabold text-white font-mono">{formatTrustScore(trustScore)}</span>
+                <span className="font-extrabold text-slate-100 font-mono">{formatTrustScore(trustScore)}</span>
               </div>
             </div>
 
             <div className="space-y-0.5">
               <span className="text-slate-500 text-[9px] block">Est Monthly Turnover</span>
-              <span className="font-extrabold font-mono text-white">R {revenue.toLocaleString()}</span>
+              <span className="font-extrabold font-mono text-slate-100">R {revenue.toLocaleString()}</span>
             </div>
 
             <div className="space-y-0.5">

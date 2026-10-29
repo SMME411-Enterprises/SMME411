@@ -11,6 +11,7 @@ import { supabase } from '../shared.js';
 import { requireAdminRole } from '../middleware/adminAuth.js';
 import { logInfo, logError } from '../../src/lib/logger.js';
 import { allSql, runSql, getSql } from '../db/sqlite.js';
+import { isDocuSignConfigured, createNdaEnvelope, getEnvelopeStatus } from '../lib/docusign.js';
 
 const router = Router();
 
@@ -46,7 +47,7 @@ router.get('/', requireAdminRole, async (_req, res) => {
     logError(err, { context: 'Fetching investors from Supabase, falling back to SQLite' });
   }
 
-  // Persistent SQLite retrieval
+  // In-memory fallback retrieval (not persistent -- see backend/db/sqlite.js)
   try {
     const rows = await allSql('SELECT * FROM investors');
     if (rows && rows.length > 0) {
@@ -83,7 +84,8 @@ router.post('/', async (req, res) => {
     created_at: now
   };
 
-  // Always write to SQLite database
+  // Mirror to the in-memory fallback store (not persistent -- see
+  // backend/db/sqlite.js); the Supabase write below is the durable copy.
   try {
     await runSql(
       `INSERT INTO investors (id, name, fund_type, email, phone, ticket_size, asset_allocation, active_deals, min_ticket, created_at)
@@ -109,38 +111,85 @@ router.post('/', async (req, res) => {
     logError(err, { context: 'Creating investor in Supabase' });
   }
 
-  logInfo('Investor registered successfully in SQLite and Supabase', { id, name });
+  logInfo('Investor registered successfully in Supabase (and the in-memory fallback store)', { id, name });
   res.json({ success: true, investor: investorRecord });
 });
 
 // POST /api/investor/nda
 //
-// No real e-signature provider (DocuSign or otherwise) is integrated
-// anywhere in this codebase -- this used to fabricate a plausible-looking
-// envelope ID and claim "DocuSign envelope created successfully", which
-// InvestorDashboard.tsx then presented to the user as "Envelope Dispatched,
-// click View and Sign to execute the certificate binding." Labeling this
-// as a simulation rather than silently pretending a real signing flow ran.
-router.post('/nda', (req, res) => {
+// Real DocuSign eSignature integration (backend/lib/docusign.js), real
+// "remote" signing -- DocuSign emails the signer an actual signing link.
+// Without real credentials configured, this used to fabricate a
+// plausible-looking envelope ID and claim "DocuSign envelope created
+// successfully" even in production; now it only ever simulates outside
+// production, and fails closed (503) in production when unconfigured,
+// never a fabricated envelope.
+router.post('/nda', async (req, res) => {
   const { name, email, company } = req.body;
   if (!name || !email) {
     return res.status(400).json({ success: false, message: 'Missing signer name or corporate email.' });
   }
-  if (process.env.NODE_ENV === 'production') {
-    return res.status(503).json({ success: false, message: 'NDA e-signature is not configured for production.' });
+
+  if (!isDocuSignConfigured()) {
+    if (process.env.NODE_ENV === 'production') {
+      return res.status(503).json({ success: false, message: 'NDA e-signature is not configured for production.' });
+    }
+    const envelopeId = `SIMULATED-ENV-${Math.floor(Math.random() * 9000000) + 1000000}`;
+    logInfo('Investor NDA simulated envelope created (no real DocuSign credentials configured)', { name, email, envelopeId });
+    return res.json({
+      success: true,
+      simulated: true,
+      message: 'Simulated NDA envelope created. No real e-signature request was sent.',
+      envelopeId,
+      signer: { name, email, company: company || 'Capital Fund Member' },
+      status: 'sent',
+      completed: false,
+      timestamp: new Date().toISOString()
+    });
   }
-  const envelopeId = `SIMULATED-ENV-${Math.floor(Math.random() * 9000000) + 1000000}`;
-  logInfo('Investor NDA simulated envelope created (no real e-signature provider configured)', { name, email, envelopeId });
-  res.json({
-    success: true,
-    simulated: true,
-    message: 'Simulated NDA envelope created. No real e-signature request was sent.',
-    envelopeId,
-    signer: { name, email, company: company || 'Capital Fund Member' },
-    status: 'sent',
-    completed: false,
-    timestamp: new Date().toISOString()
-  });
+
+  try {
+    const { envelopeId, status } = await createNdaEnvelope({
+      signerName: name,
+      signerEmail: email,
+      company: company || 'Capital Fund Member'
+    });
+    logInfo('Investor NDA real DocuSign envelope created and emailed to signer', { name, email, envelopeId });
+    res.json({
+      success: true,
+      simulated: false,
+      message: `A real DocuSign signing request has been emailed to ${email}.`,
+      envelopeId,
+      signer: { name, email, company: company || 'Capital Fund Member' },
+      status,
+      completed: false,
+      timestamp: new Date().toISOString()
+    });
+  } catch (err) {
+    logError('[DocuSign] Failed to create NDA envelope:', err);
+    res.status(502).json({ success: false, message: 'Could not create the DocuSign NDA envelope right now. Please try again shortly.' });
+  }
+});
+
+// GET /api/investor/nda/:envelopeId/status
+//
+// Real envelope status check -- the frontend polls this after the signer
+// says they've completed signing in their email, and only unlocks the
+// NDA-gated dashboard when DocuSign itself reports status: 'completed'.
+// Never trust a client-supplied "I signed it" flag for something gating
+// access to institutional trader data.
+router.get('/nda/:envelopeId/status', async (req, res) => {
+  const { envelopeId } = req.params;
+  if (!isDocuSignConfigured()) {
+    return res.status(503).json({ success: false, message: 'DocuSign is not configured.' });
+  }
+  try {
+    const { status, completedAt } = await getEnvelopeStatus(envelopeId);
+    res.json({ success: true, simulated: false, status, completedAt });
+  } catch (err) {
+    logError('[DocuSign] Failed to check envelope status:', err);
+    res.status(502).json({ success: false, message: 'Could not check the DocuSign envelope status right now. Please try again shortly.' });
+  }
 });
 
 // GET /api/investor/cohorts
@@ -157,8 +206,11 @@ router.get('/cohorts', (_req, res) => {
   res.json({ cohorts: [], demo: true, message: 'Cohort analytics are not yet available.' });
 });
 
-// GET /api/investor/:id - Get single investor
-router.get('/:id', async (req, res) => {
+// GET /api/investor/:id - Get single investor. Admin-gated for the same
+// reason as GET / above (name/email/phone PII) -- ids are generated as
+// `inv-${Date.now()}` (sequential, guessable), so leaving this open would
+// let anyone enumerate recent signups and harvest other investors' PII.
+router.get('/:id', requireAdminRole, async (req, res) => {
   const { id } = req.params;
   try {
     const { data } = await supabase.from('investors').select('*').eq('id', id).single();

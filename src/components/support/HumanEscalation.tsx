@@ -47,7 +47,7 @@ export default function HumanEscalation({ contracts, onEscalateSLA }: HumanEscal
         <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
           <ShieldAlert className="w-5 h-5 text-rose-500 animate-pulse" />
           <div>
-            <h3 className="font-extrabold text-white text-base">Human SLA Escalation Center</h3>
+            <h3 className="font-extrabold text-slate-100 text-base">Human SLA Escalation Center</h3>
             <p className="text-xxs text-slate-400">Escalate partner SLA defaults directly to municipal retail regulators</p>
           </div>
         </div>
@@ -106,7 +106,7 @@ export default function HumanEscalation({ contracts, onEscalateSLA }: HumanEscal
         <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
           <UserCheck className="w-5 h-5 text-emerald-400" />
           <div>
-            <h3 className="font-extrabold text-white text-base">Virtual Municipal Assistant</h3>
+            <h3 className="font-extrabold text-slate-100 text-base">Virtual Municipal Assistant</h3>
             <p className="text-xxs text-slate-400">Generate on-demand visual status feedback with live video agents</p>
           </div>
         </div>

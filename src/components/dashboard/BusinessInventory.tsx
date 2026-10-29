@@ -161,7 +161,7 @@ export default function BusinessInventory({
             <Package className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="font-extrabold text-white text-base">Township Inventory Management</h3>
+            <h3 className="font-extrabold text-slate-100 text-base">Township Inventory Management</h3>
             <p className="text-xxs text-slate-400">Add, remove, restock, and optimize spaza shelf velocities</p>
           </div>
         </div>
@@ -199,7 +199,7 @@ export default function BusinessInventory({
             className={`text-xxs font-bold px-2.5 py-1 rounded-full border transition-all cursor-pointer whitespace-nowrap ${
               activeCategory === cat
                 ? 'bg-blue-600 border-blue-500 text-white shadow-sm'
-                : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white hover:border-slate-700'
+                : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-100 hover:border-slate-700'
             }`}
           >
             {cat}

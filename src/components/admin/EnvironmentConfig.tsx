@@ -237,7 +237,7 @@ export default function EnvironmentConfig() {
           <button
             onClick={validateConfiguration}
             disabled={loading || validating}
-            className="flex-1 sm:flex-initial bg-slate-800 hover:bg-slate-700 active:scale-95 disabled:opacity-50 text-white font-bold text-xs px-4 py-3 rounded-xl transition-all border border-slate-700 flex items-center justify-center gap-2"
+            className="flex-1 sm:flex-initial bg-slate-800 hover:bg-slate-700 active:scale-95 disabled:opacity-50 text-slate-100 font-bold text-xs px-4 py-3 rounded-xl transition-all border border-slate-700 flex items-center justify-center gap-2"
           >
             {validating ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4 text-amber-400" />}
             Validate Keys

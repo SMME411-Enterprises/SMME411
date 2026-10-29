@@ -258,7 +258,7 @@ router.post('/restore/:table/:id', async (req, res) => {
 // actually see the real values.
 router.get('/launch-readiness', async (_req, res) => {
   try {
-    res.json({ success: true, checklist: getLaunchChecklist() });
+    res.json({ success: true, checklist: await getLaunchChecklist() });
   } catch (err) {
     logError(err, { context: 'command-centre launch-readiness' });
     res.status(500).json({ success: false, error: err.message });

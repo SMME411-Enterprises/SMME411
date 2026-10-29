@@ -20,9 +20,9 @@ export function Announcements() {
   ]);
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+    <div className="bg-slate-900 rounded-xl p-6 border border-slate-800 shadow-sm">
       <div className="flex items-center justify-between mb-4">
-        <h3 className="font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+        <h3 className="font-bold text-base text-slate-100 flex items-center gap-2">
           <Megaphone className="w-5 h-5 text-amber-500" />
           Company Announcements
         </h3>
@@ -55,16 +55,16 @@ export function Announcements() {
         {announcements.map((ann) => (
           <div
             key={ann.id}
-            className="p-4 rounded-xl bg-amber-50/40 dark:bg-amber-950/20 border border-amber-200/60 dark:border-amber-900/40"
+            className="p-4 rounded-xl bg-amber-950/20 light:bg-amber-50/40 border border-amber-900/40 light:border-amber-200/60"
           >
             <div className="flex items-center justify-between mb-1.5">
-              <h4 className="text-xs font-bold text-slate-900 dark:text-white">{ann.title}</h4>
+              <h4 className="text-xs font-bold text-slate-100">{ann.title}</h4>
               <span className="text-[10px] text-slate-400 font-mono flex items-center gap-1">
                 <Calendar className="w-3 h-3" />
                 {ann.date}
               </span>
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">{ann.body}</p>
+            <p className="text-xs text-slate-300 leading-relaxed">{ann.body}</p>
             <span className="text-[10px] text-slate-400 font-semibold block mt-2">Posted by {ann.author}</span>
           </div>
         ))}

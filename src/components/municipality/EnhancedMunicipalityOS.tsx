@@ -30,7 +30,7 @@ function MetricCard({ label, value, icon }: MetricCardProps) {
       <div className="flex justify-between items-start gap-2">
         <div className="space-y-1.5">
           <span className="text-[9px] font-mono font-black text-slate-500 uppercase tracking-wider block">{label}</span>
-          <span className="text-xl font-black text-white font-mono tracking-tight block">{value}</span>
+          <span className="text-xl font-black text-slate-100 font-mono tracking-tight block">{value}</span>
         </div>
         <div className="w-8 h-8 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center text-indigo-400 group-hover:scale-105 transition-transform duration-300 shrink-0">
           {icon}
@@ -138,7 +138,7 @@ export function EnhancedMunicipalityOS() {
             <div className="w-8 h-8 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
               <BarChart3 size={15} />
             </div>
-            <h2 className="text-sm font-black text-white font-mono uppercase tracking-wider">Platform-Wide Economic Impact</h2>
+            <h2 className="text-sm font-black text-slate-100 font-mono uppercase tracking-wider">Platform-Wide Economic Impact</h2>
           </div>
           <p className="text-[10px] font-mono text-slate-500 uppercase mt-0.5">Real, live enterprise formalisation & growth data across all registered businesses</p>
         </div>

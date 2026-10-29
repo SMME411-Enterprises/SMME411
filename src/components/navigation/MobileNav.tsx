@@ -160,13 +160,13 @@ export function MobileNav({ onNavigate, activeTab, trustScore }: MobileNavProps)
                 <Sparkles className="w-4 h-4" />
               </div>
               <div>
-                <h2 className="text-sm font-bold text-white font-sans">SMME411 Ecosystem</h2>
+                <h2 className="text-sm font-bold text-slate-100 font-sans">SMME411 Ecosystem</h2>
                 <p className="text-[11px] text-slate-400 font-mono">Select a platform module</p>
               </div>
             </div>
             <button
               onClick={() => setIsOpen(false)}
-              className="min-h-[44px] min-w-[44px] flex items-center justify-center p-2 hover:bg-slate-800 rounded-xl transition text-slate-400 hover:text-white cursor-pointer"
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center p-2 hover:bg-slate-800 rounded-xl transition text-slate-400 hover:text-slate-100 cursor-pointer"
               aria-label="Close menu"
             >
               <X className="w-5 h-5" />
@@ -184,7 +184,7 @@ export function MobileNav({ onNavigate, activeTab, trustScore }: MobileNavProps)
                 {mainPortalItems.map((item) => (
                   <button
                     key={item.label}
-                    className="w-full flex items-center justify-between min-h-[48px] p-3 rounded-xl hover:bg-slate-900 border border-transparent hover:border-slate-800 text-slate-200 hover:text-white transition-all text-left cursor-pointer group"
+                    className="w-full flex items-center justify-between min-h-[48px] p-3 rounded-xl hover:bg-slate-900 border border-transparent hover:border-slate-800 text-slate-200 hover:text-slate-100 transition-all text-left cursor-pointer group"
                     onClick={() => handleItemClick(item)}
                   >
                     <div className="flex items-center gap-3">
@@ -220,7 +220,7 @@ export function MobileNav({ onNavigate, activeTab, trustScore }: MobileNavProps)
                 {operationsItems.map((item) => (
                   <button
                     key={item.label}
-                    className="w-full flex items-center justify-between min-h-[48px] p-3 rounded-xl hover:bg-slate-900 border border-transparent hover:border-slate-800 text-slate-200 hover:text-white transition-all text-left cursor-pointer group"
+                    className="w-full flex items-center justify-between min-h-[48px] p-3 rounded-xl hover:bg-slate-900 border border-transparent hover:border-slate-800 text-slate-200 hover:text-slate-100 transition-all text-left cursor-pointer group"
                     onClick={() => handleItemClick(item)}
                   >
                     <div className="flex items-center gap-3">
@@ -256,7 +256,7 @@ export function MobileNav({ onNavigate, activeTab, trustScore }: MobileNavProps)
                 {backendItems.map((item) => (
                   <button
                     key={item.label}
-                    className="w-full flex items-center justify-between min-h-[48px] p-3 rounded-xl hover:bg-slate-900 border border-transparent hover:border-slate-800 text-slate-200 hover:text-white transition-all text-left cursor-pointer group"
+                    className="w-full flex items-center justify-between min-h-[48px] p-3 rounded-xl hover:bg-slate-900 border border-transparent hover:border-slate-800 text-slate-200 hover:text-slate-100 transition-all text-left cursor-pointer group"
                     onClick={() => handleItemClick(item)}
                   >
                     <div className="flex items-center gap-3">
@@ -302,7 +302,7 @@ export function MobileNav({ onNavigate, activeTab, trustScore }: MobileNavProps)
               </button>
 
               <button
-                className="w-full flex items-center gap-3 min-h-[48px] p-3 rounded-xl hover:bg-slate-900 text-slate-300 hover:text-white transition text-left cursor-pointer"
+                className="w-full flex items-center gap-3 min-h-[48px] p-3 rounded-xl hover:bg-slate-900 text-slate-300 hover:text-slate-100 transition text-left cursor-pointer"
                 onClick={() => {
                   setIsOpen(false);
                   navigate('/support');

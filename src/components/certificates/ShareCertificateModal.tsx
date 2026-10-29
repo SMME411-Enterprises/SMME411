@@ -13,7 +13,6 @@ import {
   MessageSquare,
   Mail,
   CheckCircle2,
-  Download,
   Building2,
   TrendingUp,
   Heart,
@@ -21,6 +20,8 @@ import {
   Edit3,
   RefreshCw
 } from 'lucide-react';
+import { ModalShell } from '../ui/ModalShell';
+import { StatusBadge } from '../ui/StatusBadge';
 
 const FacebookIcon = ({ className = "w-4 h-4" }: { className?: string }) => (
   <svg className={className} fill="currentColor" viewBox="0 0 24 24">
@@ -76,7 +77,11 @@ export function ShareCertificateModal({
   const verifyUrl = certificate.verifyUrl || `https://smme411.biz/verify/${certificate.id}`;
   const businessName = certificate.businessName || 'Verified Enterprise';
   const trustLevel = (certificate.trustLevel || 'Verified Member').toUpperCase();
-  const trustScore = certificate.trustScore || 885;
+  // Used to substitute a confident-looking 885 for a genuinely 0/missing
+  // score -- this text gets shared publicly (WhatsApp/Facebook/LinkedIn/
+  // Twitter/email), so a fabricated number here is a real-world
+  // misrepresentation risk, not just a cosmetic placeholder.
+  const trustScore = certificate.trustScore ?? 0;
   const certId = certificate.id || 'CERT-2026-8801';
 
   // 1. Pre-configured Social Templates Matrix
@@ -152,11 +157,14 @@ export function ShareCertificateModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[150] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-fade-in">
-      <div 
-        className="relative w-full max-w-2xl bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl flex flex-col gap-5 max-h-[92vh] overflow-y-auto font-sans text-slate-200"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <ModalShell
+      isOpen={isOpen}
+      onClose={onClose}
+      maxWidth="2xl"
+      zIndex={150}
+      closeOnBackdropClick={false}
+      panelClassName="relative p-6 shadow-2xl flex flex-col gap-5 font-sans text-slate-200"
+    >
         {/* Ambient Top Glow */}
         <div className="absolute top-0 right-0 w-64 h-64 bg-amber-500/10 rounded-full blur-3xl -z-10 pointer-events-none"></div>
 
@@ -167,7 +175,7 @@ export function ShareCertificateModal({
               <Share2 className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-lg font-black text-white flex items-center gap-2">
+              <h3 className="text-lg font-black text-slate-100 flex items-center gap-2">
                 Share Certificate to Social
               </h3>
               <p className="text-xs text-slate-400 font-mono">
@@ -177,7 +185,7 @@ export function ShareCertificateModal({
           </div>
           <button
             onClick={onClose}
-            className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl transition cursor-pointer"
+            className="p-2 text-slate-400 hover:text-slate-100 hover:bg-slate-800 rounded-xl transition cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -187,10 +195,8 @@ export function ShareCertificateModal({
         <div className="border-2 border-amber-500/30 bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950/60 rounded-2xl p-4 space-y-3 relative overflow-hidden shadow-xl">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <span className="inline-flex items-center gap-1.5 bg-amber-500/20 text-amber-300 text-[10px] font-mono font-black px-2.5 py-0.5 rounded-full border border-amber-500/30 uppercase tracking-wide">
-                🏆 OFFICIAL SMME411 LEDGER CERTIFICATE
-              </span>
-              <h4 className="text-xl font-black text-white mt-1 uppercase tracking-tight">
+              <StatusBadge tone="warning" label="🏆 Official SMME411 Ledger Certificate" />
+              <h4 className="text-xl font-black text-slate-100 mt-1 uppercase tracking-tight">
                 {businessName}
               </h4>
               <p className="text-xs text-slate-400 font-mono">
@@ -241,7 +247,7 @@ export function ShareCertificateModal({
                   className={`p-2.5 rounded-xl border flex flex-col items-center justify-center gap-1.5 transition-all cursor-pointer ${
                     isSelected
                       ? `${plat.color} ring-2 ring-amber-400 shadow-md scale-105 font-bold`
-                      : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white hover:border-slate-700'
+                      : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-100 hover:border-slate-700'
                   }`}
                 >
                   <Icon className="w-4 h-4" />
@@ -324,7 +330,7 @@ export function ShareCertificateModal({
                 value={activeMessage}
                 onChange={(e) => setCustomTextOverride(e.target.value)}
                 rows={5}
-                className="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-xs font-mono text-white focus:outline-none focus:border-amber-500"
+                className="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-xs font-mono text-slate-100 focus:outline-none focus:border-amber-500"
               />
             ) : (
               <pre className="text-xs font-mono text-slate-300 whitespace-pre-wrap break-words font-sans leading-relaxed max-h-40 overflow-y-auto pr-2">
@@ -369,8 +375,7 @@ export function ShareCertificateModal({
           </div>
         </div>
 
-      </div>
-    </div>
+    </ModalShell>
   );
 }
 

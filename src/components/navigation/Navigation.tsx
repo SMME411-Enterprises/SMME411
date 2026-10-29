@@ -88,7 +88,7 @@ export function NavigationSidebar({ activeTab, onNavigate }: NavigationSidebarPr
                       className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xxs font-bold transition-all text-left ${
                         isActive
                           ? 'bg-indigo-600 text-slate-950'
-                          : 'text-slate-400 hover:text-white hover:bg-slate-900'
+                          : 'text-slate-400 hover:text-slate-100 hover:bg-slate-900'
                       }`}
                     >
                       <span className="text-sm select-none">{item.icon}</span>

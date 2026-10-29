@@ -2,6 +2,7 @@
 import React from 'react';
 import { X } from 'lucide-react';
 import { BusinessInfo, SaleItem } from '../../types';
+import { Card } from '../ui/Card';
 
 interface Widget {
   id: string;
@@ -23,7 +24,7 @@ export function WidgetGrid({ widgets, onRemoveWidget, businessInfo, salesList, o
       {widgets.map((widget) => {
         const WidgetComponent = widget.component;
         return (
-          <div key={widget.id} className="relative group rounded-xl bg-slate-900 border border-slate-800 hover:border-indigo-500/40 transition-all duration-200 shadow-md hover:shadow-indigo-950/10">
+          <Card key={widget.id} radius="xl" padding="none" className="relative group hover:border-indigo-500/40 transition-all duration-200 shadow-md hover:shadow-indigo-950/10">
             {/* Remove widget hover button */}
             <button
               onClick={() => onRemoveWidget(widget.id)}
@@ -52,7 +53,7 @@ export function WidgetGrid({ widgets, onRemoveWidget, businessInfo, salesList, o
                 />
               </React.Suspense>
             </div>
-          </div>
+          </Card>
         );
       })}
     </div>

@@ -96,7 +96,7 @@ export function WalletBalance({
         <button
           onClick={handleSync}
           disabled={isLoading}
-          className="text-slate-400 hover:text-white p-1.5 rounded-lg bg-slate-900 border border-slate-800 transition-all hover:scale-105 active:scale-95 disabled:opacity-50"
+          className="text-slate-400 hover:text-slate-100 p-1.5 rounded-lg bg-slate-900 border border-slate-800 transition-all hover:scale-105 active:scale-95 disabled:opacity-50"
           title="Refresh wallet balance"
           id="btn-sync-wallet"
         >
@@ -117,8 +117,8 @@ export function WalletBalance({
               <div className="h-9 w-40 bg-slate-800/80 rounded-lg animate-pulse mt-1"></div>
             ) : (
               <>
-                <span className="text-2xl font-black font-mono text-white">R</span>
-                <span className="text-3xl md:text-4xl font-black font-mono tracking-tight text-white">
+                <span className="text-2xl font-black font-mono text-slate-100">R</span>
+                <span className="text-3xl md:text-4xl font-black font-mono tracking-tight text-slate-100">
                   {balance.toLocaleString('en-ZA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </span>
               </>
@@ -213,7 +213,7 @@ export function WalletBalance({
                   type="text"
                   value={merchantCode}
                   onChange={(e) => setMerchantCode(e.target.value)}
-                  className="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500"
+                  className="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-1.5 text-xs text-slate-100 font-mono focus:outline-none focus:border-indigo-500"
                   placeholder="e.g. KZG-90234"
                   required
                 />
@@ -225,7 +225,7 @@ export function WalletBalance({
                   type="text"
                   value={terminalId}
                   onChange={(e) => setTerminalId(e.target.value)}
-                  className="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500"
+                  className="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-1.5 text-xs text-slate-100 font-mono focus:outline-none focus:border-indigo-500"
                   placeholder="e.g. TML-9923"
                   required
                 />
@@ -236,7 +236,7 @@ export function WalletBalance({
                 <select
                   value={terminalType}
                   onChange={(e: any) => setTerminalType(e.target.value)}
-                  className="w-full bg-slate-900 border border-slate-800 rounded px-2 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500"
+                  className="w-full bg-slate-900 border border-slate-800 rounded px-2 py-1.5 text-xs text-slate-100 font-mono focus:outline-none focus:border-indigo-500"
                 >
                   <option value="vas">VAS Only (Airtime, Electricity)</option>
                   <option value="card">Card Payment Reader</option>

@@ -110,7 +110,7 @@ export function CohortMetrics() {
       {/* HEADER BAR */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-slate-950 p-5 rounded-2xl border border-slate-800">
         <div>
-          <h2 className="font-extrabold text-white text-sm flex items-center gap-2">
+          <h2 className="font-extrabold text-slate-100 text-sm flex items-center gap-2">
             <Sparkles className="w-4.5 h-4.5 text-emerald-400" />
             Investor Intelligence Dashboard
           </h2>
@@ -122,7 +122,7 @@ export function CohortMetrics() {
             className={`px-3.5 py-1.5 rounded-lg transition-all font-black uppercase ${
               selectedMetric === 'retention' 
                 ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md' 
-                : 'text-slate-400 hover:text-white'
+                : 'text-slate-400 hover:text-slate-100'
             }`}
           >
             Retention Rate
@@ -132,7 +132,7 @@ export function CohortMetrics() {
             className={`px-3.5 py-1.5 rounded-lg transition-all font-black uppercase ${
               selectedMetric === 'score' 
                 ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md' 
-                : 'text-slate-400 hover:text-white'
+                : 'text-slate-400 hover:text-slate-100'
             }`}
           >
             Score Improvement
@@ -207,7 +207,7 @@ export function CohortMetrics() {
           <div className="bg-slate-900 border border-slate-800/60 p-4 rounded-xl flex flex-col justify-between">
             <div>
               <span className="text-[9px] text-slate-500 block uppercase font-mono tracking-widest">Customer Acquisition Cost</span>
-              <span className="text-sm font-bold text-white block mt-1 font-mono">R {eco.cac.toFixed(2)}</span>
+              <span className="text-sm font-bold text-slate-100 block mt-1 font-mono">R {eco.cac.toFixed(2)}</span>
             </div>
             <span className="text-[9.5px] text-slate-400 mt-2">
               Assumes R50,000/mo marketing spend
@@ -217,7 +217,7 @@ export function CohortMetrics() {
           <div className="bg-slate-900 border border-slate-800/60 p-4 rounded-xl flex flex-col justify-between">
             <div>
               <span className="text-[9px] text-slate-500 block uppercase font-mono tracking-widest">Avg Revenue Per User</span>
-              <span className="text-sm font-bold text-white block mt-1 font-mono">R {eco.arpu.toFixed(2)}</span>
+              <span className="text-sm font-bold text-slate-100 block mt-1 font-mono">R {eco.arpu.toFixed(2)}</span>
             </div>
             <span className="text-[9.5px] text-slate-400 mt-2">
               Modeled on an assumed 1,000 active users
@@ -264,19 +264,19 @@ export function CohortMetrics() {
           <div className="grid grid-cols-3 gap-3">
             <div className="bg-slate-900 border border-slate-800/45 p-3 rounded-xl text-center">
               <div className="text-base text-teal-400 mb-1">🔄</div>
-              <strong className="text-sm text-white font-mono block">Not Tracked</strong>
+              <strong className="text-sm text-slate-100 font-mono block">Not Tracked</strong>
               <span className="text-[9px] text-slate-400 block mt-0.5 leading-snug">Supplier Txns (30d)</span>
             </div>
 
             <div className="bg-slate-900 border border-slate-800/45 p-3 rounded-xl text-center">
               <div className="text-base text-amber-500 mb-1">🏦</div>
-              <strong className="text-sm text-white font-mono block">Not Tracked</strong>
+              <strong className="text-sm text-slate-100 font-mono block">Not Tracked</strong>
               <span className="text-[9px] text-slate-400 block mt-0.5 leading-snug">Funding Applications</span>
             </div>
 
             <div className="bg-slate-900 border border-slate-800/45 p-3 rounded-xl text-center">
               <div className="text-base text-indigo-400 mb-1">👥</div>
-              <strong className="text-sm text-white font-mono block">Not Tracked</strong>
+              <strong className="text-sm text-slate-100 font-mono block">Not Tracked</strong>
               <span className="text-[9px] text-slate-400 block mt-0.5 leading-snug">Referrals (30d)</span>
             </div>
           </div>

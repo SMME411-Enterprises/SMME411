@@ -475,7 +475,7 @@ export function BankConnectWorkspace({
               Active Workspace View
             </span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight flex items-center gap-2.5">
+          <h1 className="text-2xl sm:text-3xl font-black text-slate-100 tracking-tight flex items-center gap-2.5">
             <Building2 className="w-7 h-7 text-emerald-400" />
             <span>Bank Connect & Financial Rails</span>
           </h1>
@@ -509,7 +509,7 @@ export function BankConnectWorkspace({
             <CreditCard className="w-16 h-16 text-emerald-400" />
           </div>
           <div className="text-slate-400 text-xs font-mono uppercase tracking-wider mb-1">Active Verified Accounts</div>
-          <div className="text-2xl font-black text-white font-mono flex items-baseline gap-2">
+          <div className="text-2xl font-black text-slate-100 font-mono flex items-baseline gap-2">
             {accounts.filter(a => a.verification_status === 'verified').length}
             <span className="text-xs font-normal text-slate-400">of {accounts.length} linked</span>
           </div>
@@ -524,7 +524,7 @@ export function BankConnectWorkspace({
             <TrendingUp className="w-16 h-16 text-indigo-400" />
           </div>
           <div className="text-slate-400 text-xs font-mono uppercase tracking-wider mb-1">Total Monitored Balance</div>
-          <div className="text-2xl font-black text-white font-mono">
+          <div className="text-2xl font-black text-slate-100 font-mono">
             R {totalBalance.toLocaleString('en-ZA', { minimumFractionDigits: 2 })}
           </div>
           <div className="mt-3 flex items-center gap-1.5 text-xs text-indigo-300 font-mono">
@@ -569,7 +569,7 @@ export function BankConnectWorkspace({
           className={`flex-1 min-w-[200px] flex items-center justify-center gap-2.5 py-3 px-4 rounded-2xl font-mono text-xs font-bold transition-all cursor-pointer ${
             activeMethod === 'open_banking'
               ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-950/50'
-              : 'bg-slate-950/60 text-slate-400 hover:text-white hover:bg-slate-800'
+              : 'bg-slate-950/60 text-slate-400 hover:text-slate-100 hover:bg-slate-800'
           }`}
           id="tab-open-banking"
         >
@@ -585,7 +585,7 @@ export function BankConnectWorkspace({
           className={`flex-1 min-w-[200px] flex items-center justify-center gap-2.5 py-3 px-4 rounded-2xl font-mono text-xs font-bold transition-all cursor-pointer ${
             activeMethod === 'statement'
               ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-950/50'
-              : 'bg-slate-950/60 text-slate-400 hover:text-white hover:bg-slate-800'
+              : 'bg-slate-950/60 text-slate-400 hover:text-slate-100 hover:bg-slate-800'
           }`}
           id="tab-statement-upload"
         >
@@ -598,7 +598,7 @@ export function BankConnectWorkspace({
           className={`flex-1 min-w-[200px] flex items-center justify-center gap-2.5 py-3 px-4 rounded-2xl font-mono text-xs font-bold transition-all cursor-pointer ${
             activeMethod === 'micro_deposit'
               ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-950/50'
-              : 'bg-slate-950/60 text-slate-400 hover:text-white hover:bg-slate-800'
+              : 'bg-slate-950/60 text-slate-400 hover:text-slate-100 hover:bg-slate-800'
           }`}
           id="tab-micro-deposit"
         >
@@ -613,7 +613,7 @@ export function BankConnectWorkspace({
           <div className="bg-slate-900/60 border border-slate-800 rounded-3xl p-6 sm:p-8 space-y-6">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>
-                <h2 className="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
+                <h2 className="text-lg sm:text-xl font-bold text-slate-100 flex items-center gap-2">
                   <Zap className="w-5 h-5 text-amber-400" />
                   <span>Select Your South African Commercial Bank</span>
                 </h2>
@@ -637,7 +637,7 @@ export function BankConnectWorkspace({
                   id={`bank-select-${bank.id}`}
                 >
                   <div className="flex justify-between items-start">
-                    <div className="w-10 h-10 rounded-xl bg-slate-800 flex items-center justify-center text-white font-black font-mono text-sm group-hover:scale-105 transition-transform border border-slate-700">
+                    <div className="w-10 h-10 rounded-xl bg-slate-800 flex items-center justify-center text-slate-100 font-black font-mono text-sm group-hover:scale-105 transition-transform border border-slate-700">
                       {bank.shortName.slice(0, 3)}
                     </div>
                     {bank.popular && (
@@ -648,7 +648,7 @@ export function BankConnectWorkspace({
                   </div>
 
                   <div>
-                    <div className="font-bold text-sm text-white group-hover:text-emerald-300 transition-colors">
+                    <div className="font-bold text-sm text-slate-100 group-hover:text-emerald-300 transition-colors">
                       {bank.name}
                     </div>
                     <div className="text-[10px] font-mono text-slate-500 mt-0.5">
@@ -673,7 +673,7 @@ export function BankConnectWorkspace({
           <div className="bg-slate-900/60 border border-slate-800 rounded-3xl p-6 sm:p-8 space-y-6">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>
-                <h2 className="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
+                <h2 className="text-lg sm:text-xl font-bold text-slate-100 flex items-center gap-2">
                   <FileText className="w-5 h-5 text-indigo-400" />
                   <span>Upload Official 3-6 Month Bank Statement (PDF)</span>
                 </h2>
@@ -697,7 +697,7 @@ export function BankConnectWorkspace({
                     const bank = SA_BANKS.find(b => b.name === e.target.value);
                     setFormData(prev => ({ ...prev, bankName: e.target.value, branchCode: bank?.code || prev.branchCode }));
                   }}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-xs text-white font-mono focus:border-indigo-500 focus:outline-none"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-xs text-slate-100 font-mono focus:border-indigo-500 focus:outline-none"
                 >
                   {SA_BANKS.map(b => (
                     <option key={b.id} value={b.name}>{b.name}</option>
@@ -710,7 +710,7 @@ export function BankConnectWorkspace({
                   type="text"
                   value={formData.accountHolderName}
                   onChange={(e) => setFormData(prev => ({ ...prev, accountHolderName: e.target.value }))}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-xs text-white font-mono focus:border-indigo-500 focus:outline-none"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-xs text-slate-100 font-mono focus:border-indigo-500 focus:outline-none"
                 />
               </div>
               <div className="space-y-1.5">
@@ -720,7 +720,7 @@ export function BankConnectWorkspace({
                   placeholder="e.g. 62849102844"
                   value={formData.accountNumber}
                   onChange={(e) => setFormData(prev => ({ ...prev, accountNumber: e.target.value }))}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-xs text-white font-mono focus:border-indigo-500 focus:outline-none"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-xs text-slate-100 font-mono focus:border-indigo-500 focus:outline-none"
                 />
               </div>
               <div className="space-y-1.5">
@@ -729,7 +729,7 @@ export function BankConnectWorkspace({
                   type="text"
                   value={formData.branchCode}
                   onChange={(e) => setFormData(prev => ({ ...prev, branchCode: e.target.value }))}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-xs text-white font-mono focus:border-indigo-500 focus:outline-none"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-xs text-slate-100 font-mono focus:border-indigo-500 focus:outline-none"
                 />
               </div>
             </div>
@@ -757,7 +757,7 @@ export function BankConnectWorkspace({
               }}
             >
               <UploadCloud className="w-12 h-12 text-slate-500 mx-auto mb-4" />
-              <h3 className="text-base font-bold text-white">
+              <h3 className="text-base font-bold text-slate-100">
                 Drag and drop your official bank statement PDF here
               </h3>
               <p className="text-xs text-slate-400 mt-1">
@@ -765,7 +765,7 @@ export function BankConnectWorkspace({
               </p>
               <button
                 type="button"
-                className="mt-5 px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-white font-mono text-xs font-bold rounded-xl border border-slate-700 transition"
+                className="mt-5 px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-100 font-mono text-xs font-bold rounded-xl border border-slate-700 transition"
               >
                 Browse Files
               </button>
@@ -804,7 +804,7 @@ export function BankConnectWorkspace({
                         <FileCheck2 className="w-5 h-5" />
                       </div>
                       <div>
-                        <h4 className="font-bold text-white text-sm">Submitted for Manual Review</h4>
+                        <h4 className="font-bold text-slate-100 text-sm">Submitted for Manual Review</h4>
                         <p className="text-[10px] font-mono text-slate-400">{statementAnalysis.message}</p>
                       </div>
                     </div>
@@ -828,7 +828,7 @@ export function BankConnectWorkspace({
         <div className="space-y-6" id="micro-deposit-panel">
           <div className="bg-slate-900/60 border border-slate-800 rounded-3xl p-6 sm:p-8 space-y-6">
             <div>
-              <h2 className="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
+              <h2 className="text-lg sm:text-xl font-bold text-slate-100 flex items-center gap-2">
                 <CreditCard className="w-5 h-5 text-emerald-400" />
                 <span>Interbank EFT Micro-Deposit Dispatch</span>
               </h2>
@@ -860,7 +860,7 @@ export function BankConnectWorkspace({
                       branchCode: bank?.code || prev.branchCode
                     }));
                   }}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-xs text-white font-mono focus:border-emerald-500 focus:outline-none"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-xs text-slate-100 font-mono focus:border-emerald-500 focus:outline-none"
                 >
                   {SA_BANKS.map(b => (
                     <option key={b.id} value={b.name}>{b.name}</option>
@@ -873,7 +873,7 @@ export function BankConnectWorkspace({
                 <select
                   value={formData.accountType}
                   onChange={(e) => setFormData(prev => ({ ...prev, accountType: e.target.value }))}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-xs text-white font-mono focus:border-emerald-500 focus:outline-none"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-xs text-slate-100 font-mono focus:border-emerald-500 focus:outline-none"
                 >
                   <option value="business">Business Current / Cheque</option>
                   <option value="savings">Business Savings</option>
@@ -888,7 +888,7 @@ export function BankConnectWorkspace({
                   value={formData.accountHolderName}
                   onChange={(e) => setFormData(prev => ({ ...prev, accountHolderName: e.target.value }))}
                   required
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-xs text-white font-mono focus:border-emerald-500 focus:outline-none"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-xs text-slate-100 font-mono focus:border-emerald-500 focus:outline-none"
                 />
               </div>
 
@@ -900,7 +900,7 @@ export function BankConnectWorkspace({
                   value={formData.accountNumber}
                   onChange={(e) => setFormData(prev => ({ ...prev, accountNumber: e.target.value }))}
                   required
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-xs text-white font-mono focus:border-emerald-500 focus:outline-none"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-xs text-slate-100 font-mono focus:border-emerald-500 focus:outline-none"
                 />
               </div>
 
@@ -910,7 +910,7 @@ export function BankConnectWorkspace({
                   type="text"
                   value={formData.branchCode}
                   onChange={(e) => setFormData(prev => ({ ...prev, branchCode: e.target.value }))}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-xs text-white font-mono focus:border-emerald-500 focus:outline-none"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-xs text-slate-100 font-mono focus:border-emerald-500 focus:outline-none"
                 />
               </div>
 
@@ -933,7 +933,7 @@ export function BankConnectWorkspace({
       <div className="bg-slate-900/80 border border-slate-800 rounded-3xl p-6 sm:p-8 space-y-6" id="linked-accounts-ledger">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-slate-800">
           <div>
-            <h2 className="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
+            <h2 className="text-lg sm:text-xl font-bold text-slate-100 flex items-center gap-2">
               <Layers className="w-5 h-5 text-emerald-400" />
               <span>Linked Banking Ledger</span>
             </h2>
@@ -955,7 +955,7 @@ export function BankConnectWorkspace({
         ) : accounts.length === 0 ? (
           <div className="py-12 text-center space-y-3 bg-slate-950/40 rounded-2xl border border-dashed border-slate-800">
             <Building2 className="w-10 h-10 text-slate-600 mx-auto" />
-            <div className="text-sm font-bold text-white">No bank accounts linked yet</div>
+            <div className="text-sm font-bold text-slate-100">No bank accounts linked yet</div>
             <p className="text-xs text-slate-400 max-w-sm mx-auto">
               Select one of the methods above to link your primary business bank account.
             </p>
@@ -980,7 +980,7 @@ export function BankConnectWorkspace({
 
                 <div className="flex justify-between items-start">
                   <div className="space-y-1">
-                    <div className="font-bold text-base text-white flex items-center gap-2">
+                    <div className="font-bold text-base text-slate-100 flex items-center gap-2">
                       <Building2 className="w-4 h-4 text-emerald-400" />
                       <span>{acc.bank_name}</span>
                     </div>
@@ -1013,7 +1013,7 @@ export function BankConnectWorkspace({
                 <div className="mt-5 grid grid-cols-2 gap-3 pt-4 border-t border-slate-800/80">
                   <div>
                     <div className="text-[10px] font-mono text-slate-500">Live Available Balance</div>
-                    <div className="text-sm font-bold text-white font-mono">
+                    <div className="text-sm font-bold text-slate-100 font-mono">
                       {typeof acc.balance === 'number'
                         ? `R ${acc.balance.toLocaleString('en-ZA', { minimumFractionDigits: 2 })}`
                         : <span className="text-slate-500 font-normal">Not available</span>}
@@ -1066,7 +1066,7 @@ export function BankConnectWorkspace({
         <div className="bg-gradient-to-br from-indigo-950/60 via-slate-900 to-slate-900 border border-indigo-500/20 rounded-3xl p-6 sm:p-8 space-y-6" id="underwriting-matrix">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div>
-              <h2 className="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
+              <h2 className="text-lg sm:text-xl font-bold text-slate-100 flex items-center gap-2">
                 <Sparkles className="w-5 h-5 text-amber-400" />
                 <span>Example Funder Opportunities</span>
               </h2>
@@ -1091,7 +1091,7 @@ export function BankConnectWorkspace({
                 </span>
                 <span className="text-xs font-mono text-slate-400">SEFA</span>
               </div>
-              <div className="font-bold text-white text-sm">Township Micro-Enterprise Facility</div>
+              <div className="font-bold text-slate-100 text-sm">Township Micro-Enterprise Facility</div>
               <div className="text-xl font-black text-amber-300 font-mono">R 50,000 – R 250,000</div>
               <p className="text-[11px] text-slate-400">Prime - 2% subsidized interest rate for 100% Black-owned spaza shops.</p>
             </div>
@@ -1103,7 +1103,7 @@ export function BankConnectWorkspace({
                 </span>
                 <span className="text-xs font-mono text-slate-400">Kazang</span>
               </div>
-              <div className="font-bold text-white text-sm">Airtime & VAS Working Capital</div>
+              <div className="font-bold text-slate-100 text-sm">Airtime & VAS Working Capital</div>
               <div className="text-xl font-black text-indigo-300 font-mono">R 15,000 Float</div>
               <p className="text-[11px] text-slate-400">Automated daily settlement deducted directly from terminal sales.</p>
             </div>
@@ -1115,7 +1115,7 @@ export function BankConnectWorkspace({
                 </span>
                 <span className="text-xs font-mono text-slate-400">Supermarket</span>
               </div>
-              <div className="font-bold text-white text-sm">Retail Supplier Trade Line</div>
+              <div className="font-bold text-slate-100 text-sm">Retail Supplier Trade Line</div>
               <div className="text-xl font-black text-emerald-300 font-mono">30-Day Terms</div>
               <p className="text-[11px] text-slate-400">Purchase bulk stock from Kasi Bulk Traders & Mzansi Wholesale Hub on verified invoice credit.</p>
             </div>
@@ -1154,7 +1154,7 @@ export function BankConnectWorkspace({
 
               <div className="p-6 space-y-5">
                 <div className="space-y-2">
-                  <h4 className="font-bold text-white text-sm">This integration doesn't exist yet</h4>
+                  <h4 className="font-bold text-slate-100 text-sm">This integration doesn't exist yet</h4>
                   <p className="text-xs text-slate-400">
                     SMME411 isn't connected to {selectedBank.name} or any licensed Open Banking aggregator (e.g. Stitch) today, so there's no real way to instantly link and verify this account.
                   </p>
@@ -1197,13 +1197,13 @@ export function BankConnectWorkspace({
               id="verify-deposit-modal"
             >
               <div className="flex justify-between items-center">
-                <h3 className="font-bold text-white text-base flex items-center gap-2">
+                <h3 className="font-bold text-slate-100 text-base flex items-center gap-2">
                   <CreditCard className="w-5 h-5 text-amber-400" />
                   <span>Verify Micro-Deposit Amounts</span>
                 </h3>
                 <button
                   onClick={() => setVerifyingAccount(null)}
-                  className="text-slate-400 hover:text-white"
+                  className="text-slate-400 hover:text-slate-100"
                 >
                   <XCircle className="w-5 h-5" />
                 </button>
@@ -1233,7 +1233,7 @@ export function BankConnectWorkspace({
                         value={depositInputs.amount1}
                         onChange={(e) => setDepositInputs(prev => ({ ...prev, amount1: e.target.value }))}
                         required
-                        className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-8 pr-3 py-2.5 text-xs text-white font-mono focus:border-emerald-500 focus:outline-none"
+                        className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-8 pr-3 py-2.5 text-xs text-slate-100 font-mono focus:border-emerald-500 focus:outline-none"
                       />
                     </div>
                   </div>
@@ -1249,7 +1249,7 @@ export function BankConnectWorkspace({
                         value={depositInputs.amount2}
                         onChange={(e) => setDepositInputs(prev => ({ ...prev, amount2: e.target.value }))}
                         required
-                        className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-8 pr-3 py-2.5 text-xs text-white font-mono focus:border-emerald-500 focus:outline-none"
+                        className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-8 pr-3 py-2.5 text-xs text-slate-100 font-mono focus:border-emerald-500 focus:outline-none"
                       />
                     </div>
                   </div>
@@ -1259,7 +1259,7 @@ export function BankConnectWorkspace({
                   <button
                     type="button"
                     onClick={() => setVerifyingAccount(null)}
-                    className="flex-1 py-2.5 bg-slate-800 hover:bg-slate-700 text-white font-mono text-xs font-bold rounded-xl transition"
+                    className="flex-1 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-100 font-mono text-xs font-bold rounded-xl transition"
                   >
                     Cancel
                   </button>

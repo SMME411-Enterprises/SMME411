@@ -136,14 +136,14 @@ export function DataSubjectRights({ businessId, triggerNotification }: DataSubje
           <FileLock2 className="w-5 h-5 text-emerald-400" />
         </div>
         <div>
-          <h3 className="font-extrabold text-white text-base">ZA POPIA Client Data Protection</h3>
+          <h3 className="font-extrabold text-slate-100 text-base">ZA POPIA Client Data Protection</h3>
           <p className="text-xxs text-slate-400 font-sans mt-0.5">Control your statutory data subject rights in compliance with Act 4 of 2013</p>
         </div>
       </div>
 
       {/* POPIA DIRECTIVE DESCRIPTION */}
       <div className="p-4 bg-slate-950 border border-slate-800 rounded-xl space-y-2.5 text-xxs leading-relaxed font-sans text-slate-400">
-        <div className="flex items-center gap-1.5 font-bold text-white uppercase text-[10px] font-mono mb-1">
+        <div className="flex items-center gap-1.5 font-bold text-slate-100 uppercase text-[10px] font-mono mb-1">
           <CheckCircle2 className="w-4 h-4 text-emerald-400" />
           <span>Active Statutory Protections</span>
         </div>
@@ -162,7 +162,7 @@ export function DataSubjectRights({ businessId, triggerNotification }: DataSubje
         {/* EXPORT AND DATA INDICATION */}
         <div className="bg-slate-950/60 p-4 rounded-xl border border-slate-800 flex flex-col justify-between gap-3 text-xxs font-sans">
           <div className="space-y-1 text-left">
-            <span className="font-extrabold text-white text-xs block">Export Portable File Format</span>
+            <span className="font-extrabold text-slate-100 text-xs block">Export Portable File Format</span>
             <p className="text-slate-400 leading-normal">
               Download your continuous spaza ledger audits, verified B-BBEE affidavits, and historical Trust Snapshots in a portable structured JSON format.
             </p>
@@ -188,7 +188,7 @@ export function DataSubjectRights({ businessId, triggerNotification }: DataSubje
         {/* CONSENT PREFERENCES */}
         <div className="bg-slate-950/60 p-4 rounded-xl border border-slate-800 flex flex-col justify-between gap-3 text-xxs font-sans">
           <div className="space-y-1 text-left">
-            <span className="font-extrabold text-white text-xs block">Manage consent profile</span>
+            <span className="font-extrabold text-slate-100 text-xs block">Manage consent profile</span>
             <p className="text-slate-400 leading-normal">
               Establish matching and marketing integrations. Revoking consent will restrict automatic SMME debt matching channels.
             </p>

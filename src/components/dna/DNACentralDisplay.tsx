@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { Shield, Sparkles, TrendingUp, DollarSign, Award, ChevronRight } from 'lucide-react';
 import { supabase } from '@/lib/db/supabase';
+import { Card } from '../ui/Card';
 
 interface DNACentralDisplayProps {
   businessId: string;
@@ -96,12 +97,12 @@ export function DNACentralDisplay({ businessId }: DNACentralDisplayProps) {
   }
 
   return (
-    <div className="dna-central-display bg-slate-900 border border-slate-800 rounded-3xl p-6 md:p-8 space-y-6 text-neutral-100 font-sans" id={`dna-central-display-${businessId}`}>
+    <Card radius="3xl" padding="md" className="dna-central-display space-y-6 text-neutral-100 font-sans md:p-8" id={`dna-central-display-${businessId}`}>
       {/* Title & Metadata */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-slate-800 pb-4">
         <div>
           <span className="text-[9px] font-bold font-mono tracking-widest text-[#22c55e] uppercase">Sovereign Audit Framework</span>
-          <h3 className="text-lg font-black uppercase text-white mt-0.5">{businessName} Profile DNA</h3>
+          <h3 className="text-lg font-black uppercase text-slate-100 mt-0.5">{businessName} Profile DNA</h3>
         </div>
         <div className="flex items-center gap-1.5 font-mono text-[9px] bg-[#22c55e]/10 text-[#22c55e] px-2.5 py-1 rounded-full border border-[#22c55e]/20 font-black uppercase">
           <Award className="w-3.5 h-3.5" /> Rating: {dna.status}
@@ -116,7 +117,7 @@ export function DNACentralDisplay({ businessId }: DNACentralDisplayProps) {
           
           <div className="dna-hero text-center space-y-1">
             <div className="relative">
-              <div className="dna-score text-5xl md:text-6xl font-black font-mono text-white tracking-tighter">
+              <div className="dna-score text-5xl md:text-6xl font-black font-mono text-slate-100 tracking-tighter">
                 {dna.overall}
               </div>
               <span className="text-[10px] text-slate-500 font-mono font-bold absolute -bottom-1 -right-3">/100</span>
@@ -183,7 +184,7 @@ export function DNACentralDisplay({ businessId }: DNACentralDisplayProps) {
           <span className="bg-slate-900 border border-slate-800 text-slate-300 px-2.5 py-1 rounded-lg">💰 Investors</span>
         </div>
       </div>
-    </div>
+    </Card>
   );
 }
 
@@ -205,7 +206,7 @@ function DNAComponent({ label, value, max, color, icon }: ComponentProps) {
           {icon}
           {label}
         </span>
-        <span className="text-[10px] font-mono font-bold text-white">
+        <span className="text-[10px] font-mono font-bold text-slate-100">
           {value} <span className="text-slate-500">/ {max}</span>
         </span>
       </div>

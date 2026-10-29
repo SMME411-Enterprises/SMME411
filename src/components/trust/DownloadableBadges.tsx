@@ -276,7 +276,7 @@ export function DownloadableBadges() {
   return (
     <div className="space-y-6" id="trust-badges-hub">
       {/* Overview Banner */}
-      <Card className="p-6 bg-slate-900 border-slate-800 text-white">
+      <Card padding="md" className="text-slate-100">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div className="space-y-2">
             <div className="flex items-center gap-2">
@@ -285,7 +285,7 @@ export function DownloadableBadges() {
               </span>
               <Sparkles className="w-4 h-4 text-amber-400" />
             </div>
-            <h2 className="text-2xl font-bold tracking-tight text-white">
+            <h2 className="text-2xl font-bold tracking-tight text-slate-100">
               SMME Digital Trust Badges
             </h2>
             <p className="text-slate-400 text-sm max-w-2xl leading-relaxed">
@@ -301,7 +301,7 @@ export function DownloadableBadges() {
                 className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all capitalize ${
                   badgeVariant === variant
                     ? 'bg-indigo-600 text-white shadow-md'
-                    : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                    : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800'
                 }`}
               >
                 {variant}
@@ -319,7 +319,7 @@ export function DownloadableBadges() {
             <Card 
               key={badge.id} 
               id={`card-${badge.id}`}
-              className="flex flex-col h-full bg-slate-900 border border-slate-800 shadow-sm hover:border-slate-700 hover:shadow-md transition-all duration-350"
+              className="flex flex-col h-full shadow-sm hover:border-slate-700 hover:shadow-md transition-all duration-350"
             >
               {/* Live Render Area */}
               <div className="p-8 bg-slate-950 flex items-center justify-center border-b border-slate-800 relative min-h-[220px]">
@@ -336,7 +336,7 @@ export function DownloadableBadges() {
               <div className="p-6 flex-1 flex flex-col justify-between space-y-4">
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <h3 className="font-bold text-white text-lg leading-tight">{badge.name}</h3>
+                    <h3 className="font-bold text-slate-100 text-lg leading-tight">{badge.name}</h3>
                     <span className="text-xs font-mono font-bold px-2 py-0.5 bg-slate-950 border border-slate-800 rounded text-slate-400">
                       {badge.pointsRequired}
                     </span>
@@ -397,8 +397,8 @@ export function DownloadableBadges() {
       </div>
 
       {/* Integration & Insertion Walkthrough */}
-      <Card className="p-6 bg-slate-900 border border-slate-800 shadow-sm rounded-2xl">
-        <h3 className="font-bold text-white text-base mb-5 flex items-center gap-2">
+      <Card radius="2xl" padding="md" className="shadow-sm">
+        <h3 className="font-bold text-slate-100 text-base mb-5 flex items-center gap-2">
           <Award className="w-5 h-5 text-indigo-400" />
           How to Embed on Your Marketing Materials
         </h3>

@@ -24,9 +24,9 @@ export function StrategyCard({ title, items, editing, onUpdate }: StrategyCardPr
   };
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+    <div className="bg-slate-900 rounded-xl p-6 border border-slate-800 shadow-sm flex flex-col justify-between">
       <div>
-        <h3 className="font-bold text-base text-slate-900 dark:text-white mb-4 flex items-center justify-between">
+        <h3 className="font-bold text-base text-white light:text-slate-900 mb-4 flex items-center justify-between">
           <span>{title}</span>
           <span className="text-xs font-mono text-slate-400 font-normal">{items.length} items</span>
         </h3>
@@ -35,7 +35,7 @@ export function StrategyCard({ title, items, editing, onUpdate }: StrategyCardPr
           {items.map((item, idx) => (
             <li
               key={idx}
-              className="flex items-start justify-between gap-2 p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60 text-xs text-slate-800 dark:text-slate-200"
+              className="flex items-start justify-between gap-2 p-2.5 rounded-lg bg-slate-800/60 border border-slate-700/60 text-xs text-slate-200"
             >
               <div className="flex items-start gap-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-blue-500 mt-1.5 shrink-0" />
@@ -57,7 +57,7 @@ export function StrategyCard({ title, items, editing, onUpdate }: StrategyCardPr
       </div>
 
       {editing && (
-        <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex gap-2">
+        <div className="mt-4 pt-3 border-t border-slate-800 flex gap-2">
           <input
             type="text"
             value={newItem}
@@ -69,7 +69,7 @@ export function StrategyCard({ title, items, editing, onUpdate }: StrategyCardPr
               }
             }}
             placeholder="Add new item..."
-            className="flex-1 px-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="flex-1 px-3 py-1.5 text-xs bg-slate-800 border border-slate-700 rounded-lg text-white light:text-slate-900 focus:outline-none focus:ring-1 focus:ring-blue-500"
           />
           <button
             type="button"

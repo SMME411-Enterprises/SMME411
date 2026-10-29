@@ -1,5 +1,6 @@
 // src/components/investor/InvestorHub.tsx
 import React, { useState, useEffect } from 'react';
+import { StatusBadge } from '../ui/StatusBadge';
 import { 
   AreaChart, 
   Area, 
@@ -263,7 +264,7 @@ export function InvestorHub({ onTriggerNotification, onNavigateToTab }: Investor
               </span>
             </div>
 
-            <h1 className="text-xl md:text-2xl font-black text-white tracking-tight uppercase flex items-center gap-2.5 font-sans">
+            <h1 className="text-xl md:text-2xl font-black text-slate-100 tracking-tight uppercase flex items-center gap-2.5 font-sans">
               <Compass className="w-6 h-6 text-indigo-400" /> Portfolio Trust, Impact & ROI Intelligence
             </h1>
 
@@ -342,7 +343,7 @@ export function InvestorHub({ onTriggerNotification, onNavigateToTab }: Investor
                 <div key={idx} className="bg-slate-950 p-4 border border-slate-900 rounded-2xl space-y-2 relative overflow-hidden shadow-lg">
                   <span className="text-[9px] text-slate-500 block uppercase font-mono font-extrabold tracking-wider">{metric.label}</span>
                   <div className="flex items-center justify-between">
-                    <span className="text-xl font-extrabold text-white font-mono">{metric.val}</span>
+                    <span className="text-xl font-extrabold text-slate-100 font-mono">{metric.val}</span>
                     <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${metric.color}`}>
                       <Icon className="w-4.5 h-4.5" />
                     </div>
@@ -360,7 +361,7 @@ export function InvestorHub({ onTriggerNotification, onNavigateToTab }: Investor
             <div className="lg:col-span-2 bg-slate-950 p-5 border border-slate-900 rounded-2xl space-y-4 shadow-xl">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-900">
                 <div>
-                  <h3 className="text-xs font-bold text-white uppercase font-mono flex items-center gap-2">
+                  <h3 className="text-xs font-bold text-slate-100 uppercase font-mono flex items-center gap-2">
                     <TrendingUp className="w-4 h-4 text-emerald-400" /> Collective SMME Revenue Growth vs Baseline
                   </h3>
                   <p className="text-xxs text-slate-400 font-mono">Aggregated ZAR turnover of verified merchants with active SMME411 ledger tracking.</p>
@@ -372,13 +373,13 @@ export function InvestorHub({ onTriggerNotification, onNavigateToTab }: Investor
                   <select
                     value={selectedRegion}
                     onChange={(e) => setSelectedRegion(e.target.value)}
-                    className="bg-transparent text-xs font-mono font-bold text-white outline-none cursor-pointer"
+                    className="bg-transparent text-xs font-mono font-bold text-slate-100 outline-none cursor-pointer"
                   >
-                    <option value="all" className="bg-slate-900 text-white">All Townships Combined</option>
-                    <option value="gugulethu" className="bg-slate-900 text-white">Gugulethu & Khayelitsha (WC)</option>
-                    <option value="soweto" className="bg-slate-900 text-white">Soweto & Alexandra (GP)</option>
-                    <option value="umlazi" className="bg-slate-900 text-white">Umlazi & KwaMashu (KZN)</option>
-                    <option value="mdantsane" className="bg-slate-900 text-white">Mdantsane & Ibhayi (EC)</option>
+                    <option value="all" className="bg-slate-900 text-slate-100">All Townships Combined</option>
+                    <option value="gugulethu" className="bg-slate-900 text-slate-100">Gugulethu & Khayelitsha (WC)</option>
+                    <option value="soweto" className="bg-slate-900 text-slate-100">Soweto & Alexandra (GP)</option>
+                    <option value="umlazi" className="bg-slate-900 text-slate-100">Umlazi & KwaMashu (KZN)</option>
+                    <option value="mdantsane" className="bg-slate-900 text-slate-100">Mdantsane & Ibhayi (EC)</option>
                   </select>
                 </div>
               </div>
@@ -418,7 +419,7 @@ export function InvestorHub({ onTriggerNotification, onNavigateToTab }: Investor
                 </div>
                 <div className="bg-slate-900/60 p-2.5 rounded-xl border border-slate-800">
                   <span className="text-slate-500 block">Active Verified SMMEs</span>
-                  <span className="text-white font-bold text-xs">{latestRegionalPoint.activeSmmes} Enterprises</span>
+                  <span className="text-slate-100 font-bold text-xs">{latestRegionalPoint.activeSmmes} Enterprises</span>
                 </div>
                 <div className="bg-slate-900/60 p-2.5 rounded-xl border border-slate-800">
                   <span className="text-slate-500 block">Avg Trust Rating</span>
@@ -429,7 +430,7 @@ export function InvestorHub({ onTriggerNotification, onNavigateToTab }: Investor
 
             {/* Portfolio Trust Tier Distribution */}
             <div className="bg-slate-950 p-5 border border-slate-900 rounded-2xl space-y-4 shadow-xl">
-              <h3 className="text-xs font-bold text-white uppercase font-mono flex items-center gap-2">
+              <h3 className="text-xs font-bold text-slate-100 uppercase font-mono flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-indigo-400" /> Portfolio Trust Tier Distribution
               </h3>
 
@@ -453,7 +454,7 @@ export function InvestorHub({ onTriggerNotification, onNavigateToTab }: Investor
                   </PieChart>
                 </ResponsiveContainer>
                 <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                  <span className="text-lg font-bold text-white font-mono">1,247</span>
+                  <span className="text-lg font-bold text-slate-100 font-mono">1,247</span>
                   <span className="text-[8px] text-slate-500 uppercase font-mono font-bold">Total SMMEs</span>
                 </div>
               </div>
@@ -466,7 +467,7 @@ export function InvestorHub({ onTriggerNotification, onNavigateToTab }: Investor
                         <span className="w-2 h-2 rounded-full" style={{ backgroundColor: tier.color }}></span>
                         <span>{tier.name}</span>
                       </div>
-                      <span className="text-white font-extrabold">{tier.count} ({tier.percentage})</span>
+                      <span className="text-slate-100 font-extrabold">{tier.count} ({tier.percentage})</span>
                     </div>
                     <span className="text-[9px] text-slate-400 block truncate">{tier.readiness}</span>
                   </div>
@@ -480,7 +481,7 @@ export function InvestorHub({ onTriggerNotification, onNavigateToTab }: Investor
           <div className="bg-slate-950 p-5 border border-slate-900 rounded-2xl space-y-4 shadow-xl">
             <div className="flex justify-between items-center">
               <div>
-                <h3 className="text-xs font-bold text-white uppercase font-mono flex items-center gap-2">
+                <h3 className="text-xs font-bold text-slate-100 uppercase font-mono flex items-center gap-2">
                   <Award className="w-4 h-4 text-amber-400" /> Capital & Grant Pipeline Readiness
                 </h3>
                 <p className="text-xxs text-slate-400 font-mono">Audited capital deployment capacity across governmental and private funding pools.</p>
@@ -498,7 +499,7 @@ export function InvestorHub({ onTriggerNotification, onNavigateToTab }: Investor
                   
                   <div className="pl-1">
                     <span className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider block">{stage.stage}</span>
-                    <span className="text-lg font-bold text-white font-mono block mt-1">{stage.totalValue}</span>
+                    <span className="text-lg font-bold text-slate-100 font-mono block mt-1">{stage.totalValue}</span>
                   </div>
 
                   <div className="flex justify-between items-center pt-2 border-t border-slate-800 text-xxs font-mono">
@@ -518,7 +519,7 @@ export function InvestorHub({ onTriggerNotification, onNavigateToTab }: Investor
           <div className="bg-slate-950 p-6 border border-slate-900 rounded-2xl space-y-5 shadow-xl">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>
-                <h3 className="text-sm font-bold text-white uppercase font-mono flex items-center gap-2">
+                <h3 className="text-sm font-bold text-slate-100 uppercase font-mono flex items-center gap-2">
                   <Globe2 className="w-5 h-5 text-indigo-400" /> Geographic Township Growth Performance
                 </h3>
                 <p className="text-xs text-slate-400 font-sans">Inspect regional economic velocity, merchant density, and average trust ratings by province.</p>
@@ -531,7 +532,7 @@ export function InvestorHub({ onTriggerNotification, onNavigateToTab }: Investor
                 <select
                   value={selectedRegion}
                   onChange={(e) => setSelectedRegion(e.target.value)}
-                  className="bg-slate-950 text-xs font-mono font-bold text-white border border-slate-800 px-3 py-1.5 rounded-lg outline-none cursor-pointer"
+                  className="bg-slate-950 text-xs font-mono font-bold text-slate-100 border border-slate-800 px-3 py-1.5 rounded-lg outline-none cursor-pointer"
                 >
                   <option value="all">All South African Townships</option>
                   <option value="gugulethu">Gugulethu & Khayelitsha (Western Cape)</option>
@@ -563,7 +564,7 @@ export function InvestorHub({ onTriggerNotification, onNavigateToTab }: Investor
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4 pt-4 border-t border-slate-900">
               <div className="p-3 bg-slate-900/60 rounded-xl border border-slate-800 font-mono text-xs">
                 <span className="text-slate-400 block text-[10px] uppercase font-bold">Province Hub</span>
-                <span className="text-white font-bold block mt-1">
+                <span className="text-slate-100 font-bold block mt-1">
                   {selectedRegion === 'gugulethu' ? 'Western Cape' : selectedRegion === 'soweto' ? 'Gauteng' : selectedRegion === 'umlazi' ? 'KwaZulu-Natal' : selectedRegion === 'mdantsane' ? 'Eastern Cape' : 'National Aggregate'}
                 </span>
               </div>
@@ -596,7 +597,7 @@ export function InvestorHub({ onTriggerNotification, onNavigateToTab }: Investor
           <div className="bg-slate-950 p-6 border border-slate-900 rounded-2xl space-y-6 shadow-xl">
             <div className="flex justify-between items-center">
               <div>
-                <h3 className="text-sm font-bold text-white uppercase font-mono flex items-center gap-2">
+                <h3 className="text-sm font-bold text-slate-100 uppercase font-mono flex items-center gap-2">
                   <ShieldCheck className="w-5 h-5 text-emerald-400" /> Underwritten Capital Deployment Pipeline
                 </h3>
                 <p className="text-xs text-slate-400 font-sans">Businesses categorized by compliance status, CIPC status, and micro-loan readiness.</p>
@@ -611,10 +612,10 @@ export function InvestorHub({ onTriggerNotification, onNavigateToTab }: Investor
               {TRUST_TIER_DISTRIBUTION.map((tier, idx) => (
                 <div key={idx} className="bg-slate-900/70 p-5 rounded-2xl border border-slate-800 space-y-3 relative overflow-hidden">
                   <div className="w-full h-1 rounded-full mb-2" style={{ backgroundColor: tier.color }}></div>
-                  <h4 className="text-xs font-bold text-white font-mono uppercase">{tier.name}</h4>
-                  
+                  <h4 className="text-xs font-bold text-slate-100 font-mono uppercase">{tier.name}</h4>
+
                   <div className="flex items-baseline gap-2">
-                    <span className="text-2xl font-black text-white font-mono">{tier.count}</span>
+                    <span className="text-2xl font-black text-slate-100 font-mono">{tier.count}</span>
                     <span className="text-xs text-slate-400 font-mono">Merchants</span>
                   </div>
 
@@ -635,7 +636,7 @@ export function InvestorHub({ onTriggerNotification, onNavigateToTab }: Investor
           {/* Interactive ROI Calculator */}
           <div className="lg:col-span-2 bg-slate-950 p-6 border border-slate-900 rounded-2xl space-y-6 shadow-xl">
             <div>
-              <h3 className="text-sm font-bold text-white uppercase font-mono flex items-center gap-2">
+              <h3 className="text-sm font-bold text-slate-100 uppercase font-mono flex items-center gap-2">
                 <TrendingUp className="w-5 h-5 text-emerald-400" /> Interactive Institutional Capital ROI Model
               </h3>
               <p className="text-xs text-slate-400 font-sans">Simulate returns, default-adjusted yield, and township job creation based on capital deployment.</p>
@@ -649,7 +650,7 @@ export function InvestorHub({ onTriggerNotification, onNavigateToTab }: Investor
                   step={50000}
                   value={ticketSize}
                   onChange={(e) => setTicketSize(Number(e.target.value) || 0)}
-                  className="w-full text-xs font-mono bg-slate-900 border border-slate-800 text-white p-2.5 rounded-xl focus:border-emerald-500 outline-none"
+                  className="w-full text-xs font-mono bg-slate-900 border border-slate-800 text-slate-100 p-2.5 rounded-xl focus:border-emerald-500 outline-none"
                 />
               </div>
 
@@ -658,7 +659,7 @@ export function InvestorHub({ onTriggerNotification, onNavigateToTab }: Investor
                 <select
                   value={holdingPeriodMonths}
                   onChange={(e) => setHoldingPeriodMonths(Number(e.target.value))}
-                  className="w-full text-xs font-mono bg-slate-900 border border-slate-800 text-white p-2.5 rounded-xl focus:border-emerald-500 outline-none cursor-pointer"
+                  className="w-full text-xs font-mono bg-slate-900 border border-slate-800 text-slate-100 p-2.5 rounded-xl focus:border-emerald-500 outline-none cursor-pointer"
                 >
                   <option value={12}>12 Months (1 Year)</option>
                   <option value={24}>24 Months (2 Years)</option>
@@ -671,7 +672,7 @@ export function InvestorHub({ onTriggerNotification, onNavigateToTab }: Investor
                 <select
                   value={targetTier}
                   onChange={(e) => setTargetTier(e.target.value as any)}
-                  className="w-full text-xs font-mono bg-slate-900 border border-slate-800 text-white p-2.5 rounded-xl focus:border-emerald-500 outline-none cursor-pointer"
+                  className="w-full text-xs font-mono bg-slate-900 border border-slate-800 text-slate-100 p-2.5 rounded-xl focus:border-emerald-500 outline-none cursor-pointer"
                 >
                   <option value="blended">Blended Portfolio Pool (19.4% Gross)</option>
                   <option value="platinum">Platinum Tier Only (21.5% Gross)</option>
@@ -690,7 +691,7 @@ export function InvestorHub({ onTriggerNotification, onNavigateToTab }: Investor
 
               <div className="bg-slate-900/70 p-4 rounded-xl border border-slate-800 space-y-1">
                 <span className="text-[9px] font-mono font-bold text-slate-400 uppercase block">Net Profit Gain</span>
-                <span className="text-lg font-bold text-white font-mono block">R {Math.floor(roiResults.netGain).toLocaleString()}</span>
+                <span className="text-lg font-bold text-slate-100 font-mono block">R {Math.floor(roiResults.netGain).toLocaleString()}</span>
                 <span className="text-[9px] text-emerald-400 font-mono block">Audited ledger yield</span>
               </div>
 
@@ -710,7 +711,7 @@ export function InvestorHub({ onTriggerNotification, onNavigateToTab }: Investor
 
           {/* Social Impact Summary */}
           <div className="bg-slate-950 p-6 border border-slate-900 rounded-2xl space-y-4 shadow-xl">
-            <h3 className="text-xs font-bold text-white uppercase font-mono flex items-center gap-2">
+            <h3 className="text-xs font-bold text-slate-100 uppercase font-mono flex items-center gap-2">
               <HeartHandshake className="w-4 h-4 text-indigo-400" /> Township ESG & Social Uplift
             </h3>
 
@@ -721,7 +722,7 @@ export function InvestorHub({ onTriggerNotification, onNavigateToTab }: Investor
               </div>
               <div className="p-3 bg-slate-900/50 rounded-xl border border-slate-800 flex justify-between items-center">
                 <span className="text-slate-400">On-Time Repayment Rate</span>
-                <span className="text-white font-bold">97.8%</span>
+                <span className="text-slate-100 font-bold">97.8%</span>
               </div>
               <div className="p-3 bg-slate-900/50 rounded-xl border border-slate-800 flex justify-between items-center">
                 <span className="text-slate-400">Female Founder Ratio</span>
@@ -741,7 +742,7 @@ export function InvestorHub({ onTriggerNotification, onNavigateToTab }: Investor
         <div className="bg-slate-950 border border-slate-900 rounded-2xl p-6 space-y-4 shadow-xl">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h3 className="text-xs text-white uppercase tracking-wider font-extrabold font-mono flex items-center gap-2">
+              <h3 className="text-xs text-slate-100 uppercase tracking-wider font-extrabold font-mono flex items-center gap-2">
                 📋 Verified Micro-Merchant Registry
               </h3>
               <p className="text-xxs text-slate-400 font-mono">Search verified township traders with live compliance and trust ratings.</p>
@@ -755,7 +756,7 @@ export function InvestorHub({ onTriggerNotification, onNavigateToTab }: Investor
                   placeholder="Search merchant name..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full text-xs font-mono bg-slate-900 border border-slate-800 text-white pl-9 pr-3 py-2 rounded-xl focus:border-indigo-500 outline-none"
+                  className="w-full text-xs font-mono bg-slate-900 border border-slate-800 text-slate-100 pl-9 pr-3 py-2 rounded-xl focus:border-indigo-500 outline-none"
                 />
               </div>
               
@@ -800,17 +801,15 @@ export function InvestorHub({ onTriggerNotification, onNavigateToTab }: Investor
                 )
                 .map((merchant, idx) => (
                   <tr key={idx} className="hover:bg-slate-900/40 duration-100">
-                    <td className="py-3 font-semibold text-white">{merchant.name}</td>
+                    <td className="py-3 font-semibold text-slate-100">{merchant.name}</td>
                     <td className="py-3">{merchant.founder}</td>
                     <td className="py-3">{merchant.sector}</td>
                     <td className="py-3 text-center">
-                      <span className={`px-2.5 py-0.5 rounded-full font-bold text-[9px] ${
-                        merchant.trustScore >= 80 ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' :
-                        merchant.trustScore >= 60 ? 'bg-indigo-500/10 text-indigo-400 border border-indigo-500/20' :
-                        'bg-amber-500/10 text-amber-400 border border-amber-500/20'
-                      }`}>
-                        {merchant.trustScore} / 100
-                      </span>
+                      <StatusBadge
+                        label={`${merchant.trustScore} / 100`}
+                        tone={merchant.trustScore >= 80 ? 'success' : merchant.trustScore >= 60 ? 'info' : 'warning'}
+                        size="xs"
+                      />
                     </td>
                     <td className="py-3 text-center">{merchant.employees}</td>
                     <td className="py-3 text-right font-semibold">{merchant.monthlyRevenue}</td>

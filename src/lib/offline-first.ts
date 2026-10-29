@@ -4,7 +4,7 @@ import { api, APIError } from './api/APIClient';
 
 export interface OfflineQueueItem {
   id: string;
-  action: 'order' | 'sale' | 'stock' | 'score' | 'field_visit';
+  action: 'order' | 'sale' | 'stock' | 'score' | 'field_visit' | 'certificate';
   data: any;
   timestamp: string;
   retries: number;
@@ -21,7 +21,7 @@ export interface OfflineQueueItem {
 export interface OfflineConflict {
   id: string;
   queueItemId?: string;
-  action: 'order' | 'sale' | 'stock' | 'score' | 'field_visit';
+  action: 'order' | 'sale' | 'stock' | 'score' | 'field_visit' | 'certificate';
   localData: any;
   serverData: any;
   localVersion: number;
@@ -115,7 +115,7 @@ class OfflineFirstEngine {
 
   // Queue any action to client storage when offline/online
   async queueAction(
-    action: 'order' | 'sale' | 'stock' | 'score' | 'field_visit',
+    action: 'order' | 'sale' | 'stock' | 'score' | 'field_visit' | 'certificate',
     data: any,
     priority?: 'high' | 'medium' | 'low'
   ): Promise<OfflineQueueItem> {
@@ -127,10 +127,10 @@ class OfflineFirstEngine {
       retries: 0,
       synced: false,
       priority: priority || (
-        (action === 'sale' || action === 'order' || action === 'stock') 
-          ? 'high' 
-          : action === 'score' 
-            ? 'medium' 
+        (action === 'sale' || action === 'order' || action === 'stock' || action === 'certificate')
+          ? 'high'
+          : action === 'score'
+            ? 'medium'
             : 'low'
       )
     };
@@ -251,8 +251,8 @@ class OfflineFirstEngine {
     
     // Task Differentiation logic
     const biTasks = pending.filter(item => item.action === 'sale' || item.action === 'order' || item.action === 'stock');
-    const registrationTasks = pending.filter(item => item.action === 'score');
-    const otherTasks = pending.filter(item => item.action !== 'sale' && item.action !== 'order' && item.action !== 'stock' && item.action !== 'score');
+    const registrationTasks = pending.filter(item => item.action === 'score' || item.action === 'certificate');
+    const otherTasks = pending.filter(item => item.action !== 'sale' && item.action !== 'order' && item.action !== 'stock' && item.action !== 'score' && item.action !== 'certificate');
 
     console.log(`[Offline Engine] Differentiating sync tasks. Pending BI Metrics: ${biTasks.length}, Registration Metadata: ${registrationTasks.length}`);
 
@@ -395,14 +395,18 @@ class OfflineFirstEngine {
           }
         }
 
-        // STEP 3: Transmitting to Remote Ledger (75%)
+        // STEP 3: Transmitting to Remote Ledger (75%) -- 'sale' never
+        // leaves the device (processAction's 'sale' branch only writes to
+        // localStorage; there is no backend route for it to sync to yet),
+        // so its progress copy must not claim a cloud transmission that
+        // isn't happening.
         notifyProgress({
           itemId: item.id,
           item,
           currentIndex: i + 1,
           totalItems,
           step: 3,
-          stepName: 'Transmitting to Cloud Database...',
+          stepName: item.action === 'sale' ? 'Saving to Local Ledger...' : 'Transmitting to Cloud Database...',
           progressPercent: 75,
           status: 'transmitting'
         });
@@ -438,7 +442,7 @@ class OfflineFirstEngine {
           currentIndex: i + 1,
           totalItems,
           step: 4,
-          stepName: 'Reconciled & Ledger Verified',
+          stepName: item.action === 'sale' ? 'Saved Locally (No Remote Sync Yet)' : 'Reconciled & Ledger Verified',
           progressPercent: 100,
           status: 'synced'
         });
@@ -448,7 +452,12 @@ class OfflineFirstEngine {
           action: item.action,
           status: 'SUCCESS',
           timestamp: new Date().toISOString(),
-          details: { message: `Item successfully synchronized with remote server.`, businessName: item.data?.businessName }
+          details: {
+            message: item.action === 'sale'
+              ? 'Sale item saved to local device ledger only -- no remote sales endpoint exists yet to sync to.'
+              : 'Item successfully synchronized with remote server.',
+            businessName: item.data?.businessName
+          }
         });
       } catch (error: any) {
         const qItem = queue.find(qi => qi.id === item.id);
@@ -546,21 +555,43 @@ class OfflineFirstEngine {
     }
 
     if (item.action === 'order') {
-      const response = await fetch('/api/whatsapp/webhook', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          from: '+27763243136',
-          text: `order ${item.data.product || item.data.item || 'Maize'} ${item.data.qty || 10}`
-        })
-      }).catch(() => {});
+      // Both fetches used to swallow their own network errors
+      // (.catch(() => {})) -- if the first one threw, `response` stayed
+      // undefined, the `if (response && response.ok)` guard just skipped
+      // the follow-up silently, and control fell through to the caller's
+      // unconditional `item.synced = true`. A real failed network call
+      // was reported to the user as "Reconciled & Ledger Verified."
+      let response: Response;
+      try {
+        response = await fetch('/api/whatsapp/webhook', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            from: '+27763243136',
+            text: `order ${item.data.product || item.data.item || 'Maize'} ${item.data.qty || 10}`
+          })
+        });
+      } catch (err: any) {
+        throw { code: 'ERR_ORDER_NETWORK', message: err?.message || 'Could not reach the order webhook.', nonRetryable: false, failedAtStep: 3 };
+      }
 
-      if (response && response.ok) {
-        await fetch('/api/whatsapp/webhook', {
+      if (!response.ok) {
+        throw { code: 'ERR_ORDER_REJECTED', message: `Order webhook returned HTTP ${response.status}.`, nonRetryable: false, failedAtStep: 3 };
+      }
+
+      let confirmResponse: Response;
+      try {
+        confirmResponse = await fetch('/api/whatsapp/webhook', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ from: '+27763243136', text: 'Yes' })
-        }).catch(() => {});
+        });
+      } catch (err: any) {
+        throw { code: 'ERR_ORDER_CONFIRM_NETWORK', message: err?.message || 'Could not reach the order confirmation webhook.', nonRetryable: false, failedAtStep: 3 };
+      }
+
+      if (!confirmResponse.ok) {
+        throw { code: 'ERR_ORDER_CONFIRM_REJECTED', message: `Order confirmation webhook returned HTTP ${confirmResponse.status}.`, nonRetryable: false, failedAtStep: 3 };
       }
     }
 
@@ -610,6 +641,27 @@ class OfflineFirstEngine {
           message: err?.message || 'Could not save the field visit record.',
           nonRetryable: err instanceof APIError && (err.status === 401 || err.status === 403),
           failedAtStep: 1
+        };
+      }
+    }
+
+    if (item.action === 'certificate') {
+      // The certificate itself was already built and signed client-side
+      // (see CertificateEngine.issueCertificate) -- this just re-attempts
+      // persisting it and the follow-up steps (profile upgrade,
+      // notification, badge) that only make sense once the certifications
+      // row actually exists. Dynamically imported (rather than a static
+      // import at the top of this file) so this module -- used from plain
+      // Node contexts too -- never has to eagerly load CertificateEngine.
+      try {
+        const { certificateEngine } = await import('./certificates/CertificateEngine');
+        await certificateEngine.retryPersistCertificate(item.data.certificate, item.data.businessId);
+      } catch (err: any) {
+        throw {
+          code: 'ERR_CERTIFICATE_PERSIST_FAILED',
+          message: err?.message || 'Could not persist the certificate record.',
+          nonRetryable: false,
+          failedAtStep: 3
         };
       }
     }

@@ -85,7 +85,6 @@ import { AgentQueueModalsAndToasts } from './field/AgentQueueModalsAndToasts';
 
 // Lazy-loaded feature sub-components for optimized initial mount time
 const PerformanceDashboard = React.lazy(() => import('./PerformanceDashboard').then(m => ({ default: m.PerformanceDashboard })));
-const NfcScannerModal = React.lazy(() => import('./NfcScannerModal').then(m => ({ default: m.NfcScannerModal })));
 const QrComplianceScannerModal = React.lazy(() => import('./QrComplianceScannerModal').then(m => ({ default: m.QrComplianceScannerModal })));
 const OfflineCertScannerModal = React.lazy(() => import('./OfflineCertScannerModal').then(m => ({ default: m.OfflineCertScannerModal })));
 const PttDispatchComms = React.lazy(() => import('./PttDispatchComms').then(m => ({ default: m.PttDispatchComms })));

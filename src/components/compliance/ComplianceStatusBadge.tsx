@@ -16,6 +16,7 @@ import {
   HelpCircle
 } from 'lucide-react';
 import { BusinessInfo } from '../../types';
+import { isCipcVerified as checkCipcVerified, isSarsActive as checkSarsActive } from '../../lib/compliance/complianceStatus';
 
 export interface ComplianceStatusBadgeProps {
   businessInfo?: Partial<BusinessInfo>;
@@ -54,16 +55,14 @@ export function ComplianceStatusBadge({
   // or a status already set to a verified-equivalent value, counts now.
   const cipcNum = propCipcNumber || businessInfo?.cipcNumber || '';
   const cipcStatusVal = (propCipcStatus || businessInfo?.cipcStatus || '').toLowerCase();
-  const isCipcVerified = propCipcVerified ?? businessInfo?.cipc_verified ?? (cipcStatusVal === 'verified');
+  const isCipcVerified = checkCipcVerified(businessInfo, propCipcVerified, propCipcStatus);
   const isCipcPending = cipcStatusVal === 'pending';
   const isCipcExpired = cipcStatusVal === 'expired' || cipcStatusVal === 'deregistered';
 
   // Extract SARS information
   const sarsNum = propSarsNumber || businessInfo?.sarsNumber || '';
   const sarsStatusVal = (propSarsStatus || businessInfo?.sarsStatus || '').toLowerCase();
-  const isSarsActive = propSarsActive ?? businessInfo?.sars_active ?? (
-    sarsStatusVal === 'compliant' || sarsStatusVal === 'active'
-  );
+  const isSarsActive = checkSarsActive(businessInfo, propSarsActive, propSarsStatus);
   const isSarsPending = sarsStatusVal === 'pending';
   const isSarsExpired = sarsStatusVal === 'non_compliant' || sarsStatusVal === 'expired';
 
@@ -180,7 +179,7 @@ export function ComplianceStatusBadge({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-xs font-black uppercase text-white tracking-wide">{config.label}</span>
+                <span className="text-xs font-black uppercase text-slate-100 tracking-wide">{config.label}</span>
                 <span className={`text-[9px] font-mono px-2 py-0.5 rounded-full border font-bold ${config.pillBg}`}>
                   {state === 'full' ? 'VERIFIED' : state === 'partial' ? 'PARTIAL' : 'INCOMPLETE'}
                 </span>
@@ -223,7 +222,7 @@ export function ComplianceStatusBadge({
                 </span>
               )}
             </div>
-            <div className="text-xs font-mono font-bold text-white tracking-wide truncate">
+            <div className="text-xs font-mono font-bold text-slate-100 tracking-wide truncate">
               {cipcNum ? cipcNum : <span className="text-slate-500 italic">No Reg # Recorded</span>}
             </div>
             <p className="text-[9px] text-slate-400">
@@ -252,7 +251,7 @@ export function ComplianceStatusBadge({
                 </span>
               )}
             </div>
-            <div className="text-xs font-mono font-bold text-white tracking-wide truncate">
+            <div className="text-xs font-mono font-bold text-slate-100 tracking-wide truncate">
               {sarsNum ? sarsNum : <span className="text-slate-500 italic">No Tax Pin Linked</span>}
             </div>
             <p className="text-[9px] text-slate-400">
@@ -299,7 +298,7 @@ export function ComplianceStatusBadge({
           <div className="flex items-center justify-between border-b border-slate-800 pb-2">
             <div className="flex items-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
-              <span className="text-xs font-black text-white uppercase font-mono">Dynamic Compliance Status</span>
+              <span className="text-xs font-black text-slate-100 uppercase font-mono">Dynamic Compliance Status</span>
             </div>
             <span className={`text-[8px] font-mono font-bold px-2 py-0.5 rounded ${config.pillBg}`}>
               {state.toUpperCase()}

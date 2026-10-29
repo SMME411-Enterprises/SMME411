@@ -45,7 +45,7 @@ export function ComplianceDocumentsSection({
                     <FileText size={16} />
                   </div>
                   <div>
-                    <h5 className="text-[10px] font-bold text-white uppercase tracking-tight">SARS Tax Pin</h5>
+                    <h5 className="text-[10px] font-bold text-slate-100 uppercase tracking-tight">SARS Tax Pin</h5>
                     <p className="text-[8px] text-slate-500 font-mono">
                       {sarsDoc ? sarsDoc.fileSize : 'Not uploaded'}
                     </p>
@@ -108,7 +108,7 @@ export function ComplianceDocumentsSection({
                     <FileText size={16} />
                   </div>
                   <div>
-                    <h5 className="text-[10px] font-bold text-white uppercase tracking-tight">B-BBEE Affidavit</h5>
+                    <h5 className="text-[10px] font-bold text-slate-100 uppercase tracking-tight">B-BBEE Affidavit</h5>
                     <p className="text-[8px] text-slate-500 font-mono">
                       {bbbeeDoc ? bbbeeDoc.fileSize : 'Not uploaded'}
                     </p>

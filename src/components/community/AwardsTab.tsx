@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { ModalShell } from '../ui/ModalShell';
 import {
   Award,
   Star,
@@ -20,20 +21,27 @@ import { awardNominationSystem, NominationRequest } from '../../lib/awards/nomin
 import { awardSelectionProcess, WinnerResult } from '../../lib/awards/selection-process';
 import { prizeDeliverySystem, PrizeDeliveryTask } from '../../lib/awards/prize-delivery';
 import { AgencyInABox } from '../../lib/agency';
+import { parseApiErrorMessage } from '../../lib/api/APIClient';
+import { useAuth } from '../../lib/AuthContext';
 
 interface AwardsTabProps {
   triggerNotification?: (title: string, message: string, type: 'info' | 'success' | 'alert') => void;
 }
 
 export function AwardsTab({ triggerNotification }: AwardsTabProps) {
+  // "Run Automated Judging" and "Schedule Sample Payout" are admin-gated
+  // server-side (backend/routes/awards.js, 403 for anyone else) -- they
+  // used to render as live, clickable buttons for every visitor to this
+  // tab regardless of role, which just produced a confusing permission
+  // error for ordinary traders. Hiding them for non-admins instead.
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'admin';
+
   const [awardSubTab, setAwardSubTab] = useState<'categories' | 'winners' | 'deliveries' | 'social_generator'>('categories');
   const [showNominateModal, setShowNominateModal] = useState(false);
   const [nomCategory, setNomCategory] = useState<string>('business-of-the-year');
   const [nomType, setNomType] = useState<'self' | 'third_party'>('self');
-  const [nomBizName, setNomBizName] = useState('Gugulethu Spaza Traders');
-  const [nomTrustScore, setNomTrustScore] = useState(820);
-  const [nomRevenue, setNomRevenue] = useState(75000);
-  const [nomEmployees, setNomEmployees] = useState(5);
+  const [nomBizName, setNomBizName] = useState('');
   const [nomReason, setNomReason] = useState('');
 
   // Filtering Options
@@ -153,25 +161,14 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
 
     try {
       if (nomType === 'self') {
-        await awardNominationSystem.selfNominate(
-          'b-gugulethu-trader',
-          nomCategory,
-          nomReason,
-          {
-            name: nomBizName,
-            trustScore: nomTrustScore,
-            revenue: nomRevenue,
-            employees: nomEmployees,
-          }
-        );
+        // Previously hardcoded to always nominate 'b-gugulethu-trader'
+        // regardless of who was actually signed in. The backend now
+        // resolves the caller's own real business server-side
+        // (requireAuthenticatedUser + getOrCreateOwnBusiness) -- no
+        // business id is passed from here at all.
+        await awardNominationSystem.selfNominate(nomCategory, nomReason);
       } else {
-        await awardNominationSystem.nominateBusiness(
-          'user-captain-01',
-          nomBizName,
-          nomCategory,
-          nomReason,
-          'Ward Captain / Peer'
-        );
+        await awardNominationSystem.nominateBusiness(nomBizName, nomCategory, nomReason, 'Ward Captain / Peer');
       }
 
       await loadAwardsData();
@@ -189,7 +186,7 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
       }
     } catch (err: any) {
       if (triggerNotification) {
-        triggerNotification('Nomination Error', err.message || 'Failed to record nomination', 'alert');
+        triggerNotification('Nomination Error', parseApiErrorMessage(err, 'Failed to record nomination'), 'alert');
       }
     }
   };
@@ -211,7 +208,7 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
                 <span>Agency in a Box Automated</span>
               </span>
             </div>
-            <h2 className="text-xl font-extrabold text-white flex items-center gap-2">
+            <h2 className="text-xl font-extrabold text-slate-100 flex items-center gap-2">
               <Award className="text-amber-400" size={24} />
               <span>National SMME411 Township Business Awards</span>
             </h2>
@@ -240,7 +237,7 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
             className={`px-4 py-2 rounded-xl text-xs font-mono font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
               awardSubTab === 'categories'
                 ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-inner'
-                : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
+                : 'bg-slate-950 text-slate-400 hover:text-slate-100 border border-slate-800'
             }`}
           >
             <Award size={14} />
@@ -253,7 +250,7 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
             className={`px-4 py-2 rounded-xl text-xs font-mono font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
               awardSubTab === 'winners'
                 ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-inner'
-                : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
+                : 'bg-slate-950 text-slate-400 hover:text-slate-100 border border-slate-800'
             }`}
           >
             <Star size={14} />
@@ -266,7 +263,7 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
             className={`px-4 py-2 rounded-xl text-xs font-mono font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
               awardSubTab === 'deliveries'
                 ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-inner'
-                : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
+                : 'bg-slate-950 text-slate-400 hover:text-slate-100 border border-slate-800'
             }`}
           >
             <Gift size={14} />
@@ -279,7 +276,7 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
             className={`px-4 py-2 rounded-xl text-xs font-mono font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
               awardSubTab === 'social_generator'
                 ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-inner'
-                : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
+                : 'bg-slate-950 text-slate-400 hover:text-slate-100 border border-slate-800'
             }`}
           >
             <Share2 size={14} />
@@ -308,7 +305,7 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
                     </div>
 
                     <div>
-                      <h3 className="text-sm font-bold text-white">{category.name}</h3>
+                      <h3 className="text-sm font-bold text-slate-100">{category.name}</h3>
                       <p className="text-xs text-slate-400 mt-1 line-clamp-2">{category.description}</p>
                     </div>
 
@@ -403,15 +400,15 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
 
                 <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
                   {/* Province Filter Dropdown */}
-                  <div className="flex items-center gap-1.5 bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-white">
+                  <div className="flex items-center gap-1.5 bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-slate-100">
                     <MapPin size={14} className="text-amber-400 shrink-0" />
                     <select
                       value={selectedProvince}
                       onChange={(e) => setSelectedProvince(e.target.value)}
-                      className="bg-transparent text-white font-mono text-xs focus:outline-none cursor-pointer"
+                      className="bg-transparent text-slate-100 font-mono text-xs focus:outline-none cursor-pointer"
                     >
                       {PROVINCES.map((prov) => (
-                        <option key={prov} value={prov} className="bg-slate-900 text-white">
+                        <option key={prov} value={prov} className="bg-slate-900 text-slate-100">
                           {prov}
                         </option>
                       ))}
@@ -419,34 +416,48 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
                   </div>
 
                   {/* Industry Sector Filter Dropdown */}
-                  <div className="flex items-center gap-1.5 bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-white">
+                  <div className="flex items-center gap-1.5 bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-slate-100">
                     <Building2 size={14} className="text-amber-400 shrink-0" />
                     <select
                       value={selectedSector}
                       onChange={(e) => setSelectedSector(e.target.value)}
-                      className="bg-transparent text-white font-mono text-xs focus:outline-none cursor-pointer"
+                      className="bg-transparent text-slate-100 font-mono text-xs focus:outline-none cursor-pointer"
                     >
                       {SECTORS.map((sec) => (
-                        <option key={sec} value={sec} className="bg-slate-900 text-white">
+                        <option key={sec} value={sec} className="bg-slate-900 text-slate-100">
                           {sec}
                         </option>
                       ))}
                     </select>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      await awardSelectionProcess.selectWinners('quarterly-growth');
-                      await loadAwardsData();
-                      if (triggerNotification) {
-                        triggerNotification('Quarterly Judging Process Run ⚖️', 'Scored nominations and calculated top winner score.', 'info');
-                      }
-                    }}
-                    className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-mono font-bold uppercase rounded-xl cursor-pointer"
-                  >
-                    Run Automated Judging
-                  </button>
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        // Real judging is admin-gated server-side too
+                        // (backend/routes/awards.js) -- it permanently
+                        // writes award_winners rows from real submitted
+                        // nominations, scored by real trust scores. This
+                        // client-side isAdmin check is a UX nicety, not the
+                        // real security boundary.
+                        try {
+                          await awardSelectionProcess.selectWinners('quarterly-growth');
+                          await loadAwardsData();
+                          if (triggerNotification) {
+                            triggerNotification('Quarterly Judging Process Run ⚖️', 'Scored real submitted nominations and recorded the top winner(s).', 'info');
+                          }
+                        } catch (err: any) {
+                          if (triggerNotification) {
+                            triggerNotification('Judging Failed', parseApiErrorMessage(err, 'Could not run award judging.'), 'alert');
+                          }
+                        }
+                      }}
+                      className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-mono font-bold uppercase rounded-xl cursor-pointer"
+                    >
+                      Run Automated Judging
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
@@ -463,7 +474,7 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
                 return (
                   <div className="p-8 bg-slate-950 border border-slate-800 rounded-2xl text-center space-y-2">
                     <Award size={32} className="text-slate-600 mx-auto" />
-                    <h4 className="text-sm font-bold text-white">No Award Winners Match Filter</h4>
+                    <h4 className="text-sm font-bold text-slate-100">No Award Winners Match Filter</h4>
                     <p className="text-xs text-slate-400 max-w-md mx-auto">
                       There are currently no award recipients listed for <span className="text-amber-400">{selectedProvince}</span> in <span className="text-amber-400">{selectedSector}</span>.
                     </p>
@@ -494,7 +505,7 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
                             🏆
                           </div>
                           <div>
-                            <h4 className="text-sm font-bold text-white flex items-center gap-1.5">
+                            <h4 className="text-sm font-bold text-slate-100 flex items-center gap-1.5">
                               <span>{winner.businessName}</span>
                             </h4>
                             <span className="text-[10px] font-mono text-amber-400 block">{winner.categoryName}</span>
@@ -552,22 +563,31 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
         {awardSubTab === 'deliveries' && (
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-xs font-mono font-bold text-emerald-400 uppercase">Live Prize Payout & Delivery Ledger</h3>
-              <button
-                type="button"
-                onClick={async () => {
-                  if (winnersList.length > 0) {
-                    await prizeDeliverySystem.deliverPrize(winnersList[0].id, winnersList[0].categoryId, 'winner');
-                    await loadAwardsData();
-                    if (triggerNotification) {
-                      triggerNotification('Prize Delivery Scheduled 🚚', 'Dispatched EFT Cash Grant and PR package schedule tasks.', 'success');
+              <h3 className="text-xs font-mono font-bold text-emerald-400 uppercase">Prize Payout & Delivery Ledger</h3>
+              {isAdmin && winnersList.length > 0 && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    // Admin-gated server-side too (backend/routes/awards.js)
+                    // -- writes a real, durable prize_deliveries row
+                    // starting 'scheduled', never pre-marked as delivered.
+                    try {
+                      await prizeDeliverySystem.deliverPrize(winnersList[0].id);
+                      await loadAwardsData();
+                      if (triggerNotification) {
+                        triggerNotification('Prize Delivery Tasks Scheduled', 'Created a real scheduled delivery task for this winner -- no EFT or fund transfer has been dispatched yet; that still requires a real payout step.', 'info');
+                      }
+                    } catch (err: any) {
+                      if (triggerNotification) {
+                        triggerNotification('Scheduling Failed', parseApiErrorMessage(err, 'Could not schedule prize delivery.'), 'alert');
+                      }
                     }
-                  }
-                }}
-                className="px-3 py-1.5 bg-emerald-600/80 hover:bg-emerald-600 text-white text-[10px] font-mono font-bold uppercase rounded-lg cursor-pointer"
-              >
-                Schedule Sample Payout
-              </button>
+                  }}
+                  className="px-3 py-1.5 bg-emerald-600/80 hover:bg-emerald-600 text-white text-[10px] font-mono font-bold uppercase rounded-lg cursor-pointer"
+                >
+                  Schedule Payout for Top Winner
+                </button>
+              )}
             </div>
 
             <div className="space-y-3">
@@ -578,7 +598,7 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
                       <span className="px-2 py-0.5 rounded bg-slate-900 border border-slate-800 text-[10px] font-mono font-bold uppercase text-amber-400">
                         {del.type}
                       </span>
-                      <span className="text-xs font-bold text-white">{del.description}</span>
+                      <span className="text-xs font-bold text-slate-100">{del.description}</span>
                     </div>
                     <span className="text-[10px] font-mono text-slate-400 block">Scheduled Date: {del.scheduledDate}</span>
                   </div>
@@ -610,7 +630,7 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
             <div className="p-5 bg-slate-950 border border-slate-800 rounded-2xl space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-4">
                 <div>
-                  <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                  <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
                     <Bot className="text-amber-400" size={18} />
                     <span>Agency in a Box - Automated Marketing & PR Bot</span>
                   </h3>
@@ -647,7 +667,7 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
                           className={`w-full p-3 rounded-xl border text-left transition-all cursor-pointer ${
                             selectedSocialWinner?.id === win.id
                               ? 'bg-amber-500/15 border-amber-500/50 text-white font-bold'
-                              : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white'
+                              : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-100'
                           }`}
                         >
                           <span className="text-xs block font-bold">{win.businessName}</span>
@@ -672,7 +692,7 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
                           className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold capitalize transition-all cursor-pointer ${
                             socialPlatform === plat
                               ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                              : 'bg-slate-900 text-slate-400 hover:text-white'
+                              : 'bg-slate-900 text-slate-400 hover:text-slate-100'
                           }`}
                         >
                           {plat}
@@ -793,18 +813,22 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
       </div>
 
       {/* MODAL: NOMINATE AWARD */}
-      {showNominateModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 max-w-lg w-full space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <ModalShell
+        isOpen={showNominateModal}
+        onClose={() => setShowNominateModal(false)}
+        maxWidth="lg"
+        closeOnBackdropClick={false}
+        panelClassName="p-6 space-y-4 shadow-2xl"
+      >
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-white flex items-center gap-2">
+              <h3 className="text-base font-bold text-slate-100 flex items-center gap-2">
                 <Award className="text-amber-400" size={20} />
                 <span>Nominate for National SMME Awards</span>
               </h3>
               <button
                 type="button"
                 onClick={() => setShowNominateModal(false)}
-                className="text-slate-400 hover:text-white text-xs font-mono cursor-pointer"
+                className="text-slate-400 hover:text-slate-100 text-xs font-mono cursor-pointer"
               >
                 ✕
               </button>
@@ -838,7 +862,7 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
                 <select
                   value={nomCategory}
                   onChange={(e) => setNomCategory(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-white focus:outline-none focus:border-amber-500 font-mono"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-slate-100 focus:outline-none focus:border-amber-500 font-mono"
                 >
                   {Object.entries(AWARD_CATEGORIES).map(([catId, cat]) => (
                     <option key={catId} value={catId}>
@@ -848,68 +872,43 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
                 </select>
               </div>
 
-              {/* Selected Category Info Box */}
+              {/* Selected Category Info Box -- the old "✓ Meets Eligibility"
+                  badge compared the category's criteria against whatever
+                  Trust Score/Revenue/Employees numbers the nominator had
+                  just freely typed into the form below, which fed directly
+                  into the judging score -- i.e. a signed-in user could
+                  self-certify eligibility for anything by typing a bigger
+                  number. Judging now only ever uses the business's real,
+                  server-side trust_score (backend/routes/awards.js), so
+                  this box just states the real prize, not a spoofable
+                  eligibility check. */}
               {(() => {
                 const selectedCat = AWARD_CATEGORIES[nomCategory] || AWARD_CATEGORIES['business-of-the-year'];
-                const meetsScore = !selectedCat.criteria.trustScore || nomTrustScore >= selectedCat.criteria.trustScore;
-                const meetsRev = !selectedCat.criteria.revenue || nomRevenue >= selectedCat.criteria.revenue;
-
                 return (
                   <div className="p-3 bg-slate-950 border border-slate-800 rounded-xl space-y-2">
-                    <div className="flex items-center justify-between text-[11px] font-mono">
-                      <span className="text-amber-400 font-bold">Prize Value: R{selectedCat.prize.value.toLocaleString()}</span>
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                        meetsScore && meetsRev ? 'bg-emerald-500/20 text-emerald-400' : 'bg-amber-500/20 text-amber-300'
-                      }`}>
-                        {meetsScore && meetsRev ? '✓ Meets Eligibility' : '⚠️ Partial Criteria Match'}
-                      </span>
-                    </div>
+                    <span className="text-amber-400 font-bold text-[11px] font-mono">Prize Value: R{selectedCat.prize.value.toLocaleString()}</span>
                     <p className="text-[10px] text-slate-400 font-sans">{selectedCat.description}</p>
                   </div>
                 );
               })()}
 
-              <div>
-                <label className="text-xs font-mono text-slate-300 block mb-1 font-bold">Business Name</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Gugulethu Spaza Traders"
-                  value={nomBizName}
-                  onChange={(e) => setNomBizName(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-white focus:outline-none focus:border-amber-500 font-mono"
-                />
-              </div>
-
-              <div className="grid grid-cols-3 gap-2">
+              {nomType === 'self' ? (
+                <p className="text-[10px] text-slate-500 font-mono bg-slate-950/60 border border-slate-800 rounded-xl p-2.5">
+                  This nomination is for your own business. Judging uses your business's real, verified Trust Score -- not a number you enter here.
+                </p>
+              ) : (
                 <div>
-                  <label className="text-[10px] font-mono text-slate-300 block mb-1">Trust Score</label>
+                  <label className="text-xs font-mono text-slate-300 block mb-1 font-bold">Business ID</label>
                   <input
-                    type="number"
-                    value={nomTrustScore}
-                    onChange={(e) => setNomTrustScore(Number(e.target.value))}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2 text-xs text-white font-mono"
+                    type="text"
+                    required
+                    placeholder="The exact business id you're nominating"
+                    value={nomBizName}
+                    onChange={(e) => setNomBizName(e.target.value)}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-slate-100 focus:outline-none focus:border-amber-500 font-mono"
                   />
                 </div>
-                <div>
-                  <label className="text-[10px] font-mono text-slate-300 block mb-1">Monthly Rev (R)</label>
-                  <input
-                    type="number"
-                    value={nomRevenue}
-                    onChange={(e) => setNomRevenue(Number(e.target.value))}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2 text-xs text-white font-mono"
-                  />
-                </div>
-                <div>
-                  <label className="text-[10px] font-mono text-slate-300 block mb-1">Employees</label>
-                  <input
-                    type="number"
-                    value={nomEmployees}
-                    onChange={(e) => setNomEmployees(Number(e.target.value))}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2 text-xs text-white font-mono"
-                  />
-                </div>
-              </div>
+              )}
 
               <div>
                 <label className="text-xs font-mono text-slate-300 block mb-1 font-bold">Reason for Nomination & Business Story</label>
@@ -919,7 +918,7 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
                   placeholder="Describe sales growth, local job creation, digital innovation, or community impact..."
                   value={nomReason}
                   onChange={(e) => setNomReason(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-amber-500 font-sans"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-slate-100 focus:outline-none focus:border-amber-500 font-sans"
                 ></textarea>
               </div>
 
@@ -939,9 +938,7 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+      </ModalShell>
     </div>
   );
 }

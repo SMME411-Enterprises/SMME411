@@ -16,16 +16,20 @@ import {
   Award
 } from 'lucide-react';
 import { supabase } from '../../lib/db/supabase';
+import { useAuth } from '../../lib/AuthContext';
+import { validateSouthAfricanId } from '../../lib/validation/southAfricanId';
 
 interface BeneficialOwnershipProps {
   businessId: string;
 }
 
 export function BeneficialOwnership({ businessId }: BeneficialOwnershipProps) {
+  const { user } = useAuth();
   const [owners, setOwners] = useState<any[]>([]);
   const [securities, setSecurities] = useState<any[]>([]);
   const [declaration, setDeclaration] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [showAddOwner, setShowAddOwner] = useState(false);
   const [showAddSecurity, setShowAddSecurity] = useState(false);
   
@@ -65,31 +69,40 @@ export function BeneficialOwnership({ businessId }: BeneficialOwnershipProps) {
 
   const fetchData = async () => {
     setLoading(true);
+    setLoadError(null);
     try {
-      // Fetch beneficial owners
-      const { data: ownersData } = await supabase
+      // Fetch beneficial owners. Errors from each of these three queries
+      // used to be silently swallowed (the destructured `error` was never
+      // read) -- a real RLS/query failure looked identical to "no
+      // beneficial owners declared yet", which is exactly what happened
+      // for every beneficial_declarations query until the missing RLS
+      // policy on that table was added (see 443_fix_beneficial_declarations_rls_and_status.sql).
+      const { data: ownersData, error: ownersErr } = await supabase
         .from('beneficial_owners')
         .select('*')
         .eq('business_id', businessId);
-      
+      if (ownersErr) throw ownersErr;
+
       const currentOwners = ownersData || [];
       setOwners(currentOwners);
-      
+
       // Fetch securities register
-      const { data: securitiesData } = await supabase
+      const { data: securitiesData, error: securitiesErr } = await supabase
         .from('securities_register')
         .select('*')
         .eq('business_id', businessId);
-      
+      if (securitiesErr) throw securitiesErr;
+
       setSecurities(securitiesData || []);
-      
+
       // Fetch latest declaration
-      const { data: declarationData } = await supabase
+      const { data: declarationData, error: declarationErr } = await supabase
         .from('beneficial_declarations')
         .select('*')
         .eq('business_id', businessId)
         .order('created_at', { ascending: false });
-      
+      if (declarationErr) throw declarationErr;
+
       const latestDec = declarationData && declarationData.length > 0 ? declarationData[0] : null;
       setDeclaration(latestDec);
 
@@ -112,8 +125,9 @@ export function BeneficialOwnership({ businessId }: BeneficialOwnershipProps) {
         status: statusVal
       });
 
-    } catch (err) {
+    } catch (err: any) {
       console.error('Error fetching beneficial ownership data:', err);
+      setLoadError(err?.message || 'Could not load beneficial ownership data. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -129,17 +143,28 @@ export function BeneficialOwnership({ businessId }: BeneficialOwnershipProps) {
       alert('Identification number is required');
       return;
     }
+    // Only South African nationals declare an SA ID number here (foreign
+    // beneficial owners use a passport number, whose format this app has
+    // no way to validate) -- so the real 13-digit + Luhn checksum check
+    // only applies when nationality is South African, not unconditionally.
+    if (newOwner.nationality === 'South African') {
+      const idCheck = validateSouthAfricanId(newOwner.idNumber.trim());
+      if (!idCheck.valid) {
+        alert(idCheck.error);
+        return;
+      }
+    }
     if (newOwner.ownershipPercentage < 5) {
       alert('Beneficial owners must hold at least 5% ownership');
       return;
     }
-    
+
     const totalExisting = owners.reduce((sum, o) => sum + Number(o.ownership_percentage || 0), 0);
     if (totalExisting + newOwner.ownershipPercentage > 100) {
       alert(`Total ownership cannot exceed 100%. Currently registered: ${totalExisting}%, added: ${newOwner.ownershipPercentage}%`);
       return;
     }
-    
+
     try {
       const { data, error } = await supabase
         .from('beneficial_owners')
@@ -153,6 +178,7 @@ export function BeneficialOwnership({ businessId }: BeneficialOwnershipProps) {
           ownership_percentage: newOwner.ownershipPercentage,
           ownership_type: newOwner.ownershipType,
           declared_date: new Date().toISOString().split('T')[0],
+          declared_by: user?.id,
           status: 'pending'
         });
       
@@ -261,34 +287,32 @@ export function BeneficialOwnership({ businessId }: BeneficialOwnershipProps) {
     
     try {
       setLoading(true);
-      
-      // 1. Create or update declaration record as 'submitted'
-      const { data: decRecord, error: decErr } = await supabase
-        .from('beneficial_declarations')
-        .insert({
-          business_id: businessId,
-          declaration_date: new Date().toISOString().split('T')[0],
-          declaration_year: new Date().getFullYear().toString(),
-          status: 'submitted'
-        });
-      
-      if (decErr) throw decErr;
 
       // Used to fabricate a fake `BO-CIPC-########` reference and mark the
       // declaration 'filed' + claim "submitted to CIPC successfully" --
       // SMME411 has no real CIPC filing integration, so nothing was ever
       // actually filed with CIPC. This only records the declaration on
-      // SMME411 itself (status: 'declared', a real value in this table's
-      // check constraint -- see 015_beneficial_ownership.sql), and is
-      // honest that the owner still needs to file it with CIPC themselves.
-      const decId = decRecord && decRecord.length > 0 ? decRecord[0].id : `dec-${Date.now()}`;
-      await supabase
+      // SMME411 itself (status: 'declared'), and is honest that the owner
+      // still needs to file it with CIPC themselves. Previously inserted
+      // as 'submitted' then immediately updated to 'declared' in a second
+      // round-trip -- collapsed into one insert now that 'declared' is a
+      // valid status from the start (015_beneficial_ownership.sql's check
+      // constraint originally only allowed 'draft'/'submitted'/'filed'/
+      // 'rejected' for this table, so that update always failed a DB
+      // constraint violation; see
+      // 443_fix_beneficial_declarations_rls_and_status.sql).
+      const { error: decErr } = await supabase
         .from('beneficial_declarations')
-        .update({
+        .insert({
+          business_id: businessId,
+          declaration_date: new Date().toISOString().split('T')[0],
+          declaration_year: new Date().getFullYear().toString(),
+          declared_by: user?.id,
           status: 'declared',
           register_url: '#securities-register-pdf'
-        })
-        .eq('id', decId);
+        });
+
+      if (decErr) throw decErr;
 
       // Trigger automatic update notification for real-time reactivity
       await supabase.from('notifications').insert({
@@ -337,7 +361,18 @@ export function BeneficialOwnership({ businessId }: BeneficialOwnershipProps) {
 
   return (
     <div className="beneficial-ownership space-y-6">
-      
+
+      {loadError && (
+        <div className="bg-rose-500/10 border border-rose-500/20 rounded-xl p-4 flex items-start gap-3 text-xxs" id="bo-load-error-banner">
+          <AlertCircle className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
+          <div className="space-y-1">
+            <h3 className="font-bold text-rose-300">Could not load beneficial ownership data</h3>
+            <p className="text-slate-300">{loadError}</p>
+            <button onClick={fetchData} className="text-rose-300 underline font-bold mt-1">Retry</button>
+          </div>
+        </div>
+      )}
+
       {/* HEADER SECTION */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-slate-800 pb-4 gap-4 bg-slate-900 rounded-t-xl" id="bo-header-container">
         <div className="flex items-center gap-3">
@@ -345,7 +380,7 @@ export function BeneficialOwnership({ businessId }: BeneficialOwnershipProps) {
             <Users className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-sm font-black text-white uppercase tracking-wider">CIPC Beneficial Ownership Register</h2>
+            <h2 className="text-sm font-black text-slate-100 uppercase tracking-wider">CIPC Beneficial Ownership Register</h2>
             <p className="text-xxs text-slate-400">Track and declare interest, control and natural person ownership details</p>
           </div>
         </div>
@@ -394,7 +429,7 @@ export function BeneficialOwnership({ businessId }: BeneficialOwnershipProps) {
         <div className="bg-slate-950/40 border border-slate-800 p-5 rounded-xl space-y-4">
           <div className="flex justify-between items-center pb-2 border-b border-slate-900">
             <div>
-              <h3 className="text-xs font-extrabold text-white uppercase tracking-wider">Beneficial Owners List</h3>
+              <h3 className="text-xs font-extrabold text-slate-100 uppercase tracking-wider">Beneficial Owners List</h3>
               <p className="text-[10px] text-slate-500">{owners.length} registered natural persons</p>
             </div>
             <button 
@@ -469,7 +504,7 @@ export function BeneficialOwnership({ businessId }: BeneficialOwnershipProps) {
         <div className="bg-slate-950/40 border border-slate-800 p-5 rounded-xl space-y-4">
           <div className="flex justify-between items-center pb-2 border-b border-slate-900">
             <div>
-              <h3 className="text-xs font-extrabold text-white uppercase tracking-wider">Securities / Members Register</h3>
+              <h3 className="text-xs font-extrabold text-slate-100 uppercase tracking-wider">Securities / Members Register</h3>
               <p className="text-[10px] text-slate-500">{securities.length} share ledger records</p>
             </div>
             <div className="flex gap-1.5">
@@ -539,7 +574,7 @@ export function BeneficialOwnership({ businessId }: BeneficialOwnershipProps) {
               <CheckCircle className="w-5 h-5" />
             </div>
             <div>
-              <h4 className="text-xs font-extrabold text-white uppercase tracking-wider">Declaration Recorded on SMME411</h4>
+              <h4 className="text-xs font-extrabold text-slate-100 uppercase tracking-wider">Declaration Recorded on SMME411</h4>
               <p className="text-[10px] text-slate-400">Not yet filed with CIPC -- file this yourself at bizportal.gov.za</p>
             </div>
           </div>
@@ -582,7 +617,7 @@ export function BeneficialOwnership({ businessId }: BeneficialOwnershipProps) {
       ) : (
         <div className="bg-slate-950/20 border border-slate-800 p-5 rounded-xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div className="space-y-1">
-            <h4 className="text-xs font-extrabold text-white uppercase tracking-wider">Required: Annual Beneficial Register Certification</h4>
+            <h4 className="text-xs font-extrabold text-slate-100 uppercase tracking-wider">Required: Annual Beneficial Register Certification</h4>
             <p className="text-xxs text-slate-400">Complete beneficial owner profiling above before submitting declaration to CIPC.</p>
           </div>
           <div className="flex gap-2 w-full sm:w-auto">
@@ -617,7 +652,7 @@ export function BeneficialOwnership({ businessId }: BeneficialOwnershipProps) {
             
             <div className="flex items-center gap-2 pb-3 border-b border-slate-800/60">
               <Users className="w-5 h-5 text-blue-400" />
-              <h3 className="text-sm font-black text-white uppercase tracking-wider">Add Beneficial Owner</h3>
+              <h3 className="text-sm font-black text-slate-100 uppercase tracking-wider">Add Beneficial Owner</h3>
             </div>
 
             <div className="space-y-4 py-4 overflow-y-auto pr-1">
@@ -740,7 +775,7 @@ export function BeneficialOwnership({ businessId }: BeneficialOwnershipProps) {
             
             <div className="flex items-center gap-2 pb-3 border-b border-slate-800/60">
               <FileText className="w-5 h-5 text-blue-400" />
-              <h3 className="text-sm font-black text-white uppercase tracking-wider">Add share registry entry</h3>
+              <h3 className="text-sm font-black text-slate-100 uppercase tracking-wider">Add share registry entry</h3>
             </div>
 
             <div className="space-y-4 py-4 overflow-y-auto pr-1">

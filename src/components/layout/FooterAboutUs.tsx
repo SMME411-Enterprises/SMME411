@@ -172,7 +172,7 @@ function NewsletterForm({ onNavigate, triggerNotification }: { onNavigate?: (tab
   return (
     <div className="bg-gradient-to-br from-slate-900 to-slate-950 border border-slate-800 rounded-2xl p-6 space-y-4 text-left">
       <div>
-        <h3 className="text-sm font-bold text-white font-display mb-1">
+        <h3 className="text-sm font-bold text-slate-100 font-display mb-1">
           Stay ahead of your business
         </h3>
         <p className="text-xs text-slate-400 leading-relaxed">
@@ -195,7 +195,7 @@ function NewsletterForm({ onNavigate, triggerNotification }: { onNavigate?: (tab
             onChange={(e) => setEmail(e.target.value)}
             placeholder="your@email.co.za"
             autoComplete="email"
-            className={`flex-1 min-w-0 px-3 py-2.5 rounded-xl bg-slate-800 border text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/40 transition-all ${
+            className={`flex-1 min-w-0 px-3 py-2.5 rounded-xl bg-slate-800 border text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/40 transition-all ${
               status === 'error' ? 'border-red-500/50' : 'border-slate-700 focus:border-slate-600'
             }`}
           />
@@ -280,7 +280,7 @@ export function FooterAboutUs({ onNavigate, triggerNotification }: FooterAboutUs
         key={item.label}
         type="button"
         onClick={handleClick}
-        className="group inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-white transition-colors duration-150 text-left cursor-pointer bg-transparent border-none p-0"
+        className="group inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-100 transition-colors duration-150 text-left cursor-pointer bg-transparent border-none p-0"
       >
         <ChevronRight className="w-2.5 h-2.5 opacity-0 group-hover:opacity-60 -ml-1 transition-opacity text-blue-400" />
         <span className="hover:underline">{item.label}</span>
@@ -396,7 +396,7 @@ export function FooterAboutUs({ onNavigate, triggerNotification }: FooterAboutUs
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={s.label}
-                    className={`w-9 h-9 rounded-xl bg-slate-800/80 border border-slate-700/50 flex items-center justify-center text-slate-400 hover:text-white hover:scale-110 active:scale-95 transition-all duration-300 shadow-md ${s.hoverClass}`}
+                    className={`w-9 h-9 rounded-xl bg-slate-800/80 border border-slate-700/50 flex items-center justify-center text-slate-400 hover:text-slate-100 hover:scale-110 active:scale-95 transition-all duration-300 shadow-md ${s.hoverClass}`}
                   >
                     {s.icon}
                   </a>
@@ -465,14 +465,14 @@ export function FooterAboutUs({ onNavigate, triggerNotification }: FooterAboutUs
               <address className="not-italic space-y-2.5 text-xs text-slate-400">
                 <a
                   href="mailto:info@smme411.biz"
-                  className="flex items-center gap-2 hover:text-white transition-colors"
+                  className="flex items-center gap-2 hover:text-slate-100 transition-colors"
                 >
                   <Mail className="w-3.5 h-3.5 text-slate-600 shrink-0" />
                   info@smme411.biz
                 </a>
                 <a
                   href="tel:+27763243136"
-                  className="flex items-center gap-2 hover:text-white transition-colors"
+                  className="flex items-center gap-2 hover:text-slate-100 transition-colors"
                 >
                   <Phone className="w-3.5 h-3.5 text-slate-600 shrink-0" />
                   +27 76 324 3136

@@ -43,17 +43,17 @@ export function ProjectSwitcher({ currentProject, onProjectChange }: ProjectSwit
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-3 px-3.5 py-2 bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700/80 border border-slate-200 dark:border-slate-700 rounded-xl transition-all cursor-pointer text-left"
+        className="flex items-center gap-3 px-3.5 py-2 bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700 rounded-xl transition-all cursor-pointer text-left"
       >
         <span className="text-xl shrink-0">{selected.icon}</span>
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-xs font-bold text-slate-900 dark:text-slate-100">{selected.name}</span>
-            <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 dark:bg-blue-900/60 dark:text-blue-300">
+            <span className="text-xs font-bold text-slate-100">{selected.name}</span>
+            <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-blue-900/60 text-blue-300 light:bg-blue-100 light:text-blue-800">
               {selected.badge}
             </span>
           </div>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium leading-none mt-0.5">
+          <p className="text-[11px] text-slate-400 font-medium leading-none mt-0.5">
             {selected.organization}
           </p>
         </div>
@@ -63,8 +63,8 @@ export function ProjectSwitcher({ currentProject, onProjectChange }: ProjectSwit
       {isOpen && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} />
-          <div className="absolute left-0 mt-2 w-72 bg-white dark:bg-slate-900 rounded-xl shadow-xl border border-slate-200 dark:border-slate-800 py-1.5 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
-            <div className="px-3 py-2 border-b border-slate-100 dark:border-slate-800">
+          <div className="absolute left-0 mt-2 w-72 bg-slate-900 rounded-xl shadow-xl border border-slate-800 py-1.5 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
+            <div className="px-3 py-2 border-b border-slate-800">
               <p className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400">
                 Switch Operational Project
               </p>
@@ -82,22 +82,22 @@ export function ProjectSwitcher({ currentProject, onProjectChange }: ProjectSwit
                     }}
                     className={`w-full flex items-center justify-between p-2.5 rounded-lg text-left transition-all ${
                       isCurrent
-                        ? 'bg-blue-50 dark:bg-blue-950/50 text-blue-900 dark:text-blue-200 font-semibold'
-                        : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
+                        ? 'bg-blue-950/50 light:bg-blue-50 text-blue-200 light:text-blue-900 font-semibold'
+                        : 'hover:bg-slate-800 text-slate-300'
                     }`}
                   >
                     <div className="flex items-center gap-2.5">
                       <span className="text-lg">{proj.icon}</span>
                       <div>
-                        <div className="text-xs font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+                        <div className="text-xs font-bold text-slate-100 flex items-center gap-1.5">
                           {proj.name}
                         </div>
-                        <div className="text-[10.5px] text-slate-500 dark:text-slate-400">
+                        <div className="text-[10.5px] text-slate-400">
                           {proj.organization}
                         </div>
                       </div>
                     </div>
-                    {isCurrent && <Check className="w-4 h-4 text-blue-600 dark:text-blue-400" />}
+                    {isCurrent && <Check className="w-4 h-4 text-blue-400 light:text-blue-600" />}
                   </button>
                 );
               })}

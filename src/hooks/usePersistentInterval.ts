@@ -130,7 +130,11 @@ class GlobalSyncHeartbeatManager {
     }
     this.intervalId = window.setInterval(() => {
       console.log('[SyncHeartbeatManager] Global 5-minute background sync heartbeat active...');
-      this.triggerSync({ force: true, criticalOnly: true, isBackground: true });
+      // No force: true here on purpose -- an unattended background tick must
+      // respect syncNow()'s own backoff cooldown and nonRetryable gate, so an
+      // item awaiting manual field-agent correction isn't silently
+      // re-submitted against the live backend every 5 minutes.
+      this.triggerSync({ criticalOnly: true, isBackground: true });
     }, this.intervalMs);
   }
 
@@ -166,7 +170,7 @@ class GlobalSyncHeartbeatManager {
 
     try {
       const res = await offlineFirstEngine.syncNow({
-        force: options.force ?? true,
+        force: options.force ?? false,
         criticalOnly: options.criticalOnly ?? false,
       });
 

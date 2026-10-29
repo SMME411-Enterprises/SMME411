@@ -1,11 +1,13 @@
 // src/lib/whatsapp/message-processor.ts - SMME411 WhatsApp Business Logic & Intent Processor
 import { registerOptOut, removeOptOut, isOptedOut } from './whatchimp-client';
 import { createServerSupabaseClient } from '../supabase/serverClient';
+import { TrustScoreEngine } from '../trust/TrustScoreEngine';
 
 // This module only ever runs server-side (backend/routes/whatsapp.js's
 // WhatChimp webhook), so a privileged service-role client is safe here --
 // same pattern as ApplicationSnapshot.ts / onboarding-service.ts.
 const supabase = createServerSupabaseClient();
+const trustScoreEngine = new TrustScoreEngine();
 
 export interface BusinessRecord {
   id: string;
@@ -244,7 +246,88 @@ export async function getHandoffQueue(): Promise<HandoffTicket[]> {
   }
 }
 
-export function classifyIntent(message: string): 'trust_score' | 'funding' | 'passport' | 'certificate' | 'verify' | 'help' | 'handoff' | 'opt_out' | 'opt_in' | 'greeting' | 'unknown' {
+// Matches e.g. "sale 1500", "sold R850 maize meal", "expense 300 stock",
+// "spent R120 on paraffin" -- a leading verb, an optional "R"/":" and an
+// amount, with everything after it kept as a free-text description.
+const LEDGER_COMMAND_RE = /^(sale|sold|expense|spent|bought|purchased|purchase)\b\s*:?\s*r?\.?\s*([\d][\d,.]*)\s*(?:on\s+)?(.*)$/i;
+
+export function parseLedgerCommand(message: string): { type: 'SALE' | 'EXPENSE'; amount: number; description: string } | null {
+  const match = message.trim().match(LEDGER_COMMAND_RE);
+  if (!match) return null;
+
+  const verb = match[1].toLowerCase();
+  const amount = Number(match[2].replace(/,/g, ''));
+  if (!amount || amount <= 0) return null;
+
+  return {
+    type: verb === 'sale' || verb === 'sold' ? 'SALE' : 'EXPENSE',
+    amount,
+    description: match[3].trim()
+  };
+}
+
+// Writes a real row to ledger_entries (same table backend/routes/business.js's
+// POST /ledger writes to -- GET /ledger's syncFromSupabase() picks this up,
+// so a sale/expense logged over WhatsApp shows up in the web Bookkeeping
+// Module too) and awards the same trust-score bump that route grants,
+// instead of just replying as if a real entry had been recorded.
+async function recordLedgerEntry(
+  businessId: string,
+  type: 'SALE' | 'EXPENSE',
+  amount: number,
+  description: string
+): Promise<{ success: boolean; newTrustScore: number | null; trustPointsGained: number }> {
+  const trustPointsGained = Math.min(10, Math.ceil(Math.abs(amount) / 500));
+  const entry = {
+    id: `ledg-wa-${Date.now()}`,
+    business_id: businessId,
+    amount,
+    type,
+    description: description || (type === 'SALE' ? 'WhatsApp-logged sale' : 'WhatsApp-logged expense'),
+    category: type === 'SALE' ? 'Sales' : 'General',
+    payment_method: 'WHATSAPP',
+    date: new Date().toISOString(),
+    trust_points_gained: trustPointsGained
+  };
+
+  let persisted = false;
+  try {
+    const { error } = await supabase.from('ledger_entries').insert(entry);
+    persisted = !error;
+    if (error) console.warn('[WhatsApp] Failed to persist ledger entry:', error.message);
+  } catch (err) {
+    console.warn('[WhatsApp] Failed to persist ledger entry:', (err as Error).message);
+  }
+
+  // Fail closed: never claim trust points were awarded for an entry that
+  // was never actually saved.
+  if (!persisted) {
+    return { success: false, newTrustScore: null, trustPointsGained };
+  }
+
+  let newTrustScore: number | null = null;
+  try {
+    const result = await trustScoreEngine.addPoints(
+      businessId,
+      'platformActivity',
+      trustPointsGained,
+      `${type === 'EXPENSE' ? 'Expense' : 'Sales'} ledger entry logged via WhatsApp: R${amount}`,
+      { entryId: entry.id, amount }
+    );
+    newTrustScore = result.overall;
+  } catch (err) {
+    console.warn('[WhatsApp] Could not award trust points for WhatsApp ledger entry:', (err as Error).message);
+  }
+
+  return { success: true, newTrustScore, trustPointsGained };
+}
+
+export function classifyIntent(message: string): 'trust_score' | 'funding' | 'passport' | 'certificate' | 'verify' | 'help' | 'handoff' | 'opt_out' | 'opt_in' | 'log_sale' | 'log_expense' | 'greeting' | 'unknown' {
+  const parsedLedgerCommand = parseLedgerCommand(message);
+  if (parsedLedgerCommand) {
+    return parsedLedgerCommand.type === 'SALE' ? 'log_sale' : 'log_expense';
+  }
+
   const text = message.trim().toLowerCase();
 
   if (text === 'stop' || text === 'unsubscribe' || text === 'optout' || text === 'cancel') {
@@ -400,6 +483,29 @@ Already registered on the web or app? Add this WhatsApp number to your profile t
       };
     }
 
+    case 'log_sale':
+    case 'log_expense': {
+      await setUnknownCount(normalizedPhone, 0);
+      const parsed = parseLedgerCommand(message)!;
+      const result = await recordLedgerEntry(business.id, parsed.type, parsed.amount, parsed.description);
+      const verb = parsed.type === 'SALE' ? 'Sale' : 'Expense';
+
+      if (!result.success) {
+        return {
+          response: `⚠️ We couldn't save that ${verb.toLowerCase()} right now. Please try again shortly, or log it on the website: https://smme411.biz/dashboard`,
+          intent
+        };
+      }
+
+      return {
+        response: `✅ *${verb} logged: R${parsed.amount.toLocaleString('en-ZA')}*${parsed.description ? `\n${parsed.description}` : ''}\n\n` +
+          `Enterprise: *${business.name}*\n` +
+          `Trust Score: *${result.newTrustScore ?? business.trustScore}/1000* (+${result.trustPointsGained} pts)\n\n` +
+          `View your full ledger: https://smme411.biz/dashboard`,
+        intent
+      };
+    }
+
     case 'certificate': {
       await setUnknownCount(normalizedPhone, 0);
       const cert = await getLatestCertificate(business.id);
@@ -462,6 +568,8 @@ Reply with a number or keyword:
 5️⃣ "certificate" — Download signed certificates
 6️⃣ "agent" — Speak with a live human advisor
 7️⃣ "help" — Show this menu
+
+💰 *Bookkeeping:* just type "sale 500" or "expense 200 stock" any time to log a transaction to your ledger.
 
 Type *STOP* at any time to opt out.`,
         intent

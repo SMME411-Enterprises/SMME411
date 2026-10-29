@@ -17,6 +17,7 @@ import {
   Download
 } from 'lucide-react';
 import { CRMContact, CRMDealProduct, CRMQuote } from '../../types/crm';
+import { ModalShell } from '../ui/ModalShell';
 
 interface CRMQuoteModalProps {
   isOpen: boolean;
@@ -126,8 +127,14 @@ export function CRMQuoteModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[170] flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md overflow-y-auto">
-      <div className="relative w-full max-w-3xl bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-5 my-8 max-h-[90vh] overflow-y-auto">
+    <ModalShell
+      isOpen={isOpen}
+      onClose={onClose}
+      closeOnBackdropClick={false}
+      maxWidth="3xl"
+      zIndex={170}
+      panelClassName="p-6 space-y-5 my-8"
+    >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-800 pb-4">
           <div className="flex items-center gap-3">
@@ -135,7 +142,7 @@ export function CRMQuoteModal({
               <FileText className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-white">
+              <h2 className="text-lg font-bold text-slate-100">
                 Pro-Forma Quotation & Invoicing Engine
               </h2>
               <p className="text-xs text-slate-400">
@@ -145,7 +152,7 @@ export function CRMQuoteModal({
           </div>
           <button
             onClick={onClose}
-            className="p-2 text-slate-400 hover:text-white bg-slate-800/50 hover:bg-slate-800 rounded-xl transition cursor-pointer"
+            className="p-2 text-slate-400 hover:text-slate-100 bg-slate-800/50 hover:bg-slate-800 rounded-xl transition cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -162,7 +169,7 @@ export function CRMQuoteModal({
               <select
                 value={selectedContactId}
                 onChange={e => setSelectedContactId(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl px-3 py-2 text-xs text-white focus:outline-none cursor-pointer"
+                className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none cursor-pointer"
               >
                 {contacts.map(c => (
                   <option key={c.id} value={c.id}>
@@ -180,7 +187,7 @@ export function CRMQuoteModal({
                 type="date"
                 value={issueDate}
                 onChange={e => setIssueDate(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl px-3 py-2 text-xs text-white focus:outline-none font-mono"
+                className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none font-mono"
               />
             </div>
 
@@ -192,7 +199,7 @@ export function CRMQuoteModal({
                 type="date"
                 value={expiryDate}
                 onChange={e => setExpiryDate(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl px-3 py-2 text-xs text-white focus:outline-none font-mono"
+                className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none font-mono"
               />
             </div>
           </div>
@@ -225,7 +232,7 @@ export function CRMQuoteModal({
                   className="flex items-center justify-between bg-slate-900 border border-slate-800/80 px-3 py-2 rounded-xl text-xs"
                 >
                   <div className="flex-1 truncate pr-2">
-                    <span className="text-white font-medium">{item.name}</span>
+                    <span className="text-slate-100 font-medium">{item.name}</span>
                     <span className="text-slate-400 ml-2 font-mono">
                       {item.quantity} units @ R {item.unitPrice.toLocaleString()}
                     </span>
@@ -253,7 +260,7 @@ export function CRMQuoteModal({
                 placeholder="Item name / SKU / description"
                 value={newItemName}
                 onChange={e => setNewItemName(e.target.value)}
-                className="flex-1 bg-slate-900 border border-slate-800 focus:border-amber-500 rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none"
+                className="flex-1 bg-slate-900 border border-slate-800 focus:border-amber-500 rounded-xl px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none"
               />
               <input
                 type="number"
@@ -261,7 +268,7 @@ export function CRMQuoteModal({
                 placeholder="Qty"
                 value={newItemQty}
                 onChange={e => setNewItemQty(Number(e.target.value))}
-                className="w-16 bg-slate-900 border border-slate-800 focus:border-amber-500 rounded-xl px-2 py-1.5 text-xs text-white text-center focus:outline-none font-mono"
+                className="w-16 bg-slate-900 border border-slate-800 focus:border-amber-500 rounded-xl px-2 py-1.5 text-xs text-slate-100 text-center focus:outline-none font-mono"
               />
               <input
                 type="number"
@@ -269,7 +276,7 @@ export function CRMQuoteModal({
                 placeholder="Price (R)"
                 value={newItemPrice}
                 onChange={e => setNewItemPrice(Number(e.target.value))}
-                className="w-24 bg-slate-900 border border-slate-800 focus:border-amber-500 rounded-xl px-2 py-1.5 text-xs text-white text-center focus:outline-none font-mono"
+                className="w-24 bg-slate-900 border border-slate-800 focus:border-amber-500 rounded-xl px-2 py-1.5 text-xs text-slate-100 text-center focus:outline-none font-mono"
               />
               <button
                 type="button"
@@ -312,14 +319,14 @@ export function CRMQuoteModal({
                   value={paymentBank}
                   onChange={e => setPaymentBank(e.target.value)}
                   placeholder="Bank Name"
-                  className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none font-mono"
+                  className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl px-3 py-1.5 text-xs text-slate-100 focus:outline-none font-mono"
                 />
                 <input
                   type="text"
                   value={bankAccountNumber}
                   onChange={e => setBankAccountNumber(e.target.value)}
                   placeholder="Account Number"
-                  className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none font-mono"
+                  className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl px-3 py-1.5 text-xs text-slate-100 focus:outline-none font-mono"
                 />
               </div>
             </div>
@@ -332,7 +339,7 @@ export function CRMQuoteModal({
                 rows={3}
                 value={terms}
                 onChange={e => setTerms(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl p-2 text-xs text-white focus:outline-none resize-none"
+                className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl p-2 text-xs text-slate-100 focus:outline-none resize-none"
               />
             </div>
           </div>
@@ -367,7 +374,6 @@ export function CRMQuoteModal({
             </div>
           </div>
         </div>
-      </div>
-    </div>
+    </ModalShell>
   );
 }

@@ -181,7 +181,7 @@ export const BackendAccessGuard: React.FC<BackendAccessGuardProps> = ({ children
               </div>
             </div>
             <div className="text-left">
-              <h1 className="text-2xl font-black tracking-tight text-white font-mono uppercase">
+              <h1 className="text-2xl font-black tracking-tight text-slate-100 font-mono uppercase">
                 SMME411 <span className="text-amber-400 font-sans">Backend System</span>
               </h1>
               <p className="text-xs text-slate-400 font-mono">Executive Director & Regional Admin Gateway</p>
@@ -226,7 +226,7 @@ export const BackendAccessGuard: React.FC<BackendAccessGuardProps> = ({ children
                     onChange={(e) => setEmailInput(e.target.value)}
                     placeholder="you@smme411.co.za"
                     autoComplete="username"
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl py-2.5 pl-10 pr-4 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 font-mono transition-all"
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl py-2.5 pl-10 pr-4 text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 font-mono transition-all"
                   />
                 </div>
               </div>
@@ -243,7 +243,7 @@ export const BackendAccessGuard: React.FC<BackendAccessGuardProps> = ({ children
                     onChange={(e) => setPasswordInput(e.target.value)}
                     placeholder="Enter your Supabase account password"
                     autoComplete="current-password"
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl py-2.5 pl-10 pr-10 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 font-mono transition-all"
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl py-2.5 pl-10 pr-10 text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 font-mono transition-all"
                   />
                   <button
                     type="button"
@@ -304,7 +304,7 @@ export const BackendAccessGuard: React.FC<BackendAccessGuardProps> = ({ children
               </div>
               <div className="text-left hidden sm:block">
                 <div className="flex items-center gap-2">
-                  <span className="font-mono font-black text-sm text-white tracking-wider uppercase">
+                  <span className="font-mono font-black text-sm text-slate-100 tracking-wider uppercase">
                     SMME411 Backend System
                   </span>
                   <span className="text-[9px] font-mono font-bold px-2 py-0.5 rounded-full border bg-emerald-500/20 text-emerald-300 border-emerald-500/40">
@@ -322,7 +322,7 @@ export const BackendAccessGuard: React.FC<BackendAccessGuardProps> = ({ children
                 className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 font-bold transition-all cursor-pointer ${
                   activeComponent === 'governance'
                     ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                    : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+                    : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/60'
                 }`}
               >
                 <Crown className="w-3.5 h-3.5 text-amber-400" />
@@ -334,7 +334,7 @@ export const BackendAccessGuard: React.FC<BackendAccessGuardProps> = ({ children
                 className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 font-bold transition-all cursor-pointer ${
                   activeComponent === 'ops-console'
                     ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
-                    : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+                    : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/60'
                 }`}
               >
                 <Wrench className="w-3.5 h-3.5 text-rose-400" />
@@ -346,7 +346,7 @@ export const BackendAccessGuard: React.FC<BackendAccessGuardProps> = ({ children
                 className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 font-bold transition-all cursor-pointer ${
                   activeComponent === 'command-centre'
                     ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                    : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+                    : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/60'
                 }`}
               >
                 <Activity className="w-3.5 h-3.5 text-amber-400" />
@@ -358,7 +358,7 @@ export const BackendAccessGuard: React.FC<BackendAccessGuardProps> = ({ children
                 className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 font-bold transition-all cursor-pointer ${
                   activeComponent === 'automation'
                     ? 'bg-purple-500/20 text-purple-300 border border-purple-500/40'
-                    : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+                    : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/60'
                 }`}
               >
                 <Zap className="w-3.5 h-3.5 text-purple-400" />
@@ -370,7 +370,7 @@ export const BackendAccessGuard: React.FC<BackendAccessGuardProps> = ({ children
                 className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 font-bold transition-all cursor-pointer ${
                   activeComponent === 'gateway'
                     ? 'bg-blue-500/20 text-blue-300 border border-blue-500/40'
-                    : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+                    : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/60'
                 }`}
               >
                 <Server className="w-3.5 h-3.5 text-blue-400" />
@@ -382,7 +382,7 @@ export const BackendAccessGuard: React.FC<BackendAccessGuardProps> = ({ children
                 className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 font-bold transition-all cursor-pointer ${
                   activeComponent === 'obsidian'
                     ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40'
-                    : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+                    : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/60'
                 }`}
               >
                 <Layers className="w-3.5 h-3.5 text-cyan-400" />
@@ -394,7 +394,7 @@ export const BackendAccessGuard: React.FC<BackendAccessGuardProps> = ({ children
                 className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 font-bold transition-all cursor-pointer ${
                   activeComponent === 'env'
                     ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                    : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+                    : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/60'
                 }`}
               >
                 <Settings className="w-3.5 h-3.5 text-emerald-400" />

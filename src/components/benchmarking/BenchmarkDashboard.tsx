@@ -18,6 +18,7 @@ import {
   Sparkles,
   Info
 } from 'lucide-react';
+import { Card } from '../ui/Card';
 
 export function BenchmarkDashboard({ businessId }: { businessId: string }) {
   const [benchmarks, setBenchmarks] = useState<IndustryBenchmark | null>(null);
@@ -76,10 +77,10 @@ export function BenchmarkDashboard({ businessId }: { businessId: string }) {
 
   if (loading) {
     return (
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-8 flex flex-col items-center justify-center space-y-4 h-[300px]">
+      <Card radius="3xl" padding="lg" className="flex flex-col items-center justify-center space-y-4 h-[300px]">
         <div className="w-8 h-8 rounded-full border-2 border-indigo-500 border-t-transparent animate-spin" />
         <span className="text-xs text-slate-400 font-mono">Computing peer comparison matrices...</span>
-      </div>
+      </Card>
     );
   }
 
@@ -87,8 +88,8 @@ export function BenchmarkDashboard({ businessId }: { businessId: string }) {
   const activeBenchmarkData = benchmarks?.benchmarks ? benchmarks.benchmarks[selectedMetric as keyof typeof benchmarks.benchmarks] : undefined;
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-6" id="benchmarking-dashboard-root">
-      
+    <Card radius="3xl" padding="md" className="shadow-xl space-y-6" id="benchmarking-dashboard-root">
+
       {/* HEADER SECTION */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-5">
         <div className="space-y-1.5">
@@ -96,7 +97,7 @@ export function BenchmarkDashboard({ businessId }: { businessId: string }) {
             <div className="bg-indigo-500/15 p-2 rounded-xl text-indigo-400 border border-indigo-500/20">
               <TrendingUp className="w-5 h-5" />
             </div>
-            <h2 className="text-lg font-black text-white tracking-tight">Kasi Business Benchmarking</h2>
+            <h2 className="text-lg font-black text-slate-100 tracking-tight">Kasi Business Benchmarking</h2>
           </div>
           <p className="text-xs text-slate-400 font-sans leading-relaxed">
             Your real business metrics compared against {benchmarks?.peerGroupSize ?? 0} other real registered businesses in the {benchmarks?.industry || 'same'} industry.
@@ -152,7 +153,7 @@ export function BenchmarkDashboard({ businessId }: { businessId: string }) {
                   <div className={`p-2 rounded-xl border ${metric.color}`}>
                     <MetricIcon className="w-4 h-4" />
                   </div>
-                  <span className="font-extrabold text-xs text-white group-hover:text-indigo-300 transition-colors">
+                  <span className="font-extrabold text-xs text-slate-100 group-hover:text-indigo-300 transition-colors">
                     {metric.label}
                   </span>
                 </div>
@@ -343,6 +344,6 @@ export function BenchmarkDashboard({ businessId }: { businessId: string }) {
           </span>
         </div>
       )}
-    </div>
+    </Card>
   );
 }

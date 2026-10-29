@@ -85,7 +85,7 @@ export function WelcomeMoment({ user, onNavigate }: WelcomeMomentProps) {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mt-3">
             <button
               onClick={() => onNavigate?.('verify/phone')}
-              className="flex items-center justify-between px-3.5 py-2.5 bg-slate-800/90 hover:bg-slate-700/80 border border-slate-700/60 rounded-lg text-xs font-medium text-slate-200 hover:text-white transition-all cursor-pointer group"
+              className="flex items-center justify-between px-3.5 py-2.5 bg-slate-800/90 hover:bg-slate-700/80 border border-slate-700/60 rounded-lg text-xs font-medium text-slate-200 hover:text-slate-100 transition-all cursor-pointer group"
             >
               <div className="flex items-center gap-2">
                 <PhoneCall className="w-3.5 h-3.5 text-indigo-400" />
@@ -96,7 +96,7 @@ export function WelcomeMoment({ user, onNavigate }: WelcomeMomentProps) {
 
             <button
               onClick={() => onNavigate?.('business/add')}
-              className="flex items-center justify-between px-3.5 py-2.5 bg-slate-800/90 hover:bg-slate-700/80 border border-slate-700/60 rounded-lg text-xs font-medium text-slate-200 hover:text-white transition-all cursor-pointer group"
+              className="flex items-center justify-between px-3.5 py-2.5 bg-slate-800/90 hover:bg-slate-700/80 border border-slate-700/60 rounded-lg text-xs font-medium text-slate-200 hover:text-slate-100 transition-all cursor-pointer group"
             >
               <div className="flex items-center gap-2">
                 <Building2 className="w-3.5 h-3.5 text-indigo-400" />
@@ -107,7 +107,7 @@ export function WelcomeMoment({ user, onNavigate }: WelcomeMomentProps) {
 
             <button
               onClick={() => onNavigate?.('banking/connect')}
-              className="flex items-center justify-between px-3.5 py-2.5 bg-slate-800/90 hover:bg-slate-700/80 border border-slate-700/60 rounded-lg text-xs font-medium text-slate-200 hover:text-white transition-all cursor-pointer group"
+              className="flex items-center justify-between px-3.5 py-2.5 bg-slate-800/90 hover:bg-slate-700/80 border border-slate-700/60 rounded-lg text-xs font-medium text-slate-200 hover:text-slate-100 transition-all cursor-pointer group"
             >
               <div className="flex items-center gap-2">
                 <CreditCard className="w-3.5 h-3.5 text-indigo-400" />

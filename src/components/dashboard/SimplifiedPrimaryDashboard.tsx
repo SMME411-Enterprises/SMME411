@@ -41,7 +41,7 @@ export function SimplifiedPrimaryDashboard({
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
             Verified Business Hub
           </div>
-          <h1 className="text-2xl font-bold text-white tracking-tight">
+          <h1 className="text-2xl font-bold text-slate-100 tracking-tight">
             Welcome back, {user.name} 👋
           </h1>
           <p className="text-sm text-slate-400 mt-1">
@@ -66,7 +66,7 @@ export function SimplifiedPrimaryDashboard({
               <span className="uppercase tracking-wider">1. Trust Score</span>
               <ShieldCheck className="w-4 h-4 text-emerald-400" />
             </div>
-            <div className="text-3xl font-black text-white font-mono tracking-tight">
+            <div className="text-3xl font-black text-slate-100 font-mono tracking-tight">
               {user.trustScore} <span className="text-xs text-slate-400 font-sans">/ 1000 PTS</span>
             </div>
             <div className="text-xs text-emerald-400 mt-1 flex items-center gap-1 font-medium">
@@ -138,7 +138,7 @@ export function SimplifiedPrimaryDashboard({
               <span className="uppercase tracking-wider">4. Funding Readiness</span>
               <Wallet className="w-4 h-4 text-emerald-400" />
             </div>
-            <div className="text-2xl font-bold text-white tracking-tight">
+            <div className="text-2xl font-bold text-slate-100 tracking-tight">
               {user.fundingReadiness}
             </div>
             <p className="text-xs text-slate-400 mt-1">
@@ -160,7 +160,7 @@ export function SimplifiedPrimaryDashboard({
               <span className="uppercase tracking-wider">5. Monthly Sales</span>
               <TrendingUp className="w-4 h-4 text-cyan-400" />
             </div>
-            <div className="text-2xl font-bold text-white tracking-tight">
+            <div className="text-2xl font-bold text-slate-100 tracking-tight">
               {user.sales}
             </div>
             <p className="text-xs text-slate-400 mt-1">

@@ -16,7 +16,20 @@ export const ENDPOINT_LIMITS: Record<string, RateLimitConfig> = {
   '/api/auth': { windowMs: 60 * 1000, maxRequests: 15 },
   '/api/verify': { windowMs: 60 * 1000, maxRequests: 10 },
   '/api/advisor': { windowMs: 60 * 1000, maxRequests: 20 },
-  '/api/default': { windowMs: 60 * 1000, maxRequests: 100 }
+  '/api/default': { windowMs: 60 * 1000, maxRequests: 100 },
+  // Real paths this is now actually wired to (backend/routes/ai.js) --
+  // every one of these calls out to Gemini, so per-user limits here are
+  // what actually caps one account's ability to run up the Gemini bill.
+  '/api/chat/fast': { windowMs: 60 * 1000, maxRequests: 30 },
+  '/api/chat/complex': { windowMs: 60 * 1000, maxRequests: 10 },
+  '/api/advisor/chat': { windowMs: 60 * 1000, maxRequests: 15 },
+  '/api/copilot': { windowMs: 60 * 1000, maxRequests: 20 },
+  '/api/copilot/voice': { windowMs: 60 * 1000, maxRequests: 10 },
+  '/api/ideas/validate': { windowMs: 60 * 1000, maxRequests: 10 },
+  '/api/ideas/generate': { windowMs: 60 * 1000, maxRequests: 10 },
+  '/api/gemini/search': { windowMs: 60 * 1000, maxRequests: 20 },
+  '/api/gemini/ask': { windowMs: 60 * 1000, maxRequests: 20 },
+  '/api/gemini/index': { windowMs: 60 * 1000, maxRequests: 10 }
 };
 
 export class RateLimiter {
@@ -95,4 +108,23 @@ export class RateLimiter {
 }
 
 export const rateLimiter = new RateLimiter();
+
+// Express middleware -- this class had real Redis-backed sliding-window
+// logic and a passing unit test (tests/security/rate-limiting.test.ts) but
+// zero callers anywhere in backend/, so no request ever actually went
+// through it. Keyed by the authenticated user's id (these routes all sit
+// behind requireAuthenticatedUser), not IP, since the thing worth limiting
+// here is "how many expensive Gemini calls can one account make", not
+// "how many requests come from one IP" (see src/middleware/rate-limit.ts
+// for the IP-keyed anonymous-endpoint version of this).
+export function rateLimitMiddleware(endpoint: string) {
+  return async (req: any, res: any, next: any) => {
+    const userId = req.user?.id || req.ip || 'anonymous';
+    const allowed = await rateLimiter.checkLimit(userId, endpoint);
+    if (!allowed) {
+      return res.status(429).json({ success: false, error: 'Rate limit exceeded. Please slow down and try again shortly.' });
+    }
+    next();
+  };
+}
 

@@ -6,37 +6,48 @@ import { Footer } from './components/layout/Footer';
 import { GlobalToastContainer } from './components/notifications/GlobalToast';
 import { SyncPendingToast } from './components/offline/SyncPendingToast';
 import { OfflineStatusBanner } from './components/common/OfflineStatusBanner';
-import { SuperAppOffline, superAppOffline } from './lib/offline/super-app-offline';
+import { SuperAppOffline } from './lib/offline-first';
 import { platformOrchestrator } from './lib/platform-orchestrator';
 import type { FieldAgentSession } from './components/agent/FieldAgentAccessGuard';
 import { ReferralAttributionCapture } from './components/agency/ReferralAttributionCapture';
 
 // Directly import core HomePortal to prevent dynamic import chunk failure on root route
 import HomePortal from './components/HomePortal';
+import { OwnerGovernanceHub } from './components/admin/OwnerGovernanceHub';
 
-// Helper function to retry failed dynamic imports (e.g. stale Vite dev chunks)
+// Helper function to retry failed dynamic imports (e.g. stale Vite dev
+// chunks, or a transient esbuild/dev-server hiccup under CPU/memory
+// pressure -- observed in CI: e2e-cypress's verify-business.cy.ts spec
+// hit a real, reproducible "Something went wrong" ErrorBoundary crash on
+// first navigation to this lazy route, which this single 800ms retry
+// wasn't giving the dev server enough time to recover from before giving
+// up and reloading once). Three attempts with increasing backoff (800ms,
+// 1600ms, 3200ms) give a slow/loaded dev server real room to catch up
+// before falling back to a full reload.
 function lazyWithRetry<T extends React.ComponentType<any>>(
   componentImport: () => Promise<any>
 ) {
   return lazy(async () => {
-    try {
-      const module = await componentImport();
-      return module.default ? module : { default: module };
-    } catch (error) {
-      console.warn('Dynamic import failed, retrying...', error);
-      await new Promise(resolve => setTimeout(resolve, 800));
+    const delaysMs = [0, 800, 1600, 3200];
+    let lastError: unknown;
+    for (let attempt = 0; attempt < delaysMs.length; attempt++) {
+      if (delaysMs[attempt] > 0) {
+        await new Promise(resolve => setTimeout(resolve, delaysMs[attempt]));
+      }
       try {
-        const retryModule = await componentImport();
-        return retryModule.default ? retryModule : { default: retryModule };
-      } catch (retryErr) {
-        console.error('Dynamic import retry failed, reloading page...', retryErr);
-        if (typeof window !== 'undefined' && !sessionStorage.getItem('dynamic_import_reloaded')) {
-          sessionStorage.setItem('dynamic_import_reloaded', 'true');
-          window.location.reload();
-        }
-        throw retryErr;
+        const module = await componentImport();
+        return module.default ? module : { default: module };
+      } catch (error) {
+        lastError = error;
+        console.warn(`Dynamic import failed (attempt ${attempt + 1}/${delaysMs.length}), retrying...`, error);
       }
     }
+    console.error('Dynamic import retries exhausted, reloading page...', lastError);
+    if (typeof window !== 'undefined' && !sessionStorage.getItem('dynamic_import_reloaded')) {
+      sessionStorage.setItem('dynamic_import_reloaded', 'true');
+      window.location.reload();
+    }
+    throw lastError;
   });
 }
 const FunderHub = lazyWithRetry(() => import('./components/funding/FunderHub').then(m => ({ default: m.FunderHub })));
@@ -74,7 +85,6 @@ const BusinessDirectory = lazyWithRetry(() => import('./components/public/Busine
 const BackendAccessGuard = lazyWithRetry(() => import('./components/admin/BackendAccessGuard').then(m => ({ default: m.BackendAccessGuard })));
 const TrustGrowthD3Dashboard = lazyWithRetry(() => import('./components/trust/TrustGrowthD3Dashboard').then(m => ({ default: m.TrustGrowthD3Dashboard })));
 const WhatChimpIntegrationDashboard = lazyWithRetry(() => import('./components/admin/WhatChimpIntegrationDashboard').then(m => ({ default: m.WhatChimpIntegrationDashboard })));
-const OwnerGovernanceHub = lazyWithRetry(() => import('./components/admin/OwnerGovernanceHub').then(m => ({ default: m.OwnerGovernanceHub })));
 const CRMPage = lazyWithRetry(() => import('./components/crm/CRMPage'));
 
 export default function App() {
@@ -86,10 +96,12 @@ export default function App() {
       console.warn('[App] Platform orchestrator init warning:', err);
     }
 
-    // Initialize offline store & register background sync listeners
-    SuperAppOffline.init();
-    superAppOffline.syncNow().catch(err => {
-      console.warn('[App] SuperAppOffline initial sync warning:', err);
+    // Attempt an initial sync of any queued offline actions on app load --
+    // the real engine (offlineFirstEngine, aliased here as SuperAppOffline).
+    // The recurring background sync itself is handled by
+    // usePersistentInterval.ts's heartbeat, which self-starts on import.
+    SuperAppOffline.syncNow().catch(err => {
+      console.warn('[App] Initial offline sync warning:', err);
     });
   }, []);
 

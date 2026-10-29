@@ -25,6 +25,7 @@ import {
 import { Card } from '../ui/Card';
 import { Button } from '../ui/Button';
 import { BankStatementUpload } from './BankStatementUpload';
+import { api } from '../../lib/api/APIClient';
 
 interface VerificationRequest {
   id: string;
@@ -36,6 +37,8 @@ interface VerificationRequest {
   created_at: string;
   verified_at?: string;
   expires_at?: string;
+  review_notes?: string | null;
+  metadata?: Record<string, any>;
 }
 
 interface VerifiedDocument {
@@ -60,6 +63,9 @@ export function VerificationPipeline() {
   const [dragActive, setDragActive] = useState(false);
   const [activeQRDoc, setActiveQRDoc] = useState<VerifiedDocument | null>(null);
   const [module, setModule] = useState<'general' | 'bank_statement'>('general');
+  const [disputingId, setDisputingId] = useState<string | null>(null);
+  const [disputeReason, setDisputeReason] = useState('');
+  const [disputeSubmitting, setDisputeSubmitting] = useState(false);
 
   useEffect(() => {
     fetchStatus();
@@ -68,8 +74,13 @@ export function VerificationPipeline() {
   const fetchStatus = async () => {
     setLoading(true);
     try {
-      const response = await fetch('/api/verification/status');
-      const data = await response.json();
+      // GET /api/verification/status requires a bearer token
+      // (requireAuthenticatedUser) -- the plain, headerless fetch() this
+      // used to call it with always got a 401, so this whole pipeline's
+      // status (and everything else below that reads `requests`) silently
+      // never loaded for any real signed-in user. The shared `api` client
+      // attaches the real Supabase session token automatically.
+      const data = await api.get<{ success: boolean; requests?: VerificationRequest[]; verifiedDocuments?: VerifiedDocument[]; summary?: any }>('/verification/status');
       if (data.success) {
         setRequests(data.requests || []);
         setDocuments(data.verifiedDocuments || []);
@@ -106,20 +117,14 @@ export function VerificationPipeline() {
 
     setUploading(true);
     try {
-      // Simulate/Upload files to storage
       const uploadedUrls = await uploadFiles(selectedFiles);
-      
-      // Submit verification
-      const response = await fetch('/api/verification/submit', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          verificationType: selectedType,
-          documentUrls: uploadedUrls
-        })
-      });
 
-      const data = await response.json();
+      // POST /api/verification/submit requires a bearer token -- same
+      // headerless-fetch bug as fetchStatus() above, fixed the same way.
+      const data = await api.post<{ success: boolean; error?: string }>('/verification/submit', {
+        verificationType: selectedType,
+        documentUrls: uploadedUrls
+      });
       if (data.success) {
         await fetchStatus();
         setSelectedFiles([]);
@@ -128,34 +133,50 @@ export function VerificationPipeline() {
         alert('❌ Submission failed: ' + data.error);
       }
     } catch (error: any) {
-      alert('❌ Upload failed: ' + error.message);
+      alert('❌ ' + (error.message || 'Upload failed'));
     } finally {
       setUploading(false);
     }
   };
 
-  const uploadFiles = async (files: File[]): Promise<string[]> => {
-    const urls: string[] = [];
-    for (const file of files) {
-      try {
-        const formData = new FormData();
-        formData.append('file', file);
-        const response = await fetch('/api/upload', {
-          method: 'POST',
-          body: formData
-        });
-        const data = await response.json();
-        if (data.success && data.url) {
-          urls.push(data.url);
-        } else {
-          urls.push(`/documents/${encodeURIComponent(file.name)}`);
-        }
-      } catch (e) {
-        // Fallback for demo simulation
-        urls.push(`/documents/${encodeURIComponent(file.name)}`);
+  // POST /api/verification/requests/:requestId/dispute -- real dispute
+  // mechanism. A rejected verification_requests row used to be a dead end
+  // with no way for the business to contest it; this moves it back to
+  // 'review' status so it resurfaces in the admin queue
+  // (backend/routes/admin/verification-review.js) with the business's
+  // stated reason attached.
+  const handleDispute = async (requestId: string) => {
+    if (!disputeReason.trim()) return;
+    setDisputeSubmitting(true);
+    try {
+      const data = await api.post<{ success: boolean; error?: string; message?: string }>(`/verification/requests/${requestId}/dispute`, {
+        reason: disputeReason.trim()
+      });
+      if (data.success) {
+        await fetchStatus();
+        setDisputingId(null);
+        setDisputeReason('');
+        alert('✅ ' + (data.message || 'Dispute filed.'));
+      } else {
+        alert('❌ Could not file dispute: ' + data.error);
       }
+    } catch (error: any) {
+      alert('❌ Could not file dispute: ' + (error.message || 'Unknown error'));
+    } finally {
+      setDisputeSubmitting(false);
     }
-    return urls;
+  };
+
+  const uploadFiles = async (files: File[]): Promise<string[]> => {
+    // There is no real file-upload/storage endpoint anywhere in this
+    // backend yet -- '/api/upload' was never a real route. This used to
+    // silently fall back to a fabricated `/documents/<filename>` URL on
+    // ANY failure (including the 404 this always got), submitting that
+    // fake path as if it were a real uploaded document -- an admin
+    // reviewing it in VerificationReviewQueue.tsx would click a "Document"
+    // link that goes nowhere, with no indication it was never real. Fail
+    // loudly instead of inventing a URL.
+    throw new Error('Document upload is not available in this deployment yet -- there is no real file storage endpoint wired up to receive it. This is a known gap, not something you did wrong.');
   };
 
   const getStatusIcon = (status: string) => {
@@ -216,7 +237,7 @@ export function VerificationPipeline() {
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center justify-between border-b border-slate-900 pb-5 gap-4">
           <div>
-            <h1 className="text-xl font-black text-white flex items-center gap-2 uppercase tracking-tight">
+            <h1 className="text-xl font-black text-slate-100 flex items-center gap-2 uppercase tracking-tight">
               <Shield className="w-6 h-6 text-indigo-400" />
               Document Verification Pipeline
             </h1>
@@ -263,7 +284,7 @@ export function VerificationPipeline() {
         {summary && (
           <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
             <Card className="p-4 bg-slate-900/40 border-slate-900 text-center flex flex-col justify-center">
-              <div className="text-xl font-extrabold text-white">{summary.total || 0}</div>
+              <div className="text-xl font-extrabold text-slate-100">{summary.total || 0}</div>
               <div className="text-[9px] text-slate-500 uppercase font-mono mt-0.5">Total Uploads</div>
             </Card>
             <Card className="p-4 bg-slate-900/40 border-slate-900 text-center flex flex-col justify-center">
@@ -287,7 +308,7 @@ export function VerificationPipeline() {
 
         {/* Submission Panel */}
         <Card className="p-6 bg-slate-900/25 border-slate-900">
-          <h2 className="text-xs font-black text-white uppercase tracking-wider mb-4 flex items-center gap-1.5">
+          <h2 className="text-xs font-black text-slate-100 uppercase tracking-wider mb-4 flex items-center gap-1.5">
             <FileText className="w-4 h-4 text-indigo-400" />
             Submit Compliance Documents
           </h2>
@@ -382,7 +403,7 @@ export function VerificationPipeline() {
 
         {/* Verification History */}
         <div className="space-y-4">
-          <h2 className="text-xs font-black text-white uppercase tracking-wider flex items-center gap-1.5">
+          <h2 className="text-xs font-black text-slate-100 uppercase tracking-wider flex items-center gap-1.5">
             <Clock className="w-4 h-4 text-indigo-400" />
             Verification History & Pipeline Progress
           </h2>
@@ -400,7 +421,7 @@ export function VerificationPipeline() {
                   <div className="flex items-center gap-3.5">
                     {getStatusIcon(request.status)}
                     <div>
-                      <h4 className="font-extrabold text-xs text-white">
+                      <h4 className="font-extrabold text-xs text-slate-100">
                         {getTypeLabel(request.verification_type)}
                       </h4>
                       <div className="flex flex-wrap items-center gap-2 text-[10px] text-slate-500 font-mono mt-0.5">
@@ -430,8 +451,57 @@ export function VerificationPipeline() {
                         Active Verified
                       </span>
                     )}
+                    {request.status === 'rejected' && disputingId !== request.id && (
+                      <button
+                        onClick={() => { setDisputingId(request.id); setDisputeReason(''); }}
+                        className="text-[9px] font-mono bg-fuchsia-500/10 hover:bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-500/25 px-2 py-0.5 rounded-full uppercase font-black cursor-pointer transition-all"
+                      >
+                        Dispute This Rejection
+                      </button>
+                    )}
                   </div>
                 </div>
+
+                {/* A rejected request shows the real admin-written reason
+                    (verification_requests.review_notes) instead of leaving
+                    the business guessing why. If they believe it's wrong,
+                    POST /api/verification/requests/:id/dispute moves it
+                    back into the real admin review queue with their
+                    explanation attached (metadata.disputeReason) -- this
+                    used to be a dead end with no way to contest a rejection
+                    short of submitting unrelated new documents. */}
+                {request.status === 'rejected' && (
+                  <div className="p-3 bg-rose-500/5 border border-rose-500/20 rounded-xl text-xxs space-y-2">
+                    <p className="text-rose-300">
+                      <strong className="font-extrabold uppercase text-[9px] block mb-1">Rejection reason</strong>
+                      {request.review_notes || 'No reason was recorded.'}
+                    </p>
+                    {disputingId === request.id && (
+                      <div className="flex flex-col sm:flex-row gap-2 pt-1">
+                        <input
+                          type="text"
+                          value={disputeReason}
+                          onChange={e => setDisputeReason(e.target.value)}
+                          placeholder="Explain why you believe this rejection is wrong..."
+                          className="flex-grow bg-slate-950 border border-slate-800 rounded-lg p-2 text-[11px] text-slate-100 placeholder-slate-500 outline-none focus:border-fuchsia-500/50"
+                        />
+                        <button
+                          onClick={() => handleDispute(request.id)}
+                          disabled={!disputeReason.trim() || disputeSubmitting}
+                          className="px-3 py-1.5 bg-fuchsia-600 hover:bg-fuchsia-500 disabled:opacity-50 text-white rounded-lg text-[10px] font-extrabold uppercase transition-all cursor-pointer shrink-0"
+                        >
+                          {disputeSubmitting ? 'Filing...' : 'Submit Dispute'}
+                        </button>
+                        <button
+                          onClick={() => setDisputingId(null)}
+                          className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-400 rounded-lg text-[10px] font-extrabold uppercase transition-all cursor-pointer shrink-0"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 {/* Extracted JSON Metadata panel */}
                 {request.extracted_data && Object.keys(request.extracted_data).length > 0 && (
@@ -459,7 +529,7 @@ export function VerificationPipeline() {
         {/* Verified Documents Registry */}
         {documents.length > 0 && (
           <div className="space-y-4">
-            <h2 className="text-xs font-black text-white uppercase tracking-wider flex items-center gap-1.5">
+            <h2 className="text-xs font-black text-slate-100 uppercase tracking-wider flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4 text-emerald-400" />
               Verified Cryptographic Registry
             </h2>
@@ -469,7 +539,7 @@ export function VerificationPipeline() {
                   <div className="flex items-start gap-3.5">
                     <CheckCircle className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
                     <div className="flex-1 space-y-1">
-                      <h4 className="font-extrabold text-xs text-white uppercase tracking-tight">{getTypeLabel(doc.document_type.toLowerCase())}</h4>
+                      <h4 className="font-extrabold text-xs text-slate-100 uppercase tracking-tight">{getTypeLabel(doc.document_type.toLowerCase())}</h4>
                       <p className="text-[10px] text-slate-400 font-mono">Reference: <strong className="text-slate-200">{doc.document_number}</strong></p>
                       
                       <div className="flex items-center gap-2 text-[9px] text-slate-500 font-mono pt-1">

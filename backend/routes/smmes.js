@@ -66,7 +66,8 @@ router.post('/', async (req, res) => {
   const id = `smme-${Date.now()}-${Math.floor(Math.random() * 10000)}`;
   const now = new Date().toISOString();
 
-  // Always persist to SQLite database
+  // Mirror to the in-memory fallback store (not persistent -- see
+  // backend/db/sqlite.js); the Supabase write below is the durable copy.
   try {
     await runSql(
       `INSERT INTO businesses (id, business_name, registration_number, owner_name, sector, province, employees, email, phone, sars_active, bee_affidavit, coida_active, cipc_active, seda_registered, status, created_at, updated_at)
@@ -122,7 +123,7 @@ router.post('/', async (req, res) => {
       .single();
 
     if (!error && data) {
-      logInfo('SMME created in Supabase & SQLite', { businessName, registrationNumber: generatedReg });
+      logInfo('SMME created in Supabase (and the in-memory fallback store)', { businessName, registrationNumber: generatedReg });
       return res.json({ success: true, smme: mapRowToSMME(data) });
     }
   } catch (err) {

@@ -60,7 +60,7 @@ export function DiscoveryTab({ businessInfo, triggerNotification }: DiscoveryTab
       <div className="space-y-2">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <h3 className="text-sm font-bold text-white flex items-center gap-1.5">
+            <h3 className="text-sm font-bold text-slate-100 flex items-center gap-1.5">
               <span>{conn.name}</span>
               <ShieldCheck size={14} className="text-emerald-400 shrink-0" />
             </h3>
@@ -123,7 +123,7 @@ export function DiscoveryTab({ businessInfo, triggerNotification }: DiscoveryTab
       <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-4">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div>
-            <h2 className="text-lg font-bold text-white flex items-center gap-2">
+            <h2 className="text-lg font-bold text-slate-100 flex items-center gap-2">
               <Building2 className="text-indigo-400" size={20} />
               <span>Township B2B Business Discovery</span>
             </h2>

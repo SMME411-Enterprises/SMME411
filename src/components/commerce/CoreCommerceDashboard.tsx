@@ -35,6 +35,8 @@ import { procurementEngine } from '../../lib/commerce/ProcurementEngine';
 import { walletEngine } from '../../lib/wallet/WalletEngine';
 import { safeStorage as localStorage } from '../../lib/safeStorage';
 import { useQRCode } from '../../lib/qr/useQRCode';
+import { Card } from '../ui/Card';
+import { ModalShell } from '../ui/ModalShell';
 
 // Renders the real Payfast redirect URL as a scannable QR code, reusing the
 // same QR generator as the rest of the app (src/lib/qr/qrUtility.ts).
@@ -536,7 +538,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
           <span className="text-[10px] bg-emerald-500/15 border border-emerald-500/20 text-emerald-400 px-3 py-1 rounded-full uppercase font-mono font-bold tracking-widest">
             SMME411 RETAIL ENGINE
           </span>
-          <h1 className="text-xl font-black text-white uppercase tracking-tight font-mono mt-2">
+          <h1 className="text-xl font-black text-slate-100 uppercase tracking-tight font-mono mt-2">
             Automated Point of Sale & Supply Pipeline
           </h1>
           <p className="text-xxs text-slate-400 mt-1 max-w-xl">
@@ -548,21 +550,21 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
         <div className="flex bg-slate-900 border border-slate-800 p-1 rounded-xl font-mono text-[10px] shadow-inner">
           <button 
             onClick={() => setSubTab('pos')}
-            className={`px-4 py-2 rounded-lg flex items-center gap-1.5 font-bold uppercase transition-all whitespace-nowrap ${subTab === 'pos' ? 'bg-emerald-600 text-white shadow-lg' : 'text-slate-400 hover:text-white'}`}
+            className={`px-4 py-2 rounded-lg flex items-center gap-1.5 font-bold uppercase transition-all whitespace-nowrap ${subTab === 'pos' ? 'bg-emerald-600 text-white shadow-lg' : 'text-slate-400 hover:text-slate-100'}`}
           >
             <ShoppingCart className="w-3.5 h-3.5" />
             POS Register & Sales
           </button>
           <button 
             onClick={() => setSubTab('inventory')}
-            className={`px-4 py-2 rounded-lg flex items-center gap-1.5 font-bold uppercase transition-all whitespace-nowrap ${subTab === 'inventory' ? 'bg-emerald-600 text-white shadow-lg' : 'text-slate-400 hover:text-white'}`}
+            className={`px-4 py-2 rounded-lg flex items-center gap-1.5 font-bold uppercase transition-all whitespace-nowrap ${subTab === 'inventory' ? 'bg-emerald-600 text-white shadow-lg' : 'text-slate-400 hover:text-slate-100'}`}
           >
             <Layers className="w-3.5 h-3.5" />
             Stock Manager
           </button>
           <button 
             onClick={() => setSubTab('procure')}
-            className={`px-4 py-2 rounded-lg flex items-center gap-1.5 font-bold uppercase transition-all whitespace-nowrap ${subTab === 'procure' ? 'bg-emerald-600 text-white shadow-lg' : 'text-slate-400 hover:text-white'}`}
+            className={`px-4 py-2 rounded-lg flex items-center gap-1.5 font-bold uppercase transition-all whitespace-nowrap ${subTab === 'procure' ? 'bg-emerald-600 text-white shadow-lg' : 'text-slate-400 hover:text-slate-100'}`}
           >
             <Truck className="w-3.5 h-3.5" />
             Supplier Procurement ({purchaseOrders.length})
@@ -585,7 +587,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
                     placeholder="Scan SKU or type item name..."
                     value={posSearchSearch}
                     onChange={(e) => setPosSearchSearch(e.target.value)}
-                    className="bg-slate-950 border border-slate-800 rounded-xl py-2 pl-9 pr-4 text-xs font-mono w-full focus:outline-none focus:border-emerald-600 text-white"
+                    className="bg-slate-950 border border-slate-800 rounded-xl py-2 pl-9 pr-4 text-xs font-mono w-full focus:outline-none focus:border-emerald-600 text-slate-100"
                   />
                 </div>
 
@@ -658,13 +660,13 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
 
                       <div className="space-y-1">
                         <span className="block text-slate-500 text-[8px] uppercase">{p.category}</span>
-                        <h4 className="font-bold text-white text-xs group-hover:text-emerald-400 transition-colors leading-tight">{p.productName}</h4>
+                        <h4 className="font-bold text-slate-100 text-xs group-hover:text-emerald-400 transition-colors leading-tight">{p.productName}</h4>
                         <span className="text-slate-400 text-[10px] font-bold block mt-1">R {p.unitPrice.toFixed(2)}</span>
                       </div>
 
                       <div className="border-t border-slate-800 pt-2.5 flex items-center justify-between text-[9px]">
-                        <span className="text-slate-500">Stock count: <strong className="text-white">{p.currentStock} units</strong></span>
-                        <Plus className="w-3.5 h-3.5 text-slate-400 group-hover:text-white transition-colors" />
+                        <span className="text-slate-500">Stock count: <strong className="text-slate-100">{p.currentStock} units</strong></span>
+                        <Plus className="w-3.5 h-3.5 text-slate-400 group-hover:text-slate-100 transition-colors" />
                       </div>
                     </div>
                   );
@@ -677,7 +679,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
               <div className="bg-slate-900 border border-slate-800 p-5 rounded-3xl grid grid-cols-3 gap-4 text-center font-mono text-xxs">
                 <div className="space-y-1">
                   <span className="text-slate-400 block text-[9px] uppercase">Today's Transactions</span>
-                  <strong className="text-white text-base block font-mono">{dailyReport.transactionCount} clear purchases</strong>
+                  <strong className="text-slate-100 text-base block font-mono">{dailyReport.transactionCount} clear purchases</strong>
                 </div>
                 <div className="space-y-1 border-x border-slate-800">
                   <span className="text-emerald-400 block text-[9px] uppercase">Today's POS Sales (Incl VAT)</span>
@@ -685,7 +687,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
                 </div>
                 <div className="space-y-1">
                   <span className="text-slate-400 block text-[9px] uppercase">Average Ticket Value</span>
-                  <strong className="text-white text-base block font-mono">R {dailyReport.averageTicket.toLocaleString()}</strong>
+                  <strong className="text-slate-100 text-base block font-mono">R {dailyReport.averageTicket.toLocaleString()}</strong>
                 </div>
               </div>
             )}
@@ -696,13 +698,13 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
             
             <div className="space-y-4 max-h-[340px] overflow-y-auto scrollbar-none">
               <div className="flex justify-between items-center border-b border-slate-800 pb-3">
-                <h3 className="font-black text-xs text-white uppercase tracking-tight flex items-center gap-1.5">
+                <h3 className="font-black text-xs text-slate-100 uppercase tracking-tight flex items-center gap-1.5">
                   <ShoppingBag className="w-4 h-4 text-emerald-400" />
                   Active POS Invoice
                 </h3>
-                <button 
+                <button
                   onClick={handleClearCart}
-                  className="text-slate-500 hover:text-white text-[9px] uppercase font-bold"
+                  className="text-slate-500 hover:text-slate-100 text-[9px] uppercase font-bold"
                 >
                   Clear Cart
                 </button>
@@ -910,7 +912,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
           </div>
 
           {/* Inventory Table mapping */}
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden font-mono text-xxs">
+          <Card radius="3xl" padding="none" className="font-mono text-xxs">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
@@ -991,12 +993,17 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
                 </tbody>
               </table>
             </div>
-          </div>
+          </Card>
 
           {/* ADD PRODUCT MODAL */}
           {showAddProductModal && (
-            <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-              <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-md w-full p-6 text-xxs font-mono space-y-4 shadow-2xl relative animate-scale-up">
+            <ModalShell
+              isOpen={showAddProductModal}
+              onClose={() => setShowAddProductModal(false)}
+              closeOnBackdropClick={false}
+              maxWidth="md"
+              panelClassName="p-6 text-xxs font-mono space-y-4 animate-scale-up"
+            >
                 <div className="flex justify-between items-center border-b border-slate-800 pb-3">
                   <h3 className="font-black text-sm text-white uppercase tracking-tight">Add New Spaza Inventory SKU</h3>
                   <button 
@@ -1121,8 +1128,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
                     </button>
                   </div>
                 </form>
-              </div>
-            </div>
+            </ModalShell>
           )}
 
         </div>
@@ -1310,8 +1316,13 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
 
       {/* REAL PAYFAST PAY-BY-LINK/QR CHECKOUT MODAL */}
       {gatewayCheckout && (
-        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4 animate-fade-in font-mono">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 max-w-sm w-full shadow-2xl space-y-4 relative text-xs text-center">
+        <ModalShell
+          isOpen={!!gatewayCheckout}
+          onClose={() => setGatewayCheckout(null)}
+          closeOnBackdropClick={false}
+          maxWidth="sm"
+          panelClassName="p-6 space-y-4 text-xs text-center font-mono"
+        >
             <button
               onClick={() => setGatewayCheckout(null)}
               className="absolute top-4 right-4 text-slate-400 hover:text-white p-1 rounded-xl transition cursor-pointer"
@@ -1355,14 +1366,18 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
                 )}
               </>
             )}
-          </div>
-        </div>
+        </ModalShell>
       )}
 
       {/* DIGITAL RECEIPT & INVOICE MODAL */}
       {showReceiptModal && lastReceiptData && (
-        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4 animate-fade-in font-mono">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 max-w-md w-full shadow-2xl space-y-4 relative text-xs">
+        <ModalShell
+          isOpen={showReceiptModal && !!lastReceiptData}
+          onClose={() => setShowReceiptModal(false)}
+          closeOnBackdropClick={false}
+          maxWidth="md"
+          panelClassName="p-6 space-y-4 text-xs font-mono"
+        >
             <button
               onClick={() => setShowReceiptModal(false)}
               className="absolute top-4 right-4 text-slate-400 hover:text-white p-1 rounded-xl transition cursor-pointer"
@@ -1439,7 +1454,14 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
             <div className="grid grid-cols-2 gap-2 pt-2">
               <button
                 onClick={() => {
-                  if (triggerNotification) triggerNotification("Printing Receipt", "Sending thermal print command to connected Bluetooth printer...", "info");
+                  // No Bluetooth/thermal-printer integration exists anywhere
+                  // in this app -- this used to claim one was connected and
+                  // receiving a print command regardless. window.print()
+                  // is a real action: it opens the browser's own print
+                  // dialog, which can target any printer the device
+                  // actually has configured (including a Bluetooth one via
+                  // the OS's own driver).
+                  window.print();
                 }}
                 className="bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-200 py-2 rounded-xl text-[10px] font-bold uppercase flex items-center justify-center gap-1.5 transition cursor-pointer"
               >
@@ -1449,17 +1471,28 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
 
               <button
                 onClick={() => {
-                  if (triggerNotification) triggerNotification("WhatsApp Receipt Sent 📲", `Digital receipt sent to customer record for ${lastReceiptData.customer}.`, "success");
+                  // No WhatsApp number is captured at checkout (customerName
+                  // is a free-text name only), and no automatic send
+                  // integration is wired here -- this used to claim
+                  // "Digital receipt sent" regardless, with nothing actually
+                  // sent. Instead, open WhatsApp's own real "click to chat"
+                  // link pre-filled with the receipt text so the merchant
+                  // can pick a real recipient and send it themselves.
+                  const itemLines = lastReceiptData.items
+                    .map((item: any) => `${item.quantity} x ${item.productName} - R${item.totalPrice.toFixed(2)}`)
+                    .join('\n');
+                  const message = `SMME411 Receipt\nRef: ${lastReceiptData.txId} | ${lastReceiptData.timestamp}\nCustomer: ${lastReceiptData.customer}\n\n${itemLines}\n\nTotal: R${lastReceiptData.total.toFixed(2)}`;
+                  window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
+                  if (triggerNotification) triggerNotification("Opening WhatsApp", "Pick a contact in WhatsApp to send this receipt to.", "info");
                   setShowReceiptModal(false);
                 }}
                 className="bg-emerald-600 hover:bg-emerald-500 text-white py-2 rounded-xl text-[10px] font-bold uppercase flex items-center justify-center gap-1.5 shadow-lg transition cursor-pointer"
               >
                 <MessageSquare className="w-3.5 h-3.5" />
-                WhatsApp Receipt
+                Share via WhatsApp
               </button>
             </div>
-          </div>
-        </div>
+        </ModalShell>
       )}
 
     </div>

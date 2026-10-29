@@ -38,6 +38,9 @@ import {
 import { BusinessInfo } from '../../types';
 import { clampTrustScore } from '../../lib/score/trustScale';
 import { api, APIError } from '../../lib/api/APIClient';
+import { Card } from '../ui/Card';
+import { ModalShell } from '../ui/ModalShell';
+import { StatusBadge } from '../ui/StatusBadge';
 
 const SECTOR_LABELS: Record<string, string> = {
   grocery: 'Grocery Spaza Store',
@@ -823,7 +826,7 @@ Verified via SMME411 Pre-vettor Platform`;
   const launchProgressPercentage = Math.round((totalStepsCompleted / 4) * 100);
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl relative space-y-6" id="idea-validator-tool-root">
+    <Card radius="3xl" className="shadow-2xl relative space-y-6" id="idea-validator-tool-root">
       {/* Background Decor */}
       <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-500/5 rounded-bl-full pointer-events-none"></div>
       
@@ -838,7 +841,7 @@ Verified via SMME411 Pre-vettor Platform`;
               Free Advisor Sandbox
             </span>
           </div>
-          <h3 className="text-xl font-black text-white mt-1.5 flex items-center gap-2 tracking-tight">
+          <h3 className="text-xl font-black text-slate-100 mt-1.5 flex items-center gap-2 tracking-tight">
             <Lightbulb className="w-5 h-5 text-yellow-400 fill-yellow-400/20 animate-pulse" />
             Township Venture Success Predictor & Launch Architect
           </h3>
@@ -923,7 +926,7 @@ Verified via SMME411 Pre-vettor Platform`;
                     {generatedIdeas.map((idea, idx) => (
                       <div key={idx} className="bg-slate-900 border border-slate-800 rounded-xl p-3 space-y-1.5">
                         <div className="flex items-start justify-between gap-2">
-                          <h5 className="text-xs font-extrabold text-white">{idea.name}</h5>
+                          <h5 className="text-xs font-extrabold text-slate-100">{idea.name}</h5>
                           <span className="text-[9px] font-mono text-slate-500 whitespace-nowrap">{idea.estimatedCapital}</span>
                         </div>
                         <p className="text-[10px] text-slate-400 leading-relaxed">{idea.oneLiner}</p>
@@ -943,7 +946,7 @@ Verified via SMME411 Pre-vettor Platform`;
                       type="button"
                       onClick={handleGenerateIdeas}
                       disabled={isGeneratingIdeas}
-                      className="w-full py-1.5 text-[9px] font-extrabold uppercase text-slate-400 hover:text-white flex items-center justify-center gap-1 cursor-pointer"
+                      className="w-full py-1.5 text-[9px] font-extrabold uppercase text-slate-400 hover:text-slate-100 flex items-center justify-center gap-1 cursor-pointer"
                     >
                       <RefreshCw className="w-3 h-3" /> Generate Different Ideas
                     </button>
@@ -968,7 +971,7 @@ Verified via SMME411 Pre-vettor Platform`;
                   type="text" 
                   value={ideaName}
                   onChange={(e) => setIdeaName(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-600 p-2.5 rounded-xl text-xs text-white outline-none font-bold transition-all"
+                  className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-600 p-2.5 rounded-xl text-xs text-slate-100 outline-none font-bold transition-all"
                   placeholder="e.g. Gugulethu Logistics"
                 />
               </div>
@@ -996,7 +999,7 @@ Verified via SMME411 Pre-vettor Platform`;
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 rows={3}
-                className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-600 p-3 rounded-xl text-xs text-white outline-none leading-relaxed transition-all font-sans placeholder-slate-600"
+                className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-600 p-3 rounded-xl text-xs text-slate-100 outline-none leading-relaxed transition-all font-sans placeholder-slate-600"
                 placeholder="Explain what products/services you will trade, how you will source them, and where you intend to trade..."
               />
             </div>
@@ -1007,7 +1010,7 @@ Verified via SMME411 Pre-vettor Platform`;
                 type="text" 
                 value={targetMarket}
                 onChange={(e) => setTargetMarket(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-600 p-2.5 rounded-xl text-xs text-white outline-none transition-all"
+                className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-600 p-2.5 rounded-xl text-xs text-slate-100 outline-none transition-all"
                 placeholder="e.g. Local daily wage workers, home bakers, transport commuters..."
               />
             </div>
@@ -1043,7 +1046,7 @@ Verified via SMME411 Pre-vettor Platform`;
                       className={`py-2 text-[10px] font-black uppercase rounded-xl transition-all border ${
                         competitorDensity === d 
                           ? 'bg-blue-600 border-blue-500 text-white shadow shadow-blue-500/10' 
-                          : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
+                          : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-100'
                       }`}
                     >
                       {d}
@@ -1175,7 +1178,7 @@ Verified via SMME411 Pre-vettor Platform`;
             <div className="flex-grow flex flex-col items-center justify-center text-center space-y-4 animate-pulse select-none">
               <Loader2 className="w-12 h-12 text-indigo-500 animate-spin" />
               <div className="space-y-2">
-                <h4 className="text-xs font-black text-white uppercase tracking-widest">AI & ECONOMIC ENGINES ACTIVE...</h4>
+                <h4 className="text-xs font-black text-slate-100 uppercase tracking-widest">AI & ECONOMIC ENGINES ACTIVE...</h4>
                 <p className="text-[10px] text-slate-500 max-w-sm font-mono leading-relaxed px-4">
                   Evaluating Western Cape bylaws compliance checklists, processing competitor spatial densities, compiling industry average gross margins, and mapping 4 tactical stages to unlock immediate local micro-finance.
                 </p>
@@ -1276,7 +1279,7 @@ Verified via SMME411 Pre-vettor Platform`;
                       onClick={() => setResultsTab('blueprint')}
                       className={`flex-1 pb-2 text-[10px] font-black uppercase tracking-wider text-center border-b-2 transition-all cursor-pointer ${
                         resultsTab === 'blueprint' 
-                          ? 'border-indigo-500 text-white' 
+                          ? 'border-indigo-500 text-slate-100' 
                           : 'border-transparent text-slate-500 hover:text-slate-300'
                       }`}
                     >
@@ -1287,7 +1290,7 @@ Verified via SMME411 Pre-vettor Platform`;
                       onClick={() => setResultsTab('financials')}
                       className={`flex-1 pb-2 text-[10px] font-black uppercase tracking-wider text-center border-b-2 transition-all cursor-pointer ${
                         resultsTab === 'financials' 
-                          ? 'border-indigo-500 text-white' 
+                          ? 'border-indigo-500 text-slate-100' 
                           : 'border-transparent text-slate-500 hover:text-slate-300'
                       }`}
                     >
@@ -1298,7 +1301,7 @@ Verified via SMME411 Pre-vettor Platform`;
                       onClick={() => setResultsTab('swot')}
                       className={`flex-1 pb-2 text-[10px] font-black uppercase tracking-wider text-center border-b-2 transition-all cursor-pointer ${
                         resultsTab === 'swot' 
-                          ? 'border-indigo-500 text-white' 
+                          ? 'border-indigo-500 text-slate-100' 
                           : 'border-transparent text-slate-500 hover:text-slate-300'
                       }`}
                     >
@@ -1464,7 +1467,7 @@ Verified via SMME411 Pre-vettor Platform`;
                               <div className="bg-slate-900/60 border border-slate-800 p-3 rounded-2xl flex flex-col justify-between text-center min-h-[110px]">
                                 <div>
                                   <span className="text-[8px] text-slate-500 uppercase tracking-wider block font-bold">Month 1 Target</span>
-                                  <span className="text-xs font-black text-white font-mono mt-1 block">R {monthlyRev.toLocaleString()}</span>
+                                  <span className="text-xs font-black text-slate-100 font-mono mt-1 block">R {monthlyRev.toLocaleString()}</span>
                                   <span className="text-[8px] text-slate-400 block mt-0.5">Overhead: R{overhead}</span>
                                 </div>
                                 <div className="pt-2 border-t border-slate-950 mt-2">
@@ -1477,7 +1480,7 @@ Verified via SMME411 Pre-vettor Platform`;
                               <div className="bg-slate-900/60 border border-slate-800 p-3 rounded-2xl flex flex-col justify-between text-center min-h-[110px]">
                                 <div>
                                   <span className="text-[8px] text-slate-500 uppercase tracking-wider block font-bold">Month 2 Target</span>
-                                  <span className="text-xs font-black text-white font-mono mt-1 block">R {(monthlyRev * 2).toLocaleString()}</span>
+                                  <span className="text-xs font-black text-slate-100 font-mono mt-1 block">R {(monthlyRev * 2).toLocaleString()}</span>
                                   <span className="text-[8px] text-slate-400 block mt-0.5">COGS: R{(monthlyCOGS * 2).toLocaleString()}</span>
                                 </div>
                                 <div className="pt-2 border-t border-slate-950 mt-2">
@@ -1490,7 +1493,7 @@ Verified via SMME411 Pre-vettor Platform`;
                               <div className="bg-slate-900/60 border border-slate-800 p-3 rounded-2xl flex flex-col justify-between text-center min-h-[110px]">
                                 <div>
                                   <span className="text-[8px] text-slate-500 uppercase tracking-wider block font-bold">Month 3 Target</span>
-                                  <span className="text-xs font-black text-white font-mono mt-1 block">R {(monthlyRev * 3).toLocaleString()}</span>
+                                  <span className="text-xs font-black text-slate-100 font-mono mt-1 block">R {(monthlyRev * 3).toLocaleString()}</span>
                                   <span className="text-[8px] text-slate-400 block mt-0.5">COGS: R{(monthlyCOGS * 3).toLocaleString()}</span>
                                 </div>
                                 <div className="pt-2 border-t border-slate-950 mt-2">
@@ -1669,7 +1672,7 @@ Verified via SMME411 Pre-vettor Platform`;
 
                   <button
                     onClick={handleDownloadPlaybook}
-                    className="flex-1 sm:flex-none px-3.5 py-2.5 bg-slate-900 border border-slate-800 hover:border-slate-700 rounded-xl font-extrabold text-[10px] text-slate-300 hover:text-white transition-all text-center flex items-center justify-center gap-1.5 select-none cursor-pointer"
+                    className="flex-1 sm:flex-none px-3.5 py-2.5 bg-slate-900 border border-slate-800 hover:border-slate-700 rounded-xl font-extrabold text-[10px] text-slate-300 hover:text-slate-100 transition-all text-center flex items-center justify-center gap-1.5 select-none cursor-pointer"
                     title="Download launch playbook as a text file"
                   >
                     <Download className="w-4 h-4" />
@@ -1693,7 +1696,7 @@ Verified via SMME411 Pre-vettor Platform`;
                 <Gauge className="w-7 h-7" />
               </div>
               <div className="space-y-1">
-                <h4 className="text-xs font-black text-white uppercase tracking-wider">Predictor Readiness Standby</h4>
+                <h4 className="text-xs font-black text-slate-100 uppercase tracking-wider">Predictor Readiness Standby</h4>
                 <p className="text-[10px] text-slate-500 max-w-xs leading-normal">
                   Define your township concept on the left pane and select "Forecast success prospects & build launch roadmap" to invoke active validation models.
                 </p>
@@ -1712,27 +1715,28 @@ Verified via SMME411 Pre-vettor Platform`;
 
       {/* BUSINESS PLAN & PITCH DECK INTERACTIVE MODAL */}
       {showPlanModal && validationResult && (
-        <div className="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-4xl w-full p-6 space-y-6 max-h-[90vh] overflow-y-auto shadow-2xl relative text-left">
-            
+        <ModalShell
+          isOpen={showPlanModal}
+          onClose={() => setShowPlanModal(false)}
+          closeOnBackdropClick={false}
+          maxWidth="4xl"
+          panelClassName="p-6 space-y-6 text-left"
+        >
+
             {/* Modal Header */}
             <div className="flex justify-between items-start border-b border-slate-800 pb-4">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <span className="px-2 py-0.5 bg-indigo-500/10 text-indigo-400 font-mono text-[9px] font-bold uppercase rounded border border-indigo-500/20">
-                    SMME411 Formal Business Plan
-                  </span>
-                  <span className="px-2 py-0.5 bg-emerald-500/10 text-emerald-400 font-mono text-[9px] font-bold uppercase rounded border border-emerald-500/20">
-                    SEDA Pre-Score: {validationResult.microGrantScore}
-                  </span>
+                  <StatusBadge tone="info" size="xs" label="SMME411 Formal Business Plan" />
+                  <StatusBadge tone="success" size="xs" label={`SEDA Pre-Score: ${validationResult.microGrantScore}`} />
                 </div>
-                <h2 className="text-xl font-black text-white uppercase tracking-tight">{ideaName} - Official Plan & Playbook</h2>
+                <h2 className="text-xl font-black text-slate-100 uppercase tracking-tight">{ideaName} - Official Plan & Playbook</h2>
                 <p className="text-xs text-slate-400 font-mono">Compiled on {new Date().toLocaleDateString()} • Sector: {sector.toUpperCase()}</p>
               </div>
 
               <button 
                 onClick={() => setShowPlanModal(false)}
-                className="p-2 bg-slate-950 hover:bg-slate-800 text-slate-400 hover:text-white rounded-full transition-all cursor-pointer"
+                className="p-2 bg-slate-950 hover:bg-slate-800 text-slate-400 hover:text-slate-100 rounded-full transition-all cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1747,7 +1751,7 @@ Verified via SMME411 Pre-vettor Platform`;
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   onClick={handleCopyPitchSummary}
-                  className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-indigo-300 hover:text-white text-xs font-mono font-bold uppercase rounded-xl border border-slate-800 flex items-center gap-1.5 transition-all cursor-pointer"
+                  className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-indigo-300 hover:text-slate-100 text-xs font-mono font-bold uppercase rounded-xl border border-slate-800 flex items-center gap-1.5 transition-all cursor-pointer"
                 >
                   {copiedPitch ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5 text-indigo-400" />}
                   <span>{copiedPitch ? 'Copied Pitch' : 'Copy Pitch Summary'}</span>
@@ -1755,7 +1759,7 @@ Verified via SMME411 Pre-vettor Platform`;
 
                 <button
                   onClick={handleDownloadPlaybook}
-                  className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-200 hover:text-white text-xs font-mono font-bold uppercase rounded-xl border border-slate-800 flex items-center gap-1.5 transition-all cursor-pointer"
+                  className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-200 hover:text-slate-100 text-xs font-mono font-bold uppercase rounded-xl border border-slate-800 flex items-center gap-1.5 transition-all cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5 text-slate-400" />
                   <span>Text (.txt)</span>
@@ -1763,7 +1767,7 @@ Verified via SMME411 Pre-vettor Platform`;
 
                 <button
                   onClick={handleDownloadPlaybookMd}
-                  className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-200 hover:text-white text-xs font-mono font-bold uppercase rounded-xl border border-slate-800 flex items-center gap-1.5 transition-all cursor-pointer"
+                  className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-200 hover:text-slate-100 text-xs font-mono font-bold uppercase rounded-xl border border-slate-800 flex items-center gap-1.5 transition-all cursor-pointer"
                 >
                   <FileSpreadsheet className="w-3.5 h-3.5 text-slate-400" />
                   <span>Markdown (.md)</span>
@@ -1854,7 +1858,7 @@ Verified via SMME411 Pre-vettor Platform`;
                         {i + 1}
                       </span>
                       <div>
-                        <span className="font-semibold text-white block">{step}</span>
+                        <span className="font-semibold text-slate-100 block">{step}</span>
                         {validationResult.stepHints?.[i] && (
                           <span className="text-[10px] text-slate-400 font-mono block mt-0.5">
                             Impact: {validationResult.stepHints[i]}
@@ -1868,10 +1872,9 @@ Verified via SMME411 Pre-vettor Platform`;
 
             </div>
 
-          </div>
-        </div>
+        </ModalShell>
       )}
 
-    </div>
+    </Card>
   );
 }

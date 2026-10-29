@@ -39,6 +39,7 @@ import {
   Cpu,
   Tv
 } from 'lucide-react';
+import { Card } from '../ui/Card';
 
 import { investmentTracks, InvestmentTrack } from '../../lib/investment/tracks';
 import { SpazaFranchiseCard, PaymentGatewayCard, SpeedpointDevicesCard, FullEcosystemCard } from '../investment/InvestmentCards';
@@ -48,21 +49,26 @@ import { CohortPerformanceDashboard } from './CohortPerformanceDashboard';
 import { BusinessDNADisplay } from '../dna/BusinessDNADisplay';
 import { InvestorDashboard } from './InvestorDashboard';
 import { ILLUSTRATIVE_PORTFOLIO_TOTAL, ILLUSTRATIVE_TRUST_TIERS } from '../../lib/investor/illustrativePortfolioSample';
+import { useNdaGate } from '../../lib/investor/useNdaGate';
 
 interface InvestorPitchHubProps {
   onTriggerNotification?: (title: string, desc: string, type: 'success' | 'alert' | 'info') => void;
 }
 
 export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProps) {
-  // NDA State persisted locally
+  // NDA State. Previously this component maintained its own independent
+  // copy of the NDA-gate logic from InvestorDashboard.tsx, and it had
+  // drifted into a much more serious bug: handleSignNDA marked the NDA as
+  // signed the instant an envelope was CREATED -- i.e. the moment DocuSign
+  // emailed the signer a link, before they had opened it or signed
+  // anything, real or simulated. Sharing one hook (src/lib/investor/
+  // useNdaGate.ts) means there's exactly one place this logic can go
+  // wrong, and it only ever unlocks on a verified real signature (or an
+  // explicitly simulated one outside production).
   const [ndaForm, setNdaForm] = useState({ name: '', email: '', firm: '', agreed: false });
-  const [ndaSigned, setNdaSigned] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem('trader_os_nda_signed') === 'true';
-    } catch {
-      return false;
-    }
-  });
+  const { ndaStatus, ndaSimulated, ndaError, createEnvelope, confirmSimulatedSign, checkRealStatus } =
+    useNdaGate('trader_os_nda', onTriggerNotification);
+  const ndaSigned = ndaStatus === 'signed';
 
   // active subtab within Pitch Hub: 'tracks' | 'telemetry' | 'cohorts' | 'dna' | 'traction_dashboard'
   const [subTab, setSubTab] = useState<'tracks' | 'telemetry' | 'cohorts' | 'dna' | 'traction_dashboard'>('tracks');
@@ -117,7 +123,7 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
     ]
   });
 
-  const [ndaSubmitting, setNdaSubmitting] = useState(false);
+  const ndaSubmitting = ndaStatus === 'sending';
 
   const handleSignNDA = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -127,51 +133,12 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
       }
       return;
     }
-
-    setNdaSubmitting(true);
-    try {
-      const response = await fetch('/api/investor/nda', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: ndaForm.name, email: ndaForm.email, company: ndaForm.firm })
-      });
-      const data = await response.json();
-
-      if (!data.success) {
-        if (onTriggerNotification) {
-          onTriggerNotification("NDA Unavailable", data.message || "NDA e-signature is not available right now.", "alert");
-        }
-        return;
-      }
-
-      try {
-        localStorage.setItem('trader_os_nda_signed', 'true');
-        localStorage.setItem('trader_os_nda_meta', JSON.stringify({
-          signeeName: ndaForm.name,
-          signeeEmail: ndaForm.email,
-          signeeFirm: ndaForm.firm,
-          envelopeId: data.envelopeId,
-          signedAt: new Date().toISOString()
-        }));
-      } catch (e) {}
-
-      setNdaSigned(true);
-      if (onTriggerNotification) {
-        onTriggerNotification(
-          data.simulated ? "NDA Envelope Recorded (Simulated) ✓" : "NDA Executed Successfully ✓",
-          data.simulated
-            ? "No real e-signature provider is connected yet, so no legal envelope was actually dispatched. Access unlocked for this preview."
-            : "Welcome to the SMME411 Investment Hub. High-velocity premium options unlocked.",
-          "success"
-        );
-      }
-    } catch (err: any) {
-      if (onTriggerNotification) {
-        onTriggerNotification("NDA Request Failed", err?.message || "Could not reach the NDA service. Please try again.", "alert");
-      }
-    } finally {
-      setNdaSubmitting(false);
-    }
+    // Creating the envelope is NOT the same as signing it -- the hook
+    // only ever reports ndaStatus: 'signed' once a real signature is
+    // verified against DocuSign (or, outside production, an explicitly
+    // simulated one). This used to set ndaSigned=true right here,
+    // unlocking the whole Pitch Hub before anyone had signed anything.
+    await createEnvelope({ name: ndaForm.name, email: ndaForm.email, company: ndaForm.firm });
   };
 
   const handleExportPdf = () => {
@@ -282,17 +249,23 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
   // NDA signature GATE view
   if (!ndaSigned) {
     return (
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl max-w-2xl mx-auto space-y-6" id="nda-signature-barrier">
+      <Card radius="3xl" className="shadow-xl max-w-2xl mx-auto space-y-6" id="nda-signature-barrier">
         <div className="text-center space-y-2">
           <div className="mx-auto w-12 h-12 rounded-full bg-indigo-500/10 flex items-center justify-center text-indigo-400">
             <Landmark className="w-6 h-6 animate-pulse" />
           </div>
-          <h2 className="font-extrabold text-white text-base tracking-tight">SMME411 Investment Hub Signature Barrier</h2>
+          <h2 className="font-extrabold text-slate-100 text-base tracking-tight">SMME411 Investment Hub Signature Barrier</h2>
           <p className="text-xxs text-slate-400">Please sign the mutual Non-Disclosure Agreement (NDA) to inspect formal funding tracks & B-BBEE securitized pools.</p>
         </div>
 
+        {ndaStatus === 'unsigned' && (
         <form onSubmit={handleSignNDA} className="space-y-4">
           <div className="p-4 bg-slate-950 border border-slate-800 rounded-xl space-y-3.5 text-xxs">
+            {ndaError && (
+              <div className="p-2.5 bg-rose-500/10 border border-rose-500/30 rounded-lg text-rose-300 text-[10px]">
+                {ndaError}
+              </div>
+            )}
             <h4 className="font-bold text-slate-300 uppercase tracking-wider font-mono">Mutual Non-Disclosure Agreement Statement</h4>
             <div className="h-32 overflow-y-auto pr-1 text-slate-500 leading-normal space-y-2 border-b border-slate-900 pb-3">
               <p>This Non-Disclosure Agreement defines guidelines concerning the evaluation of the <strong>SMME411 OS</strong> proprietary financial assets and pilot operations data.</p>
@@ -308,7 +281,7 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
                   type="text"
                   required
                   placeholder="e.g. Johnathan Doe"
-                  className="w-full bg-slate-900 border border-slate-800 p-2 rounded text-white font-sans focus:border-indigo-500"
+                  className="w-full bg-slate-900 border border-slate-800 p-2 rounded text-slate-100 font-sans focus:border-indigo-500"
                   value={ndaForm.name}
                   onChange={e => setNdaForm({...ndaForm, name: e.target.value})}
                 />
@@ -320,7 +293,7 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
                   type="email"
                   required
                   placeholder="e.g. john@venturcapital.co.za"
-                  className="w-full bg-slate-900 border border-slate-800 p-2 rounded text-white font-sans focus:border-indigo-500"
+                  className="w-full bg-slate-900 border border-slate-800 p-2 rounded text-slate-100 font-sans focus:border-indigo-500"
                   value={ndaForm.email}
                   onChange={e => setNdaForm({...ndaForm, email: e.target.value})}
                 />
@@ -331,7 +304,7 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
                 <input
                   type="text"
                   placeholder="e.g. Cape Venture Funds"
-                  className="w-full bg-slate-900 border border-slate-800 p-2 rounded text-white font-sans focus:border-indigo-500"
+                  className="w-full bg-slate-900 border border-slate-800 p-2 rounded text-slate-100 font-sans focus:border-indigo-500"
                   value={ndaForm.firm}
                   onChange={e => setNdaForm({...ndaForm, firm: e.target.value})}
                 />
@@ -360,20 +333,59 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
             {ndaSubmitting ? 'Submitting...' : 'Acknowledge Terms & Unlock Pitch Hub →'}
           </button>
         </form>
-      </div>
+        )}
+
+        {ndaStatus === 'envelope_created' && (
+          <div className="p-5 bg-indigo-950/20 border border-indigo-900/30 rounded-2xl text-center space-y-3.5">
+            <span className="text-[9px] uppercase font-mono bg-indigo-500/15 border border-indigo-500/25 text-indigo-300 px-2 py-0.5 rounded-full inline-block">
+              {ndaSimulated ? 'Envelope Recorded (Simulated)' : 'Envelope Dispatched'}
+            </span>
+            {ndaSimulated ? (
+              <>
+                <p className="text-xxs text-amber-300/90 leading-normal">No real e-signature provider is connected yet, so no legal envelope was actually dispatched. Continue below to unlock this preview.</p>
+                <button
+                  type="button"
+                  onClick={confirmSimulatedSign}
+                  className="bg-indigo-600 hover:bg-indigo-500 text-white text-xxs font-bold uppercase px-5 py-2.5 rounded-xl shadow-md cursor-pointer"
+                >
+                  🖋️ Click to Complete Visual Signing
+                </button>
+              </>
+            ) : (
+              <>
+                <p className="text-xxs text-slate-400 leading-normal">A real DocuSign signing request has been emailed to <span className="text-slate-100 font-semibold">{ndaForm.email}</span>. Open it, complete the signature there, then come back and check your status.</p>
+                <button
+                  type="button"
+                  onClick={checkRealStatus}
+                  className="bg-indigo-600 hover:bg-indigo-500 text-white text-xxs font-bold uppercase px-5 py-2.5 rounded-xl shadow-md cursor-pointer"
+                >
+                  🔄 I've Signed -- Check Status
+                </button>
+              </>
+            )}
+          </div>
+        )}
+
+        {ndaStatus === 'signing' && (
+          <div className="py-10 flex flex-col items-center space-y-3">
+            <div className="w-7 h-7 border-3 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
+            <p className="text-[11px] font-mono text-indigo-400 animate-pulse">{ndaSimulated ? 'Recording signature...' : 'Checking DocuSign status...'}</p>
+          </div>
+        )}
+      </Card>
     );
   }
 
   // Pitch Hub MAIN view
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-6" id="investor-pitch-hub-panel">
+    <Card radius="3xl" padding="sm" className="shadow-xl space-y-6" id="investor-pitch-hub-panel">
       
       {/* HEADER SECTION */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-slate-800 pb-4">
         <div>
           <div className="flex items-center gap-2">
             <Landmark className="w-5 h-5 text-indigo-400" />
-            <h2 className="font-extrabold text-white text-base">
+            <h2 className="font-extrabold text-slate-100 text-base">
               Investor Pitch Hub & SMME411 Securitization
             </h2>
             <span className="text-[8px] bg-slate-950 border border-slate-800 px-2.5 py-0.5 rounded-full text-indigo-400 font-bold uppercase font-mono tracking-wider">
@@ -390,7 +402,7 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
             className={`px-3 py-1.5 rounded-lg font-black uppercase transition-all whitespace-nowrap ${
               subTab === 'tracks' 
                 ? 'bg-indigo-600 text-white shadow' 
-                : 'text-slate-400 hover:text-white'
+                : 'text-slate-400 hover:text-slate-100'
             }`}
           >
             Venture Tracks
@@ -400,7 +412,7 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
             className={`px-3 py-1.5 rounded-lg font-black uppercase transition-all whitespace-nowrap ${
               subTab === 'traction_dashboard' 
                 ? 'bg-indigo-600 text-white shadow' 
-                : 'text-slate-400 hover:text-white'
+                : 'text-slate-400 hover:text-slate-100'
             }`}
           >
             📈 Live Traction
@@ -410,7 +422,7 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
             className={`px-3 py-1.5 rounded-lg font-black uppercase transition-all whitespace-nowrap ${
               subTab === 'telemetry' 
                 ? 'bg-indigo-600 text-white shadow' 
-                : 'text-slate-400 hover:text-white'
+                : 'text-slate-400 hover:text-slate-100'
             }`}
           >
             Auditable Telemetry
@@ -420,7 +432,7 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
             className={`px-3 py-1.5 rounded-lg font-black uppercase transition-all whitespace-nowrap ${
               subTab === 'cohorts' 
                 ? 'bg-indigo-600 text-white shadow' 
-                : 'text-slate-400 hover:text-white'
+                : 'text-slate-400 hover:text-slate-100'
             }`}
           >
             Cohort Analytics
@@ -430,7 +442,7 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
             className={`px-3 py-1.5 rounded-lg font-black uppercase transition-all whitespace-nowrap ${
               subTab === 'dna' 
                 ? 'bg-indigo-600 text-white shadow' 
-                : 'text-slate-400 hover:text-white'
+                : 'text-slate-400 hover:text-slate-100'
             }`}
           >
             Sovereign DNA™
@@ -483,7 +495,7 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
                 <div className="flex items-center gap-2">
                   <span className="text-2xl">{selectedTrack.icon}</span>
                   <div>
-                    <h3 className="text-sm font-black text-white">{selectedTrack.name}</h3>
+                    <h3 className="text-sm font-black text-slate-100">{selectedTrack.name}</h3>
                     <p className="text-xxs text-indigo-400 font-mono font-bold uppercase">{selectedTrack.tagline}</p>
                   </div>
                 </div>
@@ -491,11 +503,20 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
                 <p className="text-xxs text-slate-400 leading-relaxed pt-2.5">
                   {selectedTrack.description.trim()}
                 </p>
+
+                <div className="flex flex-wrap gap-2 text-[8px] font-mono pt-1">
+                  <span className="bg-slate-900 border border-slate-800 text-slate-300 px-2 py-0.5 rounded uppercase">
+                    Investment Horizon: {selectedTrack.timeHorizon} Yrs (full-term exit)
+                  </span>
+                  <span className="bg-slate-900 border border-slate-800 text-slate-300 px-2 py-0.5 rounded uppercase">
+                    Lock-up: {selectedTrack.exitTerms.lockupYears} {selectedTrack.exitTerms.lockupYears === 1 ? 'Yr' : 'Yrs'} min. before exit
+                  </span>
+                </div>
               </div>
 
               {/* USE OF FUNDS */}
               <div className="space-y-3 pt-2">
-                <span className="text-[8px] font-mono text-slate-500 uppercase block tracking-wider">Use of Funds Allocation</span>
+                <span className="text-[8px] font-mono text-slate-500 uppercase block tracking-wider">Use of Funds Allocation (Sample Model)</span>
                 <div className="space-y-2 text-xxs font-sans">
                   {selectedTrack.useOfFunds.map((fund, idx) => (
                     <div key={idx} className="space-y-1">
@@ -522,7 +543,7 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
 
               {/* REVENUE STREAMS */}
               <div className="space-y-2 border-t border-slate-900 pt-4">
-                <span className="text-[8px] font-mono text-slate-500 uppercase block tracking-wider">Underlying Cashflow Mechanics</span>
+                <span className="text-[8px] font-mono text-slate-500 uppercase block tracking-wider">Underlying Cashflow Mechanics (Sample Model)</span>
                 <div className="flex flex-wrap gap-2 text-[9px]">
                   {selectedTrack.revenueStreams.map((stream, idx) => (
                     <div key={idx} className="bg-slate-900 border border-slate-800 px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 font-mono text-slate-300">
@@ -562,6 +583,20 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
                       <strong className="text-emerald-400 block text-[10px] mt-0.5">R {(val / 1000).toFixed(0)}k</strong>
                     </div>
                   ))}
+                </div>
+              </div>
+
+              {/* EXIT TERMS */}
+              <div className="space-y-2 border-t border-slate-900 pt-4">
+                <span className="text-[8px] font-mono text-slate-500 uppercase block tracking-wider">Exit Terms (Sample Model -- Not a Binding Term Sheet)</span>
+                <div className="bg-slate-900/60 border border-slate-800 p-3 rounded-xl space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <strong className="text-[10px] text-slate-200">{selectedTrack.exitTerms.mechanism}</strong>
+                    <span className="text-[8px] font-mono text-indigo-400 uppercase">From Year {selectedTrack.exitTerms.lockupYears}</span>
+                  </div>
+                  <p className="text-[8.5px] text-slate-400 leading-relaxed">
+                    {selectedTrack.exitTerms.details}
+                  </p>
                 </div>
               </div>
 
@@ -627,13 +662,13 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5">
             <div className="bg-slate-950 p-4 rounded-xl border border-slate-800">
               <span className="text-[9px] text-slate-500 block uppercase font-mono tracking-widest">Total Portfolios</span>
-              <span className="text-base font-black text-white block mt-0.5 font-bold font-mono">{metrics.portfolio.total.toLocaleString()}</span>
+              <span className="text-base font-black text-slate-100 block mt-0.5 font-bold font-mono">{metrics.portfolio.total.toLocaleString()}</span>
               <span className="text-[9px] text-slate-400 block mt-1">Matched spaza merchants</span>
             </div>
 
             <div className="bg-slate-950 p-4 rounded-xl border border-slate-800">
               <span className="text-[9px] text-slate-500 block uppercase font-mono tracking-widest">Active Ledgering</span>
-              <span className="text-base font-black text-white block mt-0.5 font-bold font-mono">{metrics.portfolio.active.toLocaleString()}</span>
+              <span className="text-base font-black text-slate-100 block mt-0.5 font-bold font-mono">{metrics.portfolio.active.toLocaleString()}</span>
               <span className="text-[9px] text-slate-400 block mt-1 flex items-center gap-0.5 text-emerald-400">
                 <TrendingUp className="w-3 h-3" /> 71.5% operational velocity
               </span>
@@ -720,7 +755,7 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
                     </PieChart>
                   </ResponsiveContainer>
                   <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                    <span className="text-[16px] font-black font-bold text-white">1.2K</span>
+                    <span className="text-[16px] font-black font-bold text-slate-100">1.2K</span>
                     <span className="text-[8px] text-slate-500 uppercase font-mono">Portfolios</span>
                   </div>
                 </div>
@@ -870,7 +905,7 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
         </div>
       )}
 
-    </div>
+    </Card>
   );
 }
 export default InvestorPitchHub;

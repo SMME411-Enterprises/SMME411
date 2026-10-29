@@ -35,7 +35,7 @@ const trustService = new TrustStackService();
 // that route takes no businessId and awards no points, so it was never
 // meant to require a session, but the prefix match silently 401'd every
 // anonymous lookup.
-router.use(['/status', '/submit', '/bank-statement', '/verify/manual', '/verify/cipc', '/verify/sars', '/verify/bank', '/verify/identity', '/verify/smile-identity'], requireAuthenticatedUser);
+router.use(['/status', '/submit', '/bank-statement', '/verify/manual', '/verify/cipc', '/verify/sars', '/verify/bank', '/verify/identity', '/verify/smile-identity', '/requests/:requestId/dispute'], requireAuthenticatedUser);
 
 const isLive = process.env.NODE_ENV === 'production';
 
@@ -83,6 +83,65 @@ router.get('/status', async (req, res) => {
     res.json({ success: true, requests: reqList, verifiedDocuments: docs || [], summary });
   } catch (err) {
     logError(err, { context: 'verification status' });
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// POST /requests/:requestId/dispute & /verification/requests/:requestId/dispute
+//
+// Previously a rejected verification_requests row was a dead end: the
+// admin route (backend/routes/admin/verification-review.js) could reject
+// and store a reason, but nothing let the business owner contest that
+// decision -- their only option was to submit an entirely new, unrelated
+// /submit request with no way to reference or explain why the original
+// rejection was wrong. This moves a disputed request back to the 'review'
+// status (already a valid value in verification_requests' own status
+// CHECK constraint, meant for exactly this "needs another human look"
+// case) and records the business's reason, so it resurfaces in the admin
+// queue instead of staying permanently rejected.
+router.post('/requests/:requestId/dispute', async (req, res) => {
+  try {
+    const { requestId } = req.params;
+    const { reason } = req.body || {};
+    if (!reason || !reason.trim()) {
+      return res.status(400).json({ success: false, error: 'A dispute reason is required' });
+    }
+
+    const business = await getOrCreateOwnBusiness(req.user.id);
+
+    const { data: request, error: reqErr } = await supabase
+      .from('verification_requests')
+      .select('*')
+      .eq('id', requestId)
+      .eq('business_id', business.id)
+      .single();
+    if (reqErr || !request) {
+      return res.status(404).json({ success: false, error: 'Verification request not found for your business' });
+    }
+    if (request.status !== 'rejected') {
+      return res.status(400).json({ success: false, error: `Only a rejected request can be disputed (current status: ${request.status})` });
+    }
+
+    const { data: updated, error: updErr } = await supabase
+      .from('verification_requests')
+      .update({
+        status: 'review',
+        metadata: { ...(request.metadata || {}), disputeReason: reason.trim(), disputedAt: new Date().toISOString() }
+      })
+      .eq('id', requestId)
+      .select()
+      .single();
+    if (updErr) throw updErr;
+
+    await saveVerificationLog('DISPUTE_FILED', 'rejected', 'review', `Business disputed rejection: ${reason.trim()}`, { requestId, businessId: business.id });
+
+    res.json({
+      success: true,
+      message: 'Dispute filed -- this request has been returned to the admin review queue for a second look.',
+      request: updated
+    });
+  } catch (err) {
+    logError(err, { context: 'verification dispute' });
     res.status(500).json({ success: false, error: err.message });
   }
 });
@@ -303,12 +362,19 @@ function validateSARSNumber(value) {
 
 // ─── ISSUE #1.4: CIPC/SARS AUTOMATED LIVE LOOKUP & MANUAL DOCUMENT VERIFICATION ───────────────────
 router.post('/verify/manual', async (req, res) => {
-  const { businessId, type, documentUrl, value } = req.body;
-  if (!businessId || !type || !value) {
-    return res.status(400).json({ success: false, error: 'Missing businessId, type, or verification value' });
+  const { type, documentUrl, value } = req.body;
+  if (!type || !value) {
+    return res.status(400).json({ success: false, error: 'Missing type or verification value' });
   }
 
   const isProduction = process.env.NODE_ENV === 'production';
+
+  // Resolved server-side from the authenticated caller, never taken from
+  // the request body -- this used to accept whatever businessId the
+  // client sent, so any authenticated user could award real trust-score
+  // points to a business they don't own just by passing its id.
+  const own = await getOrCreateOwnBusiness(req.user.id);
+  const businessId = own.id;
 
   try {
     const auditLogs = [
@@ -575,10 +641,15 @@ router.post('/verify', async (req, res) => {
 
 // Verify CIPC - CRITICAL: Award points
 router.post('/verify/cipc', async (req, res) => {
-  const { businessId, registrationNumber } = req.body;
+  const { registrationNumber } = req.body;
   const requestId = Math.random().toString(36).substring(2, 11);
 
-  if (!businessId || !registrationNumber) {
+  // Resolved server-side, never taken from the request body -- see the
+  // same fix on /verify/manual above.
+  const own = await getOrCreateOwnBusiness(req.user.id);
+  const businessId = own.id;
+
+  if (!registrationNumber) {
     await saveVerificationLog('CIPC_LOOKUP_FAILED', 'pending', 'failed', 'CIPC Verification aborted: Missing fields', { businessId, registrationNumber, error: 'Missing required fields', requestId });
     return res.status(400).json({
       success: false,
@@ -586,11 +657,18 @@ router.post('/verify/cipc', async (req, res) => {
     });
   }
 
-  if (registrationNumber.toLowerCase().includes('timeout')) {
-    await saveVerificationLog('CIPC_LOOKUP_TIMEOUT', 'pending', 'failed', 'CIPC Verification failed: API provider gateway timeout', { businessId, registrationNumber, error: 'API Timeout', requestId });
-    return res.status(504).json({
+  // No CIPC registry API integration is configured for this deployment,
+  // so this can only ever format-validate the submitted number -- same
+  // restriction /verify/manual already enforces for the identical check.
+  // This route used to award real trust points for a format-only check
+  // in production with no such guard at all. Re-reads NODE_ENV per
+  // request (not the module-level `isLive` computed once at import time)
+  // to match /verify/manual's own isProduction check.
+  if (process.env.NODE_ENV === 'production') {
+    await saveVerificationLog('CIPC_LOOKUP_FAILED', 'pending', 'failed', 'CIPC registry verification is not configured for production', { businessId, registrationNumber, requestId });
+    return res.status(503).json({
       success: false,
-      error: 'CIPC live API Gateway Timeout (504). Please try again later.'
+      error: 'CIPC registry verification is not configured for production'
     });
   }
 
@@ -636,10 +714,15 @@ router.post('/verify/cipc', async (req, res) => {
 
 // Verify SARS - CRITICAL: Award points
 router.post('/verify/sars', async (req, res) => {
-  const { businessId, taxNumber } = req.body;
+  const { taxNumber } = req.body;
   const requestId = Math.random().toString(36).substring(2, 11);
 
-  if (!businessId || !taxNumber) {
+  // Resolved server-side, never taken from the request body -- see the
+  // same fix on /verify/manual above.
+  const own = await getOrCreateOwnBusiness(req.user.id);
+  const businessId = own.id;
+
+  if (!taxNumber) {
     await saveVerificationLog('SARS_LOOKUP_FAILED', 'pending', 'failed', 'SARS Verification aborted: Missing fields', { businessId, taxNumber, error: 'Missing required fields', requestId });
     return res.status(400).json({
       success: false,
@@ -647,11 +730,18 @@ router.post('/verify/sars', async (req, res) => {
     });
   }
 
-  if (taxNumber.toLowerCase().includes('timeout')) {
-    await saveVerificationLog('SARS_LOOKUP_TIMEOUT', 'pending', 'failed', 'SARS Verification failed: API provider gateway timeout', { businessId, taxNumber, error: 'API Timeout', requestId });
-    return res.status(504).json({
+  // No SARS eFiling integration is configured for this deployment, so
+  // this can only ever format-validate the submitted number -- same
+  // restriction /verify/manual already enforces for the identical check.
+  // This route used to award real trust points for a format-only check
+  // in production with no such guard at all. Re-reads NODE_ENV per
+  // request (not the module-level `isLive` computed once at import time)
+  // to match /verify/manual's own isProduction check.
+  if (process.env.NODE_ENV === 'production') {
+    await saveVerificationLog('SARS_LOOKUP_FAILED', 'pending', 'failed', 'SARS registry verification is not configured for production', { businessId, taxNumber, requestId });
+    return res.status(503).json({
       success: false,
-      error: 'SARS live API Gateway Timeout (504). Please try again later.'
+      error: 'SARS registry verification is not configured for production'
     });
   }
 
@@ -698,9 +788,14 @@ router.post('/verify/sars', async (req, res) => {
 // Verify Bank Account - CRITICAL: Award points
 router.post('/verify/bank', async (req, res) => {
   try {
-    const { businessId, bankName, accountNumber } = req.body;
-    
-    if (!businessId || !bankName || !accountNumber) {
+    const { bankName, accountNumber } = req.body;
+
+    // Resolved server-side, never taken from the request body -- see the
+    // same fix on /verify/manual above.
+    const own = await getOrCreateOwnBusiness(req.user.id);
+    const businessId = own.id;
+
+    if (!bankName || !accountNumber) {
       return res.status(400).json({
         success: false,
         error: 'Missing required fields'
@@ -734,9 +829,14 @@ router.post('/verify/bank', async (req, res) => {
 // Verify Identity - CRITICAL: Award points
 router.post('/verify/identity', async (req, res) => {
   try {
-    const { businessId, idNumber } = req.body;
-    
-    if (!businessId || !idNumber) {
+    const { idNumber } = req.body;
+
+    // Resolved server-side, never taken from the request body -- see the
+    // same fix on /verify/manual above.
+    const own = await getOrCreateOwnBusiness(req.user.id);
+    const businessId = own.id;
+
+    if (!idNumber) {
       return res.status(400).json({
         success: false,
         error: 'Missing required fields'

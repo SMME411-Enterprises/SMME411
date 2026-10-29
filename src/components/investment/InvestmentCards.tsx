@@ -1,13 +1,21 @@
 // src/components/investment/InvestmentCards.tsx
 import React from 'react';
 import { ShieldCheck, Sparkles } from 'lucide-react';
+import { investmentTracks } from '../../lib/investment/tracks';
 
 interface InvestmentCardProps {
   selected: boolean;
   onSelect: () => void;
 }
 
+// IRR/MOIC/term/deployment figures come from investmentTracks (the single
+// source of truth also used by InvestmentCalculator and FourTrackComparison)
+// rather than being hardcoded a third time here -- that triplication is what
+// let these numbers drift out of sync in the first place.
+const trackById = (id: string) => investmentTracks.find((t) => t.id === id)!;
+
 export function SpazaFranchiseCard({ selected, onSelect }: InvestmentCardProps) {
+  const track = trackById('spaza_franchise');
   return (
     <div 
       className={`relative cursor-pointer bg-slate-950 border rounded-2xl p-5 flex flex-col justify-between space-y-4 transition-all duration-300 select-none ${
@@ -26,27 +34,27 @@ export function SpazaFranchiseCard({ selected, onSelect }: InvestmentCardProps) 
       </div>
       
       <div className="space-y-1">
-        <h3 className="text-sm font-black text-white">Spaza Franchise</h3>
+        <h3 className="text-sm font-black text-slate-100">Spaza Franchise</h3>
         <p className="text-xxs text-slate-400 line-clamp-1">Activate 200 formal spaza shops</p>
       </div>
 
       <div className="space-y-0.5 border-t border-slate-900 pt-2.5">
         <span className="text-[8px] text-slate-500 font-mono block uppercase">TARGET DEPLOYMENT</span>
-        <div className="text-base font-black text-emerald-400 font-bold">R 5,000,000</div>
+        <div className="text-base font-black text-emerald-400 font-bold">R {track.maxInvestment.toLocaleString('en-ZA')}</div>
       </div>
-      
+
       <div className="grid grid-cols-3 gap-1 bg-slate-900/60 p-2 rounded-xl text-center text-[9px]">
         <div className="flex flex-col">
           <span className="text-[7.5px] text-slate-500 font-mono">IRR</span>
-          <strong className="text-white font-black text-xxs mt-0.5">35%</strong>
+          <strong className="text-slate-100 font-black text-xxs mt-0.5">{track.targetIRR}%</strong>
         </div>
         <div className="flex flex-col border-x border-slate-900">
           <span className="text-[7.5px] text-slate-500 font-mono">MOIC</span>
-          <strong className="text-white font-black text-xxs mt-0.5">3.5x</strong>
+          <strong className="text-slate-100 font-black text-xxs mt-0.5">{track.targetMOIC}x</strong>
         </div>
         <div className="flex flex-col">
           <span className="text-[7.5px] text-slate-500 font-mono">TERM</span>
-          <strong className="text-white font-black text-xxs mt-0.5">10 Yrs</strong>
+          <strong className="text-slate-100 font-black text-xxs mt-0.5">{track.timeHorizon} Yrs</strong>
         </div>
       </div>
       
@@ -61,7 +69,7 @@ export function SpazaFranchiseCard({ selected, onSelect }: InvestmentCardProps) 
           <span>💰</span> <span>R 1,000/month fees</span>
         </div>
         <div className="text-[9px] text-slate-300 flex items-center gap-1.5 leading-tight">
-          <span>🏆</span> <span>10-year ownership</span>
+          <span>🏆</span> <span>Buyout option from Yr 7</span>
         </div>
       </div>
       
@@ -79,6 +87,7 @@ export function SpazaFranchiseCard({ selected, onSelect }: InvestmentCardProps) 
 }
 
 export function PaymentGatewayCard({ selected, onSelect }: InvestmentCardProps) {
+  const track = trackById('payment_gateway');
   return (
     <div 
       className={`relative cursor-pointer bg-slate-950 border rounded-2xl p-5 flex flex-col justify-between space-y-4 transition-all duration-300 select-none ${
@@ -97,30 +106,30 @@ export function PaymentGatewayCard({ selected, onSelect }: InvestmentCardProps) 
       </div>
       
       <div className="space-y-1">
-        <h3 className="text-sm font-black text-white">Payment Gateway</h3>
+        <h3 className="text-sm font-black text-slate-100">Payment Gateway</h3>
         <p className="text-xxs text-slate-400 line-clamp-1">Build the software infrastructure</p>
       </div>
 
       <div className="space-y-0.5 border-t border-slate-900 pt-2.5">
         <span className="text-[8px] text-slate-500 font-mono block uppercase">TARGET DEPLOYMENT</span>
-        <div className="text-base font-black text-blue-400 font-bold">R 2,500,000</div>
+        <div className="text-base font-black text-blue-400 font-bold">R {track.maxInvestment.toLocaleString('en-ZA')}</div>
       </div>
-      
+
       <div className="grid grid-cols-3 gap-1 bg-slate-900/60 p-2 rounded-xl text-center text-[9px]">
         <div className="flex flex-col">
           <span className="text-[7.5px] text-slate-500 font-mono">IRR</span>
-          <strong className="text-white font-black text-xxs mt-0.5">28%</strong>
+          <strong className="text-slate-100 font-black text-xxs mt-0.5">{track.targetIRR}%</strong>
         </div>
         <div className="flex flex-col border-x border-slate-900">
           <span className="text-[7.5px] text-slate-500 font-mono">MOIC</span>
-          <strong className="text-white font-black text-xxs mt-0.5">2.8x</strong>
+          <strong className="text-slate-100 font-black text-xxs mt-0.5">{track.targetMOIC}x</strong>
         </div>
         <div className="flex flex-col">
           <span className="text-[7.5px] text-slate-500 font-mono">TERM</span>
-          <strong className="text-white font-black text-xxs mt-0.5">5 Yrs</strong>
+          <strong className="text-slate-100 font-black text-xxs mt-0.5">{track.timeHorizon} Yrs</strong>
         </div>
       </div>
-      
+
       <div className="space-y-1 bg-slate-900/20 p-2.5 rounded-xl border border-slate-900/50">
         <div className="text-[9px] text-slate-300 flex items-center gap-1.5 leading-tight">
           <span>💻</span> <span>API gateway connectivity</span>
@@ -150,6 +159,7 @@ export function PaymentGatewayCard({ selected, onSelect }: InvestmentCardProps) 
 }
 
 export function SpeedpointDevicesCard({ selected, onSelect }: InvestmentCardProps) {
+  const track = trackById('speedpoint_devices');
   return (
     <div 
       className={`relative cursor-pointer bg-slate-950 border rounded-2xl p-5 flex flex-col justify-between space-y-4 transition-all duration-300 select-none ${
@@ -168,30 +178,30 @@ export function SpeedpointDevicesCard({ selected, onSelect }: InvestmentCardProp
       </div>
       
       <div className="space-y-1">
-        <h3 className="text-sm font-black text-white">Speedpoint Devices</h3>
-        <p className="text-xxs text-slate-400 line-clamp-1">Deploy 5,050 physical machines</p>
+        <h3 className="text-sm font-black text-slate-100">Speedpoint Devices</h3>
+        <p className="text-xxs text-slate-400 line-clamp-1">Deploy 5,000 physical machines</p>
       </div>
 
       <div className="space-y-0.5 border-t border-slate-900 pt-2.5">
         <span className="text-[8px] text-slate-500 font-mono block uppercase">TARGET DEPLOYMENT</span>
-        <div className="text-base font-black text-amber-400 font-bold">R 2,500,000</div>
+        <div className="text-base font-black text-amber-400 font-bold">R {track.maxInvestment.toLocaleString('en-ZA')}</div>
       </div>
-      
+
       <div className="grid grid-cols-3 gap-1 bg-slate-900/60 p-2 rounded-xl text-center text-[9px]">
         <div className="flex flex-col">
           <span className="text-[7.5px] text-slate-500 font-mono">IRR</span>
-          <strong className="text-white font-black text-xxs mt-0.5">28%</strong>
+          <strong className="text-slate-100 font-black text-xxs mt-0.5">{track.targetIRR}%</strong>
         </div>
         <div className="flex flex-col border-x border-slate-900">
           <span className="text-[7.5px] text-slate-500 font-mono">MOIC</span>
-          <strong className="text-white font-black text-xxs mt-0.5">2.8x</strong>
+          <strong className="text-slate-100 font-black text-xxs mt-0.5">{track.targetMOIC}x</strong>
         </div>
         <div className="flex flex-col">
           <span className="text-[7.5px] text-slate-500 font-mono">TERM</span>
-          <strong className="text-white font-black text-xxs mt-0.5">5 Yrs</strong>
+          <strong className="text-slate-100 font-black text-xxs mt-0.5">{track.timeHorizon} Yrs</strong>
         </div>
       </div>
-      
+
       <div className="space-y-1 bg-slate-900/20 p-2.5 rounded-xl border border-slate-900/50">
         <div className="text-[9px] text-slate-300 flex items-center gap-1.5 leading-tight">
           <span>💳</span> <span>5,000 physical card machines</span>
@@ -221,6 +231,7 @@ export function SpeedpointDevicesCard({ selected, onSelect }: InvestmentCardProp
 }
 
 export function FullEcosystemCard({ selected, onSelect }: InvestmentCardProps) {
+  const track = trackById('full_ecosystem');
   return (
     <div 
       className={`relative cursor-pointer bg-gradient-to-br from-indigo-950/30 via-slate-950 to-purple-950/20 border rounded-2xl p-5 flex flex-col justify-between space-y-4 transition-all duration-300 select-none ${
@@ -239,27 +250,27 @@ export function FullEcosystemCard({ selected, onSelect }: InvestmentCardProps) {
       </div>
       
       <div className="space-y-1">
-        <h3 className="text-sm font-black text-white">Full Ecosystem</h3>
+        <h3 className="text-sm font-black text-slate-100">Full Ecosystem</h3>
         <p className="text-xxs text-slate-400 line-clamp-1">Franchise + Gateway + Devices</p>
       </div>
 
       <div className="space-y-0.5 border-t border-slate-900 pt-2.5">
         <span className="text-[8px] text-slate-500 font-mono block uppercase">TARGET DEPLOYMENT</span>
-        <div className="text-base font-black text-purple-400 font-bold">R 10,000,000</div>
+        <div className="text-base font-black text-purple-400 font-bold">R {track.maxInvestment.toLocaleString('en-ZA')}</div>
       </div>
-      
+
       <div className="grid grid-cols-3 gap-1 bg-slate-900/60 p-2 rounded-xl text-center text-[9px]">
         <div className="flex flex-col">
           <span className="text-[7.5px] text-slate-500 font-mono">IRR</span>
-          <strong className="text-white font-black text-xxs mt-0.5">32%</strong>
+          <strong className="text-slate-100 font-black text-xxs mt-0.5">{track.targetIRR}%</strong>
         </div>
         <div className="flex flex-col border-x border-slate-900 font-bold">
           <span className="text-[7.5px] text-slate-500 font-mono">MOIC</span>
-          <strong className="text-white font-black text-xxs mt-0.5">3.2x</strong>
+          <strong className="text-slate-100 font-black text-xxs mt-0.5">{track.targetMOIC}x</strong>
         </div>
         <div className="flex flex-col">
           <span className="text-[7.5px] text-slate-500 font-mono">TERM</span>
-          <strong className="text-white font-black text-xxs mt-0.5">7 Yrs</strong>
+          <strong className="text-slate-100 font-black text-xxs mt-0.5">{track.timeHorizon} Yrs</strong>
         </div>
       </div>
       

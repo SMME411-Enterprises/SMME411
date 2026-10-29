@@ -29,10 +29,10 @@ export function PredictionChart({ title, data, format, color = '#4F46E5' }: Pred
   };
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+    <div className="bg-slate-900 rounded-xl p-6 border border-slate-800 shadow-sm flex flex-col justify-between">
       <div className="flex items-center justify-between mb-4">
-        <h3 className="font-bold text-sm text-slate-900 dark:text-white">{title}</h3>
-        <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500">
+        <h3 className="font-bold text-sm text-white light:text-slate-900">{title}</h3>
+        <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-500">
           2026 AI Model
         </span>
       </div>
@@ -63,8 +63,8 @@ export function PredictionChart({ title, data, format, color = '#4F46E5' }: Pred
         </ResponsiveContainer>
       </div>
 
-      <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-mono text-slate-500 dark:text-slate-400">
-        <span>Q4 Target: <strong className="text-slate-800 dark:text-slate-200">{formatValue(chartData[chartData.length - 1]?.value || 0)}</strong></span>
+      <div className="mt-3 pt-3 border-t border-slate-800 flex items-center justify-between text-xs font-mono text-slate-400">
+        <span>Q4 Target: <strong className="text-slate-200">{formatValue(chartData[chartData.length - 1]?.value || 0)}</strong></span>
         <span>Confidence: 94.2%</span>
       </div>
     </div>
@@ -82,14 +82,14 @@ export interface ScenarioButtonProps {
 export function ScenarioButton({ label, active, onClick, color = 'blue' }: ScenarioButtonProps) {
   const colorMap = {
     green: active
-      ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border-emerald-400 dark:border-emerald-700 shadow-sm'
-      : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-800',
+      ? 'bg-emerald-950/60 text-emerald-300 light:bg-emerald-50 light:text-emerald-700 border-emerald-700 light:border-emerald-400 shadow-sm'
+      : 'hover:bg-slate-800 text-slate-400 border-slate-800',
     blue: active
-      ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border-blue-400 dark:border-blue-700 shadow-sm'
-      : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-800',
+      ? 'bg-blue-950/60 text-blue-300 light:bg-blue-50 light:text-blue-700 border-blue-700 light:border-blue-400 shadow-sm'
+      : 'hover:bg-slate-800 text-slate-400 border-slate-800',
     red: active
-      ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border-rose-400 dark:border-rose-700 shadow-sm'
-      : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-800'
+      ? 'bg-rose-950/60 text-rose-300 light:bg-rose-50 light:text-rose-700 border-rose-700 light:border-rose-400 shadow-sm'
+      : 'hover:bg-slate-800 text-slate-400 border-slate-800'
   };
 
   const selectedClass = colorMap[color as keyof typeof colorMap] || colorMap.blue;
@@ -132,24 +132,24 @@ export function ScenarioPlanner({ scenario, predictions }: ScenarioPlannerProps)
   const current = scenarioNames[scenario] || scenarioNames.most_likely;
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm">
-      <h3 className="font-bold text-base text-slate-900 dark:text-white mb-2 flex items-center gap-2">
+    <div className="bg-slate-900 rounded-xl p-6 border border-slate-800 shadow-sm">
+      <h3 className="font-bold text-base text-white light:text-slate-900 mb-2 flex items-center gap-2">
         <span>🔮</span> Strategic Scenario Assessment: {current.label}
       </h3>
-      <p className="text-xs text-slate-600 dark:text-slate-300 mb-4">{current.desc}</p>
+      <p className="text-xs text-slate-300 mb-4">{current.desc}</p>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-        <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60">
-          <span className="font-bold text-slate-700 dark:text-slate-300 block mb-1">Risk Profile</span>
-          <p className="text-slate-500 dark:text-slate-400">{current.risk}</p>
+        <div className="p-3.5 rounded-lg bg-slate-800/60 border border-slate-700/60">
+          <span className="font-bold text-slate-300 block mb-1">Risk Profile</span>
+          <p className="text-slate-400">{current.risk}</p>
         </div>
-        <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60">
-          <span className="font-bold text-slate-700 dark:text-slate-300 block mb-1">Key Growth Levers</span>
-          <p className="text-slate-500 dark:text-slate-400">Kazang VAS top-ups, B-BBEE corporate scorecards, SEFA grants.</p>
+        <div className="p-3.5 rounded-lg bg-slate-800/60 border border-slate-700/60">
+          <span className="font-bold text-slate-300 block mb-1">Key Growth Levers</span>
+          <p className="text-slate-400">Kazang VAS top-ups, B-BBEE corporate scorecards, SEFA grants.</p>
         </div>
-        <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60">
-          <span className="font-bold text-slate-700 dark:text-slate-300 block mb-1">Recommended Action</span>
-          <p className="text-slate-500 dark:text-slate-400">Scale verified supplier network and activate automated invoice tracking.</p>
+        <div className="p-3.5 rounded-lg bg-slate-800/60 border border-slate-700/60">
+          <span className="font-bold text-slate-300 block mb-1">Recommended Action</span>
+          <p className="text-slate-400">Scale verified supplier network and activate automated invoice tracking.</p>
         </div>
       </div>
     </div>

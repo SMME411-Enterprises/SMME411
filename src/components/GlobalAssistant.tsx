@@ -281,7 +281,7 @@ export default function GlobalAssistant({
           onClick={() => setActiveAssistant('kasi')}
           className={`p-3 rounded-xl border text-center space-y-1 transition-all ${
             activeAssistant === 'kasi'
-              ? 'border-blue-500/30 bg-blue-500/10 text-white'
+              ? 'border-blue-500/30 bg-blue-500/10 text-slate-100'
               : 'border-slate-800 bg-slate-950/40 text-slate-400 hover:text-slate-100'
           }`}
         >
@@ -293,7 +293,7 @@ export default function GlobalAssistant({
           onClick={() => setActiveAssistant('compliance')}
           className={`p-3 rounded-xl border text-center space-y-1 transition-all ${
             activeAssistant === 'compliance'
-              ? 'border-blue-500/30 bg-blue-500/10 text-white'
+              ? 'border-blue-500/30 bg-blue-500/10 text-slate-100'
               : 'border-slate-800 bg-slate-950/40 text-slate-400 hover:text-slate-100'
           }`}
         >
@@ -305,7 +305,7 @@ export default function GlobalAssistant({
           onClick={() => setActiveAssistant('funding')}
           className={`p-3 rounded-xl border text-center space-y-1 transition-all ${
             activeAssistant === 'funding'
-              ? 'border-blue-500/30 bg-blue-500/10 text-white'
+              ? 'border-blue-500/30 bg-blue-500/10 text-slate-100'
               : 'border-slate-800 bg-slate-950/40 text-slate-400 hover:text-slate-100'
           }`}
         >
@@ -317,7 +317,7 @@ export default function GlobalAssistant({
           onClick={() => setActiveAssistant('academy')}
           className={`p-3 rounded-xl border text-center space-y-1 transition-all relative ${
             activeAssistant === 'academy'
-              ? 'border-blue-500/30 bg-blue-500/10 text-white'
+              ? 'border-blue-500/30 bg-blue-500/10 text-slate-100'
               : 'border-slate-800 bg-slate-950/40 text-slate-400 hover:text-slate-100'
           }`}
         >
@@ -346,7 +346,7 @@ export default function GlobalAssistant({
                   className={`px-2.5 py-1 rounded-lg font-bold flex items-center gap-1 transition-all ${
                     aiMode === 'fast'
                       ? 'bg-amber-500/20 border border-amber-500/40 text-amber-300 shadow-sm'
-                      : 'text-slate-400 hover:text-white hover:bg-slate-900'
+                      : 'text-slate-400 hover:text-slate-100 hover:bg-slate-900'
                   }`}
                 >
                   ⚡ Fast (gemini-3.1-flash-lite)
@@ -357,7 +357,7 @@ export default function GlobalAssistant({
                   className={`px-2.5 py-1 rounded-lg font-bold flex items-center gap-1 transition-all ${
                     aiMode === 'complex'
                       ? 'bg-purple-500/20 border border-purple-500/40 text-purple-300 shadow-sm'
-                      : 'text-slate-400 hover:text-white hover:bg-slate-900'
+                      : 'text-slate-400 hover:text-slate-100 hover:bg-slate-900'
                   }`}
                 >
                   🧠 Complex (gemini-3.1-pro-preview)
@@ -368,7 +368,7 @@ export default function GlobalAssistant({
                   className={`px-2.5 py-1 rounded-lg font-bold flex items-center gap-1 transition-all ${
                     aiMode === 'general'
                       ? 'bg-blue-500/20 border border-blue-500/40 text-blue-300 shadow-sm'
-                      : 'text-slate-400 hover:text-white hover:bg-slate-900'
+                      : 'text-slate-400 hover:text-slate-100 hover:bg-slate-900'
                   }`}
                 >
                   ✨ General (gemini-3.5-flash)
@@ -443,7 +443,7 @@ export default function GlobalAssistant({
                   </div>
                   <button 
                     onClick={() => setActiveQuizCourse(null)} 
-                    className="text-slate-400 hover:text-white font-extrabold text-xs"
+                    className="text-slate-400 hover:text-slate-100 font-extrabold text-xs"
                   >
                     Quit Exam
                   </button>
@@ -522,7 +522,7 @@ export default function GlobalAssistant({
                     </div>
 
                     <div className="space-y-1">
-                      <span className="font-extrabold text-sm text-white block">Certificate of Literacy Issued!</span>
+                      <span className="font-extrabold text-sm text-slate-100 block">Certificate of Literacy Issued!</span>
                       <p className="text-slate-400 max-w-sm mx-auto leading-relaxed">
                         Excellent analysis. You answered all questions correctly and pinned the <strong>{activeQuizCourse.category}</strong> badge to your CIPC Trust Profile.
                       </p>

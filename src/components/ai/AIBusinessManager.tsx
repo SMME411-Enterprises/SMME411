@@ -409,7 +409,7 @@ export function AIBusinessManager({
           className={`px-4 py-2 text-xs font-mono font-bold uppercase rounded-xl transition flex items-center gap-2 cursor-pointer ${
             activeSubTab === 'debrief'
               ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
-              : 'bg-slate-900/80 text-slate-400 hover:text-white border border-slate-800'
+              : 'bg-slate-900/80 text-slate-400 hover:text-slate-100 border border-slate-800'
           }`}
         >
           <Zap className="w-3.5 h-3.5 text-amber-400" /> Daily Debrief
@@ -420,7 +420,7 @@ export function AIBusinessManager({
           className={`px-4 py-2 text-xs font-mono font-bold uppercase rounded-xl transition flex items-center gap-2 cursor-pointer ${
             activeSubTab === 'trends'
               ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
-              : 'bg-slate-900/80 text-slate-400 hover:text-white border border-slate-800'
+              : 'bg-slate-900/80 text-slate-400 hover:text-slate-100 border border-slate-800'
           }`}
         >
           <TrendingUp className="w-3.5 h-3.5 text-emerald-400" /> Growth Trends
@@ -431,7 +431,7 @@ export function AIBusinessManager({
           className={`px-4 py-2 text-xs font-mono font-bold uppercase rounded-xl transition flex items-center gap-2 cursor-pointer ${
             activeSubTab === 'chat'
               ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
-              : 'bg-slate-900/80 text-slate-400 hover:text-white border border-slate-800'
+              : 'bg-slate-900/80 text-slate-400 hover:text-slate-100 border border-slate-800'
           }`}
         >
           <MessageSquare className="w-3.5 h-3.5 text-indigo-400" /> Live AI Advisor Chat
@@ -442,7 +442,7 @@ export function AIBusinessManager({
           className={`px-4 py-2 text-xs font-mono font-bold uppercase rounded-xl transition flex items-center gap-2 cursor-pointer ${
             activeSubTab === 'compliance'
               ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
-              : 'bg-slate-900/80 text-slate-400 hover:text-white border border-slate-800'
+              : 'bg-slate-900/80 text-slate-400 hover:text-slate-100 border border-slate-800'
           }`}
         >
           <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" /> Compliance Guard
@@ -453,7 +453,7 @@ export function AIBusinessManager({
           className={`px-4 py-2 text-xs font-mono font-bold uppercase rounded-xl transition flex items-center gap-2 cursor-pointer ${
             activeSubTab === 'funding'
               ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
-              : 'bg-slate-900/80 text-slate-400 hover:text-white border border-slate-800'
+              : 'bg-slate-900/80 text-slate-400 hover:text-slate-100 border border-slate-800'
           }`}
         >
           <Coins className="w-3.5 h-3.5 text-amber-300" /> Funding Matcher
@@ -464,7 +464,7 @@ export function AIBusinessManager({
           className={`px-4 py-2 text-xs font-mono font-bold uppercase rounded-xl transition flex items-center gap-2 cursor-pointer ${
             activeSubTab === 'knowledge'
               ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
-              : 'bg-slate-900/80 text-slate-400 hover:text-white border border-slate-800'
+              : 'bg-slate-900/80 text-slate-400 hover:text-slate-100 border border-slate-800'
           }`}
         >
           <BookOpen className="w-3.5 h-3.5 text-purple-400" /> SMME Knowledge Base
@@ -475,7 +475,7 @@ export function AIBusinessManager({
           className={`px-4 py-2 text-xs font-mono font-bold uppercase rounded-xl transition flex items-center gap-2 cursor-pointer ${
             activeSubTab === 'agent_network'
               ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
-              : 'bg-slate-900/80 text-slate-400 hover:text-white border border-slate-800'
+              : 'bg-slate-900/80 text-slate-400 hover:text-slate-100 border border-slate-800'
           }`}
         >
           <Bot className="w-3.5 h-3.5 text-emerald-400" /> Agent Network ({AGENT_NETWORK.agents.length})
@@ -486,7 +486,7 @@ export function AIBusinessManager({
       {activeSubTab === 'debrief' && (
         <div className="space-y-6 animate-in fade-in duration-200">
           <div>
-            <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+            <h2 className="text-2xl sm:text-3xl font-bold text-slate-100 tracking-tight">
               Good morning, {user.name} 👋
             </h2>
             <p className="text-xs text-slate-400 mt-1">
@@ -509,13 +509,13 @@ export function AIBusinessManager({
           {/* DYNAMIC PROACTIVE INSIGHTS FEED */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-white tracking-tight flex items-center gap-2">
+              <h3 className="text-sm font-bold text-slate-100 tracking-tight flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-amber-400" /> Dynamic AI Proactive Insights & Deadlines
               </h3>
               <button
                 onClick={() => refreshInsights()}
                 disabled={isFetchingInsights}
-                className="text-xxs font-mono text-indigo-400 hover:text-white flex items-center gap-1 transition cursor-pointer"
+                className="text-xxs font-mono text-indigo-400 hover:text-slate-100 flex items-center gap-1 transition cursor-pointer"
               >
                 <RefreshCw className={`w-3 h-3 ${isFetchingInsights ? 'animate-spin' : ''}`} /> Refresh Insights
               </button>
@@ -552,7 +552,7 @@ export function AIBusinessManager({
                     )}
                   </div>
 
-                  <h4 className="font-bold text-xs text-white leading-snug">{ins.title}</h4>
+                  <h4 className="font-bold text-xs text-slate-100 leading-snug">{ins.title}</h4>
                   <p className="text-xxs text-slate-300 leading-relaxed">{ins.description}</p>
 
                   <div className="pt-1 flex items-center justify-between border-t border-slate-800/60">
@@ -567,7 +567,7 @@ export function AIBusinessManager({
                           onNavigateToTab(ins.actionTab);
                         }
                       }}
-                      className="text-xxs font-bold text-indigo-300 hover:text-white flex items-center gap-1 transition cursor-pointer"
+                      className="text-xxs font-bold text-indigo-300 hover:text-slate-100 flex items-center gap-1 transition cursor-pointer"
                     >
                       {ins.actionText} <ArrowRight className="w-3 h-3" />
                     </button>
@@ -581,7 +581,7 @@ export function AIBusinessManager({
             <div className="flex items-center gap-3">
               <TrendingUp className="w-5 h-5 text-emerald-400 shrink-0" />
               <span>
-                Yesterday you recorded <strong className="text-white font-mono text-base">R{user.yesterdayRevenue}</strong> in cash receipts via WhatsApp ledger.
+                Yesterday you recorded <strong className="text-slate-100 font-mono text-base">R{user.yesterdayRevenue}</strong> in cash receipts via WhatsApp ledger.
               </span>
             </div>
 
@@ -671,7 +671,7 @@ export function AIBusinessManager({
                 className={`px-3 py-1 text-xs font-mono rounded-lg transition ${
                   chatMode === 'fast'
                     ? 'bg-amber-500/20 border border-amber-500/40 text-amber-300 font-bold'
-                    : 'bg-slate-800 text-slate-400 hover:text-white'
+                    : 'bg-slate-800 text-slate-400 hover:text-slate-100'
                 }`}
               >
                 ⚡ Sub-Second Fast
@@ -682,7 +682,7 @@ export function AIBusinessManager({
                 className={`px-3 py-1 text-xs font-mono rounded-lg transition ${
                   chatMode === 'complex'
                     ? 'bg-indigo-500/20 border border-indigo-500/40 text-indigo-300 font-bold'
-                    : 'bg-slate-800 text-slate-400 hover:text-white'
+                    : 'bg-slate-800 text-slate-400 hover:text-slate-100'
                 }`}
               >
                 🧠 Deep Reasoning
@@ -693,7 +693,7 @@ export function AIBusinessManager({
                 className={`px-3 py-1 text-xs font-mono rounded-lg transition ${
                   chatMode === 'research'
                     ? 'bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-bold'
-                    : 'bg-slate-800 text-slate-400 hover:text-white'
+                    : 'bg-slate-800 text-slate-400 hover:text-slate-100'
                 }`}
               >
                 🔎 Grounded Research
@@ -727,7 +727,7 @@ export function AIBusinessManager({
                     {msg.sender === 'ai' && (
                       <button
                         onClick={() => handlePlayVoiceBriefing(msg.text)}
-                        className="text-indigo-400 hover:text-white flex items-center gap-1 cursor-pointer font-mono"
+                        className="text-indigo-400 hover:text-slate-100 flex items-center gap-1 cursor-pointer font-mono"
                       >
                         <Volume2 className="w-3 h-3" /> Listen
                       </button>
@@ -782,7 +782,7 @@ export function AIBusinessManager({
               onChange={(e) => setChatInput(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
               placeholder="Ask Coach Thokozani anything about CIPC, SARS, SEFA, or wholesale stock..."
-              className="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 font-sans"
+              className="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-indigo-500 font-sans"
             />
             <button
               onClick={() => handleSendMessage()}
@@ -799,7 +799,7 @@ export function AIBusinessManager({
       {activeSubTab === 'compliance' && (
         <div className="space-y-4 animate-in fade-in duration-200">
           <div className="flex items-center justify-between">
-            <h3 className="text-base font-bold text-white tracking-tight flex items-center gap-2">
+            <h3 className="text-base font-bold text-slate-100 tracking-tight flex items-center gap-2">
               <ShieldCheck className="w-5 h-5 text-emerald-400" /> South African Regulatory & Compliance Guard
             </h3>
             <span className="text-xxs font-mono text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20">
@@ -857,7 +857,7 @@ export function AIBusinessManager({
       {activeSubTab === 'funding' && (
         <div className="space-y-4 animate-in fade-in duration-200">
           <div className="flex items-center justify-between">
-            <h3 className="text-base font-bold text-white tracking-tight flex items-center gap-2">
+            <h3 className="text-base font-bold text-slate-100 tracking-tight flex items-center gap-2">
               <Coins className="w-5 h-5 text-amber-400" /> SEFA & Development Grant Readiness
             </h3>
             <span className="text-xs font-mono text-indigo-300 bg-indigo-500/10 px-3 py-1 rounded-full border border-indigo-500/30">
@@ -937,7 +937,7 @@ export function AIBusinessManager({
           <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 border border-indigo-500/30 p-6 rounded-2xl shadow-2xl space-y-4">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
               <div>
-                <h3 className="text-lg font-bold text-white flex items-center gap-2">
+                <h3 className="text-lg font-bold text-slate-100 flex items-center gap-2">
                   <Zap className="w-5 h-5 text-amber-400" /> Permanent AI Agent Workforce & Operations
                 </h3>
                 <p className="text-xs text-slate-300 mt-1">
@@ -978,7 +978,7 @@ export function AIBusinessManager({
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                   <div className="p-2.5 bg-slate-900 rounded-lg border border-slate-800">
                     <span className="text-xxs text-slate-400 block">Health Score</span>
-                    <span className="font-bold text-white text-sm">{workforceOpsResult.health?.health?.score ?? '--'}/100</span>
+                    <span className="font-bold text-slate-100 text-sm">{workforceOpsResult.health?.health?.score ?? '--'}/100</span>
                   </div>
                   <div className="p-2.5 bg-slate-900 rounded-lg border border-slate-800">
                     <span className="text-xxs text-slate-400 block">Opportunities</span>
@@ -1036,7 +1036,7 @@ export function AIBusinessManager({
           <div className="bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-xl space-y-4">
             <div className="flex items-center justify-between border-b border-slate-800 pb-4">
               <div>
-                <h3 className="text-lg font-bold text-white flex items-center gap-2">
+                <h3 className="text-lg font-bold text-slate-100 flex items-center gap-2">
                   <Bot className="w-5 h-5 text-emerald-400" /> Consult Specialized AI Agents
                 </h3>
                 <p className="text-xs text-slate-400 mt-1">
@@ -1064,7 +1064,7 @@ export function AIBusinessManager({
                       Consult Agent <ArrowRight className="w-3 h-3" />
                     </span>
                   </div>
-                  <h4 className="text-sm font-bold text-white group-hover:text-indigo-300 transition-colors">
+                  <h4 className="text-sm font-bold text-slate-100 group-hover:text-indigo-300 transition-colors">
                     {agent.label}
                   </h4>
                   <p className="text-xs text-slate-400">

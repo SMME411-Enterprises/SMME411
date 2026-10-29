@@ -24,7 +24,7 @@ export function TaxComplianceHistoryChart({}: TaxComplianceHistoryChartProps) {
           <Calendar className="w-5 h-5" />
         </div>
         <div>
-          <h3 className="text-base font-extrabold text-white uppercase tracking-wider">
+          <h3 className="text-base font-extrabold text-slate-100 uppercase tracking-wider">
             Filing History
           </h3>
           <p className="text-xs text-slate-400 mt-0.5">

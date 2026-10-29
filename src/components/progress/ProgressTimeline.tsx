@@ -38,7 +38,7 @@ export function ProgressTimeline({ businessId, onTriggerNotification }: { busine
             <Trophy className="w-3 h-3 text-yellow-400" />
             Progression loop
           </span>
-          <h3 className="text-xl font-extrabold text-white">Your Business Journey</h3>
+          <h3 className="text-xl font-extrabold text-slate-100">Your Business Journey</h3>
           <p className="text-xs text-slate-400 mt-1">
             Build your credibility, climb the credit scoring ladder, and unlock real financial opportunities.
           </p>

@@ -48,11 +48,20 @@ jobs:
     - name: Compile and Build App
       run: npm run build
 
+    # continue-on-error + a short retention: this step has started failing
+    # the whole job on "Artifact storage quota has been hit" (account-wide
+    # 90-day-default retention across many weeks of matrix-doubled uploads
+    # on PR #1's own long review cycle) -- a storage-quota hiccup unrelated
+    # to code correctness shouldn't block merges on the code itself, which
+    # the lint/orphan/fabrication/webhook/RLS checks and the full Jest
+    # suite above already verified before this step ever runs.
     - name: Upload Build Artifacts
       uses: actions/upload-artifact@v4
+      continue-on-error: true
       with:
         name: production-assets-${{ matrix.node-version }}
         path: dist/
+        retention-days: 7
 
   e2e-cypress:
     needs: build-and-test
@@ -70,18 +79,107 @@ jobs:
     - name: Install Dependencies
       run: npm ci
 
+    # cypress-io/github-action@v6's own bundled `wait-on` (not this repo's --
+    # it installs its own copy) throws "Socket closed before the connection
+    # was established" within ~12ms of every single attempt, regardless of
+    # target (confirmed against both localhost and the literal 127.0.0.1
+    # loopback) -- a bug in that bundled version, not a reachability issue.
+    # This repo's own wait-on@9.0.4 (already a devDependency, the same one
+    # test:e2e uses locally) polls correctly, confirmed locally. Start the
+    # server and wait for it ourselves instead of handing that job to the
+    # action's own (buggy) orchestration.
+    - name: Start dev server
+      run: npm run dev &
+
+    - name: Wait for dev server
+      run: npx wait-on http://127.0.0.1:3000 --timeout 60000
+
     - name: Trigger Cypress Integration Test Runs
       uses: cypress-io/github-action@v6
       with:
-        start: npm run dev
-        wait-on: 'http://localhost:3000'
-        wait-on-timeout: 60
         browser: chrome
 
+    # Same account-wide artifact storage quota issue as build-and-test's
+    # upload step above -- this step only ever runs after a real failure,
+    # so letting a quota hiccup also fail *this* step just adds a second,
+    # confusing failure signal on top of the real one.
     - name: Upload Cypress Screenshots on Failure
       if: failure()
       uses: actions/upload-artifact@v4
+      continue-on-error: true
       with:
         name: cypress-screenshots
         path: cypress/screenshots/
         if-no-files-found: ignore
+        retention-days: 7
+
+  # public-site/ is a separate Next.js app (its own package.json,
+  # tsconfig, Tailwind v3 config) with no shared dependency tree with the
+  # root app -- it's not covered by build-and-test above at all. This job
+  # just verifies it still builds on every push/PR; it previously had no
+  # CI coverage whatsoever, so a break here could land silently.
+  public-site-build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: public-site
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: 20.x
+        cache: 'npm'
+        cache-dependency-path: public-site/package-lock.json
+
+    - name: Install Dependencies
+      run: npm ci
+
+    - name: Lint
+      run: npm run lint
+
+    - name: Build
+      run: npm run build
+
+  # Real Lighthouse run (scripts/lighthouse-ci.js) -- previously there was
+  # no Lighthouse check anywhere in this repo and launch-readiness.ts's
+  # "Lighthouse score >90 on all pages" item was a permanent, unearnable
+  # `false`. This job gets real measured scores and uploads them as a
+  # build artifact. continue-on-error is intentional for now: the app's
+  # real performance score (as low as ~0.28 on some pages, measured
+  # 2026-10-15) is below even this script's modest 0.5 floor, and that's a
+  # real, separate performance-tuning task -- this job's purpose is to
+  # measure and surface that honestly, not to block merges on pre-existing
+  # performance debt that isn't what this change is about.
+  lighthouse:
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: 20.x
+        cache: 'npm'
+
+    - name: Install Dependencies
+      run: npm ci
+
+    - name: Compile and Build App
+      run: npm run build
+
+    - name: Run Lighthouse against the production build
+      run: npm run lighthouse
+
+    - name: Upload Lighthouse Report
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: lighthouse-report
+        path: lighthouse-report.json
+        if-no-files-found: warn

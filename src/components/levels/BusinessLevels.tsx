@@ -95,7 +95,7 @@ export function BusinessLevelDisplay({ currentLevel = 3 }: BusinessLevelDisplayP
             <Award className="w-4 h-4 text-indigo-400" />
             <span>Developmental Stages</span>
           </div>
-          <h2 className="text-2xl font-black text-white tracking-tight sm:text-3xl mt-1">National Trade Levels</h2>
+          <h2 className="text-2xl font-black text-slate-100 tracking-tight sm:text-3xl mt-1">National Trade Levels</h2>
           <p className="text-slate-400 text-xs mt-1">
             Track your business advancement. Unlocking levels raises your reputation score and unlocks corporate procurement options.
           </p>
@@ -107,7 +107,7 @@ export function BusinessLevelDisplay({ currentLevel = 3 }: BusinessLevelDisplayP
           </div>
           <div>
             <div className="text-[9px] font-mono text-slate-500 font-bold uppercase tracking-wider">Your Current Stage</div>
-            <div className="text-xs font-black text-white">Level {currentLevel}: {BUSINESS_LEVELS[currentLevel - 1]?.name}</div>
+            <div className="text-xs font-black text-slate-100">Level {currentLevel}: {BUSINESS_LEVELS[currentLevel - 1]?.name}</div>
           </div>
         </div>
       </div>
@@ -131,7 +131,7 @@ export function BusinessLevelDisplay({ currentLevel = 3 }: BusinessLevelDisplayP
                   className={`
                     w-full text-left p-3.5 rounded-xl border flex items-center gap-3 transition-all cursor-pointer focus:outline-none
                     ${isActive 
-                      ? 'bg-indigo-950/20 border-indigo-500/40 text-white shadow-md' 
+                      ? 'bg-indigo-950/20 border-indigo-500/40 text-slate-100 shadow-md'
                       : 'bg-slate-950/40 border-slate-900 hover:border-slate-800 text-slate-400 hover:text-slate-200'
                     }
                   `}
@@ -177,7 +177,7 @@ export function BusinessLevelDisplay({ currentLevel = 3 }: BusinessLevelDisplayP
                       <span className="text-3xl">{lvl.icon}</span>
                       <div>
                         <span className="text-xxs font-mono text-indigo-400 font-bold uppercase tracking-wider">Stage {lvl.level} Details</span>
-                        <h3 className="text-lg font-black text-white mt-0.5">{lvl.name}</h3>
+                        <h3 className="text-lg font-black text-slate-100 mt-0.5">{lvl.name}</h3>
                       </div>
                     </div>
                     

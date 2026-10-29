@@ -4,6 +4,8 @@ import { useQRCode } from '../../lib/qr/useQRCode';
 import { downloadQRCodePNG } from '../../lib/qr/qrUtility';
 import { AnimatedTrustScore } from '../trust/AnimatedTrustScore';
 import { WebShareButton } from '../common/WebShareButton';
+import { Card } from '../ui/Card';
+import { StatusBadge } from '../ui/StatusBadge';
 
 interface PolishedPublicProfileProps {
   business?: {
@@ -60,7 +62,7 @@ export function PolishedPublicProfile({
           <div className="flex-1 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-3">
-                <h1 className="text-2xl font-bold text-white tracking-tight">{business.name}</h1>
+                <h1 className="text-2xl font-bold text-slate-100 tracking-tight">{business.name}</h1>
                 {business.verified && (
                   <span className="px-3 py-1 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-mono font-bold rounded-full flex items-center gap-1">
                     <ShieldCheck className="w-3.5 h-3.5" /> Verified SMME
@@ -77,7 +79,7 @@ export function PolishedPublicProfile({
             </div>
 
             <p className="text-sm text-slate-300">
-              Owner / Managing Director: <strong className="text-white">{business.owner}</strong>
+              Owner / Managing Director: <strong className="text-slate-100">{business.owner}</strong>
             </p>
             <p className="text-xs text-slate-400 font-mono">{business.sector}</p>
 
@@ -150,9 +152,9 @@ export function PolishedPublicProfile({
       </div>
 
       {/* Business Passport - Moody's Credit Rating Style */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+      <Card radius="2xl" className="space-y-4">
         <div className="flex items-center justify-between">
-          <h3 className="font-bold text-white text-base tracking-tight">Verified Business Passport QR</h3>
+          <h3 className="font-bold text-slate-100 text-base tracking-tight">Verified Business Passport QR</h3>
           <button
             onClick={handleDownloadQR}
             className="text-xs font-mono text-emerald-400 hover:text-emerald-300 flex items-center gap-1 font-bold transition-colors cursor-pointer"
@@ -182,17 +184,15 @@ export function PolishedPublicProfile({
               <span className="px-3 py-1 bg-slate-800 text-slate-300 text-xs font-mono rounded-full border border-slate-700">
                 Passport ID: {business.id}
               </span>
-              <span className="px-3 py-1 bg-emerald-500/10 text-emerald-400 text-xs font-mono rounded-full border border-emerald-500/20">
-                Live Status: ACTIVE
-              </span>
+              <StatusBadge label="Live Status: ACTIVE" tone="success" size="md" />
             </div>
           </div>
         </div>
-      </div>
+      </Card>
 
       {/* Reviews & Partner Testimonials */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
-        <h3 className="font-bold text-white text-base tracking-tight">Verified Partner Reviews</h3>
+      <Card radius="2xl" className="space-y-4">
+        <h3 className="font-bold text-slate-100 text-base tracking-tight">Verified Partner Reviews</h3>
         <div className="space-y-3">
           {business.reviews.length === 0 && (
             <p className="text-xs text-slate-500">No partner reviews yet.</p>
@@ -200,7 +200,7 @@ export function PolishedPublicProfile({
           {business.reviews.map((review) => (
             <div key={review.id} className="p-4 bg-slate-950 rounded-xl border border-slate-800 space-y-1">
               <div className="flex items-center justify-between">
-                <span className="font-semibold text-xs text-white">{review.author}</span>
+                <span className="font-semibold text-xs text-slate-100">{review.author}</span>
                 <div className="flex items-center text-amber-400">
                   {Array.from({ length: review.rating }).map((_, i) => (
                     <Star key={i} className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
@@ -212,7 +212,7 @@ export function PolishedPublicProfile({
             </div>
           ))}
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

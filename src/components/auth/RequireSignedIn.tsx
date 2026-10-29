@@ -41,7 +41,7 @@ export function RequireSignedIn({ children, allowedRoles, title, description }: 
             <ShieldAlert className="w-7 h-7" />
           </div>
           <div className="space-y-2">
-            <h3 className="text-lg font-black text-white">{title || 'Sign In Required'}</h3>
+            <h3 className="text-lg font-black text-slate-100">{title || 'Sign In Required'}</h3>
             <p className="text-xs text-slate-400 leading-relaxed">
               {!user
                 ? (description || 'You need to be signed in to view this page.')

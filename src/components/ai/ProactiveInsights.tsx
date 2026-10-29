@@ -1,5 +1,6 @@
 import React from 'react';
 import { Lightbulb, TrendingDown, Award, AlertTriangle, FileText, Target, ArrowRight } from 'lucide-react';
+import { Card } from '../ui/Card';
 
 interface ProactiveInsightsProps {
   businessId?: string;
@@ -56,11 +57,11 @@ export function ProactiveInsights({ businessId = 'b-gugulethu-trader', onNavigat
   ];
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
+    <Card radius="2xl" className="shadow-xl space-y-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Lightbulb className="w-5 h-5 text-amber-400" />
-          <h3 className="font-bold text-white tracking-tight">💡 Proactive AI Insights</h3>
+          <h3 className="font-bold text-slate-100 tracking-tight">💡 Proactive AI Insights</h3>
         </div>
         <span className="text-xxs font-mono text-slate-400 uppercase tracking-widest">
           {insights.length} Active Intelligence Triggers
@@ -86,6 +87,6 @@ export function ProactiveInsights({ businessId = 'b-gugulethu-trader', onNavigat
           </div>
         ))}
       </div>
-    </div>
+    </Card>
   );
 }

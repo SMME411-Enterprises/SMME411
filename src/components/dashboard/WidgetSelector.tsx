@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { Plus, Sliders, Check } from 'lucide-react';
 import * as WidgetLibrary from './widgets';
+import { Card } from '../ui/Card';
 
 interface WidgetTemplate {
   id: string;
@@ -43,22 +44,22 @@ export function WidgetSelector({ onAddWidget, activeWidgetIds }: WidgetSelectorP
 
   return (
     <div className="relative z-20">
-      <div className="flex items-center justify-between bg-slate-900 border border-slate-800 rounded-xl p-4 shadow-md">
+      <Card radius="xl" padding="sm" className="flex items-center justify-between shadow-md">
         <div className="flex items-center gap-2">
           <Sliders className="w-4 h-4 text-indigo-400" />
           <div>
-            <h4 className="text-xs font-black text-white uppercase tracking-wider">Customize Workspace Dashboard</h4>
+            <h4 className="text-xs font-black text-slate-100 uppercase tracking-wider">Customize Workspace Dashboard</h4>
             <p className="text-[10px] text-slate-400 mt-0.5">Toggle widgets to arrange your primary operational overview.</p>
           </div>
         </div>
-        
+
         <button
           onClick={() => setIsOpen(!isOpen)}
           className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xxs font-extrabold uppercase tracking-wider flex items-center gap-1.5 transition-all shadow-md active:scale-95 cursor-pointer"
         >
           <Plus className="w-3.5 h-3.5" /> Toggle Widgets
         </button>
-      </div>
+      </Card>
 
       {isOpen && (
         <div className="absolute right-0 top-full mt-2 w-full sm:w-96 bg-slate-950 border border-slate-800 rounded-xl shadow-2xl p-4 max-h-96 overflow-y-auto animate-fade-in z-30">
@@ -74,7 +75,7 @@ export function WidgetSelector({ onAddWidget, activeWidgetIds }: WidgetSelectorP
                   className="flex items-center justify-between gap-3 p-2 rounded-lg border border-slate-900 bg-slate-900/40 hover:bg-slate-900 transition-colors"
                 >
                   <div className="flex-1 min-w-0">
-                    <span className="text-xxs font-black text-white block truncate">{tpl.title}</span>
+                    <span className="text-xxs font-black text-slate-100 block truncate">{tpl.title}</span>
                     <span className="text-[9px] text-slate-500 block truncate">{tpl.description}</span>
                   </div>
                   

@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import { BusinessInfo } from '../../types';
 import { api } from '../../lib/api/APIClient';
+import { Card } from '../ui/Card';
 
 interface EcosystemPortsHubProps {
   businessInfo?: BusinessInfo;
@@ -242,7 +243,7 @@ export function EcosystemPortsHub({
               </span>
             </div>
 
-            <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight font-display flex items-center gap-2.5">
+            <h1 className="text-2xl sm:text-3xl font-black text-slate-100 tracking-tight font-display flex items-center gap-2.5">
               <Building2 className="w-7 h-7 text-blue-400" />
               Ecosystem Integration Ports
             </h1>
@@ -294,7 +295,7 @@ export function EcosystemPortsHub({
               className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer font-bold ${
                 activeCategory === tab.id
                   ? 'bg-blue-600 text-white shadow-lg'
-                  : 'text-slate-400 hover:text-white hover:bg-slate-900'
+                  : 'text-slate-400 hover:text-slate-100 hover:bg-slate-900'
               }`}
             >
               {tab.label}
@@ -309,7 +310,7 @@ export function EcosystemPortsHub({
             `${CONNECTED_PORTS_COUNT} of ${PORTS_CATALOG.length} ports have a real, live backend today; the rest are still in development.`,
             "info"
           )}
-          className="text-slate-400 hover:text-white p-2 rounded-xl bg-slate-900 border border-slate-800 transition cursor-pointer text-xs flex items-center gap-1.5 font-mono"
+          className="text-slate-400 hover:text-slate-100 p-2 rounded-xl bg-slate-900 border border-slate-800 transition cursor-pointer text-xs flex items-center gap-1.5 font-mono"
         >
           <RefreshCw className="w-3.5 h-3.5" />
           <span>Refresh Ports</span>
@@ -361,7 +362,7 @@ export function EcosystemPortsHub({
               {/* Title & Provider */}
               <div className="space-y-1">
                 <span className="text-[10px] text-slate-400 font-mono font-bold block uppercase">{port.provider}</span>
-                <h3 className="text-base font-bold text-white tracking-tight leading-snug group-hover:text-blue-300 transition-colors">
+                <h3 className="text-base font-bold text-slate-100 tracking-tight leading-snug group-hover:text-blue-300 transition-colors">
                   {port.title}
                 </h3>
                 <p className="text-xs text-slate-400 leading-relaxed font-sans line-clamp-2">
@@ -412,19 +413,19 @@ export function EcosystemPortsHub({
       </div>
 
       {/* PORT SANDBOX / API SIMULATOR */}
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-4 text-slate-100">
+      <Card radius="3xl" padding="md" className="shadow-2xl space-y-4 text-slate-100">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
               <span className="p-1.5 rounded-lg bg-blue-500/15 border border-blue-500/30 text-blue-400">
                 <Code className="w-4 h-4" />
               </span>
-              <h3 className="text-lg font-black text-white uppercase tracking-wider font-mono">
+              <h3 className="text-lg font-black text-slate-100 uppercase tracking-wider font-mono">
                 Port API Sandbox & Connector Console
               </h3>
             </div>
             <p className="text-xs text-slate-400 font-sans">
-              Selected Port: <strong className="text-white">{selectedPort.title}</strong> ({selectedPort.provider})
+              Selected Port: <strong className="text-slate-100">{selectedPort.title}</strong> ({selectedPort.provider})
             </p>
           </div>
 
@@ -491,7 +492,7 @@ export function EcosystemPortsHub({
           </div>
           )}
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

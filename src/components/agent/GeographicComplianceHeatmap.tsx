@@ -13,6 +13,7 @@ import {
   Award,
   CheckCircle2
 } from 'lucide-react';
+import { Card } from '../ui/Card';
 
 export interface ZoneComplianceData {
   id: string;
@@ -120,14 +121,14 @@ export function GeographicComplianceHeatmap({
       <div className="bg-slate-950 border border-slate-800 rounded-2xl p-5 space-y-3 font-mono text-slate-100 shadow-2xl">
         <div className="flex items-center gap-2">
           <Flame className="w-4 h-4 text-slate-500" />
-          <h3 className="text-xs font-black text-white uppercase tracking-wider">
+          <h3 className="text-xs font-black text-slate-100 uppercase tracking-wider">
             Geographic Compliance Heatmap
           </h3>
         </div>
         <div className="p-5 rounded-xl bg-slate-900/80 border border-slate-800 space-y-2">
           <div className="flex items-center gap-2">
             <Info className="w-4 h-4 text-amber-400" />
-            <h4 className="text-sm font-bold text-white">Not enough audit data yet for a density map</h4>
+            <h4 className="text-sm font-bold text-slate-100">Not enough audit data yet for a density map</h4>
           </div>
           <p className="text-xs text-slate-400 font-sans leading-relaxed">
             No zone-level compliance audit data source exists for {territoryName} yet -- there is no backend
@@ -152,7 +153,7 @@ export function GeographicComplianceHeatmap({
               <Flame className="w-4 h-4 text-emerald-400 animate-pulse" />
             </div>
             <div>
-              <h3 className="text-xs font-black text-white uppercase tracking-wider flex items-center gap-2">
+              <h3 className="text-xs font-black text-slate-100 uppercase tracking-wider flex items-center gap-2">
                 Geographic Compliance Heatmap (D3 Geo-Layer)
                 <span className="text-[9px] px-2 py-0.5 rounded bg-indigo-950 border border-indigo-800/60 text-indigo-300 font-bold">
                   DENSITY SCORE ENGINE
@@ -366,8 +367,8 @@ export function GeographicComplianceHeatmap({
         </div>
 
         {/* Right Col: Active Zone Deep Insights Card */}
-        <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-4 flex flex-col justify-between">
-          
+        <Card radius="xl" padding="sm" className="space-y-4 flex flex-col justify-between">
+
           <div className="space-y-3">
             <div className="flex items-center justify-between border-b border-slate-800 pb-2">
               <span className="text-[10px] uppercase font-bold text-slate-400 flex items-center gap-1">
@@ -384,7 +385,7 @@ export function GeographicComplianceHeatmap({
             </div>
 
             <div>
-              <h4 className="text-base font-black text-white flex items-center gap-1.5">
+              <h4 className="text-base font-black text-slate-100 flex items-center gap-1.5">
                 {activeZone.name}
               </h4>
               <p className="text-[11px] text-slate-400 font-sans mt-0.5">
@@ -432,7 +433,7 @@ export function GeographicComplianceHeatmap({
             <span className="text-slate-300 font-bold">{activeZone.lastAuditTs}</span>
           </div>
 
-        </div>
+        </Card>
 
       </div>
 

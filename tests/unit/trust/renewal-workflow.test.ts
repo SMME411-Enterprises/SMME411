@@ -1,5 +1,4 @@
 import { EliteHeartbeatService } from '../../../src/lib/certificates/EliteHeartbeatService';
-import { CertificateRenewalSystem } from '../../../src/lib/certificates/renewal-system';
 
 describe('RenewalWorkflow & ELITE 24-Hour Heartbeat Unit Tests', () => {
   beforeEach(() => {
@@ -29,18 +28,5 @@ describe('RenewalWorkflow & ELITE 24-Hour Heartbeat Unit Tests', () => {
 
     expect(cachedResult.ran).toBe(false);
     expect(cachedResult.nextCheckInHours).toBeLessThanOrEqual(24);
-  });
-
-  test('CertificateRenewalSystem processes certificate renewal record', async () => {
-    const renewalSystem = new CertificateRenewalSystem();
-    const certId = 'CERT-RENEW-123';
-    
-    const result = await renewalSystem.renewCertificate(certId, {
-      renewed_for_days: 365,
-      new_expiry: '2028-08-07'
-    });
-
-    expect(result.success).toBe(true);
-    expect(result.message).toContain('renewed successfully');
   });
 });

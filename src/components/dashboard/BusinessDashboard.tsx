@@ -3,6 +3,7 @@ import { DollarSign, Plus, Trash2, ArrowUpRight, TrendingUp, CheckCircle, Packag
 import { BusinessInfo, SaleItem, InventoryItem } from '../../types';
 import CsvBatchImporter from '../agent/CsvBatchImporter';
 import { generateAndDownloadStorefrontQrPosterPdf, generateAndDownloadStorefrontQrPoster } from '../../lib/certificates/StorefrontQrPosterGenerator';
+import { Card } from '../ui/Card';
 
 const BusinessInventory = React.lazy(() => import('./BusinessInventory'));
 
@@ -99,7 +100,7 @@ export default function BusinessDashboard({
             <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
             <span>{notification.msg}</span>
           </div>
-          <button onClick={() => setNotification(null)} className="text-slate-400 hover:text-white">✕</button>
+          <button onClick={() => setNotification(null)} className="text-slate-400 hover:text-slate-100">✕</button>
         </div>
       )}
 
@@ -108,7 +109,7 @@ export default function BusinessDashboard({
         <div className="flex items-center gap-2">
           <Store className="w-5 h-5 text-emerald-400" />
           <div>
-            <h2 className="text-sm font-black text-white">{businessInfo.name || 'Spaza Merchant Operations Hub'}</h2>
+            <h2 className="text-sm font-black text-slate-100">{businessInfo.name || 'Spaza Merchant Operations Hub'}</h2>
             <p className="text-[11px] text-slate-400">Manage daily POS sales, field agent CSV registrations & storefront compliance</p>
           </div>
         </div>
@@ -119,7 +120,7 @@ export default function BusinessDashboard({
             className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
               activeTab === 'sales' 
                 ? 'bg-emerald-600 text-slate-950 font-black shadow-lg shadow-emerald-600/20' 
-                : 'bg-slate-950 text-slate-300 hover:text-white border border-slate-800'
+                : 'bg-slate-950 text-slate-300 hover:text-slate-100 border border-slate-800'
             }`}
           >
             <DollarSign className="w-4 h-4" />
@@ -131,7 +132,7 @@ export default function BusinessDashboard({
             className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
               activeTab === 'csv_importer' 
                 ? 'bg-emerald-600 text-slate-950 font-black shadow-lg shadow-emerald-600/20' 
-                : 'bg-slate-950 text-slate-300 hover:text-white border border-slate-800'
+                : 'bg-slate-950 text-slate-300 hover:text-slate-100 border border-slate-800'
             }`}
           >
             <FileSpreadsheet className="w-4 h-4 text-emerald-400" />
@@ -163,7 +164,7 @@ export default function BusinessDashboard({
               <div className="bg-slate-900 border border-slate-800/80 p-5 rounded-2xl flex items-center justify-between shadow-xl">
                 <div>
                   <span className="text-xxs text-slate-400 uppercase font-black tracking-wider block">Today's Sales Revenue</span>
-                  <span className="text-2xl font-black text-white block mt-1">R {totalDailyRevenue.toFixed(2)}</span>
+                  <span className="text-2xl font-black text-slate-100 block mt-1">R {totalDailyRevenue.toFixed(2)}</span>
                   <span className="text-xxs text-emerald-400 flex items-center gap-1 mt-1 font-semibold">
                     <ArrowUpRight className="w-3.5 h-3.5" /> +12.4% vs yesterday
                   </span>
@@ -187,7 +188,7 @@ export default function BusinessDashboard({
               <div className="bg-slate-900 border border-slate-800/80 p-5 rounded-2xl flex items-center justify-between shadow-xl">
                 <div>
                   <span className="text-xxs text-slate-400 uppercase font-black tracking-wider block">Logged Transactions</span>
-                  <span className="text-2xl font-black text-white block mt-1">{salesList.length} Sales</span>
+                  <span className="text-2xl font-black text-slate-100 block mt-1">{salesList.length} Sales</span>
                   <span className="text-[10px] text-blue-400 block mt-1">Syncs to Digital DNA Passport</span>
                 </div>
                 <div className="p-3 bg-purple-500/10 text-purple-400 rounded-xl">
@@ -198,11 +199,11 @@ export default function BusinessDashboard({
             </div>
 
             {/* SALE LOGGER FORM CONTAINER */}
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl" id="retail-sales-logger">
+            <Card radius="2xl" padding="md" className="shadow-xl" id="retail-sales-logger">
               <div className="flex items-center justify-between border-b border-sidebar-border border-slate-800 pb-3 mb-4">
                 <div className="flex items-center gap-2">
                   <Plus className="w-5 h-5 text-blue-400" />
-                  <h3 className="text-sm font-extrabold text-white">Log Fast Cash Sale</h3>
+                  <h3 className="text-sm font-extrabold text-slate-100">Log Fast Cash Sale</h3>
                 </div>
                 <span className="text-xxs text-slate-400">Offline checkouts automatically update inventory counts</span>
               </div>
@@ -260,10 +261,10 @@ export default function BusinessDashboard({
                   <Plus className="w-4 h-4" /> Log Checkout
                 </button>
               </form>
-            </div>
+            </Card>
 
             {/* LEDGER STREAM LINES */}
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl" id="retail-ledger-stream">
+            <Card radius="2xl" padding="md" className="shadow-xl" id="retail-ledger-stream">
               <div className="flex justify-between items-center border-b border-slate-800 pb-3 mb-4">
                 <h4 className="text-sm font-extrabold text-slate-100">Daily Cash Book Audit Lines</h4>
                 <span className="text-[9px] bg-slate-800 text-slate-300 font-mono px-2 py-0.5 rounded border border-slate-700/50">
@@ -297,7 +298,7 @@ export default function BusinessDashboard({
                           </td>
                           <td className="py-3 text-slate-300 font-mono">{sale.quantity}</td>
                           <td className="py-3 text-slate-400">R {itemCost.toFixed(2)}</td>
-                          <td className="py-3 font-extrabold text-white">R {(sale.price * sale.quantity).toFixed(2)}</td>
+                          <td className="py-3 font-extrabold text-slate-100">R {(sale.price * sale.quantity).toFixed(2)}</td>
                           <td className="py-3 text-slate-500 text-right font-mono">{sale.time}</td>
                           <td className="py-3 text-center">
                             <button
@@ -314,7 +315,7 @@ export default function BusinessDashboard({
                   </tbody>
                 </table>
               </div>
-            </div>
+            </Card>
 
           </div>
 
@@ -326,7 +327,7 @@ export default function BusinessDashboard({
               <div className="border-b border-indigo-900/60 pb-3 flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <QrCode className="w-5 h-5 text-amber-400" />
-                  <h3 className="font-extrabold text-white text-sm">Storefront QR Poster Generator</h3>
+                  <h3 className="font-extrabold text-slate-100 text-sm">Storefront QR Poster Generator</h3>
                 </div>
                 <span className="text-[10px] bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded-full font-bold">
                   PDF / PNG Print Ready
@@ -359,7 +360,7 @@ export default function BusinessDashboard({
             {/* COMPLIANCE META BAR DISPLAY */}
             <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
               <div className="border-b border-slate-800 pb-3 flex items-center justify-between">
-                <h3 className="font-extrabold text-white text-sm">Regulatory DNA Indicators</h3>
+                <h3 className="font-extrabold text-slate-100 text-sm">Regulatory DNA Indicators</h3>
                 <span className="text-xxs text-emerald-400 bg-emerald-500/15 border border-emerald-500/25 px-2 py-0.5 rounded font-bold">
                   Premium DNA
                 </span>
@@ -398,7 +399,7 @@ export default function BusinessDashboard({
             {/* CRITICAL STOCK ALERTS WIDGET */}
             <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4" id="inventor-alerts-panel">
               <div className="border-b border-slate-800 pb-3 flex justify-between items-center">
-                <h4 className="font-extrabold text-white text-sm">Low Stock Indicators</h4>
+                <h4 className="font-extrabold text-slate-100 text-sm">Low Stock Indicators</h4>
                 <span className="text-rose-400 text-xxs bg-rose-500/10 border border-rose-500/20 px-2 py-0.5 rounded font-bold uppercase select-none animate-pulse">
                   Reorder lists
                 </span>

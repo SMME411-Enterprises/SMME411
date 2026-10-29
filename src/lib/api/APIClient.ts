@@ -7,6 +7,21 @@ export class APIError extends Error {
   }
 }
 
+// APIError's .message is the raw response body text (request() never
+// parses error bodies) -- usually a JSON string like
+// {"success":false,"message":"..."} or {"error":"..."}. Pulls the real
+// human-readable message back out for display, falling back to the raw
+// text (or a caller-supplied default) if it isn't JSON or has neither key.
+export function parseApiErrorMessage(err: unknown, fallback = 'Something went wrong. Please try again.'): string {
+  if (!(err instanceof APIError)) return fallback;
+  try {
+    const parsed = JSON.parse(err.message);
+    return parsed?.message || parsed?.error || err.message || fallback;
+  } catch {
+    return err.message || fallback;
+  }
+}
+
 // The offline/local mock Supabase client (used when no real project is
 // configured) has no getSession() -- guard for that instead of throwing.
 async function getSupabaseAccessToken(): Promise<string> {

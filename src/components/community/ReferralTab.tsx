@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Gift, Copy, ShieldAlert } from 'lucide-react';
+import { ModalShell } from '../ui/ModalShell';
 import { BusinessInfo } from '../../types';
 import { referralNetwork, ReferralStats } from '../../lib/network/referrals';
 
@@ -87,7 +88,7 @@ export function ReferralTab({ businessInfo, triggerNotification }: ReferralTabPr
       <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-6">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div>
-            <h2 className="text-lg font-bold text-white flex items-center gap-2">
+            <h2 className="text-lg font-bold text-slate-100 flex items-center gap-2">
               <Gift className="text-pink-400" size={20} />
               <span>Township Entrepreneur Referral & Airtime Engine</span>
             </h2>
@@ -114,7 +115,7 @@ export function ReferralTab({ businessInfo, triggerNotification }: ReferralTabPr
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 text-center space-y-1">
                 <span className="text-xs font-mono text-slate-400 uppercase">Referrals Sent</span>
-                <span className="text-2xl font-extrabold font-mono text-white block">{stats.given}</span>
+                <span className="text-2xl font-extrabold font-mono text-slate-100 block">{stats.given}</span>
               </div>
               <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 text-center space-y-1">
                 <span className="text-xs font-mono text-slate-400 uppercase">Onboarded SMMEs</span>
@@ -160,10 +161,14 @@ export function ReferralTab({ businessInfo, triggerNotification }: ReferralTabPr
       </div>
 
       {/* MODAL: REFER A BUSINESS */}
-      {showReferModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 max-w-md w-full space-y-4 shadow-2xl">
-            <h3 className="text-base font-bold text-white">Refer a Neighboring Enterprise</h3>
+      <ModalShell
+        isOpen={showReferModal}
+        onClose={() => setShowReferModal(false)}
+        maxWidth="md"
+        closeOnBackdropClick={false}
+        panelClassName="p-6 space-y-4 shadow-2xl"
+      >
+            <h3 className="text-base font-bold text-slate-100">Refer a Neighboring Enterprise</h3>
             <p className="text-xs text-slate-400">
               Enter their business name and WhatsApp number. We'll try to send them an instant onboarding invite.
             </p>
@@ -177,7 +182,7 @@ export function ReferralTab({ businessInfo, triggerNotification }: ReferralTabPr
                   placeholder="e.g. Nyanga Hardware & Paints"
                   value={refBizName}
                   onChange={(e) => setRefBizName(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-white focus:outline-none font-mono"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-slate-100 focus:outline-none font-mono"
                 />
               </div>
 
@@ -189,7 +194,7 @@ export function ReferralTab({ businessInfo, triggerNotification }: ReferralTabPr
                   placeholder="+27 82 000 0000"
                   value={refPhone}
                   onChange={(e) => setRefPhone(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-white focus:outline-none font-mono"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-slate-100 focus:outline-none font-mono"
                 />
               </div>
 
@@ -210,9 +215,7 @@ export function ReferralTab({ businessInfo, triggerNotification }: ReferralTabPr
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+      </ModalShell>
     </div>
   );
 }

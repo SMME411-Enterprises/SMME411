@@ -1,5 +1,5 @@
 // src/components/obsidian/ObsidianHub.tsx
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { 
   Folder, 
   FileText, 
@@ -19,7 +19,7 @@ import {
   CornerDownRight,
   ArrowRight
 } from 'lucide-react';
-import { FundingAdvisorWithMemory } from '../../lib/ai/AgentWithMemory';
+import { FundingAdvisorWithMemory, FUNDING_ADVISOR_MODEL } from '../../lib/ai/AgentWithMemory';
 import { ObsidianNoteManager } from '../../lib/obsidian/note-manager';
 
 interface SchemaNode {
@@ -37,8 +37,17 @@ export function ObsidianHub() {
   const [fileContent, setFileContent] = useState<string>('');
   const [advisorLogs, setAdvisorLogs] = useState<string[]>([]);
   const [advisorResult, setAdvisorResult] = useState<string | null>(null);
+  const [resultWasTemplateFallback, setResultWasTemplateFallback] = useState(false);
   const [runningAdvisor, setRunningAdvisor] = useState<boolean>(false);
   const [savingFile, setSavingFile] = useState<boolean>(false);
+
+  // One manager/adapter for the component's lifetime, not a fresh one per
+  // call -- a new ObsidianNoteManager() (and so a new, empty in-memory
+  // cache) on every selectFile()/handleSaveFileContent() call meant a save
+  // was immediately discarded: the very next reload built yet another new
+  // adapter, found nothing cached, and silently served the generic
+  // fallback template back as if it were what you'd just saved.
+  const noteManagerRef = useRef<ObsidianNoteManager>(new ObsidianNoteManager());
 
   const [vaultTree, setVaultTree] = useState<SchemaNode[]>([
     {
@@ -127,8 +136,7 @@ export function ObsidianHub() {
     setSelectedFile(path);
     
     try {
-      const manager = new ObsidianNoteManager();
-      const note = await manager.loadNote(resolvedPath);
+      const note = await noteManagerRef.current.loadNote(resolvedPath);
       setFileContent(note.serialize());
     } catch {
       setFileContent(`# Error loading file ${resolvedPath}\nConnect to Local REST API to view actual Obsidian file.`);
@@ -141,21 +149,29 @@ export function ObsidianHub() {
     setSavingFile(true);
     const resolvedPath = selectedFile.replace('{businessId}', selectedBusiness);
     try {
-      const manager = new ObsidianNoteManager();
-      const adapter = (manager as any).adapter;
-      await adapter.write(resolvedPath, fileContent);
-      alert(`✅ Note successfully saved to Obsidian Local first Vault!\nPath: ${resolvedPath}`);
+      const adapter = (noteManagerRef.current as any).adapter;
+      const reachedRealVault = await adapter.write(resolvedPath, fileContent);
+      if (reachedRealVault) {
+        alert(`✅ Note saved to the connected Obsidian vault.\nPath: ${resolvedPath}`);
+      } else {
+        alert(`⚠️ No Obsidian vault is connected -- this content is only held in this browser tab's memory and will be lost on refresh.\nPath: ${resolvedPath}`);
+      }
     } catch (err) {
       console.error(err);
-      alert(`Failed to save to local vault.`);
+      alert(`Failed to save: ${err instanceof Error ? err.message : 'unknown error'}`);
     } finally {
       setSavingFile(false);
     }
   };
 
-  const runSimulatedAgent = async () => {
+  // Runs the real FundingAdvisorWithMemory pipeline (Obsidian note load +
+  // live Supabase business data + a real Gemini call) -- not a simulation.
+  // The name used to say otherwise, left over from before that pipeline
+  // was wired up for real.
+  const runAgentAssessment = async () => {
     setRunningAdvisor(true);
     setAdvisorResult(null);
+    setResultWasTemplateFallback(false);
     // Previously a fixed list of fabricated millisecond timestamps
     // ("[195ms] Invoking Gemini API...") shown before any real work had
     // happened, and unconditionally claiming "Gemini inference finished
@@ -176,10 +192,12 @@ export function ObsidianHub() {
           : 'Assessment complete (AI-generated).',
       ]);
 
+      setResultWasTemplateFallback(wasTemplateFallback);
       setAdvisorResult(output.recommendation);
     } catch (e) {
       console.error(e);
       setAdvisorLogs(prev => [...prev, `Execution failed -- see console for details.`]);
+      setResultWasTemplateFallback(true);
       setAdvisorResult(`⚠️ [Template -- assessment failed] Secure SARS tax clearance and continue declaring natural beneficial ownership registry items (5% voting power or greater) to maintain professional funding readiness levels.`);
     } finally {
       setRunningAdvisor(false);
@@ -206,7 +224,7 @@ export function ObsidianHub() {
             className={`flex items-center gap-1.5 py-1 px-2 hover:bg-slate-800 rounded-lg cursor-pointer border ${
               selectedFile === node.path 
                 ? 'bg-blue-600/10 text-blue-400 border-blue-500/20' 
-                : 'text-slate-400 border-transparent hover:text-white'
+                : 'text-slate-400 border-transparent hover:text-slate-100'
             }`}
             style={{ paddingLeft: `${depth * 14 + 8}px` }}
           >
@@ -227,11 +245,11 @@ export function ObsidianHub() {
           <span className="text-[10px] bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-3 py-1 rounded-full font-black uppercase tracking-widest">
             Obsidian Local-First MD Engine
           </span>
-          <h2 className="text-xl md:text-2xl font-black text-white tracking-tight mt-2">
-            Centralized Obsidian Vault & Agent Memory Hub
+          <h2 className="text-xl md:text-2xl font-black text-slate-100 tracking-tight mt-2">
+            Local Obsidian Vault & Agent Memory Hub
           </h2>
           <p className="text-xs text-slate-400 mt-1 max-w-xl">
-            Integrate bi-directional, local-first markdown filing and programmatic memory adaptation into your AI-assisted SMME compliance flow.
+            Bi-directional markdown filing and AI memory, against an Obsidian vault on this device -- not a shared or cross-business store.
           </p>
         </div>
 
@@ -239,7 +257,7 @@ export function ObsidianHub() {
           <button 
             onClick={() => setActiveTab('vault')}
             className={`px-3 py-1.5 text-xxs font-extrabold uppercase tracking-widest rounded-lg flex items-center gap-1.5 transition-all ${
-              activeTab === 'vault' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'
+              activeTab === 'vault' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-slate-100'
             }`}
           >
             <Folder className="w-3.5 h-3.5" /> Vault
@@ -247,7 +265,7 @@ export function ObsidianHub() {
           <button 
             onClick={() => setActiveTab('agent')}
             className={`px-3 py-1.5 text-xxs font-extrabold uppercase tracking-widest rounded-lg flex items-center gap-1.5 transition-all ${
-              activeTab === 'agent' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'
+              activeTab === 'agent' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-slate-100'
             }`}
           >
             <Cpu className="w-3.5 h-3.5 animate-pulse" /> Agent Memory
@@ -255,7 +273,7 @@ export function ObsidianHub() {
           <button 
             onClick={() => setActiveTab('architecture')}
             className={`px-3 py-1.5 text-xxs font-extrabold uppercase tracking-widest rounded-lg flex items-center gap-1.5 transition-all ${
-              activeTab === 'architecture' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'
+              activeTab === 'architecture' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-slate-100'
             }`}
           >
             <Code className="w-3.5 h-3.5" /> Specs
@@ -322,7 +340,7 @@ export function ObsidianHub() {
               <div className="flex gap-2">
                 <button 
                   onClick={() => selectFile(selectedFile)}
-                  className="bg-slate-900 hover:bg-slate-800 border border-slate-800 p-2 rounded-lg text-slate-400 hover:text-white transition-all select-none"
+                  className="bg-slate-900 hover:bg-slate-800 border border-slate-800 p-2 rounded-lg text-slate-400 hover:text-slate-100 transition-all select-none"
                   title="Reload note from engine"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
@@ -357,7 +375,7 @@ export function ObsidianHub() {
               <Cpu className="w-7 h-7" />
             </div>
             <div>
-              <h3 className="text-sm font-black text-white uppercase tracking-wider">AI Agent with Obsidian Long-Term Memory</h3>
+              <h3 className="text-sm font-black text-slate-100 uppercase tracking-wider">AI Agent with Obsidian Long-Term Memory</h3>
               <p className="text-xxs text-slate-400">Trigger simulated Obsidian Local REST API + Supabase hybrid inference loops</p>
             </div>
           </div>
@@ -385,13 +403,13 @@ export function ObsidianHub() {
                   <label className="text-[10px] text-slate-400">Selected Model</label>
                   <div className="bg-slate-950 border border-slate-800 text-slate-200 text-xxs py-2 px-3 rounded-lg font-mono flex items-center gap-1.5">
                     <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                    <span>gemini-2.0-flash</span>
+                    <span>{FUNDING_ADVISOR_MODEL}</span>
                   </div>
                 </div>
               </div>
 
-              <button 
-                onClick={runSimulatedAgent}
+              <button
+                onClick={runAgentAssessment}
                 disabled={runningAdvisor}
                 className="w-full bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-800 disabled:text-slate-500 text-white font-black py-3 rounded-xl flex items-center justify-center gap-2 transition-all shadow-lg shadow-indigo-500/10"
               >
@@ -408,7 +426,7 @@ export function ObsidianHub() {
                 {advisorLogs.length === 0 ? (
                   <div className="flex-1 flex flex-col items-center justify-center text-slate-600 py-10 text-center">
                     <History className="w-8 h-8 mb-2" />
-                    <p className="text-xxs font-mono">Simulated execution pipeline trace details will print here</p>
+                    <p className="text-xxs font-mono">Execution trace details will print here</p>
                   </div>
                 ) : (
                   <div className="flex-1 bg-slate-950 p-4 rounded-lg font-mono text-[10px] text-sky-400 space-y-1.5 overflow-y-auto max-h-[160px] border border-slate-900 leading-relaxed">
@@ -425,12 +443,21 @@ export function ObsidianHub() {
 
           </div>
 
-          {/* ADVISOR RECOMMENDATION DISPLAY */}
+          {/* ADVISOR RECOMMENDATION DISPLAY -- heading matches the log line
+              above it instead of always claiming "Gemini Enhanced" even
+              when the live call failed/was unavailable and this is really
+              the static template fallback text. */}
           {advisorResult && (
-            <div className="bg-[#006A4E]/5 border border-[#006A4E]/20 p-5 rounded-2xl space-y-3 animate-fade-in">
-              <div className="flex items-center gap-2 text-[#006A4E]">
-                <Sparkles className="w-4 h-4 fill-emerald-100" />
-                <span className="text-xxs font-black uppercase tracking-widest font-mono">Gemini Enhanced Recommendation Output</span>
+            <div className={`p-5 rounded-2xl space-y-3 animate-fade-in border ${
+              resultWasTemplateFallback
+                ? 'bg-amber-500/5 border-amber-500/20'
+                : 'bg-[#006A4E]/5 border-[#006A4E]/20'
+            }`}>
+              <div className={`flex items-center gap-2 ${resultWasTemplateFallback ? 'text-amber-400' : 'text-[#006A4E]'}`}>
+                {resultWasTemplateFallback ? <AlertCircle className="w-4 h-4" /> : <Sparkles className="w-4 h-4 fill-emerald-100" />}
+                <span className="text-xxs font-black uppercase tracking-widest font-mono">
+                  {resultWasTemplateFallback ? 'Template Fallback (Live AI Unavailable)' : 'Gemini Enhanced Recommendation Output'}
+                </span>
               </div>
               <p className="text-xs text-slate-300 font-medium leading-relaxed">
                 {advisorResult}
@@ -444,7 +471,7 @@ export function ObsidianHub() {
       {activeTab === 'architecture' && (
         <div className="bg-slate-950 border border-slate-900 rounded-3xl p-6 text-left space-y-6">
           <div className="pb-4 border-b border-slate-900">
-            <h3 className="text-sm font-black text-white uppercase tracking-wider">Obsidian 3-Layer Integration Architecture</h3>
+            <h3 className="text-sm font-black text-slate-100 uppercase tracking-wider">Obsidian 3-Layer Integration Architecture</h3>
             <p className="text-xxs text-slate-400">Clean division of programmatic structures, system parameters, and relational tracking.</p>
           </div>
 

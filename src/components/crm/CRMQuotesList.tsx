@@ -68,7 +68,7 @@ export function CRMQuotesList({
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div>
-          <h3 className="text-base font-bold text-white flex items-center gap-2">
+          <h3 className="text-base font-bold text-slate-100 flex items-center gap-2">
             <span>Quotations & Invoicing Archive</span>
             <span className="text-xs font-mono font-normal text-slate-400">({quotes.length} total)</span>
           </h3>
@@ -85,7 +85,7 @@ export function CRMQuotesList({
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               placeholder="Search quote #, client..."
-              className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white focus:outline-none"
+              className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl pl-9 pr-3 py-1.5 text-xs text-slate-100 focus:outline-none"
             />
           </div>
           <button
@@ -143,7 +143,7 @@ export function CRMQuotesList({
                       {quote.status.replace('_', ' ')}
                     </span>
                   </div>
-                  <h4 className="text-sm font-bold text-white mt-1">{quote.contactName}</h4>
+                  <h4 className="text-sm font-bold text-slate-100 mt-1">{quote.contactName}</h4>
                   <p className="text-[11px] text-slate-400 font-mono">
                     Issued: {quote.issueDate} • Exp: {quote.expiryDate}
                   </p>

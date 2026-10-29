@@ -127,7 +127,18 @@ export class AgentOrchestrator {
   // (backend/routes/agents.js's POST /agents/daily-operations) doesn't
   // need to change; the new scheduler (backend/server.js) passes
   // 'scheduler' explicitly.
-  async runDailyOperations(triggeredBy: 'scheduler' | 'admin' = 'admin'): Promise<OperationsDailySummary> {
+  async runDailyOperations(triggeredBy: 'scheduler' | 'admin' = 'admin'): Promise<OperationsDailySummary | null> {
+    // The scheduler (backend/server.js) re-fires this 30s after every
+    // process boot, so a restart/redeploy later the same day used to
+    // insert a second identical daily report and re-page the on-call
+    // alert for the same already-seen issues. An admin manually
+    // re-running it from Command Centre still should, so the skip only
+    // applies to the automatic scheduler path.
+    if (triggeredBy === 'scheduler' && (await this.hasLoggedToday('daily', null))) {
+      console.log('[AgentOrchestrator] Daily operations already logged today -- skipping duplicate scheduled run.');
+      return null;
+    }
+
     const taskResults: Array<{ task: string; timeSlot: string; result: any }> = [];
     let tasksRunCount = 0;
 
@@ -175,13 +186,50 @@ export class AgentOrchestrator {
   // weekly-operations.ts. WeeklyOperations previously sat unused
   // (instantiated in this class but never called), so none of its duties
   // had ever actually run.
-  async runWeeklyOperations(triggeredBy: 'scheduler' | 'admin' = 'admin'): Promise<{ day: string; report: any }> {
+  async runWeeklyOperations(triggeredBy: 'scheduler' | 'admin' = 'admin'): Promise<{ day: string; report: any } | null> {
     const handler = WEEKLY_DAY_HANDLERS[new Date().getDay()];
+
+    if (triggeredBy === 'scheduler' && (await this.hasLoggedToday('weekly', handler.day))) {
+      console.log(`[AgentOrchestrator] Weekly '${handler.day}' report already logged today -- skipping duplicate scheduled run.`);
+      return null;
+    }
+
     const report = await handler.run(this.weeklyOps);
 
     await this.logOperationsRun('weekly', handler.day, report, 0, triggeredBy);
 
     return { day: handler.day, report };
+  }
+
+  // Scoped to today (UTC) rather than the full history, since a restart
+  // later the same calendar day is exactly the duplicate-run case this
+  // guards against -- yesterday's (or last week's, for the same weekday
+  // theme) report should never block today's real run.
+  private async hasLoggedToday(runType: 'daily' | 'weekly', weeklyDay: string | null): Promise<boolean> {
+    try {
+      const todayStart = new Date();
+      todayStart.setUTCHours(0, 0, 0, 0);
+
+      let query = this.supabase
+        .from('agent_operations_log')
+        .select('id')
+        .eq('run_type', runType)
+        .gte('created_at', todayStart.toISOString());
+
+      if (weeklyDay) {
+        query = query.eq('weekly_day', weeklyDay);
+      }
+
+      const { data, error } = await query.limit(1);
+      if (error) {
+        console.warn('[AgentOrchestrator] Failed to check for an existing operations log entry:', error.message);
+        return false;
+      }
+      return Boolean(data && data.length > 0);
+    } catch (err) {
+      console.warn('[AgentOrchestrator] Failed to check for an existing operations log entry:', (err as Error).message);
+      return false;
+    }
   }
 
   private async logOperationsRun(

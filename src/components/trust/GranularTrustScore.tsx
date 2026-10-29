@@ -37,18 +37,7 @@ function levelFromScore(val: number): string {
   return 'BRONZE';
 }
 
-const SAMPLE_BREAKDOWN: BreakdownItem[] = [
-  { id: 'bank', label: 'Bank Verified', icon: '🏦', points: 20, maxPoints: 20, action: 'Already done' },
-  { id: 'sars', label: 'SARS Compliant', icon: '📋', points: 15, maxPoints: 15, action: 'Already done' },
-  { id: 'cipc', label: 'CIPC Active', icon: '📄', points: 40, maxPoints: 40, action: 'Already done' },
-  { id: 'financial', label: 'Financial Records', icon: '📊', points: 25, maxPoints: 30, action: 'Upload 3 months of records → +5 points' },
-  { id: 'reviews', label: 'Customer Reviews', icon: '⭐', points: 12, maxPoints: 20, action: 'Get 8 more reviews → +8 points' },
-  { id: 'training', label: 'Training Complete', icon: '🎓', points: 18, maxPoints: 20, action: 'Complete 1 more course → +2 points' },
-  { id: 'inventory', label: 'Inventory Synced', icon: '📦', points: 14, maxPoints: 20, action: 'Sync inventory → +6 points' },
-  { id: 'passport', label: 'Business Passport', icon: '📕', points: 35, maxPoints: 35, action: 'Already done' },
-];
-
-export function GranularTrustScore({ score, level: levelProp, breakdown = SAMPLE_BREAKDOWN }: GranularTrustScoreProps) {
+export function GranularTrustScore({ score, level: levelProp, breakdown = [] }: GranularTrustScoreProps) {
   // Prefer the already-computed server-side level (correct even if this
   // component's own score->tier thresholds ever drift from
   // TrustScoreEngine's); only derive one locally when the caller doesn't
@@ -66,7 +55,7 @@ export function GranularTrustScore({ score, level: levelProp, breakdown = SAMPLE
           <div>
             <h3 className="text-xs uppercase font-mono tracking-wider font-extrabold text-slate-400">Trust Score Engine</h3>
             <div className="flex items-baseline gap-2 mt-0.5">
-              <span className="text-3xl font-black text-white font-mono tracking-tight">{score}</span>
+              <span className="text-3xl font-black text-slate-100 font-mono tracking-tight">{score}</span>
               <span className="text-xs text-slate-500 font-mono font-bold">/ 1000 pts</span>
             </div>
           </div>
@@ -82,6 +71,10 @@ export function GranularTrustScore({ score, level: levelProp, breakdown = SAMPLE
       <div className="space-y-3">
         <h4 className="text-xxs uppercase font-mono tracking-wider font-extrabold text-slate-500">How Your Score is Built</h4>
         
+        {breakdown.length === 0 && (
+          <p className="text-xxs text-slate-500 italic">No verification breakdown available yet.</p>
+        )}
+
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {breakdown.map((item) => {
             const isCompleted = item.points === item.maxPoints;
@@ -93,7 +86,7 @@ export function GranularTrustScore({ score, level: levelProp, breakdown = SAMPLE
                 
                 <div className="flex-1 space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-slate-200 font-sans group-hover:text-white transition-colors">{item.label}</span>
+                    <span className="text-xs font-bold text-slate-200 font-sans group-hover:text-slate-100 transition-colors">{item.label}</span>
                     <span className="text-xxs font-mono font-black text-indigo-400">+{item.points} pts</span>
                   </div>
                   
@@ -123,12 +116,13 @@ export function GranularTrustScore({ score, level: levelProp, breakdown = SAMPLE
       </div>
 
       {/* Improvement Suggestions */}
+      {breakdown.some(item => item.points < item.maxPoints) && (
       <div className="p-4 bg-indigo-600/10 border border-indigo-500/20 rounded-2xl space-y-3">
         <div className="flex items-center gap-2">
           <HelpCircle size={14} className="text-indigo-400 animate-pulse" />
           <h4 className="text-xxs uppercase font-mono tracking-wider font-extrabold text-indigo-300">How to Improve Your Score</h4>
         </div>
-        
+
         <div className="space-y-2.5">
           {breakdown
             .filter(item => item.points < item.maxPoints)
@@ -148,6 +142,7 @@ export function GranularTrustScore({ score, level: levelProp, breakdown = SAMPLE
             })}
         </div>
       </div>
+      )}
     </div>
   );
 }

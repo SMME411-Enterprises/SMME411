@@ -155,7 +155,7 @@ export function HighStakesConfirmationDialog({
               <span className={`text-xxs font-mono font-bold uppercase px-2.5 py-0.5 rounded-full border ${config.badge}`}>
                 {config.badge}
               </span>
-              <h3 className="text-base font-bold text-white tracking-tight mt-1">
+              <h3 className="text-base font-bold text-slate-100 tracking-tight mt-1">
                 {config.title}
               </h3>
             </div>
@@ -163,7 +163,7 @@ export function HighStakesConfirmationDialog({
           <button
             onClick={onClose}
             disabled={isSubmitting}
-            className="text-slate-400 hover:text-white p-1 rounded-lg transition cursor-pointer"
+            className="text-slate-400 hover:text-slate-100 p-1 rounded-lg transition cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -203,7 +203,7 @@ export function HighStakesConfirmationDialog({
                   if (errorMsg) setErrorMsg(null);
                 }}
                 placeholder="e.g. 25000"
-                className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-sm text-white placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-amber-500/40"
+                className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-sm text-slate-100 placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-amber-500/40"
               />
             </div>
           )}

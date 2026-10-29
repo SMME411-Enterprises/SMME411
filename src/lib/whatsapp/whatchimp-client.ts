@@ -183,6 +183,27 @@ export async function sendWhatsAppMessage(
   };
 }
 
+// A broadcast of a few hundred recipients used to await one WhatsApp send
+// at a time -- a few hundred sequential provider round-trips inside one
+// call, with no batching against WhatChimp/Meta's own rate limits either
+// way. Runs up to `limit` sends concurrently instead, same fix as
+// backend/routes/crm.js's campaign dispatch (which calls into
+// sendWhatsAppMessage directly rather than through this broadcast
+// helper, so each needed its own copy of this small utility).
+async function mapWithConcurrency<T, R>(items: T[], limit: number, fn: (item: T, index: number) => Promise<R>): Promise<R[]> {
+  const results: R[] = new Array(items.length);
+  let next = 0;
+  async function worker() {
+    for (;;) {
+      const i = next++;
+      if (i >= items.length) return;
+      results[i] = await fn(items[i], i);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return results;
+}
+
 /**
  * Dispatches a broadcast campaign using WhatChimp marketing/utility templates
  */
@@ -191,32 +212,29 @@ export async function sendBroadcastCampaign(
   templateName: string,
   recipients: Array<{ phone: string; variables: string[] }>
 ): Promise<WhatChimpBroadcastResult> {
-  const results: Array<{ phone: string; status: string; messageId?: string }> = [];
   let successful = 0;
   let failed = 0;
   let optedOutCount = 0;
 
-  for (const r of recipients) {
+  const results = await mapWithConcurrency(recipients, 5, async (r) => {
     if (await isOptedOut(r.phone)) {
       optedOutCount++;
-      results.push({ phone: r.phone, status: 'opted_out' });
-      continue;
+      return { phone: r.phone, status: 'opted_out' };
     }
 
     try {
       const res = await sendWhatsAppMessage(r.phone, '', templateName, r.variables);
       if (res.success) {
         successful++;
-        results.push({ phone: r.phone, status: res.status, messageId: res.messageId });
-      } else {
-        failed++;
-        results.push({ phone: r.phone, status: 'failed' });
+        return { phone: r.phone, status: res.status, messageId: res.messageId };
       }
+      failed++;
+      return { phone: r.phone, status: 'failed' };
     } catch {
       failed++;
-      results.push({ phone: r.phone, status: 'error' });
+      return { phone: r.phone, status: 'error' };
     }
-  }
+  });
 
   return {
     campaignName,

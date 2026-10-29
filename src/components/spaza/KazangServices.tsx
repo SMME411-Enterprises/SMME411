@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { Sparkles, Phone, Zap, Tv, Receipt, CreditCard, DollarSign, Truck, Check, Printer, FileText, RefreshCw } from 'lucide-react';
 import { sellVAS } from '../../lib/kazang/kazang.service';
+import { StatusBadge } from '../ui/StatusBadge';
 
 interface KazangServicesProps {
   businessId: string;
@@ -128,13 +129,15 @@ export function KazangServices({
       {/* SECTION TITLE */}
       <div className="border-b border-slate-900 pb-3 flex items-center justify-between">
         <div>
-          <h4 className="text-sm font-extrabold text-white">Value Added Services (VAS)</h4>
+          <h4 className="text-sm font-extrabold text-slate-100">Value Added Services (VAS)</h4>
           <p className="text-xxs text-slate-400">Generate extra monthly revenues with airtime, power bills & cash services</p>
         </div>
-        <span className="text-[9px] font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2.5 py-0.5 rounded-full font-black uppercase tracking-wider flex items-center gap-1 shrink-0 animate-pulse">
-          <Sparkles className="w-2.5 h-2.5" /> 
-          Commission Active (5%)
-        </span>
+        <StatusBadge
+          tone="success"
+          icon={<Sparkles className="w-2.5 h-2.5" />}
+          label="Commission Active (5%)"
+          className="animate-pulse shrink-0"
+        />
       </div>
 
       {/* COMPONENT GRID VIEW */}
@@ -259,7 +262,7 @@ export function KazangServices({
             </button>
             <button
               onClick={() => setSuccessSlip(null)}
-              className="px-4 py-2 bg-slate-950 text-slate-400 text-xxs font-bold uppercase rounded-lg border border-slate-900 hover:text-white"
+              className="px-4 py-2 bg-slate-950 text-slate-400 text-xxs font-bold uppercase rounded-lg border border-slate-900 hover:text-slate-100"
             >
               Dismiss
             </button>
@@ -304,7 +307,7 @@ export function KazangServices({
                   onChange={(e) => setAmount(e.target.value)}
                   min={selectedService?.min}
                   max={selectedService?.max}
-                  className="w-full bg-slate-950/80 border border-slate-800 rounded-xl pl-7 pr-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500"
+                  className="w-full bg-slate-950/80 border border-slate-800 rounded-xl pl-7 pr-3 py-1.5 text-xs text-slate-100 font-mono focus:outline-none focus:border-indigo-500"
                   placeholder="50"
                   required
                 />
@@ -324,7 +327,7 @@ export function KazangServices({
                     setTargetId(e.target.value);
                     setExtraDetail(e.target.options[e.target.selectedIndex].text);
                   }}
-                  className="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500"
+                  className="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-slate-100 font-mono focus:outline-none focus:border-indigo-500"
                   required
                 >
                   <option value="">-- Select Wholesaler --</option>
@@ -338,7 +341,7 @@ export function KazangServices({
                   type="text"
                   value={targetId}
                   onChange={(e) => setTargetId(e.target.value)}
-                  className="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500"
+                  className="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-slate-100 font-mono focus:outline-none focus:border-indigo-500"
                   placeholder={selectedService?.placeholder}
                   required
                 />
@@ -355,7 +358,7 @@ export function KazangServices({
                 <select
                   value={extraDetail}
                   onChange={(e) => setExtraDetail(e.target.value)}
-                  className="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500"
+                  className="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-slate-100 font-mono focus:outline-none focus:border-indigo-500"
                 >
                   <option value="MTN">MTN Network</option>
                   <option value="Vodacom">Vodacom Network</option>
@@ -366,7 +369,7 @@ export function KazangServices({
                 <select
                   value={extraDetail}
                   onChange={(e) => setExtraDetail(e.target.value)}
-                  className="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500"
+                  className="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-slate-100 font-mono focus:outline-none focus:border-indigo-500"
                 >
                   <option value="Eskom">Eskom Direct</option>
                   <option value="CityPower">City Power (Joburg)</option>
@@ -377,7 +380,7 @@ export function KazangServices({
                   type="text"
                   value={extraDetail}
                   onChange={(e) => setExtraDetail(e.target.value)}
-                  className="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500"
+                  className="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-slate-100 font-mono focus:outline-none focus:border-indigo-500"
                   placeholder="e.g. Standard"
                 />
               )}
@@ -389,7 +392,7 @@ export function KazangServices({
             <button
               type="button"
               onClick={() => setActiveService(null)}
-              className="px-4 py-1.5 bg-slate-950 text-slate-400 text-xs font-bold uppercase rounded-xl border border-slate-900 hover:text-white"
+              className="px-4 py-1.5 bg-slate-950 text-slate-400 text-xs font-bold uppercase rounded-xl border border-slate-900 hover:text-slate-100"
             >
               Cancel
             </button>

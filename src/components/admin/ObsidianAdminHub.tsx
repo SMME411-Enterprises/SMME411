@@ -20,27 +20,27 @@ export function ObsidianAdminHub() {
 
   if (!isAuthorized) {
     return (
-      <div className="max-w-md mx-auto my-12 bg-white rounded-3xl border border-rose-100 p-8 shadow-xl text-center space-y-5 animate-fade-in">
-        <div className="w-14 h-14 bg-rose-50 rounded-2xl flex items-center justify-center mx-auto text-rose-500">
+      <div className="max-w-md mx-auto my-12 bg-slate-900 rounded-3xl border border-rose-900/40 p-8 shadow-xl text-center space-y-5 animate-fade-in">
+        <div className="w-14 h-14 bg-rose-950/40 rounded-2xl flex items-center justify-center mx-auto text-rose-400">
           <ShieldAlert className="w-7 h-7" />
         </div>
         <div className="space-y-2">
-          <h3 className="text-lg font-black text-slate-800">Administrative Access Required</h3>
-          <p className="text-xs text-slate-500 leading-relaxed">
-            The Obsidian Knowledge base connector targets local first physical directories (<code className="bg-slate-50 px-1 py-0.5 rounded font-mono text-indigo-600">127.0.0.1:27124</code>) mapped on developer workstations. Security controls restrict this tool to directors or system managers.
+          <h3 className="text-lg font-black text-slate-100">Administrative Access Required</h3>
+          <p className="text-xs text-slate-400 leading-relaxed">
+            The Obsidian Knowledge base connector targets local first physical directories (<code className="bg-slate-800 px-1 py-0.5 rounded font-mono text-indigo-400 light:text-indigo-600">127.0.0.1:27124</code>) mapped on developer workstations. Security controls restrict this tool to directors or system managers.
           </p>
         </div>
-        <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-100 text-left text-[11px] text-slate-600 space-y-1">
-          <span className="font-bold text-slate-800 block">How to gain access:</span>
-          <span>Contact an administrator to grant your account (<strong className="font-mono text-slate-800">{user?.email || 'Guest user'}</strong>) authorized CommandCentre attributes.</span>
+        <div className="bg-slate-800/60 p-3.5 rounded-xl border border-slate-800 text-left text-[11px] text-slate-300 space-y-1">
+          <span className="font-bold text-slate-100 block">How to gain access:</span>
+          <span>Contact an administrator to grant your account (<strong className="font-mono text-slate-100">{user?.email || 'Guest user'}</strong>) authorized CommandCentre attributes.</span>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6 text-slate-800">
-      
+    <div className="space-y-6 text-slate-100">
+
       {/* ADMIN HUB CONTROL PANEL PANEL BAR */}
       <div className="bg-indigo-900/10 border border-indigo-200/20 rounded-2xl p-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 text-left">
         <div className="flex items-center gap-3">
@@ -48,24 +48,24 @@ export function ObsidianAdminHub() {
             <ShieldCheck className="w-5 h-5" />
           </div>
           <div>
-            <h4 className="text-xs font-black uppercase tracking-wider text-slate-800 font-mono">Verified Admin Session Active</h4>
-            <p className="text-[11px] text-slate-500">Authorized as: <strong className="text-slate-700">{user?.name || 'Director Admin'}</strong></p>
+            <h4 className="text-xs font-black uppercase tracking-wider text-slate-100 font-mono">Verified Admin Session Active</h4>
+            <p className="text-[11px] text-slate-400">Authorized as: <strong className="text-slate-300">{user?.name || 'Director Admin'}</strong></p>
           </div>
         </div>
 
-        <div className="flex bg-white p-1 rounded-xl border border-slate-200 select-none">
-          <button 
+        <div className="flex bg-slate-900 p-1 rounded-xl border border-slate-800 select-none">
+          <button
             onClick={() => setActiveTab('control')}
             className={`px-3 py-1.5 text-xxs font-extrabold uppercase rounded-lg transition-all ${
-              activeTab === 'control' ? 'bg-[#006A4E] text-white' : 'text-slate-500 hover:text-slate-800'
+              activeTab === 'control' ? 'bg-[#006A4E] text-white' : 'text-slate-400 hover:text-slate-200'
             }`}
           >
             📋 Admin Controls
           </button>
-          <button 
+          <button
             onClick={() => setActiveTab('interface')}
             className={`px-3 py-1.5 text-xxs font-extrabold uppercase rounded-lg transition-all ${
-              activeTab === 'interface' ? 'bg-[#006A4E] text-white' : 'text-slate-500 hover:text-slate-800'
+              activeTab === 'interface' ? 'bg-[#006A4E] text-white' : 'text-slate-400 hover:text-slate-200'
             }`}
           >
             💡 Interactive Vault
@@ -75,61 +75,70 @@ export function ObsidianAdminHub() {
 
       {activeTab === 'control' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-left">
-          <div className="bg-white rounded-3xl border border-slate-100 p-6 space-y-4">
-            <h3 className="text-sm font-black text-slate-800 uppercase tracking-widest flex items-center gap-2">
+          <div className="bg-slate-900 rounded-3xl border border-slate-800 p-6 space-y-4">
+            <h3 className="text-sm font-black text-slate-100 uppercase tracking-widest flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-amber-500" /> Compliance Document Generator
             </h3>
-            <p className="text-xs text-slate-500 leading-relaxed">
+            <p className="text-xs text-slate-400 leading-relaxed">
               Compile verified digital footprints into standardized markdown compliance records. These can be shared directly with funders or downloaded for legal validation audits.
             </p>
             <div className="pt-2">
               <button
                 onClick={() => alert('This generator isn\'t wired up yet -- no document is produced and nothing is exported.')}
-                className="bg-slate-300 hover:bg-slate-400 active:scale-95 text-slate-700 text-xs font-bold px-4 py-2.5 rounded-xl transition-all shadow-sm"
+                className="bg-slate-700 hover:bg-slate-600 active:scale-95 text-slate-200 text-xs font-bold px-4 py-2.5 rounded-xl transition-all shadow-sm"
               >
                 📄 Generate Compliance Document
               </button>
             </div>
           </div>
 
-          <div className="bg-white rounded-3xl border border-slate-100 p-6 space-y-4">
-            <h3 className="text-sm font-black text-slate-800 uppercase tracking-widest flex items-center gap-2">
+          <div className="bg-slate-900 rounded-3xl border border-slate-800 p-6 space-y-4">
+            <h3 className="text-sm font-black text-slate-100 uppercase tracking-widest flex items-center gap-2">
               📋 Agent Prompt Manager (Obsidian Templates)
             </h3>
-            <p className="text-xs text-slate-500 leading-relaxed">
+            <p className="text-xs text-slate-400 leading-relaxed">
               Refine the system instructions, system prompts, and context layouts fed directly to the active Gemini agents. Updates sync with the local vault immediately.
             </p>
             <div className="pt-2">
               <button
                 onClick={() => alert('This sync isn\'t wired up yet -- agent prompts live in source code and aren\'t editable from here.')}
-                className="bg-slate-300 hover:bg-slate-400 active:scale-95 text-slate-700 text-xs font-bold px-4 py-2.5 rounded-xl transition-all shadow-sm"
+                className="bg-slate-700 hover:bg-slate-600 active:scale-95 text-slate-200 text-xs font-bold px-4 py-2.5 rounded-xl transition-all shadow-sm"
               >
                 📝 Update Agent Prompts
               </button>
             </div>
           </div>
 
-          <div className="bg-white rounded-3xl border border-slate-100 p-6 space-y-4">
-            <h3 className="text-sm font-black text-slate-800 uppercase tracking-widest flex items-center gap-2">
+          <div className="bg-slate-900 rounded-3xl border border-slate-800 p-6 space-y-4">
+            <h3 className="text-sm font-black text-slate-100 uppercase tracking-widest flex items-center gap-2">
               📊 Knowledge Base Health Stats
             </h3>
+            {/* The Obsidian vault only exists on whichever device has a
+                local vault open and the Local REST API plugin running --
+                there is no admin API that can count its documents or know
+                when it last synced. This used to show a flat "127" and
+                "Today 14:32" on every load, for every admin, regardless of
+                whether any vault was even connected. */}
             <div className="grid grid-cols-2 gap-3 text-center">
-              <div className="bg-slate-50 p-3 rounded-xl border border-slate-100">
-                <span className="text-[10px] text-slate-400 block font-mono">Total Documents</span>
-                <strong className="text-lg font-mono text-indigo-600">127</strong>
+              <div className="bg-slate-800/60 p-3 rounded-xl border border-slate-800">
+                <span className="text-[10px] text-slate-500 block font-mono">Total Documents</span>
+                <strong className="text-lg font-mono text-slate-500">Not tracked</strong>
               </div>
-              <div className="bg-slate-50 p-3 rounded-xl border border-slate-100">
-                <span className="text-[10px] text-slate-400 block font-mono">Last Synchronized</span>
-                <strong className="text-xs font-mono text-emerald-600">Today 14:32</strong>
+              <div className="bg-slate-800/60 p-3 rounded-xl border border-slate-800">
+                <span className="text-[10px] text-slate-500 block font-mono">Last Synchronized</span>
+                <strong className="text-xs font-mono text-slate-500">Not tracked</strong>
               </div>
             </div>
+            <p className="text-[10px] text-slate-500 leading-relaxed">
+              No admin-facing API can see a document count or sync time for a vault that only exists on a local device.
+            </p>
           </div>
 
-          <div className="bg-white rounded-3xl border border-slate-100 p-6 space-y-4">
-            <h3 className="text-sm font-black text-slate-800 uppercase tracking-widest flex items-center gap-2">
-              <Layers className="w-4 h-4 text-emerald-600" /> White-Label Enterprise Deployer
+          <div className="bg-slate-900 rounded-3xl border border-slate-800 p-6 space-y-4">
+            <h3 className="text-sm font-black text-slate-100 uppercase tracking-widest flex items-center gap-2">
+              <Layers className="w-4 h-4 text-emerald-400 light:text-emerald-600" /> White-Label Enterprise Deployer
             </h3>
-            <p className="text-xs text-slate-500 leading-relaxed">
+            <p className="text-xs text-slate-400 leading-relaxed">
               Provision a customized enterprise portal instance for an enterprise sponsor using the white-label platform engine. Creates a real record -- not a demo.
             </p>
             <div className="pt-2">
@@ -153,11 +162,11 @@ export function ObsidianAdminHub() {
             </div>
           </div>
 
-          <div className="bg-white rounded-3xl border border-slate-100 p-6 space-y-4">
-            <h3 className="text-sm font-black text-slate-800 uppercase tracking-widest flex items-center gap-2">
-              <CheckCircle className="w-4 h-4 text-indigo-600" /> Launch Readiness Audit
+          <div className="bg-slate-900 rounded-3xl border border-slate-800 p-6 space-y-4">
+            <h3 className="text-sm font-black text-slate-100 uppercase tracking-widest flex items-center gap-2">
+              <CheckCircle className="w-4 h-4 text-indigo-400 light:text-indigo-600" /> Launch Readiness Audit
             </h3>
-            <p className="text-xs text-slate-500 leading-relaxed">
+            <p className="text-xs text-slate-400 leading-relaxed">
               Verify platform release checks across security, database backup routines, rate limiters, and performance metrics.
             </p>
             <div className="pt-2">

@@ -38,6 +38,9 @@ import {
 import { InvestorHub } from './InvestorHub';
 import { submitInvestorCommitment, getInvestorEvidence, listInvestorCommitments, confirmInvestorCommitment, declineInvestorCommitment, InvestorEvidence, InvestorCommitment } from '../../lib/investor/InvestorCommitments';
 import { api } from '../../lib/api/APIClient';
+import { useNdaGate } from '../../lib/investor/useNdaGate';
+import { ModalShell } from '../ui/ModalShell';
+import { StatusBadge } from '../ui/StatusBadge';
 
 interface InvestorDashboardProps {
   onTriggerNotification?: (title: string, desc: string, type: 'success' | 'alert' | 'info') => void;
@@ -51,15 +54,11 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedSector, setSelectedSector] = useState('All');
   const [ndaForm, setNdaForm] = useState({ name: '', email: '', company: '', agreed: false });
-  const [ndaStatus, setNdaStatus] = useState<'unsigned' | 'sending' | 'envelope_created' | 'signing' | 'signed'>(() => {
-    try {
-      return localStorage.getItem('docusign_nda_status') as any || 'unsigned';
-    } catch {
-      return 'unsigned';
-    }
-  });
-
-  const [envelopeId, setEnvelopeId] = useState<string>('');
+  // Shared with InvestorPitchHub.tsx's own NDA gate (src/lib/investor/
+  // useNdaGate.ts) -- one real-verification implementation instead of
+  // two independently-maintained copies that can (and did) drift.
+  const { ndaStatus, envelopeId, ndaSimulated, ndaError, createEnvelope, confirmSimulatedSign, checkRealStatus, resetGate } =
+    useNdaGate('docusign', onTriggerNotification);
 
   // Real traction data -- replaces the previously 100% hardcoded
   // "Live Traction" telemetry (fake weekly revenue ticker, fake sector
@@ -174,9 +173,6 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
     }
   }, [ndaStatus, activeView]);
 
-  const [ndaError, setNdaError] = useState<string | null>(null);
-  const [ndaSimulated, setNdaSimulated] = useState(false);
-
   const handleCreateNDAEnvelope = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!ndaForm.name || !ndaForm.email || !ndaForm.company) {
@@ -185,64 +181,7 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
       }
       return;
     }
-
-    setNdaError(null);
-    setNdaStatus('sending');
-
-    // No real DocuSign (or other e-signature) integration exists anywhere in
-    // this codebase -- /api/investor/nda only ever returns a simulated
-    // envelope (or a 503 in production), so a fetch failure or an explicit
-    // { success: false } here is a real outcome, not something to paper over
-    // with a fabricated envelope ID.
-    try {
-      const response = await fetch('/api/investor/nda', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(ndaForm)
-      });
-      const data = await response.json();
-
-      if (data.success) {
-        setEnvelopeId(data.envelopeId);
-        setNdaSimulated(!!data.simulated);
-        setNdaStatus('envelope_created');
-        if (onTriggerNotification) {
-          onTriggerNotification(
-            data.simulated ? "Envelope Recorded (Simulated) ✓" : "Envelope Dispatched ✓",
-            data.simulated
-              ? "No real e-signature provider is connected yet, so no legal envelope was actually dispatched."
-              : "Click 'View and Sign' to execute the certificate binding.",
-            "success"
-          );
-        }
-      } else {
-        setNdaStatus('unsigned');
-        setNdaError(data.message || 'NDA e-signature is not available right now.');
-        if (onTriggerNotification) {
-          onTriggerNotification("NDA Unavailable", data.message || 'NDA e-signature is not available right now.', "alert");
-        }
-      }
-    } catch (err: any) {
-      setNdaStatus('unsigned');
-      setNdaError(err?.message || 'Could not reach the NDA service. Please try again.');
-      if (onTriggerNotification) {
-        onTriggerNotification("NDA Request Failed", err?.message || 'Could not reach the NDA service. Please try again.', "alert");
-      }
-    }
-  };
-
-  const handleSimulatedSign = () => {
-    setNdaStatus('signing');
-    setTimeout(() => {
-      setNdaStatus('signed');
-      try {
-        localStorage.setItem('docusign_nda_status', 'signed');
-        localStorage.setItem('trader_os_nda_signed', 'true');
-      } catch (e) {}
-      if (onTriggerNotification) {
-        onTriggerNotification("NDA Signature Recorded (Simulated) ✓", "Institutional portfolio pools unlocked for this preview. No real e-signature provider is connected, so no legal envelope was dispatched.", "success");
-      }
-    }, 1500);
+    await createEnvelope(ndaForm);
   };
 
   // Real aggregated portfolio numbers -- computed from evidence (real
@@ -344,7 +283,7 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
                   placeholder="e.g. Liam Naidoo"
                   value={ndaForm.name}
                   onChange={(e) => setNdaForm({ ...ndaForm, name: e.target.value })}
-                  className="w-full text-xs font-mono bg-slate-900 border border-slate-800 text-white p-2.5 rounded-lg focus:border-indigo-500 outline-none"
+                  className="w-full text-xs font-mono bg-slate-900 border border-slate-800 text-slate-100 p-2.5 rounded-lg focus:border-indigo-500 outline-none"
                 />
               </div>
 
@@ -356,7 +295,7 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
                   placeholder="e.g. liam@investsafrica.com"
                   value={ndaForm.email}
                   onChange={(e) => setNdaForm({ ...ndaForm, email: e.target.value })}
-                  className="w-full text-xs font-mono bg-slate-900 border border-slate-800 text-white p-2.5 rounded-lg focus:border-indigo-500 outline-none"
+                  className="w-full text-xs font-mono bg-slate-900 border border-slate-800 text-slate-100 p-2.5 rounded-lg focus:border-indigo-500 outline-none"
                 />
               </div>
 
@@ -368,7 +307,7 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
                   placeholder="e.g. Oasis Fund Management"
                   value={ndaForm.company}
                   onChange={(e) => setNdaForm({ ...ndaForm, company: e.target.value })}
-                  className="w-full text-xs font-mono bg-slate-900 border border-slate-800 text-white p-2.5 rounded-lg focus:border-indigo-500 outline-none"
+                  className="w-full text-xs font-mono bg-slate-900 border border-slate-800 text-slate-100 p-2.5 rounded-lg focus:border-indigo-500 outline-none"
                 />
               </div>
             </div>
@@ -413,29 +352,39 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
               <span className="text-[9px] uppercase font-mono bg-indigo-500/15 border border-indigo-500/25 text-indigo-300 px-2 py-0.5 rounded-full inline-block">
                 {ndaSimulated ? 'Envelope Recorded (Simulated)' : 'Envelope Dispatched'}
               </span>
-              <h4 className="text-sm font-bold text-white uppercase font-mono">Mutual NDA Ready for Electronic Signature</h4>
-              <p className="text-xxs text-indigo-300 font-mono">Envelope Reference: <span className="text-white font-semibold">{envelopeId}</span></p>
+              <h4 className="text-sm font-bold text-slate-100 uppercase font-mono">Mutual NDA Ready for Electronic Signature</h4>
+              <p className="text-xxs text-indigo-300 font-mono">Envelope Reference: <span className="text-slate-100 font-semibold">{envelopeId}</span></p>
             </div>
             {ndaSimulated ? (
-              <p className="text-xs text-amber-300/90 leading-normal">No real e-signature provider is connected yet, so no legal envelope was actually dispatched to your inbox. Continue below to unlock this preview.</p>
+              <>
+                <p className="text-xs text-amber-300/90 leading-normal">No real e-signature provider is connected yet, so no legal envelope was actually dispatched to your inbox. Continue below to unlock this preview.</p>
+                <button
+                  type="button"
+                  onClick={confirmSimulatedSign}
+                  className="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold font-mono px-5 py-2.5 rounded-xl shadow-md cursor-pointer transition-all active:scale-95 flex items-center justify-center gap-1.5 mx-auto"
+                >
+                  🖋️ Click to Complete Visual Signing
+                </button>
+              </>
             ) : (
-              <p className="text-xs text-slate-400 leading-normal">Your formal legal agreement envelope has been compiled. Sign visually below to instantly unlock the Live Traction dashboards.</p>
+              <>
+                <p className="text-xs text-slate-400 leading-normal">A real DocuSign signing request has been emailed to <span className="text-slate-100 font-semibold">{ndaForm.email}</span>. Open it, complete the signature there, then come back and check your status below.</p>
+                <button
+                  type="button"
+                  onClick={checkRealStatus}
+                  className="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold font-mono px-5 py-2.5 rounded-xl shadow-md cursor-pointer transition-all active:scale-95 flex items-center justify-center gap-1.5 mx-auto"
+                >
+                  🔄 I've Signed -- Check Status
+                </button>
+              </>
             )}
-
-            <button
-              type="button"
-              onClick={handleSimulatedSign}
-              className="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold font-mono px-5 py-2.5 rounded-xl shadow-md cursor-pointer transition-all active:scale-95 flex items-center justify-center gap-1.5 mx-auto"
-            >
-              🖋️ Click to Complete Visual Signing
-            </button>
           </div>
         )}
 
         {ndaStatus === 'signing' && (
           <div className="py-12 flex flex-col items-center space-y-4">
             <div className="w-8 h-8 border-3 border-emerald-500 border-t-transparent rounded-full animate-spin"></div>
-            <p className="text-[11px] font-mono text-emerald-400 animate-pulse">Recording signature...</p>
+            <p className="text-[11px] font-mono text-emerald-400 animate-pulse">{ndaSimulated ? 'Recording signature...' : 'Checking DocuSign status...'}</p>
           </div>
         )}
 
@@ -453,7 +402,7 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
           <span className="text-[9px] uppercase tracking-widest font-mono text-indigo-400 bg-indigo-500/10 border border-indigo-500/25 px-2.5 py-0.5 rounded-full inline-block mb-1.5">
             🔒 Signed & Authorized Datastream
           </span>
-          <h2 className="text-lg md:text-xl font-bold text-white tracking-tight uppercase flex items-center gap-2">
+          <h2 className="text-lg md:text-xl font-bold text-slate-100 tracking-tight uppercase flex items-center gap-2">
             <Compass className="w-5 h-5 text-indigo-400" /> Institutional Investor Hub & Telemetry
           </h2>
           <p className="text-xxs text-slate-400">Aggregated portfolio trust ratings, regional revenue growth, and live underwriting telemetry.</p>
@@ -482,11 +431,7 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
 
           <button
             type="button"
-            onClick={() => {
-              setNdaStatus('unsigned');
-              localStorage.removeItem('docusign_nda_status');
-              localStorage.removeItem('trader_os_nda_signed');
-            }}
+            onClick={resetGate}
             className="text-slate-400 hover:text-red-400 duration-150 border border-slate-800 hover:border-red-950 px-3 py-1.5 rounded-lg text-xxs font-mono cursor-pointer"
           >
             🔒 Lock Keys
@@ -506,7 +451,7 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
                 <div key={idx} className="bg-slate-950 p-4 border border-slate-900 rounded-xl space-y-2 relative overflow-hidden">
                   <span className="text-[9px] text-slate-500 block uppercase font-mono tracking-widest">{card.label}</span>
                   <div className="flex items-center justify-between">
-                    <span className="text-base font-bold text-white font-mono">{card.amt}</span>
+                    <span className="text-base font-bold text-slate-100 font-mono">{card.amt}</span>
                     <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${card.color}`}>
                       <Icon className="w-4 h-4" />
                     </div>
@@ -577,7 +522,7 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
               </PieChart>
             </ResponsiveContainer>
             <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-              <span className="text-[15px] font-bold text-white">{realBusinesses.length}</span>
+              <span className="text-[15px] font-bold text-slate-100">{realBusinesses.length}</span>
               <span className="text-[7.5px] text-slate-500 uppercase font-mono">Businesses</span>
             </div>
           </div>
@@ -608,7 +553,7 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
               <div key={c.id} className="bg-slate-900/60 border border-slate-800 rounded-xl p-3 space-y-2 text-xs">
                 <div className="flex justify-between items-start">
                   <div>
-                    <span className="text-white font-bold">{c.investorCompany}</span>
+                    <span className="text-slate-100 font-bold">{c.investorCompany}</span>
                     <span className="text-slate-500 font-mono text-[10px] block">{c.investorName} · {c.investorEmail}</span>
                   </div>
                   <span className="text-emerald-400 font-mono font-bold">R {c.amount.toLocaleString()} ({c.instrument})</span>
@@ -656,7 +601,7 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
                 placeholder="Search business name..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full text-xs font-mono bg-slate-900 border border-slate-800 text-white pl-9 pr-3 py-2 rounded-xl focus:border-indigo-500 outline-none"
+                className="w-full text-xs font-mono bg-slate-900 border border-slate-800 text-slate-100 pl-9 pr-3 py-2 rounded-xl focus:border-indigo-500 outline-none"
               />
             </div>
 
@@ -692,16 +637,14 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
                 const verification = biz.verification_state || 'unverified';
                 return (
                 <tr key={biz.id} className="hover:bg-slate-900/25 duration-100">
-                  <td className="py-3 font-semibold text-white">{biz.business_name || biz.name}</td>
+                  <td className="py-3 font-semibold text-slate-100">{biz.business_name || biz.name}</td>
                   <td className="py-3">{biz.industry || 'Uncategorized'}</td>
                   <td className="py-3 text-center">
-                    <span className={`px-2 py-0.5 rounded-full font-bold text-[9px] ${
-                      trustScore >= 80 ? 'bg-emerald-500/10 text-emerald-400' :
-                      trustScore >= 60 ? 'bg-indigo-500/10 text-indigo-400' :
-                      'bg-amber-500/10 text-amber-400'
-                    }`}>
-                      {trustScore} / 100
-                    </span>
+                    <StatusBadge
+                      label={`${trustScore} / 100`}
+                      tone={trustScore >= 80 ? 'success' : trustScore >= 60 ? 'info' : 'warning'}
+                      size="xs"
+                    />
                   </td>
                   <td className="py-3 text-center">{biz.employee_count ?? '—'}</td>
                   <td className="py-3 text-right font-semibold">R {Number(biz.funding_received || 0).toLocaleString()}</td>
@@ -743,12 +686,18 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
           expression of interest (backend/routes/investor-commitments.js).
           Submitting this never moves money by itself. */}
       {interestBusinessId && (
-        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-[100] flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 max-w-md w-full space-y-4 shadow-2xl text-left">
+        <ModalShell
+          isOpen={!!interestBusinessId}
+          onClose={() => setInterestBusinessId(null)}
+          closeOnBackdropClick={false}
+          maxWidth="md"
+          zIndex={150}
+          panelClassName="p-6 space-y-4 text-left"
+        >
             {commitmentSuccessId ? (
               <div className="text-center space-y-3 py-4">
                 <CheckCircle className="w-10 h-10 text-emerald-400 mx-auto" />
-                <h3 className="text-sm font-bold text-white uppercase font-mono">Interest Recorded</h3>
+                <h3 className="text-sm font-bold text-slate-100 uppercase font-mono">Interest Recorded</h3>
                 <p className="text-xs text-slate-400 leading-relaxed">
                   Your expression of interest is pending -- no funds have moved. Our team will follow up to arrange the real transfer before anything is credited.
                 </p>
@@ -762,8 +711,8 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
             ) : (
               <>
                 <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-bold text-white uppercase font-mono">Express Investment Interest</h3>
-                  <button onClick={() => setInterestBusinessId(null)} className="text-slate-500 hover:text-white text-xs font-bold cursor-pointer">✕</button>
+                  <h3 className="text-sm font-bold text-slate-100 uppercase font-mono">Express Investment Interest</h3>
+                  <button onClick={() => setInterestBusinessId(null)} className="text-slate-500 hover:text-slate-100 text-xs font-bold cursor-pointer">✕</button>
                 </div>
                 <p className="text-[10.5px] text-slate-400 leading-relaxed">
                   This records a real expression of interest for our team to follow up on -- it is not a binding commitment and no money moves until a real bank transfer is confirmed.
@@ -775,7 +724,7 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
                     min={1000}
                     value={commitmentAmount}
                     onChange={(e) => setCommitmentAmount(Number(e.target.value))}
-                    className="w-full text-xs font-mono bg-slate-950 border border-slate-800 text-white p-2.5 rounded-lg focus:border-indigo-500 outline-none"
+                    className="w-full text-xs font-mono bg-slate-950 border border-slate-800 text-slate-100 p-2.5 rounded-lg focus:border-indigo-500 outline-none"
                   />
                 </div>
                 <div className="space-y-1">
@@ -796,7 +745,7 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
                     value={commitmentNote}
                     onChange={(e) => setCommitmentNote(e.target.value)}
                     rows={2}
-                    className="w-full text-xs font-mono bg-slate-950 border border-slate-800 text-white p-2.5 rounded-lg focus:border-indigo-500 outline-none resize-none"
+                    className="w-full text-xs font-mono bg-slate-950 border border-slate-800 text-slate-100 p-2.5 rounded-lg focus:border-indigo-500 outline-none resize-none"
                   />
                 </div>
                 <button
@@ -808,8 +757,7 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
                 </button>
               </>
             )}
-          </div>
-        </div>
+        </ModalShell>
       )}
 
     </div>

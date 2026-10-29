@@ -24,20 +24,20 @@ export interface FinancialChartProps {
 
 export function FinancialChart({ data, title = 'Financial Overview' }: FinancialChartProps) {
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm h-full flex flex-col justify-between">
+    <div className="bg-slate-900 rounded-xl p-6 border border-slate-800 shadow-sm h-full flex flex-col justify-between">
       <div className="flex items-center justify-between mb-4">
         <div>
-          <h3 className="font-bold text-base text-slate-900 dark:text-white">{title}</h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400">Monthly Revenue vs Operating Expenses vs Net Profit (ZAR)</p>
+          <h3 className="font-bold text-base text-slate-100">{title}</h3>
+          <p className="text-xs text-slate-400">Monthly Revenue vs Operating Expenses vs Net Profit (ZAR)</p>
         </div>
         <div className="flex items-center gap-4 text-xs font-semibold">
-          <span className="flex items-center gap-1.5 text-blue-600 dark:text-blue-400">
+          <span className="flex items-center gap-1.5 text-blue-400 light:text-blue-600">
             <span className="w-2.5 h-2.5 rounded-full bg-blue-500" /> Revenue
           </span>
-          <span className="flex items-center gap-1.5 text-amber-600 dark:text-amber-400">
+          <span className="flex items-center gap-1.5 text-amber-400 light:text-amber-600">
             <span className="w-2.5 h-2.5 rounded-full bg-amber-500" /> Expenses
           </span>
-          <span className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400">
+          <span className="flex items-center gap-1.5 text-emerald-400 light:text-emerald-600">
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" /> Profit
           </span>
         </div>

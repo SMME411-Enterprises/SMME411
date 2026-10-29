@@ -26,7 +26,26 @@ async function verifyPaystackSignature(rawBody: string, signature: string | null
   );
   const sigBuffer = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(rawBody));
   const computed = Array.from(new Uint8Array(sigBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
-  return computed === signature;
+  return constantTimeEqual(computed, signature);
+}
+
+// backend/lib/webhookAuth.js's safeCompareHmac (used by every other
+// webhook verifier in this repo) is built on Node's crypto.timingSafeEqual,
+// which isn't available to a Deno Edge Function -- this is the same
+// constant-time guarantee without a Node dependency: XOR-accumulate over
+// every character of the longer string so a length mismatch or an early
+// differing byte still takes the same number of comparisons as a full
+// match, instead of `===`'s short-circuit (which leaks timing info an
+// attacker could use to guess the signature byte by byte).
+function constantTimeEqual(a: string, b: string): boolean {
+  const maxLen = Math.max(a.length, b.length);
+  let diff = a.length ^ b.length;
+  for (let i = 0; i < maxLen; i++) {
+    const ca = i < a.length ? a.charCodeAt(i) : 0;
+    const cb = i < b.length ? b.charCodeAt(i) : 0;
+    diff |= ca ^ cb;
+  }
+  return diff === 0;
 }
 
 Deno.serve(async (req) => {
@@ -71,8 +90,31 @@ Deno.serve(async (req) => {
       const businessId = metadata.businessId || metadata.business_id;
       const certificationLevel = metadata.certificationLevel || metadata.certification_level || 'verified';
       const amount = metadata.amount || 299;
-      
-      if (businessId) {
+
+      // Paystack's own transaction reference, unique per charge -- used as
+      // the idempotency key so a retried delivery of this exact event
+      // (Paystack retries on timeout or any non-2xx response) is detected
+      // and skipped instead of re-issuing the badge and re-sending the
+      // WhatsApp notification. 444_payment_webhook_idempotency.sql's
+      // primary key makes the insert below fail with a unique violation
+      // on replay, which is what `alreadyProcessed` below checks for.
+      const eventReference = data?.reference || data?.id?.toString();
+      let alreadyProcessed = false;
+      if (eventReference) {
+        const { error: dedupeError } = await supabase
+          .from('processed_webhook_events')
+          .insert({ id: `paystack:${eventReference}`, source: 'paystack' });
+        // Postgres unique_violation
+        if (dedupeError && dedupeError.code === '23505') {
+          alreadyProcessed = true;
+        } else if (dedupeError) {
+          console.error('Failed to record webhook idempotency key:', dedupeError);
+        }
+      } else {
+        console.warn('charge.success event had no reference/id to dedupe on; processing without idempotency guard.');
+      }
+
+      if (businessId && !alreadyProcessed) {
         // Activate badge
         await supabase
           .from('badges')

@@ -54,7 +54,7 @@ export function StrategyTab({ project }: { project: string }) {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-xl font-bold text-slate-900 dark:text-white">Strategic Planning & Objectives</h2>
+          <h2 className="text-xl font-bold text-slate-100">Strategic Planning & Objectives</h2>
           <p className="text-xs text-slate-500">Executive roadmap, market positioning and operational priorities</p>
         </div>
         <div className="flex gap-2">
@@ -71,7 +71,7 @@ export function StrategyTab({ project }: { project: string }) {
               <button
                 type="button"
                 onClick={handleCancel}
-                className="px-4 py-2 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 rounded-lg text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                className="px-4 py-2 border border-slate-700 text-slate-300 rounded-lg text-xs font-semibold hover:bg-slate-800 transition-colors cursor-pointer"
               >
                 Cancel
               </button>
@@ -80,7 +80,7 @@ export function StrategyTab({ project }: { project: string }) {
             <button
               type="button"
               onClick={handleStartEditing}
-              className="px-4 py-2 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 rounded-lg text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer shadow-xs"
+              className="px-4 py-2 border border-slate-700 text-slate-300 rounded-lg text-xs font-semibold hover:bg-slate-800 transition-colors cursor-pointer shadow-xs"
             >
               Edit Strategy
             </button>
@@ -111,17 +111,17 @@ export function StrategyTab({ project }: { project: string }) {
       </div>
 
       {/* Notes */}
-      <div className="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200/80 dark:border-slate-800 p-6">
-        <h3 className="font-bold text-sm text-slate-900 dark:text-white mb-3">Strategic Executive Notes</h3>
+      <div className="bg-slate-900 rounded-xl shadow-sm border border-slate-800 p-6">
+        <h3 className="font-bold text-sm text-slate-100 mb-3">Strategic Executive Notes</h3>
         {editing ? (
           <textarea
             value={strategy.notes}
             onChange={(e) => setStrategy({ ...strategy, notes: e.target.value })}
-            className="w-full h-32 px-4 py-3 border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white rounded-lg text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none"
+            className="w-full h-32 px-4 py-3 border border-slate-700 bg-slate-800 text-slate-100 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none"
             placeholder="Add your strategic notes here..."
           />
         ) : (
-          <p className="text-xs text-slate-600 dark:text-slate-300 whitespace-pre-wrap leading-relaxed">
+          <p className="text-xs text-slate-300 whitespace-pre-wrap leading-relaxed">
             {strategy.notes || 'No notes yet. Click Edit to add strategic notes.'}
           </p>
         )}

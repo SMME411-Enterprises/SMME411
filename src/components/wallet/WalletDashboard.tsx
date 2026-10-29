@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 
 import { walletEngine, Wallet, WalletTransaction, ReconciliationResult } from '../../lib/wallet/WalletEngine';
+import { Card } from '../ui/Card';
 import { posEngine } from '../../lib/commerce/POSEngine';
 
 interface WalletDashboardProps {
@@ -158,7 +159,7 @@ export function WalletDashboard({ triggerNotification, onNavigateToTab }: Wallet
         </div>
 
         {/* Hard Cash drawer expected matrix */}
-        <div className="lg:col-span-1 bg-slate-900 border border-slate-800 rounded-3xl p-6 flex flex-col justify-between h-48">
+        <Card radius="3xl" className="lg:col-span-1 flex flex-col justify-between h-48">
           <div className="space-y-1">
             <span className="text-[10px] uppercase text-indigo-400 font-mono font-bold tracking-widest block">
               Physical Cash Register Drawer
@@ -167,7 +168,7 @@ export function WalletDashboard({ triggerNotification, onNavigateToTab }: Wallet
           </div>
 
           <div className="my-1">
-            <span className="text-3xl font-black text-white font-mono block leading-none">
+            <span className="text-3xl font-black text-slate-100 font-mono block leading-none">
               R {cashDrawer?.toLocaleString()}
             </span>
             <span className="text-[9px] text-slate-400 font-sans mt-1 block">Expected hard coin holdings for Ward Spaza physical counter.</span>
@@ -175,12 +176,12 @@ export function WalletDashboard({ triggerNotification, onNavigateToTab }: Wallet
 
           <div className="flex justify-between items-center text-[10px] text-slate-500 font-mono pt-3 border-t border-slate-800">
             <span>Status: Audited</span>
-            <span className="text-white font-bold">15% VAT TRACKER</span>
+            <span className="text-slate-100 font-bold">15% VAT TRACKER</span>
           </div>
-        </div>
+        </Card>
 
         {/* Dynamic Trust Score impact */}
-        <div className="lg:col-span-1 bg-slate-900 border border-slate-800 rounded-3xl p-6 flex flex-col justify-between h-48">
+        <Card radius="3xl" className="lg:col-span-1 flex flex-col justify-between h-48">
           <div className="space-y-1 font-mono">
             <span className="text-[10px] uppercase text-violet-400 font-bold tracking-widest block">
               Digital Banking Trust Index
@@ -191,7 +192,7 @@ export function WalletDashboard({ triggerNotification, onNavigateToTab }: Wallet
           <div className="bg-slate-950 p-3 border border-slate-800 rounded-2xl flex items-center justify-between text-xxs font-mono">
             <div>
               <span className="text-slate-500 block">CURRENT TIER:</span>
-              <strong className="text-white uppercase font-bold text-xs">Tier 1 Informal</strong>
+              <strong className="text-slate-100 uppercase font-bold text-xs">Tier 1 Informal</strong>
             </div>
             <div className="text-right">
               <span className="text-slate-500 block">LOAN ACCREDITATION:</span>
@@ -203,7 +204,7 @@ export function WalletDashboard({ triggerNotification, onNavigateToTab }: Wallet
             <span>Accruing SEFA eligibility</span>
             <span className="text-emerald-400">98% OPTIMIZED</span>
           </div>
-        </div>
+        </Card>
 
       </div>
 
@@ -213,7 +214,7 @@ export function WalletDashboard({ triggerNotification, onNavigateToTab }: Wallet
         {/* Refuel Deposit Form */}
         <div className="bg-slate-900 border border-slate-800 p-5 rounded-3xl space-y-4">
           <div>
-            <h3 className="font-extrabold text-sm text-white uppercase tracking-tight font-mono flex items-center gap-1.5">
+            <h3 className="font-extrabold text-sm text-slate-100 uppercase tracking-tight font-mono flex items-center gap-1.5">
               <Plus className="w-4 h-4 text-emerald-400" />
               Pre-Fund Digital SMME411 Capital
             </h3>
@@ -228,7 +229,7 @@ export function WalletDashboard({ triggerNotification, onNavigateToTab }: Wallet
                   type="number" 
                   value={depositAmount}
                   onChange={(e) => setDepositAmount(Math.max(0, parseInt(e.target.value) || 0))}
-                  className="bg-slate-950 border border-slate-900 rounded-xl p-3 text-xs w-full focus:outline-none focus:border-emerald-600 text-white font-bold"
+                  className="bg-slate-950 border border-slate-900 rounded-xl p-3 text-xs w-full focus:outline-none focus:border-emerald-600 text-slate-100 font-bold"
                 />
               </div>
 
@@ -253,7 +254,7 @@ export function WalletDashboard({ triggerNotification, onNavigateToTab }: Wallet
                   key={amt}
                   type="button"
                   onClick={() => setDepositAmount(amt)}
-                  className="bg-slate-950 border border-slate-800 hover:border-slate-700 hover:text-white px-3 py-1.5 rounded-lg text-[9px] text-slate-400 cursor-pointer"
+                  className="bg-slate-950 border border-slate-800 hover:border-slate-700 hover:text-slate-100 px-3 py-1.5 rounded-lg text-[9px] text-slate-400 cursor-pointer"
                 >
                   + R {amt}
                 </button>
@@ -280,7 +281,7 @@ export function WalletDashboard({ triggerNotification, onNavigateToTab }: Wallet
         {/* Physical Cash drawer Reconcilation Auditing (Part 3.2 Specs) */}
         <div className="bg-slate-900 border border-slate-800 p-5 rounded-3xl space-y-4">
           <div>
-            <h3 className="font-extrabold text-sm text-white uppercase tracking-tight font-mono flex items-center gap-1.5">
+            <h3 className="font-extrabold text-sm text-slate-100 uppercase tracking-tight font-mono flex items-center gap-1.5">
               <Sliders className="w-4 h-4 text-violet-400 animate-spin" />
               Cash Drawer Register Count (Cash-Up)
             </h3>
@@ -295,7 +296,7 @@ export function WalletDashboard({ triggerNotification, onNavigateToTab }: Wallet
                   type="number"
                   value={reconcileExpected}
                   onChange={(e) => setReconcileExpected(parseFloat(e.target.value) || 0)}
-                  className="bg-slate-950 border border-slate-900 rounded-xl p-3 text-xs w-full focus:outline-none focus:border-violet-600 text-white"
+                  className="bg-slate-950 border border-slate-900 rounded-xl p-3 text-xs w-full focus:outline-none focus:border-violet-600 text-slate-100"
                 />
               </div>
 
@@ -305,7 +306,7 @@ export function WalletDashboard({ triggerNotification, onNavigateToTab }: Wallet
                   type="number"
                   value={reconcileActual}
                   onChange={(e) => setReconcileActual(parseFloat(e.target.value) || 0)}
-                  className="bg-slate-950 border border-slate-900 rounded-xl p-3 text-xs w-full focus:outline-none focus:border-violet-600 text-white font-extrabold"
+                  className="bg-slate-950 border border-slate-900 rounded-xl p-3 text-xs w-full focus:outline-none focus:border-violet-600 text-slate-100 font-extrabold"
                 />
               </div>
             </div>
@@ -347,7 +348,7 @@ export function WalletDashboard({ triggerNotification, onNavigateToTab }: Wallet
       {/* TRANSACTIONAL HISTORY AUDIT PANEL */}
       <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 space-y-4">
         <div className="flex justify-between items-center">
-          <h3 className="font-extrabold text-white text-xs uppercase font-mono tracking-tight">
+          <h3 className="font-extrabold text-slate-100 text-xs uppercase font-mono tracking-tight">
             Comprehensive Wallet Ledger Audit Feed
           </h3>
           
@@ -376,7 +377,7 @@ export function WalletDashboard({ triggerNotification, onNavigateToTab }: Wallet
                     {tx.type === 'deposit' ? <ArrowDownLeft className="w-3.5 h-3.5" /> : <ArrowUpRight className="w-3.5 h-3.5" />}
                   </div>
                   <div>
-                    <strong className="text-white block text-[11px]">{tx.description}</strong>
+                    <strong className="text-slate-100 block text-[11px]">{tx.description}</strong>
                     <span className="text-slate-500 text-[9px] mt-0.5 block">{tx.reference}  ●  {new Date(tx.createdAt).toLocaleTimeString()}</span>
                   </div>
                 </div>

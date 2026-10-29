@@ -173,13 +173,20 @@ export class AutomatedJourneyEngine {
 
       // STEP 7: Supplier Invitation Issued
       updateStep('7_supplier', 'running');
-      // Create cooperative buying pool invitation
+      // Create cooperative buying pool invitation -- no real wholesale
+      // partner is actually matched to a business at this step (there is
+      // no supplier-matching integration behind this engine), so this used
+      // to hardcode a fictional "Kasi Buying Consortium" supplier name with
+      // a made-up "15-18%"/"18% bulk rate" discount straight into the real
+      // supplier_invitations table, which reads to anyone auditing that
+      // table as an actual signed partner relationship. Honestly represent
+      // this as a pool slot pending a real partner match instead.
       const invitationPayload = {
         id: `invite-${Date.now()}`,
         business_id: businessId,
         pool_name: `${business.industry || 'General'} Wholesale Co-Op Pool`,
-        supplier_name: 'Kasi Buying Consortium',
-        discount_rate: '15-18%',
+        supplier_name: 'Pending Wholesale Partner Match',
+        discount_rate: null,
         status: 'pending',
         created_at: new Date().toISOString()
       };
@@ -187,8 +194,8 @@ export class AutomatedJourneyEngine {
       if (supplierErr) {
         throw new Error(`Could not create supplier invitation: ${supplierErr.message || supplierErr}`);
       }
-      await EventTracker.trackSupplierAdded(businessId, { supplier: 'Kasi Buying Consortium' });
-      updateStep('7_supplier', 'completed', { supplier: 'Kasi Buying Consortium', discount: '18% bulk rate' });
+      await EventTracker.trackSupplierAdded(businessId, { supplier: 'Pending Wholesale Partner Match' });
+      updateStep('7_supplier', 'completed', { supplier: 'Wholesale Co-Op Pool slot reserved', discount: 'Not yet assigned -- pending a real partner match' });
 
       // STEP 8: Funding Eligibility Evaluated -- gated on the real trust
       // score just returned (same >=40 "eligible" bar business.js's own
@@ -225,7 +232,11 @@ export class AutomatedJourneyEngine {
       }
 
       await EventTracker.track(businessId, 'investor_visibility_granted', 'Investor Visibility Activated', 'funding', { visible: true });
-      updateStep('9_investor', 'completed', { visibility: 'Active', network: 'SABEC South Africa Local Funding Grid' });
+      // investor_visible/visible_in_matching only control visibility inside
+      // SMME411's own investor-matching views -- there is no external
+      // network named "SABEC South Africa Local Funding Grid" (or any other
+      // named funding grid) this connects to; that name was invented.
+      updateStep('9_investor', 'completed', { visibility: 'Active', network: 'SMME411 Investor Matching (internal)' });
 
       // STEP 10: Renewal Reminders Scheduled
       updateStep('10_renewal', 'running');
@@ -245,7 +256,12 @@ export class AutomatedJourneyEngine {
         throw new Error(`Could not schedule renewal reminder: ${reminderErr.message || reminderErr}`);
       }
       await EventTracker.track(businessId, 'renewal_reminders_scheduled', 'Renewal Reminders Scheduled', 'compliance', { dueDate: reminder.due_date });
-      updateStep('10_renewal', 'completed', { nextRenewal: renewalDate.toDateString(), automatedReminders: 'SMS/WhatsApp active' });
+      // Nothing in backend/ currently reads renewal_reminders to actually
+      // dispatch anything (backend/routes/automation.js has its own,
+      // separate, self-admitted-simulated reminder entry that never
+      // touches this table) -- this used to claim "SMS/WhatsApp active"
+      // regardless, promising delivery that doesn't happen yet.
+      updateStep('10_renewal', 'completed', { nextRenewal: renewalDate.toDateString(), automatedReminders: 'Scheduled in your account -- SMS/WhatsApp delivery not yet connected' });
 
       console.log(`[Journey Engine] Completed full automated pipeline for business ${businessId}`);
       return {

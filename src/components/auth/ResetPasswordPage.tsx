@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Lock, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
 import { supabase } from '../../lib/db/supabase';
+import { Card } from '../ui/Card';
 
 // Landing page for the link sent by AuthContext.resetPassword() /
 // supabase.auth.resetPasswordForEmail(). Supabase's client detects the
@@ -83,10 +84,10 @@ export function ResetPasswordPage() {
 
   return (
     <div className="min-h-screen bg-slate-950 flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-5 font-sans">
+      <Card radius="3xl" className="w-full max-w-md shadow-2xl space-y-5 font-sans">
         <div className="flex items-center gap-2">
           <Lock className="w-5 h-5 text-blue-500" />
-          <h1 className="text-base font-black text-white">Reset Your Password</h1>
+          <h1 className="text-base font-black text-slate-100">Reset Your Password</h1>
         </div>
 
         {status === 'waiting' && (
@@ -128,7 +129,7 @@ export function ResetPasswordPage() {
                 autoComplete="new-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 px-3.5 py-2.5 rounded-xl text-white outline-none focus:border-slate-700"
+                className="w-full bg-slate-950 border border-slate-800 px-3.5 py-2.5 rounded-xl text-slate-100 outline-none focus:border-slate-700"
               />
             </div>
             <div className="space-y-1">
@@ -141,7 +142,7 @@ export function ResetPasswordPage() {
                 autoComplete="new-password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 px-3.5 py-2.5 rounded-xl text-white outline-none focus:border-slate-700"
+                className="w-full bg-slate-950 border border-slate-800 px-3.5 py-2.5 rounded-xl text-slate-100 outline-none focus:border-slate-700"
               />
             </div>
             <button
@@ -168,7 +169,7 @@ export function ResetPasswordPage() {
             </button>
           </div>
         )}
-      </div>
+      </Card>
     </div>
   );
 }

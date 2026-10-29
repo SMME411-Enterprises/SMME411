@@ -13,6 +13,7 @@ import {
   Users
 } from 'lucide-react';
 import { CRMContact, CRMDeal, CRMDealProduct, DealStage } from '../../types/crm';
+import { ModalShell } from '../ui/ModalShell';
 
 interface AddEditDealModalProps {
   isOpen: boolean;
@@ -126,8 +127,14 @@ export function AddEditDealModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[170] flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md overflow-y-auto">
-      <div className="relative w-full max-w-2xl bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-5 my-8 max-h-[90vh] overflow-y-auto">
+    <ModalShell
+      isOpen={isOpen}
+      onClose={onClose}
+      closeOnBackdropClick={false}
+      maxWidth="2xl"
+      zIndex={170}
+      panelClassName="p-6 space-y-5 my-8"
+    >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-800 pb-4">
           <div className="flex items-center gap-3">
@@ -135,7 +142,7 @@ export function AddEditDealModal({
               <DollarSign className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-white">
+              <h2 className="text-lg font-bold text-slate-100">
                 {initialDeal ? 'Edit Pipeline Opportunity' : 'Create New Pipeline Deal'}
               </h2>
               <p className="text-xs text-slate-400">
@@ -145,7 +152,7 @@ export function AddEditDealModal({
           </div>
           <button
             onClick={onClose}
-            className="p-2 text-slate-400 hover:text-white bg-slate-800/50 hover:bg-slate-800 rounded-xl transition cursor-pointer"
+            className="p-2 text-slate-400 hover:text-slate-100 bg-slate-800/50 hover:bg-slate-800 rounded-xl transition cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -161,7 +168,7 @@ export function AddEditDealModal({
             <select
               value={contactId}
               onChange={e => setContactId(e.target.value)}
-              className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl px-3 py-2 text-sm text-white focus:outline-none cursor-pointer font-sans"
+              className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none cursor-pointer font-sans"
             >
               {contacts.map(c => (
                 <option key={c.id} value={c.id}>
@@ -182,7 +189,7 @@ export function AddEditDealModal({
               value={title}
               onChange={e => setTitle(e.target.value)}
               placeholder="e.g. Monthly Wholesale FMCG Supply (Sept 2026)"
-              className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl px-3 py-2 text-sm text-white focus:outline-none"
+              className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none"
             />
           </div>
 
@@ -195,7 +202,7 @@ export function AddEditDealModal({
               <select
                 value={stage}
                 onChange={e => handleStageChange(e.target.value as DealStage)}
-                className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl px-3 py-2 text-sm text-white focus:outline-none cursor-pointer"
+                className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none cursor-pointer"
               >
                 <option value="prospecting">1. Prospecting (20%)</option>
                 <option value="qualification">2. Qualification (40%)</option>
@@ -238,7 +245,7 @@ export function AddEditDealModal({
                   required
                   value={value}
                   onChange={e => setValue(Number(e.target.value))}
-                  className="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl pl-8 pr-3 py-2 text-sm text-white focus:outline-none font-mono font-bold"
+                  className="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl pl-8 pr-3 py-2 text-sm text-slate-100 focus:outline-none font-mono font-bold"
                 />
               </div>
             </div>
@@ -251,7 +258,7 @@ export function AddEditDealModal({
                 type="date"
                 value={expectedCloseDate}
                 onChange={e => setExpectedCloseDate(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl px-3 py-2 text-sm text-white focus:outline-none font-mono"
+                className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none font-mono"
               />
             </div>
 
@@ -262,7 +269,7 @@ export function AddEditDealModal({
               <select
                 value={paymentTerms}
                 onChange={e => setPaymentTerms(e.target.value as CRMDeal['paymentTerms'])}
-                className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl px-3 py-2 text-sm text-white focus:outline-none cursor-pointer"
+                className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none cursor-pointer"
               >
                 <option value="cod">Cash on Delivery (COD)</option>
                 <option value="immediate">Immediate EFT / Kazang</option>
@@ -283,7 +290,7 @@ export function AddEditDealModal({
               <select
                 value={paymentStatus}
                 onChange={e => setPaymentStatus(e.target.value as CRMDeal['paymentStatus'])}
-                className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl px-3 py-2 text-sm text-white focus:outline-none cursor-pointer"
+                className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none cursor-pointer"
               >
                 <option value="unpaid">Unpaid / Pending Invoice</option>
                 <option value="partial">Partial Deposit Received</option>
@@ -322,7 +329,7 @@ export function AddEditDealModal({
                   className="flex items-center justify-between bg-slate-900 border border-slate-800/80 px-3 py-1.5 rounded-xl text-xs"
                 >
                   <div className="flex-1 truncate">
-                    <span className="text-white font-medium">{p.name}</span>
+                    <span className="text-slate-100 font-medium">{p.name}</span>
                     <span className="text-slate-400 ml-2 font-mono">
                       {p.quantity}x @ R {p.unitPrice.toLocaleString()}
                     </span>
@@ -350,7 +357,7 @@ export function AddEditDealModal({
                 placeholder="Product name / SKU"
                 value={prodName}
                 onChange={e => setProdName(e.target.value)}
-                className="flex-1 bg-slate-900 border border-slate-800 focus:border-emerald-500 rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none"
+                className="flex-1 bg-slate-900 border border-slate-800 focus:border-emerald-500 rounded-xl px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none"
               />
               <input
                 type="number"
@@ -358,7 +365,7 @@ export function AddEditDealModal({
                 placeholder="Qty"
                 value={prodQty}
                 onChange={e => setProdQty(Number(e.target.value))}
-                className="w-16 bg-slate-900 border border-slate-800 focus:border-emerald-500 rounded-xl px-2 py-1.5 text-xs text-white text-center focus:outline-none font-mono"
+                className="w-16 bg-slate-900 border border-slate-800 focus:border-emerald-500 rounded-xl px-2 py-1.5 text-xs text-slate-100 text-center focus:outline-none font-mono"
               />
               <input
                 type="number"
@@ -411,7 +418,6 @@ export function AddEditDealModal({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </ModalShell>
   );
 }

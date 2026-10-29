@@ -56,7 +56,7 @@ export default function AboutPage() {
         <span className="text-emerald-400 font-mono text-xs font-bold uppercase tracking-widest block">MISSION & VISION</span>
         <h1 className="text-3xl font-black text-white sm:text-4xl">About SMME411</h1>
         <p className="text-slate-400 text-sm max-w-2xl leading-relaxed font-sans">
-          Formalizing South Africa's vibrant township economy by providing merchants with verifiable digital trust, regulatory compliance pathways, and alternative credit access.
+          Formalizing South Africa&apos;s vibrant township economy by providing merchants with verifiable digital trust, regulatory compliance pathways, and alternative credit access.
         </p>
       </div>
 
@@ -96,7 +96,7 @@ export default function AboutPage() {
           <span>🔒 Compliance & Sovereignty Standpoint</span>
         </h3>
         <p className="text-[11px] text-slate-400 leading-relaxed font-sans">
-          SMME411 operates in strict adherence to South Africa's <strong>Protection of Personal Information Act (POPIA)</strong>. We believe in absolute merchant data sovereignty: small business owners maintain complete ownership of their digital footprints, transaction ledgers, and credit scores. They selectively authorize third-party lenders, municipalities, or corporate procurement buyers to access specific verification dimensions as needed.
+          SMME411 operates in strict adherence to South Africa&apos;s <strong>Protection of Personal Information Act (POPIA)</strong>. We believe in absolute merchant data sovereignty: small business owners maintain complete ownership of their digital footprints, transaction ledgers, and credit scores. They selectively authorize third-party lenders, municipalities, or corporate procurement buyers to access specific verification dimensions as needed.
         </p>
       </div>
 

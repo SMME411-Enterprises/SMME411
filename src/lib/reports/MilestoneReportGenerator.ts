@@ -2,6 +2,7 @@
 
 import { jsPDF } from 'jspdf';
 import { supabase } from '../db/supabase';
+import { addVerificationQrToPdf } from '../certificates/pdfQrHelper';
 
 export interface Milestone {
   stage: string;
@@ -23,6 +24,16 @@ export interface MilestoneReportData {
   expiryDate: string;
   verificationHash: string;
   milestones?: Milestone[];
+  // Real CIPC/SARS status, when known -- undefined (not false) means
+  // "not yet checked", distinct from a confirmed non-compliant state.
+  cipcVerified?: boolean;
+  sarsVerified?: boolean;
+  // Set to 'unavailable' only by fetchMilestoneReportData's catch-block
+  // fallback below, when the real business record couldn't be loaded at
+  // all -- generateReportPDF uses this to print an honest placeholder
+  // notice instead of claiming "VERIFIED GRID STATE: ACTIVE" over
+  // invented business details.
+  dataSource?: 'live' | 'unavailable';
 }
 
 export class MilestoneReportGenerator {
@@ -163,11 +174,18 @@ export class MilestoneReportGenerator {
         issueDate,
         expiryDate,
         verificationHash: hash,
-        milestones
+        milestones,
+        cipcVerified: !!business.cipc_active,
+        sarsVerified: !!business.sars_active,
+        dataSource: 'live'
       };
     } catch (err) {
       console.warn("Could not aggregate full timeline data from real tables, using profile info:", err);
-      // Fallback
+      // Honestly flagged as unavailable (dataSource) rather than silently
+      // returning a plausible-looking fake business -- generateReportPDF
+      // used to print "VERIFIED GRID STATE: ACTIVE" and unconditional
+      // "fully verified"/"fully audited" claims over these invented
+      // fields regardless of whether real data could be loaded at all.
       return {
         businessId,
         businessName: 'My Business',
@@ -177,12 +195,13 @@ export class MilestoneReportGenerator {
         location: 'Cape Town, ZA',
         issueDate: new Date().toISOString(),
         expiryDate: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
-        verificationHash: `fallback-${businessId}`
+        verificationHash: `fallback-${businessId}`,
+        dataSource: 'unavailable'
       };
     }
   }
   
-  generateReportPDF(data: MilestoneReportData): void {
+  async generateReportPDF(data: MilestoneReportData): Promise<void> {
     const doc = new jsPDF({
       orientation: 'portrait',
       unit: 'mm',
@@ -226,7 +245,17 @@ export class MilestoneReportGenerator {
     doc.setFontSize(8);
     doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
     doc.text(`DOC REF: SR-${data.certificateNumber.substring(0, 8).toUpperCase()}`, 15, 43);
-    doc.text(`VERIFIED GRID STATE: ACTIVE`, 15, 47);
+    // Only claims an active, verified data state when the real business
+    // record was actually loaded -- this used to print unconditionally,
+    // including over the fetch-failure fallback's entirely invented
+    // "My Business" / Cape Town placeholder record.
+    if (data.dataSource === 'unavailable') {
+      doc.setTextColor(amberColor[0], amberColor[1], amberColor[2]);
+      doc.text('DATA STATUS: UNAVAILABLE -- PLACEHOLDER RECORD', 15, 47);
+      doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
+    } else {
+      doc.text(`VERIFIED GRID STATE: ACTIVE`, 15, 47);
+    }
 
     // Add Date
     doc.setFont('helvetica', 'normal');
@@ -334,7 +363,7 @@ export class MilestoneReportGenerator {
 
     y += 9;
     const defaultMilestones: Milestone[] = [
-      { stage: 'BRONZE', label: 'Bronze Level (Self-Declared)', date: '2026-01-15', score: 350, description: 'Completed digital registration form and self-declared business details.', status: 'COMPLETED' },
+      { stage: 'BRONZE', label: 'Bronze Level (Self-Declared)', date: data.issueDate, score: 350, description: 'Completed digital registration form and self-declared business details.', status: 'COMPLETED' },
       { stage: 'SILVER', label: 'Silver Level (Document Verified)', date: lvl === 'VERIFIED' || lvl === 'SILVER' || lvl === 'TRUSTED' || lvl === 'GOLD' || lvl === 'ELITE' || lvl === 'PLATINUM' ? data.issueDate : null, score: data.trustScore, description: 'Submitted CIPC registration documents, identity proofs, and bank statements verified securely.', status: lvl === 'VERIFIED' || lvl === 'SILVER' || lvl === 'TRUSTED' || lvl === 'GOLD' || lvl === 'ELITE' || lvl === 'PLATINUM' ? 'COMPLETED' : 'PENDING' },
       { stage: 'GOLD', label: 'Gold Level (Field Verified)', date: lvl === 'TRUSTED' || lvl === 'GOLD' || lvl === 'ELITE' || lvl === 'PLATINUM' ? data.issueDate : null, score: lvl === 'TRUSTED' || lvl === 'GOLD' || lvl === 'ELITE' || lvl === 'PLATINUM' ? 850 : null, description: 'Requires a physical site visit, verification of stock inventory, and a physical bookkeeping audit by a Zone Captain.', status: lvl === 'TRUSTED' || lvl === 'GOLD' || lvl === 'ELITE' || lvl === 'PLATINUM' ? 'COMPLETED' : 'PENDING' },
       { stage: 'PLATINUM', label: 'Platinum Level (Trust Verified)', date: lvl === 'ELITE' || lvl === 'PLATINUM' ? data.issueDate : null, score: lvl === 'ELITE' || lvl === 'PLATINUM' ? 950 : null, description: 'Requires maintaining >95% repayment rates, active POS systems, and compliant bookkeeping logs for 6 consecutive months.', status: lvl === 'ELITE' || lvl === 'PLATINUM' ? 'COMPLETED' : 'PENDING' }
@@ -409,14 +438,21 @@ export class MilestoneReportGenerator {
     doc.setTextColor(accentColor[0], accentColor[1], accentColor[2]);
     doc.text('⚡ AUTHORITATIVE ANSWERS ENGINE FACT-MATRIX SUMMARY:', 20, y);
 
-    // Bullet 1
+    // Bullet 1 -- "fully verified" used to print unconditionally for
+    // every level, including Bronze (self-declared only, nothing actually
+    // checked yet).
     y += 5;
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
     doc.text('Verification State:', 20, y);
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(grayColor[0], grayColor[1], grayColor[2]);
-    doc.text(`SMME "${data.businessName}" is fully verified with ${lvl} status in ${data.location}.`, 50, y);
+    doc.text(
+      lvl === 'BRONZE' || lvl === 'MEMBER'
+        ? `SMME "${data.businessName}" is self-declared in ${data.location}, pending document/field verification.`
+        : `SMME "${data.businessName}" holds ${lvl} status in ${data.location}, document-verified on the SMME411 ledger.`,
+      50, y
+    );
 
     // Bullet 2
     y += 5;
@@ -427,14 +463,22 @@ export class MilestoneReportGenerator {
     doc.setTextColor(grayColor[0], grayColor[1], grayColor[2]);
     doc.text(`Reputation index stands at exactly ${data.trustScore} points out of 1000 max.`, 55, y);
 
-    // Bullet 3
+    // Bullet 3 -- "fully audited" used to print unconditionally
+    // regardless of the business's real cipc_active/sars_active flags,
+    // which this report now has (fetchMilestoneReportData populates
+    // cipcVerified/sarsVerified from the real businesses row).
     y += 5;
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
     doc.text('CIPC & ID Status:', 20, y);
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(grayColor[0], grayColor[1], grayColor[2]);
-    doc.text(`CIPC corporate registrations, identity credentials, and bookkeeping records are fully audited.`, 50, y);
+    doc.text(
+      data.cipcVerified
+        ? 'CIPC corporate registration is active and on file with SMME411.'
+        : 'CIPC corporate registration is not yet verified on the SMME411 ledger.',
+      50, y
+    );
 
     // Bullet 4
     y += 5;
@@ -455,29 +499,28 @@ export class MilestoneReportGenerator {
     doc.text(data.verificationHash, 55, y);
 
 
-    // Footer Authority Verification Block
+    // Footer Verification Block -- used to show a static "Thokozani
+    // Nkwanyana, Founder & CEO" personal signature plus "Signature
+    // Verification: VERIFIED ON-GRID", neither backed by anything
+    // cryptographic. Replaced with the real ledger hash and the URL a
+    // recipient can actually use to check it themselves.
     y = 255;
     doc.setDrawColor(203, 213, 225);
     doc.line(15, y, 195, y);
 
-    // Signature 1
     doc.setFontSize(8.5);
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
-    doc.text('Thokozani Nkwanyana', 15, y + 6);
+    doc.text('Verify This Report', 15, y + 6);
     doc.setFont('helvetica', 'normal');
+    doc.setTextColor(accentColor[0], accentColor[1], accentColor[2]);
+    doc.text(`https://smme411.biz/verify/certificate/${data.certificateNumber}`, 15, y + 10);
     doc.setTextColor(grayColor[0], grayColor[1], grayColor[2]);
-    doc.text('Founder & CEO, SMME411 Network', 15, y + 10);
-    doc.text('Signature Verification: VERIFIED ON-GRID', 15, y + 14);
+    doc.text(`Ledger Reference: ${data.verificationHash.substring(0, 24)}`, 15, y + 14);
 
-    // Signature 2
-    doc.setFont('helvetica', 'bold');
-    doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
-    doc.text('SMME411 Compliance Ledger', 125, y + 6);
-    doc.setFont('helvetica', 'normal');
-    doc.setTextColor(grayColor[0], grayColor[1], grayColor[2]);
-    doc.text('Autonomous Zone Captain Auditing Agency', 125, y + 10);
-    doc.text(`Ledger Reference: ${data.verificationHash.substring(0, 24)}`, 125, y + 14);
+    // Real, scannable QR code encoding the verification URL above --
+    // previously only printed as text.
+    await addVerificationQrToPdf(doc, `https://smme411.biz/verify/certificate/${data.certificateNumber}`, 170, y + 2, 18);
 
     // Copyright
     doc.setFontSize(7.5);

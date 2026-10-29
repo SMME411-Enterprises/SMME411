@@ -65,7 +65,7 @@ export default function LegalHub({ activeTab: propActiveTab }: LegalHubProps) {
               <Scale className="w-5 h-5" />
               <span className="text-xs font-mono uppercase tracking-wider font-bold">SMME411 Compliance Platform</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
+            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-100">
               Legal & POPIA Governance Hub
             </h1>
             <p className="text-slate-400 text-sm max-w-2xl leading-relaxed">
@@ -96,7 +96,7 @@ export default function LegalHub({ activeTab: propActiveTab }: LegalHubProps) {
                   onClick={() => handleTabChange(tab.id as any)}
                   className={`w-full text-left p-4 rounded-xl border transition-all flex gap-3.5 items-start ${
                     isSelected 
-                      ? 'bg-indigo-600/10 border-indigo-500 text-white shadow-lg shadow-indigo-950/20' 
+                      ? 'bg-indigo-600/10 border-indigo-500 text-slate-100 shadow-lg shadow-indigo-950/20'
                       : 'bg-slate-900 border-slate-800/80 text-slate-400 hover:border-slate-700 hover:text-slate-200'
                   }`}
                 >
@@ -130,7 +130,7 @@ export default function LegalHub({ activeTab: propActiveTab }: LegalHubProps) {
                     <Lock className="w-6 h-6" />
                   </span>
                   <div>
-                    <h2 className="text-lg font-black text-white tracking-tight">Privacy Policy</h2>
+                    <h2 className="text-lg font-black text-slate-100 tracking-tight">Privacy Policy</h2>
                     <p className="text-xs text-slate-500 font-mono">Last updated: July 2, 2026</p>
                   </div>
                 </div>
@@ -144,7 +144,7 @@ export default function LegalHub({ activeTab: propActiveTab }: LegalHubProps) {
                   </div>
 
                   <section className="space-y-2">
-                    <h3 className="text-sm font-bold text-white uppercase tracking-wider font-mono">1. Information We Collect</h3>
+                    <h3 className="text-sm font-bold text-slate-100 uppercase tracking-wider font-mono">1. Information We Collect</h3>
                     <p>
                       We collect minimal information necessary to generate secure digital identities and compliance verification certificates for township SMMEs:
                     </p>
@@ -157,7 +157,7 @@ export default function LegalHub({ activeTab: propActiveTab }: LegalHubProps) {
                   </section>
 
                   <section className="space-y-2">
-                    <h3 className="text-sm font-bold text-white uppercase tracking-wider font-mono">2. How We Use Your Data</h3>
+                    <h3 className="text-sm font-bold text-slate-100 uppercase tracking-wider font-mono">2. How We Use Your Data</h3>
                     <p>
                       Your data is exclusively processed to establish creditability indicators, unlock supply chain access, and match your enterprise with accredited capital partners:
                     </p>
@@ -170,7 +170,7 @@ export default function LegalHub({ activeTab: propActiveTab }: LegalHubProps) {
                   </section>
 
                   <section className="space-y-2">
-                    <h3 className="text-sm font-bold text-white uppercase tracking-wider font-mono">3. Security Safeguards</h3>
+                    <h3 className="text-sm font-bold text-slate-100 uppercase tracking-wider font-mono">3. Security Safeguards</h3>
                     <p>
                       We utilize enterprise-grade security structures. Your personal information is protected with state-of-the-art encryption protocols in flight and at rest.
                     </p>
@@ -180,7 +180,7 @@ export default function LegalHub({ activeTab: propActiveTab }: LegalHubProps) {
                   </section>
 
                   <section className="space-y-2">
-                    <h3 className="text-sm font-bold text-white uppercase tracking-wider font-mono">4. Your Rights under POPIA</h3>
+                    <h3 className="text-sm font-bold text-slate-100 uppercase tracking-wider font-mono">4. Your Rights under POPIA</h3>
                     <p>
                       As a South African data subject, you hold absolute authority over your business data under POPIA:
                     </p>
@@ -208,8 +208,8 @@ export default function LegalHub({ activeTab: propActiveTab }: LegalHubProps) {
                     <FileText className="w-6 h-6" />
                   </span>
                   <div>
-                    <h2 className="text-lg font-black text-white tracking-tight">Terms of Service</h2>
-                    <p className="text-xs text-slate-500 font-mono">Last updated: July 2, 2026</p>
+                    <h2 className="text-lg font-black text-slate-100 tracking-tight">Terms of Service</h2>
+                    <p className="text-xs text-slate-500 font-mono">Last updated: October 15, 2026</p>
                   </div>
                 </div>
 
@@ -222,19 +222,19 @@ export default function LegalHub({ activeTab: propActiveTab }: LegalHubProps) {
                   </div>
 
                   <section className="space-y-2">
-                    <h3 className="text-sm font-bold text-white uppercase tracking-wider font-mono">1. User Account & Eligibility</h3>
+                    <h3 className="text-sm font-bold text-slate-100 uppercase tracking-wider font-mono">1. User Account & Eligibility</h3>
                     <p>
                       Our services are designed exclusively for South African micro, small, and medium enterprises (SMMEs), including sole proprietors, informal spaza shops, township traders, and registered close corporations:
                     </p>
                     <ul className="list-disc pl-5 space-y-1.5 text-xs text-slate-400">
                       <li>You must provide accurate, non-fraudulent information about your trade operations.</li>
-                      <li>You represent that you are a authorized representative of the business named in your registration.</li>
+                      <li>You represent that you are an authorized representative of the business named in your registration.</li>
                       <li>Your account is linked to your verified identity, ensuring the authenticity of all public Trust Badges.</li>
                     </ul>
                   </section>
 
                   <section className="space-y-2">
-                    <h3 className="text-sm font-bold text-white uppercase tracking-wider font-mono">2. Accurate Recording & Ledger Use</h3>
+                    <h3 className="text-sm font-bold text-slate-100 uppercase tracking-wider font-mono">2. Accurate Recording & Ledger Use</h3>
                     <p>
                       The accuracy of your verified Creditability and Trust Score depends on the authenticity of records entered into your Sales Cash Ledger:
                     </p>
@@ -244,14 +244,34 @@ export default function LegalHub({ activeTab: propActiveTab }: LegalHubProps) {
                   </section>
 
                   <section className="space-y-2">
-                    <h3 className="text-sm font-bold text-white uppercase tracking-wider font-mono">3. Partner Directory & Content Hosting</h3>
+                    <h3 className="text-sm font-bold text-slate-100 uppercase tracking-wider font-mono">3. Partner Directory & Content Hosting</h3>
                     <p>
                       Our public directory serves to promote local township trade and link micro-businesses with surrounding corporate supply chains. SMME411 makes no guarantees regarding external corporate procurement SLA outcomes but guarantees transparent verification audit trails.
                     </p>
                   </section>
 
                   <section className="space-y-2">
-                    <h3 className="text-sm font-bold text-white uppercase tracking-wider font-mono">4. Safe Harbor Declaration</h3>
+                    <h3 className="text-sm font-bold text-slate-100 uppercase tracking-wider font-mono">4. Fees, Payments &amp; Refund Policy</h3>
+                    <p>
+                      Some SMME411 services are paid. Pricing is shown before you confirm any purchase, and all payments are processed by Payfast or Ozow, our third-party payment gateways -- SMME411 never stores your card or online banking credentials; that data is handled entirely within Payfast's/Ozow's own PCI-compliant systems.
+                    </p>
+                    <p className="text-xs text-slate-400">
+                      <strong className="text-slate-300">Paid services currently offered:</strong> annual business certification tiers (billed to your business) and sponsor directory listings (billed to the sponsor). POS "Pay by Link" sales processed through your own storefront are payments between you and your customer, not a fee you pay SMME411 -- see below.
+                    </p>
+                    <ul className="list-disc pl-5 space-y-1.5 text-xs text-slate-400">
+                      <li><strong className="text-slate-300">You're entitled to a refund when:</strong> you were charged but your certificate could not be issued (e.g. a processing error on our side, or you lost eligibility between payment and issuance); you were charged twice for the same purchase; a paid sponsor listing was not published as described; or the charge was made without your authorization.</li>
+                      <li><strong className="text-slate-300">A refund does not apply when:</strong> your certificate was successfully issued and is active -- the fee covers the verification and issuance work performed, not a right of first use, so a later change of mind isn't grounds for a refund; your certification requirements weren't met because information you submitted (CIPC, SARS, banking) was inaccurate or incomplete -- correct and resubmit it instead, or use the verification dispute process if you believe a rejection was wrong; or a sponsor listing was published as agreed and later removed for violating these Terms.</li>
+                    </ul>
+                    <p className="text-xs text-slate-400">
+                      <strong className="text-slate-300">How to request one:</strong> refunds are reviewed by a person, not issued automatically in-app. Email <a href="mailto:compliance@smme411.biz" className="text-indigo-400 hover:underline">compliance@smme411.biz</a> with your purchase ID (from your payment confirmation) and the reason for your request. We'll acknowledge it within 2 business days, and where approved, send it back to your original Payfast/Ozow payment method within 10 business days of approval -- how long it then takes to reach your account or card depends on your bank or Payfast/Ozow, not SMME411.
+                    </p>
+                    <p className="text-xs text-slate-400">
+                      <strong className="text-slate-300">POS "Pay by Link" sales:</strong> when a customer of yours pays you through SMME411's point-of-sale link feature, that's a transaction between you and your customer. Handling a refund for that sale is your responsibility as the merchant -- SMME411 only facilitates the payment rail and does not arbitrate those disputes.
+                    </p>
+                  </section>
+
+                  <section className="space-y-2">
+                    <h3 className="text-sm font-bold text-slate-100 uppercase tracking-wider font-mono">5. Safe Harbor Declaration</h3>
                     <p>
                       SMME411 operates as a safe, non-punitive platform. Informing municipal officers of your trading presence through our permit portal is designed to streamline registration, prevent illegal municipal evictions, and unlock compliance-driven sponsorships. Your trade logs are never shared with regulatory bodies for punitive taxation audits.
                     </p>

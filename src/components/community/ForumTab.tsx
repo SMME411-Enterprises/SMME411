@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { MessageSquare, Plus, ThumbsUp, MessageCircle } from 'lucide-react';
+import { ModalShell } from '../ui/ModalShell';
 import { BusinessInfo } from '../../types';
 import { forumNetwork, ForumPost, ForumComment, ForumCategory } from '../../lib/network/forum';
 
@@ -125,7 +126,7 @@ export function ForumTab({ businessInfo, triggerNotification }: ForumTabProps) {
       <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-4">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div>
-            <h2 className="text-lg font-bold text-white flex items-center gap-2">
+            <h2 className="text-lg font-bold text-slate-100 flex items-center gap-2">
               <MessageSquare className="text-sky-400" size={20} />
               <span>Township SMME Peer Forum & Q&A</span>
             </h2>
@@ -154,7 +155,7 @@ export function ForumTab({ businessInfo, triggerNotification }: ForumTabProps) {
               className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold transition-all cursor-pointer ${
                 forumCategory === cat
                   ? 'bg-sky-500/20 text-sky-300 border border-sky-400/40'
-                  : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
+                  : 'bg-slate-950 text-slate-400 hover:text-slate-100 border border-slate-800'
               }`}
             >
               {cat}
@@ -183,7 +184,7 @@ export function ForumTab({ businessInfo, triggerNotification }: ForumTabProps) {
                       </div>
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="text-xs font-bold text-white">{post.businessName}</span>
+                          <span className="text-xs font-bold text-slate-100">{post.businessName}</span>
                         </div>
                         <span className="text-[10px] text-slate-500 font-mono block">{post.township} • {new Date(post.createdAt).toLocaleDateString()}</span>
                       </div>
@@ -205,7 +206,7 @@ export function ForumTab({ businessInfo, triggerNotification }: ForumTabProps) {
                       className={`flex items-center gap-1.5 px-3 py-1 rounded-lg border transition-all cursor-pointer disabled:opacity-50 ${
                         isVoted
                           ? 'bg-sky-500/20 text-sky-300 border-sky-500/40 font-bold'
-                          : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white'
+                          : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-slate-100'
                       }`}
                     >
                       <ThumbsUp size={13} />
@@ -215,7 +216,7 @@ export function ForumTab({ businessInfo, triggerNotification }: ForumTabProps) {
                     <button
                       type="button"
                       onClick={() => handleToggleComments(post)}
-                      className="flex items-center gap-1 text-slate-400 hover:text-white cursor-pointer"
+                      className="flex items-center gap-1 text-slate-400 hover:text-slate-100 cursor-pointer"
                     >
                       <MessageCircle size={13} />
                       <span>{post.commentsCount} Comments</span>
@@ -245,7 +246,7 @@ export function ForumTab({ businessInfo, triggerNotification }: ForumTabProps) {
                           placeholder="Add a comment..."
                           value={newCommentText}
                           onChange={(e) => setNewCommentText(e.target.value)}
-                          className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none font-mono"
+                          className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none font-mono"
                         />
                         <button
                           type="button"
@@ -266,17 +267,21 @@ export function ForumTab({ businessInfo, triggerNotification }: ForumTabProps) {
       </div>
 
       {/* MODAL: NEW FORUM THREAD */}
-      {showNewPostModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 max-w-lg w-full space-y-4 shadow-2xl">
-            <h3 className="text-base font-bold text-white">Start a Community Discussion Thread</h3>
+      <ModalShell
+        isOpen={showNewPostModal}
+        onClose={() => setShowNewPostModal(false)}
+        maxWidth="lg"
+        closeOnBackdropClick={false}
+        panelClassName="p-6 space-y-4 shadow-2xl"
+      >
+            <h3 className="text-base font-bold text-slate-100">Start a Community Discussion Thread</h3>
             <form onSubmit={handleCreatePost} className="space-y-3">
               <div>
                 <label className="text-xs font-mono text-slate-300 block mb-1">Category</label>
                 <select
                   value={newPostCategory}
                   onChange={(e: any) => setNewPostCategory(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-white focus:outline-none font-mono"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-slate-100 focus:outline-none font-mono"
                 >
                   <option value="Trade Deals">Trade Deals & Bulk Offers</option>
                   <option value="Compliance">Compliance & Permits</option>
@@ -294,7 +299,7 @@ export function ForumTab({ businessInfo, triggerNotification }: ForumTabProps) {
                   placeholder="e.g. Bulk flour discount available in Gugulethu..."
                   value={newPostTitle}
                   onChange={(e) => setNewPostTitle(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-slate-100 focus:outline-none focus:border-indigo-500 font-mono"
                 />
               </div>
 
@@ -306,7 +311,7 @@ export function ForumTab({ businessInfo, triggerNotification }: ForumTabProps) {
                   placeholder="Provide context or details for township entrepreneurs..."
                   value={newPostContent}
                   onChange={(e) => setNewPostContent(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-indigo-500 font-sans"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-slate-100 focus:outline-none focus:border-indigo-500 font-sans"
                 ></textarea>
               </div>
 
@@ -327,9 +332,7 @@ export function ForumTab({ businessInfo, triggerNotification }: ForumTabProps) {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+      </ModalShell>
     </div>
   );
 }

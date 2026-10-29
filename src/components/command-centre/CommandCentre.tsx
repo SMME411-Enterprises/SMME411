@@ -58,15 +58,15 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
   const pendingTaskCount = tasks.filter(t => t.status === 'pending' || t.status === 'in_progress').length;
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col font-sans">
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans">
       {/* Header */}
-      <header className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 py-3.5 sticky top-0 z-30 shadow-xs">
+      <header className="bg-slate-900 border-b border-slate-800 px-4 sm:px-6 py-3.5 sticky top-0 z-30 shadow-xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 max-w-7xl mx-auto w-full">
           <div className="flex items-center gap-3">
             <BackButton to="/" />
-            <div className="h-6 w-px bg-slate-200 dark:bg-slate-800 hidden sm:block" />
+            <div className="h-6 w-px bg-slate-800 hidden sm:block" />
             <div>
-              <h1 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
+              <h1 className="text-lg sm:text-xl font-black text-slate-100 tracking-tight flex items-center gap-2">
                 <span>⚡</span> Command Centre
               </h1>
               <p className="text-[11px] text-slate-400 font-medium">Executive operations & multi-project orchestration</p>
@@ -96,7 +96,7 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
       </header>
 
       {/* Navigation Tabs Bar */}
-      <nav className="bg-white dark:bg-slate-900/90 border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 backdrop-blur-md sticky top-[61px] z-20 overflow-x-auto">
+      <nav className="bg-slate-900/90 border-b border-slate-800 px-4 sm:px-6 backdrop-blur-md sticky top-[61px] z-20 overflow-x-auto">
         <div className="max-w-7xl mx-auto w-full">
           <Tabs value={activeTab} onChange={setActiveTab}>
             <Tab value="dashboard" icon="📊">Dashboard</Tab>

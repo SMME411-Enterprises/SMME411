@@ -182,7 +182,7 @@ export function AgentOrchestratorPanel({
               Live Connected
             </span>
           </div>
-          <h2 className="text-xl font-black text-white uppercase tracking-tight font-mono mt-2">
+          <h2 className="text-xl font-black text-slate-100 uppercase tracking-tight font-mono mt-2">
             Multi-Agent Operations & Knowledge Hub
           </h2>
           <p className="text-xs text-slate-400 max-w-2xl font-sans">
@@ -269,7 +269,7 @@ export function AgentOrchestratorPanel({
                 <select
                   value={contentType}
                   onChange={(e) => setContentType(e.target.value as any)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2 text-xs font-mono text-white outline-none"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2 text-xs font-mono text-slate-100 outline-none"
                 >
                   <option value="facebook_post">Facebook Promotion</option>
                   <option value="whatsapp_promotion">WhatsApp Direct Broadcast</option>
@@ -293,7 +293,7 @@ export function AgentOrchestratorPanel({
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div className="flex items-center gap-2">
                 <Bot size={18} className="text-indigo-400" />
-                <h3 className="text-xs font-mono font-black uppercase text-white">Consolidated Agent Response</h3>
+                <h3 className="text-xs font-mono font-black uppercase text-slate-100">Consolidated Agent Response</h3>
               </div>
               {intentResponse && (
                 <span className="bg-emerald-500/10 text-emerald-400 text-[9px] font-mono px-2 py-0.5 rounded border border-emerald-500/20">
@@ -362,7 +362,7 @@ export function AgentOrchestratorPanel({
             <div className="bg-slate-900 border border-slate-800 p-8 rounded-3xl text-center space-y-4">
               <Activity size={32} className="text-indigo-400 mx-auto" />
               <div className="space-y-1">
-                <h3 className="text-sm font-mono font-black uppercase text-white">Run 24h Daily Multi-Agent Sync</h3>
+                <h3 className="text-sm font-mono font-black uppercase text-slate-100">Run 24h Daily Multi-Agent Sync</h3>
                 <p className="text-xs text-slate-400 max-w-md mx-auto">
                   Executes health score calculations, scans regional growth grants, checks SARS/CIPC compliance, and drafts a WhatsApp summary.
                 </p>
@@ -386,7 +386,7 @@ export function AgentOrchestratorPanel({
                     <span>Business Health</span>
                     <Award size={16} className="text-amber-400" />
                   </div>
-                  <div className="text-3xl font-black font-mono text-white">
+                  <div className="text-3xl font-black font-mono text-slate-100">
                     {dailySummary.health.health.score}<span className="text-xs font-normal text-slate-500">/100</span>
                   </div>
                   <p className="text-[10px] text-slate-400 font-sans">{dailySummary.health.recommendation}</p>
@@ -485,7 +485,7 @@ export function AgentOrchestratorPanel({
 
           <div className="bg-slate-900 border border-slate-800 p-6 rounded-3xl space-y-4 lg:col-span-2">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h3 className="text-xs font-mono font-black uppercase text-white">Loaded Knowledge Structures</h3>
+              <h3 className="text-xs font-mono font-black uppercase text-slate-100">Loaded Knowledge Structures</h3>
               <span className="text-[10px] font-mono text-slate-400">Agent: {selectedAgentKnowledge}</span>
             </div>
 

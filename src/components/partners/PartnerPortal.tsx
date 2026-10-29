@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { BusinessCard } from './BusinessCard';
+import { Card } from '../ui/Card';
 import { supabase } from '../../lib/db/supabase';
 import {
   agencyDistributionNetwork,
@@ -318,8 +319,8 @@ export function PartnerPortal() {
   const activePartnerObj = partners.find(p => p.id === selectedPartnerId);
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-6">
-      
+    <Card radius="3xl" className="shadow-xl space-y-6">
+
       {/* HEADER BAR */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-5">
         <div className="space-y-1">
@@ -327,7 +328,7 @@ export function PartnerPortal() {
             <div className="bg-indigo-600/15 p-2 rounded-xl text-indigo-400 border border-indigo-500/20">
               <Handshake className="w-5 h-5 animate-pulse" />
             </div>
-            <h2 className="text-lg font-black text-white tracking-tight">Agency Distribution Network</h2>
+            <h2 className="text-lg font-black text-slate-100 tracking-tight">Agency Distribution Network</h2>
           </div>
           <p className="text-xs text-slate-400">
             Link and audit referrals from public-private partnerships (sefa, NYDA, SEDA & Municipalities)
@@ -371,7 +372,7 @@ export function PartnerPortal() {
             <button
               type="button"
               onClick={() => setIsAddingPartner(false)}
-              className="text-slate-500 hover:text-white text-xxs font-mono"
+              className="text-slate-500 hover:text-slate-100 text-xxs font-mono"
             >
               Cancel
             </button>
@@ -492,7 +493,7 @@ export function PartnerPortal() {
             <button
               type="button"
               onClick={() => { setPendingPayoutId(null); setBankReferenceInput(''); }}
-              className="text-slate-500 hover:text-white text-xxs font-mono"
+              className="text-slate-500 hover:text-slate-100 text-xxs font-mono"
             >
               Cancel
             </button>
@@ -527,7 +528,7 @@ export function PartnerPortal() {
             <Building className="w-4 h-4" />
           </div>
           <p className="text-slate-400 text-xxs font-mono font-bold uppercase tracking-wider">Total Referrals</p>
-          <p className="text-2xl font-black text-white mt-1.5">{stats.referrals}</p>
+          <p className="text-2xl font-black text-slate-100 mt-1.5">{stats.referrals}</p>
           <div className="flex items-center gap-1.5 mt-2.5 text-slate-500 text-xxs">
             <span className="text-indigo-400 font-extrabold font-mono">KYC Stack</span>
             <span>Registered</span>
@@ -540,7 +541,7 @@ export function PartnerPortal() {
             <CheckCircle className="w-4 h-4" />
           </div>
           <p className="text-slate-400 text-xxs font-mono font-bold uppercase tracking-wider">Active Businesses</p>
-          <p className="text-2xl font-black text-white mt-1.5">{stats.activeBusinesses}</p>
+          <p className="text-2xl font-black text-slate-100 mt-1.5">{stats.activeBusinesses}</p>
           <div className="flex items-center gap-1.5 mt-2.5 text-emerald-400 text-xxs font-mono">
             <TrendingUp className="w-3 h-3" />
             <span>{Math.round((stats.activeBusinesses / Math.max(1, stats.referrals)) * 100)}% Conversion</span>
@@ -574,7 +575,7 @@ export function PartnerPortal() {
             <Award className="w-4 h-4" />
           </div>
           <p className="text-slate-400 text-xxs font-mono font-bold uppercase tracking-wider">Monthly Min Target</p>
-          <p className="text-2xl font-black text-white mt-1.5">{stats.monthlyTarget}</p>
+          <p className="text-2xl font-black text-slate-100 mt-1.5">{stats.monthlyTarget}</p>
           <div className="flex items-center gap-1 mt-2 text-xxs font-mono">
             {stats.referrals >= stats.monthlyTarget ? (
               <span className="text-emerald-400 font-extrabold flex items-center gap-1">🏆 QUOTA REPRODUCED</span>
@@ -638,7 +639,7 @@ export function PartnerPortal() {
                 </span>
               </div>
               <div className="mt-3">
-                <h4 className="text-xs font-bold text-white">Referral Logged</h4>
+                <h4 className="text-xs font-bold text-slate-100">Referral Logged</h4>
                 <p className="text-[10.5px] text-slate-400 mt-1 leading-normal">
                   Basic demographic record registered on verified public ledger.
                 </p>
@@ -654,7 +655,7 @@ export function PartnerPortal() {
                 </span>
               </div>
               <div className="mt-3">
-                <h4 className="text-xs font-bold text-white">Digital Auditing</h4>
+                <h4 className="text-xs font-bold text-slate-100">Digital Auditing</h4>
                 <p className="text-[10.5px] text-slate-400 mt-1 leading-normal">
                   Auto-ledger matches credit histories & township risk matrices.
                 </p>
@@ -670,7 +671,7 @@ export function PartnerPortal() {
                 </span>
               </div>
               <div className="mt-3">
-                <h4 className="text-xs font-bold text-white">Verified Onboarding</h4>
+                <h4 className="text-xs font-bold text-slate-100">Verified Onboarding</h4>
                 <p className="text-[10.5px] text-slate-400 mt-1 leading-normal">
                   SMME successfully logged sales and unlocked live business passport.
                 </p>
@@ -686,7 +687,7 @@ export function PartnerPortal() {
                 </span>
               </div>
               <div className="mt-3">
-                <h4 className="text-xs font-bold text-white">Capital Matched</h4>
+                <h4 className="text-xs font-bold text-slate-100">Capital Matched</h4>
                 <p className="text-[10.5px] text-slate-400 mt-1 leading-normal">
                   SMME revolving credit activated. Unlocks 1% partner referral bonus.
                 </p>
@@ -730,7 +731,7 @@ export function PartnerPortal() {
                     className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold capitalize transition-all cursor-pointer shrink-0 ${
                       milestonePlatform === plat
                         ? 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/40'
-                        : 'bg-slate-900 text-slate-400 hover:text-white'
+                        : 'bg-slate-900 text-slate-400 hover:text-slate-100'
                     }`}
                   >
                     {plat}
@@ -1215,6 +1216,6 @@ export function PartnerPortal() {
         </div>
       )}
 
-    </div>
+    </Card>
   );
 }

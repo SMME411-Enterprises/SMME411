@@ -157,7 +157,7 @@ export const FieldAgentAccessGuard: React.FC<FieldAgentAccessGuardProps> = ({ ch
               </div>
             </div>
             <div className="text-left">
-              <h1 className="text-xl font-black tracking-tight text-white font-mono uppercase">
+              <h1 className="text-xl font-black tracking-tight text-slate-100 font-mono uppercase">
                 SMME411 <span className="text-emerald-400 font-sans">Field Agent App</span>
               </h1>
               <p className="text-xs text-slate-400 font-mono">Officer Sign-In Required</p>
@@ -197,7 +197,7 @@ export const FieldAgentAccessGuard: React.FC<FieldAgentAccessGuardProps> = ({ ch
                     onChange={(e) => setEmailInput(e.target.value)}
                     placeholder="agent@smme411.co.za"
                     autoComplete="username"
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl py-2.5 pl-10 pr-4 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 font-mono transition-all"
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl py-2.5 pl-10 pr-4 text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 font-mono transition-all"
                   />
                 </div>
               </div>
@@ -214,7 +214,7 @@ export const FieldAgentAccessGuard: React.FC<FieldAgentAccessGuardProps> = ({ ch
                     onChange={(e) => setPasswordInput(e.target.value)}
                     placeholder="Enter your Supabase account password"
                     autoComplete="current-password"
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl py-2.5 pl-10 pr-10 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 font-mono transition-all"
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl py-2.5 pl-10 pr-10 text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 font-mono transition-all"
                   />
                   <button
                     type="button"

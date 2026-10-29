@@ -20,9 +20,11 @@ import {
   Sparkles
 } from 'lucide-react';
 import { jsPDF } from 'jspdf';
+import { Card } from '../ui/Card';
 import { motion } from 'motion/react';
 import { useCertificateExpiry } from '../../hooks/useCertificateExpiry';
 import { generateAndDownloadStorefrontQrPoster } from '../../lib/certificates/StorefrontQrPosterGenerator';
+import { addVerificationQrToPdf } from '../../lib/certificates/pdfQrHelper';
 import { complianceAuditReportGenerator } from '../../lib/reports/ComplianceAuditReportGenerator';
 import { ComplianceCoveragePanel } from './ComplianceCoveragePanel';
 import { ShareCertificateModal } from './ShareCertificateModal';
@@ -41,6 +43,7 @@ export interface CertificateInfo {
   complianceStatus?: string;
   overallAuditStatus?: 'Fully Compliant' | 'Audit Pending' | 'Requires Update' | string;
   auditTrail?: Array<{ event: string; date: string; actor: string; status: string }>;
+  trustScore?: number;
 }
 
 interface IntegratedCertificateProps {
@@ -310,7 +313,14 @@ export function IntegratedCertificate({ certificate, onNavigateToTab }: Integrat
       doc.text(`• Initial Issue/Sync Date: ${new Date(certificate.issuedAt).toLocaleDateString()}`, 25, 157);
       doc.text(`• Compliance Expiry Date: ${new Date(expiryDate).toLocaleDateString()}`, 25, 164);
       doc.text(`• Validated Sync Ledger Node: ${certificate.issuer || 'Consensus Core Engine'}`, 25, 171);
-      doc.text(`• Real-Time Registry Status: ${overallAuditStatus.toUpperCase()} (CIPC / SARS SYNCHRONIZED)`, 25, 178);
+      // "(CIPC / SARS SYNCHRONIZED)" used to print unconditionally even
+      // when overallAuditStatus was "Requires Update" or "Audit Pending"
+      // -- directly contradicting the status printed right next to it.
+      // Only appended when the status is actually Fully Compliant.
+      doc.text(
+        `• Real-Time Registry Status: ${overallAuditStatus.toUpperCase()}${overallAuditStatus === 'Fully Compliant' ? ' (CIPC / SARS SYNCHRONIZED)' : ''}`,
+        25, 178
+      );
 
       // Audit Trail printed
       doc.setTextColor(15, 23, 42);
@@ -343,7 +353,10 @@ export function IntegratedCertificate({ certificate, onNavigateToTab }: Integrat
         currentY += 14;
       });
 
-      // Verification QR link details
+      // Verification link details + a real, scannable QR code encoding
+      // verifyUrl -- this section was labeled "Verification QR link
+      // details" but only ever printed the URL as text, with no actual
+      // QR image, so a recipient had to manually retype it to check.
       doc.setDrawColor(226, 232, 240);
       doc.line(20, 250, 190, 250);
 
@@ -353,6 +366,7 @@ export function IntegratedCertificate({ certificate, onNavigateToTab }: Integrat
       doc.text('This record reflects the compliance checkpoints logged for this certificate as of generation time.', 20, 258);
       doc.text(`Live Verification URL: ${verifyUrl}`, 20, 263);
       doc.text(verificationHash, 20, 268);
+      await addVerificationQrToPdf(doc, verifyUrl, 170, 253, 20);
 
       doc.save(`smme411-verification-certificate-${certificate.id}.pdf`);
       
@@ -364,7 +378,7 @@ export function IntegratedCertificate({ certificate, onNavigateToTab }: Integrat
   };
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl max-w-md mx-auto space-y-6 text-left animate-fade-in" id={`certificate-card-${certificate.id}`}>
+    <Card radius="3xl" className="shadow-2xl max-w-md mx-auto space-y-6 text-left animate-fade-in" id={`certificate-card-${certificate.id}`}>
       {/* Decorative Gold Border Badge */}
       <div className="relative border-2 border-amber-500/30 rounded-2xl p-5 bg-gradient-to-b from-slate-950 to-slate-900 space-y-4">
         {(certificate.trustLevel || '').toLowerCase() === 'elite' ? (
@@ -399,7 +413,7 @@ export function IntegratedCertificate({ certificate, onNavigateToTab }: Integrat
           <h3 className="text-[10px] font-mono font-black uppercase text-amber-500 tracking-wider">
             Verified SMME Compliance Badge
           </h3>
-          <h2 className="text-base font-sans font-black text-white uppercase tracking-tight">
+          <h2 className="text-base font-sans font-black text-slate-100 uppercase tracking-tight">
             {certificate.businessName}
           </h2>
           <p className="text-[9.5px] text-slate-500 font-mono">ID: {certificate.id} • Verified Registry</p>
@@ -575,6 +589,7 @@ export function IntegratedCertificate({ certificate, onNavigateToTab }: Integrat
               businessName: certificate.businessName,
               certificateNumber: certificate.id,
               level: certificate.trustLevel,
+              trustScore: certificate.trustScore,
               category: certificate.category,
               issueDate: certificate.issuedAt,
               expiryDate: expiryDate,
@@ -626,6 +641,7 @@ export function IntegratedCertificate({ certificate, onNavigateToTab }: Integrat
             id: certificate.id,
             businessName: certificate.businessName,
             trustLevel: certificate.trustLevel,
+            trustScore: certificate.trustScore,
             category: certificate.category,
             issuedAt: certificate.issuedAt,
             verificationHash: verificationHash,
@@ -723,6 +739,7 @@ export function IntegratedCertificate({ certificate, onNavigateToTab }: Integrat
                   audits={auditTrail}
                   businessName={certificate.businessName}
                   certificateLevel={certificate.trustLevel}
+                  trustScore={certificate.trustScore}
                 />
               </div>
             </div>
@@ -751,7 +768,7 @@ export function IntegratedCertificate({ certificate, onNavigateToTab }: Integrat
           🔍 Directory Listing
         </button>
       </div>
-    </div>
+    </Card>
   );
 }
 

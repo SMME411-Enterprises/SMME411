@@ -92,9 +92,9 @@ export function WebShareButton({
   // Base styling classes
   const VARIANT_CLASSES = {
     primary: 'bg-indigo-600 hover:bg-indigo-500 text-white border border-indigo-500 shadow-lg shadow-indigo-600/20',
-    secondary: 'bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800',
-    outline: 'bg-transparent hover:bg-slate-900 text-slate-300 hover:text-white border border-slate-700',
-    compact: 'p-2 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 rounded-xl',
+    secondary: 'bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-slate-100 border border-slate-800',
+    outline: 'bg-transparent hover:bg-slate-900 text-slate-300 hover:text-slate-100 border border-slate-700',
+    compact: 'p-2 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-slate-100 border border-slate-800 rounded-xl',
     whatsapp: 'bg-emerald-950/60 hover:bg-emerald-900/60 text-[#25D366] hover:text-white border border-emerald-500/40'
   };
 
@@ -122,7 +122,7 @@ export function WebShareButton({
 
           <button
             onClick={handleCopyLink}
-            className="w-full px-2.5 py-2 hover:bg-slate-800 text-slate-300 hover:text-white rounded-xl flex items-center gap-2 transition cursor-pointer text-left"
+            className="w-full px-2.5 py-2 hover:bg-slate-800 text-slate-300 hover:text-slate-100 rounded-xl flex items-center gap-2 transition cursor-pointer text-left"
           >
             {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5 text-slate-400" />}
             <span>{copied ? 'Link Copied ✓' : 'Copy Profile Link'}</span>
@@ -138,7 +138,7 @@ export function WebShareButton({
 
           <button
             onClick={handleShareEmail}
-            className="w-full px-2.5 py-2 hover:bg-slate-800 text-slate-300 hover:text-white rounded-xl flex items-center gap-2 transition cursor-pointer text-left"
+            className="w-full px-2.5 py-2 hover:bg-slate-800 text-slate-300 hover:text-slate-100 rounded-xl flex items-center gap-2 transition cursor-pointer text-left"
           >
             <Mail className="w-3.5 h-3.5 text-indigo-400" />
             <span>Share via Email</span>

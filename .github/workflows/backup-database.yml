@@ -1,0 +1,48 @@
+# .github/workflows/backup-database.yml
+#
+# Runs scripts/backup-database.js on a schedule -- the real pg_dump ->
+# Supabase Storage backup, not the old backup_verification.sh theater. It
+# only does anything once the repo secrets below are actually set; until
+# then this job will fail loudly (by design -- see scripts/backup-database.js),
+# which is a far more honest failure mode than a cron job that always
+# reports a green check for a backup that never happened.
+#
+# Required repository secrets (Settings -> Secrets and variables -> Actions):
+#   DATABASE_URL                -- Postgres connection string pg_dump reads
+#   SUPABASE_URL                 -- same project the app already uses
+#   SUPABASE_SERVICE_ROLE_KEY    -- needed for the Storage upload (RLS)
+# Optional:
+#   BACKUP_STORAGE_BUCKET        -- defaults to "db-backups" if unset
+name: Nightly Database Backup
+
+on:
+  schedule:
+    # 02:00 UTC daily.
+    - cron: "0 2 * * *"
+  workflow_dispatch: {}
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install PostgreSQL client tools (pg_dump)
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+
+      - name: Run real database backup
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          BACKUP_STORAGE_BUCKET: ${{ secrets.BACKUP_STORAGE_BUCKET }}
+        run: node scripts/backup-database.js

@@ -138,7 +138,7 @@ export default function AuthModal({
         {/* Header bar of modal */}
         <div className="flex items-center justify-between border-b border-slate-800 pb-3">
           <div>
-            <h3 className="text-base font-black text-white flex items-center gap-1.5">
+            <h3 className="text-base font-black text-slate-100 flex items-center gap-1.5">
               <Lock className="w-4 h-4 text-blue-500" />
               {showForgotPassword ? 'Reset Password' : authMode === 'login' ? 'Log In' : 'Create Your Account'}
             </h3>
@@ -146,7 +146,7 @@ export default function AuthModal({
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 text-slate-500 hover:text-white hover:bg-slate-800 rounded-xl transition-all"
+            className="p-1.5 text-slate-500 hover:text-slate-100 hover:bg-slate-800 rounded-xl transition-all"
             id="close-auth-modal"
           >
             <X className="w-4.5 h-4.5" />
@@ -193,7 +193,7 @@ export default function AuthModal({
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     autoComplete="username"
-                    className="w-full bg-slate-950 border border-slate-800 px-9 py-2.5 rounded-xl text-white outline-none focus:border-slate-700"
+                    className="w-full bg-slate-950 border border-slate-800 px-9 py-2.5 rounded-xl text-slate-100 outline-none focus:border-slate-700"
                     id="auth-input-reset-email"
                   />
                 </div>
@@ -213,7 +213,7 @@ export default function AuthModal({
                   setShowForgotPassword(false);
                   setFormError(null);
                 }}
-                className="w-full text-center text-slate-400 hover:text-white text-[10px] font-bold"
+                className="w-full text-center text-slate-400 hover:text-slate-100 text-[10px] font-bold"
               >
                 Back to Log In
               </button>
@@ -236,7 +236,7 @@ export default function AuthModal({
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 autoComplete="username"
-                className="w-full bg-slate-950 border border-slate-800 px-9 py-2.5 rounded-xl text-white outline-none focus:border-slate-700"
+                className="w-full bg-slate-950 border border-slate-800 px-9 py-2.5 rounded-xl text-slate-100 outline-none focus:border-slate-700"
                 id="auth-input-email"
               />
             </div>
@@ -255,7 +255,7 @@ export default function AuthModal({
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete={authMode === 'login' ? 'current-password' : 'new-password'}
-                className="w-full bg-slate-950 border border-slate-800 px-9 py-2.5 rounded-xl text-white outline-none focus:border-slate-700"
+                className="w-full bg-slate-950 border border-slate-800 px-9 py-2.5 rounded-xl text-slate-100 outline-none focus:border-slate-700"
                 id="auth-input-password"
               />
             </div>
@@ -286,7 +286,7 @@ export default function AuthModal({
                     placeholder="eg. Thokozani Nkwanyana"
                     value={ownerName}
                     onChange={(e) => setOwnerName(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-800 px-9 py-2.5 rounded-xl text-white outline-none focus:border-slate-700 font-sans"
+                    className="w-full bg-slate-950 border border-slate-800 px-9 py-2.5 rounded-xl text-slate-100 outline-none focus:border-slate-700 font-sans"
                     id="auth-input-owner"
                   />
                 </div>
@@ -303,7 +303,7 @@ export default function AuthModal({
                     placeholder="eg. Gugulethu Spaza Traders"
                     value={spazaName}
                     onChange={(e) => setSpazaName(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-800 px-9 py-2.5 rounded-xl text-white outline-none focus:border-slate-700 font-sans"
+                    className="w-full bg-slate-950 border border-slate-800 px-9 py-2.5 rounded-xl text-slate-100 outline-none focus:border-slate-700 font-sans"
                     id="auth-input-biz"
                   />
                 </div>
@@ -319,7 +319,7 @@ export default function AuthModal({
                   id="auth-input-industry"
                 >
                   {INDUSTRIES.map((ind) => (
-                    <option key={ind.value} value={ind.value} className="bg-slate-950 text-white">
+                    <option key={ind.value} value={ind.value} className="bg-slate-950 text-slate-100">
                       {ind.label}
                     </option>
                   ))}

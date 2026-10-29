@@ -96,7 +96,7 @@ export function QuickOnboarding({ onNavigateToTab, triggerNotification, business
     <div className="max-w-3xl mx-auto p-6 bg-slate-900 border border-slate-800 rounded-2xl shadow-xl mt-6">
       <div className="flex items-center justify-between border-b border-slate-800 pb-4 mb-6">
         <div>
-          <h1 className="text-xl font-black text-white flex items-center gap-2">
+          <h1 className="text-xl font-black text-slate-100 flex items-center gap-2">
             <Award className="w-5 h-5 text-indigo-400" /> Get Started in 15 Minutes
           </h1>
           <p className="text-slate-400 text-xs mt-1">

@@ -71,7 +71,7 @@ export const AuditDisplay: React.FC<AuditDisplayProps> = ({
                       <td className="py-2.5 text-slate-400 whitespace-nowrap pr-2">
                         {audit.timestamp}
                       </td>
-                      <td className="py-2.5 text-white font-bold pr-2">
+                      <td className="py-2.5 text-slate-100 font-bold pr-2">
                         {audit.auditor}
                       </td>
                       <td className="py-2.5">
@@ -183,14 +183,14 @@ export const AuditDisplay: React.FC<AuditDisplayProps> = ({
                             </span>
                           )}
                           {auditItem.new_score && (
-                            <span className="bg-slate-950 border border-slate-800 text-white px-2 py-0.5 rounded font-bold">
+                            <span className="bg-slate-950 border border-slate-800 text-slate-100 px-2 py-0.5 rounded font-bold">
                               SCORE: {auditItem.new_score} PTS
                             </span>
                           )}
                         </div>
                       </div>
 
-                      <p className="text-[10px] text-slate-300 font-sans leading-relaxed group-hover/audit-node:text-white transition-colors">
+                      <p className="text-[10px] text-slate-300 font-sans leading-relaxed group-hover/audit-node:text-slate-100 transition-colors">
                         {auditItem.reason}
                       </p>
                     </div>

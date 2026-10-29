@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Handshake, Star, UserCheck, Info, Check, X, Award } from 'lucide-react';
+import { ModalShell } from '../ui/ModalShell';
 import { mentorshipNetwork, Mentor, IncomingMentorshipRequest } from '../../lib/network/mentorship';
 import { BusinessInfo } from '../../types';
 
@@ -138,7 +139,7 @@ export function MentorshipTab({ businessInfo, triggerNotification }: MentorshipT
       <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold text-white flex items-center gap-2">
+            <h2 className="text-lg font-bold text-slate-100 flex items-center gap-2">
               <Handshake className="text-amber-400" size={20} />
               <span>Township Peer Mentorship</span>
             </h2>
@@ -187,7 +188,7 @@ export function MentorshipTab({ businessInfo, triggerNotification }: MentorshipT
                         {mentor.name.substring(0, 2).toUpperCase()}
                       </div>
                       <div>
-                        <h3 className="text-base font-bold text-white">{mentor.name}</h3>
+                        <h3 className="text-base font-bold text-slate-100">{mentor.name}</h3>
                         <span className="text-xs text-amber-400 font-mono font-bold block">{mentor.industry}</span>
                       </div>
                     </div>
@@ -230,7 +231,7 @@ export function MentorshipTab({ businessInfo, triggerNotification }: MentorshipT
       {/* INCOMING REQUESTS (only shown to mentors) */}
       {ownProfile && incomingRequests.length > 0 && (
         <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-4">
-          <h3 className="text-sm font-bold text-white flex items-center gap-2">
+          <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
             <Star className="text-amber-400" size={16} />
             <span>Mentorship Requests ({incomingRequests.filter((r) => r.status === 'pending').length} pending)</span>
           </h3>
@@ -238,7 +239,7 @@ export function MentorshipTab({ businessInfo, triggerNotification }: MentorshipT
             {incomingRequests.map((req) => (
               <div key={req.id} className="bg-slate-950 border border-slate-800 p-4 rounded-xl space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm font-bold text-white">{req.requesterBusinessName}</span>
+                  <span className="text-sm font-bold text-slate-100">{req.requesterBusinessName}</span>
                   <span className={`text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded ${
                     req.status === 'pending' ? 'bg-amber-500/10 text-amber-300' :
                     req.status === 'accepted' ? 'bg-emerald-500/10 text-emerald-300' :
@@ -273,10 +274,14 @@ export function MentorshipTab({ businessInfo, triggerNotification }: MentorshipT
       )}
 
       {/* MODAL: BECOME A MENTOR */}
-      {showBecomeMentorForm && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 max-w-lg w-full space-y-4 shadow-2xl">
-            <h3 className="text-base font-bold text-white">List Your Business as a Mentor</h3>
+      <ModalShell
+        isOpen={showBecomeMentorForm}
+        onClose={() => setShowBecomeMentorForm(false)}
+        maxWidth="lg"
+        closeOnBackdropClick={false}
+        panelClassName="p-6 space-y-4 shadow-2xl"
+      >
+            <h3 className="text-base font-bold text-slate-100">List Your Business as a Mentor</h3>
             <p className="text-xs text-slate-400">
               Other businesses on SMME411 will be able to find your listing and request mentorship.
             </p>
@@ -289,7 +294,7 @@ export function MentorshipTab({ businessInfo, triggerNotification }: MentorshipT
                   placeholder="e.g., 12 years scaling a retail & distribution business across two provinces..."
                   value={mentorBio}
                   onChange={(e) => setMentorBio(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-amber-500 font-sans"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-slate-100 focus:outline-none focus:border-amber-500 font-sans"
                 ></textarea>
               </div>
               <div>
@@ -299,7 +304,7 @@ export function MentorshipTab({ businessInfo, triggerNotification }: MentorshipT
                   placeholder="e.g., FMCG retail, bank micro-loans, stock management"
                   value={mentorSpecialties}
                   onChange={(e) => setMentorSpecialties(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-amber-500 font-mono"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-slate-100 focus:outline-none focus:border-amber-500 font-mono"
                 />
               </div>
               <div>
@@ -308,7 +313,7 @@ export function MentorshipTab({ businessInfo, triggerNotification }: MentorshipT
                   type="text"
                   value={mentorAvailability}
                   onChange={(e) => setMentorAvailability(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-amber-500 font-mono"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-slate-100 focus:outline-none focus:border-amber-500 font-mono"
                 />
               </div>
 
@@ -329,15 +334,18 @@ export function MentorshipTab({ businessInfo, triggerNotification }: MentorshipT
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+      </ModalShell>
 
       {/* MODAL: REQUEST MENTORSHIP */}
       {selectedMentor && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 max-w-lg w-full space-y-4 shadow-2xl">
-            <h3 className="text-base font-bold text-white">Request Mentorship from {selectedMentor.name}</h3>
+        <ModalShell
+          isOpen
+          onClose={() => setSelectedMentor(null)}
+          maxWidth="lg"
+          closeOnBackdropClick={false}
+          panelClassName="p-6 space-y-4 shadow-2xl"
+        >
+            <h3 className="text-base font-bold text-slate-100">Request Mentorship from {selectedMentor.name}</h3>
             <p className="text-xs text-slate-400">
               Share your business growth goals. If they have a WhatsApp number on file, they'll be notified immediately;
               otherwise your request will be waiting for them in their Community Hub.
@@ -352,7 +360,7 @@ export function MentorshipTab({ businessInfo, triggerNotification }: MentorshipT
                   placeholder="e.g., Want advice on expanding inventory and qualifying for bank micro-loans..."
                   value={mentorGoal}
                   onChange={(e) => setMentorGoal(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-indigo-500 font-sans"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-slate-100 focus:outline-none focus:border-indigo-500 font-sans"
                 ></textarea>
               </div>
 
@@ -373,8 +381,7 @@ export function MentorshipTab({ businessInfo, triggerNotification }: MentorshipT
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+        </ModalShell>
       )}
     </div>
   );

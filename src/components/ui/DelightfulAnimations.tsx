@@ -41,14 +41,14 @@ export function AchievementCelebration({
         {onClose && (
           <button
             onClick={onClose}
-            className="absolute top-4 right-4 text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition-all cursor-pointer"
+            className="absolute top-4 right-4 text-slate-400 hover:text-slate-100 p-1 rounded-lg hover:bg-slate-800 transition-all cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         )}
         
         <div className="text-6xl mb-4 animate-bounce">{icon}</div>
-        <h2 className="text-2xl font-bold font-sans text-white tracking-tight">{title}</h2>
+        <h2 className="text-2xl font-bold font-sans text-slate-100 tracking-tight">{title}</h2>
         <p className="text-slate-300 text-sm mt-2 font-sans">{description}</p>
         
         <div className="mt-6 flex items-center justify-center gap-2 text-xs font-mono text-emerald-400 bg-emerald-950/60 py-2 px-4 rounded-xl border border-emerald-500/30">

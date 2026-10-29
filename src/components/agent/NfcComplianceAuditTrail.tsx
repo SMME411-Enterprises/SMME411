@@ -57,24 +57,30 @@ export interface NfcComplianceAuditTrailProps {
 }
 
 export function exportNfcAuditLogToJson(
-  auditTrail: NfcAuditEvent[], 
+  auditTrail: NfcAuditEvent[],
   territory: string = 'Soweto',
   onNotification?: (msg: string, type: 'info' | 'success' | 'alert') => void
 ) {
   const verifiedCount = auditTrail.filter(a => a.status === 'VERIFIED').length;
   const errorCount = auditTrail.filter(a => a.status === 'FAILED').length;
 
+  // No field here is backed by real NFC hardware, GPS, or a server-side
+  // cryptographic check -- this used to fill in a hardcoded fallback
+  // location/sector/GPS coordinate/accuracy/checkpoint for every record
+  // missing one, making a simulated entry indistinguishable from a real
+  // one once exported. Missing fields now export as null.
   const exportData = {
     exportMetadata: {
       system: 'TraderOS Field Agent Engine',
       subsystem: 'NFC Uniform Badge & Credential Verification',
+      dataClassification: 'SIMULATED -- local device credential-vault matching only, no real NFC hardware, GPS, or cryptographic verification',
       territory,
       exportTimestamp: new Date().toISOString(),
       totalRecords: auditTrail.length,
       verifiedCount,
       securityErrorCount: errorCount,
-      complianceRate: auditTrail.length > 0 
-        ? `${((verifiedCount / auditTrail.length) * 100).toFixed(1)}%` 
+      complianceRate: auditTrail.length > 0
+        ? `${((verifiedCount / auditTrail.length) * 100).toFixed(1)}%`
         : '100%'
     },
     auditEvents: auditTrail.map(record => ({
@@ -83,13 +89,13 @@ export function exportNfcAuditLogToJson(
       badgeId: record.badgeId,
       officer: record.officer,
       role: record.role,
-      agency: record.agency || 'CIPC',
-      location: record.location || 'Soweto Zone 4 Station',
-      patrolSector: record.patrolSector || 'Sector Grid 4A',
-      gpsCoordinates: record.gpsCoordinates || '-26.2485, 27.8540',
-      accuracyMeters: record.accuracyMeters || 3.2,
-      checkpointNumber: record.checkpointNumber || 1,
-      distanceFromBaseKm: record.distanceFromBaseKm || 0.8,
+      agency: record.agency || null,
+      location: record.location || null,
+      patrolSector: record.patrolSector || null,
+      gpsCoordinates: record.gpsCoordinates || null,
+      accuracyMeters: record.accuracyMeters ?? null,
+      checkpointNumber: record.checkpointNumber ?? null,
+      distanceFromBaseKm: record.distanceFromBaseKm ?? null,
       verificationOutcome: record.status === 'VERIFIED' ? 'VERIFIED' : 'SECURITY ERROR',
       status: record.status,
       errorCode: record.errorCode || null,
@@ -136,7 +142,7 @@ export function exportNfcAuditLogToPdf(
 
   doc.setTextColor(255, 255, 255);
   doc.setFontSize(11);
-  doc.text('NFC COMPLIANCE AUDIT TRAIL REPORT', 14, 24);
+  doc.text('SIMULATED NFC AUDIT LOG (LOCAL DEVICE ONLY)', 14, 24);
 
   doc.setTextColor(148, 163, 184);
   doc.setFontSize(8);
@@ -145,13 +151,13 @@ export function exportNfcAuditLogToPdf(
 
   // Metadata Summary Block
   let y = 45;
-  doc.setFillColor(241, 245, 249);
+  doc.setFillColor(254, 243, 199); // amber-100, to visually flag this as a notice rather than a neutral metadata box
   doc.roundedRect(14, y, 182, 26, 3, 3, 'F');
 
-  doc.setTextColor(30, 41, 59);
+  doc.setTextColor(146, 64, 14); // amber-800
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9);
-  doc.text('AUDIT SUMMARY METADATA (CURRENT VIEW)', 18, y + 7);
+  doc.text('SIMULATED DATA -- NOT A REAL HARDWARE/GPS/CRYPTOGRAPHIC AUDIT', 18, y + 7);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8);
@@ -159,8 +165,8 @@ export function exportNfcAuditLogToPdf(
   doc.text(`Verified Badges: ${verifiedCount}`, 75, y + 15);
   doc.text(`Security Errors: ${errorCount}`, 130, y + 15);
 
-  doc.text(`Compliance Pass Rate: ${passRate}%`, 18, y + 21);
-  doc.text(`Ledger Standard: Cryptographic ISO/IEC 14443-A`, 75, y + 21);
+  doc.text(`Match Rate: ${passRate}%`, 18, y + 21);
+  doc.text(`Matched against a locally-entered credential vault only`, 75, y + 21);
 
   y += 34;
 
@@ -230,7 +236,7 @@ export function exportNfcAuditLogToPdf(
       doc.setFont('helvetica', 'normal');
       doc.text(`${record.officer.substring(0, 13)} (${record.role.substring(0, 8)})`, 86, y);
 
-      const gpsText = record.gpsCoordinates ? record.gpsCoordinates : '-26.2485, 27.8540';
+      const gpsText = record.gpsCoordinates || 'Not recorded';
       doc.text(gpsText, 130, y);
 
       if (isVerified) {
@@ -253,7 +259,7 @@ export function exportNfcAuditLogToPdf(
     doc.setPage(i);
     doc.setFontSize(7.5);
     doc.setTextColor(148, 163, 184);
-    doc.text(`TraderOS Cryptographic NFC Verification Ledger — Confidential Audit Trail`, 14, 287);
+    doc.text(`TraderOS Simulated NFC Audit Log -- local device data only, not a real audit`, 14, 287);
     doc.text(`Page ${i} of ${totalPages}`, 180, 287);
   }
 
@@ -393,8 +399,8 @@ export function NfcComplianceAuditTrail({
                   {selectedEventModal.status === 'VERIFIED' ? <ShieldCheck className="w-5 h-5" /> : <ShieldAlert className="w-5 h-5" />}
                 </div>
                 <div>
-                  <h3 className="text-sm font-black text-white uppercase tracking-wide">
-                    Patrol Geolocation & Badge Telemetry
+                  <h3 className="text-sm font-black text-slate-100 uppercase tracking-wide">
+                    Simulated Entry Detail
                   </h3>
                   <p className="text-[11px] text-slate-400 font-sans">
                     Verification checkpoint #{selectedEventModal.checkpointNumber || 1} • {selectedEventModal.id}
@@ -404,7 +410,7 @@ export function NfcComplianceAuditTrail({
               <button
                 type="button"
                 onClick={() => setSelectedEventModal(null)}
-                className="p-1 bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white rounded-lg transition-colors cursor-pointer"
+                className="p-1 bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-slate-100 rounded-lg transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -419,12 +425,13 @@ export function NfcComplianceAuditTrail({
               <div className="relative z-10 text-center space-y-1">
                 <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-slate-900/90 border border-indigo-500/40 rounded-full shadow-lg">
                   <MapPin className="w-3.5 h-3.5 text-indigo-400 animate-bounce" />
-                  <span className="text-xs font-bold text-white">
-                    {selectedEventModal.gpsCoordinates || '-26.248501, 27.854012'}
+                  <span className="text-xs font-bold text-slate-100">
+                    {selectedEventModal.gpsCoordinates || 'Not recorded (simulation only)'}
                   </span>
                 </div>
                 <div className="text-[10px] text-slate-400 font-sans">
-                  {selectedEventModal.location || 'Soweto Zone 4 Hub'} (Accuracy: ±{selectedEventModal.accuracyMeters || 3.2}m)
+                  {selectedEventModal.location || 'No location recorded'}
+                  {typeof selectedEventModal.accuracyMeters === 'number' ? ` (Accuracy: ±${selectedEventModal.accuracyMeters}m)` : ''}
                 </div>
               </div>
             </div>
@@ -432,29 +439,31 @@ export function NfcComplianceAuditTrail({
             <div className="grid grid-cols-2 gap-3 text-xs">
               <div className="bg-slate-950 p-3 rounded-xl border border-slate-800 space-y-1">
                 <span className="text-[9px] text-slate-500 uppercase font-black block">Officer Name</span>
-                <span className="font-bold text-white block">{selectedEventModal.officer}</span>
-                <span className="text-[10px] text-slate-400 block">{selectedEventModal.role} ({selectedEventModal.agency || 'CIPC'})</span>
+                <span className="font-bold text-slate-100 block">{selectedEventModal.officer}</span>
+                <span className="text-[10px] text-slate-400 block">{selectedEventModal.role} ({selectedEventModal.agency || 'Not recorded'})</span>
               </div>
               <div className="bg-slate-950 p-3 rounded-xl border border-slate-800 space-y-1">
-                <span className="text-[9px] text-slate-500 uppercase font-black block">Badge Hardware ID</span>
+                <span className="text-[9px] text-slate-500 uppercase font-black block">Badge ID (self-declared)</span>
                 <span className="font-bold text-indigo-300 block truncate">{selectedEventModal.badgeId}</span>
-                <span className="text-[10px] text-slate-400 block">ISO/IEC 14443-A Verified</span>
+                <span className="text-[10px] text-amber-400 block">Simulated -- not hardware-verified</span>
               </div>
             </div>
 
             <div className="bg-slate-950 p-3 rounded-xl border border-slate-800 space-y-2 text-xs">
               <div className="flex justify-between text-[11px]">
                 <span className="text-slate-400">Patrol Sector Grid:</span>
-                <span className="font-bold text-slate-200">{selectedEventModal.patrolSector || 'Soweto Sector 4A'}</span>
+                <span className="font-bold text-slate-200">{selectedEventModal.patrolSector || 'Not recorded'}</span>
               </div>
               <div className="flex justify-between text-[11px]">
-                <span className="text-slate-400">Verification Timestamp:</span>
+                <span className="text-slate-400">Simulated Scan Timestamp:</span>
                 <span className="font-mono text-slate-200">{new Date(selectedEventModal.timestamp).toLocaleString()}</span>
               </div>
-              <div className="flex justify-between text-[11px]">
-                <span className="text-slate-400">Distance From Station:</span>
-                <span className="font-mono text-emerald-400 font-bold">{selectedEventModal.distanceFromBaseKm || 1.2} km</span>
-              </div>
+              {typeof selectedEventModal.distanceFromBaseKm === 'number' && (
+                <div className="flex justify-between text-[11px]">
+                  <span className="text-slate-400">Distance From Station:</span>
+                  <span className="font-mono text-emerald-400 font-bold">{selectedEventModal.distanceFromBaseKm} km</span>
+                </div>
+              )}
             </div>
 
             {selectedEventModal.status === 'FAILED' && selectedEventModal.errorMessage && (
@@ -492,7 +501,7 @@ export function NfcComplianceAuditTrail({
                   <Calendar className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-black text-white uppercase tracking-wide">
+                  <h3 className="text-sm font-black text-slate-100 uppercase tracking-wide">
                     Export Full Audit PDF — Select Date Range
                   </h3>
                   <p className="text-[11px] text-slate-400 font-sans mt-0.5">
@@ -503,7 +512,7 @@ export function NfcComplianceAuditTrail({
               <button
                 type="button"
                 onClick={() => setIsPdfModalOpen(false)}
-                className="text-slate-400 hover:text-white p-1 bg-slate-800 hover:bg-slate-700 rounded-lg transition-colors cursor-pointer"
+                className="text-slate-400 hover:text-slate-100 p-1 bg-slate-800 hover:bg-slate-700 rounded-lg transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -523,7 +532,7 @@ export function NfcComplianceAuditTrail({
                     className={`py-2 px-2.5 rounded-xl border text-center font-bold transition-all cursor-pointer ${
                       pdfPreset === preset
                         ? 'bg-indigo-600 border-indigo-500 text-white shadow-md'
-                        : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white hover:border-slate-700'
+                        : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-100 hover:border-slate-700'
                     }`}
                   >
                     {preset === 'ALL_TIME' ? 'All Time' : preset === 'TODAY' ? 'Today' : preset === 'LAST_7_DAYS' ? 'Last 7 Days' : 'Last 30 Days'}
@@ -623,14 +632,14 @@ export function NfcComplianceAuditTrail({
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-sm font-extrabold text-white tracking-wide uppercase flex items-center gap-2">
-                NFC Compliance Audit History
-                <span className="text-[10px] px-2 py-0.5 rounded-md bg-indigo-950 border border-indigo-800/60 text-indigo-300 font-bold">
-                  GEOLOCATION LINKED TIMELINE
+              <h3 className="text-sm font-extrabold text-slate-100 tracking-wide uppercase flex items-center gap-2">
+                Simulated NFC Scan History
+                <span className="text-[10px] px-2 py-0.5 rounded-md bg-amber-950 border border-amber-800/60 text-amber-300 font-bold">
+                  SIMULATED -- LOCAL DEVICE ONLY
                 </span>
               </h3>
               <p className="text-[11px] text-slate-400 mt-0.5 font-sans">
-                Visual chronological ledger of all officer hardware badge scans, color-coded by cryptographic status and pinned to patrol sector GPS coordinates.
+                Timeline of simulated badge scans matched against this device's local credential vault. No real NFC hardware, GPS, or cryptographic verification occurs.
               </p>
             </div>
           </div>
@@ -677,7 +686,7 @@ export function NfcComplianceAuditTrail({
           <button
             type="button"
             onClick={() => exportNfcAuditLogToJson(auditTrail, territory, onTriggerNotification)}
-            className="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
+            className="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-slate-100 text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
             title="Download NFC Compliance Audit Trail as JSON"
           >
             <Download className="w-3.5 h-3.5 text-slate-400" />
@@ -713,7 +722,7 @@ export function NfcComplianceAuditTrail({
             <span>{verifiedCount}</span>
             <CheckCircle2 className="w-4 h-4 text-emerald-400" />
           </div>
-          <span className="text-[9px] text-emerald-500/80">Authorized Officers</span>
+          <span className="text-[9px] text-emerald-500/80">Matched local vault</span>
         </div>
 
         <div className="bg-slate-900/90 p-3.5 border border-rose-900/40 rounded-xl space-y-1">
@@ -722,16 +731,16 @@ export function NfcComplianceAuditTrail({
             <span>{errorCount}</span>
             <AlertCircle className="w-4 h-4 text-rose-400" />
           </div>
-          <span className="text-[9px] text-rose-500/80">Security Anomaly Block</span>
+          <span className="text-[9px] text-rose-500/80">Did not match vault</span>
         </div>
 
         <div className="bg-slate-900/90 p-3.5 border border-indigo-900/40 rounded-xl space-y-1">
-          <span className="text-[9px] text-indigo-400 uppercase tracking-wider block font-black">PASS RATE</span>
+          <span className="text-[9px] text-indigo-400 uppercase tracking-wider block font-black">MATCH RATE</span>
           <div className="text-xl font-black text-indigo-300 flex items-center justify-between">
             <span>{auditTrail.length > 0 ? `${Math.round((verifiedCount / auditTrail.length) * 100)}%` : '100%'}</span>
             <UserCheck className="w-4 h-4 text-indigo-400" />
           </div>
-          <span className="text-[9px] text-indigo-400/80">ISO/IEC 14443-A Verified</span>
+          <span className="text-[9px] text-indigo-400/80">Simulated -- not hardware-verified</span>
         </div>
       </div>
 
@@ -820,7 +829,7 @@ export function NfcComplianceAuditTrail({
                           {isVerified ? <CheckCircle2 className="w-3 h-3" /> : <AlertCircle className="w-3 h-3" />}
                           {isVerified ? 'VERIFIED' : 'FAILED ATTEMPT'}
                         </span>
-                        <span className="text-xs font-black text-white">
+                        <span className="text-xs font-black text-slate-100">
                           {record.officer}
                         </span>
                         <span className="text-[10px] text-slate-400 bg-slate-950 px-2 py-0.5 rounded border border-slate-800">
@@ -847,27 +856,31 @@ export function NfcComplianceAuditTrail({
                     {/* Geolocation & Checkpoint Tag Bar */}
                     <div className="mt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-950/70 border border-indigo-800/60 text-indigo-300 text-[10px] font-mono">
-                          <MapPin className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
-                          <span>GPS: <strong>{record.gpsCoordinates || '-26.248501, 27.854012'}</strong></span>
-                          <button
-                            type="button"
-                            onClick={() => handleCopyCoordinates(record.gpsCoordinates || '-26.248501, 27.854012', record.id)}
-                            className="p-0.5 hover:text-white transition-colors cursor-pointer"
-                            title="Copy GPS coordinates"
-                          >
-                            {copiedId === record.id ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3 text-slate-500 hover:text-slate-300" />}
-                          </button>
-                        </div>
+                        {record.gpsCoordinates && (
+                          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-950/70 border border-indigo-800/60 text-indigo-300 text-[10px] font-mono">
+                            <MapPin className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                            <span>GPS: <strong>{record.gpsCoordinates}</strong></span>
+                            <button
+                              type="button"
+                              onClick={() => handleCopyCoordinates(record.gpsCoordinates!, record.id)}
+                              className="p-0.5 hover:text-white transition-colors cursor-pointer"
+                              title="Copy GPS coordinates"
+                            >
+                              {copiedId === record.id ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3 text-slate-500 hover:text-slate-300" />}
+                            </button>
+                          </div>
+                        )}
 
                         <span className="text-[10px] text-slate-400 flex items-center gap-1 font-sans">
                           <Compass className="w-3 h-3 text-slate-500" />
-                          Sector: <strong>{record.patrolSector || record.location || 'Soweto Zone 4'}</strong>
+                          Sector: <strong>{record.patrolSector || record.location || 'Not recorded'}</strong>
                         </span>
 
-                        <span className="text-[10px] text-slate-500 font-mono">
-                          (Acc: ±{record.accuracyMeters || 3.2}m)
-                        </span>
+                        {typeof record.accuracyMeters === 'number' && (
+                          <span className="text-[10px] text-slate-500 font-mono">
+                            (Acc: ±{record.accuracyMeters}m)
+                          </span>
+                        )}
                       </div>
 
                       <div className="text-[10px] text-slate-400 font-mono">
@@ -875,15 +888,15 @@ export function NfcComplianceAuditTrail({
                       </div>
                     </div>
 
-                    {/* Security Error Details (If Failed) */}
+                    {/* Simulated failure details */}
                     {!isVerified && (
                       <div className="mt-3 p-2.5 bg-rose-950/40 border border-rose-900/60 rounded-lg text-xs space-y-1 font-mono">
                         <div className="font-bold text-rose-400 flex items-center gap-1.5 text-[11px]">
                           <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                          <span>{record.errorCode || 'ERR_CRYPTO_HANDSHAKE_REJECTED'}</span>
+                          <span>{record.errorCode || 'NO_VAULT_MATCH'}</span>
                         </div>
                         <p className="text-[10px] text-rose-300/90 font-sans">
-                          {record.errorMessage || 'Digital cryptographic certificate failed validation against CIPC security registry.'}
+                          {record.errorMessage || 'Did not match any credential in this device\'s local vault.'}
                         </p>
                       </div>
                     )}
@@ -919,7 +932,7 @@ export function NfcComplianceAuditTrail({
                       {isVerified ? <ShieldCheck className="w-4 h-4" /> : <ShieldAlert className="w-4 h-4" />}
                     </div>
                     <div>
-                      <div className="text-xs font-black text-white">{record.officer}</div>
+                      <div className="text-xs font-black text-slate-100">{record.officer}</div>
                       <div className="text-[10px] text-slate-400">{record.role}</div>
                     </div>
                   </div>
@@ -938,11 +951,11 @@ export function NfcComplianceAuditTrail({
                   </div>
                   <div className="flex justify-between">
                     <span>GPS:</span>
-                    <span className="text-indigo-300">{record.gpsCoordinates || '-26.2485, 27.8540'}</span>
+                    <span className="text-indigo-300">{record.gpsCoordinates || 'Not recorded'}</span>
                   </div>
                   <div className="flex justify-between">
                     <span>Sector:</span>
-                    <span className="text-slate-300">{record.location || 'Soweto Zone 4'}</span>
+                    <span className="text-slate-300">{record.location || record.patrolSector || 'Not recorded'}</span>
                   </div>
                   <div className="flex justify-between">
                     <span>Timestamp:</span>

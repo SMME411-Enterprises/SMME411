@@ -85,16 +85,17 @@ const KNOWN_FABRICATION_RISK = new Set([
   // OpsConsole.tsx:649's hit is inside a comment describing a PREVIOUSLY
   // FIXED bug (the old Math.random()-jitter pattern), not live code.
   'src/components/admin/OpsConsole.tsx',
-  // verification-pipeline.ts / PosCalculator.ts / WalletEngine.ts /
-  // InvestmentCalculator.tsx: Math.random().toString(36)-style hits here
-  // are local record/reference-id generation (VerifiedDocument.id,
-  // transactionRef, WTX-.../TS-... ids), not a fabricated score, amount, or
-  // verification verdict. (The one VerifiedDocument.document_number
-  // fallback that synthesizes a CIPC-shaped placeholder number only runs
-  // after a human admin has already manually approved the request in
-  // reviewRequest() -- worth tightening later, but it's not an automated
-  // fabricated verification result.)
-  'src/lib/verification/verification-pipeline.ts',
+  // PosCalculator.ts / WalletEngine.ts / InvestmentCalculator.tsx:
+  // Math.random().toString(36)-style hits here are local record/
+  // reference-id generation (transactionRef, WTX-.../TS-... ids), not a
+  // fabricated score, amount, or verification verdict.
+  // (src/lib/verification/verification-pipeline.ts used to be listed here
+  // too -- it fabricated AI-based auto-verification and a hardcoded
+  // fallback identity, had zero real callers anywhere in src/ or backend/,
+  // and directly contradicted the real verification pipeline's own design
+  // decision that nothing can be auto-verified without a real registry/AI
+  // integration. Deleted along with its two now-orphaned test files
+  // rather than left as a fabrication risk waiting to be re-wired in.)
   'src/lib/modules/PosCalculator.ts',
   'src/lib/wallet/WalletEngine.ts',
   'src/components/investment/InvestmentCalculator.tsx',

@@ -79,12 +79,14 @@ export function HeroSection({ onCtaClick, businessScore }: HeroSectionProps) {
           .filter(Boolean);
         const uniqueLocationsCount = new Set(locations).size;
 
-        // Fetch approved funding from fact_business_funding
-        const { data: fundingList } = await supabase.from('fact_business_funding').select('*');
-        const fList = fundingList || [];
-        const totalApproved = fList
-          .filter((f: any) => f.status === 'approved')
-          .reduce((sum: number, f: any) => sum + (Number(f.amount) || 0), 0);
+        // Fetch approved funding total. Uses the public_funding_summary
+        // view (supabase/migrations/440_fix_critical_rls_gaps.sql) rather
+        // than selecting raw fact_business_funding rows directly -- this
+        // page is reachable by anonymous visitors, and the raw table
+        // carries individual businesses' funding amounts by business_id,
+        // which anon should never be able to enumerate.
+        const { data: fundingSummary } = await supabase.from('public_funding_summary').select('total_approved_funding').single();
+        const totalApproved = Number(fundingSummary?.total_approved_funding || 0);
 
         setStats({
           businesses: list.length,
@@ -145,12 +147,12 @@ export function HeroSection({ onCtaClick, businessScore }: HeroSectionProps) {
         </div>
 
         {/* Dynamic Typography Title */}
-        <h1 
-          className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-tight sm:leading-none font-sans" 
+        <h1
+          className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-slate-100 leading-tight sm:leading-none font-sans"
           id="home-hero-heading"
         >
           The Operating System for <br className="hidden sm:inline" />
-          <span className="bg-clip-text text-transparent bg-gradient-to-r from-blue-400 via-indigo-300 to-emerald-400">
+          <span className="bg-clip-text text-transparent bg-gradient-to-r from-blue-400 via-indigo-300 to-emerald-400 light:from-blue-600 light:via-indigo-600 light:to-emerald-600">
             South African Entrepreneurs
           </span>
         </h1>
@@ -160,7 +162,7 @@ export function HeroSection({ onCtaClick, businessScore }: HeroSectionProps) {
           className="text-base sm:text-lg text-slate-300 max-w-2xl leading-relaxed font-sans" 
           id="home-hero-description"
         >
-          SMME411 is <strong className="text-white">South Africa's Small Business Operating System</strong>. Register, get funded, track compliance, map your supply chain, and scale from a single unified hub. Everything you need to start, run, and grow is built-in.
+          SMME411 is <strong className="text-slate-100">South Africa's Small Business Operating System</strong>. Register, get funded, track compliance, map your supply chain, and scale from a single unified hub. Everything you need to start, run, and grow is built-in.
         </p>
 
         {/* Interactive Main Call-to-Actions */}
@@ -175,7 +177,7 @@ export function HeroSection({ onCtaClick, businessScore }: HeroSectionProps) {
           </button>
           
           <button 
-            className="w-full sm:w-auto bg-slate-900/85 hover:bg-slate-800 active:scale-95 text-slate-300 hover:text-white border border-slate-800 hover:border-slate-700 text-xs font-bold uppercase tracking-wide px-6 py-4 rounded-xl transition-all cursor-pointer backdrop-blur-sm"
+            className="w-full sm:w-auto bg-slate-900/85 hover:bg-slate-800 active:scale-95 text-slate-300 hover:text-slate-100 border border-slate-800 hover:border-slate-700 text-xs font-bold uppercase tracking-wide px-6 py-4 rounded-xl transition-all cursor-pointer backdrop-blur-sm"
             onClick={() => {
               const roadmapEl = document.getElementById('welcome-growth-portal');
               if (roadmapEl) roadmapEl.scrollIntoView({ behavior: 'smooth' });
@@ -202,9 +204,9 @@ export function HeroSection({ onCtaClick, businessScore }: HeroSectionProps) {
               <Building2 className="w-6 h-6" />
             </div>
             <div>
-              <span className="block text-3xl sm:text-4xl font-extrabold text-white tracking-tight leading-none">
-                <AnimatedNumber 
-                  value={stats.businesses} 
+              <span className="block text-3xl sm:text-4xl font-extrabold text-slate-100 tracking-tight leading-none">
+                <AnimatedNumber
+                  value={stats.businesses}
                   format={(val) => Math.floor(val).toLocaleString() + '+'} 
                 />
               </span>
@@ -223,9 +225,9 @@ export function HeroSection({ onCtaClick, businessScore }: HeroSectionProps) {
               <MapPin className="w-6 h-6" />
             </div>
             <div>
-              <span className="block text-3xl sm:text-4xl font-extrabold text-white tracking-tight leading-none">
-                <AnimatedNumber 
-                  value={stats.townships} 
+              <span className="block text-3xl sm:text-4xl font-extrabold text-slate-100 tracking-tight leading-none">
+                <AnimatedNumber
+                  value={stats.townships}
                   format={(val) => Math.floor(val).toString()} 
                 />
               </span>
@@ -244,9 +246,9 @@ export function HeroSection({ onCtaClick, businessScore }: HeroSectionProps) {
               <Coins className="w-6 h-6" />
             </div>
             <div>
-              <span className="block text-3xl sm:text-4xl font-extrabold text-white tracking-tight leading-none">
-                <AnimatedNumber 
-                  value={stats.funding} 
+              <span className="block text-3xl sm:text-4xl font-extrabold text-slate-100 tracking-tight leading-none">
+                <AnimatedNumber
+                  value={stats.funding}
                   format={(val) => 'R ' + (val / 1000000).toFixed(1) + 'M'} 
                 />
               </span>

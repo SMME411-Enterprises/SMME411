@@ -20,10 +20,15 @@ import { SocialMediaShareWidget } from '../../../../components/verification/Soci
 import { complianceAuditReportGenerator } from '../../../../lib/reports/ComplianceAuditReportGenerator';
 import { ComplianceCoveragePanel } from '../../../../components/certificates/ComplianceCoveragePanel';
 import { ShareCertificateModal } from '../../../../components/certificates/ShareCertificateModal';
+import { Header } from '../../../../components/layout/Header';
+import { Footer } from '../../../../components/layout/Footer';
+import BackButton from '../../../../components/ui/BackButton';
+import { StatusBadge } from '../../../../components/ui/StatusBadge';
 import { RenewalWorkflow } from '../../../../components/verification/RenewalWorkflow';
 import { TrustScoreQuickActions } from '../../../../components/trust/TrustScoreQuickActions';
 import { verificationEngine, VerifiedBusinessDNA } from '../../../../lib/verification/VerifiedDNA';
 import { TRUST_SCORE_BASELINE } from '../../../../lib/score/trustScale';
+import { parseScannedPayload } from '../../../../lib/qr/parseScannedPayload';
 
 const AnimatedTrustScore = ({ value }: { value: number }) => {
   const [count, setCount] = useState(0);
@@ -74,27 +79,31 @@ interface CertificateData {
 // Inline custom CertificateInvalid component for robust structure
 function CertificateInvalid() {
   return (
-    <div className="min-h-screen bg-slate-950 flex items-center justify-center p-6 text-neutral-100 font-sans">
-      <div className="max-w-md w-full bg-slate-900 border border-rose-500/20 rounded-3xl p-8 text-center space-y-6 shadow-2xl">
-        <div className="w-16 h-16 bg-rose-500/10 border border-rose-500/30 rounded-full flex items-center justify-center mx-auto text-rose-400 animate-bounce">
-          <AlertTriangle className="w-8 h-8" />
-        </div>
-        <div className="space-y-2">
-          <h2 className="text-xl font-bold uppercase tracking-wide text-rose-400">Certificate Invalid or Revoked</h2>
-          <p className="text-xs text-slate-400">
-            This SMME411 certificate number is either invalid, expired, or has been revoked due to compliance irregularities.
-          </p>
-        </div>
-        <div className="pt-2">
-          <a
-            href="/verify"
-            className="inline-block w-full py-3 bg-slate-800 hover:bg-slate-700 text-white text-xs font-mono font-bold rounded-xl transition-all"
-          >
-            Return to Verification Center
-          </a>
+    <>
+      <Header />
+      <div className="min-h-[70vh] bg-slate-950 flex items-center justify-center p-6 text-neutral-100 font-sans">
+        <div className="max-w-md w-full bg-slate-900 border border-rose-500/20 rounded-3xl p-8 text-center space-y-6 shadow-2xl">
+          <div className="w-16 h-16 bg-rose-500/10 border border-rose-500/30 rounded-full flex items-center justify-center mx-auto text-rose-400 animate-bounce">
+            <AlertTriangle className="w-8 h-8" />
+          </div>
+          <div className="space-y-2">
+            <h2 className="text-xl font-bold uppercase tracking-wide text-rose-400">Certificate Invalid or Revoked</h2>
+            <p className="text-xs text-slate-400">
+              This SMME411 certificate number is either invalid, expired, or has been revoked due to compliance irregularities.
+            </p>
+          </div>
+          <div className="pt-2">
+            <a
+              href="/verify"
+              className="inline-block w-full py-3 bg-slate-800 hover:bg-slate-700 text-white text-xs font-mono font-bold rounded-xl transition-all"
+            >
+              Return to Verification Center
+            </a>
+          </div>
         </div>
       </div>
-    </div>
+      <Footer />
+    </>
   );
 }
 
@@ -120,6 +129,22 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
   // had ever actually been checked against anything.
   const [verifiedDNA, setVerifiedDNA] = useState<VerifiedBusinessDNA | null>(null);
   const [cipcStatus, setCipcStatus] = useState<'fetching' | 'checked'>('fetching');
+
+  // Real CIPC/SARS/banking statutory status for the PDF report generators
+  // below, sourced from the same verifiedDNA engine result as the on-page
+  // badges elsewhere in this component -- every PDF-generating handler
+  // used to pass none of these fields, so every "Statutory & Regulatory
+  // Registry Clearance" section in a generated PDF printed all five items
+  // as "Not Yet Verified" regardless of the business's real status.
+  const getStatutoryStatusFields = () => {
+    const sourceVerified = (type: 'cipc' | 'sars' | 'bank') =>
+      verifiedDNA?.verified.verificationSources.find(s => s.type === type)?.status === 'verified';
+    return {
+      cipcStatus: sourceVerified('cipc') ? 'Active & Compliant' : undefined,
+      taxStatus: sourceVerified('sars') ? 'TCS PIN Verified - Good Standing' : undefined,
+      bankingStatus: sourceVerified('bank') ? 'Verified EFT Rails (BankservAfrica)' : undefined,
+    };
+  };
 
   const runVerificationCheck = async (businessId: string) => {
     setCipcStatus('fetching');
@@ -239,6 +264,7 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
       issueDate: certificate?.issue_date,
       expiryDate: certificate?.expiry_date,
       verificationHash: certificate?.verification_hash,
+      ...getStatutoryStatusFields(),
       auditLogs: audits && audits.length > 0 ? audits.map(a => ({
         event: a.audit_title || a.title || 'Statutory Compliance Audit',
         date: a.audit_date || new Date().toISOString().split('T')[0],
@@ -283,6 +309,7 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
       issueDate: certificate?.issue_date,
       expiryDate: certificate?.expiry_date,
       verificationHash: certificate?.verification_hash,
+      ...getStatutoryStatusFields(),
       auditLogs: audits && audits.length > 0 ? audits.map(a => ({
         event: a.audit_title || a.title || 'Statutory Compliance Audit',
         date: a.audit_date || new Date().toISOString().split('T')[0],
@@ -704,20 +731,20 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
             });
             
             if (code && code.data && !scanSuccessInfoRef.current) {
-              let foundVal = code.data.trim();
-              if (foundVal.includes('/verify/')) {
-                const parts = foundVal.split('/verify/');
-                if (parts.length > 1) {
-                  foundVal = parts[parts.length - 1].split('?')[0];
-                }
+              // A Business QR Card (/business/{id}) is a different scan
+              // target than a certificate -- this scanner's prefix
+              // stripping used to only recognize /verify/ and
+              // /certificate/, so a business card's full URL was passed
+              // through unstripped and guaranteed a failed certificate
+              // lookup. Route it to the real business profile instead.
+              const parsed = parseScannedPayload(code.data.trim());
+              if (parsed.kind === 'business') {
+                stopCamera();
+                navigate(`/business/${parsed.id}`);
+                return;
               }
-              if (foundVal.includes('/verify/certificate/')) {
-                const parts = foundVal.split('/verify/certificate/');
-                if (parts.length > 1) {
-                  foundVal = parts[parts.length - 1].split('?')[0];
-                }
-              }
-              
+              const foundVal = parsed.id;
+
               // Play specific 'verify-success' audio sound
               playVerifySuccessSound();
 
@@ -769,45 +796,53 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
 
   const handleDownloadMilestoneReport = async () => {
     if (!certificate) return;
-    const isElite = certificate.level === 'elite';
-    const isTrusted = certificate.level === 'trusted';
-    const isVerified = certificate.level === 'verified';
-    
+
     try {
       const realTimeData = await milestoneReportGenerator.fetchMilestoneReportData(certificate.business_id);
       milestoneReportGenerator.generateReportPDF(realTimeData);
     } catch (err) {
       console.error("Error generating live report, falling back to static:", err);
+      // Uses the real trustScore/statutory fields already available on
+      // this page (from the same VerifiedDNA engine result) instead of
+      // inventing a tier-based score and a fixed "Western Cape" location
+      // -- dataSource: 'unavailable' tells generateReportPDF to print an
+      // honest placeholder notice rather than claiming a verified state.
       milestoneReportGenerator.generateReportPDF({
         businessId: certificate.business_id,
         businessName: certificate.business_name || 'Registered SMME',
         certificateNumber: certificate.certificate_number,
         level: certificate.level,
-        trustScore: isElite ? 950 : isTrusted ? 785 : isVerified ? 450 : 350,
-        location: 'Western Cape, South Africa',
+        trustScore: trustScore,
+        location: 'South Africa',
         issueDate: certificate.issue_date,
         expiryDate: certificate.expiry_date,
-        verificationHash: certificate.verification_hash || certificate.id
+        verificationHash: certificate.verification_hash || certificate.id,
+        cipcVerified: verifiedDNA?.verified.verificationSources.find(s => s.type === 'cipc')?.status === 'verified',
+        sarsVerified: verifiedDNA?.verified.verificationSources.find(s => s.type === 'sars')?.status === 'verified',
+        dataSource: 'unavailable'
       });
     }
   };
 
   const handleDownloadComplianceAuditReport = () => {
     if (!certificate) return;
-    const isElite = certificate.level === 'elite';
-    const isTrusted = certificate.level === 'trusted';
-    const isVerified = certificate.level === 'verified';
-    const score = isElite ? 950 : isTrusted ? 785 : isVerified ? 450 : 350;
 
+    // Used to invent a score from the certificate's tier
+    // (elite/trusted/verified -> a fixed 950/785/450/350) instead of
+    // using the business's real trustScore computed above from the
+    // VerifiedDNA engine -- the same report type generated a different,
+    // fabricated number here than every other download button on this
+    // page that passes the real trustScore.
     complianceAuditReportGenerator.generateReportPDF({
       businessId: certificate.business_id,
       businessName: certificate.business_name || 'Registered SMME',
       certificateNumber: certificate.certificate_number,
       level: certificate.level,
-      trustScore: score,
+      trustScore: trustScore,
       issueDate: certificate.issue_date,
       expiryDate: certificate.expiry_date,
       verificationHash: certificate.verification_hash || certificate.id,
+      ...getStatutoryStatusFields(),
       auditLogs: audits.length > 0 ? audits.map(a => ({
         event: a.event_type || a.event || 'Audit Milestone',
         date: a.created_at || new Date().toISOString(),
@@ -1013,12 +1048,16 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-950 flex items-center justify-center text-neutral-100 font-sans">
-        <div className="text-center space-y-3 font-mono text-xs">
-          <div className="w-10 h-10 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin mx-auto mb-2"></div>
-          <span>Validating Certificate Security Signature...</span>
+      <>
+        <Header />
+        <div className="min-h-[70vh] bg-slate-950 flex items-center justify-center text-neutral-100 font-sans">
+          <div className="text-center space-y-3 font-mono text-xs">
+            <div className="w-10 h-10 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin mx-auto mb-2"></div>
+            <span>Validating Certificate Security Signature...</span>
+          </div>
         </div>
-      </div>
+        <Footer />
+      </>
     );
   }
 
@@ -1113,22 +1152,18 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
   // computed by subtracting arbitrary offsets from the current score.
 
   return (
-    <div className="verify-certificate min-h-screen bg-slate-950 flex items-center justify-center p-6 text-neutral-100 font-sans">
+    <>
+      <Header />
+      <div className="verify-certificate min-h-[70vh] bg-slate-950 flex items-center justify-center p-6 text-neutral-100 font-sans">
       <div className="max-w-xl w-full bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden shadow-2xl relative">
         <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-indigo-500 via-emerald-400 to-amber-500" />
-        
+
         <div className="p-8 space-y-6">
           {/* Header */}
           <div className="certificate-header flex flex-col items-center text-center space-y-2">
             <div className="flex justify-between items-center w-full pb-2 border-b border-slate-800/40">
-              <button
-                type="button"
-                onClick={() => navigate('/verify')}
-                className="flex items-center gap-1 text-slate-400 hover:text-white text-[10px] font-mono uppercase tracking-wider transition-all cursor-pointer"
-              >
-                ← Hub
-              </button>
-              
+              <BackButton to="/verify" label="Hub" variant="ghost" id="cert-page-back-btn" className="no-print" />
+
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
@@ -1308,17 +1343,22 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
                   </div>
                 </div>
 
-                {/* 3-Second Auto Close & Navigate Overlay */}
+                {/* Auto Close & Navigate Overlay -- the QR was read, not
+                    yet confirmed real. This used to say "Certificate
+                    Decoded & Verified!" before any lookup happened; the
+                    actual check only runs once we navigate to
+                    /verify/certificate/:id below, which can still show
+                    CertificateInvalid for an unmatched code. */}
                 {scanSuccessInfo && (
                   <div className="absolute inset-0 z-40 bg-slate-950/92 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center animate-fade-in pointer-events-auto">
                     <div className="w-14 h-14 rounded-full bg-emerald-500/20 border-2 border-emerald-400 flex items-center justify-center mb-3 animate-bounce">
                       <CheckCircle2 className="w-8 h-8 text-emerald-400" />
                     </div>
                     <h3 className="text-base font-black font-mono text-white uppercase tracking-tight">
-                      Certificate Decoded & Verified!
+                      QR Code Detected
                     </h3>
                     <p className="text-xs font-mono text-emerald-400 mt-1">
-                      Navigating to result page in{' '}
+                      Checking certificate in{' '}
                       <span className="text-lg font-extrabold text-white underline">{scanSuccessInfo.countdown}s</span>
                     </p>
 
@@ -1630,18 +1670,18 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
 
                     <div className="flex items-center gap-2">
                       {!isOnline && (
-                        <span className="px-2 py-0.5 rounded-full font-mono text-[9px] font-black uppercase tracking-wider bg-amber-500/20 border border-amber-500/40 text-amber-300 flex items-center gap-1">
-                          <AlertTriangle size={10} className="text-amber-400 animate-pulse" />
-                          OFFLINE
-                        </span>
+                        <StatusBadge
+                          tone="warning"
+                          size="xs"
+                          label="Offline"
+                          icon={<AlertTriangle size={10} className="text-amber-400 animate-pulse" />}
+                        />
                       )}
-                      <span className={`px-2 py-0.5 rounded-full font-mono text-[9px] font-black uppercase tracking-wider border ${
-                        checked && cipcVerified
-                          ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400'
-                          : 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400'
-                      }`}>
-                        {!checked ? 'CHECKING...' : cipcVerified ? 'CIPC VERIFIED' : 'NOT YET VERIFIED'}
-                      </span>
+                      <StatusBadge
+                        tone={checked && cipcVerified ? 'success' : 'info'}
+                        size="xs"
+                        label={!checked ? 'Checking...' : cipcVerified ? 'CIPC Verified' : 'Not Yet Verified'}
+                      />
 
                       <button
                         type="button"
@@ -1974,6 +2014,7 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
                   audits={audits}
                   businessName={certificate.business_name}
                   certificateLevel={certificate.level}
+                  trustScore={trustScore}
                 />
               </div>
             </div>
@@ -2151,13 +2192,19 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
                   certificateNumber: certificate.certificate_number,
                   trustLevel: certificate.level,
                   verifyUrl: `https://smme411.biz/verify/certificate/${certificate.certificate_number}`,
-                  issueDate: new Date(certificate.issue_date).toLocaleDateString()
+                  issueDate: new Date(certificate.issue_date).toLocaleDateString(),
+                  cipcVerified: verifiedDNA?.verified.verificationSources.find(s => s.type === 'cipc')?.status === 'verified',
+                  sarsVerified: verifiedDNA?.verified.verificationSources.find(s => s.type === 'sars')?.status === 'verified'
                 });
               }}
               className="w-full sm:w-auto flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 hover:text-white text-white font-mono font-bold py-2 px-4 rounded-xl text-[10px] tracking-wider uppercase transition-all cursor-pointer shadow-lg active:scale-95 border border-slate-700/50"
-              title="Generate and download printable Storefront Window QR Poster (PNG)"
+              title="Generate and download printable Storefront Window QR Poster (PDF)"
             >
-              <QrCode size={13} className="text-slate-300" /> Storefront Poster (PNG)
+              {/* generateAndDownloadStorefrontQrPoster defaults to format:
+                  'pdf' (an A4 print-ready document, its primary documented
+                  behavior) -- this button's label said "(PNG)" while the
+                  file it actually downloaded was a .pdf. */}
+              <QrCode size={13} className="text-slate-300" /> Storefront Poster (PDF)
             </button>
             <button
               type="button"
@@ -2217,6 +2264,7 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
                 id: certificate.certificate_number || certificate.id,
                 businessName: certificate.business_name || 'Verified Business',
                 trustLevel: certificate.level,
+                trustScore: trustScore,
                 verifyUrl: `https://smme411.biz/verify/certificate/${certificate.certificate_number || certificate.id}`,
                 issuedAt: certificate.issue_date
               }}
@@ -2962,6 +3010,8 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
           }
         }
       `}} />
-    </div>
+      </div>
+      <Footer />
+    </>
   );
 }

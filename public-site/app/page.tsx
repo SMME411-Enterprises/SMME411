@@ -34,7 +34,7 @@ function HeroSection({ totalBusinesses }: { totalBusinesses: number | null }) {
             <span>🇿🇦 National SMME Infrastructure</span>
           </div>
           <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-white leading-tight">
-            Building South Africa's Most Trusted <span className="text-emerald-400">Small Business Graph</span>
+            Building South Africa&apos;s Most Trusted <span className="text-emerald-400">Small Business Graph</span>
           </h1>
           <p className="text-slate-400 text-base sm:text-lg max-w-xl leading-relaxed">
             SMME411 is a compliance and trust-scoring platform that links verified spaza shops, township retailers, and local contractors with suppliers, funders, and municipalities.
@@ -105,7 +105,7 @@ function TrustScoreSection() {
           </div>
           <h3 className="text-lg font-bold text-slate-200">Operational Integrity</h3>
           <p className="text-xs text-slate-400 leading-relaxed">
-            Phone verification and geographic location anchoring help confirm a business's physical presence and operating footprint.
+            Phone verification and geographic location anchoring help confirm a business&apos;s physical presence and operating footprint.
           </p>
         </div>
 
@@ -188,7 +188,7 @@ function ImpactSection({ stats }: { stats: Awaited<ReturnType<typeof getPublicSt
             Live Impact Metrics
           </h2>
           <p className="text-slate-400 text-sm max-w-xl mx-auto">
-            These numbers are read directly from SMME411's live database, not estimated or projected.
+            These numbers are read directly from SMME411&apos;s live database, not estimated or projected.
           </p>
         </div>
         {stats ? (
@@ -229,7 +229,7 @@ function CtaSection() {
           Ready to scale your business?
         </h2>
         <p className="text-slate-400 text-sm max-w-xl mx-auto leading-relaxed">
-          Onboard in minutes. Build your digital footprint, earn your Trust Score, and qualify for South Africa's funding and enterprise networks.
+          Onboard in minutes. Build your digital footprint, earn your Trust Score, and qualify for South Africa&apos;s funding and enterprise networks.
         </p>
         <div className="pt-4">
           <a href="/dashboard" className="px-8 py-3.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs uppercase tracking-wider rounded-xl transition-all shadow-xl shadow-emerald-500/10">

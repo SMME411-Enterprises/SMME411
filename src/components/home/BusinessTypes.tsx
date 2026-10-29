@@ -17,7 +17,7 @@ export function BusinessTypes() {
     <section className="space-y-6 text-left" id="home-business-types">
       <div className="space-y-1.5">
         <h2 
-          className="text-xl sm:text-2xl font-extrabold tracking-tight text-white flex items-center gap-2" 
+          className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-100 flex items-center gap-2"
           id="business-types-heading"
         >
           <span className="w-2.5 h-2.5 bg-indigo-500 rounded-full inline-block" />
@@ -45,7 +45,7 @@ export function BusinessTypes() {
               >
                 {type.icon}
               </div>
-              <ArrowUpRight className="w-4 h-4 text-slate-600 group-hover:text-white transition-colors group-hover:translate-x-0.5 group-hover:-translate-y-0.5 duration-300" />
+              <ArrowUpRight className="w-4 h-4 text-slate-600 group-hover:text-slate-100 transition-colors group-hover:translate-x-0.5 group-hover:-translate-y-0.5 duration-300" />
             </div>
 
             {/* Bottom text */}

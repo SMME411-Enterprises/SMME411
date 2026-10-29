@@ -6,8 +6,10 @@ import { getOnboardingService } from '../../src/lib/onboarding/onboarding-servic
 import { ONBOARDING_PATHS } from '../../src/lib/onboarding/personalized-paths.js';
 import { requireAuthenticatedUser } from '../middleware/adminAuth.js';
 import { getOrCreateOwnBusiness } from '../lib/business-ownership.js';
+import { TrustScoreEngine } from '../../src/lib/trust/TrustScoreEngine.js';
 
 const router = Router();
+const trustScoreEngine = new TrustScoreEngine();
 
 // Every onboarding record a real signed-in user writes has to belong to
 // THEM specifically -- these routes used to accept a client-supplied
@@ -22,7 +24,27 @@ router.use(requireAuthenticatedUser);
 router.get('/business', async (req, res) => {
   try {
     const business = await getOrCreateOwnBusiness(req.user.id);
-    res.json({ success: true, business });
+
+    // businesses.trust_score is a frozen legacy column: 404_protect_trust_score.sql
+    // locks it from direct client writes, and the only function that was
+    // ever meant to refresh it (014_trust_score_algorithm.sql's
+    // refresh_all_trust_scores) is called from nowhere, so it never moves
+    // past whatever value the row started with. Every real score-changing
+    // event (CIPC/SARS/bank/identity verification, Kazang sales activity,
+    // ledger entries) updates the real business_trust_scores table via
+    // TrustScoreEngine instead -- overlaying its calculated overall score
+    // here is what makes HomePortal.tsx's businessInfo.trustScore (read
+    // from this response) the same number the Trust Centre shows, rather
+    // than two different "trust scores" for the same business.
+    let trustScore = business.trust_score;
+    try {
+      const result = await trustScoreEngine.calculateOverallScore(business.id);
+      trustScore = result.overall;
+    } catch (scoreErr) {
+      logWarn('Could not calculate real trust score, falling back to stored column:', scoreErr.message);
+    }
+
+    res.json({ success: true, business: { ...business, trust_score: trustScore } });
   } catch (err) {
     logError(err, { context: 'onboarding get-or-create business' });
     res.status(500).json({ success: false, message: err.message });

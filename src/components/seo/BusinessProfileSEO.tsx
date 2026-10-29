@@ -32,7 +32,7 @@ export function BusinessProfileSEO({ business }: BusinessProfileSEOPops) {
   const province = business.province || "Western Cape";
   const rawPhone = business.contact_phone || business.phone || "+27 83 492 1011";
   const rawEmail = business.contact_email || business.email || "thoko@spaza411.co.za";
-  const logo = business.logo_url || "https://ais-pre-u6kuxxhcmg4dvpuhqs6af6-768924482935.europe-west2.run.app/public/logo-smme.png";
+  const logo = business.logo_url || "https://smme411.biz/logo-smme.png";
 
   // POPIA Compliant PII Masking/Anonymization for SEO indexing
   const maskPhone = (num: string) => {

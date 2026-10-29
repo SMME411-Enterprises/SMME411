@@ -35,6 +35,8 @@ import {
   BadgeAlert,
   Download
 } from 'lucide-react';
+import { Card } from '../ui/Card';
+import { StatusBadge } from '../ui/StatusBadge';
 
 interface StakeholderOutreachProps {
   businessInfo?: any;
@@ -78,7 +80,7 @@ const STAKEHOLDER_MATRIX: StakeholderMatrixItem[] = [
     goal: 'Recruit, certify, train, and activate logistics pipelines',
     channel: 'WhatsApp Groups, Voice Notes, Telegram Broadcasts',
     frequency: 'Daily operational tasks, weekly strategy sync',
-    valueProp: 'Earn R 30,000/month in passive bulk commissions'
+    valueProp: 'Become the recognized trade leader for your ward -- a paid commission structure is in design, not live yet'
   },
   {
     type: 'investor',
@@ -200,7 +202,7 @@ To establish bulletproof institutional transparency, SMMEs are equipped with a l
       "Track and drive compliance completeness toward 100% via the visual progress bar",
       "Verify B-BBEE Level-1 credentials and tax clearance PINs using the live previewer",
       "Conduct municipal spatial bylaw and trading permit audits",
-      "Monitor commission payouts on verified FMCG volumes"
+      "Track ward-level onboarding and compliance progress for recognition standing"
     ],
     markdown: `This operational guide equips Ward Ambassadors and Zone Captains with standardized field procedures to audit and formalize local trade corridors.
 
@@ -209,8 +211,8 @@ To establish bulletproof institutional transparency, SMMEs are equipped with a l
 - **Driving Compliance Completeness**: Zone Captains should inspect the merchant's **Compliance Completeness Gauge** and actively help them source outstanding documents. Guide them in uploading missing SARS Tax Pin and B-BBEE Affidavit documents.
 - **Live Miniature Previews**: Audit submitted certificates on-the-go by clicking the interactive SARS or B-BBEE document thumbnails in the digital ledger. This displays the full-sized secure document mockup for swift visual confirmation.
 
-## 💰 2. Performance-Based Commission Structure
-- Zone Captains receive a flat **3% commission** on verified FMCG transactions processed by merchants under their direct ward supervision. Commissions are dispatched nightly to linked digital wallets.`
+## 💰 2. Compensation Status
+- A transaction-based Zone Captain commission structure is still in design and **is not live yet** -- captains are not currently paid a commission on merchant FMCG volumes. Early captains are recruited today on a ward-leadership and recognition basis; a paid rollout will be communicated directly to active captains before it goes live, with no retroactive promises implied by onboarding today.`
   },
   investor: {
     title: "v3.0 Micro-Ledger Underwriting & Credit Risk SOP",
@@ -620,8 +622,8 @@ export default function StakeholderOutreach({ businessInfo, triggerNotification 
   };
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-6" id="stakeholder-outreach-root">
-      
+    <Card radius="3xl" className="shadow-xl space-y-6" id="stakeholder-outreach-root">
+
       {/* HEADER SECTION WITH VALUE METRICS */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-gradient-to-r from-slate-950 via-slate-900 to-indigo-950/20 p-5 rounded-2xl border border-slate-800">
         <div className="space-y-1">
@@ -633,7 +635,7 @@ export default function StakeholderOutreach({ businessInfo, triggerNotification 
               <Zap className="w-3.5 h-3.5" /> Local Workspace
             </span>
           </div>
-          <h2 className="text-xl font-extrabold text-white flex items-center gap-2">
+          <h2 className="text-xl font-extrabold text-slate-100 flex items-center gap-2">
             Stakeholder Outreach Board
           </h2>
           <p className="text-secondary text-xs text-slate-400 max-w-2xl leading-relaxed">
@@ -656,7 +658,7 @@ export default function StakeholderOutreach({ businessInfo, triggerNotification 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-slate-950 border border-slate-800 p-4 rounded-xl">
           <span className="text-[8px] uppercase tracking-wider font-mono text-slate-500">Total Leads Registered</span>
-          <span className="text-xl font-extrabold text-white mt-0.5 block">{leads.length} Contacts</span>
+          <span className="text-xl font-extrabold text-slate-100 mt-0.5 block">{leads.length} Contacts</span>
           <span className="text-[9px] text-indigo-400 font-mono block mt-1">✓ Across 5 Segment Tiers</span>
         </div>
         
@@ -690,7 +692,7 @@ export default function StakeholderOutreach({ businessInfo, triggerNotification 
         <button
           onClick={() => setActiveTab('crm')}
           className={`px-4 py-2 rounded-xl text-xs font-bold font-mono transition-all whitespace-nowrap cursor-pointer flex items-center gap-2 ${
-            activeTab === 'crm' ? 'bg-indigo-600 text-white' : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
+            activeTab === 'crm' ? 'bg-indigo-600 text-white' : 'bg-slate-950 text-slate-400 hover:text-slate-100 border border-slate-800'
           }`}
         >
           <Users className="w-4 h-4 text-teal-400" />
@@ -700,7 +702,7 @@ export default function StakeholderOutreach({ businessInfo, triggerNotification 
         <button
           onClick={() => setActiveTab('manuals')}
           className={`px-4 py-2 rounded-xl text-xs font-bold font-mono transition-all whitespace-nowrap cursor-pointer flex items-center gap-2 ${
-            activeTab === 'manuals' ? 'bg-indigo-600 text-white' : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
+            activeTab === 'manuals' ? 'bg-indigo-600 text-white' : 'bg-slate-950 text-slate-400 hover:text-slate-100 border border-slate-800'
           }`}
         >
           <BookOpen className="w-4 h-4 text-emerald-400" />
@@ -710,7 +712,7 @@ export default function StakeholderOutreach({ businessInfo, triggerNotification 
         <button
           onClick={() => setActiveTab('matrix')}
           className={`px-4 py-2 rounded-xl text-xs font-bold font-mono transition-all whitespace-nowrap cursor-pointer flex items-center gap-2 ${
-            activeTab === 'matrix' ? 'bg-indigo-600 text-white' : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
+            activeTab === 'matrix' ? 'bg-indigo-600 text-white' : 'bg-slate-950 text-slate-400 hover:text-slate-100 border border-slate-800'
           }`}
         >
           <Layers className="w-4 h-4" />
@@ -720,7 +722,7 @@ export default function StakeholderOutreach({ businessInfo, triggerNotification 
         <button
           onClick={() => setActiveTab('agents')}
           className={`px-4 py-2 rounded-xl text-xs font-bold font-mono transition-all whitespace-nowrap cursor-pointer flex items-center gap-2 ${
-            activeTab === 'agents' ? 'bg-indigo-600 text-white' : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
+            activeTab === 'agents' ? 'bg-indigo-600 text-white' : 'bg-slate-950 text-slate-400 hover:text-slate-100 border border-slate-800'
           }`}
         >
           <Cpu className="w-4 h-4" />
@@ -730,7 +732,7 @@ export default function StakeholderOutreach({ businessInfo, triggerNotification 
         <button
           onClick={() => setActiveTab('scenarios')}
           className={`px-4 py-2 rounded-xl text-xs font-bold font-mono transition-all whitespace-nowrap cursor-pointer flex items-center gap-2 ${
-            activeTab === 'scenarios' ? 'bg-indigo-600 text-white' : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
+            activeTab === 'scenarios' ? 'bg-indigo-600 text-white' : 'bg-slate-950 text-slate-400 hover:text-slate-100 border border-slate-800'
           }`}
         >
           <TrendingUp className="w-4 h-4" />
@@ -740,7 +742,7 @@ export default function StakeholderOutreach({ businessInfo, triggerNotification 
         <button
           onClick={() => setActiveTab('schema')}
           className={`px-4 py-2 rounded-xl text-xs font-bold font-mono transition-all whitespace-nowrap cursor-pointer flex items-center gap-2 ${
-            activeTab === 'schema' ? 'bg-indigo-600 text-white' : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
+            activeTab === 'schema' ? 'bg-indigo-600 text-white' : 'bg-slate-950 text-slate-400 hover:text-slate-100 border border-slate-800'
           }`}
         >
           <Database className="w-4 h-4" />
@@ -750,7 +752,7 @@ export default function StakeholderOutreach({ businessInfo, triggerNotification 
         <button
           onClick={() => setActiveTab('terminal')}
           className={`px-4 py-2 rounded-xl text-xs font-bold font-mono transition-all whitespace-nowrap cursor-pointer flex items-center gap-2 ${
-            activeTab === 'terminal' ? 'bg-indigo-600 text-white' : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
+            activeTab === 'terminal' ? 'bg-indigo-600 text-white' : 'bg-slate-950 text-slate-400 hover:text-slate-100 border border-slate-800'
           }`}
         >
           <Terminal className="w-4 h-4" />
@@ -772,7 +774,7 @@ export default function StakeholderOutreach({ businessInfo, triggerNotification 
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search by contact name, territory, location..."
-                className="w-full pl-9 pr-4 py-2 bg-slate-900 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-slate-700 font-mono"
+                className="w-full pl-9 pr-4 py-2 bg-slate-900 border border-slate-800 rounded-xl text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-slate-700 font-mono"
               />
             </div>
 
@@ -785,7 +787,7 @@ export default function StakeholderOutreach({ businessInfo, triggerNotification 
                   className={`px-3 py-1.5 rounded-lg border uppercase text-[8px] font-mono font-black tracking-wider transition-all cursor-pointer ${
                     selectedLeadType === t
                       ? 'bg-indigo-600 text-white border-indigo-500 shadow-sm shadow-indigo-500/20'
-                      : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white'
+                      : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-slate-100'
                   }`}
                 >
                   {t}
@@ -813,7 +815,7 @@ export default function StakeholderOutreach({ businessInfo, triggerNotification 
                 <div key={stage.key} className="bg-slate-950/40 p-3 rounded-2xl border border-slate-800 flex flex-col min-h-[500px] text-left">
                   <div className="pb-2 border-b border-slate-900 mb-3 flex items-center justify-between">
                     <div>
-                      <h4 className="font-extrabold text-xs text-white truncate max-w-[130px]" title={stage.title}>{stage.title}</h4>
+                      <h4 className="font-extrabold text-xs text-slate-100 truncate max-w-[130px]" title={stage.title}>{stage.title}</h4>
                       <p className="text-[8px] text-slate-500 font-sans tracking-tight">{stage.desc}</p>
                     </div>
                     <span className={`px-2 py-0.5 rounded-full text-[8.5px] font-mono font-black ${
@@ -844,7 +846,7 @@ export default function StakeholderOutreach({ businessInfo, triggerNotification 
                           {/* CARD HEADER */}
                           <div className="space-y-1">
                             <div className="flex items-start justify-between gap-1.5">
-                              <span className="text-xxs font-extrabold text-white leading-snug truncate max-w-[110px]" title={lead.name}>
+                              <span className="text-xxs font-extrabold text-slate-100 leading-snug truncate max-w-[110px]" title={lead.name}>
                                 {lead.name}
                               </span>
                               <span className={`px-1.5 py-0.2 rounded text-[7px] font-mono tracking-wider font-extrabold uppercase shrink-0 ${
@@ -982,7 +984,7 @@ export default function StakeholderOutreach({ businessInfo, triggerNotification 
                     <BookOpen className="w-4 h-4" />
                   </div>
                   <div>
-                    <span className="text-white text-xs font-black block leading-none">{book.title}</span>
+                    <span className="text-slate-100 text-xs font-black block leading-none">{book.title}</span>
                     <span className="text-slate-400 text-[9.5px] block mt-1 leading-tight">{book.subtitle}</span>
                     <span className="text-[8px] text-slate-500 block font-mono mt-0.5">{book.target}</span>
                   </div>
@@ -999,7 +1001,7 @@ export default function StakeholderOutreach({ businessInfo, triggerNotification 
                   .map((lead) => (
                     <div key={lead.id} className="p-2.5 bg-slate-900 border border-slate-800 rounded-lg space-y-1.5 text-xxs">
                       <div className="flex items-center justify-between">
-                        <span className="font-extrabold text-white truncate max-w-[120px]">{lead.name}</span>
+                        <span className="font-extrabold text-slate-100 truncate max-w-[120px]">{lead.name}</span>
                         <span className="text-emerald-400 text-emerald-400 font-mono text-[8px] font-black uppercase bg-emerald-500/10 border border-emerald-500/20 px-1.5 py-0.2 rounded">Auto-Sent</span>
                       </div>
                       <p className="text-slate-400 leading-tight">📄 {lead.manualSent?.version}</p>
@@ -1024,7 +1026,7 @@ export default function StakeholderOutreach({ businessInfo, triggerNotification 
                 }`}>
                   {selectedManualType} Manual Type
                 </span>
-                <h3 className="font-extrabold text-base text-white mt-2 leading-none">{PLAYBOOKS[selectedManualType].title}</h3>
+                <h3 className="font-extrabold text-base text-slate-100 mt-2 leading-none">{PLAYBOOKS[selectedManualType].title}</h3>
                 <p className="text-slate-400 text-xxs mt-1 font-sans font-semibold">{PLAYBOOKS[selectedManualType].subtitle}</p>
               </div>
 
@@ -1040,12 +1042,12 @@ export default function StakeholderOutreach({ businessInfo, triggerNotification 
             </div>
 
             {/* AUTOMATED WORKFLOW FLOWINFO CARD */}
-            <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-2 text-xxs text-slate-300">
+            <Card radius="xl" padding="sm" className="space-y-2 text-xxs text-slate-300">
               <span className="text-teal-400 font-mono font-black tracking-wider uppercase block">// INTEGRATED OUTREACH AUTOMATION PLATFORM</span>
               <p className="leading-relaxed">
                 This manual delivers immediately during registration or when a contact's CRM Pipeline stage transitions to <strong className="text-slate-100 uppercase">Onboarded Active</strong>. The auto-compiler maps local characteristics (e.g. Owner name: <code className="text-amber-300 font-mono font-bold">"{businessInfo?.owner || 'SMME Officer'}"</code> and brand <code className="text-amber-300 font-mono font-bold">"{businessInfo?.name || 'SMME Trader'}"</code>) directly inside the generated document variables logs.
               </p>
-            </div>
+            </Card>
 
             {/* MANUAL HIGHLIGHTING STATS AND DOCK */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-1">
@@ -1155,7 +1157,7 @@ export default function StakeholderOutreach({ businessInfo, triggerNotification 
       {activeTab === 'matrix' && (
         <div className="space-y-6">
           <div className="bg-slate-950 rounded-2xl p-5 border border-slate-800 space-y-4">
-            <h3 className="font-extrabold text-sm text-white flex items-center gap-2">
+            <h3 className="font-extrabold text-sm text-slate-100 flex items-center gap-2">
               <Layers className="w-5 h-5 text-indigo-400" /> Stakeholder Value Matrix
             </h3>
             <p className="text-xxs text-slate-400 max-w-3xl leading-relaxed">
@@ -1187,7 +1189,7 @@ export default function StakeholderOutreach({ businessInfo, triggerNotification 
                           {item.label}
                         </span>
                       </td>
-                      <td className="py-4 text-xs font-medium text-white max-w-[200px] whitespace-normal">
+                      <td className="py-4 text-xs font-medium text-slate-100 max-w-[200px] whitespace-normal">
                         {item.who}
                       </td>
                       <td className="py-4 text-slate-400 font-mono text-[10px]">
@@ -1212,7 +1214,7 @@ export default function StakeholderOutreach({ businessInfo, triggerNotification 
             
             {/* REGISTER LEADS PORTAL */}
             <div className="bg-slate-950 p-5 rounded-2xl border border-slate-800 space-y-4">
-              <h3 className="font-extrabold text-sm text-white flex items-center gap-1.5">
+              <h3 className="font-extrabold text-sm text-slate-100 flex items-center gap-1.5">
                 <Target className="w-4.5 h-4.5 text-teal-400" /> Simulate High-Frequency Lead Registration
               </h3>
               <p className="text-xxs text-slate-400">
@@ -1229,7 +1231,7 @@ export default function StakeholderOutreach({ businessInfo, triggerNotification 
                       value={newLeadName}
                       onChange={(e) => setNewLeadName(e.target.value)}
                       placeholder="e.g. Sipho's Poultry Yard"
-                      className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-slate-700"
+                      className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-slate-700"
                     />
                   </div>
                   <div>
@@ -1237,7 +1239,7 @@ export default function StakeholderOutreach({ businessInfo, triggerNotification 
                     <select
                       value={newLeadType}
                       onChange={(e) => setNewLeadType(e.target.value as any)}
-                      className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-slate-700"
+                      className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-slate-700"
                     >
                       <option value="smme">SMME Trader (End User)</option>
                       <option value="supplier">Supplier Partner</option>
@@ -1256,7 +1258,7 @@ export default function StakeholderOutreach({ businessInfo, triggerNotification 
                       value={newLeadPhone}
                       onChange={(e) => setNewLeadPhone(e.target.value)}
                       placeholder="e.g. +27794021182"
-                      className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-slate-700"
+                      className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-slate-700"
                     />
                   </div>
                   <div>
@@ -1266,7 +1268,7 @@ export default function StakeholderOutreach({ businessInfo, triggerNotification 
                       value={newLeadLocation}
                       onChange={(e) => setNewLeadLocation(e.target.value)}
                       placeholder="e.g. Soweto East Ward"
-                      className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-slate-700"
+                      className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-slate-700"
                     />
                   </div>
                 </div>
@@ -1282,7 +1284,7 @@ export default function StakeholderOutreach({ businessInfo, triggerNotification 
 
             {/* POPIA PRIVACY & CONSENT HANDLER */}
             <div className="bg-slate-950 p-5 rounded-2xl border border-slate-800 space-y-4">
-              <h3 className="font-extrabold text-sm text-white flex items-center gap-1.5">
+              <h3 className="font-extrabold text-sm text-slate-100 flex items-center gap-1.5">
                 <ShieldAlert className="w-4.5 h-4.5 text-orange-400" /> POPIA Legal Consent & Opt-Out Sandbox
               </h3>
               <p className="text-xxs text-slate-400 leading-relaxed">
@@ -1298,7 +1300,7 @@ export default function StakeholderOutreach({ businessInfo, triggerNotification 
                     value={optOutQuery}
                     onChange={(e) => setOptOutQuery(e.target.value)}
                     placeholder="Enter phone, email or name containingSTOP"
-                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-slate-700"
+                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-slate-700"
                   />
                   <span className="text-[7px] text-slate-500 block font-mono mt-1">
                     TEST PRESETS: Type <code className="text-amber-400">Lerato</code>, <code className="text-amber-400">Dumisani</code>, or <code className="text-amber-400">+2782</code> to find matches.
@@ -1310,7 +1312,7 @@ export default function StakeholderOutreach({ businessInfo, triggerNotification 
                   <select
                     value={optOutReason}
                     onChange={(e) => setOptOutReason(e.target.value)}
-                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-slate-700"
+                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-slate-700"
                   >
                     <option value="Campaign Frequency">Campaign Frequency too high</option>
                     <option value="No longer trading">Business Closed / No longer trading</option>
@@ -1352,7 +1354,7 @@ export default function StakeholderOutreach({ businessInfo, triggerNotification 
                 <Sparkles className="w-4 h-4 animate-pulse" />
               </div>
               <div>
-                <span className="text-white text-xs font-extrabold block">Agent 1: SMME Qualifier</span>
+                <span className="text-slate-100 text-xs font-extrabold block">Agent 1: SMME Qualifier</span>
                 <span className="text-slate-500 text-[9px] block font-mono">smme_qualifier.md</span>
               </div>
             </button>
@@ -1369,7 +1371,7 @@ export default function StakeholderOutreach({ businessInfo, triggerNotification 
                 <Mail className="w-4 h-4" />
               </div>
               <div>
-                <span className="text-white text-xs font-extrabold block">Agent 2: Supplier Pitcher</span>
+                <span className="text-slate-100 text-xs font-extrabold block">Agent 2: Supplier Pitcher</span>
                 <span className="text-slate-500 text-[9px] block font-mono">supplier_pitcher.md</span>
               </div>
             </button>
@@ -1386,7 +1388,7 @@ export default function StakeholderOutreach({ businessInfo, triggerNotification 
                 <MessageSquare className="w-4 h-4" />
               </div>
               <div>
-                <span className="text-white text-xs font-extrabold block">Agent 3: Captain Nurturer</span>
+                <span className="text-slate-100 text-xs font-extrabold block">Agent 3: Captain Nurturer</span>
                 <span className="text-slate-500 text-[9px] block font-mono">captain_nurture.md</span>
               </div>
             </button>
@@ -1403,7 +1405,7 @@ export default function StakeholderOutreach({ businessInfo, triggerNotification 
                 <FileText className="w-4 h-4" />
               </div>
               <div>
-                <span className="text-white text-xs font-extrabold block">Agent 4: Investor Updates</span>
+                <span className="text-slate-100 text-xs font-extrabold block">Agent 4: Investor Updates</span>
                 <span className="text-slate-500 text-[9px] block font-mono">investor_update.md</span>
               </div>
             </button>
@@ -1418,7 +1420,7 @@ export default function StakeholderOutreach({ businessInfo, triggerNotification 
                     <h4 className="font-extrabold text-white text-sm">SMME Lead Qualifier Agent</h4>
                     <p className="text-[10px] text-slate-500 font-mono">path: agents/stakeholder_outreach/smme_qualifier.md</p>
                   </div>
-                  <span className="text-[9px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded-full font-mono uppercase font-black">Score Processor</span>
+                  <StatusBadge tone="success" size="xs" label="Score Processor" />
                 </div>
 
                 <div className="space-y-3.5 text-xs text-slate-300 leading-relaxed font-sans">
@@ -1513,14 +1515,14 @@ export default function StakeholderOutreach({ businessInfo, triggerNotification 
                   <div className="p-3.5 bg-slate-900 rounded-xl border border-purple-950/40 relative">
                     <span className="text-[9px] font-mono text-purple-400 font-black block">DAY 1 - RECOGNITION MESSAGE:</span>
                     <p className="text-xxs text-slate-300 font-sans mt-0.5 leading-normal italic">
-                      "Hey, Thabo! You saved R 1,840 on bulk flour this month with SMME411. That's top 10% in Soweto Ward 12! Ever thought of helping neighbor shops do the same and earning commissions?"
+                      "Hey, Thabo! You saved R 1,840 on bulk flour this month with SMME411. That's top 10% in Soweto Ward 12! Ever thought of helping neighbor shops do the same and becoming a recognized Zone Captain?"
                     </p>
                   </div>
 
                   <div className="p-3.5 bg-slate-900 rounded-xl border border-purple-950/40 relative">
-                    <span className="text-[9px] font-mono text-purple-400 font-black block">DAY 2 - COMMISSION OPPORTUNITY:</span>
+                    <span className="text-[9px] font-mono text-purple-400 font-black block">DAY 2 - ZONE CAPTAIN ROLE:</span>
                     <p className="text-xxs text-slate-300 font-sans mt-0.5 leading-normal italic">
-                      "Zone Captains earn over R 30,000 monthly passive income by onboarding neighbors and certifying local compliance passports. Takes just 5 hours a week. Sonti from Ward 15 reached R 32k last month!"
+                      "Zone Captains lead onboarding and compliance certification for their ward -- just 5 hours a week. A paid commission structure is in design and not live yet, but early captains get recognized leadership status and first access when it rolls out."
                     </p>
                   </div>
 
@@ -1548,7 +1550,7 @@ export default function StakeholderOutreach({ businessInfo, triggerNotification 
                     <h4 className="font-extrabold text-white text-sm">Investor Relations Monthly Updates</h4>
                     <p className="text-[10px] text-slate-500 font-mono">path: agents/stakeholder_outreach/investor_update.md</p>
                   </div>
-                  <span className="text-[9px] bg-amber-500/10 text-amber-400 border border-amber-500/20 px-2 py-0.5 rounded-full font-mono uppercase font-black">Data-Driven CRM</span>
+                  <StatusBadge tone="warning" size="xs" label="Data-Driven CRM" />
                 </div>
 
                 <div className="space-y-3.5 text-xs text-slate-300">
@@ -1618,7 +1620,7 @@ export default function StakeholderOutreach({ businessInfo, triggerNotification 
           <div className="lg:col-span-7 bg-slate-950 border border-slate-800 rounded-2xl p-5 space-y-4 text-left">
             <div className="border-b border-slate-900 pb-3 flex justify-between items-center">
               <h4 className="font-extrabold text-white text-sm">Make.com Live Sandbox Canvas</h4>
-              <span className="text-[8px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded font-mono font-black animate-pulse">SUBSCRIBER ACTIVE</span>
+              <StatusBadge tone="success" size="xs" label="SUBSCRIBER ACTIVE" className="animate-pulse" />
             </div>
 
             {activeScenarioId === 'scenario-1' && (
@@ -1737,16 +1739,14 @@ export default function StakeholderOutreach({ businessInfo, triggerNotification 
           <div className="lg:col-span-7 bg-slate-950 border border-slate-800 rounded-2xl p-5 space-y-4 text-left">
             <div className="border-b border-white/5 pb-3 flex justify-between items-center">
               <h4 className="font-extrabold text-white text-sm">Supabase Schema Definition Scripts</h4>
-              <span className="text-[10px] bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-2 py-0.5 rounded font-mono font-bold flex items-center gap-1">
-                <Code className="w-3 h-3" /> postgresql.sql
-              </span>
+              <StatusBadge tone="info" size="sm" icon={<Code className="w-3 h-3" />} label="postgresql.sql" />
             </div>
 
             <p className="text-xxs text-slate-400">
               The foundational tables supporting structured high-frequency lead lists, POPIA consensus records, automated queuing, and automated webhook tracking.
             </p>
 
-            <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 font-mono text-[9.5px] leading-relaxed text-slate-400 max-h-[380px] overflow-y-auto select-text space-y-4">
+            <Card radius="xl" padding="sm" className="font-mono text-[9.5px] leading-relaxed text-slate-400 max-h-[380px] overflow-y-auto select-text space-y-4">
               <div>
                 <span className="text-purple-300 block font-bold">// 1. Unified Stakeholders Repository</span>
                 <code>{`CREATE TABLE stakeholders (
@@ -1788,7 +1788,7 @@ export default function StakeholderOutreach({ businessInfo, triggerNotification 
   opt_out_reason TEXT
 );`}</code>
               </div>
-            </div>
+            </Card>
           </div>
 
           {/* ACTIVE DATABASE LEADS GRID & QUERY */}
@@ -1808,7 +1808,7 @@ export default function StakeholderOutreach({ businessInfo, triggerNotification 
                       const timestamp = new Date().toLocaleTimeString();
                       setLogs(prev => [...prev, `[${timestamp}] ↻ Mock database states re-seeded.`]);
                     }}
-                    className="p-1.5 hover:bg-slate-900 rounded-lg text-slate-500 hover:text-white transition-all cursor-pointer" 
+                    className="p-1.5 hover:bg-slate-900 rounded-lg text-slate-500 hover:text-slate-100 transition-all cursor-pointer" 
                     title="Reset seeds"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
@@ -1964,6 +1964,6 @@ def process_new_stakeholders():
         </div>
       )}
 
-    </div>
+    </Card>
   );
 }

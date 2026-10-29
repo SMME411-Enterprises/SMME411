@@ -13,6 +13,7 @@ import { api } from '../../lib/api/APIClient';
 import { BeneficialOwnership } from './BeneficialOwnership';
 import { DataSovereignty, RegionStatus } from '../../lib/compliance/data-sovereignty';
 import EffortlessCompliance from './EffortlessCompliance';
+import { Card } from '../ui/Card';
 
 interface ComplianceTrackerProps {
   businessInfo: BusinessInfo;
@@ -653,8 +654,8 @@ export default function ComplianceTracker({
   };
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl" id="compliance-workspace-root">
-      
+    <Card radius="2xl" padding="none" className="shadow-xl" id="compliance-workspace-root">
+
       {/* SIDEBAR TABS */}
       <div className="bg-slate-950/80 border-b border-sidebar-border border-slate-800 px-5 py-3 flex gap-1.5 overflow-x-auto scrollbar-none">
         <button
@@ -662,7 +663,7 @@ export default function ComplianceTracker({
           className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xxs font-extrabold uppercase tracking-wider transition-all select-none ${
             activeSubTab === 'effortless'
               ? 'bg-gradient-to-r from-indigo-600 to-blue-600 text-white shadow-md'
-              : 'text-slate-400 hover:text-white bg-indigo-500/5'
+              : 'text-slate-400 hover:text-slate-100 bg-indigo-500/5'
           }`}
         >
           <Sparkles className="w-4 h-4 text-indigo-400" />
@@ -674,7 +675,7 @@ export default function ComplianceTracker({
           className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xxs font-extrabold uppercase tracking-wider transition-all select-none ${
             activeSubTab === 'cipc'
               ? 'bg-blue-600 text-white'
-              : 'text-slate-400 hover:text-white'
+              : 'text-slate-400 hover:text-slate-100'
           }`}
         >
           <ShieldCheck className="w-4 h-4" />
@@ -686,7 +687,7 @@ export default function ComplianceTracker({
           className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xxs font-extrabold uppercase tracking-wider transition-all select-none ${
             activeSubTab === 'banking'
               ? 'bg-blue-600 text-white'
-              : 'text-slate-400 hover:text-white'
+              : 'text-slate-400 hover:text-slate-100'
           }`}
         >
           <Landmark className="w-4 h-4" />
@@ -698,7 +699,7 @@ export default function ComplianceTracker({
           className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xxs font-extrabold uppercase tracking-wider transition-all select-none ${
             activeSubTab === 'permit'
               ? 'bg-blue-600 text-white'
-              : 'text-slate-400 hover:text-white'
+              : 'text-slate-400 hover:text-slate-100'
           }`}
         >
           <FileCheck className="w-4 h-4" />
@@ -710,7 +711,7 @@ export default function ComplianceTracker({
           className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xxs font-extrabold uppercase tracking-wider transition-all select-none ${
             activeSubTab === 'sla'
               ? 'bg-blue-600 text-white'
-              : 'text-slate-400 hover:text-white'
+              : 'text-slate-400 hover:text-slate-100'
           }`}
         >
           <Clipboard className="w-4 h-4" />
@@ -723,7 +724,7 @@ export default function ComplianceTracker({
           className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xxs font-extrabold uppercase tracking-wider transition-all select-none ${
             activeSubTab === 'certification'
               ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-md'
-              : 'text-slate-400 hover:text-white'
+              : 'text-slate-400 hover:text-slate-100'
           }`}
         >
           <Award className="w-4 h-4 text-purple-400" />
@@ -736,7 +737,7 @@ export default function ComplianceTracker({
           className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xxs font-extrabold uppercase tracking-wider transition-all select-none ${
             activeSubTab === 'beneficial_ownership'
               ? 'bg-blue-600 text-white'
-              : 'text-slate-400 hover:text-white'
+              : 'text-slate-400 hover:text-slate-100'
           }`}
         >
           <Users className="w-4 h-4" />
@@ -760,7 +761,7 @@ export default function ComplianceTracker({
           <div className="space-y-6">
             <div className="flex flex-col md:flex-row justify-between border-b border-slate-800 pb-4 gap-4 items-start md:items-center">
               <div>
-                <h3 className="font-extrabold text-white text-base">CIPC Auto-Incorporator Pipeline</h3>
+                <h3 className="font-extrabold text-slate-100 text-base">CIPC Auto-Incorporator Pipeline</h3>
                 <p className="text-xxs text-slate-400">Establish standard B-BBEE Level 1 verified companies</p>
               </div>
 
@@ -947,7 +948,7 @@ export default function ComplianceTracker({
           <div className="space-y-6">
             <div className="flex flex-col md:flex-row justify-between border-b border-slate-800 pb-4 gap-4 items-start md:items-center">
               <div>
-                <h3 className="font-extrabold text-white text-base">Commercial SMME Banking Wizard</h3>
+                <h3 className="font-extrabold text-slate-100 text-base">Commercial SMME Banking Wizard</h3>
                 <p className="text-xxs text-slate-400">Open professional zero-monthly-fee enterprise commerce accounts</p>
               </div>
 
@@ -1063,7 +1064,7 @@ export default function ComplianceTracker({
           <div className="space-y-6">
             <div className="flex flex-col md:flex-row justify-between border-b border-slate-800 pb-4 gap-4 items-start md:items-center">
               <div>
-                <h3 className="font-extrabold text-white text-base">Informal Trading Readiness Checklist</h3>
+                <h3 className="font-extrabold text-slate-100 text-base">Informal Trading Readiness Checklist</h3>
                 <p className="text-xxs text-slate-400">A self-reported checklist to help you prepare for municipal bylaw compliance -- not an official permit</p>
               </div>
 
@@ -1585,7 +1586,7 @@ export default function ComplianceTracker({
           <div className="space-y-6">
             <div className="flex flex-col md:flex-row justify-between border-b border-slate-800 pb-4 gap-4 items-start md:items-center">
               <div>
-                <h3 className="font-extrabold text-white text-base">Service Level Agreement (SLA) Hub</h3>
+                <h3 className="font-extrabold text-slate-100 text-base">Service Level Agreement (SLA) Hub</h3>
                 <p className="text-xxs text-slate-400">Lock legal binding logistics and supplier parameters</p>
               </div>
 
@@ -1691,7 +1692,7 @@ export default function ComplianceTracker({
           <div className="space-y-6">
             <div className="flex flex-col md:flex-row justify-between border-b border-slate-800 pb-4 gap-4 items-start md:items-center">
               <div>
-                <h3 className="font-extrabold text-white text-base">SMME411 Certification Levels Program</h3>
+                <h3 className="font-extrabold text-slate-100 text-base">SMME411 Certification Levels Program</h3>
                 <p className="text-xxs text-slate-400">Unlock official trust badges, embed code widgets, and recurring compliance status reports</p>
               </div>
 
@@ -1853,7 +1854,7 @@ export default function ComplianceTracker({
               {/* Left Column: Live Verifiable Certificate Card */}
               <div className="lg:col-span-5 space-y-4">
                 <div>
-                  <h4 className="text-sm font-semibold text-white">Verifiable Ledger Passport Card</h4>
+                  <h4 className="text-sm font-semibold text-slate-100">Verifiable Ledger Passport Card</h4>
                   <p className="text-xxs text-slate-400">Your portable compliance identity containing certified trust anchors, downloadable as a PDF record or shareable via a secure link.</p>
                 </div>
                 <div className="flex justify-center">
@@ -1865,7 +1866,8 @@ export default function ComplianceTracker({
                       category: businessInfo.industry || 'Retail Trade',
                       issuedAt: activeCertificate?.created_at || activeCertificate?.issued_at || new Date().toISOString(),
                       issuer: 'SMME411 Consensus Network',
-                      trustLevel: activeCertificate?.level || 'MEMBER'
+                      trustLevel: activeCertificate?.level || 'MEMBER',
+                      trustScore: businessInfo.trustScore
                     }}
                   />
                 </div>
@@ -1874,7 +1876,7 @@ export default function ComplianceTracker({
               {/* Right Column: Embeddable badge widget */}
               <div className="lg:col-span-7 space-y-4">
                 <div>
-                  <h4 className="text-sm font-semibold text-white">Embed Verification Badges</h4>
+                  <h4 className="text-sm font-semibold text-slate-100">Embed Verification Badges</h4>
                   <p className="text-xxs text-slate-400">Embed this iframe code directly on your online shop or website footer to verify your trustworthy status live to bulk wholesalers & retail clients.</p>
                 </div>
                 <EmbeddableBadge businessId={businessInfo.id || 'b-gugulethu-trader'} initialLevel={activeCertificate?.level || CertificationLevel.MEMBER} />
@@ -1885,11 +1887,24 @@ export default function ComplianceTracker({
 
         {/* SUBTAB 6: BENEFICIAL OWNERSHIP */}
         {activeSubTab === 'beneficial_ownership' && (
-          <BeneficialOwnership businessId={businessInfo.id || 'b-gugulethu-trader'} />
+          businessInfo.id ? (
+            <BeneficialOwnership businessId={businessInfo.id} />
+          ) : (
+            // beneficial_owners/securities_register/beneficial_declarations'
+            // business_id column is a UUID FK -- passing the
+            // 'b-gugulethu-trader' demo fallback here (a non-UUID string)
+            // would error against the real schema rather than just showing
+            // demo data. Shows a loading state instead until the real
+            // business profile is available.
+            <div className="flex flex-col items-center justify-center py-12 space-y-3 text-slate-400">
+              <RefreshCw className="w-8 h-8 text-blue-500 animate-spin" />
+              <span className="text-xs">Loading your business profile...</span>
+            </div>
+          )
         )}
 
       </div>
 
-    </div>
+    </Card>
   );
 }

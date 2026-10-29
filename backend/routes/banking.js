@@ -71,7 +71,7 @@ router.get('/accounts', async (req, res) => {
     logError(err, { context: 'Supabase bank_accounts query' });
   }
 
-  // Persistent SQLite retrieval
+  // In-memory fallback retrieval (not persistent -- see backend/db/sqlite.js)
   try {
     let sqliteSql = 'SELECT * FROM bank_accounts';
     let params = [];
@@ -181,12 +181,22 @@ router.post('/verify', async (req, res) => {
   const accountId = `acc-${Date.now()}`;
   const now = new Date().toISOString();
   
-  // Save to SQLite
+  // Mirror to the in-memory fallback store (not persistent -- see
+  // backend/db/sqlite.js) so a Supabase outage still has a same-process
+  // read path; the Supabase write below is the durable copy.
   try {
+    // sqlite.js's INSERT handler maps columns to params purely by position
+    // (it has no SQL parser, just a column-list/VALUES-list zip) -- a
+    // literal like 'processing' mixed into an otherwise all-? VALUES list
+    // doesn't consume a param slot, so every column after it silently
+    // shifts by one and micro_deposit_2 ends up holding `now` instead of
+    // amounts[1], permanently breaking the micro-deposit match whenever
+    // this fallback store is the one actually read from. verification_status
+    // is passed as an explicit param instead, so every column lines up.
     await runSql(
       `INSERT INTO bank_accounts (id, business_id, bank_name, account_number, account_type, branch_code, verification_status, micro_deposit_1, micro_deposit_2, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, 'processing', ?, ?, ?)`,
-      [accountId, businessId, bankName, accountNumber, accountType || 'business', branchCode || '', amounts[0], amounts[1], now]
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [accountId, businessId, bankName, accountNumber, accountType || 'business', branchCode || '', 'processing', amounts[0], amounts[1], now]
     );
   } catch (sqErr) {
     logError(sqErr, { context: 'SQLite bank_accounts insert' });
@@ -306,10 +316,13 @@ router.post('/verify-document', async (req, res) => {
         [bankName, accountType || 'business', existing.id]
       );
     } else {
+      // Same positional-mapping hazard as POST /verify's insert above --
+      // verification_status passed as an explicit param, not a literal
+      // mixed into the VALUES list, so created_at doesn't shift into null.
       await runSql(
         `INSERT INTO bank_accounts (id, business_id, bank_name, account_number, account_type, branch_code, verification_status, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, 'processing', ?)`,
-        [accountId, businessId, bankName, accountNumber, accountType || 'business', branchCode || '', now]
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [accountId, businessId, bankName, accountNumber, accountType || 'business', branchCode || '', 'processing', now]
       );
     }
   } catch (sqErr) {

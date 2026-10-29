@@ -36,7 +36,7 @@ export function Celebration({ type, title, description, onClose }: CelebrationPr
     <div className="fixed inset-0 flex items-center justify-center z-50 bg-black/75 backdrop-blur-xs">
       <div className="bg-slate-900 border border-slate-800 rounded-2xl p-8 max-w-md w-full text-center shadow-2xl relative animate-scale-up">
         <div className="text-6xl mb-4 select-none">{icons[type] || '🎉'}</div>
-        <h2 className="text-2xl font-black text-white mb-2">{title}</h2>
+        <h2 className="text-2xl font-black text-slate-100 mb-2">{title}</h2>
         <p className="text-slate-300 text-sm mb-6 leading-relaxed">{description}</p>
         <button 
           onClick={onClose}

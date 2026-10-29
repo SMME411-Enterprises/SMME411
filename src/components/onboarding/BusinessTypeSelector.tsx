@@ -42,7 +42,7 @@ export function BusinessTypeSelector({ onSelect }: BusinessTypeSelectorProps) {
         <div className="inline-flex items-center justify-center p-3 bg-indigo-500/10 rounded-2xl text-indigo-400 border border-indigo-500/20 mb-4 animate-bounce">
           <Sparkles className="w-6 h-6" />
         </div>
-        <h2 className="text-2xl font-black text-white tracking-tight sm:text-3xl">What type of business do you run?</h2>
+        <h2 className="text-2xl font-black text-slate-100 tracking-tight sm:text-3xl">What type of business do you run?</h2>
         <p className="text-slate-400 mt-2 text-sm max-w-lg mx-auto">
           We will tailor your SMME411 dashboard, regulatory workflows, and recommended opportunities based on your category.
         </p>
@@ -63,7 +63,7 @@ export function BusinessTypeSelector({ onSelect }: BusinessTypeSelectorProps) {
               </div>
               
               <div className="text-3xl mb-1 filter drop-shadow">{type.icon}</div>
-              <h4 className="text-sm font-bold text-slate-200 group-hover:text-white transition-colors duration-300">
+              <h4 className="text-sm font-bold text-slate-200 group-hover:text-slate-100 transition-colors duration-300">
                 {type.label}
               </h4>
               

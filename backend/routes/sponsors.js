@@ -204,15 +204,24 @@ router.post('/payments/payfast-itn', async (req, res) => {
         try {
           const { data: existing } = await supabase
             .from('sponsor_listings')
-            .select('payment_confirmed')
+            .select('payment_confirmed, fee_paid')
             .eq('id', m_payment_id)
             .maybeSingle();
           if (existing?.payment_confirmed) {
             logInfo(`[Payfast Webhook] Sponsor listing ${m_payment_id} already marked paid -- skipping re-notification.`);
             return res.status(200).send('OK');
           }
+
+          // Unlike certificates.js/pos-gateway.js's ITN handlers, this one
+          // never compared the notified amount against the listing's real
+          // price -- a validly-signed ITN for any amount (e.g. R1) would
+          // flip a R299 sponsor listing to payment_confirmed: true.
+          if (existing && Math.abs(Number(amount_gross) - Number(existing.fee_paid)) > 0.5) {
+            logWarn(`[Payfast Webhook] Amount mismatch for sponsor listing ${m_payment_id}: expected ${existing.fee_paid}, got ${amount_gross}`);
+            return res.status(400).send('Amount mismatch');
+          }
         } catch (checkErr) {
-          logError(`[Payfast Webhook] Idempotency check failed for sponsor listing ${m_payment_id}:`, checkErr);
+          logError(`[Payfast Webhook] Idempotency/amount check failed for sponsor listing ${m_payment_id}:`, checkErr);
         }
       }
 

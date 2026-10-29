@@ -174,11 +174,11 @@ export function GrowthTrendsWidget({
           <div className="space-y-1 font-mono text-xxs">
             <div className="flex justify-between items-center text-indigo-300">
               <span>Trust Score:</span>
-              <strong className="text-white text-xs">{monthData.trustScore} pts</strong>
+              <strong className="text-slate-100 text-xs">{monthData.trustScore} pts</strong>
             </div>
             <div className="flex justify-between items-center text-emerald-400">
               <span>Revenue:</span>
-              <strong className="text-white text-xs">R{monthData.revenueZar.toLocaleString()}</strong>
+              <strong className="text-slate-100 text-xs">R{monthData.revenueZar.toLocaleString()}</strong>
             </div>
           </div>
 
@@ -212,7 +212,7 @@ export function GrowthTrendsWidget({
                 <CheckCircle2 className="w-3 h-3 text-emerald-400" /> Verified Audit Feed
               </span>
             </div>
-            <h2 className="text-lg sm:text-2xl font-bold text-white tracking-tight mt-0.5">
+            <h2 className="text-lg sm:text-2xl font-bold text-slate-100 tracking-tight mt-0.5">
               Merchant Growth & Compliance Trends
             </h2>
           </div>
@@ -249,7 +249,7 @@ export function GrowthTrendsWidget({
             <Award className="w-4 h-4 text-indigo-400" />
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">{latestMonth.trustScore}</span>
+            <span className="text-2xl sm:text-3xl font-extrabold text-slate-100 tracking-tight">{latestMonth.trustScore}</span>
             <span className="text-xs font-bold text-emerald-400 flex items-center gap-0.5">
               <ArrowUpRight className="w-3.5 h-3.5" /> +{trustScoreGain} pts (+{trustScorePercentGain}%)
             </span>
@@ -266,7 +266,7 @@ export function GrowthTrendsWidget({
             <Coins className="w-4 h-4 text-emerald-400" />
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">R{(totalSixMonthRevenue / 1000).toFixed(1)}k</span>
+            <span className="text-2xl sm:text-3xl font-extrabold text-slate-100 tracking-tight">R{(totalSixMonthRevenue / 1000).toFixed(1)}k</span>
             <span className="text-xs font-bold text-emerald-400 flex items-center gap-0.5">
               <ArrowUpRight className="w-3.5 h-3.5" /> +{revenueGrowthRate}%
             </span>
@@ -283,7 +283,7 @@ export function GrowthTrendsWidget({
             <ShieldCheck className="w-4 h-4 text-sky-400" />
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">{auditPassRate}%</span>
+            <span className="text-2xl sm:text-3xl font-extrabold text-slate-100 tracking-tight">{auditPassRate}%</span>
             <span className="text-xs font-bold text-sky-400">{totalAuditsPassed}/{totalAuditsChecked} Audits Cleared</span>
           </div>
           <p className="text-[11px] text-slate-400 leading-tight">
@@ -298,7 +298,7 @@ export function GrowthTrendsWidget({
             <Sparkles className="w-4 h-4 text-amber-400" />
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">R250,000</span>
+            <span className="text-2xl sm:text-3xl font-extrabold text-slate-100 tracking-tight">R250,000</span>
             <span className="text-xs font-bold text-amber-300">SEFA Micro Grant</span>
           </div>
           <p className="text-[11px] text-slate-400 leading-tight">
@@ -315,7 +315,7 @@ export function GrowthTrendsWidget({
             className={`px-3 py-1.5 text-xs font-mono font-bold rounded-lg transition cursor-pointer flex items-center gap-1.5 ${
               activeView === 'combined'
                 ? 'bg-indigo-600 text-white shadow-md'
-                : 'text-slate-400 hover:text-white hover:bg-slate-900'
+                : 'text-slate-400 hover:text-slate-100 hover:bg-slate-900'
             }`}
           >
             <BarChart2 className="w-3.5 h-3.5 text-indigo-300" />
@@ -327,7 +327,7 @@ export function GrowthTrendsWidget({
             className={`px-3 py-1.5 text-xs font-mono font-bold rounded-lg transition cursor-pointer flex items-center gap-1.5 ${
               activeView === 'trust'
                 ? 'bg-indigo-600 text-white shadow-md'
-                : 'text-slate-400 hover:text-white hover:bg-slate-900'
+                : 'text-slate-400 hover:text-slate-100 hover:bg-slate-900'
             }`}
           >
             <Award className="w-3.5 h-3.5 text-indigo-400" />
@@ -339,7 +339,7 @@ export function GrowthTrendsWidget({
             className={`px-3 py-1.5 text-xs font-mono font-bold rounded-lg transition cursor-pointer flex items-center gap-1.5 ${
               activeView === 'revenue'
                 ? 'bg-indigo-600 text-white shadow-md'
-                : 'text-slate-400 hover:text-white hover:bg-slate-900'
+                : 'text-slate-400 hover:text-slate-100 hover:bg-slate-900'
             }`}
           >
             <Coins className="w-3.5 h-3.5 text-emerald-400" />
@@ -351,7 +351,7 @@ export function GrowthTrendsWidget({
             className={`px-3 py-1.5 text-xs font-mono font-bold rounded-lg transition cursor-pointer flex items-center gap-1.5 ${
               activeView === 'compliance'
                 ? 'bg-indigo-600 text-white shadow-md'
-                : 'text-slate-400 hover:text-white hover:bg-slate-900'
+                : 'text-slate-400 hover:text-slate-100 hover:bg-slate-900'
             }`}
           >
             <ShieldCheck className="w-3.5 h-3.5 text-sky-400" />
@@ -368,7 +368,7 @@ export function GrowthTrendsWidget({
       <div className="bg-slate-950 border border-slate-800 rounded-2xl p-4 sm:p-6 space-y-4">
         <div className="flex items-center justify-between border-b border-slate-900 pb-3">
           <div>
-            <h3 className="text-sm font-bold text-white tracking-tight">
+            <h3 className="text-sm font-bold text-slate-100 tracking-tight">
               {activeView === 'combined' && 'Trust Score vs. Monthly Revenue Trajectory'}
               {activeView === 'trust' && 'Trust Score Growth & Regulatory Milestone Badges'}
               {activeView === 'revenue' && 'Monthly Merchant Revenue Growth (ZAR)'}
@@ -485,7 +485,7 @@ export function GrowthTrendsWidget({
             <div className="flex items-center justify-between border-b border-slate-900 pb-2.5">
               <div className="flex items-center gap-2">
                 <Calendar className="w-4 h-4 text-indigo-400" />
-                <h4 className="text-xs font-bold text-white tracking-tight">
+                <h4 className="text-xs font-bold text-slate-100 tracking-tight">
                   Audit Snapshot for <span className="text-indigo-300">{selectedMonth.monthFull}</span>
                 </h4>
               </div>
@@ -501,7 +501,7 @@ export function GrowthTrendsWidget({
             <div className="grid grid-cols-2 gap-3 text-xxs font-mono">
               <div className="bg-slate-900/80 p-2.5 rounded-xl border border-slate-800">
                 <span className="text-slate-400 block text-[10px]">TRUST SCORE END-OF-MONTH</span>
-                <strong className="text-sm font-bold text-white">{selectedMonth.trustScore} pts</strong>
+                <strong className="text-sm font-bold text-slate-100">{selectedMonth.trustScore} pts</strong>
               </div>
               <div className="bg-slate-900/80 p-2.5 rounded-xl border border-slate-800">
                 <span className="text-slate-400 block text-[10px]">MONTHLY GROSS REVENUE</span>
@@ -536,7 +536,7 @@ export function GrowthTrendsWidget({
                 🤖
               </div>
               <div>
-                <h4 className="text-xs font-bold text-white tracking-tight">Coach Thokozani AI Growth Analysis</h4>
+                <h4 className="text-xs font-bold text-slate-100 tracking-tight">Coach Thokozani AI Growth Analysis</h4>
                 <span className="text-[10px] font-mono text-indigo-300">Live Trend Correlation</span>
               </div>
             </div>

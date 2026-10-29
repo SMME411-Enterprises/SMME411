@@ -194,14 +194,14 @@ export function JourneyPipelineTester({ onStageChange, triggerNotification, clas
   };
 
   return (
-    <Card className={`p-6 bg-slate-900 border-indigo-500/30 text-white rounded-3xl shadow-xl space-y-6 ${className}`} id="journey-pipeline-tester">
+    <Card className={`p-6 bg-slate-900 border-indigo-500/30 text-slate-100 rounded-3xl shadow-xl space-y-6 ${className}`} id="journey-pipeline-tester">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-4">
         <div>
           <div className="flex items-center gap-2 text-indigo-400 font-mono text-xs uppercase tracking-wider mb-1">
             <Sparkles className="w-4 h-4 text-amber-400" />
             <span>Multi-Stage Pipeline Orchestration</span>
           </div>
-          <h2 className="text-lg font-bold font-sans text-white">
+          <h2 className="text-lg font-bold font-sans text-slate-100">
             System Pipelines & Journey Diagnostic Center
           </h2>
           <p className="text-xs text-slate-400 mt-0.5">

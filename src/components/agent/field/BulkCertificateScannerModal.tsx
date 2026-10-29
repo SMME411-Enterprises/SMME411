@@ -32,16 +32,22 @@ import { useVerifySuccessAudio } from '../../../hooks/useVerifySuccessAudio';
 import { hapticScanSuccess, hapticWarning, hapticQuickTick } from '../../../lib/qr/haptic';
 import { offlineFirstEngine, OfflineQueueItem } from '../../../lib/offline-first';
 import { exportSyncDiagnosticsCsv } from '../../../lib/reports/SyncDiagnosticsCsvExporter';
+import { parseScannedPayload } from '../../../lib/qr/parseScannedPayload';
+import { verifyScannedCertificate } from '../../../lib/certificates/verifyScannedCertificate';
 
 export interface ScannedBatchItem {
   id: string;
   certificateNumber: string;
   businessName?: string;
-  trustLevel?: string;
-  trustScore?: number;
+  level?: string;
   timestamp: string;
   rawPayload: string;
-  status: 'queued' | 'verified' | 'duplicate';
+  // Whether a real certificate record was actually found for this scan --
+  // this used to be hardcoded 'verified' for literally any scanned/typed
+  // text, with a fabricated businessName/trustLevel/trustScore and no
+  // backend check at all, before being queued into the real offline sync
+  // pipeline as VERIFIED_ON_PATROL.
+  status: 'verified' | 'unverified';
 }
 
 interface BulkCertificateScannerModalProps {
@@ -79,59 +85,22 @@ export function BulkCertificateScannerModal({
 
   const { playVerifySuccessSound } = useVerifySuccessAudio();
 
-  // Helper to extract clean certificate ID and details from QR payload
-  const parseCertificatePayload = (rawCode: string): {
-    certNumber: string;
-    businessName?: string;
-    trustLevel?: string;
-    trustScore?: number;
-  } => {
-    let cleanCode = rawCode.trim();
-
-    // Check if JSON payload
-    if (cleanCode.startsWith('{') && cleanCode.endsWith('}')) {
+  // Extracts the candidate certificate id a scanned/typed payload points
+  // at -- the actual verification (businessName/level/status) only ever
+  // comes from the real lookup in handleCodeCaptured below, never from
+  // fields a QR's own JSON payload merely claims about itself.
+  const extractCandidateCertificateId = (rawCode: string): string => {
+    const trimmed = rawCode.trim();
+    if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
       try {
-        const parsed = JSON.parse(cleanCode);
-        return {
-          certNumber: parsed.certificateNumber || parsed.certNumber || parsed.id || 'CERT-411-SCAN',
-          businessName: parsed.businessName || parsed.name || parsed.enterprise,
-          trustLevel: parsed.trustLevel || parsed.level || 'VERIFIED',
-          trustScore: parsed.trustScore || parsed.score || 850
-        };
+        const parsed = JSON.parse(trimmed);
+        const claimed = parsed.certificateNumber || parsed.certNumber || parsed.id;
+        if (claimed) return String(claimed);
       } catch (e) {
-        // Continue to URL / string parsing
+        // Not valid JSON -- fall through to URL / bare-string parsing
       }
     }
-
-    // URL handling
-    if (cleanCode.includes('/verify/certificate/')) {
-      const parts = cleanCode.split('/verify/certificate/');
-      cleanCode = parts[1].split(/[?#/]/)[0];
-    } else if (cleanCode.includes('/certificate/')) {
-      const parts = cleanCode.split('/certificate/');
-      cleanCode = parts[1].split(/[?#/]/)[0];
-    } else if (cleanCode.includes('/verify/')) {
-      const parts = cleanCode.split('/verify/');
-      cleanCode = parts[1].split(/[?#/]/)[0];
-    }
-
-    // Default heuristics based on prefix
-    let trustLevel = 'VERIFIED';
-    let trustScore = 820;
-    if (cleanCode.toUpperCase().includes('ELITE')) {
-      trustLevel = 'ELITE';
-      trustScore = 950;
-    } else if (cleanCode.toUpperCase().includes('TRUST')) {
-      trustLevel = 'TRUSTED';
-      trustScore = 880;
-    }
-
-    return {
-      certNumber: cleanCode || 'CERT-411-UNKNOWN',
-      businessName: undefined,
-      trustLevel,
-      trustScore
-    };
+    return parseScannedPayload(trimmed).id;
   };
 
   // Enumerate cameras
@@ -207,8 +176,10 @@ export function BulkCertificateScannerModal({
     setTorchEnabled(false);
   }, []);
 
-  // Process a successfully captured code
-  const handleCodeCaptured = useCallback((rawCode: string, source: string = 'Camera') => {
+  // Process a successfully captured code. Runs a real backend lookup
+  // before marking anything "verified" -- an unmatched scan is now queued
+  // honestly as unverified instead of a fabricated full compliance record.
+  const handleCodeCaptured = useCallback(async (rawCode: string, source: string = 'Camera') => {
     const now = Date.now();
     const lastSeen = duplicateCooldownRef.current.get(rawCode) || 0;
 
@@ -218,56 +189,63 @@ export function BulkCertificateScannerModal({
     }
     duplicateCooldownRef.current.set(rawCode, now);
 
-    const { certNumber, businessName, trustLevel, trustScore } = parseCertificatePayload(rawCode);
+    const candidateId = extractCandidateCertificateId(rawCode);
 
-    // Audio & tactile feedback
+    // Audio & tactile feedback -- a code was captured, confirmation follows
     playVerifySuccessSound();
     hapticScanSuccess();
 
     // Trigger green viewfinder pulse animation
     setScanPulse(true);
-    setLastScannedCode(certNumber);
+    setLastScannedCode(candidateId);
     setTimeout(() => setScanPulse(false), 500);
+
+    const lookup = await verifyScannedCertificate(candidateId);
 
     // Generate batch item
     const newItem: ScannedBatchItem = {
       id: `batch_scan_${now}_${Math.random().toString(36).substring(2, 6)}`,
-      certificateNumber: certNumber,
-      businessName: businessName || `Field Merchant (${certNumber.slice(-4)})`,
-      trustLevel,
-      trustScore,
+      certificateNumber: lookup.certificateNumber,
+      businessName: lookup.found ? lookup.businessName : undefined,
+      level: lookup.found ? lookup.level : undefined,
       timestamp: new Date().toISOString(),
       rawPayload: rawCode,
-      status: 'verified'
+      status: lookup.found ? 'verified' : 'unverified'
     };
 
     setScannedBatch(prev => [newItem, ...prev]);
 
-    // Also auto-record a verification inspection into offline queue for seamless field synchronization
+    // Also auto-record the inspection into the offline queue for field
+    // synchronization -- status honestly reflects whether the certificate
+    // was actually found, not an assumed pass.
     const queueRecord: OfflineQueueItem = {
       id: `queue_cert_scan_${now}`,
       action: 'score',
       data: {
         businessName: newItem.businessName,
-        certificateNumber: certNumber,
-        trustLevel: newItem.trustLevel,
-        trustScore: newItem.trustScore,
+        businessId: lookup.businessId,
+        certificateNumber: newItem.certificateNumber,
+        level: newItem.level,
         scannedAt: newItem.timestamp,
         fieldScannerMode: 'BULK_SEQUENTIAL',
         scanSource: source,
-        status: 'VERIFIED_ON_PATROL'
+        status: lookup.found ? 'VERIFIED_ON_PATROL' : 'UNVERIFIED_SCAN_LOGGED'
       },
       timestamp: newItem.timestamp,
       retries: 0,
       synced: false,
-      priority: 'high'
+      priority: lookup.found ? 'high' : 'medium'
     };
 
     const currentQueue = offlineFirstEngine.getQueue();
     offlineFirstEngine.saveQueue([queueRecord, ...currentQueue]);
 
     if (onTriggerNotification) {
-      onTriggerNotification(`Scanned certificate "${certNumber}" (#${scannedBatch.length + 1} in batch).`, 'info');
+      if (lookup.found) {
+        onTriggerNotification(`Verified certificate "${newItem.certificateNumber}" for ${newItem.businessName} (#${scannedBatch.length + 1} in batch).`, 'info');
+      } else {
+        onTriggerNotification(`Scanned code "${newItem.certificateNumber}" could not be verified -- no matching certificate found.`, 'alert');
+      }
     }
   }, [playVerifySuccessSound, onTriggerNotification, scannedBatch.length]);
 
@@ -424,13 +402,13 @@ export function BulkCertificateScannerModal({
       data: {
         businessName: b.businessName,
         certificateNumber: b.certificateNumber,
-        trustLevel: b.trustLevel,
-        score: b.trustScore
+        level: b.level,
+        status: b.status
       },
       timestamp: b.timestamp,
       retries: 0,
       synced: false,
-      priority: 'high'
+      priority: b.status === 'verified' ? 'high' : 'medium'
     }));
 
     exportSyncDiagnosticsCsv(fakeQueueRecords, {
@@ -487,7 +465,7 @@ export function BulkCertificateScannerModal({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-base sm:text-lg font-black uppercase tracking-tight text-white flex items-center gap-2">
+                <h3 className="text-base sm:text-lg font-black uppercase tracking-tight text-slate-100 flex items-center gap-2">
                   Continuous Bulk QR Scanner
                 </h3>
                 <span className="bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[10px] font-mono font-bold px-2 py-0.5 rounded-full uppercase flex items-center gap-1">
@@ -510,7 +488,7 @@ export function BulkCertificateScannerModal({
               <Layers className="w-4 h-4 text-emerald-400" />
               <div className="text-right">
                 <div className="text-[9px] uppercase tracking-wider font-bold text-emerald-400/80">Batch Count</div>
-                <div className="text-base font-black text-white leading-tight">{scannedBatch.length} SCANNED</div>
+                <div className="text-base font-black text-slate-100 leading-tight">{scannedBatch.length} SCANNED</div>
               </div>
             </div>
 
@@ -518,7 +496,7 @@ export function BulkCertificateScannerModal({
               type="button"
               id="bulk-scanner-close-btn"
               onClick={onClose}
-              className="p-2 bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white rounded-xl transition-colors cursor-pointer"
+              className="p-2 bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-slate-100 rounded-xl transition-colors cursor-pointer"
               title="Close Bulk Scanner"
             >
               <X className="w-5 h-5" />
@@ -634,7 +612,7 @@ export function BulkCertificateScannerModal({
                   <button
                     type="button"
                     onClick={() => startCamera(selectedCameraId)}
-                    className="mt-2 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-mono flex items-center gap-1.5 cursor-pointer"
+                    className="mt-2 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-100 rounded-xl text-xs font-mono flex items-center gap-1.5 cursor-pointer"
                   >
                     <RefreshCw className="w-3.5 h-3.5" /> Retry Camera Access
                   </button>
@@ -740,15 +718,19 @@ export function BulkCertificateScannerModal({
 
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5">
-                              <span className="font-mono font-bold text-emerald-400 truncate">
+                              <span className={`font-mono font-bold truncate ${item.status === 'verified' ? 'text-emerald-400' : 'text-amber-400'}`}>
                                 {item.certificateNumber}
                               </span>
-                              <span className="px-1.5 py-0.2 bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 text-[9px] font-mono font-bold rounded">
-                                {item.trustLevel}
+                              <span className={`px-1.5 py-0.2 text-[9px] font-mono font-bold rounded border ${
+                                item.status === 'verified'
+                                  ? 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20'
+                                  : 'bg-amber-500/10 text-amber-400 border-amber-500/20'
+                              }`}>
+                                {item.status === 'verified' ? (item.level || 'VERIFIED') : 'NOT FOUND'}
                               </span>
                             </div>
                             <div className="text-[10px] text-slate-400 truncate mt-0.5">
-                              {item.businessName} • {new Date(item.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                              {item.businessName || 'No matching certificate on record'} • {new Date(item.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
                             </div>
                           </div>
                         </div>

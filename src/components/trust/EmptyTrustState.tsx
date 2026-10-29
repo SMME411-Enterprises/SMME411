@@ -1,6 +1,7 @@
 // src/components/trust/EmptyTrustState.tsx
 import React from 'react';
 import { EmptyState } from '../ui/EmptyState';
+import { Card } from '../ui/Card';
 
 export function EmptyTrustState() {
   const steps = [
@@ -11,7 +12,7 @@ export function EmptyTrustState() {
   ];
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl max-w-xl mx-auto">
+    <Card radius="2xl" padding="md" className="shadow-xl max-w-xl mx-auto">
       <EmptyState
         icon="🛡️"
         title="Build Your Trust Score"
@@ -30,7 +31,7 @@ export function EmptyTrustState() {
           ))}
         </div>
       </EmptyState>
-    </div>
+    </Card>
   );
 }
 

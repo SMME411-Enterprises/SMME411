@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { RefreshCw, CloudOff, CheckCircle2, AlertCircle } from 'lucide-react';
 import { offlineFirstEngine } from '../../lib/offline-first';
-import { superAppOffline } from '../../lib/offline/super-app-offline';
 import { triggerGlobalToast } from '../notifications/GlobalToast';
 import { useOfflineQueue, useOnlineStatus } from '../../hooks/useOfflineSync';
 
@@ -30,7 +29,6 @@ export function SyncPendingToast() {
 
     setIsSyncing(true);
     try {
-      await superAppOffline.syncNow();
       const result = await offlineFirstEngine.syncNow({ force: true });
       triggerGlobalToast(
         'Sync Completed',
@@ -55,7 +53,7 @@ export function SyncPendingToast() {
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: 20, scale: 0.95 }}
         id="toast-sync-pending-persistent"
-        className="fixed bottom-6 right-6 z-[9999] max-w-sm w-full bg-slate-950/95 backdrop-blur-md border border-amber-500/40 rounded-2xl p-4 shadow-[0_10px_35px_rgba(245,158,11,0.2)] flex flex-col gap-3 pointer-events-auto text-white"
+        className="fixed bottom-6 right-6 z-[9999] max-w-sm w-full bg-slate-950/95 backdrop-blur-md border border-amber-500/40 rounded-2xl p-4 shadow-[0_10px_35px_rgba(245,158,11,0.2)] flex flex-col gap-3 pointer-events-auto text-slate-100"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">

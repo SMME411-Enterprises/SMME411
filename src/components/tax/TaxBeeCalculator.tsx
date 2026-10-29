@@ -1,5 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { TaxCalculator } from '../../lib/modules/TaxCalculator';
+import { Card } from '../ui/Card';
+import { StatusBadge } from '../ui/StatusBadge';
 import { 
   Calculator, 
   FileText, 
@@ -163,7 +165,7 @@ export function TaxBeeCalculator({ businessName = 'Gugulethu Enterprise', trigge
   };
 
   return (
-    <div className="w-full bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 space-y-8 shadow-2xl">
+    <Card radius="3xl" padding="md" className="w-full sm:p-8 space-y-8 shadow-2xl">
       {/* Header Banner */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-6">
         <div>
@@ -171,11 +173,9 @@ export function TaxBeeCalculator({ businessName = 'Gugulethu Enterprise', trigge
             <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-blue-500/10 text-blue-400 border border-blue-500/20 uppercase tracking-widest">
               SARS 2025/2026 Compliant
             </span>
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20 uppercase tracking-widest">
-              B-BBEE Codes 2026
-            </span>
+            <StatusBadge label="B-BBEE Codes 2026" tone="warning" />
           </div>
-          <h2 className="text-2xl font-black text-white flex items-center gap-3">
+          <h2 className="text-2xl font-black text-slate-100 flex items-center gap-3">
             <Calculator className="w-7 h-7 text-blue-400" />
             SARS Tax & B-BBEE Level Calculator
           </h2>
@@ -200,7 +200,7 @@ export function TaxBeeCalculator({ businessName = 'Gugulethu Enterprise', trigge
           className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${
             activeTab === 'sbc'
               ? 'bg-blue-500 text-white shadow-lg shadow-blue-500/20'
-              : 'bg-slate-800/60 text-slate-400 hover:text-white hover:bg-slate-800'
+              : 'bg-slate-800/60 text-slate-400 hover:text-slate-100 hover:bg-slate-800'
           }`}
         >
           <Building2 className="w-4 h-4" />
@@ -212,7 +212,7 @@ export function TaxBeeCalculator({ businessName = 'Gugulethu Enterprise', trigge
           className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${
             activeTab === 'turnover'
               ? 'bg-blue-500 text-white shadow-lg shadow-blue-500/20'
-              : 'bg-slate-800/60 text-slate-400 hover:text-white hover:bg-slate-800'
+              : 'bg-slate-800/60 text-slate-400 hover:text-slate-100 hover:bg-slate-800'
           }`}
         >
           <Percent className="w-4 h-4" />
@@ -224,7 +224,7 @@ export function TaxBeeCalculator({ businessName = 'Gugulethu Enterprise', trigge
           className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${
             activeTab === 'vat'
               ? 'bg-blue-500 text-white shadow-lg shadow-blue-500/20'
-              : 'bg-slate-800/60 text-slate-400 hover:text-white hover:bg-slate-800'
+              : 'bg-slate-800/60 text-slate-400 hover:text-slate-100 hover:bg-slate-800'
           }`}
         >
           <DollarSign className="w-4 h-4" />
@@ -236,7 +236,7 @@ export function TaxBeeCalculator({ businessName = 'Gugulethu Enterprise', trigge
           className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${
             activeTab === 'bee'
               ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/20'
-              : 'bg-slate-800/60 text-slate-400 hover:text-white hover:bg-slate-800'
+              : 'bg-slate-800/60 text-slate-400 hover:text-slate-100 hover:bg-slate-800'
           }`}
         >
           <Award className="w-4 h-4" />
@@ -249,7 +249,7 @@ export function TaxBeeCalculator({ businessName = 'Gugulethu Enterprise', trigge
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           <div className="lg:col-span-7 space-y-6">
             <div className="bg-slate-950/60 border border-slate-800 p-6 rounded-2xl space-y-5">
-              <h3 className="text-sm font-extrabold text-white uppercase tracking-wider flex items-center gap-2">
+              <h3 className="text-sm font-extrabold text-slate-100 uppercase tracking-wider flex items-center gap-2">
                 <Building2 className="w-4 h-4 text-blue-400" />
                 Small Business Corporation (SBC) Inputs
               </h3>
@@ -284,7 +284,7 @@ export function TaxBeeCalculator({ businessName = 'Gugulethu Enterprise', trigge
                     type="number"
                     value={taxableIncome}
                     onChange={(e) => setTaxableIncome(Number(e.target.value))}
-                    className="w-full bg-slate-900 border border-slate-700 rounded-xl pl-8 pr-4 py-2 text-sm text-white font-mono focus:border-blue-500 outline-none"
+                    className="w-full bg-slate-900 border border-slate-700 rounded-xl pl-8 pr-4 py-2 text-sm text-slate-100 font-mono focus:border-blue-500 outline-none"
                   />
                 </div>
               </div>
@@ -297,7 +297,7 @@ export function TaxBeeCalculator({ businessName = 'Gugulethu Enterprise', trigge
                     type="number"
                     value={grossTurnover}
                     onChange={(e) => setGrossTurnover(Number(e.target.value))}
-                    className="w-full bg-slate-900 border border-slate-700 rounded-xl pl-8 pr-4 py-2 text-sm text-white font-mono focus:border-blue-500 outline-none"
+                    className="w-full bg-slate-900 border border-slate-700 rounded-xl pl-8 pr-4 py-2 text-sm text-slate-100 font-mono focus:border-blue-500 outline-none"
                   />
                 </div>
                 <p className="text-[11px] text-slate-500 mt-1">
@@ -335,7 +335,7 @@ export function TaxBeeCalculator({ businessName = 'Gugulethu Enterprise', trigge
                   R {sbcTaxResult.tax.toLocaleString()}
                 </p>
                 <p className="text-xs text-slate-400 mt-1">
-                  Effective Tax Rate: <span className="font-extrabold text-white font-mono">{sbcTaxResult.effectiveRate}%</span> (vs 27.0% Standard)
+                  Effective Tax Rate: <span className="font-extrabold text-slate-100 font-mono">{sbcTaxResult.effectiveRate}%</span> (vs 27.0% Standard)
                 </p>
               </div>
 
@@ -382,7 +382,7 @@ export function TaxBeeCalculator({ businessName = 'Gugulethu Enterprise', trigge
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           <div className="lg:col-span-7 space-y-6">
             <div className="bg-slate-950/60 border border-slate-800 p-6 rounded-2xl space-y-5">
-              <h3 className="text-sm font-extrabold text-white uppercase tracking-wider flex items-center gap-2">
+              <h3 className="text-sm font-extrabold text-slate-100 uppercase tracking-wider flex items-center gap-2">
                 <Percent className="w-4 h-4 text-blue-400" />
                 Micro-Business Turnover Tax Scheme (&lt;R1M Turnover)
               </h3>
@@ -423,7 +423,7 @@ export function TaxBeeCalculator({ businessName = 'Gugulethu Enterprise', trigge
                   R {turnoverTaxResult.tax.toLocaleString()}
                 </p>
                 <p className="text-xs text-slate-400 mt-1">
-                  Effective Turnover Rate: <span className="font-extrabold text-white font-mono">{turnoverTaxResult.effectiveRate}%</span>
+                  Effective Turnover Rate: <span className="font-extrabold text-slate-100 font-mono">{turnoverTaxResult.effectiveRate}%</span>
                 </p>
               </div>
 
@@ -441,7 +441,7 @@ export function TaxBeeCalculator({ businessName = 'Gugulethu Enterprise', trigge
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           <div className="lg:col-span-7 space-y-6">
             <div className="bg-slate-950/60 border border-slate-800 p-6 rounded-2xl space-y-5">
-              <h3 className="text-sm font-extrabold text-white uppercase tracking-wider flex items-center gap-2">
+              <h3 className="text-sm font-extrabold text-slate-100 uppercase tracking-wider flex items-center gap-2">
                 <DollarSign className="w-4 h-4 text-blue-400" />
                 South African 15% VAT Liability Engine
               </h3>
@@ -455,7 +455,7 @@ export function TaxBeeCalculator({ businessName = 'Gugulethu Enterprise', trigge
                       type="number"
                       value={vatSalesInclusive}
                       onChange={(e) => setVatSalesInclusive(Number(e.target.value))}
-                      className="w-full bg-slate-900 border border-slate-700 rounded-xl pl-8 pr-4 py-2 text-sm text-white font-mono focus:border-blue-500 outline-none"
+                      className="w-full bg-slate-900 border border-slate-700 rounded-xl pl-8 pr-4 py-2 text-sm text-slate-100 font-mono focus:border-blue-500 outline-none"
                     />
                   </div>
                 </div>
@@ -468,7 +468,7 @@ export function TaxBeeCalculator({ businessName = 'Gugulethu Enterprise', trigge
                       type="number"
                       value={vatExpensesInclusive}
                       onChange={(e) => setVatExpensesInclusive(Number(e.target.value))}
-                      className="w-full bg-slate-900 border border-slate-700 rounded-xl pl-8 pr-4 py-2 text-sm text-white font-mono focus:border-blue-500 outline-none"
+                      className="w-full bg-slate-900 border border-slate-700 rounded-xl pl-8 pr-4 py-2 text-sm text-slate-100 font-mono focus:border-blue-500 outline-none"
                     />
                   </div>
                 </div>
@@ -507,7 +507,7 @@ export function TaxBeeCalculator({ businessName = 'Gugulethu Enterprise', trigge
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           <div className="lg:col-span-7 space-y-6">
             <div className="bg-slate-950/60 border border-slate-800 p-6 rounded-2xl space-y-5">
-              <h3 className="text-sm font-extrabold text-white uppercase tracking-wider flex items-center gap-2">
+              <h3 className="text-sm font-extrabold text-slate-100 uppercase tracking-wider flex items-center gap-2">
                 <Award className="w-4 h-4 text-emerald-400" />
                 B-BBEE Scorecard & Ownership Structure
               </h3>
@@ -520,7 +520,7 @@ export function TaxBeeCalculator({ businessName = 'Gugulethu Enterprise', trigge
                     type="number"
                     value={annualTurnoverBEE}
                     onChange={(e) => setAnnualTurnoverBEE(Number(e.target.value))}
-                    className="w-full bg-slate-900 border border-slate-700 rounded-xl pl-8 pr-4 py-2 text-sm text-white font-mono focus:border-blue-500 outline-none"
+                    className="w-full bg-slate-900 border border-slate-700 rounded-xl pl-8 pr-4 py-2 text-sm text-slate-100 font-mono focus:border-blue-500 outline-none"
                   />
                 </div>
               </div>
@@ -570,7 +570,7 @@ export function TaxBeeCalculator({ businessName = 'Gugulethu Enterprise', trigge
               <div className="space-y-3 pt-4 border-t border-slate-800 text-xs">
                 <div className="flex justify-between text-slate-400">
                   <span>Enterprise Category:</span>
-                  <span className="font-bold text-white">{beeResult.classification}</span>
+                  <span className="font-bold text-slate-100">{beeResult.classification}</span>
                 </div>
                 <div className="flex justify-between text-slate-400">
                   <span>B2B Procurement Recognition:</span>
@@ -593,6 +593,6 @@ export function TaxBeeCalculator({ businessName = 'Gugulethu Enterprise', trigge
           </div>
         </div>
       )}
-    </div>
+    </Card>
   );
 }

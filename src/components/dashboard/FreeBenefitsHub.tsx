@@ -29,6 +29,8 @@ import {
   AlertTriangle
 } from 'lucide-react';
 import { BusinessInfo } from '../../types';
+import { Card } from '../ui/Card';
+import { StatusBadge } from '../ui/StatusBadge';
 
 interface FreeBenefitsHubProps {
   businessInfo: BusinessInfo;
@@ -517,13 +519,13 @@ export function FreeBenefitsHub({
   // If not onboarded, display a beautiful, locked dashboard gate with action triggers
   if (!isOnboarded) {
     return (
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-8 shadow-2xl max-w-4xl mx-auto space-y-8 animate-fade-in" id="free-benefits-hub-locked">
+      <Card radius="3xl" padding="lg" className="shadow-2xl max-w-4xl mx-auto space-y-8 animate-fade-in" id="free-benefits-hub-locked">
         {/* HEADER */}
         <div className="text-center space-y-3">
           <div className="inline-flex items-center gap-1.5 bg-rose-500/10 text-rose-400 font-mono text-[10px] font-bold tracking-widest uppercase px-3 py-1 rounded-full border border-rose-500/20">
             <Lock className="w-3.5 h-3.5" /> SECURE GATEWAY COHORT
           </div>
-          <h2 className="text-2xl font-black text-white tracking-tight">
+          <h2 className="text-2xl font-black text-slate-100 tracking-tight">
             Ecosystem Benefits Hub
           </h2>
           <p className="text-slate-400 text-sm max-w-lg mx-auto leading-relaxed">
@@ -598,10 +600,10 @@ export function FreeBenefitsHub({
             Complete 15-Min Onboarding
           </button>
         </div>
-      </div>
+      </Card>
     );
   }
-  
+
   // Simulation terminal states
   const [workflowLogs, setWorkflowLogs] = useState<string[]>([]);
   const [isSimulating, setIsSimulating] = useState(false);
@@ -745,8 +747,8 @@ export function FreeBenefitsHub({
   const totalValueSum = activeList.reduce((acc, curr) => acc + curr.valueEst, 0);
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-6" id="free-benefits-hub-root">
-      
+    <Card radius="3xl" className="shadow-xl space-y-6" id="free-benefits-hub-root">
+
       {/* ECOSYSTEM HEADER PANEL */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-gradient-to-r from-indigo-950/40 via-slate-900 to-emerald-950/20 p-5 rounded-2xl border border-slate-800">
         <div className="space-y-1">
@@ -758,7 +760,7 @@ export function FreeBenefitsHub({
               <Sparkles className="w-3 h-3 text-purple-400" /> Agency-in-a-BOX Power
             </span>
           </div>
-          <h2 className="text-xl font-extrabold text-white flex items-center gap-2">
+          <h2 className="text-xl font-extrabold text-slate-100 flex items-center gap-2">
             SMME411 Stakeholder Value Engine
           </h2>
           <p className="text-xs text-slate-400 max-w-2xl leading-relaxed">
@@ -787,7 +789,7 @@ export function FreeBenefitsHub({
           </div>
           <div className="space-y-0.5">
             <span className="text-slate-500 text-[9px] uppercase font-black font-mono block">Ecosystem Reach</span>
-            <span className="text-sm font-extrabold text-white">12 of 12 Unlocked</span>
+            <span className="text-sm font-extrabold text-slate-100">12 of 12 Unlocked</span>
             <span className="text-[10px] text-slate-400 block font-sans">For Active {selectedType.toUpperCase()}s</span>
           </div>
         </div>
@@ -913,7 +915,7 @@ export function FreeBenefitsHub({
                 placeholder="Search across benefit deliverables..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-4 py-1.5 bg-slate-900 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-slate-700"
+                className="w-full pl-9 pr-4 py-1.5 bg-slate-900 border border-slate-800 rounded-xl text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-slate-700"
               />
             </div>
 
@@ -924,7 +926,7 @@ export function FreeBenefitsHub({
                   onClick={() => setSelectedTiming(timeFilter)}
                   className={`px-3 py-1.5 rounded-lg text-[10px] uppercase font-bold tracking-wider font-mono border whitespace-nowrap cursor-pointer ${
                     selectedTiming === timeFilter
-                      ? 'bg-slate-800 text-white border-slate-700'
+                      ? 'bg-slate-800 text-slate-100 border-slate-700'
                       : 'bg-slate-900 text-slate-500 border-slate-800 hover:text-slate-400'
                   }`}
                 >
@@ -994,11 +996,9 @@ export function FreeBenefitsHub({
 
                       <div className="space-y-1 flex-1 min-w-0 pr-16 text-left">
                         <div className="flex items-center gap-2">
-                          <h4 className="font-extrabold text-white text-xs truncate">{benefit.name}</h4>
+                          <h4 className="font-extrabold text-slate-100 text-xs truncate">{benefit.name}</h4>
                           {status.upgraded && (
-                            <span className="text-[8px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-1.5 py-0.2 rounded font-black uppercase tracking-wider">
-                              💎 Premium Enabled
-                            </span>
+                            <StatusBadge tone="success" size="xs" label="💎 Premium Enabled" />
                           )}
                         </div>
                         <p className="text-xxs text-slate-400 leading-normal line-clamp-2">
@@ -1195,14 +1195,14 @@ export function FreeBenefitsHub({
                 <span className="text-[9px] uppercase font-bold text-indigo-400 tracking-widest block font-mono">
                   VERIFIABLE DOCUMENT VAULT
                 </span>
-                <h3 className="text-sm font-extrabold text-white flex items-center gap-1.5">
+                <h3 className="text-sm font-extrabold text-slate-100 flex items-center gap-1.5">
                   <FileCheck className="w-4 h-4 text-emerald-400" />
                   {activePreviewBenefit.name}
                 </h3>
               </div>
               <button 
                 onClick={() => setActivePreviewBenefit(null)}
-                className="text-slate-400 hover:text-white text-lg font-bold font-mono bg-slate-900 px-2 py-1 rounded-lg border border-slate-800"
+                className="text-slate-400 hover:text-slate-100 text-lg font-bold font-mono bg-slate-900 px-2 py-1 rounded-lg border border-slate-800"
               >
                 ✕
               </button>
@@ -1292,14 +1292,14 @@ export function FreeBenefitsHub({
                 <span className="text-[9px] uppercase font-bold text-emerald-400 tracking-widest block font-mono">
                   PREMIUM UPGRADE PATHWAY
                 </span>
-                <h3 className="text-sm font-extrabold text-white flex items-center gap-1.5">
+                <h3 className="text-sm font-extrabold text-slate-100 flex items-center gap-1.5">
                   <Sparkles className="w-4 h-4 text-amber-400 animate-pulse" />
                   Upgrade Free Advantage
                 </h3>
               </div>
               <button 
                 onClick={() => setShowUpgradeModal(false)}
-                className="text-slate-400 hover:text-white text-lg font-bold font-mono bg-slate-900 px-2 py-1 rounded-lg border border-slate-800"
+                className="text-slate-400 hover:text-slate-100 text-lg font-bold font-mono bg-slate-900 px-2 py-1 rounded-lg border border-slate-800"
               >
                 ✕
               </button>
@@ -1309,7 +1309,7 @@ export function FreeBenefitsHub({
               
               <div className="space-y-2">
                 <span className="text-slate-500 text-xxs font-bold block uppercase font-mono">Selected Free Benefit</span>
-                <h4 className="font-extrabold text-white text-sm shrink-0">{upgradeTarget.name}</h4>
+                <h4 className="font-extrabold text-slate-100 text-sm shrink-0">{upgradeTarget.name}</h4>
                 <p className="text-xxs text-slate-400">{upgradeTarget.description}</p>
               </div>
 
@@ -1319,7 +1319,7 @@ export function FreeBenefitsHub({
                   <span className="text-[10px] text-emerald-400 font-mono tracking-wider font-extrabold uppercase">
                     PROPOSED HIGH-VALUE WORKFLOW
                   </span>
-                  <span className="text-xs text-white uppercase font-black font-mono px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20 text-right">
+                  <span className="text-xs text-slate-100 uppercase font-black font-mono px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20 text-right">
                     {upgradeTarget.upgradePath.cost}
                   </span>
                 </div>
@@ -1349,7 +1349,7 @@ export function FreeBenefitsHub({
               <div className="flex gap-2 pt-2">
                 <button
                   onClick={() => setShowUpgradeModal(false)}
-                  className="flex-1 bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-400 hover:text-white font-black text-xxs tracking-wider uppercase py-2.5 rounded-xl transition-all"
+                  className="flex-1 bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-400 hover:text-slate-100 font-black text-xxs tracking-wider uppercase py-2.5 rounded-xl transition-all"
                 >
                   Keep Free Tier
                 </button>
@@ -1368,7 +1368,7 @@ export function FreeBenefitsHub({
         </div>
       )}
 
-    </div>
+    </Card>
   );
 }
 export default FreeBenefitsHub;

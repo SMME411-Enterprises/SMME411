@@ -2,6 +2,7 @@ import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Trash2, AlertCircle, ArrowRight, Wifi, RefreshCw, X } from 'lucide-react';
 import { offlineFirstEngine } from '../../../lib/offline-first';
+import { ModalShell } from '../../ui/ModalShell';
 
 interface AgentQueueModalsAndToastsProps {
   itemToRemove: any;
@@ -38,14 +39,19 @@ export function AgentQueueModalsAndToasts({
     <>
       {/* Queue Record Removal Confirmation Dialog */}
       {itemToRemove && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 max-w-md w-full shadow-2xl space-y-4 font-mono">
+        <ModalShell
+          isOpen={!!itemToRemove}
+          onClose={() => setItemToRemove(null)}
+          closeOnBackdropClick={false}
+          maxWidth="md"
+          panelClassName="p-6 space-y-4 font-mono"
+        >
             <div className="flex items-center gap-3 border-b border-slate-800 pb-3">
               <div className="p-2.5 bg-rose-950 border border-rose-800 rounded-xl text-rose-400">
                 <Trash2 className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-sm font-extrabold text-white uppercase tracking-wide">
+                <h3 className="text-sm font-extrabold text-slate-100 uppercase tracking-wide">
                   Confirm Record Removal
                 </h3>
                 <p className="text-[11px] text-slate-400 font-sans">
@@ -65,7 +71,7 @@ export function AgentQueueModalsAndToasts({
               </div>
               <div className="flex justify-between text-slate-400">
                 <span>Business / Record:</span>
-                <strong className="text-white truncate max-w-[200px]">
+                <strong className="text-slate-100 truncate max-w-[200px]">
                   {itemToRemove.data?.businessName || itemToRemove.data?.product || itemToRemove.id}
                 </strong>
               </div>
@@ -105,8 +111,7 @@ export function AgentQueueModalsAndToasts({
                 Confirm Removal
               </button>
             </div>
-          </div>
-        </div>
+        </ModalShell>
       )}
 
       {/* Floating Visual Toast Notifications */}

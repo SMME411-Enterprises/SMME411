@@ -90,7 +90,7 @@ export function TransactionHistory({ businessId, refreshToggle }: TransactionHis
           <span className="text-[9px] font-mono font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1">
             <BarChart2 className="w-3 h-3 text-indigo-400" /> Traded Volume
           </span>
-          <p className="text-sm font-black font-mono text-white">
+          <p className="text-sm font-black font-mono text-slate-100">
             R{totalVolume.toLocaleString('en-ZA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </p>
         </div>
@@ -123,7 +123,7 @@ export function TransactionHistory({ businessId, refreshToggle }: TransactionHis
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full bg-slate-950/80 border border-slate-800 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-slate-550 focus:outline-none focus:border-indigo-500 font-mono"
+            className="w-full bg-slate-950/80 border border-slate-800 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-100 placeholder-slate-550 focus:outline-none focus:border-indigo-500 font-mono"
             placeholder="Search by cell, reference, or type..."
           />
         </div>
@@ -133,7 +133,7 @@ export function TransactionHistory({ businessId, refreshToggle }: TransactionHis
             <select
               value={filterType}
               onChange={(e) => setFilterType(e.target.value)}
-              className="bg-slate-950/80 border border-slate-800 rounded-xl pl-9 pr-8 py-2 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono appearance-none"
+              className="bg-slate-950/80 border border-slate-800 rounded-xl pl-9 pr-8 py-2 text-xs text-slate-100 focus:outline-none focus:border-indigo-500 font-mono appearance-none"
             >
               <option value="all">All Types</option>
               <option value="airtime">Airtime</option>
@@ -148,7 +148,7 @@ export function TransactionHistory({ businessId, refreshToggle }: TransactionHis
           <button
             onClick={fetchTransactions}
             disabled={isLoading}
-            className="p-2 bg-slate-950 border border-slate-800 rounded-xl hover:text-white text-slate-400 hover:bg-slate-900"
+            className="p-2 bg-slate-950 border border-slate-800 rounded-xl hover:text-slate-100 text-slate-400 hover:bg-slate-900"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
           </button>
@@ -231,7 +231,7 @@ export function TransactionHistory({ businessId, refreshToggle }: TransactionHis
                 </div>
 
                 <div className="text-right">
-                  <span className="text-xs font-black font-mono text-white block">
+                  <span className="text-xs font-black font-mono text-slate-100 block">
                     R{Number(tx.amount).toFixed(2)}
                   </span>
                   {tx.commission > 0 && tx.status === 'completed' && (

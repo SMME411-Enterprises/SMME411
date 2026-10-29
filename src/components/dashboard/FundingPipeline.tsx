@@ -33,6 +33,7 @@ import {
   Loader2,
 } from 'lucide-react';
 import { api } from '../../lib/api/APIClient';
+import { Card } from '../ui/Card';
 
 interface RealBusiness {
   id: string;
@@ -99,9 +100,9 @@ export default function FundingPipeline() {
 
   if (loading) {
     return (
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-8 flex items-center justify-center text-slate-400 text-xs">
+      <Card radius="2xl" padding="lg" className="flex items-center justify-center text-slate-400 text-xs">
         <Loader2 className="w-4 h-4 animate-spin mr-2" /> Loading your funding pipeline...
-      </div>
+      </Card>
     );
   }
 
@@ -109,7 +110,7 @@ export default function FundingPipeline() {
     <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-5" id="funding-pipeline-panel">
 
       <div className="border-b border-slate-800 pb-4">
-        <h3 className="font-extrabold text-white text-base">South Africa SMME Funding Pipeline</h3>
+        <h3 className="font-extrabold text-slate-100 text-base">South Africa SMME Funding Pipeline</h3>
         <p className="text-xxs text-slate-400 font-sans mt-0.5">
           {business?.business_name || 'Your business'} -- real eligibility, based on your actual verification status.
         </p>
@@ -144,7 +145,7 @@ export default function FundingPipeline() {
             min={1000}
             value={amount}
             onChange={(e) => setAmount(Number(e.target.value))}
-            className="bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-white text-xs w-32 font-mono outline-none focus:border-slate-700"
+            className="bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-slate-100 text-xs w-32 font-mono outline-none focus:border-slate-700"
           />
           <button
             onClick={handleApply}

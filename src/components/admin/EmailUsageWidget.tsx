@@ -70,7 +70,7 @@ export function EmailUsageWidget() {
             <Mail className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="font-mono text-sm font-bold text-white flex items-center gap-2">
+            <h3 className="font-mono text-sm font-bold text-slate-100 flex items-center gap-2">
               📧 Email Usage (GoDaddy Pro Plus)
             </h3>
             <p className="text-xxs text-slate-400 font-mono">
@@ -83,7 +83,7 @@ export function EmailUsageWidget() {
           type="button"
           onClick={fetchEmailStats}
           disabled={loading}
-          className="p-2 hover:bg-slate-800 text-slate-400 hover:text-white rounded-lg transition-colors cursor-pointer"
+          className="p-2 hover:bg-slate-800 text-slate-400 hover:text-slate-100 rounded-lg transition-colors cursor-pointer"
           title="Refresh statistics"
         >
           <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />

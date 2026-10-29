@@ -1,45 +1,49 @@
-# Disaster Recovery (DR) and Backup Verification Protocol
+# Disaster Recovery and Backup
 
-This document establishes the official validation matrix for the **Township Trader OS** local-first caching database environment and the **Impact Data Warehouse** tables.
-
----
-
-## 1. Disaster Recovery Metadata
-* **Recovery Time Objective (RTO)**: < 15 Seconds (Seamless local fallback swap)
-* **Recovery Point Objective (RPO)**: < 60 Seconds (Queued transaction preservation)
-* **Encryption standard**: AES-256 for offline sync payloads
-* **Last Drill Performed**: June 6, 2026 (Passed ✓)
+This document used to describe a fictional drill (a specific "last drill" date,
+a biometric-scanner offline-auth step, AES-256 claims) for a shell script that
+never touched the real database. None of that was real, so it's gone. This is
+the honest version: what actually runs today, and what still needs a human's
+real third-party setup.
 
 ---
 
-## 2. Disaster Recovery Drill Playbook
+## 1. Backups
 
-### Step 1: Simulated Main Server Outage (Offline Mode)
-1. Simulate network severance to the main database core (Supabase).
-2. Confirm the trader application automatically transitions state to **Offline Cache mode**.
-3. Verify the biometric fingerprint scanner successfully authenticates local officers against cached signature nodes without invoking external auth connections.
+`scripts/backup-database.js` does the real backup:
 
-### Step 2: Queue Accumulation
-1. Register 5 new businesses on the platform while severed.
-2. Confirm entries are safely written to the `supabase_fact_business_registrations` local queue.
-3. Confirm page reloads do not delete the cached records.
+1. Runs `pg_dump --format=custom` against `DATABASE_URL`.
+2. Fails loudly (non-zero exit, no fabricated success) if `pg_dump` is
+   missing, `DATABASE_URL` is unset, the dump fails, or the dump is
+   suspiciously small.
+3. Uploads the dump to Supabase Storage, bucket `BACKUP_STORAGE_BUCKET`
+   (default `db-backups`), under `nightly/`.
+4. Verifies the upload actually landed (lists the object back and checks its
+   size) before reporting success.
+5. Deletes the local temp file.
 
-### Step 3: Server Restoration
-1. Re-establish server endpoints.
-2. Trigger manually (or wait for background polling) the **High-Priority Sync Network Loop**.
-3. Verify all registrations are flushed to the cloud layer and the local pending queue is drained.
+Run it manually with:
 
----
+```bash
+DATABASE_URL=... BACKUP_STORAGE_BUCKET=db-backups node scripts/backup-database.js
+```
 
-## 3. Regular Backup Verification Drill (Passed)
+It is scheduled nightly via `.github/workflows/backup-database.yml` (see that
+workflow for the required repo secrets).
 
-### Backup Verification Steps
-The shell script `/scripts/backup_verification.sh` conducts the following checks:
-1. Validates the existence of cached system datasets for spaza traders, captains, and analytical registrations.
-2. Confirms JSON schema validity of backup files.
-3. Performs a hash check comparison between active nodes and local recovery points.
-4. Generates a validation report detailing table count consistency.
+## 2. Restore
 
----
+See `docs/database-restore-runbook.md` and `scripts/restore-database.js`.
 
-*Verified by local development engineering, Cape Town, ZA.*
+## 3. Point-in-time recovery (PITR)
+
+Not something this repo's code can turn on or verify — it's a setting on the
+Supabase project itself (Dashboard → Database → Backups). Confirm it there,
+not here.
+
+## 4. What this document does NOT claim
+
+There is no offline-first biometric authentication fallback, no AES-256
+offline sync payload encryption, and no verified RTO/RPO numbers from a real
+drill. If any of those get built for real, document them here with the code
+that implements them — not before.

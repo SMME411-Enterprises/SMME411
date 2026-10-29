@@ -253,7 +253,14 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
     };
   }, [cameraActive, validationState]);
 
-  const handleCodeDetected = async (rawCode: string) => {
+  // Detects and hands off a scanned/typed code -- this modal only reads
+  // the QR, it never confirms the certificate is real itself. It used to
+  // show "Certificate {id} verified successfully!" after a hardcoded
+  // 600ms delay with no backend call at all, for any input; actual
+  // verification happens on the page onScanSuccess navigates to
+  // (VerifyPage.handleScanSuccess -> /verify/certificate/:id), which does
+  // the real lookup and can still show an invalid/not-found result.
+  const handleCodeDetected = (rawCode: string) => {
     let certId = rawCode.trim();
 
     // Clean URL prefixes if formatted as https://domain.com/verify/CERT-1234
@@ -269,57 +276,39 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
     hapticScanSuccess();
 
     setScanPulse(true);
-    setValidationState('validating');
+    setValidationState('success');
     setStatusMessage({
-      text: `QR code detected: "${certId}". Validating certificate authenticity...`,
-      type: 'info'
+      text: `QR code detected: "${certId}". Opening verification...`,
+      type: 'success'
     });
 
+    // Audio chime on scan
     try {
-      // Audio chime on scan
-      try {
-        const audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(880, audioCtx.currentTime);
-        osc.frequency.setValueAtTime(1174, audioCtx.currentTime + 0.1);
-        gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(audioCtx.currentTime + 0.3);
-      } catch (e) {
-        // audio autoplay constraint ignore
-      }
-
-      // Simulate or verify against API endpoint
-      await new Promise((res) => setTimeout(res, 600));
-
-      setValidationState('success');
-      setStatusMessage({
-        text: `Certificate ${certId} verified successfully!`,
-        type: 'success'
-      });
-
-      stopCamera();
-
-      setTimeout(() => {
-        onScanSuccess(certId, {
-          scannedAt: new Date().toISOString(),
-          raw: rawCode
-        });
-        onClose();
-      }, 1000);
-    } catch (err: any) {
-      console.error('Certificate validation error:', err);
-      hapticWarning();
-      setValidationState('error');
-      const errText = err?.message || 'Certificate verification failed or invalid code format.';
-      setStatusMessage({ text: errText, type: 'error' });
-      onError?.(errText);
+      const audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+      osc.frequency.setValueAtTime(1174, audioCtx.currentTime + 0.1);
+      gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.3);
+    } catch (e) {
+      // audio autoplay constraint ignore
     }
+
+    stopCamera();
+
+    setTimeout(() => {
+      onScanSuccess(rawCode.trim(), {
+        scannedAt: new Date().toISOString(),
+        raw: rawCode
+      });
+      onClose();
+    }, 400);
   };
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -411,7 +400,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-sm font-extrabold text-white tracking-wide">
+              <h3 className="text-sm font-extrabold text-slate-100 tracking-wide">
                 Scan Certificate QR Code
               </h3>
               <p className="text-[11px] text-slate-400 font-mono">
@@ -422,7 +411,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
 
           <button
             onClick={onClose}
-            className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+            className="p-2 rounded-xl text-slate-400 hover:text-slate-100 hover:bg-slate-800 transition cursor-pointer"
             title="Close scanner modal"
           >
             <X className="w-5 h-5" />
@@ -501,7 +490,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
                     className={`absolute top-3 right-3 p-2.5 rounded-full backdrop-blur-md border transition cursor-pointer ${
                       isFlashOn
                         ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-lg shadow-amber-500/30'
-                        : 'bg-slate-900/80 text-slate-300 border-slate-700 hover:text-white'
+                        : 'bg-slate-900/80 text-slate-300 border-slate-700 hover:text-slate-100'
                     }`}
                     title={isFlashOn ? 'Turn Flashlight Off' : 'Turn Flashlight On'}
                   >
@@ -537,7 +526,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
                   setSelectedCameraId(id);
                   if (cameraActive) startCamera(id);
                 }}
-                className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 text-white text-xs focus:outline-none focus:border-blue-500 cursor-pointer"
+                className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 text-slate-100 text-xs focus:outline-none focus:border-blue-500 cursor-pointer"
               >
                 {cameras.map((cam, idx) => (
                   <option key={cam.deviceId || idx} value={cam.deviceId}>
@@ -577,7 +566,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
                     if (manualError) setManualError(null);
                   }}
                   placeholder="e.g., CERT-2026-0819 or paste verification link"
-                  className="w-full bg-slate-950 border border-slate-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 rounded-xl pl-9 pr-24 py-2.5 text-xs text-white placeholder-slate-500 font-mono transition-colors focus:outline-none"
+                  className="w-full bg-slate-950 border border-slate-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 rounded-xl pl-9 pr-24 py-2.5 text-xs text-slate-100 placeholder-slate-500 font-mono transition-colors focus:outline-none"
                   disabled={validationState === 'validating'}
                 />
                 <div className="absolute right-1.5 flex items-center gap-1">
@@ -590,7 +579,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
                         setManualError(null);
                         hapticQuickTick();
                       }}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-slate-800 transition cursor-pointer"
                       title="Clear input"
                     >
                       <X className="w-3.5 h-3.5" />

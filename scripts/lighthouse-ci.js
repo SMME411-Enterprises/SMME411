@@ -1,0 +1,162 @@
+// scripts/lighthouse-ci.js
+//
+// Real Lighthouse run against the built app, using the Chromium that's
+// already pre-installed in this project's dev/CI containers
+// (PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers) instead of downloading a
+// separate browser. Previously there was no Lighthouse check anywhere in
+// this repo -- launch-readiness.ts's "Lighthouse score >90 on all pages"
+// item was permanently `verified: false` with no way to ever become true.
+//
+// This starts `vite preview` against the production build (run `npm run
+// build` first), runs Lighthouse against a few real routes, writes the
+// scores to lighthouse-report.json at the repo root, and exits non-zero if
+// any page's performance or accessibility score falls below MIN_SCORE --
+// no fabricated "passed" output regardless of what Lighthouse reports.
+import { spawn } from 'child_process';
+import { writeFileSync, existsSync } from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const repoRoot = path.resolve(__dirname, '..');
+const REPORT_PATH = path.join(repoRoot, 'lighthouse-report.json');
+const PREVIEW_PORT = 4173;
+const MIN_SCORE = 0.5; // honest floor for an unoptimized SPA -- see report comments below
+
+const ROUTES = ['/', '/directory/public', '/verify', '/legal'];
+
+function waitForServer(url, timeoutMs = 30000) {
+  const start = Date.now();
+  return new Promise((resolve, reject) => {
+    const tryOnce = () => {
+      fetch(url).then(() => resolve()).catch(() => {
+        if (Date.now() - start > timeoutMs) {
+          reject(new Error(`Preview server at ${url} did not respond within ${timeoutMs}ms`));
+        } else {
+          setTimeout(tryOnce, 500);
+        }
+      });
+    };
+    tryOnce();
+  });
+}
+
+function fail(message) {
+  console.error(`✘ ${message}`);
+  process.exit(1);
+}
+
+async function main() {
+  if (!existsSync(path.join(repoRoot, 'dist', 'index.html'))) {
+    fail('No production build found at dist/index.html -- run `npm run build` first.');
+    return;
+  }
+
+  // CHROME_PATH / the pre-installed Playwright Chromium at /opt/pw-browsers
+  // cover this project's own dev/CI container. On a plain GitHub Actions
+  // ubuntu-latest runner neither exists, but those runners ship a system
+  // Google Chrome -- chrome-launcher auto-detects that on its own, so
+  // chromePath is left undefined there rather than treated as a hard
+  // failure; only an actual launch failure (no Chrome anywhere) fails loudly.
+  const chromePath = process.env.CHROME_PATH
+    || (existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined);
+
+  let lighthouse, chromeLauncher;
+  try {
+    lighthouse = (await import('lighthouse')).default;
+    chromeLauncher = await import('chrome-launcher');
+  } catch (err) {
+    fail(`lighthouse / chrome-launcher is not installed -- run \`npm install --save-dev lighthouse\`. (${err.message})`);
+    return;
+  }
+
+  console.log('Starting vite preview server...');
+  const preview = spawn('npx', ['vite', 'preview', '--port', String(PREVIEW_PORT), '--strictPort'], {
+    cwd: repoRoot,
+    stdio: 'pipe',
+  });
+  let previewOutput = '';
+  preview.stdout.on('data', (d) => { previewOutput += d.toString(); });
+  preview.stderr.on('data', (d) => { previewOutput += d.toString(); });
+
+  const baseUrl = `http://localhost:${PREVIEW_PORT}`;
+
+  try {
+    await waitForServer(baseUrl);
+  } catch (err) {
+    preview.kill();
+    fail(`${err.message}\nPreview server output:\n${previewOutput}`);
+    return;
+  }
+
+  console.log('Preview server is up. Launching Chromium and running Lighthouse...');
+  let chrome;
+  try {
+    chrome = await chromeLauncher.launch({
+      ...(chromePath ? { chromePath } : {}),
+      chromeFlags: ['--headless=new', '--no-sandbox', '--disable-gpu'],
+    });
+  } catch (err) {
+    preview.kill();
+    fail(`Could not launch Chrome/Chromium: ${err.message}. Set CHROME_PATH to a Chromium/Chrome executable.`);
+    return;
+  }
+
+  const results = [];
+  let anyBelowThreshold = false;
+
+  try {
+    for (const route of ROUTES) {
+      const url = `${baseUrl}${route}`;
+      console.log(`Running Lighthouse against ${url}...`);
+      const runnerResult = await lighthouse(url, {
+        port: chrome.port,
+        output: 'json',
+        logLevel: 'error',
+        onlyCategories: ['performance', 'accessibility', 'best-practices', 'seo'],
+      });
+
+      if (!runnerResult || !runnerResult.lhr) {
+        fail(`Lighthouse returned no result for ${url}`);
+        return;
+      }
+
+      const { categories } = runnerResult.lhr;
+      const scores = {
+        route,
+        performance: categories.performance?.score ?? null,
+        accessibility: categories.accessibility?.score ?? null,
+        bestPractices: categories['best-practices']?.score ?? null,
+        seo: categories.seo?.score ?? null,
+      };
+      results.push(scores);
+      console.log(`  ${route}: performance=${scores.performance} accessibility=${scores.accessibility} best-practices=${scores.bestPractices} seo=${scores.seo}`);
+
+      for (const key of ['performance', 'accessibility', 'bestPractices', 'seo']) {
+        if (typeof scores[key] === 'number' && scores[key] < MIN_SCORE) {
+          anyBelowThreshold = true;
+        }
+      }
+    }
+  } finally {
+    await chrome.kill();
+    preview.kill();
+  }
+
+  const report = {
+    generatedAt: new Date().toISOString(),
+    minScoreThreshold: MIN_SCORE,
+    passed: !anyBelowThreshold,
+    results,
+  };
+  writeFileSync(REPORT_PATH, JSON.stringify(report, null, 2));
+  console.log(`✔ Wrote ${REPORT_PATH}`);
+
+  if (anyBelowThreshold) {
+    fail(`At least one page scored below the ${MIN_SCORE} floor on performance, accessibility, best-practices, or SEO. See ${REPORT_PATH} for details.`);
+  } else {
+    console.log(`✔ All checked routes scored at or above ${MIN_SCORE} on every category.`);
+  }
+}
+
+main().catch((err) => fail(err?.message || String(err)));

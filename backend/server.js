@@ -42,6 +42,24 @@ export function checkFailFastWebhookSecrets() {
       // secrets reject unauthenticated calls (their own per-route checks already
       // handle "secret missing"), rather than silently accepting a known value.
       console.error(`🚨 [PRODUCTION STARTUP] Missing webhook/admin secrets in production: ${missingSecrets.join(', ')}. Refusing to install insecure fallback values -- configure these before traffic is trusted.`);
+
+      // INTERNAL_SIGNING_KEY can't rely on that same "reject unauthenticated
+      // calls" fallback: it's used directly as the CSRF HMAC signing secret
+      // (csrf.js's getSecret()), which always signs/verifies against *some*
+      // string -- there's no per-route "secret missing" check to fail
+      // closed through. Falling back to the hardcoded dev secret here would
+      // let anyone who can read this source forge a valid CSRF token in
+      // production, silently, with the server reporting healthy. Unlike the
+      // other webhook secrets above, this one can't be allowed to degrade:
+      // refuse to boot instead, same as strict mode.
+      if (missingSecrets.includes('INTERNAL_SIGNING_KEY')) {
+        const errorMessage = `🚨 [FAIL-FAST STARTUP CHECK] INTERNAL_SIGNING_KEY is required in production (it signs CSRF tokens) and was not set. Server deployment halted. Refusing to boot with a forgeable CSRF secret.`;
+        console.error(errorMessage);
+        if (process.env.NODE_ENV !== 'test' && !process.env.JEST_WORKER_ID) {
+          process.exit(1);
+        }
+        throw new Error(errorMessage);
+      }
     } else {
       console.warn(`⚠️ [STARTUP NOTICE] Missing optional webhook/admin secrets: ${missingSecrets.join(', ')}. Webhook endpoints will reject unauthenticated calls until configured, and CSRF tokens will be signed with an insecure fallback key.`);
       if (!process.env.WHATSAPP_WEBHOOK_SECRET) process.env.WHATSAPP_WEBHOOK_SECRET = 'dev_whatsapp_secret_fallback_smme411';
@@ -94,6 +112,7 @@ import { sponsorRoutes } from './routes/sponsors.js';
 import { certificateRoutes } from './routes/certificates.js';
 import { emailRoutes } from './routes/email.js';
 import { kazangRoutes } from './routes/kazang.js';
+import { awardsRoutes } from './routes/awards.js';
 import { trustRoutes } from './routes/trust.js';
 import { verificationRoutes } from './routes/verification.js';
 import { businessRoutes } from './routes/business.js';
@@ -235,7 +254,10 @@ app.use('/api/whatsapp/whatchimp/send', sensitiveLimiter);
 app.use('/api/whatsapp/whatchimp/broadcast', sensitiveLimiter);
 app.use('/api/crm/campaigns', sensitiveLimiter);
 app.use('/api/agency/generate-blog', sensitiveLimiter);
-app.use('/api/ai/advisor/chat', sensitiveLimiter);
+// Was '/api/ai/advisor/chat' -- aiRoutes (./routes/ai.js) is mounted at
+// '/api', not '/api/ai', so the real path is '/api/advisor/chat'. The old
+// path never matched a single incoming request, so this limiter never ran.
+app.use('/api/advisor/chat', sensitiveLimiter);
 // /api/email/send-test and /enqueue can relay real SMTP mail from the
 // platform's real domain to arbitrary external addresses -- admin-gated
 // already, but that alone has no per-recipient/day throttle beyond the
@@ -260,6 +282,7 @@ app.use('/api/sponsor', sponsorRoutes);
 app.use('/api/certificates', certificateRoutes);
 app.use('/api/email', emailRoutes);
 app.use('/api/kazang', kazangRoutes);
+app.use('/api/awards', awardsRoutes);
 app.use('/api/trust', trustRoutes);
 app.use('/api/verification', verificationRoutes);
 app.use('/api/business', businessRoutes);

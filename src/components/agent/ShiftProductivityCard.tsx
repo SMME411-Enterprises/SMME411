@@ -189,14 +189,14 @@ export function ShiftProductivityCard({
       <div className="bg-slate-950 border border-slate-800 rounded-2xl p-5 space-y-3 font-mono text-slate-100 shadow-2xl">
         <div className="flex items-center gap-2.5">
           <Zap className="w-4 h-4 text-slate-500" />
-          <h3 className="text-sm font-black text-white uppercase tracking-wider">
+          <h3 className="text-sm font-black text-slate-100 uppercase tracking-wider">
             Shift Productivity Summary
           </h3>
         </div>
         <div className="p-5 rounded-xl bg-slate-900/80 border border-slate-800 space-y-2">
           <div className="flex items-center gap-2">
             <Info className="w-4 h-4 text-amber-400" />
-            <h4 className="text-sm font-bold text-white">Location tracking not yet connected</h4>
+            <h4 className="text-sm font-bold text-slate-100">Location tracking not yet connected</h4>
           </div>
           <p className="text-xs text-slate-400 font-sans leading-relaxed">
             {agentName} has no GPS patrol waypoints or onboarding timing logs recorded for {territory} yet.
@@ -225,7 +225,7 @@ export function ShiftProductivityCard({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-sm font-black text-white uppercase tracking-wider">
+                <h3 className="text-sm font-black text-slate-100 uppercase tracking-wider">
                   Shift Productivity Summary
                 </h3>
                 <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-950 border border-emerald-800 text-emerald-400 font-bold uppercase flex items-center gap-1">
@@ -302,7 +302,7 @@ export function ShiftProductivityCard({
           </div>
 
           <div className="space-y-1">
-            <div className="text-3xl font-black text-white tracking-tight flex items-baseline gap-2">
+            <div className="text-3xl font-black text-slate-100 tracking-tight flex items-baseline gap-2">
               <span>{avgRegMinutesStr}</span>
               <span className="text-xs font-semibold text-slate-400 font-sans">per spaza onboarding</span>
             </div>
@@ -356,7 +356,7 @@ export function ShiftProductivityCard({
           <div className="grid grid-cols-3 gap-2 bg-slate-950 p-2.5 rounded-xl border border-slate-800 text-center">
             <div className="space-y-0.5">
               <span className="text-[9px] text-slate-500 uppercase font-black block">Patrol Path</span>
-              <span className="text-xs font-black text-white">{totalPatrolDistanceKm} km</span>
+              <span className="text-xs font-black text-slate-100">{totalPatrolDistanceKm} km</span>
             </div>
             <div className="space-y-0.5 border-x border-slate-800">
               <span className="text-[9px] text-slate-500 uppercase font-black block">Grid Area</span>

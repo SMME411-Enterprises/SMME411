@@ -30,6 +30,7 @@ import { SLAContract } from '../../types';
 import { supabase } from '../../lib/db/supabase';
 import HumanEscalation from './HumanEscalation';
 import BackButton from '../ui/BackButton';
+import { Card } from '../ui/Card';
 import { Header } from '../layout/Header';
 import { Footer } from '../layout/Footer';
 
@@ -250,7 +251,7 @@ export function BusinessSupportPage({
       </div>
       
       {/* HEADER SECTION */}
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 flex flex-col md:flex-row justify-between items-center gap-4 relative overflow-hidden shadow-2xl">
+      <Card radius="3xl" padding="md" className="flex flex-col md:flex-row justify-between items-center gap-4 relative shadow-2xl">
         <div className="absolute inset-0 bg-gradient-to-r from-blue-500/5 to-purple-500/5 pointer-events-none"></div>
         <div className="flex items-center gap-4 relative z-10">
           <div className="p-3 bg-blue-500/10 border border-blue-500/25 text-blue-400 rounded-2xl">
@@ -258,7 +259,7 @@ export function BusinessSupportPage({
           </div>
           <div>
             <span className="text-[10px] uppercase font-mono tracking-widest text-blue-400 font-extrabold block">24/7 Support Center</span>
-            <h1 className="text-xl lg:text-2xl font-black text-white uppercase tracking-tight">Kasi Business Help & Support</h1>
+            <h1 className="text-xl lg:text-2xl font-black text-slate-100 uppercase tracking-tight">Kasi Business Help & Support</h1>
             <p className="text-xxs text-slate-400 mt-1">Get immediate answers, explain confusing business words, or escalate wholesale arguments</p>
           </div>
         </div>
@@ -268,7 +269,7 @@ export function BusinessSupportPage({
             Self-service tools below
           </span>
         </div>
-      </div>
+      </Card>
 
       {/* CORE SECTORS NAVIGATION ROW */}
       <div className="bg-slate-900 border border-slate-800 p-2 rounded-2xl grid grid-cols-2 md:grid-cols-5 gap-2 shadow-md">
@@ -348,13 +349,13 @@ export function BusinessSupportPage({
         
         {/* TAB 1: AI COACH THOKOZANI */}
         {activeSubTab === 'ai-coach' && (
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-6 shadow-xl animate-fade-in">
+          <Card radius="3xl" padding="md" className="space-y-6 shadow-xl animate-fade-in">
             <div className="flex items-center gap-3 border-b border-slate-800 pb-4">
               <div className="p-2.5 bg-blue-500/10 border border-blue-500/20 text-blue-400 rounded-xl">
                 <Sparkles className="w-5 h-5 animate-pulse" />
               </div>
               <div>
-                <h2 className="text-sm font-black text-white uppercase tracking-wider">Coach Thokozani's AI Classroom</h2>
+                <h2 className="text-sm font-black text-slate-100 uppercase tracking-wider">Coach Thokozani's AI Classroom</h2>
                 <p className="text-xxs text-slate-400">Ask any complex trading question. We'll answer it in extremely simple English!</p>
               </div>
             </div>
@@ -420,19 +421,19 @@ export function BusinessSupportPage({
                 </button>
               </div>
             </div>
-          </div>
+          </Card>
         )}
 
         {/* TAB 2: SIMPLE DICTIONARY */}
         {activeSubTab === 'dictionary' && (
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-6 shadow-xl animate-fade-in font-sans">
+          <Card radius="3xl" padding="md" className="space-y-6 shadow-xl animate-fade-in font-sans">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-slate-800 pb-4">
               <div className="flex items-center gap-3">
                 <div className="p-2.5 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 rounded-xl">
                   <BookMarked className="w-5 h-5" />
                 </div>
                 <div>
-                  <h2 className="text-sm font-black text-white uppercase tracking-wider">The Simple Business Dictionary</h2>
+                  <h2 className="text-sm font-black text-slate-100 uppercase tracking-wider">The Simple Business Dictionary</h2>
                   <p className="text-xxs text-slate-400">Hard business words decoded into easy, everyday terms for teenagers and learners</p>
                 </div>
               </div>
@@ -460,7 +461,7 @@ export function BusinessSupportPage({
                 filteredDict.map((item, idx) => (
                   <div key={idx} className="bg-slate-950 border border-slate-800 hover:border-emerald-500/20 p-4.5 rounded-2xl space-y-2 transition-all">
                     <div className="flex justify-between items-baseline">
-                      <strong className="text-white text-xs font-black uppercase font-mono tracking-tight">{item.word}</strong>
+                      <strong className="text-slate-100 text-xs font-black uppercase font-mono tracking-tight">{item.word}</strong>
                       <span className="text-[10px] text-emerald-400 font-mono tracking-wide font-extrabold px-2 py-0.5 bg-emerald-500/5 rounded border border-emerald-500/10 block uppercase">
                         👶 {item.simple}
                       </span>
@@ -481,20 +482,20 @@ export function BusinessSupportPage({
                 </div>
               </div>
             </div>
-          </div>
+          </Card>
         )}
 
         {/* TAB 3: MUNICIPAL DISPUTES */}
         {activeSubTab === 'municipal' && (
           <div className="space-y-6 animate-fade-in font-sans">
             
-            <div className="bg-slate-900 border border-slate-800 p-6 rounded-3xl space-y-6 shadow-xl">
+            <Card radius="3xl" padding="md" className="space-y-6 shadow-xl">
               <div className="flex items-center gap-3 border-b border-slate-800 pb-4">
                 <div className="p-2.5 bg-pink-500/10 border border-pink-500/20 text-pink-400 rounded-xl">
                   <ShieldAlert className="w-5 h-5 animate-pulse" />
                 </div>
                 <div>
-                  <h2 className="text-sm font-black text-white uppercase tracking-wider">Official SLA dispute center</h2>
+                  <h2 className="text-sm font-black text-slate-100 uppercase tracking-wider">Official SLA dispute center</h2>
                   <p className="text-xxs text-slate-400">Escalate partner delivery failures or pricing violations directly onto municipal ledgers</p>
                 </div>
               </div>
@@ -504,7 +505,7 @@ export function BusinessSupportPage({
                 {/* LEFT CONSOLE: CONTRACT DEFAULT SELECT */}
                 <div className="lg:col-span-2 space-y-4">
                   <div className="bg-slate-950 border border-slate-800 p-4.5 rounded-2xl space-y-3 text-xs">
-                    <h3 className="text-xs font-black text-white uppercase tracking-wider">File Brand Claims</h3>
+                    <h3 className="text-xs font-black text-slate-100 uppercase tracking-wider">File Brand Claims</h3>
                     <p className="text-xxs text-slate-400 leading-relaxed font-sans">
                       If wholesalers are breaking maize flour delivery deadlines or charging higher prices than set guidelines, file a direct complaint here.
                     </p>
@@ -562,7 +563,7 @@ export function BusinessSupportPage({
                   <div className="bg-slate-950 border border-slate-800 p-4.5 rounded-2xl space-y-4">
                     <div className="flex justify-between items-center text-xs">
                       <div>
-                        <strong className="text-white text-xs block font-bold uppercase">Virtual Agent Thabile</strong>
+                        <strong className="text-slate-100 text-xs block font-bold uppercase">Virtual Agent Thabile</strong>
                         <span className="text-[10px] text-slate-400">Cape Town Ombudsman AI Visual feedback proxy</span>
                       </div>
                       <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
@@ -615,20 +616,20 @@ export function BusinessSupportPage({
                 </div>
 
               </div>
-            </div>
+            </Card>
 
           </div>
         )}
 
         {/* TAB 4: HELP TICKETS */}
         {activeSubTab === 'tickets' && (
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-6 shadow-xl animate-fade-in font-sans">
+          <Card radius="3xl" padding="md" className="space-y-6 shadow-xl animate-fade-in font-sans">
             <div className="flex items-center gap-3 border-b border-slate-800 pb-4">
               <div className="p-2.5 bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 rounded-xl">
                 <HelpCircle className="w-5 h-5" />
               </div>
               <div>
-                <h2 className="text-sm font-black text-white uppercase tracking-wider">SMME Support Ticket Log</h2>
+                <h2 className="text-sm font-black text-slate-100 uppercase tracking-wider">SMME Support Ticket Log</h2>
                 <p className="text-xxs text-slate-400">Save a support case in this browser. This log is not yet connected to a live help desk.</p>
               </div>
             </div>
@@ -638,7 +639,7 @@ export function BusinessSupportPage({
               {/* FILE TICKET FORM */}
               <div className="lg:col-span-2 space-y-4">
                 <form onSubmit={handleTicketSubmit} className="bg-slate-950 border border-slate-800 p-5 rounded-2xl space-y-4 text-xs font-sans">
-                  <h3 className="text-xs font-black text-white uppercase tracking-wider block border-b border-slate-900 pb-2">Record Support Ticket</h3>
+                  <h3 className="text-xs font-black text-slate-100 uppercase tracking-wider block border-b border-slate-900 pb-2">Record Support Ticket</h3>
                   
                   <div className="space-y-1.5">
                     <label className="block text-xxs text-slate-500 font-bold uppercase">Problem Category *</label>
@@ -679,14 +680,14 @@ export function BusinessSupportPage({
               {/* LIST TICKETS */}
               <div className="lg:col-span-3 space-y-4">
                 <div className="bg-slate-950 border border-slate-800 p-5 rounded-2xl space-y-4">
-                  <h3 className="text-xs font-black text-white uppercase tracking-wider block border-b border-slate-900 pb-2">My Active Cases</h3>
+                  <h3 className="text-xs font-black text-slate-100 uppercase tracking-wider block border-b border-slate-900 pb-2">My Active Cases</h3>
                   
                   <div className="space-y-3 max-h-[300px] overflow-y-auto pr-1">
                     {activeTickets.map((tc) => (
                       <div key={tc.id} className="p-3.5 bg-slate-900 border border-slate-800 rounded-xl space-y-1.5 flex justify-between items-start gap-4">
                         <div className="space-y-1 text-xxs">
                           <div className="flex items-center gap-2">
-                            <span className="font-mono text-white font-extrabold uppercase">{tc.id}</span>
+                            <span className="font-mono text-slate-100 font-extrabold uppercase">{tc.id}</span>
                             <span className="text-indigo-400 font-bold">[{tc.category}]</span>
                           </div>
                           <p className="text-slate-300 leading-relaxed font-sans mt-1">{tc.description}</p>
@@ -707,13 +708,13 @@ export function BusinessSupportPage({
               </div>
 
             </div>
-          </div>
+          </Card>
         )}
 
         {activeSubTab === 'connect' && (
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-6 animate-fade-in" id="connect-subtab-panel">
+          <Card radius="3xl" padding="md" className="space-y-6 animate-fade-in" id="connect-subtab-panel">
             <div className="border-b border-slate-800 pb-4">
-              <h2 className="text-base font-black text-white uppercase tracking-tight flex items-center gap-2">
+              <h2 className="text-base font-black text-slate-100 uppercase tracking-tight flex items-center gap-2">
                 <Mail className="w-5 h-5 text-rose-400" />
                 Community Connection & Support Hub
               </h2>
@@ -919,7 +920,7 @@ export function BusinessSupportPage({
               </div>
 
             </div>
-          </div>
+          </Card>
         )}
 
       </div>

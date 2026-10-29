@@ -61,14 +61,14 @@ export function PregeneratedContentHub({ triggerNotification, className = '' }: 
   };
 
   return (
-    <Card className={`p-6 bg-slate-900 border-indigo-500/30 text-white rounded-3xl shadow-2xl space-y-6 ${className}`} id="pregenerated-ai-hub">
+    <Card className={`p-6 bg-slate-900 border-indigo-500/30 text-slate-100 rounded-3xl shadow-2xl space-y-6 ${className}`} id="pregenerated-ai-hub">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-4">
         <div>
           <div className="flex items-center gap-2 text-amber-400 font-mono text-xs uppercase tracking-wider mb-1">
             <Sparkles className="w-4 h-4 animate-spin-slow" />
             <span>Day-1 Active System Assets</span>
           </div>
-          <h2 className="text-xl font-extrabold font-sans text-white">
+          <h2 className="text-xl font-extrabold font-sans text-slate-100">
             Pre-Generated AI Content & Campaign Hub
           </h2>
           <p className="text-xs text-slate-400 mt-0.5">
@@ -81,7 +81,7 @@ export function PregeneratedContentHub({ triggerNotification, className = '' }: 
           <button
             onClick={() => setActiveTab('welcome')}
             className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer ${
-              activeTab === 'welcome' ? 'bg-indigo-600 text-white font-bold shadow' : 'text-slate-400 hover:text-white'
+              activeTab === 'welcome' ? 'bg-indigo-600 text-white font-bold shadow' : 'text-slate-400 hover:text-slate-100'
             }`}
           >
             👋 Welcome Kits
@@ -89,7 +89,7 @@ export function PregeneratedContentHub({ triggerNotification, className = '' }: 
           <button
             onClick={() => setActiveTab('tips')}
             className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer ${
-              activeTab === 'tips' ? 'bg-indigo-600 text-white font-bold shadow' : 'text-slate-400 hover:text-white'
+              activeTab === 'tips' ? 'bg-indigo-600 text-white font-bold shadow' : 'text-slate-400 hover:text-slate-100'
             }`}
           >
             💡 Onboarding Tips
@@ -97,7 +97,7 @@ export function PregeneratedContentHub({ triggerNotification, className = '' }: 
           <button
             onClick={() => setActiveTab('faqs')}
             className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer ${
-              activeTab === 'faqs' ? 'bg-indigo-600 text-white font-bold shadow' : 'text-slate-400 hover:text-white'
+              activeTab === 'faqs' ? 'bg-indigo-600 text-white font-bold shadow' : 'text-slate-400 hover:text-slate-100'
             }`}
           >
             ❓ FAQs
@@ -105,7 +105,7 @@ export function PregeneratedContentHub({ triggerNotification, className = '' }: 
           <button
             onClick={() => setActiveTab('campaigns')}
             className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer ${
-              activeTab === 'campaigns' ? 'bg-indigo-600 text-white font-bold shadow' : 'text-slate-400 hover:text-white'
+              activeTab === 'campaigns' ? 'bg-indigo-600 text-white font-bold shadow' : 'text-slate-400 hover:text-slate-100'
             }`}
           >
             📢 Launch Campaigns
@@ -113,7 +113,7 @@ export function PregeneratedContentHub({ triggerNotification, className = '' }: 
           <button
             onClick={() => setActiveTab('whatsapp')}
             className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer ${
-              activeTab === 'whatsapp' ? 'bg-indigo-600 text-white font-bold shadow' : 'text-slate-400 hover:text-white'
+              activeTab === 'whatsapp' ? 'bg-indigo-600 text-white font-bold shadow' : 'text-slate-400 hover:text-slate-100'
             }`}
           >
             📲 WhatsApp Broadcasts
@@ -139,7 +139,7 @@ export function PregeneratedContentHub({ triggerNotification, className = '' }: 
                 </button>
               </div>
 
-              <h3 className="text-sm font-bold text-white">{pack.title}</h3>
+              <h3 className="text-sm font-bold text-slate-100">{pack.title}</h3>
               <p className="text-xs text-slate-300 leading-relaxed font-sans">{pack.message}</p>
 
               <div className="pt-2 border-t border-slate-900 flex justify-end">
@@ -167,7 +167,7 @@ export function PregeneratedContentHub({ triggerNotification, className = '' }: 
                   </span>
                   <span className="text-[10px] text-slate-500 font-mono">⏱️ {tip.timeToComplete}</span>
                 </div>
-                <h4 className="text-xs font-bold text-white mb-1">{tip.title}</h4>
+                <h4 className="text-xs font-bold text-slate-100 mb-1">{tip.title}</h4>
                 <p className="text-[11px] text-slate-300 leading-relaxed font-sans">{tip.tip}</p>
               </div>
 
@@ -192,7 +192,7 @@ export function PregeneratedContentHub({ triggerNotification, className = '' }: 
                   [{faq.category}]
                 </span>
               </div>
-              <h4 className="text-sm font-bold text-white flex items-center gap-2">
+              <h4 className="text-sm font-bold text-slate-100 flex items-center gap-2">
                 <HelpCircle className="w-4 h-4 text-indigo-400 shrink-0" />
                 {faq.question}
               </h4>

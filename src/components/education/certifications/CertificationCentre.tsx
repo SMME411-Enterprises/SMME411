@@ -92,7 +92,7 @@ export function CertificationCentre({
           <span className="text-[10px] uppercase font-mono tracking-widest text-indigo-400 font-extrabold flex items-center gap-1">
             <ShoppingBag className="w-4 h-4 text-indigo-400 animate-pulse" /> SMME411 CERTIFICATE HUB
           </span>
-          <h2 className="text-xl md:text-2xl font-black text-white tracking-tight">Business Certification Levels</h2>
+          <h2 className="text-xl md:text-2xl font-black text-slate-100 tracking-tight">Business Certification Levels</h2>
           <p className="text-xs text-slate-400 leading-relaxed">Each level re-verifies your real requirements server-side before issuing. Paid levels are billed annually via Payfast.</p>
         </div>
 
@@ -132,7 +132,7 @@ export function CertificationCentre({
                 </div>
 
                 <div className="space-y-2 text-left">
-                  <h3 className="text-sm font-extrabold text-white uppercase tracking-tight">{level.name}</h3>
+                  <h3 className="text-sm font-extrabold text-slate-100 uppercase tracking-tight">{level.name}</h3>
                   <p className="text-[10px] text-slate-500 font-mono uppercase tracking-wide">{level.badge}</p>
                 </div>
 
@@ -168,7 +168,7 @@ export function CertificationCentre({
               <div className="flex items-center justify-between pt-4 border-t border-slate-900">
                 <div className="space-y-0.5">
                   <span className="text-[9px] text-slate-500 uppercase font-mono tracking-widest block">Annual Fee</span>
-                  <span className="text-sm font-black text-white font-mono">
+                  <span className="text-sm font-black text-slate-100 font-mono">
                     {level.price > 0 ? `R ${level.price}` : 'Free'} <span className="text-[10px] text-slate-500 font-light">/ yr</span>
                   </span>
                 </div>

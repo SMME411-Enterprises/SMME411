@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
-import { 
+import { Card } from '../ui/Card';
+import { StatusBadge } from '../ui/StatusBadge';
+import {
   Building2, 
   Workflow, 
   Database, 
@@ -52,6 +54,11 @@ interface WorkflowDefinition {
   margin: string;
   actionCommand: string;
   icon: React.ComponentType<any>;
+  // Optional plain-language gloss shown under "Functional Outline" for
+  // workflows whose pricing/ownership/protection terms are genuinely easy
+  // to misread (franchise royalties, collateral-backed credit) -- most
+  // workflows don't need one, their `details` field is clear on its own.
+  clarifyingNote?: string;
 }
 
 const WORKFLOWS: WorkflowDefinition[] = [
@@ -256,7 +263,8 @@ const WORKFLOWS: WorkflowDefinition[] = [
     name: 'Micro-Franchise Creator',
     category: 'captain',
     price: 'R 1,999 one-off + 5% franchise royalties',
-    details: 'A complete framework to help top captains systemize their Ward-level operations into independent franchise systems. Generates training guides, contractor covenants, and payouts.',
+    details: 'Turns a top-performing Zone Captain into the owner of their own mini-franchise: a defined ward territory where they recruit and manage sub-captains under their own brand, instead of working directly for SMME411. Generates the training materials, contracts, and procedures needed to run it.',
+    clarifyingNote: 'Ownership here means territory rights, not shop ownership: the R 1,999 one-off fee buys a captain exclusive rights to operate and sub-license their assigned ward. The "5% franchise royalties" is an ongoing cut of what sub-captains earn in that territory, paid to the captain who owns it -- not a one-time payment. "Legacy" in this context means that territory and its royalty stream stay with the captain who built it (it is not reassigned to someone else while they remain active and in good standing) and can be formally handed down to a successor the captain nominates, the same way a small business passes to a chosen successor. It is a revenue-share and operating-rights agreement, not a share in SMME411 itself or a registered franchise in the CIPC/franchise-disclosure sense.',
     inputDescription: 'Top performing captain metrics, sub-franchisees listing, ward maps.',
     outputList: [
       '📚 10 Self-guided WhatsApp training models for sub-captains',
@@ -326,7 +334,8 @@ const WORKFLOWS: WorkflowDefinition[] = [
     name: 'Dynamic Stock Collateral Underwriter',
     category: 'premium',
     price: 'R 2,500/month or 1.5% underwritten value',
-    details: 'Secures informal micro-loans by converting live spaza inventory levels and bulk trading history pipelines into reliable collateral indices accepted by registered financial underwriters.',
+    details: "Turns a spaza shop's own stock on the shelf into something a lender will accept as security for a loan, by scoring its sales history and current inventory value into a grade a registered financial underwriter can act on.",
+    clarifyingNote: 'This is not spaza insurance in the normal sense -- it does not pay out if stock is stolen, damaged, or destroyed (fire, flood, break-in), and it is not a registered FSCA-licensed insurance product. It is collateral-backed credit scoring: it lets a shop\'s existing stock stand in for the collateral a bank would otherwise demand, so the shop can qualify for a loan it couldn\'t get on paperwork alone. A shop still needs separate, real asset/stock insurance (through a registered insurer) to be protected against loss of that stock.',
     inputDescription: '3-Month transaction ledgers, current inventory valuations, peer trust rating score.',
     outputList: [
       '💳 Formalized stock audit collateral verification profile',
@@ -558,8 +567,8 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
   const totalSimulatedBilling = invoices.reduce((sum, inv) => sum + inv.amount, 0);
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-6" id="franchisee-portal-root">
-      
+    <Card radius="3xl" className="shadow-xl space-y-6" id="franchisee-portal-root">
+
       {/* BRAND HEADER BANNER */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-gradient-to-r from-slate-950 via-slate-900 to-indigo-950/20 p-5 rounded-2xl border border-slate-800">
         <div className="space-y-1">
@@ -571,7 +580,7 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
               <Coins className="w-3.5 h-3.5" /> High Margin Paid Flows Hub
             </span>
           </div>
-          <h2 className="text-xl font-extrabold text-white flex items-center gap-2">
+          <h2 className="text-xl font-extrabold text-slate-100 flex items-center gap-2">
             Franchisee & Corporate-grade Paid Workflows Portal
           </h2>
           <p className="text-secondary text-xs text-slate-400 max-w-3xl leading-relaxed">
@@ -581,7 +590,7 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
 
         <button 
           onClick={() => onNavigateToTab?.('home')}
-          className="bg-slate-950 text-indigo-400 hover:text-white border border-indigo-950/60 font-mono text-xxs font-black uppercase px-4 py-2 rounded-xl transition-all cursor-pointer shrink-0"
+          className="bg-slate-950 text-indigo-400 hover:text-slate-100 border border-indigo-950/60 font-mono text-xxs font-black uppercase px-4 py-2 rounded-xl transition-all cursor-pointer shrink-0"
         >
           Return to Hub Home
         </button>
@@ -591,7 +600,7 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 bg-slate-950/40 p-4 border border-slate-800 rounded-2xl">
         <div className="space-y-1 text-left">
           <span className="text-slate-500 text-[8px] font-mono uppercase tracking-widest block">Simulated Subscriptions</span>
-          <div className="text-xl font-black text-white flex items-baseline gap-1">
+          <div className="text-xl font-black text-slate-100 flex items-baseline gap-1">
             <span>{subscriptions.length}</span>
             <span className="text-[9px] text-emerald-400 font-bold">this session</span>
           </div>
@@ -679,7 +688,7 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
                     </div>
                     
                     <div className="space-y-0.5">
-                      <span className="text-white text-xs font-black block">{wf.name}</span>
+                      <span className="text-slate-100 text-xs font-black block">{wf.name}</span>
                       <p className="text-slate-400 text-xxs line-clamp-1">{wf.details}</p>
                       <div className="flex items-center gap-2 pt-1">
                         <span className="text-[9px] text-amber-400 font-mono font-bold">{wf.price}</span>
@@ -699,11 +708,9 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
               <div className="border-b border-slate-900 pb-3 flex justify-between items-start">
                 <div className="space-y-0.5">
                   <span className="text-[9px] text-indigo-400 font-mono font-black uppercase tracking-wider block">ACTIVE BLUEPRINT CARD</span>
-                  <h3 className="font-extrabold text-white text-sm flex items-center gap-1.5">{selectedWorkflow.name}</h3>
+                  <h3 className="font-extrabold text-slate-100 text-sm flex items-center gap-1.5">{selectedWorkflow.name}</h3>
                 </div>
-                <div className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[9px] px-2.5 py-1 rounded font-mono font-black uppercase">
-                  ACTIVE PIPELINE
-                </div>
+                <StatusBadge tone="success" size="sm" label="ACTIVE PIPELINE" />
               </div>
 
               <div className="space-y-4 text-xs text-slate-300 leading-relaxed">
@@ -712,11 +719,26 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
                   <p>{selectedWorkflow.details}</p>
                 </div>
 
+                {selectedWorkflow.clarifyingNote && (
+                  <div className="bg-amber-500/5 border border-amber-500/20 p-3 rounded-xl flex items-start gap-2">
+                    <HelpCircle className="w-3.5 h-3.5 text-amber-400 mt-0.5 shrink-0" />
+                    <div>
+                      <span className="font-black text-amber-400 uppercase font-mono text-[8px] block mb-1">Plain-Language: What This Actually Means</span>
+                      <p className="text-xxs text-slate-300 leading-snug">{selectedWorkflow.clarifyingNote}</p>
+                    </div>
+                  </div>
+                )}
+
                 <div className="grid grid-cols-2 gap-4">
                   <div className="bg-slate-900/60 p-3 rounded-xl border border-slate-800">
                     <span className="font-black text-slate-500 uppercase font-mono text-[8px] block mb-1">Target Billing Structure</span>
                     <span className="text-xs font-extrabold text-amber-400 block">{selectedWorkflow.price}</span>
                     <span className="text-[8px] font-mono text-slate-400 uppercase">{selectedWorkflow.margin}</span>
+                    {selectedWorkflow.price.includes('/month') && (
+                      <p className="text-[8px] text-slate-500 leading-snug mt-1.5 pt-1.5 border-t border-slate-800">
+                        "/month" means a recurring charge billed every month, not a single payment -- it repeats automatically (like a subscription or loan instalment) until the shop or captain cancels it. It keeps being billed whether or not the workflow is actively used that month.
+                      </p>
+                    )}
                   </div>
 
                   <div className="bg-slate-900/60 p-3 rounded-xl border border-slate-800">
@@ -762,7 +784,7 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
                         type="text" 
                         value={simulatedBusinessId}
                         onChange={(e) => setSimulatedBusinessId(e.target.value)}
-                        className="w-full bg-slate-900 border border-slate-800 focus:border-indigo-500 focus:outline-none rounded-lg px-2.5 py-1.5 text-xxs font-mono text-white placeholder-slate-600"
+                        className="w-full bg-slate-900 border border-slate-800 focus:border-indigo-500 focus:outline-none rounded-lg px-2.5 py-1.5 text-xxs font-mono text-slate-100 placeholder-slate-600"
                         placeholder="e.g. b-gugulethu-trader"
                       />
                     </div>
@@ -774,7 +796,7 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
                         type="text" 
                         value={targetTerritory}
                         onChange={(e) => setTargetTerritory(e.target.value)}
-                        className="w-full bg-slate-900 border border-slate-800 focus:border-indigo-500 focus:outline-none rounded-lg px-2.5 py-1.5 text-xxs font-mono text-white placeholder-slate-600"
+                        className="w-full bg-slate-900 border border-slate-800 focus:border-indigo-500 focus:outline-none rounded-lg px-2.5 py-1.5 text-xxs font-mono text-slate-100 placeholder-slate-600"
                         placeholder="e.g. Soweto Ward 45"
                       />
                     </div>
@@ -788,7 +810,7 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
                             type="text" 
                             value={commoditySpec}
                             onChange={(e) => setCommoditySpec(e.target.value)}
-                            className="w-full bg-slate-900 border border-slate-800 focus:border-indigo-500 focus:outline-none rounded-lg px-2.5 py-1.5 text-xxs font-mono text-white"
+                            className="w-full bg-slate-900 border border-slate-800 focus:border-indigo-500 focus:outline-none rounded-lg px-2.5 py-1.5 text-xxs font-mono text-slate-100"
                           />
                         </>
                       ) : activeCategory === 'supplier' ? (
@@ -798,7 +820,7 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
                             type="text" 
                             value={brandSpec}
                             onChange={(e) => setBrandSpec(e.target.value)}
-                            className="w-full bg-slate-900 border border-slate-800 focus:border-indigo-500 focus:outline-none rounded-lg px-2.5 py-1.5 text-xxs font-mono text-white"
+                            className="w-full bg-slate-900 border border-slate-800 focus:border-indigo-500 focus:outline-none rounded-lg px-2.5 py-1.5 text-xxs font-mono text-slate-100"
                           />
                         </>
                       ) : activeCategory === 'captain' ? (
@@ -808,7 +830,7 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
                             type="text" 
                             value={commoditySpec}
                             onChange={(e) => setCommoditySpec(e.target.value)}
-                            className="w-full bg-slate-900 border border-slate-800 focus:border-indigo-500 focus:outline-none rounded-lg px-2.5 py-1.5 text-xxs font-mono text-white"
+                            className="w-full bg-slate-900 border border-slate-800 focus:border-indigo-500 focus:outline-none rounded-lg px-2.5 py-1.5 text-xxs font-mono text-slate-100"
                           />
                         </>
                       ) : (
@@ -818,7 +840,7 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
                             type="text" 
                             value={brandSpec}
                             onChange={(e) => setBrandSpec(e.target.value)}
-                            className="w-full bg-slate-900 border border-slate-800 focus:border-indigo-500 focus:outline-none rounded-lg px-2.5 py-1.5 text-xxs font-mono text-white"
+                            className="w-full bg-slate-900 border border-slate-800 focus:border-indigo-500 focus:outline-none rounded-lg px-2.5 py-1.5 text-xxs font-mono text-slate-100"
                           />
                         </>
                       )}
@@ -866,7 +888,7 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
         <div className="space-y-6 text-left">
           
           <div className="p-4 bg-slate-950 border border-slate-800 rounded-2xl space-y-2">
-            <h3 className="text-white text-sm font-extrabold flex items-center gap-1.5">
+            <h3 className="text-slate-100 text-sm font-extrabold flex items-center gap-1.5">
               <Database className="w-4.5 h-4.5 text-purple-400" /> Relational Postgres / Supabase State Schemas
             </h3>
             <p className="text-xxs text-slate-400 leading-relaxed">
@@ -879,7 +901,7 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
             {/* WORKFLOW CATALOG REGISTER */}
             <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3">
               <div className="flex justify-between items-center border-b border-slate-900 pb-2">
-                <span className="text-xs font-bold text-white uppercase tracking-wider">Table 1: workflows (Catalog)</span>
+                <span className="text-xs font-bold text-slate-100 uppercase tracking-wider">Table 1: workflows (Catalog)</span>
                 <span className="text-[8px] bg-purple-500/10 text-purple-400 border border-purple-500/20 px-2 py-0.5 rounded font-mono font-extrabold">READ_ONLY SYSTEM</span>
               </div>
               <p className="text-[10px] text-slate-500">Defines premium billing tiers, target stakeholder, components required, and dynamic rates configuration rules.</p>
@@ -897,7 +919,7 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
                   <tbody className="divide-y divide-slate-900 font-mono text-slate-300">
                     {workflowsList.map((w) => (
                       <tr key={w.id} className="hover:bg-slate-900/30">
-                        <td className="py-2 text-white font-sans text-xs font-semibold">{w.name}</td>
+                        <td className="py-2 text-slate-100 font-sans text-xs font-semibold">{w.name}</td>
                         <td className="py-2">{w.price_tier}</td>
                         <td className="py-2 text-right text-emerald-400">R {w.price_amount.toFixed(2)}</td>
                         <td className="py-2 text-right uppercase text-[9px] font-black">{w.target}</td>
@@ -911,8 +933,8 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
             {/* CUSTOMER ACTIVE SUBSCRIPTIONS */}
             <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3">
               <div className="flex justify-between items-center border-b border-slate-900 pb-2">
-                <span className="text-xs font-bold text-white uppercase tracking-wider">Table 2: subscriptions (Ecosystem Buyers)</span>
-                <span className="text-[8px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded font-mono font-extrabold">ACTIVE REPLICATED</span>
+                <span className="text-xs font-bold text-slate-100 uppercase tracking-wider">Table 2: subscriptions (Ecosystem Buyers)</span>
+                <StatusBadge tone="success" size="xs" label="ACTIVE REPLICATED" />
               </div>
               <p className="text-[10px] text-slate-500 font-sans">Tracks which spaza shops, zone captains or wholesalers have purchased which workflow licenses.</p>
 
@@ -929,12 +951,10 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
                   <tbody className="divide-y divide-slate-900 font-mono text-slate-300">
                     {subscriptions.map((s) => (
                       <tr key={s.id} className="hover:bg-slate-900/30">
-                        <td className="py-2 text-white font-sans text-xs font-bold">{s.stakeholder}</td>
+                        <td className="py-2 text-slate-100 font-sans text-xs font-bold">{s.stakeholder}</td>
                         <td className="py-2 text-slate-400">{s.workflow}</td>
                         <td className="py-2 text-right">
-                          <span className="px-1.5 py-0.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded font-mono text-[8px] uppercase font-black">
-                            {s.status}
-                          </span>
+                          <StatusBadge tone="success" size="xs" label={s.status} />
                         </td>
                         <td className="py-2 text-right text-slate-500">{s.start_date}</td>
                       </tr>
@@ -947,8 +967,8 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
             {/* PIPELINE EXECUTIONS LOGGER */}
             <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3">
               <div className="flex justify-between items-center border-b border-slate-900 pb-2">
-                <span className="text-xs font-bold text-white uppercase tracking-wider">Table 3: workflow_executions (Computation Audit Logs)</span>
-                <span className="text-[8px] bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-2 py-0.5 rounded font-mono font-extrabold">SYSTEM LOGS</span>
+                <span className="text-xs font-bold text-slate-100 uppercase tracking-wider">Table 3: workflow_executions (Computation Audit Logs)</span>
+                <StatusBadge tone="info" size="xs" label="SYSTEM LOGS" />
               </div>
               <p className="text-[10px] text-slate-500">Chronological list of background AI runs executing output generated reports for customers.</p>
 
@@ -966,7 +986,7 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
                     {executions.map((x) => (
                       <tr key={x.id} className="hover:bg-slate-900/30">
                         <td className="py-2 text-slate-500 font-black">#{x.id}</td>
-                        <td className="py-2 text-white font-sans text-xs">{x.workflow}</td>
+                        <td className="py-2 text-slate-100 font-sans text-xs">{x.workflow}</td>
                         <td className="py-2 text-slate-400 text-[10px]">{x.timestamp}</td>
                         <td className="py-2 text-right text-purple-300 text-[8px] max-w-[150px] truncate" title={x.result}>
                           {x.result}
@@ -981,8 +1001,8 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
             {/* BILLING AND INVOICES LOGS */}
             <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3">
               <div className="flex justify-between items-center border-b border-slate-900 pb-2">
-                <span className="text-xs font-bold text-white uppercase tracking-wider">Table 4: invoices (Sandbox Preview)</span>
-                <span className="text-[8px] bg-amber-500/10 text-amber-400 border border-amber-500/20 px-2 py-0.5 rounded font-mono font-extrabold">SANDBOX -- NOT REAL PAYMENTS</span>
+                <span className="text-xs font-bold text-slate-100 uppercase tracking-wider">Table 4: invoices (Sandbox Preview)</span>
+                <StatusBadge tone="warning" size="xs" label="SANDBOX -- NOT REAL PAYMENTS" />
               </div>
               <p className="text-[10px] text-slate-500">Simulated invoice records generated by running a workflow below. No real PayFast payment is charged or collected here.</p>
 
@@ -1001,14 +1021,10 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
                     {invoices.map((i) => (
                       <tr key={i.id} className="hover:bg-slate-900/30">
                         <td className="py-2 text-slate-500 font-bold">#{i.id}</td>
-                        <td className="py-2 text-white font-sans text-xs">{i.stakeholder}</td>
+                        <td className="py-2 text-slate-100 font-sans text-xs">{i.stakeholder}</td>
                         <td className="py-2 text-emerald-400 text-xs font-bold">R {i.amount.toFixed(2)}</td>
                         <td className="py-2 text-right">
-                          <span className={`px-1.5 py-0.5 rounded font-mono text-[8px] uppercase font-black ${
-                            i.status === 'paid' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
-                          }`}>
-                            {i.status}
-                          </span>
+                          <StatusBadge tone={i.status === 'paid' ? 'success' : 'warning'} size="xs" label={i.status} />
                         </td>
                         <td className="py-2 text-right text-slate-500">{i.due_date}</td>
                       </tr>
@@ -1036,7 +1052,7 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
               "📂 [Paid Workflows Vault] Subsystem cleared.",
               "Select any premium workflow from the directory and run simulation."
             ])}
-            className="text-[9px] hover:text-white text-slate-500 font-mono transition-colors flex items-center gap-1"
+            className="text-[9px] hover:text-slate-100 text-slate-500 font-mono transition-colors flex items-center gap-1"
           >
             <ListRestart className="w-3.5 h-3.5" /> Clear terminal logs
           </button>
@@ -1055,6 +1071,6 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
         </p>
       </div>
 
-    </div>
+    </Card>
   );
 }

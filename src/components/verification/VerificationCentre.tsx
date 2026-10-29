@@ -98,7 +98,7 @@ export function VerificationCentre({ verifications = {} }: VerificationCentrePro
             <Shield size={20} />
           </div>
           <div>
-            <h2 className="text-sm font-black text-white font-mono uppercase tracking-wider">Verification Centre</h2>
+            <h2 className="text-sm font-black text-slate-100 font-mono uppercase tracking-wider">Verification Centre</h2>
             <p className="text-[10px] font-mono text-slate-500 uppercase mt-0.5">Trust network checkpoints & compliance statuses</p>
           </div>
         </div>

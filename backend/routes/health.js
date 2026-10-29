@@ -116,13 +116,21 @@ router.get('/email', async (req, res) => {
       }
     }
     
+    // ACTIVE_EMAIL_PROVIDER picks which real provider (if either is
+    // actually configured) handles delivery -- isSMTPConfigured alone
+    // used to decide "live" even when SendGrid was the selected provider,
+    // which would report "simulated" while SendGrid was really sending.
+    const isSendGridProvider = stats.activeProvider === 'sendgrid';
+    const isLive = isSendGridProvider ? stats.isSendGridConfigured : stats.isSMTPConfigured;
+
     res.json({
       status: 'healthy',
-      provider: 'GoDaddy Pro Plus',
-      dailyLimit: stats.maxPerDay || 500,
-      dailyUsed: stats.dailyCount || 0,
-      remaining: (stats.maxPerDay || 500) - (stats.dailyCount || 0),
-      mode: stats.isSMTPConfigured ? 'live' : 'simulated'
+      provider: isSendGridProvider ? 'SendGrid' : 'GoDaddy Pro Plus',
+      // GoDaddy's 500/day Pro Plus cap doesn't apply to SendGrid deliveries.
+      dailyLimit: isSendGridProvider ? null : (stats.maxPerDay || 500),
+      dailyUsed: isSendGridProvider ? null : (stats.dailyCount || 0),
+      remaining: isSendGridProvider ? null : (stats.maxPerDay || 500) - (stats.dailyCount || 0),
+      mode: isLive ? 'live' : 'simulated'
     });
   } catch (error) {
     res.status(500).json({

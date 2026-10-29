@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { ModalShell } from '../ui/ModalShell';
 import {
   Crown,
   ShieldCheck,
@@ -447,7 +448,7 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
               </span>
             </div>
             
-            <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight font-display flex items-center gap-3">
+            <h1 className="text-2xl sm:text-3xl font-black text-slate-100 tracking-tight font-display flex items-center gap-3">
               Platform Stakeholder Governance & System Control
             </h1>
             <p className="text-xs sm:text-sm text-slate-300 max-w-3xl leading-relaxed">
@@ -504,7 +505,7 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3 mt-6 pt-6 border-t border-slate-800/80">
           <div className="bg-slate-950/60 border border-slate-800/60 p-3 rounded-2xl">
             <span className="text-[10px] font-mono uppercase text-slate-400 block font-bold">Total Stakeholders</span>
-            <span className="text-xl font-black text-white font-mono">{stats.total}</span>
+            <span className="text-xl font-black text-slate-100 font-mono">{stats.total}</span>
             <span className="text-[9px] text-slate-400 block">Registered entities</span>
           </div>
           <div className="bg-slate-950/60 border border-slate-800/60 p-3 rounded-2xl">
@@ -602,7 +603,7 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
                 placeholder="Search stakeholders by Name, Org, Email, Phone, CIPC, or District..."
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500/50 pl-10 pr-4 py-2 rounded-xl text-xs text-white placeholder-slate-500 outline-none font-sans"
+                className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500/50 pl-10 pr-4 py-2 rounded-xl text-xs text-slate-100 placeholder-slate-500 outline-none font-sans"
               />
               {searchQuery && (
                 <button
@@ -703,7 +704,7 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
 
                     {/* Name and Organization */}
                     <div>
-                      <h3 className="text-base font-extrabold text-white flex items-center gap-1.5 group-hover:text-amber-300 transition-colors">
+                      <h3 className="text-base font-extrabold text-slate-100 flex items-center gap-1.5 group-hover:text-amber-300 transition-colors">
                         {stakeholder.name}
                       </h3>
                       <p className="text-xs font-semibold text-slate-300 font-sans">{stakeholder.organization}</p>
@@ -843,7 +844,7 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
           <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
               <div>
-                <h3 className="text-lg font-black text-white flex items-center gap-2">
+                <h3 className="text-lg font-black text-slate-100 flex items-center gap-2">
                   <Sliders className="w-5 h-5 text-amber-400" />
                   System Operations & Platform Governance Rules
                 </h3>
@@ -983,7 +984,7 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
                       type="number"
                       value={systemConfig.maxWholesaleCreditZar}
                       onChange={e => setSystemConfig(prev => ({ ...prev, maxWholesaleCreditZar: Number(e.target.value) }))}
-                      className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white font-mono"
+                      className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-slate-100 font-mono"
                     />
                   </div>
                   <span className="text-[10px] text-slate-400 block">Maximum 30-day stock float line per registered spaza node.</span>
@@ -1073,7 +1074,7 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
       {activeTab === 'feature_flags' && (
         <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-6">
           <div className="border-b border-slate-800 pb-4">
-            <h3 className="text-lg font-black text-white flex items-center gap-2">
+            <h3 className="text-lg font-black text-slate-100 flex items-center gap-2">
               <Zap className="w-5 h-5 text-amber-400" />
               Platform Module Feature Flags
             </h3>
@@ -1148,7 +1149,7 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
                       <div className="p-1.5 bg-slate-900 rounded-lg border border-slate-800">
                         {flag.icon}
                       </div>
-                      <h4 className="text-xs font-bold text-white">{flag.title}</h4>
+                      <h4 className="text-xs font-bold text-slate-100">{flag.title}</h4>
                     </div>
                     <p className="text-[11px] text-slate-400 leading-relaxed max-w-sm">{flag.desc}</p>
                     <span className={`text-[9px] font-mono font-bold uppercase inline-block mt-1 ${
@@ -1181,7 +1182,7 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
         <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
             <div>
-              <h3 className="text-lg font-black text-white flex items-center gap-2">
+              <h3 className="text-lg font-black text-slate-100 flex items-center gap-2">
                 <FileText className="w-5 h-5 text-amber-400" />
                 System Governance Audit Trail & Operations Log
               </h3>
@@ -1227,7 +1228,7 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
                           {log.action}
                         </span>
                       </td>
-                      <td className="py-3 px-3 font-bold text-white whitespace-nowrap">
+                      <td className="py-3 px-3 font-bold text-slate-100 whitespace-nowrap">
                         {log.targetName}
                       </td>
                       <td className="py-3 px-3 text-slate-300 text-xs max-w-md">
@@ -1247,12 +1248,18 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
 
       {/* MODAL: ONBOARD NEW STAKEHOLDER */}
       {isOnboardModalOpen && (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md overflow-y-auto">
-          <div className="relative w-full max-w-3xl bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6 my-auto max-h-[90vh] overflow-y-auto text-left font-sans">
+        <ModalShell
+          isOpen={isOnboardModalOpen}
+          onClose={() => setIsOnboardModalOpen(false)}
+          closeOnBackdropClick={false}
+          maxWidth="3xl"
+          zIndex={200}
+          panelClassName="relative p-6 sm:p-8 space-y-6 text-left font-sans"
+        >
             <button
               type="button"
               onClick={() => setIsOnboardModalOpen(false)}
-              className="absolute top-5 right-5 p-2 text-slate-400 hover:text-white bg-slate-800/80 hover:bg-slate-700 rounded-xl transition-all"
+              className="absolute top-5 right-5 p-2 text-slate-400 hover:text-slate-100 bg-slate-800/80 hover:bg-slate-700 rounded-xl transition-all"
             >
               <X className="w-5 h-5" />
             </button>
@@ -1262,7 +1269,7 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
                 <Crown className="w-3 h-3" />
                 Executive Onboarding Portal
               </span>
-              <h2 className="text-xl font-black text-white">Onboard New Platform Stakeholder</h2>
+              <h2 className="text-xl font-black text-slate-100">Onboard New Platform Stakeholder</h2>
               <p className="text-xs text-slate-400">
                 Grant credentials, assign regional district, set KYC compliance tier, and configure system permissions.
               </p>
@@ -1280,7 +1287,7 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
                     placeholder="e.g. Sindiwe Magona"
                     value={formData.name}
                     onChange={e => setFormData({ ...formData, name: e.target.value })}
-                    className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500/60 px-3 py-2 rounded-xl text-xs text-white outline-none"
+                    className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500/60 px-3 py-2 rounded-xl text-xs text-slate-100 outline-none"
                   />
                 </div>
 
@@ -1294,7 +1301,7 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
                     placeholder="e.g. Gugu Fresh Produce / City Council"
                     value={formData.organization}
                     onChange={e => setFormData({ ...formData, organization: e.target.value })}
-                    className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500/60 px-3 py-2 rounded-xl text-xs text-white outline-none"
+                    className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500/60 px-3 py-2 rounded-xl text-xs text-slate-100 outline-none"
                   />
                 </div>
 
@@ -1312,7 +1319,7 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
                         roleTitle: getDefaultRoleTitle(cat)
                       });
                     }}
-                    className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500/60 px-3 py-2 rounded-xl text-xs text-white outline-none"
+                    className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500/60 px-3 py-2 rounded-xl text-xs text-slate-100 outline-none"
                   >
                     <option value="smme_owner">SMME Trader / Spaza Owner</option>
                     <option value="field_agent">Field Verification Compliance Agent</option>
@@ -1334,7 +1341,7 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
                     placeholder="e.g. Lead Field Inspector"
                     value={formData.roleTitle}
                     onChange={e => setFormData({ ...formData, roleTitle: e.target.value })}
-                    className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500/60 px-3 py-2 rounded-xl text-xs text-white outline-none"
+                    className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500/60 px-3 py-2 rounded-xl text-xs text-slate-100 outline-none"
                   />
                 </div>
 
@@ -1348,7 +1355,7 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
                     placeholder="name@domain.co.za"
                     value={formData.email}
                     onChange={e => setFormData({ ...formData, email: e.target.value })}
-                    className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500/60 px-3 py-2 rounded-xl text-xs text-white outline-none"
+                    className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500/60 px-3 py-2 rounded-xl text-xs text-slate-100 outline-none"
                   />
                 </div>
 
@@ -1362,7 +1369,7 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
                     placeholder="+27 82 000 0000"
                     value={formData.phone}
                     onChange={e => setFormData({ ...formData, phone: e.target.value })}
-                    className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500/60 px-3 py-2 rounded-xl text-xs text-white outline-none"
+                    className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500/60 px-3 py-2 rounded-xl text-xs text-slate-100 outline-none"
                   />
                 </div>
 
@@ -1373,7 +1380,7 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
                   <select
                     value={formData.region}
                     onChange={e => setFormData({ ...formData, region: e.target.value })}
-                    className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500/60 px-3 py-2 rounded-xl text-xs text-white outline-none"
+                    className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500/60 px-3 py-2 rounded-xl text-xs text-slate-100 outline-none"
                   >
                     <option value="Gauteng (Johannesburg / Soweto)">Gauteng (Johannesburg / Soweto)</option>
                     <option value="Gauteng (Tshwane / Pretoria)">Gauteng (Tshwane / Pretoria)</option>
@@ -1396,7 +1403,7 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
                     placeholder="e.g. Ward 44 / Zone 7"
                     value={formData.assignedDistrict}
                     onChange={e => setFormData({ ...formData, assignedDistrict: e.target.value })}
-                    className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500/60 px-3 py-2 rounded-xl text-xs text-white outline-none"
+                    className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500/60 px-3 py-2 rounded-xl text-xs text-slate-100 outline-none"
                   />
                 </div>
 
@@ -1410,7 +1417,7 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
                     max="1000"
                     value={formData.trustScore}
                     onChange={e => setFormData({ ...formData, trustScore: Number(e.target.value) })}
-                    className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500/60 px-3 py-2 rounded-xl text-xs text-white outline-none font-mono"
+                    className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500/60 px-3 py-2 rounded-xl text-xs text-slate-100 outline-none font-mono"
                   />
                 </div>
 
@@ -1421,7 +1428,7 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
                   <select
                     value={formData.kycTier}
                     onChange={e => setFormData({ ...formData, kycTier: e.target.value as any })}
-                    className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500/60 px-3 py-2 rounded-xl text-xs text-white outline-none"
+                    className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500/60 px-3 py-2 rounded-xl text-xs text-slate-100 outline-none"
                   >
                     <option value="tier1">Tier 1: Informal / Hustler (Cashbook)</option>
                     <option value="tier2">Tier 2: Registered / Verified CIPC</option>
@@ -1439,7 +1446,7 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
                     placeholder="e.g. K2023/123456/07"
                     value={formData.cipcNumber}
                     onChange={e => setFormData({ ...formData, cipcNumber: e.target.value })}
-                    className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500/60 px-3 py-2 rounded-xl text-xs text-white outline-none font-mono"
+                    className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500/60 px-3 py-2 rounded-xl text-xs text-slate-100 outline-none font-mono"
                   />
                 </div>
 
@@ -1451,7 +1458,7 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
                     type="number"
                     value={formData.creditAllocationZar}
                     onChange={e => setFormData({ ...formData, creditAllocationZar: Number(e.target.value) })}
-                    className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500/60 px-3 py-2 rounded-xl text-xs text-white outline-none font-mono"
+                    className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500/60 px-3 py-2 rounded-xl text-xs text-slate-100 outline-none font-mono"
                   />
                 </div>
               </div>
@@ -1510,18 +1517,23 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+        </ModalShell>
       )}
 
       {/* MODAL: EDIT STAKEHOLDER */}
       {editingStakeholder && (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md overflow-y-auto">
-          <div className="relative w-full max-w-2xl bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6 my-auto max-h-[90vh] overflow-y-auto text-left font-sans">
+        <ModalShell
+          isOpen={!!editingStakeholder}
+          onClose={() => setEditingStakeholder(null)}
+          closeOnBackdropClick={false}
+          maxWidth="2xl"
+          zIndex={200}
+          panelClassName="relative p-6 sm:p-8 space-y-6 text-left font-sans"
+        >
             <button
               type="button"
               onClick={() => setEditingStakeholder(null)}
-              className="absolute top-5 right-5 p-2 text-slate-400 hover:text-white bg-slate-800/80 hover:bg-slate-700 rounded-xl transition-all"
+              className="absolute top-5 right-5 p-2 text-slate-400 hover:text-slate-100 bg-slate-800/80 hover:bg-slate-700 rounded-xl transition-all"
             >
               <X className="w-5 h-5" />
             </button>
@@ -1531,7 +1543,7 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
                 <Edit3 className="w-3 h-3" />
                 Modify Record & Privileges
               </span>
-              <h2 className="text-xl font-black text-white">Edit {editingStakeholder.name}</h2>
+              <h2 className="text-xl font-black text-slate-100">Edit {editingStakeholder.name}</h2>
               <p className="text-xs text-slate-400">ID: {editingStakeholder.id} • {editingStakeholder.organization}</p>
             </div>
 
@@ -1544,7 +1556,7 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
                     required
                     value={formData.name}
                     onChange={e => setFormData({ ...formData, name: e.target.value })}
-                    className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500/60 px-3 py-2 rounded-xl text-xs text-white outline-none"
+                    className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500/60 px-3 py-2 rounded-xl text-xs text-slate-100 outline-none"
                   />
                 </div>
                 <div>
@@ -1554,7 +1566,7 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
                     required
                     value={formData.organization}
                     onChange={e => setFormData({ ...formData, organization: e.target.value })}
-                    className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500/60 px-3 py-2 rounded-xl text-xs text-white outline-none"
+                    className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500/60 px-3 py-2 rounded-xl text-xs text-slate-100 outline-none"
                   />
                 </div>
                 <div>
@@ -1563,7 +1575,7 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
                     type="text"
                     value={formData.roleTitle}
                     onChange={e => setFormData({ ...formData, roleTitle: e.target.value })}
-                    className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500/60 px-3 py-2 rounded-xl text-xs text-white outline-none"
+                    className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500/60 px-3 py-2 rounded-xl text-xs text-slate-100 outline-none"
                   />
                 </div>
                 <div>
@@ -1571,7 +1583,7 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
                   <select
                     value={formData.status}
                     onChange={e => setFormData({ ...formData, status: e.target.value as any })}
-                    className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500/60 px-3 py-2 rounded-xl text-xs text-white outline-none"
+                    className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500/60 px-3 py-2 rounded-xl text-xs text-slate-100 outline-none"
                   >
                     <option value="active">Active</option>
                     <option value="pending_verification">Pending KYC</option>
@@ -1588,7 +1600,7 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
                     max="1000"
                     value={formData.trustScore}
                     onChange={e => setFormData({ ...formData, trustScore: Number(e.target.value) })}
-                    className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500/60 px-3 py-2 rounded-xl text-xs text-white outline-none font-mono"
+                    className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500/60 px-3 py-2 rounded-xl text-xs text-slate-100 outline-none font-mono"
                   />
                 </div>
                 <div>
@@ -1596,7 +1608,7 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
                   <select
                     value={formData.kycTier}
                     onChange={e => setFormData({ ...formData, kycTier: e.target.value as any })}
-                    className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500/60 px-3 py-2 rounded-xl text-xs text-white outline-none"
+                    className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500/60 px-3 py-2 rounded-xl text-xs text-slate-100 outline-none"
                   >
                     <option value="tier1">Tier 1</option>
                     <option value="tier2">Tier 2</option>
@@ -1623,8 +1635,7 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+        </ModalShell>
       )}
 
       {/* MODAL: CONFIRM REMOVE STAKEHOLDER */}
@@ -1636,10 +1647,10 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
             </div>
 
             <div>
-              <h3 className="text-lg font-black text-white">Revoke Access & Remove Stakeholder?</h3>
+              <h3 className="text-lg font-black text-slate-100">Revoke Access & Remove Stakeholder?</h3>
               <p className="text-xs text-slate-300 mt-1">
-                You are about to remove <strong className="text-white">{removingStakeholder.name}</strong> from{' '}
-                <strong className="text-white">{removingStakeholder.organization}</strong>. Their system login, API keys, and portal credentials will be revoked immediately.
+                You are about to remove <strong className="text-slate-100">{removingStakeholder.name}</strong> from{' '}
+                <strong className="text-slate-100">{removingStakeholder.organization}</strong>. Their system login, API keys, and portal credentials will be revoked immediately.
               </p>
             </div>
 

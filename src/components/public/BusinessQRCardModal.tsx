@@ -82,13 +82,13 @@ export function BusinessQRCardModal({
               <QrCode className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-white uppercase tracking-wider font-mono">Verified Business QR Card</h3>
+              <h3 className="text-sm font-bold text-slate-100 uppercase tracking-wider font-mono">Verified Business QR Card</h3>
               <p className="text-[11px] text-slate-400 font-sans">Export printable PDF business card with SMME411 QR code</p>
             </div>
           </div>
           <button 
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition cursor-pointer"
+            className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-slate-100 flex items-center justify-center transition cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -101,7 +101,7 @@ export function BusinessQRCardModal({
             className={`px-4 py-1.5 rounded-xl text-xs font-mono font-bold uppercase transition-all cursor-pointer ${
               cardSide === 'front' 
                 ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 shadow-lg shadow-emerald-500/10'
-                : 'bg-slate-950 text-slate-400 border border-slate-800 hover:text-white'
+                : 'bg-slate-950 text-slate-400 border border-slate-800 hover:text-slate-100'
             }`}
           >
             🎴 Front Preview
@@ -111,7 +111,7 @@ export function BusinessQRCardModal({
             className={`px-4 py-1.5 rounded-xl text-xs font-mono font-bold uppercase transition-all cursor-pointer ${
               cardSide === 'back' 
                 ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 shadow-lg shadow-emerald-500/10'
-                : 'bg-slate-950 text-slate-400 border border-slate-800 hover:text-white'
+                : 'bg-slate-950 text-slate-400 border border-slate-800 hover:text-slate-100'
             }`}
           >
             🔄 Back Side
@@ -135,7 +135,7 @@ export function BusinessQRCardModal({
                     <span className="text-[8px] uppercase font-mono tracking-widest text-indigo-400 font-bold block">
                       SMME411 VERIFIED ENTERPRISE
                     </span>
-                    <h4 className="text-sm font-black text-white uppercase tracking-tight truncate max-w-[200px]">
+                    <h4 className="text-sm font-black text-slate-100 uppercase tracking-tight truncate max-w-[200px]">
                       {businessData.businessName}
                     </h4>
                     <p className="text-[10px] text-slate-300 font-mono">
@@ -191,7 +191,7 @@ export function BusinessQRCardModal({
                 <div className="absolute inset-2 border border-indigo-500/30 rounded-xl pointer-events-none" />
                 
                 <div className="pt-2 space-y-1">
-                  <h4 className="text-xs font-black text-white uppercase tracking-wider font-mono">SMME411 TRUSTED ENTERPRISE</h4>
+                  <h4 className="text-xs font-black text-slate-100 uppercase tracking-wider font-mono">SMME411 TRUSTED ENTERPRISE</h4>
                   <p className="text-[9px] text-indigo-300 font-mono">Official South African SMME Ecosystem Passport</p>
                 </div>
 

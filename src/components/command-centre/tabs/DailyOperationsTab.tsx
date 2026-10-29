@@ -177,16 +177,16 @@ export function DailyOperationsTab({ project }: { project: string }) {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
-          <h2 className="text-xl font-bold text-slate-900 dark:text-white">🌅 Daily Operations & Stand-up</h2>
+          <h2 className="text-xl font-bold text-slate-100">🌅 Daily Operations & Stand-up</h2>
           <p className="text-xs text-slate-500">Your real cash position, compliance alerts, checklist, and schedule for today</p>
         </div>
-        <div className="text-xs font-mono font-semibold px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+        <div className="text-xs font-mono font-semibold px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300">
           {new Date().toLocaleDateString('en-ZA', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
         </div>
       </div>
 
       {loadError && (
-        <div className="p-3.5 rounded-xl bg-rose-50/50 dark:bg-rose-950/20 border border-rose-200/60 dark:border-rose-900/40 text-rose-900 dark:text-rose-200 text-xs font-semibold flex items-center gap-2">
+        <div className="p-3.5 rounded-xl bg-rose-950/20 border border-rose-900/40 text-rose-200 light:bg-rose-50/50 light:border-rose-200/60 light:text-rose-900 text-xs font-semibold flex items-center gap-2">
           <AlertTriangle className="w-4 h-4 shrink-0" />
           {loadError}
         </div>
@@ -194,27 +194,27 @@ export function DailyOperationsTab({ project }: { project: string }) {
 
       {/* Quick Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-4">
-          <div className="text-xs text-slate-500 dark:text-slate-400 font-semibold">Cash In (Today)</div>
-          <div className="text-xl font-black text-emerald-600 dark:text-emerald-400 mt-1">
+        <div className="bg-slate-900 rounded-xl border border-slate-800 shadow-sm p-4">
+          <div className="text-xs text-slate-400 font-semibold">Cash In (Today)</div>
+          <div className="text-xl font-black text-emerald-400 light:text-emerald-600 mt-1">
             {loading ? '...' : `R${cashFlow.cashIn.toLocaleString()}`}
           </div>
         </div>
-        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-4">
-          <div className="text-xs text-slate-500 dark:text-slate-400 font-semibold">Cash Out (Today)</div>
-          <div className="text-xl font-black text-rose-600 dark:text-rose-400 mt-1">
+        <div className="bg-slate-900 rounded-xl border border-slate-800 shadow-sm p-4">
+          <div className="text-xs text-slate-400 font-semibold">Cash Out (Today)</div>
+          <div className="text-xl font-black text-rose-400 light:text-rose-600 mt-1">
             {loading ? '...' : `R${cashFlow.cashOut.toLocaleString()}`}
           </div>
         </div>
-        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-4">
-          <div className="text-xs text-slate-500 dark:text-slate-400 font-semibold">Net Position</div>
-          <div className={`text-xl font-black mt-1 ${cashFlow.net >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600'}`}>
+        <div className="bg-slate-900 rounded-xl border border-slate-800 shadow-sm p-4">
+          <div className="text-xs text-slate-400 font-semibold">Net Position</div>
+          <div className={`text-xl font-black mt-1 ${cashFlow.net >= 0 ? 'text-emerald-400 light:text-emerald-600' : 'text-rose-400 light:text-rose-600'}`}>
             {loading ? '...' : `R${cashFlow.net.toLocaleString()}`}
           </div>
         </div>
-        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-4">
-          <div className="text-xs text-slate-500 dark:text-slate-400 font-semibold">Entries Today</div>
-          <div className="text-xl font-black text-amber-600 dark:text-amber-400 mt-1">
+        <div className="bg-slate-900 rounded-xl border border-slate-800 shadow-sm p-4">
+          <div className="text-xs text-slate-400 font-semibold">Entries Today</div>
+          <div className="text-xl font-black text-amber-400 light:text-amber-600 mt-1">
             {loading ? '...' : cashFlow.entriesToday.toLocaleString()}
           </div>
         </div>
@@ -240,7 +240,7 @@ export function DailyOperationsTab({ project }: { project: string }) {
             <AlertsNotifications alerts={alerts} />
           ) : (
             !loading && (
-              <div className="bg-white dark:bg-slate-900 rounded-xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm text-xs text-slate-400">
+              <div className="bg-slate-900 rounded-xl p-6 border border-slate-800 shadow-sm text-xs text-slate-400">
                 No active alerts -- your revenue, inventory, and compliance checks came back clean.
               </div>
             )

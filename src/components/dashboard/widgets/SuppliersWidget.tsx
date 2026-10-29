@@ -17,7 +17,7 @@ export function SuppliersWidget({ onAction }: WidgetProps) {
 
         <div className="space-y-1">
           <span className="text-xxs text-slate-500 uppercase font-mono block">Connected Suppliers</span>
-          <span className="text-3xl font-black text-white block">8 Partners</span>
+          <span className="text-3xl font-black text-slate-100 block">8 Partners</span>
         </div>
 
         <p className="text-xxs text-slate-400 mt-2">
@@ -32,7 +32,7 @@ export function SuppliersWidget({ onAction }: WidgetProps) {
         {onAction && (
           <button 
             onClick={() => onAction('view_procure')}
-            className="text-[10px] font-mono text-indigo-400 hover:text-white transition"
+            className="text-[10px] font-mono text-indigo-400 hover:text-slate-100 transition"
           >
             Procurement →
           </button>

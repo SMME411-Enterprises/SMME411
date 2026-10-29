@@ -17,7 +17,7 @@ export function UpgradePrompt({ currentScore, tier, onUpgrade, onViewComparison 
           <Sparkles className="w-6 h-6 animate-pulse" />
         </div>
         <div className="space-y-1">
-          <h3 className="text-sm font-black text-white">You are a Premium Growth Member</h3>
+          <h3 className="text-sm font-black text-slate-100">You are a Premium Growth Member</h3>
           <p className="text-xxs text-slate-400">You have unlimited Trust Score limits, and full access to Free CIPC Registration, Tax Clearances, and the Business Academy.</p>
         </div>
       </div>
@@ -33,7 +33,7 @@ export function UpgradePrompt({ currentScore, tier, onUpgrade, onViewComparison 
             🎁
           </div>
           <div className="space-y-1.5 flex-grow">
-            <h3 className="text-sm font-black text-white tracking-tight flex items-center gap-1.5">
+            <h3 className="text-sm font-black text-slate-100 tracking-tight flex items-center gap-1.5">
               You're almost there! <span className="text-[10px] bg-pink-500/10 border border-pink-500/20 text-pink-400 px-2 py-0.5 rounded-full font-bold">URGENT ELIGIBILITY</span>
             </h3>
             <p className="text-xxs text-slate-400 max-w-lg leading-relaxed">
@@ -85,7 +85,7 @@ export function UpgradePrompt({ currentScore, tier, onUpgrade, onViewComparison 
           {onViewComparison && (
             <button 
               onClick={onViewComparison}
-              className="text-xxs font-extrabold text-slate-400 hover:text-white transition-colors"
+              className="text-xxs font-extrabold text-slate-400 hover:text-slate-100 transition-colors"
             >
               Compare details
             </button>
@@ -103,7 +103,7 @@ export function UpgradePrompt({ currentScore, tier, onUpgrade, onViewComparison 
             🚀
           </div>
           <div className="space-y-1.5 flex-grow">
-            <h3 className="text-sm font-black text-white tracking-tight flex items-center gap-1.5">
+            <h3 className="text-sm font-black text-slate-100 tracking-tight flex items-center gap-1.5">
               Unlock Free Company Registration
             </h3>
             <p className="text-xxs text-slate-400 max-w-lg leading-relaxed">

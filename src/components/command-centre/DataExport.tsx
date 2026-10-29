@@ -35,7 +35,7 @@ export function DataExport({ project }: DataExportProps) {
 
   return (
     <div className="space-y-4 text-xs">
-      <p className="text-slate-600 dark:text-slate-400">
+      <p className="text-slate-400">
         Export full operational records, task backlogs, financial ledgers, and team audit logs for reporting or compliance.
       </p>
 
@@ -44,7 +44,7 @@ export function DataExport({ project }: DataExportProps) {
           type="button"
           onClick={() => handleExport('json')}
           disabled={exporting !== null}
-          className="px-4 py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 rounded-xl font-bold flex items-center gap-2 border border-slate-200 dark:border-slate-700 transition-all cursor-pointer"
+          className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl font-bold flex items-center gap-2 border border-slate-700 transition-all cursor-pointer"
         >
           <FileJson className="w-4 h-4 text-blue-500" />
           {exporting === 'json' ? 'Generating JSON...' : 'Export Full JSON Telemetry'}
@@ -54,7 +54,7 @@ export function DataExport({ project }: DataExportProps) {
           type="button"
           onClick={() => handleExport('csv')}
           disabled={exporting !== null}
-          className="px-4 py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 rounded-xl font-bold flex items-center gap-2 border border-slate-200 dark:border-slate-700 transition-all cursor-pointer"
+          className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl font-bold flex items-center gap-2 border border-slate-700 transition-all cursor-pointer"
         >
           <FileSpreadsheet className="w-4 h-4 text-emerald-500" />
           {exporting === 'csv' ? 'Generating CSV...' : 'Export Financials & Tasks (CSV)'}

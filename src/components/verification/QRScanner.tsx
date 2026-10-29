@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { Camera, VideoOff, Maximize, Minimize, RefreshCw, UploadCloud, Loader2, HelpCircle, History, Trash2, ExternalLink, QrCode, Barcode, FileText, Award, Filter, Zap, CheckCircle, CheckCircle2, Copy, Check, AlertTriangle, Info, Calendar, Keyboard, Clipboard, Search } from 'lucide-react';
+import { Camera, VideoOff, Maximize, Minimize, RefreshCw, UploadCloud, Loader2, HelpCircle, History, Trash2, ExternalLink, QrCode, Barcode, FileText, Award, Filter, Zap, CheckCircle, Copy, Check, AlertTriangle, Info, Calendar, Keyboard, Clipboard, Search } from 'lucide-react';
 import jsQR from 'jsqr';
 import { scanHistoryDB, RecentScanItem } from '../../lib/storage/scan-history-db';
 import { useVerifySuccessAudio } from '../../hooks/useVerifySuccessAudio';
@@ -67,11 +67,6 @@ export const QRScanner: React.FC<QRScannerProps> = ({ onScanSuccess, onError, se
     return 0;
   });
 
-  // Auto-close & navigate state (3 second countdown)
-  const [scanSuccessInfo, setScanSuccessInfo] = useState<{ scannedId: string; countdown: number } | null>(null);
-  const scanSuccessInfoRef = useRef<typeof scanSuccessInfo>(null);
-  scanSuccessInfoRef.current = scanSuccessInfo;
-  
   // Status feedback and toast notification states
   const [scanStatus, setScanStatus] = useState<{ message: string; type: 'info' | 'warning' | 'error' | 'success' } | null>(null);
   const [scanToast, setScanToast] = useState<{ url: string; code: string; copied: boolean } | null>(null);
@@ -178,24 +173,6 @@ export const QRScanner: React.FC<QRScannerProps> = ({ onScanSuccess, onError, se
       return categoryMatches && dateMatches;
     });
   }, [recentScans, scanCategoryFilter, scanDateFilter]);
-
-  // Countdown timer effect for 3-second auto-close & navigate
-  useEffect(() => {
-    if (!scanSuccessInfo) return;
-
-    if (scanSuccessInfo.countdown <= 0) {
-      stopCamera();
-      onScanSuccess(scanSuccessInfo.scannedId);
-      setScanSuccessInfo(null);
-      return;
-    }
-
-    const timer = setTimeout(() => {
-      setScanSuccessInfo(prev => prev ? { ...prev, countdown: prev.countdown - 1 } : null);
-    }, 1000);
-
-    return () => clearTimeout(timer);
-  }, [scanSuccessInfo]);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -557,7 +534,7 @@ export const QRScanner: React.FC<QRScannerProps> = ({ onScanSuccess, onError, se
           <button
             type="button"
             onClick={() => setScanStatus(null)}
-            className="text-slate-400 hover:text-white text-[10px] uppercase font-bold px-1.5 py-0.5 rounded cursor-pointer"
+            className="text-slate-400 hover:text-slate-100 text-[10px] uppercase font-bold px-1.5 py-0.5 rounded cursor-pointer"
           >
             ×
           </button>
@@ -662,42 +639,6 @@ export const QRScanner: React.FC<QRScannerProps> = ({ onScanSuccess, onError, se
                 </div>
               </div>
 
-              {/* 3-Second Auto Close & Navigate Overlay */}
-              {scanSuccessInfo && (
-                <div className="absolute inset-0 z-50 bg-slate-950/92 backdrop-blur-md flex flex-col items-center justify-center p-4 text-center animate-fade-in pointer-events-auto">
-                  <div className="w-12 h-12 rounded-full bg-emerald-500/20 border-2 border-emerald-400 flex items-center justify-center mb-2 animate-bounce">
-                    <CheckCircle2 className="w-7 h-7 text-emerald-400" />
-                  </div>
-                  <h3 className="text-xs font-black font-mono text-white uppercase tracking-tight">
-                    Certificate Decoded & Verified!
-                  </h3>
-                  <p className="text-[10px] font-mono text-emerald-400 mt-1">
-                    Closing scanner in{' '}
-                    <span className="text-sm font-extrabold text-white underline">{scanSuccessInfo.countdown}s</span>
-                  </p>
-
-                  {/* Progress bar */}
-                  <div className="w-36 h-1.5 bg-slate-800 rounded-full mt-2 overflow-hidden border border-slate-700">
-                    <div
-                      className="h-full bg-emerald-400 transition-all duration-1000 ease-linear"
-                      style={{ width: `${(scanSuccessInfo.countdown / 3) * 100}%` }}
-                    />
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      stopCamera();
-                      onScanSuccess(scanSuccessInfo.scannedId);
-                      setScanSuccessInfo(null);
-                    }}
-                    className="mt-3 px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-mono font-bold text-[10px] rounded-lg shadow-lg cursor-pointer transition-transform active:scale-95 flex items-center gap-1"
-                  >
-                    <span>View Result Now →</span>
-                  </button>
-                </div>
-              )}
-
               {/* How to Scan Tooltip Guide Overlay */}
               <div className="absolute bottom-2 left-2 right-2 z-20 pointer-events-auto transition-all max-w-[270px] mx-auto">
                 {showScanGuide ? (
@@ -710,7 +651,7 @@ export const QRScanner: React.FC<QRScannerProps> = ({ onScanSuccess, onError, se
                       <button
                         type="button"
                         onClick={() => setShowScanGuide(false)}
-                        className="text-slate-400 hover:text-white font-bold cursor-pointer text-[8px] bg-slate-900 hover:bg-slate-800 border border-slate-800 px-1.5 py-0.5 rounded transition-colors"
+                        className="text-slate-400 hover:text-slate-100 font-bold cursor-pointer text-[8px] bg-slate-900 hover:bg-slate-800 border border-slate-800 px-1.5 py-0.5 rounded transition-colors"
                       >
                         HIDE
                       </button>
@@ -927,7 +868,7 @@ export const QRScanner: React.FC<QRScannerProps> = ({ onScanSuccess, onError, se
                           </div>
                           <div className="flex flex-col min-w-[90px]">
                             <div className="flex items-center gap-1">
-                              <span className="text-[9px] font-bold text-slate-200 group-hover:text-white truncate max-w-[85px] transition-colors">
+                              <span className="text-[9px] font-bold text-slate-200 group-hover:text-slate-100 truncate max-w-[85px] transition-colors">
                                 {scan.name}
                               </span>
                               <span className={`text-[7px] font-mono font-extrabold uppercase px-1 py-0.2 rounded border ${
@@ -979,7 +920,7 @@ export const QRScanner: React.FC<QRScannerProps> = ({ onScanSuccess, onError, se
                     if (manualCodeError) setManualCodeError(null);
                   }}
                   placeholder="e.g. CERT-2026-0819 or full URL"
-                  className="w-full bg-slate-900 border border-slate-800 focus:border-indigo-500 rounded-lg pl-8 pr-16 py-2 text-xs text-white placeholder-slate-500 font-mono focus:outline-none"
+                  className="w-full bg-slate-900 border border-slate-800 focus:border-indigo-500 rounded-lg pl-8 pr-16 py-2 text-xs text-slate-100 placeholder-slate-500 font-mono focus:outline-none"
                 />
                 <button
                   type="button"

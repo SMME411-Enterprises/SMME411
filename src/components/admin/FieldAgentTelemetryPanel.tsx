@@ -72,7 +72,7 @@ export const FieldAgentTelemetryPanel: React.FC<FieldAgentTelemetryPanelProps> =
             <div className="w-8 h-8 rounded-lg bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
               <MapPin className="w-4 h-4" />
             </div>
-            <h2 className="text-lg font-black text-white tracking-tight">Field Agent Geo-Fencing & Proof-of-Presence Telemetry</h2>
+            <h2 className="text-lg font-black text-slate-100 tracking-tight">Field Agent Geo-Fencing & Proof-of-Presence Telemetry</h2>
             <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-amber-500/20 text-amber-300 border border-amber-500/30">
               DEMO -- NOT CONNECTED TO REAL GPS/EXIF/DHA
             </span>
@@ -112,7 +112,7 @@ export const FieldAgentTelemetryPanel: React.FC<FieldAgentTelemetryPanelProps> =
         <div className="lg:col-span-2 space-y-4">
           <div className="bg-slate-900/70 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
             <div className="p-4 border-b border-slate-800 flex items-center justify-between">
-              <h3 className="text-sm font-bold text-white flex items-center gap-2">
+              <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
                 <Radio className="w-4 h-4 text-amber-400" />
                 Demo Proof-of-Presence Sessions
               </h3>
@@ -143,13 +143,13 @@ export const FieldAgentTelemetryPanel: React.FC<FieldAgentTelemetryPanelProps> =
                         selectedSession?.id === session.id ? 'bg-indigo-950/20 ring-1 ring-inset ring-indigo-500/30' : ''
                       }`}
                     >
-                      <td className="py-3 px-4 font-bold text-white">{session.id}</td>
+                      <td className="py-3 px-4 font-bold text-slate-100">{session.id}</td>
                       <td className="py-3 px-4 text-slate-300">
                         <span>{session.agentName.split(' ')[0]} {session.agentName.split(' ')[1]}</span>
                         <span className="text-[10px] text-slate-500 block">{session.agentId}</span>
                       </td>
                       <td className="py-3 px-4">
-                        <span className="text-white font-bold block">{session.targetBusinessName}</span>
+                        <span className="text-slate-100 font-bold block">{session.targetBusinessName}</span>
                         <span className="text-[10px] text-indigo-400">{session.ward}</span>
                       </td>
                       <td className="py-3 px-4">
@@ -197,7 +197,7 @@ export const FieldAgentTelemetryPanel: React.FC<FieldAgentTelemetryPanelProps> =
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               {wards.map((ward) => (
                 <div key={ward.wardCode} className="p-2.5 rounded-xl bg-slate-950/60 border border-slate-800/80 font-mono text-[11px]">
-                  <span className="font-bold text-white block truncate">{ward.name}</span>
+                  <span className="font-bold text-slate-100 block truncate">{ward.name}</span>
                   <span className="text-[10px] text-slate-500 block">{ward.wardCode} • {ward.province}</span>
                   <div className="flex items-center justify-between mt-1 text-[10px] text-emerald-400">
                     <span>Radius: {ward.radiusKm} km</span>
@@ -213,7 +213,7 @@ export const FieldAgentTelemetryPanel: React.FC<FieldAgentTelemetryPanelProps> =
         <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 shadow-xl flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between pb-3 border-b border-slate-800 mb-4">
-              <h4 className="text-sm font-bold text-white flex items-center gap-2">
+              <h4 className="text-sm font-bold text-slate-100 flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-indigo-400" />
                 Proof-of-Presence Dossier (Demo)
               </h4>
@@ -226,14 +226,14 @@ export const FieldAgentTelemetryPanel: React.FC<FieldAgentTelemetryPanelProps> =
               <div className="space-y-4 text-xs font-mono">
                 <div>
                   <span className="text-[10px] text-slate-500 uppercase block">Target Enterprise</span>
-                  <span className="font-bold text-white text-sm block">{selectedSession.targetBusinessName}</span>
+                  <span className="font-bold text-slate-100 text-sm block">{selectedSession.targetBusinessName}</span>
                   <span className="text-slate-400 text-[11px]">{selectedSession.targetBusinessId}</span>
                 </div>
 
                 <div className="p-3 bg-slate-950/70 rounded-xl border border-slate-800 space-y-2">
                   <div className="flex justify-between">
                     <span className="text-slate-500">Auditing Officer:</span>
-                    <span className="text-white font-bold">{selectedSession.agentName}</span>
+                    <span className="text-slate-100 font-bold">{selectedSession.agentName}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-slate-500">GPS Coordinates:</span>

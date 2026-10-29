@@ -21,6 +21,27 @@ function escapeHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
+// POST /campaigns' WhatsApp/email loops used to await one recipient at a
+// time -- for a few hundred contacts, that's a few hundred sequential
+// provider round-trips inside one HTTP request, risking a client/proxy
+// timeout well before the campaign actually finishes sending, with no
+// batching against either provider's own rate limits either way. Runs up
+// to `limit` sends concurrently instead of either fully serial or fully
+// parallel (which would slam the provider with the whole list at once).
+async function mapWithConcurrency(items, limit, fn) {
+  const results = new Array(items.length);
+  let next = 0;
+  async function worker() {
+    while (true) {
+      const i = next++;
+      if (i >= items.length) return;
+      results[i] = await fn(items[i], i);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return results;
+}
+
 // Every CRM record a real signed-in user reads or writes has to belong to
 // THEIR OWN business -- this router used to be a separate, unauthenticated,
 // in-memory-array implementation that the frontend never even called for
@@ -690,6 +711,14 @@ router.post('/campaigns', async (req, res) => {
   }
 
   const segment = d.targetSegment || 'all';
+  // popia_consent is the one consent gate checked for every channel here.
+  // WhatsApp additionally checks the real whatsapp_opt_outs table inside
+  // sendWhatsAppMessage (a platform-level "replied STOP" list distinct
+  // from this CRM's own consent flag) -- no equivalent opt-out list
+  // exists yet for SMS or email, since nothing in this codebase currently
+  // parses an inbound SMS/email reply to build one. A real gap, not
+  // something to silently paper over; popia_consent remains the only
+  // suppression for those two channels until that's built.
   const { data: allConsented, error: recErr } = await supabase
     .from('crm_contacts')
     .select('id, name, phone, whatsapp, email, popia_consent, stage, type, total_purchases, last_interaction_date')
@@ -717,9 +746,9 @@ router.post('/campaigns', async (req, res) => {
   let optedOutCount = 0;
 
   if (d.channel === 'whatsapp') {
-    for (const c of recipients) {
+    await mapWithConcurrency(recipients, 5, async (c) => {
       const to = c.whatsapp || c.phone;
-      if (!to) { failedCount++; continue; }
+      if (!to) { failedCount++; return; }
       try {
         const result = await sendWhatsAppMessage(to, d.content);
         if (result.status === 'opted_out') optedOutCount++;
@@ -728,21 +757,37 @@ router.post('/campaigns', async (req, res) => {
       } catch {
         failedCount++;
       }
-    }
+    });
   } else if (d.channel === 'sms') {
     const numbers = recipients.map(c => c.phone).filter(Boolean);
     if (numbers.length > 0) {
       try {
         const result = await dispatchSms(numbers, d.content);
-        if (result.success) deliveredCount = numbers.length;
-        else failedCount = numbers.length;
+        // Africa's Talking's real (and this app's simulated-mode) response
+        // already includes a per-number status in
+        // data.SMSMessageData.Recipients -- this used to ignore it and
+        // mark every number delivered or every number failed based only
+        // on whether the single HTTP call itself succeeded, which is
+        // wrong the moment even one number in a batch is invalid/
+        // blacklisted while the rest go through fine.
+        const perRecipient = result?.data?.SMSMessageData?.Recipients;
+        if (Array.isArray(perRecipient) && perRecipient.length > 0) {
+          for (const r of perRecipient) {
+            if (String(r.status).toLowerCase() === 'success') deliveredCount++;
+            else failedCount++;
+          }
+        } else if (result.success) {
+          deliveredCount = numbers.length;
+        } else {
+          failedCount = numbers.length;
+        }
       } catch {
         failedCount = numbers.length;
       }
     }
   } else if (d.channel === 'email') {
-    for (const c of recipients) {
-      if (!c.email) { failedCount++; continue; }
+    await mapWithConcurrency(recipients, 5, async (c) => {
+      if (!c.email) { failedCount++; return; }
       try {
         const result = await emailService.sendEmail(c.email, d.title, `<p>${escapeHtml(d.content)}</p>`, undefined, false);
         if (result.success) deliveredCount++;
@@ -750,7 +795,7 @@ router.post('/campaigns', async (req, res) => {
       } catch {
         failedCount++;
       }
-    }
+    });
   } else {
     return res.status(400).json({ success: false, error: `Unsupported channel "${d.channel}".` });
   }

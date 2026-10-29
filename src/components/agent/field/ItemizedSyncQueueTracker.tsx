@@ -41,6 +41,7 @@ import {
 } from '../../../lib/offline-first';
 import { exportSyncDiagnosticsCsv } from '../../../lib/reports/SyncDiagnosticsCsvExporter';
 import { useOfflineQueue } from '../../../hooks/useOfflineSync';
+import { StatusBadge } from '../../ui/StatusBadge';
 import { BulkCertificateScannerModal } from './BulkCertificateScannerModal';
 
 export interface ItemizedSyncQueueTrackerProps {
@@ -400,9 +401,7 @@ export function ItemizedSyncQueueTracker({
           <div>
             <div className="flex items-center gap-2.5">
               <h3 className="text-base font-bold text-slate-100">Live Itemized Queue Synchronizer</h3>
-              <span className="px-2 py-0.5 text-[10px] font-mono font-bold rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                Individual Record Telemetry
-              </span>
+              <StatusBadge tone="success" size="sm" label="Individual Record Telemetry" />
             </div>
             <p className="text-xs text-slate-400 mt-0.5">
               Individual per-item progress bars, hoverable API/database error diagnostics, and targeted retry for stuck registrations.
@@ -512,7 +511,7 @@ export function ItemizedSyncQueueTracker({
             id="filter-tab-all"
             onClick={() => setFilterTab('all')}
             className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
-              filterTab === 'all' ? 'bg-slate-800 text-white shadow-xs' : 'text-slate-400 hover:text-slate-200'
+              filterTab === 'all' ? 'bg-slate-800 text-slate-100 shadow-xs' : 'text-slate-400 hover:text-slate-200'
             }`}
           >
             All ({totalCount})
@@ -895,7 +894,7 @@ export function ItemizedSyncQueueTracker({
                       <button
                         type="button"
                         onClick={() => setEditingItemId(null)}
-                        className="text-slate-400 hover:text-white cursor-pointer"
+                        className="text-slate-400 hover:text-slate-100 cursor-pointer"
                       >
                         <X className="w-4 h-4" />
                       </button>
@@ -954,7 +953,7 @@ export function ItemizedSyncQueueTracker({
                       <button
                         type="button"
                         onClick={() => setEditingItemId(null)}
-                        className="px-3 py-1.5 text-xs text-slate-400 hover:text-white rounded-lg cursor-pointer"
+                        className="px-3 py-1.5 text-xs text-slate-400 hover:text-slate-100 rounded-lg cursor-pointer"
                       >
                         Cancel
                       </button>

@@ -105,31 +105,84 @@ const ENV_SCHEMA = {
         default: 'true'
     },
 
+    // OZOW_API_KEY/OZOW_SECRET/OZOW_SITE_CODE only gate the sandbox/demo
+    // "Simulate Callback" Ozow branch in src/lib/revenue/PaymentGateways.ts
+    // -- no real production payment flow uses it (both real callers,
+    // certificates.js and pos-gateway.js, always pass paymentMethod:
+    // 'payfast'). OZOW_PRIVATE_KEY below is the separate, real one: it
+    // verifies real inbound Ozow webhook signatures.
     OZOW_API_KEY: {
         required: false,
         type: 'string',
-        description: 'Ozow merchant API key',
+        description: 'Ozow merchant API key (sandbox/demo payment-initiation branch only)',
         example: 'ozow_live_...',
         validate: (value) => value.startsWith('ozow_')
     },
     OZOW_SECRET: {
         required: false,
         type: 'string',
-        description: 'Ozow merchant secret key',
+        description: 'Ozow merchant secret key (sandbox/demo payment-initiation branch only)',
         example: 'ozow_sec_...',
         validate: (value) => value.startsWith('ozow_')
     },
+    OZOW_SITE_CODE: {
+        required: false,
+        type: 'string',
+        description: 'Ozow site code (sandbox/demo payment-initiation branch only)',
+        example: 'SMM-411-EFT',
+        validate: (value) => value.length > 0
+    },
+    OZOW_PRIVATE_KEY: {
+        required: false,
+        type: 'string',
+        description: 'Real Ozow webhook signature-verification key (backend/routes/trust/payments.js) -- without it, real Ozow webhooks are rejected',
+        example: 'your_ozow_webhook_private_key',
+        validate: (value) => value.length > 0
+    },
+
+    // Identity verification providers (backend/routes/trust/verification.js).
+    // In production, missing both keys fails the request closed (503); in
+    // dev it falls back to an honestly labeled simulation.
+    SMILE_ID_API_KEY: {
+        required: false,
+        type: 'string',
+        description: 'Smile Identity API key for real biometric/DHA ID verification',
+        example: 'your_smile_id_api_key',
+        validate: (value) => value.length > 0
+    },
+    SMILE_ID_PARTNER_ID: {
+        required: false,
+        type: 'string',
+        description: 'Smile Identity partner ID',
+        example: 'your_smile_id_partner_id',
+        validate: (value) => value.length > 0
+    },
+    IIDENTIFII_API_KEY: {
+        required: false,
+        type: 'string',
+        description: 'iiDENTIFii API key for real biometric/DHA ID verification',
+        example: 'your_iidentifii_api_key',
+        validate: (value) => value.length > 0
+    },
 
     // Email
-    // GoDaddy SMTP is the real, actually-wired transactional email path
-    // (backend/config/email.js, nodemailer against smtpout.secureserver.net)
-    // -- previously unchecked here entirely, so this gate would validate the
-    // barely-used SENDGRID_API_KEY below while staying silent about the
-    // credentials the app actually needs for real email delivery.
+    // backend/config/email.js's sendEmail() routes every send (both
+    // transactional and marketing/bulk) through whichever of these two
+    // real providers ACTIVE_EMAIL_PROVIDER names -- GoDaddy SMTP via
+    // nodemailer, or SendGrid's real v3 Mail Send API. Without a matching
+    // real credential for whichever provider is selected, sends are
+    // honestly simulated rather than silently dropped or faked as sent.
+    ACTIVE_EMAIL_PROVIDER: {
+        required: false,
+        type: 'string',
+        description: "Which real email provider backend/config/email.js sends through: 'godaddy' (default) or 'sendgrid'",
+        example: 'godaddy',
+        validate: (value) => ['godaddy', 'sendgrid'].includes(value.toLowerCase())
+    },
     SMTP_USERNAME: {
         required: false,
         type: 'string',
-        description: 'GoDaddy SMTP username (e.g. admin@smme411.biz) -- without this, transactional email runs in simulated mode',
+        description: 'GoDaddy SMTP username (e.g. admin@smme411.biz) -- required when ACTIVE_EMAIL_PROVIDER=godaddy, otherwise email runs in simulated mode',
         example: 'admin@smme411.biz',
         validate: (value) => value.includes('@')
     },
@@ -143,17 +196,41 @@ const ENV_SCHEMA = {
     SENDGRID_API_KEY: {
         required: false,
         type: 'string',
-        description: 'SendGrid API key for email delivery',
+        description: 'SendGrid API key -- required when ACTIVE_EMAIL_PROVIDER=sendgrid, otherwise email runs in simulated mode',
         example: 'SG...',
         validate: (value) => value.startsWith('SG.')
     },
 
-    // Document Signing
-    DOCUSIGN_SECRET: {
+    // Document Signing -- real DocuSign JWT Grant integration
+    // (backend/lib/docusign.js), used by the investor NDA gate. All four
+    // are needed together; without them backend/routes/investors.js's
+    // POST /nda honestly simulates outside production.
+    DOCUSIGN_INTEGRATION_KEY: {
         required: false,
         type: 'string',
-        description: 'DocuSign integration secret',
-        example: 'docusign_...',
+        description: 'DocuSign Integration Key (OAuth Client ID) from the DocuSign Admin console',
+        example: 'your_docusign_integration_key',
+        validate: (value) => value.length > 0
+    },
+    DOCUSIGN_USER_ID: {
+        required: false,
+        type: 'string',
+        description: 'DocuSign API Username (GUID) of the account user being impersonated for JWT Grant',
+        example: 'your_docusign_api_user_id',
+        validate: (value) => value.length > 0
+    },
+    DOCUSIGN_ACCOUNT_ID: {
+        required: false,
+        type: 'string',
+        description: 'DocuSign API Account ID (GUID)',
+        example: 'your_docusign_api_account_id',
+        validate: (value) => value.length > 0
+    },
+    DOCUSIGN_PRIVATE_KEY: {
+        required: false,
+        type: 'string',
+        description: 'Base64-encoded PEM RSA private key whose public half is uploaded to the DocuSign Integration Key',
+        example: 'base64_encoded_pkcs1_or_pkcs8_pem_private_key',
         validate: (value) => value.length > 20
     },
 
@@ -232,6 +309,33 @@ const ENV_SCHEMA = {
         validate: (value) => value.length > 10
     },
 
+    // Kazang VAS -- KAZANG_API_KEY/KAZANG_BASE_URL were already real env
+    // vars this app reads (backend/routes/kazang.js) but were never
+    // tracked in this schema at all. KAZANG_WEBHOOK_SECRET is separate
+    // from KAZANG_API_KEY: it verifies inbound Kazang webhook signatures,
+    // and that route fails closed (503) without it.
+    KAZANG_API_KEY: {
+        required: false,
+        type: 'string',
+        description: 'Kazang VAS merchant API key',
+        example: 'your_kazang_api_key',
+        validate: (value) => value.length > 0
+    },
+    KAZANG_BASE_URL: {
+        required: false,
+        type: 'url',
+        description: 'Kazang VAS gateway base URL',
+        example: 'https://realtime.abc.co.zm:8443/KazangPaymentGateway/api/GateWay',
+        validate: (value) => value.startsWith('https://')
+    },
+    KAZANG_WEBHOOK_SECRET: {
+        required: false,
+        type: 'string',
+        description: 'Kazang webhook signature-verification secret (backend/routes/kazang.js) -- without it, the webhook is rejected (503), not trusted unsigned',
+        example: 'your_kazang_webhook_secret',
+        validate: (value) => value.length > 0
+    },
+
     // Database (Optional - fallback)
     DATABASE_URL: {
         required: false,
@@ -239,6 +343,13 @@ const ENV_SCHEMA = {
         description: 'PostgreSQL connection string (optional)',
         example: 'postgresql://user:pass@localhost:5432/db',
         validate: (value) => /^postgresql:\/\/[^:]+:[^@]+@[^:]+:\d+\/.+$/.test(value)
+    },
+    BACKUP_STORAGE_BUCKET: {
+        required: false,
+        type: 'string',
+        description: 'Supabase Storage bucket for nightly pg_dump backups (scripts/backup-database.js)',
+        example: 'db-backups',
+        validate: (value) => value.length > 0
     },
 
     // Deployment
@@ -445,8 +556,8 @@ function validateEnvironment() {
         if (!mergedEnv.AFRICASTALKING_API_KEY) {
             console.log(`  📱 Set AFRICASTALKING_API_KEY for SMS functionality`);
         }
-        if (!mergedEnv.DOCUSIGN_SECRET) {
-            console.log(`  📄 Set DOCUSIGN_SECRET for document signing`);
+        if (!mergedEnv.DOCUSIGN_INTEGRATION_KEY || !mergedEnv.DOCUSIGN_USER_ID || !mergedEnv.DOCUSIGN_ACCOUNT_ID || !mergedEnv.DOCUSIGN_PRIVATE_KEY) {
+            console.log(`  📄 Set DOCUSIGN_INTEGRATION_KEY + DOCUSIGN_USER_ID + DOCUSIGN_ACCOUNT_ID + DOCUSIGN_PRIVATE_KEY for real DocuSign NDA e-signature`);
         }
         if (!mergedEnv.CERT_SIGNING_PRIVATE_KEY || !mergedEnv.CERT_SIGNING_PUBLIC_KEY) {
             console.log(`  🔏 Set CERT_SIGNING_PRIVATE_KEY + CERT_SIGNING_PUBLIC_KEY for real certificate signing (currently falls back to an ephemeral per-process key)`);

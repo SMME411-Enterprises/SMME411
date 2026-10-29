@@ -47,6 +47,7 @@ import { AIAdvisorDashboard } from '../ai/AIAdvisorDashboard';
 import SupplierNetwork from '../dashboard/SupplierNetwork';
 import WhatsAppOS from '../dashboard/WhatsAppOS';
 import { BusinessInfo, SaleItem, InventoryItem, SLAContract, Supplier, WholesaleItem } from '../../types';
+import { Card } from '../ui/Card';
 
 interface PlatformModulesHubProps {
   initialModule?: string;
@@ -371,7 +372,7 @@ export function PlatformModulesHub({
                 14 Fully Functional Modules
               </span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black text-white flex items-center gap-3 tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-black text-slate-100 flex items-center gap-3 tracking-tight">
               <Grid className="w-8 h-8 text-blue-400 shrink-0" />
               Platform Modules Ecosystem
             </h1>
@@ -420,7 +421,7 @@ export function PlatformModulesHub({
                   className={`px-3 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer shrink-0 flex items-center gap-1.5 ${
                     categoryFilter === cat
                       ? 'bg-blue-500 text-white shadow-md shadow-blue-500/20'
-                      : 'bg-slate-800/60 text-slate-400 hover:text-white hover:bg-slate-800'
+                      : 'bg-slate-800/60 text-slate-400 hover:text-slate-100 hover:bg-slate-800'
                   }`}
                 >
                   <span>{cat}</span>
@@ -442,7 +443,7 @@ export function PlatformModulesHub({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search 14 modules..."
-                className="w-full pl-9 pr-3 py-1.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 transition"
+                className="w-full pl-9 pr-3 py-1.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-blue-500 transition"
               />
             </div>
 
@@ -450,7 +451,7 @@ export function PlatformModulesHub({
               <button
                 onClick={() => setViewMode('grid')}
                 className={`px-2.5 py-1 rounded-lg text-xs font-mono font-bold flex items-center gap-1 transition cursor-pointer ${
-                  viewMode === 'grid' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'
+                  viewMode === 'grid' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-slate-100'
                 }`}
                 title="Grid View (View All)"
               >
@@ -460,7 +461,7 @@ export function PlatformModulesHub({
               <button
                 onClick={() => setViewMode('carousel')}
                 className={`px-2.5 py-1 rounded-lg text-xs font-mono font-bold flex items-center gap-1 transition cursor-pointer ${
-                  viewMode === 'carousel' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'
+                  viewMode === 'carousel' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-slate-100'
                 }`}
                 title="Slider View"
               >
@@ -487,7 +488,7 @@ export function PlatformModulesHub({
             <div className="flex items-center gap-2">
               <button
                 onClick={() => scrollCarousel('left')}
-                className="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 hover:text-white transition shadow cursor-pointer active:scale-95"
+                className="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 hover:text-slate-100 transition shadow cursor-pointer active:scale-95"
                 title="Slide Left"
                 aria-label="Slide Left"
               >
@@ -495,7 +496,7 @@ export function PlatformModulesHub({
               </button>
               <button
                 onClick={() => scrollCarousel('right')}
-                className="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 hover:text-white transition shadow cursor-pointer active:scale-95"
+                className="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 hover:text-slate-100 transition shadow cursor-pointer active:scale-95"
                 title="Slide Right"
                 aria-label="Slide Right"
               >
@@ -537,7 +538,7 @@ export function PlatformModulesHub({
                       )}
                     </div>
 
-                    <h4 className={`text-sm font-extrabold ${isActive ? 'text-white' : 'text-slate-200 group-hover:text-white'}`}>
+                    <h4 className={`text-sm font-extrabold ${isActive ? 'text-slate-100' : 'text-slate-200 group-hover:text-slate-100'}`}>
                       {mod.title}
                     </h4>
                     <p className="text-[11px] text-slate-400 mt-1 line-clamp-2 leading-relaxed">
@@ -602,7 +603,7 @@ export function PlatformModulesHub({
                       )}
                     </div>
 
-                    <h4 className={`text-sm font-extrabold ${isActive ? 'text-white' : 'text-slate-200 group-hover:text-white'}`}>
+                    <h4 className={`text-sm font-extrabold ${isActive ? 'text-slate-100' : 'text-slate-200 group-hover:text-slate-100'}`}>
                       {mod.title}
                     </h4>
                     <p className="text-[11px] text-slate-400 mt-1 line-clamp-2 leading-relaxed">
@@ -647,7 +648,7 @@ export function PlatformModulesHub({
                   {activeModuleMeta.badge}
                 </span>
               </div>
-              <h2 className="text-xl sm:text-2xl font-black text-white flex items-center gap-2">{activeModuleMeta.title}</h2>
+              <h2 className="text-xl sm:text-2xl font-black text-slate-100 flex items-center gap-2">{activeModuleMeta.title}</h2>
             </div>
           </div>
 
@@ -664,7 +665,7 @@ export function PlatformModulesHub({
                 if (carouselRef.current) carouselRef.current.scrollIntoView({ behavior: 'smooth' });
                 else window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-mono text-slate-300 hover:text-white transition cursor-pointer flex items-center gap-1 min-h-[44px] touch-manipulation"
+              className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-mono text-slate-300 hover:text-slate-100 transition cursor-pointer flex items-center gap-1 min-h-[44px] touch-manipulation"
               title="View All Modules Grid"
             >
               <Grid className="w-3.5 h-3.5 text-blue-400" />
@@ -718,10 +719,10 @@ export function PlatformModulesHub({
 
           {activeModuleId === 'nfc_audit' && (
             <div className="space-y-6">
-              <div className="bg-slate-900 border border-slate-800 p-6 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <Card radius="2xl" className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <span className="text-[10px] font-mono text-amber-400 font-bold uppercase tracking-widest">NFC Uniform & Spatial Inspector Audit</span>
-                  <h3 className="text-lg font-black text-white mt-0.5">On-Site Field NFC Verification Trail</h3>
+                  <h3 className="text-lg font-black text-slate-100 mt-0.5">On-Site Field NFC Verification Trail</h3>
                   <p className="text-xs text-slate-400 mt-1">
                     Tap physical NFC inspector cards or scan QR credentials to verify official municipal & SARS authority officers.
                   </p>
@@ -733,7 +734,7 @@ export function PlatformModulesHub({
                   <Zap className="w-4 h-4" />
                   Simulate NFC Card Tap
                 </button>
-              </div>
+              </Card>
 
               <NfcComplianceAuditTrail 
                 auditTrail={sampleAuditTrail}

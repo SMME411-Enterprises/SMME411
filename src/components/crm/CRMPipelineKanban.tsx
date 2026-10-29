@@ -101,7 +101,7 @@ export function CRMPipelineKanban({
       {/* Header with Quick Info */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-slate-900/60 p-4 rounded-xl border border-slate-800">
         <div>
-          <h2 className="text-base font-bold text-white flex items-center gap-2">
+          <h2 className="text-base font-bold text-slate-100 flex items-center gap-2">
             <span>Sales & Order Deal Pipeline</span>
             <span className="text-xs font-mono text-slate-400 bg-slate-800 px-2 py-0.5 rounded-full">
               {deals.length} Active Deals
@@ -147,7 +147,7 @@ export function CRMPipelineKanban({
               {/* Column Sum Value */}
               <div className="text-[11px] font-mono text-slate-400 mb-3 flex items-center justify-between">
                 <span>Stage Value:</span>
-                <span className="text-white font-bold">R{colValue.toLocaleString()}</span>
+                <span className="text-slate-100 font-bold">R{colValue.toLocaleString()}</span>
               </div>
 
               {/* Cards Container */}
@@ -275,11 +275,11 @@ export function CRMPipelineKanban({
                 <span className="text-[10px] font-mono uppercase tracking-wider text-indigo-400 font-bold">
                   Deal Details
                 </span>
-                <h3 className="text-lg font-bold text-white">{selectedDealForDetails.title}</h3>
+                <h3 className="text-lg font-bold text-slate-100">{selectedDealForDetails.title}</h3>
               </div>
               <button
                 onClick={() => setSelectedDealForDetails(null)}
-                className="text-slate-400 hover:text-white text-lg font-bold p-1 cursor-pointer"
+                className="text-slate-400 hover:text-slate-100 text-lg font-bold p-1 cursor-pointer"
               >
                 ✕
               </button>
@@ -331,7 +331,7 @@ export function CRMPipelineKanban({
             <div className="flex justify-end pt-2">
               <button
                 onClick={() => setSelectedDealForDetails(null)}
-                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-mono font-bold transition cursor-pointer"
+                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-100 rounded-xl text-xs font-mono font-bold transition cursor-pointer"
               >
                 Close
               </button>

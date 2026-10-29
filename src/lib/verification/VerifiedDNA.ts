@@ -56,32 +56,61 @@ export class BusinessVerificationEngine {
     };
   }
 
-  async verifyCIPC(regNo?: string): Promise<{ verified: boolean; certificateUrl?: string }> {
-    const valid = !!regNo && regNo !== 'None' && regNo !== 'none' && regNo.length > 3;
+  // Checks the business's real cipc_active flag (set by
+  // backend/routes/trust/verification.js's /verify/manual CIPC branch)
+  // instead of a bare "is this string longer than 3 characters" check --
+  // that heuristic treated any typed-in text as verified regardless of
+  // whether a real verification had ever actually happened.
+  async verifyCIPC(business: any): Promise<{ verified: boolean; certificateUrl?: string }> {
+    const regNo = business?.registration_number || business?.cipcNumber;
+    const valid = business?.cipc_active === true && !!regNo;
     return {
       verified: valid,
       certificateUrl: valid ? `https://cipc.co.za/registry/${regNo}` : undefined
     };
   }
 
-  async verifyBankAccount(bankAcc?: string): Promise<{ verified: boolean; confirmationUrl?: string }> {
-    const valid = !!bankAcc && bankAcc !== 'None' && bankAcc !== 'none' && bankAcc.length > 5;
-    return {
-      verified: valid,
-      confirmationUrl: valid ? `https://api.bankdoc.co.za/verify/${bankAcc}` : undefined
-    };
+  // Queries the real bank_accounts table (keyed by business_id) for a row
+  // with verification_status = 'verified' -- backend/routes/banking.js's
+  // real bank-verification flow -- instead of a bare string-length check
+  // on whatever account number was typed into the business's own profile.
+  async verifyBankAccount(businessId: string): Promise<{ verified: boolean; confirmationUrl?: string }> {
+    try {
+      const { data } = await supabase
+        .from('bank_accounts')
+        .select('id')
+        .eq('business_id', businessId)
+        .eq('verification_status', 'verified')
+        .limit(1)
+        .maybeSingle();
+      return {
+        verified: !!data,
+        confirmationUrl: data ? `https://api.bankdoc.co.za/verify/${data.id}` : undefined
+      };
+    } catch {
+      return { verified: false };
+    }
   }
 
-  async verifySARS(taxNo?: string): Promise<{ compliant: boolean; certificateUrl?: string }> {
-    const valid = !!taxNo && taxNo !== 'None' && taxNo !== 'none' && taxNo.length > 5;
+  // Checks the business's real sars_active flag instead of a bare
+  // string-length check on whatever tax number was typed in -- same fix
+  // as verifyCIPC above.
+  async verifySARS(business: any): Promise<{ compliant: boolean; certificateUrl?: string }> {
+    const taxNo = business?.sars_number || business?.taxNumber;
+    const valid = business?.sars_active === true && !!taxNo;
     return {
       compliant: valid,
       certificateUrl: valid ? `https://sars.gov.za/tax-status/${taxNo}` : undefined
     };
   }
 
-  async verifyGPS(location?: string): Promise<{ verified: boolean }> {
-    return { verified: !!location && location.length > 4 };
+  // No real geofence/field-verification pipeline is wired up yet
+  // (GeoFenceVerificationEngine.ts is explicitly simulation-only) -- this
+  // can never honestly report verified, same as verifyBusinessPhoto and
+  // verifyUtilityBill below (it previously treated any location string
+  // over 4 characters as GPS-verified).
+  async verifyGPS(_location?: string): Promise<{ verified: boolean }> {
+    return { verified: false };
   }
 
   async verifyBusinessPhoto(id: string): Promise<{ verified: boolean; photoUrl?: string }> {
@@ -133,7 +162,7 @@ export class BusinessVerificationEngine {
     let verifiedScore = 0;
     
     // 1. CIPC Verification (weight: 200)
-    const cipcStatus = await this.verifyCIPC(business.registrationNumber || business.cipcNumber);
+    const cipcStatus = await this.verifyCIPC(business);
     sources.push({
       type: 'cipc',
       status: cipcStatus.verified ? 'verified' : 'pending',
@@ -144,7 +173,7 @@ export class BusinessVerificationEngine {
     if (cipcStatus.verified) verifiedScore += 200;
     
     // 2. Bank Account Verification (weight: 150)
-    const bankStatus = await this.verifyBankAccount(business.bankAccountNumber || business.bankAccount);
+    const bankStatus = await this.verifyBankAccount(businessId);
     sources.push({
       type: 'bank',
       status: bankStatus.verified ? 'verified' : 'pending',
@@ -155,7 +184,7 @@ export class BusinessVerificationEngine {
     if (bankStatus.verified) verifiedScore += 150;
     
     // 3. SARS Tax Status (weight: 150)
-    const sarsStatus = await this.verifySARS(business.taxNumber);
+    const sarsStatus = await this.verifySARS(business);
     sources.push({
       type: 'sars',
       status: sarsStatus.compliant ? 'verified' : 'pending',

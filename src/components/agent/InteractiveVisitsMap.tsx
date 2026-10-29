@@ -17,6 +17,8 @@ import {
   FileSpreadsheet
 } from 'lucide-react';
 import { safeStorage as localStorage } from '../../lib/safeStorage';
+import { Card } from '../ui/Card';
+import { StatusBadge } from '../ui/StatusBadge';
 
 interface Visit {
   id: number | string;
@@ -623,21 +625,21 @@ export function InteractiveVisitsMap({ visits, onToggleVisit, agentName = 'Field
         <div className="absolute bottom-3 right-3 flex items-center bg-slate-950/92 border border-slate-800 p-1 rounded-xl shadow-lg gap-1">
           <button 
             onClick={handleZoomIn} 
-            className="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-white rounded-lg transition-colors cursor-pointer"
+            className="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-slate-100 rounded-lg transition-colors cursor-pointer"
             title="Zoom In"
           >
             <ZoomIn className="w-3.5 h-3.5" />
           </button>
           <button 
             onClick={handleZoomOut} 
-            className="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-white rounded-lg transition-colors cursor-pointer"
+            className="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-slate-100 rounded-lg transition-colors cursor-pointer"
             title="Zoom Out"
           >
             <ZoomOut className="w-3.5 h-3.5" />
           </button>
           <button 
             onClick={handleResetZoom} 
-            className="p-1.5 hover:bg-slate-800 text-[9.5px] font-mono text-slate-400 hover:text-white rounded-lg transition-colors px-1 cursor-pointer"
+            className="p-1.5 hover:bg-slate-800 text-[9.5px] font-mono text-slate-400 hover:text-slate-100 rounded-lg transition-colors px-1 cursor-pointer"
             title="Reset Scope"
           >
             1x
@@ -764,13 +766,13 @@ export function InteractiveVisitsMap({ visits, onToggleVisit, agentName = 'Field
       </div>
 
       {selectedWithCoords ? (
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3 shadow-xl transition-all duration-300 animate-fadeIn" id="map-node-inspector-pane">
+        <Card radius="2xl" padding="sm" className="space-y-3 shadow-xl transition-all duration-300 animate-fadeIn" id="map-node-inspector-pane">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div className="space-y-0.5">
               <span className="text-[10px] uppercase tracking-wider font-mono font-bold text-slate-500">
                 Selected Grid Node • SPZ-0{selectedWithCoords.id}
               </span>
-              <h5 className="font-bold text-sm text-white">{selectedWithCoords.name}</h5>
+              <h5 className="font-bold text-sm text-slate-100">{selectedWithCoords.name}</h5>
               <p className="text-xxs text-slate-400 font-mono flex items-center gap-1 leading-snug">
                 <MapPin className="w-2.5 h-2.5 text-rose-500 shrink-0" />
                 {selectedWithCoords.location}
@@ -778,13 +780,11 @@ export function InteractiveVisitsMap({ visits, onToggleVisit, agentName = 'Field
             </div>
             
             <div className="flex items-center gap-2">
-              <span className={`text-[10px] font-mono px-2.5 py-1 rounded-full font-bold uppercase ${
-                selectedWithCoords.status === 'visited' 
-                  ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' 
-                  : 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
-              }`}>
-                {selectedWithCoords.status}
-              </span>
+              <StatusBadge
+                tone={selectedWithCoords.status === 'visited' ? 'success' : 'warning'}
+                size="sm"
+                label={selectedWithCoords.status}
+              />
             </div>
           </div>
 
@@ -805,7 +805,7 @@ export function InteractiveVisitsMap({ visits, onToggleVisit, agentName = 'Field
                 onClick={() => onToggleVisit(selectedWithCoords.id)}
                 className={`px-3 py-1.5 rounded-lg text-xxs font-mono font-bold uppercase transition-all flex items-center justify-center gap-1 h-full cursor-pointer ${
                   selectedWithCoords.status === 'visited'
-                    ? 'bg-slate-950 border border-slate-800 text-slate-400 hover:text-white hover:bg-slate-900'
+                    ? 'bg-slate-950 border border-slate-800 text-slate-400 hover:text-slate-100 hover:bg-slate-900'
                     : 'bg-emerald-500 text-slate-950 hover:bg-emerald-400'
                 }`}
               >
@@ -823,7 +823,7 @@ export function InteractiveVisitsMap({ visits, onToggleVisit, agentName = 'Field
               </button>
             </div>
           </div>
-        </div>
+        </Card>
       ) : (
         <div className="p-4 bg-slate-900/50 border border-dashed border-slate-800 rounded-2xl text-center">
           <p className="text-slate-400 text-xs font-mono">
@@ -833,7 +833,7 @@ export function InteractiveVisitsMap({ visits, onToggleVisit, agentName = 'Field
       )}
 
       {/* Geofence Compliance Audit Log Card */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-4 shadow-xl" id="geofence-compliance-audit-log">
+      <Card radius="2xl" padding="sm" className="space-y-4 shadow-xl" id="geofence-compliance-audit-log">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-3">
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-5 h-5 text-indigo-400" />
@@ -921,7 +921,7 @@ export function InteractiveVisitsMap({ visits, onToggleVisit, agentName = 'Field
             );
           })}
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

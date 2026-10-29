@@ -26,6 +26,8 @@ import {
   Play
 } from 'lucide-react';
 import { TRUST_SCORE_BASELINE, formatTrustScore, getTrustTier, trustScorePercent } from '../../lib/score/trustScale';
+import { Card } from '../ui/Card';
+import { ModalShell } from '../ui/ModalShell';
 
 const StakeholderOutreach = React.lazy(() => import('./StakeholderOutreach'));
 
@@ -202,12 +204,6 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
             time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) 
           }]);
 
-          // Extract score updates returned from backend simulation
-          if (data.scoreInfo) {
-            setTrustScore(data.scoreInfo.score);
-            setSalesLogged(16 + (data.scoreInfo.salesLogged - 16));
-            setRevenueTotal(data.scoreInfo.revenueLogged);
-          }
         }, 800);
       } else {
         throw new Error('Non-200 webhook answer');
@@ -346,7 +342,7 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
     <div className="space-y-6 font-sans select-none max-w-7xl mx-auto" id="whatsapp-first-framework">
       
       {/* EXPLAINER TOP JUMBOTRON */}
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 relative overflow-hidden">
+      <Card radius="3xl" className="relative">
         <div className="absolute top-0 right-0 w-64 h-64 bg-radial-gradient from-blue-500/10 to-transparent pointer-events-none rounded-full"></div>
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div className="space-y-2">
@@ -354,21 +350,21 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
               <span className="w-1.5 h-1.5 rounded-full bg-pink-400 animate-ping"></span>
               Why WhatsApp First?
             </div>
-            <h2 className="text-xl font-black text-white tracking-tight">
+            <h2 className="text-xl font-black text-slate-100 tracking-tight">
               Most shop owners run their stores on their phones, not on big computers!
             </h2>
             <p className="text-xs text-slate-400 max-w-3xl leading-relaxed">
-              You walk around and work hard on your feet to run your shop. You don't have time to sit at a desk. So, you can write down your sales, add new grocery stock, and check your trust rating simply by sending easy text messages on WhatsApp. This web page acts as your shop's official report card to watch your progress!
+              You walk around and work hard on your feet to run your shop. You don't have time to sit at a desk. So, you can write down your sales and expenses (just type "sale 500" or "expense 200"), and check your trust rating, simply by sending easy text messages on WhatsApp. This web page acts as your shop's official report card to watch your progress!
             </p>
           </div>
 
           <div className="bg-indigo-950/20 border border-indigo-900/30 rounded-2xl p-4 shrink-0 sm:max-w-xs text-xxs leading-relaxed">
             <span className="text-indigo-400 font-bold block uppercase mb-1">WhatsApp Commands</span>
-            <span className="text-indigo-300 block">📞 Use daily to write down your sales, buy groceries in bulk, and check your score.</span>
+            <span className="text-indigo-300 block">📞 Use daily to log sales and expenses, and check your score.</span>
             <span className="text-indigo-300/70 block mt-1">💻 Use this website to print out easy profit charts and show them to helpers.</span>
           </div>
         </div>
-      </div>
+      </Card>
 
       {/* CORE SPLIT SCREEN */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -437,7 +433,7 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
                 value={inputText}
                 onChange={(e) => setInputText(e.target.value)}
                 placeholder="Type command on WhatsApp..."
-                className="flex-1 bg-slate-950 border border-slate-800 text-xs px-3 py-2 text-white outline-none rounded-full focus:border-[#128c7e]"
+                className="flex-1 bg-slate-950 border border-slate-800 text-xs px-3 py-2 text-slate-100 outline-none rounded-full focus:border-[#128c7e]"
               />
               <button 
                 type="submit"
@@ -456,7 +452,7 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
                 <button type="button" onClick={() => handleSimulateCommand('sale 1500')} className="text-[8px] bg-slate-900 hover:bg-slate-800 px-2 py-0.7 rounded text-emerald-400 font-mono font-bold">sale 1500</button>
                 <button type="button" onClick={() => handleSimulateCommand('score')} className="text-[8px] bg-slate-900 hover:bg-slate-800 px-2 py-0.7 rounded text-amber-400 font-mono font-bold">score check</button>
                 <button type="button" onClick={() => handleSimulateCommand('funding')} className="text-[8px] bg-slate-900 hover:bg-slate-800 px-2 py-0.7 rounded text-[#00a884] font-mono font-bold">funding check</button>
-                <button type="button" onClick={() => handleSimulateCommand('order maize')} className="text-[8px] bg-slate-900 hover:bg-slate-800 px-2 py-0.7 rounded text-slate-400 font-mono font-bold">order maize</button>
+                <button type="button" onClick={() => handleSimulateCommand('expense 300 maize stock')} className="text-[8px] bg-slate-900 hover:bg-slate-800 px-2 py-0.7 rounded text-slate-400 font-mono font-bold">expense 300 maize stock</button>
               </div>
             </div>
 
@@ -471,7 +467,7 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
           <div className="grid grid-cols-3 gap-4">
             <div className="bg-slate-950 border border-slate-800 p-4 rounded-2xl relative overflow-hidden">
               <span className="text-[9px] text-slate-500 block uppercase font-mono">Trust Score</span>
-              <span className="text-xl font-black text-white mt-0.5 block">{formatTrustScore(trustScore)}</span>
+              <span className="text-xl font-black text-slate-100 mt-0.5 block">{formatTrustScore(trustScore)}</span>
               <div className="flex items-center gap-1 mt-1 text-[8px] text-indigo-400 font-mono font-bold">
                 <Award className="w-3.5 h-3.5" />
                 {getTrustTier(trustScore).name} Tier
@@ -480,13 +476,13 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
 
             <div className="bg-slate-950 border border-slate-800 p-4 rounded-2xl relative overflow-hidden">
               <span className="text-[9px] text-slate-500 block uppercase font-mono">Sales Syncs</span>
-              <span className="text-xl font-black text-white mt-0.5 block">{salesLogged} logged</span>
+              <span className="text-xl font-black text-slate-100 mt-0.5 block">{salesLogged} logged</span>
               <span className="text-[8px] text-emerald-400 block mt-1 font-mono">✓ 100% via WhatsApp</span>
             </div>
 
             <div className="bg-slate-950 border border-slate-800 p-4 rounded-2xl relative overflow-hidden">
               <span className="text-[9px] text-slate-500 block uppercase font-mono">Revenue tracked</span>
-              <span className="text-xl font-black text-white mt-0.5 block">R {revenueTotal.toLocaleString()}</span>
+              <span className="text-xl font-black text-slate-100 mt-0.5 block">R {revenueTotal.toLocaleString()}</span>
               <span className="text-[8px] text-[#00a884] block mt-1 font-mono">✓ Ready for capital audit</span>
             </div>
           </div>
@@ -496,7 +492,7 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div className="flex items-center gap-2">
                 <TrendingUp className="w-4.5 h-4.5 text-blue-400" />
-                <h3 className="font-extrabold text-sm text-white">Trust DNA & Activity Velocity (Last 30 Days)</h3>
+                <h3 className="font-extrabold text-sm text-slate-100">Trust DNA & Activity Velocity (Last 30 Days)</h3>
               </div>
               <span className="text-xxs text-slate-500 font-mono">Updated: Today</span>
             </div>
@@ -547,7 +543,7 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div className="flex items-center gap-2">
                 <Radio className="w-4.5 h-4.5 text-pink-400 animate-pulse" />
-                <h3 className="font-extrabold text-sm text-white flex items-center gap-1.5">
+                <h3 className="font-extrabold text-sm text-slate-100 flex items-center gap-1.5">
                   WhatsApp Broadcast & Gateway Billing Engine
                 </h3>
               </div>
@@ -592,7 +588,7 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
                 <select 
                   value={campaignMethod}
                   onChange={(e) => setCampaignMethod(e.target.value as 'payfast' | 'ozow')}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 font-mono text-xs focus:outline-none focus:border-slate-700 text-white font-bold"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 font-mono text-xs focus:outline-none focus:border-slate-700 text-slate-100 font-bold"
                 >
                   <option value="ozow">🇿🇦 Ozow (Instant EFT Gateway)</option>
                   <option value="payfast">🇿🇦 PayFast (EFT & Card Sandbox)</option>
@@ -609,7 +605,7 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
                     value={customClientName}
                     onChange={(e) => setCustomClientName(e.target.value)}
                     placeholder="e.g. Soweto Fresh Food Vendor"
-                    className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2 text-xxs text-white"
+                    className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2 text-xxs text-slate-100"
                   />
                 </div>
                 <div className="space-y-1">
@@ -619,7 +615,7 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
                     value={campaignAmount}
                     onChange={(e) => setCampaignAmount(e.target.value)}
                     placeholder="e.g. 1250"
-                    className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2 text-xxs text-white font-mono"
+                    className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2 text-xxs text-slate-100 font-mono"
                   />
                 </div>
               </div>
@@ -698,7 +694,7 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
 
               <button 
                 onClick={handleTriggerSimulatedCheckout}
-                className="py-2.5 px-4 bg-slate-950 border border-slate-800 hover:bg-slate-900 text-slate-300 hover:text-white font-extrabold text-xxs font-mono rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                className="py-2.5 px-4 bg-slate-950 border border-slate-800 hover:bg-slate-900 text-slate-300 hover:text-slate-100 font-extrabold text-xxs font-mono rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <CreditCard className="w-3.5 h-3.5 text-emerald-400" />
                 SIMULATE DIRECT CHECKOUT
@@ -749,10 +745,15 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
           </div>
 
           {/* SIMULATED GATEWAY CHECKOUT MODAL OVERLAY (SOUTH AFRICAN POPUP PREVIEW) */}
-          {simulatedGatewayShown && activeGatewayRequest && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-sm animate-fade-in text-slate-200">
-              <div className="relative w-full max-w-lg bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-5 flex flex-col justify-between">
-                
+          {activeGatewayRequest && (
+            <ModalShell
+              isOpen={simulatedGatewayShown}
+              onClose={() => setSimulatedGatewayShown(false)}
+              closeOnBackdropClick={false}
+              maxWidth="lg"
+              panelClassName="p-6 space-y-5 flex flex-col justify-between text-slate-200"
+            >
+
                 {/* Visual Header indicating Gateway type */}
                 <div className="flex items-center justify-between border-b border-slate-800 pb-3">
                   <div className="flex items-center gap-2">
@@ -880,15 +881,14 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
                     CANCEL TRANSACTION
                   </button>
                 </div>
-              </div>
-            </div>
+            </ModalShell>
           )}
 
           {/* AUDITED DATA & HISTORICAL REPORTS DOWNLOADER */}
           <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 space-y-4">
             <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
               <FileSpreadsheet className="w-4.5 h-4.5 text-pink-400" />
-              <h3 className="font-extrabold text-sm text-white">Download Shop Progress Reports</h3>
+              <h3 className="font-extrabold text-sm text-slate-100">Download Shop Progress Reports</h3>
             </div>
 
             <p className="text-xxs text-slate-400 leading-relaxed">
@@ -925,7 +925,7 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
           <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 space-y-4">
             <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
               <History className="w-4.5 h-4.5 text-purple-400" />
-              <h3 className="font-extrabold text-sm text-white">Historical Sync Log</h3>
+              <h3 className="font-extrabold text-sm text-slate-100">Historical Sync Log</h3>
             </div>
 
             <div className="overflow-x-auto">

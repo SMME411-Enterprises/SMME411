@@ -22,6 +22,7 @@ import {
   Check,
   FileText
 } from 'lucide-react';
+import { Card } from '../ui/Card';
 
 export interface TrustDataPoint {
   id: string;
@@ -430,7 +431,7 @@ export const TrustGrowthD3Dashboard: React.FC = () => {
   return (
     <div className="space-y-6 text-slate-100 font-sans">
       {/* Header Banner */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 relative overflow-hidden backdrop-blur-xl">
+      <Card radius="2xl" padding="md" className="relative backdrop-blur-xl">
         <div className="absolute -right-10 -top-10 w-60 h-60 bg-blue-500/10 rounded-full blur-3xl pointer-events-none"></div>
         <div className="absolute right-40 bottom-0 w-40 h-40 bg-purple-500/10 rounded-full blur-2xl pointer-events-none"></div>
 
@@ -444,7 +445,7 @@ export const TrustGrowthD3Dashboard: React.FC = () => {
                 Illustrative Sample Data
               </span>
             </div>
-            <h2 className="text-2xl font-black text-white tracking-tight flex items-center gap-2">
+            <h2 className="text-2xl font-black text-slate-100 tracking-tight flex items-center gap-2">
               <TrendingUp className="w-6 h-6 text-blue-400" />
               Trust Score Growth & Compliance Spike Analytics
             </h2>
@@ -468,10 +469,10 @@ export const TrustGrowthD3Dashboard: React.FC = () => {
                     setSelectedBizId(e.target.value);
                     setSelectedPoint(null);
                   }}
-                  className="bg-transparent text-xs font-bold text-white focus:outline-none cursor-pointer font-mono"
+                  className="bg-transparent text-xs font-bold text-slate-100 focus:outline-none cursor-pointer font-mono"
                 >
                   {SAMPLE_BUSINESSES.map(b => (
-                    <option key={b.id} value={b.id} className="bg-slate-900 text-white">
+                    <option key={b.id} value={b.id} className="bg-slate-900 text-slate-100">
                       {b.name} ({b.level})
                     </option>
                   ))}
@@ -498,7 +499,7 @@ export const TrustGrowthD3Dashboard: React.FC = () => {
             </button>
           </div>
         </div>
-      </div>
+      </Card>
 
       {/* Top Analytics Metrics Bar */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -506,7 +507,7 @@ export const TrustGrowthD3Dashboard: React.FC = () => {
           <div>
             <p className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider">Current Trust Score</p>
             <div className="flex items-baseline gap-2 mt-1">
-              <span className="text-2xl font-black text-white font-mono">{currentScore}</span>
+              <span className="text-2xl font-black text-slate-100 font-mono">{currentScore}</span>
               <span className="text-xs text-slate-400">/ 1000 pts</span>
             </div>
             <span className={`inline-block text-[9px] font-mono font-bold px-2 py-0.5 rounded-md mt-2 border ${baseProfile.levelBadgeColor}`}>
@@ -566,7 +567,7 @@ export const TrustGrowthD3Dashboard: React.FC = () => {
       </div>
 
       {/* Main D3 Chart Container */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 relative">
+      <Card radius="2xl" padding="md" className="relative">
         {/* Chart Controls Toolbar */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-800 pb-4 mb-4">
           <div className="flex items-center gap-2 flex-wrap">
@@ -578,7 +579,7 @@ export const TrustGrowthD3Dashboard: React.FC = () => {
               className={`px-3 py-1 rounded-lg text-xs font-mono font-bold transition-all cursor-pointer ${
                 filterCategory === 'all'
                   ? 'bg-blue-500 text-white'
-                  : 'bg-slate-800 text-slate-400 hover:text-white'
+                  : 'bg-slate-800 text-slate-400 hover:text-slate-100'
               }`}
             >
               All Data Points ({activeTimeline.length})
@@ -588,7 +589,7 @@ export const TrustGrowthD3Dashboard: React.FC = () => {
               className={`px-3 py-1 rounded-lg text-xs font-mono font-bold transition-all flex items-center gap-1 cursor-pointer ${
                 filterCategory === 'spikes'
                   ? 'bg-purple-600 text-white'
-                  : 'bg-slate-800 text-slate-400 hover:text-white'
+                  : 'bg-slate-800 text-slate-400 hover:text-slate-100'
               }`}
             >
               <Zap className="w-3 h-3 text-amber-300" />
@@ -599,7 +600,7 @@ export const TrustGrowthD3Dashboard: React.FC = () => {
               className={`px-3 py-1 rounded-lg text-xs font-mono font-bold transition-all cursor-pointer ${
                 filterCategory === 'milestones'
                   ? 'bg-emerald-600 text-white'
-                  : 'bg-slate-800 text-slate-400 hover:text-white'
+                  : 'bg-slate-800 text-slate-400 hover:text-slate-100'
               }`}
             >
               Monthly Milestones ({activeTimeline.filter(p => p.isMilestone).length})
@@ -654,14 +655,14 @@ export const TrustGrowthD3Dashboard: React.FC = () => {
             Click any data point on graph to inspect detailed compliance audit trail
           </div>
         </div>
-      </div>
+      </Card>
 
       {/* Selected Point Inspection Panel */}
       {selectedPoint && (
         <div className="bg-slate-900/90 border border-purple-500/40 rounded-2xl p-6 shadow-2xl animate-fade-in relative">
           <button
             onClick={() => setSelectedPoint(null)}
-            className="absolute right-4 top-4 text-slate-500 hover:text-white text-xs font-mono p-1"
+            className="absolute right-4 top-4 text-slate-500 hover:text-slate-100 text-xs font-mono p-1"
           >
             ✕ Close
           </button>
@@ -677,7 +678,7 @@ export const TrustGrowthD3Dashboard: React.FC = () => {
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="text-base font-bold text-white">{selectedPoint.eventTitle}</h3>
+                  <h3 className="text-base font-bold text-slate-100">{selectedPoint.eventTitle}</h3>
                   {selectedPoint.isSpike && (
                     <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/40 uppercase">
                       Compliance Spike
@@ -693,7 +694,7 @@ export const TrustGrowthD3Dashboard: React.FC = () => {
             <div className="flex items-center gap-4 bg-slate-950 p-3 rounded-xl border border-slate-800">
               <div>
                 <span className="block text-[9px] font-mono text-slate-500 uppercase">Trust Score Level</span>
-                <span className="text-lg font-black text-white font-mono">{selectedPoint.score} pts</span>
+                <span className="text-lg font-black text-slate-100 font-mono">{selectedPoint.score} pts</span>
               </div>
               <div className="border-l border-slate-800 pl-4">
                 <span className="block text-[9px] font-mono text-slate-500 uppercase">Impact Delta</span>
@@ -719,8 +720,8 @@ export const TrustGrowthD3Dashboard: React.FC = () => {
       )}
 
       {/* Monthly Milestones & Timeline Log */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6">
-        <h3 className="text-base font-bold text-white mb-4 flex items-center gap-2 font-mono">
+      <Card radius="2xl" padding="md">
+        <h3 className="text-base font-bold text-slate-100 mb-4 flex items-center gap-2 font-mono">
           <Layers className="w-4 h-4 text-amber-400" />
           Verified Monthly Milestones Audit Log ({baseProfile.name})
         </h3>
@@ -767,7 +768,7 @@ export const TrustGrowthD3Dashboard: React.FC = () => {
             </div>
           ))}
         </div>
-      </div>
+      </Card>
     </div>
   );
 };

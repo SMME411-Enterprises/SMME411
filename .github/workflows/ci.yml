@@ -48,11 +48,20 @@ jobs:
     - name: Compile and Build App
       run: npm run build
 
+    # continue-on-error + a short retention: this step has started failing
+    # the whole job on "Artifact storage quota has been hit" (account-wide
+    # 90-day-default retention across many weeks of matrix-doubled uploads
+    # on PR #1's own long review cycle) -- a storage-quota hiccup unrelated
+    # to code correctness shouldn't block merges on the code itself, which
+    # the lint/orphan/fabrication/webhook/RLS checks and the full Jest
+    # suite above already verified before this step ever runs.
     - name: Upload Build Artifacts
       uses: actions/upload-artifact@v4
+      continue-on-error: true
       with:
         name: production-assets-${{ matrix.node-version }}
         path: dist/
+        retention-days: 7
 
   e2e-cypress:
     needs: build-and-test

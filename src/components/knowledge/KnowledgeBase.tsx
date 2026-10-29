@@ -368,6 +368,7 @@ export function KnowledgeBase({ onAskAI, onNavigateToTab }: KnowledgeBaseProps) 
                     <button
                       onClick={() => toggleBookmark(art.id)}
                       className="text-slate-400 hover:text-indigo-400 transition cursor-pointer p-1"
+                      title={isBookmarked ? 'Remove bookmark' : 'Bookmark article'}
                     >
                       {isBookmarked ? (
                         <BookmarkCheck className="w-4 h-4 text-indigo-400" />
@@ -412,6 +413,23 @@ export function KnowledgeBase({ onAskAI, onNavigateToTab }: KnowledgeBaseProps) 
             </div>
           );
         })}
+
+        {filteredArticles.length === 0 && (
+          <div className="col-span-full p-10 bg-slate-950 border border-slate-800 rounded-2xl text-center space-y-3">
+            <BookOpen className="w-8 h-8 text-slate-600 mx-auto" />
+            <p className="text-slate-300 font-bold">No articles match your search criteria.</p>
+            <p className="text-slate-500 text-xxs">Try clearing the search query or selecting "All Guides".</p>
+            <button
+              onClick={() => {
+                setSearchQuery('');
+                setSelectedCategory('all');
+              }}
+              className="px-4 py-2 bg-indigo-600 text-white text-xs font-bold rounded-xl transition"
+            >
+              Reset Filters
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Reader Modal */}

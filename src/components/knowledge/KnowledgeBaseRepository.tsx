@@ -1,5 +1,5 @@
 // src/components/knowledge/KnowledgeBaseRepository.tsx
-import React, { useState, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { 
   BookOpen, 
   Search, 
@@ -205,10 +205,16 @@ const KNOWLEDGE_ARTICLES: KnowledgeArticle[] = [
 export interface KnowledgeBaseRepositoryProps {
   onAskAI?: (promptText: string) => void;
   onNavigateToTab?: (tab: string) => void;
+  /** Pre-fills and re-applies the search box -- used by KnowledgeHub's quick-link guides to jump straight to a matching article below. */
+  initialSearchQuery?: string;
 }
 
-export function KnowledgeBaseRepository({ onAskAI, onNavigateToTab }: KnowledgeBaseRepositoryProps) {
-  const [searchQuery, setSearchQuery] = useState('');
+export function KnowledgeBaseRepository({ onAskAI, onNavigateToTab, initialSearchQuery }: KnowledgeBaseRepositoryProps) {
+  const [searchQuery, setSearchQuery] = useState(initialSearchQuery || '');
+
+  useEffect(() => {
+    if (initialSearchQuery) setSearchQuery(initialSearchQuery);
+  }, [initialSearchQuery]);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedArticle, setSelectedArticle] = useState<KnowledgeArticle | null>(null);
   const [bookmarkedIds, setBookmarkedIds] = useState<string[]>(['art-cipc-1', 'art-fund-1']);
@@ -252,7 +258,7 @@ export function KnowledgeBaseRepository({ onAskAI, onNavigateToTab }: KnowledgeB
   ];
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-8 space-y-6 text-xs shadow-2xl relative overflow-hidden">
+    <div id="knowledge-base-repository" className="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-8 space-y-6 text-xs shadow-2xl relative overflow-hidden">
       {/* Glow Header Background */}
       <div className="absolute top-0 right-0 w-80 h-80 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
 

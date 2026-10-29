@@ -26,6 +26,12 @@ export function KnowledgeHub({ businessId }: KnowledgeHubProps) {
   const [timelineEvents, setTimelineEvents] = useState<TimelineEvent[]>([]);
   const [stories, setStories] = useState<SuccessStory[]>([]);
   const [loading, setLoading] = useState(true);
+  const [repoSearchQuery, setRepoSearchQuery] = useState('');
+
+  function openGuide(searchTerm: string) {
+    setRepoSearchQuery(searchTerm);
+    document.getElementById('knowledge-base-repository')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
 
   useEffect(() => {
     async function loadData() {
@@ -69,8 +75,10 @@ export function KnowledgeHub({ businessId }: KnowledgeHubProps) {
             <Award className="w-5 h-5 text-emerald-300" />
           </div>
           <div className="text-left">
-            <span className="text-[9px] text-emerald-300 uppercase block font-bold tracking-widest">Active Footprint Rating</span>
-            <strong className="text-base font-black text-white">LEVEL 2 COMPLIANT</strong>
+            <span className="text-[9px] text-emerald-300 uppercase block font-bold tracking-widest">Compliance Milestones Logged</span>
+            <strong className="text-base font-black text-white">
+              {loading ? '...' : timelineEvents.filter((e) => e.type === 'milestone' || e.type === 'achievement').length}
+            </strong>
           </div>
         </div>
 
@@ -176,11 +184,15 @@ export function KnowledgeHub({ businessId }: KnowledgeHubProps) {
 
             <div className="space-y-2.5">
               {[
-                { title: 'CIPC Fast-track guide', desc: 'Secure company name & digital directorship', link: '#cipc' },
-                { title: 'POPIA compliance check', desc: 'Sovereign consumer data privacy protection rules', link: '#popia' },
-                { title: 'SARS Tax clearance guide', desc: 'Tendering compliance levels for public bids', link: '#tax' }
+                { title: 'CIPC Fast-track guide', desc: 'Secure company name & digital directorship', searchTerm: 'CIPC' },
+                { title: 'POPIA compliance check', desc: 'Sovereign consumer data privacy protection rules', searchTerm: 'POPIA' },
+                { title: 'SARS Tax clearance guide', desc: 'Tendering compliance levels for public bids', searchTerm: 'SARS' }
               ].map((guide, i) => (
-                <div key={i} className="flex gap-2.5 items-start p-1.5 rounded-xl hover:bg-slate-800/40 cursor-pointer transition-all">
+                <button
+                  key={i}
+                  onClick={() => openGuide(guide.searchTerm)}
+                  className="w-full flex gap-2.5 items-start p-1.5 rounded-xl hover:bg-slate-800/40 cursor-pointer transition-all text-left"
+                >
                   <div className="w-6.5 h-6.5 bg-emerald-500/10 text-emerald-400 light:bg-[#006A4E]/10 light:text-[#006A4E] rounded-lg flex items-center justify-center shrink-0 mt-0.5 font-bold text-xs">
                     {i + 1}
                   </div>
@@ -188,7 +200,7 @@ export function KnowledgeHub({ businessId }: KnowledgeHubProps) {
                     <h5 className="text-xxs font-black text-slate-100">{guide.title}</h5>
                     <p className="text-[9px] text-slate-400 mt-0.5">{guide.desc}</p>
                   </div>
-                </div>
+                </button>
               ))}
             </div>
           </div>
@@ -199,7 +211,7 @@ export function KnowledgeHub({ businessId }: KnowledgeHubProps) {
 
       {/* FULL KNOWLEDGE REPOSITORY & ARTICLE ARCHIVE */}
       <div className="pt-6 border-t border-slate-800">
-        <KnowledgeBaseRepository />
+        <KnowledgeBaseRepository initialSearchQuery={repoSearchQuery} />
       </div>
 
     </div>

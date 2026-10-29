@@ -59,6 +59,7 @@ const FieldAgentAccessGuard = lazyWithRetry(() => import('./components/agent/Fie
 const RequireSignedIn = lazyWithRetry(() => import('./components/auth/RequireSignedIn').then(m => ({ default: m.RequireSignedIn })));
 const WhatsAppOS = lazyWithRetry(() => import('./components/dashboard/WhatsAppOS'));
 const AboutPage = lazyWithRetry(() => import('./components/about/AboutPage'));
+const DeveloperDocsPage = lazyWithRetry(() => import('./components/docs/DeveloperDocsPage'));
 const VerifyPage = lazyWithRetry(() => import('./components/verification/VerifyPage'));
 const VerifyCertificatePage = lazyWithRetry(() => import('./app/verify/certificate/[id]/page'));
 const ResetPasswordPage = lazyWithRetry(() => import('./components/auth/ResetPasswordPage').then(m => ({ default: m.ResetPasswordPage })));
@@ -172,6 +173,7 @@ export default function App() {
                 <Route path="/legal/privacy" element={<LegalHub activeTab="privacy" />} />
                 <Route path="/legal/terms" element={<LegalHub activeTab="terms" />} />
                 <Route path="/about" element={<AboutPage />} />
+                <Route path="/docs" element={<DeveloperDocsPage />} />
                 <Route path="/blog" element={<BlogPage />} />
                 <Route path="/verify" element={<VerifyPage />} />
                 <Route path="/verify/:id" element={<VerifyPage />} />

@@ -85,9 +85,9 @@ All crucial milestones in the life of a township enterprise are recorded as stru
 4. **Certificate Issuance**: Distributes a cryptographically signed digital operating credential.
 5. **Business Passport Compilation**: Serializes a consolidated investor-ready business dossier.
 6. **Directory Registration**: Enrolls the profile in the regional trade directory.
-7. **Supplier Pool Invitation**: Injects access into local collective buying pools (e.g., Kasi Buying Consortium).
+7. **Supplier Pool Invitation**: Reserves a slot in an industry wholesale co-op pool, pending a real supplier partner match (no live supplier-matching integration exists yet, so the pool name and discount rate are left unassigned rather than fabricated).
 8. **Funding Eligibility Matching**: Aligns business telemetry with SEFA, NEF, and Ubuntu Growth Grant criteria.
-9. **Investor Visibility Engine**: Promotes compliant high-score businesses to the local funding grid.
+9. **Investor Visibility Engine**: Flags compliant high-score businesses as visible within SMME411's own internal investor-matching views (there is no external "funding grid" or similar named network).
 10. **Automated Reminders**: Schedules automatic compliance and audit notifications.
 
 ---

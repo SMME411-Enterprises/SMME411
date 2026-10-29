@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Mail, Phone, MapPin, ArrowRight, ShieldCheck,
@@ -66,6 +66,7 @@ const FOOTER_COLUMNS: FooterColumn[] = [
     heading: 'Company & Support',
     links: [
       { label: 'About SMME411', href: '/about' },
+      { label: 'Developer & Architecture Docs', href: '/docs' },
       { label: 'Ecosystem Blog', href: '/blog', badge: 'AEO / GEO' },
       { label: 'Business Support', href: '/support' },
       { label: 'Knowledge Base', href: '/knowledge' },
@@ -144,14 +145,34 @@ const TRUST_BADGES = [
   { icon: <Sparkles className="w-3.5 h-3.5" />, label: 'Secure Bank-Verified' },
 ];
 
-const IMPACT_STATS = [
-  { value: '2,500+', label: 'Businesses Supported', color: 'text-blue-400' },
-  { value: 'R 12.4M', label: 'Funding Unlocked', color: 'text-amber-400' },
-  { value: '1,800+', label: 'Jobs Created', color: 'text-emerald-400' },
-  { value: '23', label: 'Townships Active', color: 'text-indigo-400' },
+interface PublicImpactStats {
+  total_businesses: number;
+  total_funding_unlocked: number;
+  businesses_funded: number;
+  jobs_created: number;
+}
+
+const IMPACT_STAT_META = [
+  { key: 'total_businesses' as const, label: 'Businesses Supported', color: 'text-blue-400', format: (n: number) => n.toLocaleString() },
+  { key: 'total_funding_unlocked' as const, label: 'Funding Unlocked', color: 'text-amber-400', format: (n: number) => `R ${n.toLocaleString()}` },
+  { key: 'jobs_created' as const, label: 'Jobs Created', color: 'text-emerald-400', format: (n: number) => n.toLocaleString() },
+  { key: 'businesses_funded' as const, label: 'Businesses Funded', color: 'text-indigo-400', format: (n: number) => n.toLocaleString() },
 ];
 
 // ─── Newsletter ───────────────────────────────────────────────────────────────
+
+function useImpactStats() {
+  const [stats, setStats] = useState<PublicImpactStats | null>(null);
+  useEffect(() => {
+    fetch('/api/public/stats')
+      .then(res => res.json())
+      .then(data => {
+        if (data?.success) setStats(data);
+      })
+      .catch(() => {});
+  }, []);
+  return stats;
+}
 
 function NewsletterForm({ onNavigate, triggerNotification }: { onNavigate?: (tab: string) => void; triggerNotification?: (title: string, msg: string, type: 'success' | 'alert' | 'info') => void }) {
   const [email, setEmail] = useState('');
@@ -235,6 +256,7 @@ function NewsletterForm({ onNavigate, triggerNotification }: { onNavigate?: (tab
  */
 export function FooterAboutUs({ onNavigate, triggerNotification }: FooterAboutUsProps) {
   const navigate = useNavigate();
+  const impactStats = useImpactStats();
 
   function handleNavClick(tab: string, label: string) {
     if (onNavigate) {
@@ -348,10 +370,10 @@ export function FooterAboutUs({ onNavigate, triggerNotification }: FooterAboutUs
       <div className="border-b border-slate-800/60 bg-slate-900/30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6">
-            {IMPACT_STATS.map((stat) => (
+            {IMPACT_STAT_META.map((stat) => (
               <div key={stat.label} className="text-center sm:text-left">
                 <span className={`block text-2xl font-black tracking-tight ${stat.color}`}>
-                  {stat.value}
+                  {impactStats ? stat.format(impactStats[stat.key]) : '—'}
                 </span>
                 <span className="block text-[10px] font-mono text-slate-500 uppercase tracking-wider mt-0.5">
                   {stat.label}
@@ -522,13 +544,6 @@ export function FooterAboutUs({ onNavigate, triggerNotification }: FooterAboutUs
               for South African entrepreneurs ·
               <Zap className="w-3 h-3 text-amber-500/70 mx-0.5" />
               Powered by AI
-            </div>
-
-            <div className="flex items-center gap-2">
-              <span className="flex items-center gap-1 px-1.5 py-0.5 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[10px] font-mono font-bold rounded-md">
-                <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full inline-block animate-pulse"></span>
-                Trust Score: 785
-              </span>
             </div>
 
             <div className="flex items-center gap-4">

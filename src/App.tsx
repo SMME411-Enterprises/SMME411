@@ -15,29 +15,39 @@ import { ReferralAttributionCapture } from './components/agency/ReferralAttribut
 import HomePortal from './components/HomePortal';
 import { OwnerGovernanceHub } from './components/admin/OwnerGovernanceHub';
 
-// Helper function to retry failed dynamic imports (e.g. stale Vite dev chunks)
+// Helper function to retry failed dynamic imports (e.g. stale Vite dev
+// chunks, or a transient esbuild/dev-server hiccup under CPU/memory
+// pressure -- observed in CI: e2e-cypress's verify-business.cy.ts spec
+// hit a real, reproducible "Something went wrong" ErrorBoundary crash on
+// first navigation to this lazy route, which this single 800ms retry
+// wasn't giving the dev server enough time to recover from before giving
+// up and reloading once). Three attempts with increasing backoff (800ms,
+// 1600ms, 3200ms) give a slow/loaded dev server real room to catch up
+// before falling back to a full reload.
 function lazyWithRetry<T extends React.ComponentType<any>>(
   componentImport: () => Promise<any>
 ) {
   return lazy(async () => {
-    try {
-      const module = await componentImport();
-      return module.default ? module : { default: module };
-    } catch (error) {
-      console.warn('Dynamic import failed, retrying...', error);
-      await new Promise(resolve => setTimeout(resolve, 800));
+    const delaysMs = [0, 800, 1600, 3200];
+    let lastError: unknown;
+    for (let attempt = 0; attempt < delaysMs.length; attempt++) {
+      if (delaysMs[attempt] > 0) {
+        await new Promise(resolve => setTimeout(resolve, delaysMs[attempt]));
+      }
       try {
-        const retryModule = await componentImport();
-        return retryModule.default ? retryModule : { default: retryModule };
-      } catch (retryErr) {
-        console.error('Dynamic import retry failed, reloading page...', retryErr);
-        if (typeof window !== 'undefined' && !sessionStorage.getItem('dynamic_import_reloaded')) {
-          sessionStorage.setItem('dynamic_import_reloaded', 'true');
-          window.location.reload();
-        }
-        throw retryErr;
+        const module = await componentImport();
+        return module.default ? module : { default: module };
+      } catch (error) {
+        lastError = error;
+        console.warn(`Dynamic import failed (attempt ${attempt + 1}/${delaysMs.length}), retrying...`, error);
       }
     }
+    console.error('Dynamic import retries exhausted, reloading page...', lastError);
+    if (typeof window !== 'undefined' && !sessionStorage.getItem('dynamic_import_reloaded')) {
+      sessionStorage.setItem('dynamic_import_reloaded', 'true');
+      window.location.reload();
+    }
+    throw lastError;
   });
 }
 const FunderHub = lazyWithRetry(() => import('./components/funding/FunderHub').then(m => ({ default: m.FunderHub })));

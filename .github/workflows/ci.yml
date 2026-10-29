@@ -99,13 +99,19 @@ jobs:
       with:
         browser: chrome
 
+    # Same account-wide artifact storage quota issue as build-and-test's
+    # upload step above -- this step only ever runs after a real failure,
+    # so letting a quota hiccup also fail *this* step just adds a second,
+    # confusing failure signal on top of the real one.
     - name: Upload Cypress Screenshots on Failure
       if: failure()
       uses: actions/upload-artifact@v4
+      continue-on-error: true
       with:
         name: cypress-screenshots
         path: cypress/screenshots/
         if-no-files-found: ignore
+        retention-days: 7
 
   # public-site/ is a separate Next.js app (its own package.json,
   # tsconfig, Tailwind v3 config) with no shared dependency tree with the

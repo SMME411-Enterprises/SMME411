@@ -79,19 +79,24 @@ jobs:
     - name: Install Dependencies
       run: npm ci
 
+    # cypress-io/github-action@v6's own bundled `wait-on` (not this repo's --
+    # it installs its own copy) throws "Socket closed before the connection
+    # was established" within ~12ms of every single attempt, regardless of
+    # target (confirmed against both localhost and the literal 127.0.0.1
+    # loopback) -- a bug in that bundled version, not a reachability issue.
+    # This repo's own wait-on@9.0.4 (already a devDependency, the same one
+    # test:e2e uses locally) polls correctly, confirmed locally. Start the
+    # server and wait for it ourselves instead of handing that job to the
+    # action's own (buggy) orchestration.
+    - name: Start dev server
+      run: npm run dev &
+
+    - name: Wait for dev server
+      run: npx wait-on http://127.0.0.1:3000 --timeout 60000
+
     - name: Trigger Cypress Integration Test Runs
       uses: cypress-io/github-action@v6
       with:
-        start: npm run dev
-        # "localhost" resolves to the IPv6 loopback (::1) first on this
-        # runner's Node, but the dev server only binds 0.0.0.0 (IPv4) --
-        # the very first probe to ::1 gets an instant connection-refused
-        # that this wait-on version doesn't retry past, so every run
-        # failed in ~12ms with "Socket closed before the connection was
-        # established" regardless of how fast the server actually started.
-        # Point wait-on at the literal IPv4 loopback the server actually binds.
-        wait-on: 'http://127.0.0.1:3000'
-        wait-on-timeout: 60
         browser: chrome
 
     - name: Upload Cypress Screenshots on Failure

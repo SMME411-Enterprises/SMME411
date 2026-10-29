@@ -83,7 +83,14 @@ jobs:
       uses: cypress-io/github-action@v6
       with:
         start: npm run dev
-        wait-on: 'http://localhost:3000'
+        # "localhost" resolves to the IPv6 loopback (::1) first on this
+        # runner's Node, but the dev server only binds 0.0.0.0 (IPv4) --
+        # the very first probe to ::1 gets an instant connection-refused
+        # that this wait-on version doesn't retry past, so every run
+        # failed in ~12ms with "Socket closed before the connection was
+        # established" regardless of how fast the server actually started.
+        # Point wait-on at the literal IPv4 loopback the server actually binds.
+        wait-on: 'http://127.0.0.1:3000'
         wait-on-timeout: 60
         browser: chrome
 

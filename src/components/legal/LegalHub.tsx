@@ -209,7 +209,7 @@ export default function LegalHub({ activeTab: propActiveTab }: LegalHubProps) {
                     </p>
                     <ul className="list-disc pl-5 space-y-1.5 text-xs text-slate-400">
                       <li>Automated cashflow and trade analysis inside secure cloud instances.</li>
-                      <li>Creating cryptographic Trust Badges that you can embed on digital profiles.</li>
+                      <li>Creating verified Trust Badges, reflecting your live Trust Score, that you can embed on digital profiles.</li>
                       <li>Linking trading performance data to micro-funding platforms to pre-qualify you for financing.</li>
                       <li>Enabling local ward, zone captains, or municipal inspectors to verify permit validity in a secure, non-punitive manner.</li>
                     </ul>
@@ -233,7 +233,7 @@ export default function LegalHub({ activeTab: propActiveTab }: LegalHubProps) {
                     <ul className="list-disc pl-5 space-y-1.5 text-xs text-slate-400">
                       <li>The right to withdraw consent for any processing activity at any moment.</li>
                       <li>The right to request a full, downloadable archive of all information stored on your business.</li>
-                      <li>The right to request permanent, irreversible redaction (erasure) of your profile under Section 7.</li>
+                      <li>The right to request permanent, irreversible redaction (erasure) of your profile under Section 24.</li>
                     </ul>
                   </section>
 

@@ -23,6 +23,11 @@ import { ModalShell } from '../ui/ModalShell';
 import { Card } from '../ui/Card';
 import { Header } from '../layout/Header';
 import { Footer } from '../layout/Footer';
+import { TRUST_TIERS } from '../../lib/score/trustScale';
+
+const SILVER_MIN = TRUST_TIERS.find(t => t.id === 'silver')!.min;
+const GOLD_MIN = TRUST_TIERS.find(t => t.id === 'gold')!.min;
+const PLATINUM_MIN = TRUST_TIERS.find(t => t.id === 'platinum')!.min;
 
 const QRScanner = lazy(() => import('./QRScanner'));
 
@@ -1277,7 +1282,7 @@ export default function VerifyPage() {
                     <div className="space-y-0.5">
                       <div className="flex items-center justify-between">
                         <span className="font-extrabold text-amber-500 uppercase font-mono tracking-tight text-[9px]">MEMBER (BRONZE)</span>
-                        <span className="text-[8px] text-slate-500 font-mono">0-350 PTS</span>
+                        <span className="text-[8px] text-slate-500 font-mono">0-{SILVER_MIN - 1} PTS</span>
                       </div>
                       <p className="text-slate-400 leading-relaxed font-sans">
                         Self-declared informal trader. Standard access to dashboard, starter kits, and basic business tutorials.
@@ -1286,7 +1291,7 @@ export default function VerifyPage() {
                     <div className="space-y-0.5 border-t border-slate-900 pt-2">
                       <div className="flex items-center justify-between">
                         <span className="font-extrabold text-emerald-400 uppercase font-mono tracking-tight text-[9px]">VERIFIED (SILVER)</span>
-                        <span className="text-[8px] text-slate-500 font-mono">350-600 PTS</span>
+                        <span className="text-[8px] text-slate-500 font-mono">{SILVER_MIN}-{GOLD_MIN - 1} PTS</span>
                       </div>
                       <p className="text-slate-400 leading-relaxed font-sans">
                         ID & CIPC documents validated securely. Eligible for retail supplier discounts and micro-finance up to R5,000.
@@ -1295,7 +1300,7 @@ export default function VerifyPage() {
                     <div className="space-y-0.5 border-t border-slate-900 pt-2">
                       <div className="flex items-center justify-between">
                         <span className="font-extrabold text-amber-400 uppercase font-mono tracking-tight text-[9px]">TRUSTED (GOLD)</span>
-                        <span className="text-[8px] text-slate-500 font-mono">600-800 PTS</span>
+                        <span className="text-[8px] text-slate-500 font-mono">{GOLD_MIN}-{PLATINUM_MIN - 1} PTS</span>
                       </div>
                       <p className="text-slate-400 leading-relaxed font-sans">
                         Physically audited by local Zone Captain. Books cleared, eligible for bulk wholesaler deals and finance up to R15,000.
@@ -1304,7 +1309,7 @@ export default function VerifyPage() {
                     <div className="space-y-0.5 border-t border-slate-900 pt-2">
                       <div className="flex items-center justify-between">
                         <span className="font-extrabold text-purple-400 uppercase font-mono tracking-tight text-[9px]">ELITE (PLATINUM)</span>
-                        <span className="text-[8px] text-slate-500 font-mono">800+ PTS</span>
+                        <span className="text-[8px] text-slate-500 font-mono">{PLATINUM_MIN}+ PTS</span>
                       </div>
                       <p className="text-slate-400 leading-relaxed font-sans">
                         Track record of 95%+ repayment, active POS logs, full tax & regulatory compliance. Unlocks R5M fund access up to R50,000.

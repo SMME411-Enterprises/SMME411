@@ -41,7 +41,7 @@ export function DataSubjectRights({ businessId, triggerNotification }: DataSubje
   const exportData = async () => {
     setIsLoading(true);
     if (triggerNotification) {
-      triggerNotification("Compiling Ledger Archive...", "Generating cryptographic POPIA data export bundle.", "info");
+      triggerNotification("Compiling Ledger Archive...", "Generating your POPIA data export bundle.", "info");
     }
 
     try {

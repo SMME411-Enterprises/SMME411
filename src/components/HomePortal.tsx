@@ -2127,7 +2127,9 @@ export default function HomePortal({
               established: businessInfo.established,
               employees: businessInfo.employees,
               trustScore: businessInfo.trustScore,
-              location: businessInfo.location
+              location: businessInfo.location,
+              sars_active: businessInfo.sars_active,
+              sarsStatus: businessInfo.sarsStatus
             }}
           />
         </div>

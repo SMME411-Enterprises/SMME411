@@ -185,14 +185,11 @@ export function EnhancedBusinessPassport({ passport }: EnhancedBusinessPassportP
         >
           <Share2 size={12} /> Share LinkedIn
         </button>
-        <button 
-          onClick={() => {
-            // Placeholder download trigger
-            window.print();
-          }}
+        <button
+          onClick={() => window.print()}
           className="flex items-center justify-center gap-2 px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 rounded-xl font-mono text-xxs font-black uppercase tracking-wider transition-all cursor-pointer active:scale-95"
         >
-          <Download size={12} /> Download PDF
+          <Download size={12} /> Print / Save as PDF
         </button>
       </div>
     </div>

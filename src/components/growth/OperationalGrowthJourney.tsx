@@ -20,6 +20,7 @@ import {
   Search
 } from 'lucide-react';
 import { BusinessInfo, Mission } from '../../types';
+import { TRUST_SCORE_BASELINE } from '../../lib/score/trustScale';
 import TransformationDashboard from '../dashboard/TransformationDashboard';
 import { BusinessJourney } from '../journey/BusinessJourney';
 import { BusinessJourneyProgress } from '../journey/BusinessJourneyProgress';
@@ -35,25 +36,29 @@ interface OperationalGrowthJourneyProps {
   onNavigateToTab?: (tab: string) => void;
 }
 
+// Neutral fallback for when no real business is passed in -- this used to
+// be a fabricated demo business ("Gugulethu Spaza Traders", a fake CIPC
+// number, trustScore 785) that every caller without real businessInfo
+// would silently display as if it were real.
 const DEFAULT_BIZ: BusinessInfo = {
-  id: 'biz-default',
-  name: 'Gugulethu Spaza Traders',
-  owner: 'Siyabonga Nkosi',
-  location: 'Gugulethu, Western Cape',
-  registered: true,
-  cipcNumber: '2026/102943/07',
-  beeLevel: 'Level 1 (135% Recognition)',
-  vatRegistered: true,
-  established: '2022',
-  employees: 5,
-  trustScore: 785,
-  stage: 'growth' as any,
-  bankAccountOpened: true,
-  monthlyRevenue: 45000,
-  hasSLA: true,
-  permitStatus: 'approved',
-  industry: 'Retail & FMCG',
-  businessType: 'Spaza Superstore'
+  id: '',
+  name: 'Your Business',
+  owner: '',
+  location: '',
+  registered: false,
+  cipcNumber: '',
+  beeLevel: '',
+  vatRegistered: false,
+  established: '',
+  employees: 0,
+  trustScore: TRUST_SCORE_BASELINE,
+  stage: 'informal',
+  bankAccountOpened: false,
+  monthlyRevenue: 0,
+  hasSLA: false,
+  permitStatus: 'none',
+  industry: '',
+  businessType: ''
 };
 
 export function OperationalGrowthJourney({
@@ -89,6 +94,59 @@ export function OperationalGrowthJourney({
   };
 
   const bbeeStats = computeBBEE();
+
+  // Real signals this component actually has for funding readiness --
+  // not a hardcoded "SEFA Eligible" for every business regardless of
+  // registration/permit status.
+  const fundingEligible = businessInfo.registered || businessInfo.permitStatus === 'approved';
+  const nefEligible = businessInfo.registered && businessInfo.employees >= 3 && bbeeStats.level === 'Level 1 Contributor';
+
+  // Downloads a real .txt of the figures entered above -- this is a
+  // self-assessment, not a sworn affidavit. SMME411 has no integration
+  // with a Commissioner of Oaths or an accredited B-BBEE verification
+  // agency, so it can't issue a real certificate.
+  const handleExportBBEESummary = () => {
+    const dateStr = new Date().toLocaleDateString();
+    const summary =
+      `B-BBEE / ESD SELF-ASSESSMENT SUMMARY (NOT A SWORN AFFIDAVIT)\n` +
+      `Generated: ${dateStr}\n` +
+      `------------------------------------------------------------------------\n` +
+      `Business: ${businessInfo.name}\n` +
+      `CIPC Number: ${businessInfo.cipcNumber || 'Not registered'}\n` +
+      `------------------------------------------------------------------------\n` +
+      `Annual Turnover (self-reported): R ${annualTurnover.toLocaleString()}\n` +
+      `Black Ownership (self-reported): ${blackOwnership}%\n` +
+      `Youth Employees 18-35 (self-reported): ${youthEmployees}\n` +
+      `ESD Supplier Support (self-reported, ZAR/yr): R ${esdSpend.toLocaleString()}\n` +
+      `------------------------------------------------------------------------\n` +
+      `Calculated Recognition Level: ${bbeeStats.level} (${bbeeStats.recognition})\n` +
+      `Calculated Scorecard Points: ${bbeeStats.Points}\n` +
+      `Classification Basis: ${bbeeStats.status}\n` +
+      `------------------------------------------------------------------------\n` +
+      `This is a self-assessment based on the figures you entered above. It\n` +
+      `is NOT a sworn affidavit, a CIPC filing, or a legally binding B-BBEE\n` +
+      `certificate. A sworn affidavit must be commissioned by a Commissioner\n` +
+      `of Oaths or verified by an accredited B-BBEE verification agency.\n`;
+
+    try {
+      const blob = new Blob([summary], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `BBEE_Self_Assessment_${(businessInfo.name || 'business').replace(/\s+/g, '_')}.txt`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      triggerNotification(
+        "Self-Assessment Downloaded",
+        "This is a self-assessment summary, not a sworn B-BBEE affidavit.",
+        "info"
+      );
+    } catch (err) {
+      triggerNotification("Download Failed", "Could not download the summary in this browser.", "alert");
+    }
+  };
 
   return (
     <div className="space-y-6" id="operational-growth-journey-root">
@@ -130,7 +188,6 @@ export function OperationalGrowthJourney({
               <div className="flex items-center gap-1.5 justify-center sm:justify-start">
                 <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
                 <span className="text-lg font-black text-slate-100 font-mono">{businessInfo.trustScore}</span>
-                <span className="text-[10px] text-emerald-400 font-bold">+15%</span>
               </div>
             </div>
 
@@ -138,7 +195,7 @@ export function OperationalGrowthJourney({
               <span className="text-[9px] text-slate-400 font-extrabold uppercase tracking-wider block">Est. YoY Growth</span>
               <div className="flex items-center gap-1.5 justify-center sm:justify-start">
                 <TrendingUp className="w-4 h-4 text-indigo-400 shrink-0" />
-                <span className="text-lg font-black text-slate-100 font-mono">+38.5%</span>
+                <span className="text-xs font-black text-slate-400 uppercase font-mono">Not tracked yet</span>
               </div>
             </div>
 
@@ -146,7 +203,9 @@ export function OperationalGrowthJourney({
               <span className="text-[9px] text-slate-400 font-extrabold uppercase tracking-wider block">Funding Status</span>
               <div className="flex items-center gap-1.5 justify-center sm:justify-start">
                 <Coins className="w-4 h-4 text-amber-400 shrink-0" />
-                <span className="text-xs font-black text-emerald-400 uppercase font-mono">SEFA Eligible</span>
+                <span className={`text-xs font-black uppercase font-mono ${fundingEligible ? 'text-emerald-400' : 'text-slate-400'}`}>
+                  {fundingEligible ? 'SEFA Eligible' : 'Not Yet Eligible'}
+                </span>
               </div>
             </div>
 
@@ -361,27 +420,25 @@ export function OperationalGrowthJourney({
                   </div>
                   <div className="flex justify-between items-center text-slate-300">
                     <span>ESD Recognition Score:</span>
-                    <span className="font-mono text-indigo-400 font-extrabold">100% Verified</span>
+                    <span className="font-mono text-indigo-400 font-extrabold">
+                      {esdSpend > 0 ? '100% Verified' : 'No ESD Spend Logged'}
+                    </span>
                   </div>
                   <div className="flex justify-between items-center text-slate-300">
                     <span>CIPC Sworn Affidavit:</span>
-                    <span className="font-mono text-emerald-400 font-extrabold">Compliant</span>
+                    <span className={`font-mono font-extrabold ${businessInfo.registered ? 'text-emerald-400' : 'text-slate-400'}`}>
+                      {businessInfo.registered ? 'Compliant' : 'Not Yet Registered'}
+                    </span>
                   </div>
                 </div>
               </div>
 
               <button
-                onClick={() => {
-                  triggerNotification(
-                    "B-BBEE Certificate Generated",
-                    `Level 1 Affidavit verified for ${businessInfo.name} (${bbeeStats.recognition} recognition).`,
-                    "success"
-                  );
-                }}
+                onClick={handleExportBBEESummary}
                 className="w-full h-11 bg-emerald-600 hover:bg-emerald-500 active:scale-98 text-white font-bold text-xs rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer"
               >
                 <FileText className="w-4 h-4 shrink-0" />
-                <span>Export B-BBEE Level 1 Affidavit</span>
+                <span>Export B-BBEE Self-Assessment (.txt)</span>
               </button>
             </div>
 
@@ -420,17 +477,19 @@ export function OperationalGrowthJourney({
                   <h4 className="font-extrabold text-slate-100 text-sm">SEFA Micro-Credit</h4>
                   <span className="text-[10px] text-slate-400 font-mono">Tier 1 SMME Facility</span>
                 </div>
-                <span className="px-2 py-0.5 bg-emerald-500/15 text-emerald-400 text-[10px] font-mono font-bold rounded">Pre-Approved</span>
+                <span className={`px-2 py-0.5 text-[10px] font-mono font-bold rounded ${fundingEligible ? 'bg-emerald-500/15 text-emerald-400' : 'bg-slate-800 text-slate-400'}`}>
+                  {fundingEligible ? 'Eligible' : 'Not Yet Eligible'}
+                </span>
               </div>
               <div className="text-2xl font-black text-slate-100 font-mono">R 50,000 - R 250,000</div>
               <p className="text-xxs text-slate-400 leading-relaxed">
                 Requires 60 days of verified cashbook ledger inputs and active municipal permit.
               </p>
-              <button 
-                onClick={() => triggerNotification("Application Initiated", "SEFA Micro-Credit portal opened for fast verification", "success")}
+              <button
+                onClick={() => onNavigateToTab?.('funding')}
                 className="w-full h-9 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-100 text-xs font-bold rounded-xl transition-all cursor-pointer"
               >
-                Apply SEFA Micro-Credit
+                View SEFA Micro-Credit
               </button>
             </div>
 
@@ -440,17 +499,19 @@ export function OperationalGrowthJourney({
                   <h4 className="font-extrabold text-slate-100 text-sm">NEF Township Fund</h4>
                   <span className="text-[10px] text-slate-400 font-mono">Expansion Capital</span>
                 </div>
-                <span className="px-2 py-0.5 bg-indigo-500/15 text-indigo-400 text-[10px] font-mono font-bold rounded">Eligible</span>
+                <span className={`px-2 py-0.5 text-[10px] font-mono font-bold rounded ${nefEligible ? 'bg-indigo-500/15 text-indigo-400' : 'bg-slate-800 text-slate-400'}`}>
+                  {nefEligible ? 'Eligible' : 'Not Yet Eligible'}
+                </span>
               </div>
               <div className="text-2xl font-black text-slate-100 font-mono">R 250,000 - R 1,500,000</div>
               <p className="text-xxs text-slate-400 leading-relaxed">
                 For registered Pty Ltd enterprises with B-BBEE Level 1 status and 3+ employees.
               </p>
-              <button 
-                onClick={() => triggerNotification("NEF Prospectus Generated", "Township expansion portfolio compiled", "success")}
+              <button
+                onClick={() => onNavigateToTab?.('funding')}
                 className="w-full h-9 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-100 text-xs font-bold rounded-xl transition-all cursor-pointer"
               >
-                Apply NEF Expansion
+                View NEF Expansion
               </button>
             </div>
 
@@ -460,7 +521,7 @@ export function OperationalGrowthJourney({
                   <h4 className="font-extrabold text-slate-100 text-sm">Wholesaler Credit Line</h4>
                   <span className="text-[10px] text-slate-400 font-mono">Inventory Revolving</span>
                 </div>
-                <span className="px-2 py-0.5 bg-amber-500/15 text-amber-400 text-[10px] font-mono font-bold rounded">Active (30-day)</span>
+                <span className="px-2 py-0.5 bg-amber-500/15 text-amber-400 text-[10px] font-mono font-bold rounded">Available (30-day)</span>
               </div>
               <div className="text-2xl font-black text-slate-100 font-mono">R 35,000 Limit</div>
               <p className="text-xxs text-slate-400 leading-relaxed">
@@ -504,14 +565,18 @@ export function OperationalGrowthJourney({
               <span className="text-[10px] text-emerald-400 font-mono font-bold uppercase">Stage 2 - Registered</span>
               <h4 className="text-sm font-extrabold text-slate-100">CIPC & Tax Formalization</h4>
               <p className="text-xxs text-slate-400">Unlocked: Free CIPC name registration, Sworn BEE Level 1 Affidavit.</p>
-              <span className="text-[10px] text-emerald-400 font-bold block">✓ Completed</span>
+              {businessInfo.registered ? (
+                <span className="text-[10px] text-emerald-400 font-bold block">✓ Completed</span>
+              ) : (
+                <span className="text-[10px] text-slate-500 block">🔒 Register your business to unlock</span>
+              )}
             </div>
 
             <div className="p-4 bg-slate-950 border border-indigo-500/40 rounded-2xl space-y-2 shadow-lg shadow-indigo-500/10">
               <span className="text-[10px] text-indigo-400 font-mono font-bold uppercase">Stage 3 - Compliant (Current)</span>
               <h4 className="text-sm font-extrabold text-slate-100">Permits & SLAs</h4>
               <p className="text-xxs text-slate-400">Unlocked: Municipal trading permit, Wholesaler SLA protection, SEFA fast-track.</p>
-              <span className="text-[10px] text-indigo-400 font-bold block">In Progress (785 Trust DNA)</span>
+              <span className="text-[10px] text-indigo-400 font-bold block">In Progress ({businessInfo.trustScore} Trust DNA)</span>
             </div>
 
             <div className="p-4 bg-slate-950 border border-slate-800 rounded-2xl space-y-2 opacity-60">

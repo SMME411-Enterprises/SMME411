@@ -95,8 +95,26 @@ interface PublicImpactStats {
   compliance_achieved: number;
 }
 
+// When this page is mounted standalone at /about (no onNavigate from a
+// parent shell), these buttons used to silently no-op. Each tab name maps
+// to the closest real standalone route so they still go somewhere.
+const STANDALONE_ROUTE_FOR_TAB: Record<string, string> = {
+  compliance: '/verification',
+  partners: '/community',
+  procure: '/commerce',
+  funding: '/funder',
+  home: '/'
+};
+
 export default function AboutPage({ onNavigate, triggerNotification, showChrome = true }: AboutPageProps) {
   const navigate = useNavigate();
+  const goToTab = (tab: string) => {
+    if (onNavigate) {
+      onNavigate(tab);
+    } else {
+      navigate(STANDALONE_ROUTE_FOR_TAB[tab] || '/');
+    }
+  };
   const [selectedHub, setSelectedHub] = useState<'ALL' | 'WC' | 'GP' | 'KZN' | 'EC'>('ALL');
   const [hoveredTownship, setHoveredTownship] = useState<TownshipData | null>(null);
   const [impactStats, setImpactStats] = useState<PublicImpactStats | null>(null);
@@ -376,7 +394,7 @@ export default function AboutPage({ onNavigate, triggerNotification, showChrome 
                 </div>
                 <button 
                   onClick={() => {
-                    if (onNavigate) onNavigate('compliance');
+                    goToTab('compliance');
                     if (triggerNotification) {
                       triggerNotification("Compliance Station", "Opening Compliance and Registry documents tracker.", "info");
                     }
@@ -397,7 +415,7 @@ export default function AboutPage({ onNavigate, triggerNotification, showChrome 
                 </div>
                 <button 
                   onClick={() => {
-                    if (onNavigate) onNavigate('partners');
+                    goToTab('partners');
                     if (triggerNotification) {
                       triggerNotification("Traders Network", "Opening Community Captains and Supplier alliance panels.", "info");
                     }
@@ -418,7 +436,7 @@ export default function AboutPage({ onNavigate, triggerNotification, showChrome 
                 </div>
                 <button 
                   onClick={() => {
-                    if (onNavigate) onNavigate('procure');
+                    goToTab('procure');
                     if (triggerNotification) {
                       triggerNotification("Supply Chain Portal", "Acquiring access to collective bulk procurement.", "info");
                     }
@@ -439,7 +457,7 @@ export default function AboutPage({ onNavigate, triggerNotification, showChrome 
                 </div>
                 <button 
                   onClick={() => {
-                    if (onNavigate) onNavigate('funding');
+                    goToTab('funding');
                     if (triggerNotification) {
                       triggerNotification("Funding Readiness", "Opening direct SEFA micro-grant evaluation checklist.", "info");
                     }
@@ -676,7 +694,7 @@ export default function AboutPage({ onNavigate, triggerNotification, showChrome 
                     Active Hover Selection
                   </span>
                 </div>
-                <span>Total Nodes: 23 Active Registers</span>
+                <span>Total Nodes: {TOWNSHIPS_DATA.length} Active Registers</span>
               </div>
             </div>
 
@@ -924,7 +942,7 @@ export default function AboutPage({ onNavigate, triggerNotification, showChrome 
             <div className="pt-2">
               <button 
                 onClick={() => {
-                  if (onNavigate) onNavigate('home');
+                  goToTab('home');
                   if (triggerNotification) {
                     triggerNotification("Onboarding Setup", "Pathways Selection screen opened successfully.", "success");
                   }

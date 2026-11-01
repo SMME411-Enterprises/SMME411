@@ -176,16 +176,12 @@ export function BlogPage() {
   // Search & Filter state
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
-  const [likes, setLikes] = useState<Record<string, number>>({
-    'post-1': 148,
-    'post-2': 92,
-    'post-3': 234
-  });
+  const [likes, setLikes] = useState<Record<string, number>>({});
   const [hasLiked, setHasLiked] = useState<Record<string, boolean>>({});
 
   // Conversational Search Q&A Engine (AEO Sandbox)
   const [conversationalQuery, setConversationalQuery] = useState('');
-  const [conversationalAnswer, setConversationalAnswer] = useState<typeof AEO_SANDBOX_QUESTIONS[0] | null>(null);
+  const [conversationalAnswer, setConversationalAnswer] = useState<(typeof AEO_SANDBOX_QUESTIONS[0] & { isSynthetic?: boolean }) | null>(null);
   const [isAnswering, setIsAnswering] = useState(false);
   const [customQuery, setCustomQuery] = useState('');
 
@@ -225,7 +221,7 @@ export function BlogPage() {
   const handleLike = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
     if (hasLiked[id]) return;
-    setLikes(prev => ({ ...prev, [id]: prev[id] + 1 }));
+    setLikes(prev => ({ ...prev, [id]: (prev[id] || 0) + 1 }));
     setHasLiked(prev => ({ ...prev, [id]: true }));
   };
 
@@ -275,12 +271,15 @@ export function BlogPage() {
           link: `/blog?id=${matched.id}`
         });
       } else {
-        // Generative synthetic default response summarizing SMME411 knowledge
+        // Generative synthetic default response summarizing SMME411 knowledge --
+        // no real citation backs this one, unlike the two branches above, so
+        // it's flagged isSynthetic and rendered without the "Verified" framing.
         setConversationalAnswer({
           q: questionText,
           a: `We analyzed our regional township databases for "${questionText}". To unlock micro-loans, permit compliance, or cooperatives in Mitchells Plain, Gugulethu, and Soweto, register on SMME411 and maintain a high Trust DNA Score above 750 through daily ledger updates.`,
           source: `SMME411 Economic Research Bot`,
-          link: `/passport`
+          link: `/passport`,
+          isSynthetic: true
         });
       }
       setIsAnswering(false);
@@ -724,7 +723,7 @@ export function BlogPage() {
                 }`}
               >
                 <ThumbsUp className="w-3.5 h-3.5" />
-                <span>Like Article ({likes[activePost.id]})</span>
+                <span>Like Article ({likes[activePost.id] || 0})</span>
               </button>
               <span className="text-slate-700 font-mono text-[10px]">|</span>
               <span className="text-xxs text-slate-500 font-mono">Published: May/June 2026</span>
@@ -753,7 +752,7 @@ export function BlogPage() {
               Ecosystem <span className="bg-gradient-to-r from-indigo-400 to-cyan-400 light:from-indigo-600 light:to-cyan-600 bg-clip-text text-transparent">Insights Hub</span>
             </h1>
             <p className="text-xs sm:text-sm text-slate-400 leading-relaxed font-sans">
-              Optimized for search engines, voice agents, and generative answer assistants. Read fully audited economic studies on Mitchells Plain, Gugulethu, and Cape Town Ward 39 traders.
+              Optimized for search engines, voice agents, and generative answer assistants. Read illustrative economic studies on Mitchells Plain, Gugulethu, and Cape Town Ward 39 traders.
             </p>
           </div>
 
@@ -869,9 +868,15 @@ export function BlogPage() {
                   <div>
                     <div className="flex items-center justify-between border-b border-slate-900 pb-2.5 mb-3">
                       <span className="text-[9px] font-mono text-slate-500 uppercase">AEO Answer Generator output</span>
-                      <span className="text-[9px] font-mono font-bold text-emerald-400 uppercase tracking-wider flex items-center gap-1 animate-pulse">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span> Verified Source
-                      </span>
+                      {conversationalAnswer && !conversationalAnswer.isSynthetic ? (
+                        <span className="text-[9px] font-mono font-bold text-emerald-400 uppercase tracking-wider flex items-center gap-1 animate-pulse">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span> Curated Source
+                        </span>
+                      ) : (
+                        <span className="text-[9px] font-mono font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1">
+                          <span className="w-1.5 h-1.5 rounded-full bg-slate-600 inline-block"></span> AI-Generated (Unverified)
+                        </span>
+                      )}
                     </div>
 
                     {isAnswering ? (
@@ -891,7 +896,7 @@ export function BlogPage() {
                           </p>
                         </div>
                         <div className="flex items-center gap-2 text-[10px] font-mono text-slate-500 pt-1">
-                          <span>Verified Citations:</span>
+                          <span>{conversationalAnswer.isSynthetic ? 'Generated by:' : 'Source:'}</span>
                           <span className="text-slate-300 font-bold bg-slate-900 px-2 py-0.5 rounded border border-slate-800">{conversationalAnswer.source}</span>
                         </div>
                       </div>
@@ -905,7 +910,7 @@ export function BlogPage() {
 
                   {conversationalAnswer && !isAnswering && (
                     <div className="pt-4 border-t border-slate-900/50 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 text-xxs font-mono">
-                      <span className="text-slate-600">AEO Ranking Score: #1 Featured snippet on WhatsApp & Voice Search</span>
+                      <span className="text-slate-600">Simulated AEO preview -- not a real search ranking</span>
                       <button
                         onClick={() => {
                           if (conversationalAnswer.link) {
@@ -1224,7 +1229,7 @@ export function BlogPage() {
 
                   <div className="pt-4 border-t border-slate-900/50 text-[9px] font-mono text-slate-600 flex items-center justify-between">
                     <span>Target Platform: SMME411 blog</span>
-                    <span>100% SGE / GEO Compliant</span>
+                    <span>Structured for AI &amp; Voice Search discovery</span>
                   </div>
                 </div>
               </div>
@@ -1311,7 +1316,7 @@ export function BlogPage() {
                       className={`flex items-center gap-1 hover:text-emerald-400 transition-colors cursor-pointer ${hasLiked[post.id] ? 'text-emerald-400' : ''}`}
                     >
                       <ThumbsUp className="w-3.5 h-3.5" />
-                      <span>{likes[post.id]}</span>
+                      <span>{likes[post.id] || 0}</span>
                     </button>
                   </div>
                 </article>

@@ -86,7 +86,7 @@ All crucial milestones in the life of a township enterprise are recorded as stru
 5. **Business Passport Compilation**: Serializes a consolidated investor-ready business dossier.
 6. **Directory Registration**: Enrolls the profile in the regional trade directory.
 7. **Supplier Pool Invitation**: Reserves a slot in an industry wholesale co-op pool, pending a real supplier partner match (no live supplier-matching integration exists yet, so the pool name and discount rate are left unassigned rather than fabricated).
-8. **Funding Eligibility Matching**: Aligns business telemetry with SEFA, NEF, and Ubuntu Growth Grant criteria.
+8. **Funding Eligibility Matching**: Aligns business telemetry with SEFA, SEDA, Nedbank, and SAB Foundation criteria.
 9. **Investor Visibility Engine**: Flags compliant high-score businesses as visible within SMME411's own internal investor-matching views (there is no external "funding grid" or similar named network).
 10. **Automated Reminders**: Schedules automatic compliance and audit notifications.
 
@@ -107,8 +107,8 @@ Designed with strict empathy for township entrepreneurs operating on lower-end A
 
 * **High-Contrast Typography**: Uses Space Grotesk and Inter pairings with high-contrast slate grids for outdoor readability.
 * **Offline-First Trade Preservation (`src/lib/offline-first.ts`)**: Queues transaction records, wholesale orders, and business logs in durable client cache (`safeStorage`) during connection blackouts.
-* **Real-time Diagnostics & Indicators (`src/components/offline/OfflineIndicator.tsx`)**: Displays color-coded connectivity status bars.
-* **Offline Conflict Resolution (`src/components/offline/OfflineConflictResolver.tsx`)**: Evaluates conflicting updates between offline records and remote ledgers.
+* **Queued-write Status (`src/components/offline/SyncPendingToast.tsx`)**: Surfaces pending/queued writes in the UI while offline.
+* **Offline Conflict Tracking (`getConflicts`/`resolveConflict` in `src/lib/offline-first.ts`)**: Tracks and resolves conflicting updates between offline records and remote ledgers.
 
 ---
 

@@ -44,7 +44,7 @@ const WORKFLOW_STEPS = [
   'Business Passport Compilation -- serializes a consolidated investor-ready business dossier.',
   'Directory Registration -- enrolls the profile in the regional trade directory.',
   'Supplier Pool Invitation -- reserves a slot in an industry wholesale co-op pool, pending a real supplier partner match (no live supplier-matching integration exists yet, so no pool name or discount rate is promised).',
-  'Funding Eligibility Matching -- aligns business telemetry with SEFA, NEF, and Ubuntu Growth Grant criteria.',
+  'Funding Eligibility Matching -- aligns business telemetry with SEFA, SEDA, Nedbank, and SAB Foundation criteria.',
   "Investor Visibility -- flags compliant, high-score businesses as visible within SMME411's own internal investor-matching views (there is no external \"funding grid\" or similar named network).",
   'Automated Reminders -- schedules compliance and audit notifications.',
 ];
@@ -59,8 +59,8 @@ const SECURITY_POINTS = [
 const OFFLINE_POINTS = [
   'High-contrast typography (Space Grotesk / Inter) tuned for outdoor, direct-sunlight readability.',
   'Offline-first trade preservation (src/lib/offline-first.ts) queues transactions, orders, and logs in durable client storage during connection blackouts.',
-  'Real-time connectivity indicators (src/components/offline/OfflineIndicator.tsx).',
-  'Offline conflict resolution (src/components/offline/OfflineConflictResolver.tsx) reconciles offline records against the remote ledger once back online.',
+  'Queued-write status surfaced in the UI (src/components/offline/SyncPendingToast.tsx).',
+  'Offline conflict tracking (getConflicts/resolveConflict in src/lib/offline-first.ts) reconciles offline records against the remote ledger once back online.',
 ];
 
 // ─── API content (docs/api.md) ─────────────────────────────────────────────

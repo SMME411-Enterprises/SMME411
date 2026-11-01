@@ -95,8 +95,8 @@ const EASY_DICTIONARY = [
 ];
 
 export function BusinessSupportPage({
-  score = 785,
-  businessName = "Gugulethu Spaza Traders",
+  score,
+  businessName,
   contracts = [],
   onEscalateSLA,
   onAdvanceTrustScore,
@@ -135,10 +135,7 @@ export function BusinessSupportPage({
   // Help Ticket state
   const [ticketCategory, setTicketCategory] = useState('Loans & Money');
   const [ticketDescription, setTicketDescription] = useState('');
-  const [activeTickets, setActiveTickets] = useState<SupportTicket[]>([
-    { id: "T-9902", category: "App Help", description: "My WhatsApp Ledger sales did not trigger +2 points immediately yesterday.", status: 'resolved', createdAt: '2026-06-02' },
-    { id: "T-1004", category: "Loans & Money", description: "Requesting help with Tier 1 Microfinance document upload.", status: 'pending', createdAt: '2026-06-03' }
-  ]);
+  const [activeTickets, setActiveTickets] = useState<SupportTicket[]>([]);
 
   // Handle Query Submit for AI Coach Thokozani
   const handleQuerySubmit = async (e: React.FormEvent) => {
@@ -154,8 +151,8 @@ export function BusinessSupportPage({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           message: interestInput + " (Please explain your response in very simple terms so that a 15-year old high school student in South Africa can understand immediately!)",
-          score,
-          name: businessName
+          ...(score !== undefined ? { score } : {}),
+          ...(businessName ? { name: businessName } : {})
         })
       });
 
@@ -530,8 +527,8 @@ export function BusinessSupportPage({
                               {c.partnerName} ({c.type})
                             </option>
                           ))}
-                          <option value="simulated-metro">Metro wholesales (Bread Crate Contract #5521)</option>
-                          <option value="simulated-tiger">Soweto Grain Wholesales Ltd (#9921)</option>
+                          <option value="simulated-metro">Metro wholesales (Bread Crate Contract #5521) (example)</option>
+                          <option value="simulated-tiger">Soweto Grain Wholesales Ltd (#9921) (example)</option>
                         </select>
                       </div>
 

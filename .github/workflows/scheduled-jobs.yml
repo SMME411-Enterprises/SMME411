@@ -22,11 +22,17 @@
 #   SUPABASE_URL                -- same project the app already uses
 #   SUPABASE_SERVICE_ROLE_KEY   -- needed to call the Edge Functions
 #
-# Not wired up yet: the script's 4th task (a health check against the
-# running app's own /api/monitor endpoint) needs APP_BASE_URL, the app's
-# real deployed URL. There's no deployment yet, so that task is skipped
-# by the script itself until APP_BASE_URL is set as a secret here and a
-# matching schedule is added below.
+# Not wired up yet: the script's health-check task (against the running
+# app's own /api/monitor endpoint) needs APP_BASE_URL, the app's real
+# deployed URL. There's no deployment yet, so that task is skipped by the
+# script itself until APP_BASE_URL is set as a secret here.
+#
+# Business Advisor (daily/weekly) -- the six standing Command Centre
+# instructions in backend/lib/business-advisor.js -- is wired up below,
+# but likewise only does anything real once APP_BASE_URL, CRON_SECRET
+# (matching the backend's own CRON_SECRET env var) and GEMINI_API_KEY (on
+# the deployed backend itself, not here) are all set. Until then the
+# script skips it honestly rather than failing or faking a result.
 name: Scheduled Backend Jobs
 
 on:
@@ -35,6 +41,10 @@ on:
     - cron: "0 18 * * *"
     # Every 4 hours -- follow-up engine.
     - cron: "0 */4 * * *"
+    # 06:00 UTC daily -- Business Advisor's five daily instructions.
+    - cron: "0 6 * * *"
+    # 06:30 UTC every Monday -- Business Advisor's weekly review.
+    - cron: "30 6 * * 1"
   workflow_dispatch: {}
 
 jobs:
@@ -63,3 +73,33 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: bash backend/cron/activate-cron-jobs.sh followup
+
+  advisor-daily-task:
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '0 6 * * *'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Run Business Advisor (daily)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          APP_BASE_URL: ${{ secrets.APP_BASE_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: bash backend/cron/activate-cron-jobs.sh advisor-daily
+
+  advisor-weekly-task:
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '30 6 * * 1'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Run Business Advisor (weekly)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          APP_BASE_URL: ${{ secrets.APP_BASE_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: bash backend/cron/activate-cron-jobs.sh advisor-weekly

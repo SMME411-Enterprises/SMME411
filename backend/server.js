@@ -126,6 +126,7 @@ import { smsRoutes, processScheduledSms } from './routes/sms.js';
 import { smmeRoutes } from './routes/smmes.js';
 import { automationRoutes } from './routes/automation.js';
 import { commandCentreRoutes } from './routes/command-centre.js';
+import { advisorBusinessRoutes } from './routes/advisor-business.js';
 import { adminVerificationReviewRoutes } from './routes/admin/verification-review.js';
 import { crmRoutes } from './routes/crm.js';
 import coreLegacyRoutes from './routes/core-legacy.js';
@@ -258,6 +259,8 @@ app.use('/api/agency/generate-blog', sensitiveLimiter);
 // '/api', not '/api/ai', so the real path is '/api/advisor/chat'. The old
 // path never matched a single incoming request, so this limiter never ran.
 app.use('/api/advisor/chat', sensitiveLimiter);
+// Business Advisor "generate" calls are real, billed Gemini requests too.
+app.use('/api/advisor/business', sensitiveLimiter);
 // /api/email/send-test and /enqueue can relay real SMTP mail from the
 // platform's real domain to arbitrary external addresses -- admin-gated
 // already, but that alone has no per-recipient/day throttle beyond the
@@ -304,6 +307,7 @@ app.use('/api/investor-commitments', investorCommitmentRoutes);
 app.use('/api/referrals', referralRoutes);
 app.use('/api/coach', coachRoutes);
 app.use('/api/command-centre', commandCentreRoutes);
+app.use('/api/advisor/business', advisorBusinessRoutes);
 app.use('/api/admin/verification', adminVerificationReviewRoutes);
 app.use('/api/crm', crmRoutes);
 

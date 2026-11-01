@@ -8,6 +8,7 @@ import { isValidProviderKey } from '../shared.js';
 import { getLaunchChecklist } from '../../src/lib/launch-readiness.ts';
 import { WhiteLabelPlatform } from '../../src/lib/white-label/white-label-platform.ts';
 import { Observability } from '../../src/lib/monitoring/observability.ts';
+import { gatherFounderMetrics } from '../lib/business-metrics.js';
 
 const whiteLabelPlatform = new WhiteLabelPlatform();
 
@@ -219,21 +220,42 @@ router.get('/logs', (req, res) => {
 });
 
 // GET /api/command-centre/metrics
-router.get('/metrics', (req, res) => {
-  res.json({
-    success: true,
-    founderMetrics: {
-      mrr: 125500,
-      arr: 1506000,
-      businesses: { total: 412, active: 380, new: 24 },
-      funding: { applications: 48, approved: 36, totalValue: 4500000 },
-      municipalities: { total: 3, active: 3, revenue: 120000 },
-      agencies: { total: 4, active: 4, revenue: 85000 },
-      churn: 1.8,
-      revenuePerUser: 420,
-      trustScoreGrowth: 84
-    }
-  });
+// GET /api/command-centre/metrics -- previously hardcoded entirely
+// invented numbers (MRR R125,500, ARR R1,506,000, 412 businesses, R4.5M
+// funding approved, 1.8% churn, etc.) on the founder's own real-money
+// dashboard, regardless of what the database actually held. Now computed
+// for real from businesses/certificate_purchases/sponsor_listings and the
+// same impact-warehouse view the public stats page already relies on. A
+// figure this platform genuinely cannot measure yet (e.g. churn, which
+// needs a cancellation/renewal event this codebase doesn't track) is
+// reported as null, not a plausible-looking guess.
+router.get('/metrics', async (req, res) => {
+  try {
+    const metrics = await gatherFounderMetrics();
+    res.json({
+      success: true,
+      founderMetrics: {
+        revenue: metrics.revenue,
+        businesses: {
+          total: metrics.businesses.total,
+          newLast7Days: metrics.businesses.newLast7Days,
+          newLast30Days: metrics.businesses.newLast30Days
+        },
+        trustScoreDistribution: metrics.trustScoreDistribution,
+        fundingUnlocked: metrics.fundingUnlocked,
+        businessesFunded: metrics.businessesFunded,
+        jobsCreated: metrics.jobsCreated,
+        complianceAchieved: metrics.complianceAchieved,
+        dailyActiveUsers: metrics.dailyActiveUsers,
+        dailyActiveUsersTrackingExists: metrics.dailyActiveUsersTrackingExists,
+        churn: null,
+        generatedAt: metrics.generatedAt
+      }
+    });
+  } catch (err) {
+    logError(err, { context: 'command-centre metrics' });
+    res.status(500).json({ success: false, error: 'Could not compute founder metrics.' });
+  }
 });
 
 // POST /api/command-centre/restore/:table/:id -- undo a soft delete (deleted_at -> null)

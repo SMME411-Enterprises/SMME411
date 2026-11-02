@@ -2,8 +2,9 @@ import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getDirectoryListing } from '../../../lib/api';
 
-export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
-  const listing = await getDirectoryListing(params.slug);
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const listing = await getDirectoryListing(slug);
   if (!listing) {
     return { title: 'Business Not Found | SMME411' };
   }
@@ -20,8 +21,9 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   };
 }
 
-export default async function BusinessProfilePage({ params }: { params: { slug: string } }) {
-  const listing = await getDirectoryListing(params.slug);
+export default async function BusinessProfilePage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const listing = await getDirectoryListing(slug);
 
   if (!listing) {
     notFound();

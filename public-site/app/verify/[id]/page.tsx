@@ -6,8 +6,9 @@ export const metadata: Metadata = {
   description: 'Verify South African SMME compliance certificates and Trust Score credentials.',
 };
 
-export default async function VerifyPage({ params }: { params: { id: string } }) {
-  const recordId = params?.id || '';
+export default async function VerifyPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const recordId = id || '';
   const result = recordId ? await verifyCertificate(recordId) : null;
 
   return (

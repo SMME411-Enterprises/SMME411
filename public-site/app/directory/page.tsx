@@ -12,10 +12,11 @@ const PROVINCES = ['Gauteng', 'Western Cape', 'KwaZulu-Natal', 'Eastern Cape', '
 export default async function DirectoryPage({
   searchParams
 }: {
-  searchParams?: { q?: string; province?: string };
+  searchParams?: Promise<{ q?: string; province?: string }>;
 }) {
-  const q = searchParams?.q || '';
-  const province = searchParams?.province || '';
+  const resolvedSearchParams = await searchParams;
+  const q = resolvedSearchParams?.q || '';
+  const province = resolvedSearchParams?.province || '';
 
   const { listings, total } = await getDirectoryListings({ q: q || undefined, province: province || undefined, limit: 50 });
 

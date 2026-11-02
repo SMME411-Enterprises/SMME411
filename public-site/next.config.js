@@ -1,7 +1,14 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
-  
+
+  // This app lives inside the SMME411 monorepo, which has its own
+  // lockfile one level up -- without this Next.js guesses the workspace
+  // root and warns on every build.
+  turbopack: {
+    root: __dirname,
+  },
+
   // Image Optimization
   images: {
     formats: ['image/avif', 'image/webp'],
@@ -20,9 +27,8 @@ const nextConfig = {
   compiler: {
     removeConsole: process.env.NODE_ENV === 'production',
   },
-  
-  // Performance
-  swcMinify: true,
+
+  // Performance (swcMinify removed -- SWC minification is the Next.js default since v15)
   compress: true,
   poweredByHeader: false,
   
@@ -109,15 +115,10 @@ const nextConfig = {
           },
         ],
       },
-      {
-        source: '/_next/static/:path*',
-        headers: [
-          {
-            key: 'Cache-Control',
-            value: 'public, max-age=31536000, immutable',
-          },
-        ],
-      },
+      // /_next/static/:path* is deliberately NOT overridden here --
+      // Next.js already applies immutable caching to its own build
+      // output, and a custom header for that path can interfere with
+      // dev-mode behavior (Next.js warns on this during build).
     ];
   },
 };

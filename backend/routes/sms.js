@@ -88,32 +88,46 @@ export async function dispatchSms(recipients, message) {
 // a { status: 'pending' } record that nothing ever read again, so a
 // "scheduled" SMS campaign silently never went out. Exported so
 // backend/server.js can run it on an interval.
+// Guards against the 60s setInterval tick in backend/server.js firing a
+// second overlapping run while a prior run's dispatch (up to the 15s
+// per-item fetch timeout) is still in flight -- without this, a second
+// tick could read the pending item from disk before the first tick's
+// write lands and send it again (a real duplicate SMS).
+let isProcessingScheduledSms = false;
+
 export async function processScheduledSms() {
-  const list = readScheduledSms();
-  const now = Date.now();
+  if (isProcessingScheduledSms) return;
+  isProcessingScheduledSms = true;
 
-  for (const item of list) {
-    if (item.status !== 'pending') continue;
-    if (new Date(item.scheduledAt).getTime() > now) continue;
+  try {
+    const list = readScheduledSms();
+    const now = Date.now();
 
-    try {
-      const result = await dispatchSms(item.recipients, item.message);
-      item.status = 'sent';
-      item.sentAt = new Date().toISOString();
-      item.result = result;
-      logInfo('Scheduled SMS campaign sent', { id: item.id, simulated: result.simulated });
-    } catch (err) {
-      item.status = 'failed';
-      item.error = err.message;
-      logError(err, { context: 'Scheduled SMS dispatch', id: item.id });
+    for (const item of list) {
+      if (item.status !== 'pending') continue;
+      if (new Date(item.scheduledAt).getTime() > now) continue;
+
+      try {
+        const result = await dispatchSms(item.recipients, item.message);
+        item.status = 'sent';
+        item.sentAt = new Date().toISOString();
+        item.result = result;
+        logInfo('Scheduled SMS campaign sent', { id: item.id, simulated: result.simulated });
+      } catch (err) {
+        item.status = 'failed';
+        item.error = err.message;
+        logError(err, { context: 'Scheduled SMS dispatch', id: item.id });
+      }
+
+      // Persisted right after this one item's real SMS dispatch, not batched
+      // until the whole loop finishes -- a crash/restart partway through a
+      // large batch used to leave already-dispatched items still marked
+      // 'pending' on disk, so they got re-sent (real duplicate SMS) on the
+      // next 60s tick after restart.
+      writeScheduledSms(list);
     }
-
-    // Persisted right after this one item's real SMS dispatch, not batched
-    // until the whole loop finishes -- a crash/restart partway through a
-    // large batch used to leave already-dispatched items still marked
-    // 'pending' on disk, so they got re-sent (real duplicate SMS) on the
-    // next 60s tick after restart.
-    writeScheduledSms(list);
+  } finally {
+    isProcessingScheduledSms = false;
   }
 }
 

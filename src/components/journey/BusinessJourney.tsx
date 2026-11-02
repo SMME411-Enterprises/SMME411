@@ -10,7 +10,7 @@ export interface BusinessJourneyProps {
   onSelectLevel?: (level: number) => void;
 }
 
-export function BusinessJourney({ currentLevel = 4, userTrustScore = 785, currentTrustScore, onSelectLevel }: BusinessJourneyProps) {
+export function BusinessJourney({ currentLevel = 1, userTrustScore = 0, currentTrustScore, onSelectLevel }: BusinessJourneyProps) {
   const displayTrustScore = currentTrustScore ?? userTrustScore;
   return (
     <div className="p-6 bg-slate-900 border border-slate-800 rounded-2xl text-slate-100 shadow-xl">

@@ -126,6 +126,8 @@ const EnhancedMunicipalityOS = React.lazy(() => import('./municipality/EnhancedM
 const BankConnectWorkspace = React.lazy(() => import('./banking/BankConnectWorkspace').then(m => ({ default: m.BankConnectWorkspace })));
 import { OwnerGovernanceHub } from './admin/OwnerGovernanceHub';
 import { SaleItem, InventoryItem, SLAContract, Supplier, WholesaleItem } from '../types';
+import { getMissionsForStage } from '../lib/onboarding/OnboardingEngine';
+import { getCurrentBusinessLevel } from '../lib/journey/business-levels';
 
 interface HomePortalProps {
   businessInfo: BusinessInfo;
@@ -1947,9 +1949,14 @@ export default function HomePortal({
       <React.Suspense fallback={<div className="p-12 text-center text-slate-400 font-mono text-sm animate-pulse">Loading component...</div>}>
       {(localActiveTab === 'growth_journey' || localActiveTab === 'growth' || localActiveTab === 'transformation') && (
         <div className="animate-slide-up w-full">
-          <OperationalGrowthJourney 
+          <OperationalGrowthJourney
             businessInfo={businessInfo}
             triggerNotification={triggerNotification}
+            activeMissions={getMissionsForStage(businessInfo.stage, businessInfo, salesList, [])}
+            onTriggerMissionAction={(missionId) => {
+              const mission = getMissionsForStage(businessInfo.stage, businessInfo, salesList, []).find(m => m.id === missionId);
+              setActiveTab(mission?.type === 'compliance' ? 'compliance' : 'ledger');
+            }}
             onUpdateBusinessFields={(fields) => {
               setBusinessInfo(prev => ({ ...prev, ...fields }));
             }}
@@ -2499,8 +2506,8 @@ export default function HomePortal({
 
       {localActiveTab === 'levels' && (
         <div className="animate-slide-up w-full space-y-8">
-          <BusinessJourney currentLevel={3} currentTrustScore={businessInfo.trustScore} />
-          <BusinessJourneyProgress currentLevel={3} onNavigateToTab={setActiveTab} />
+          <BusinessJourney currentLevel={getCurrentBusinessLevel(businessInfo.trustScore)} currentTrustScore={businessInfo.trustScore} />
+          <BusinessJourneyProgress currentLevel={getCurrentBusinessLevel(businessInfo.trustScore)} onNavigateToTab={setActiveTab} />
           <TrustTimeline />
         </div>
       )}

@@ -21,3 +21,16 @@ export const BUSINESS_LEVELS: BusinessLevel[] = [
   { level: 9, name: 'Export Ready', icon: '🌍', requirement: 'International certification + SADC clearance', trustScore: 950, perks: ['SADC Export Permit', 'Global Marketplace Sync'] },
   { level: 10, name: 'National Champion', icon: '👑', requirement: 'Top 1% nationally', trustScore: 980, perks: ['National Presidential SMME Panel', 'Uncapped Grant Access'] },
 ];
+
+// Returns the highest level a real trust score actually qualifies for,
+// instead of every business being shown the same hardcoded level
+// regardless of where they actually are.
+export function getCurrentBusinessLevel(trustScore: number): number {
+  let current = BUSINESS_LEVELS[0].level;
+  for (const level of BUSINESS_LEVELS) {
+    if (trustScore >= level.trustScore) {
+      current = level.level;
+    }
+  }
+  return current;
+}

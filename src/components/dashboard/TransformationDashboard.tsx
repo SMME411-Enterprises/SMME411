@@ -14,24 +14,34 @@ import {
   Search, 
   Check, 
   X, 
-  RotateCw, 
-  ShieldCheck,
-  Award
+  RotateCw,
+  ShieldCheck
 } from 'lucide-react';
 import IdeaValidatorTool from './IdeaValidatorTool';
-import { clampTrustScore } from '../../lib/score/trustScale';
+import { TRUST_SCORE_BASELINE } from '../../lib/score/trustScale';
 
+// Neutral fallback for when no real business is passed in -- this used to
+// be a fabricated demo business ("Gugulethu Spaza Traders", trustScore
+// 785) duplicating the same pattern already fixed in this component's own
+// parent, OperationalGrowthJourney.tsx's DEFAULT_BIZ.
 const DEFAULT_BUSINESS_INFO: BusinessInfo = {
-  id: 'biz-default',
-  name: 'Gugulethu Spaza Traders',
-  ownerName: 'Siyabonga Nkosi',
-  stage: 'survivalist',
-  trustScore: 785,
-  verificationStatus: 'verified',
-  province: 'Western Cape',
-  township: 'Gugulethu',
-  sector: 'Retail & Grocery'
-} as unknown as BusinessInfo;
+  id: '',
+  name: 'Your Business',
+  owner: '',
+  location: '',
+  registered: false,
+  cipcNumber: '',
+  beeLevel: '',
+  vatRegistered: false,
+  established: '',
+  employees: 0,
+  trustScore: TRUST_SCORE_BASELINE,
+  stage: 'informal',
+  bankAccountOpened: false,
+  monthlyRevenue: 0,
+  hasSLA: false,
+  permitStatus: 'none'
+};
 
 interface TransformationDashboardProps {
   businessInfo?: BusinessInfo;
@@ -64,7 +74,6 @@ export default function TransformationDashboard({
   const [isScanning, setIsScanning] = useState(false);
   const [scanStep, setScanStep] = useState(0);
   const [scanComplete, setScanComplete] = useState(false);
-  const [hasClaimedBoost, setHasClaimedBoost] = useState(false);
 
   const scanSteps = [
     "Reading company registration number & active CIPC records...",
@@ -86,9 +95,9 @@ export default function TransformationDashboard({
             setIsScanning(false);
             setScanComplete(true);
             triggerNotification(
-              "Compliance Audit Cleared", 
-              "Automated checkpoints verified against township bylaws database.", 
-              "success"
+              "Diagnostics Scan Complete",
+              "This is a local readiness preview based on the fields you've set, not a real compliance verification.",
+              "info"
             );
             return prev;
           }
@@ -103,15 +112,6 @@ export default function TransformationDashboard({
     setScanStep(0);
     setScanComplete(false);
     triggerNotification("Starting Journey Audit", "Running background compliance crawlers...", "info");
-  };
-
-  const handleClaimBoost = () => {
-    if (hasClaimedBoost) return;
-    if (onUpdateBusinessFields) {
-      onUpdateBusinessFields({ trustScore: clampTrustScore(businessInfo.trustScore + 80) });
-      setHasClaimedBoost(true);
-      triggerNotification("Trust Score Boosted! 🚀", "Claimed compliance continuity bonus: +8% DNA rating.", "success");
-    }
   };
 
   return (
@@ -224,19 +224,6 @@ export default function TransformationDashboard({
               >
                 Re-Run Audit
               </button>
-              
-              {!hasClaimedBoost ? (
-                <button
-                  onClick={handleClaimBoost}
-                  className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xxs uppercase tracking-widest rounded-xl transition-all font-mono animate-bounce shadow-md flex items-center gap-1"
-                >
-                  <Award className="w-3.5 h-3.5" /> Claim +8% DNA rating
-                </button>
-              ) : (
-                <span className="px-3 py-1.5 bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 font-black text-xxs uppercase tracking-widest rounded-xl font-mono">
-                  ✓ Boosted (+8% DNA)
-                </span>
-              )}
             </div>
           )}
         </div>

@@ -24,6 +24,7 @@ import { TRUST_SCORE_BASELINE } from '../../lib/score/trustScale';
 import TransformationDashboard from '../dashboard/TransformationDashboard';
 import { BusinessJourney } from '../journey/BusinessJourney';
 import { BusinessJourneyProgress } from '../journey/BusinessJourneyProgress';
+import { getCurrentBusinessLevel } from '../../lib/journey/business-levels';
 import { Card } from '../ui/Card';
 
 interface OperationalGrowthJourneyProps {
@@ -293,8 +294,8 @@ export function OperationalGrowthJourney({
       {/* SUB-TAB: YOUR BUSINESS JOURNEY */}
       {activeSubTab === 'journey' && (
         <div className="animate-fade-in space-y-6">
-          <BusinessJourney currentLevel={3} currentTrustScore={businessInfo.trustScore} />
-          <BusinessJourneyProgress currentLevel={3} onNavigateToTab={onNavigateToTab} />
+          <BusinessJourney currentLevel={getCurrentBusinessLevel(businessInfo.trustScore)} currentTrustScore={businessInfo.trustScore} />
+          <BusinessJourneyProgress currentLevel={getCurrentBusinessLevel(businessInfo.trustScore)} onNavigateToTab={onNavigateToTab} />
         </div>
       )}
 

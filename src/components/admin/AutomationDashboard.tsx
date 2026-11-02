@@ -173,7 +173,7 @@ export function AutomationDashboard() {
       name: 'Spaza Sale',
       body: JSON.stringify({
         event: 'sale_logged',
-        merchant: 'Gugulethu Spaza Traders',
+        merchant: 'Example Spaza Shop',
         amount: 1450,
         itemsCount: 6,
         scoreBoost: true

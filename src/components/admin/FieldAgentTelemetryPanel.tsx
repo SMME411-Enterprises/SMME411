@@ -35,7 +35,7 @@ export const FieldAgentTelemetryPanel: React.FC<FieldAgentTelemetryPanelProps> =
     setIsPttActive(nextState);
     if (nextState) {
       if (triggerNotification) {
-        triggerNotification("PTT Channel Connected 🎙️", "Live low-latency audio dispatch channel open with Field Ward 14 Agents.", "info");
+        triggerNotification("PTT Demo Toggled 🎙️", "Demo state only -- no real audio/radio channel exists in this app.", "info");
       }
     } else {
       if (triggerNotification) {

@@ -33,7 +33,7 @@ export const ReconciliationDashboard: React.FC<ReconciliationDashboardProps> = (
   const handleRunInstantAudit = () => {
     setIsRunningAudit(true);
     if (triggerNotification) {
-      triggerNotification("Running Dual-Entry Audit ⚡", "Fetching latest POS journal transactions, Kazang VAS receipts, and card feeds...", "info");
+      triggerNotification("Simulating Audit ⚡", "This demo engine has no real POS/Kazang/card feed connection -- generating a sample batch.", "info");
     }
 
     setTimeout(() => {
@@ -41,7 +41,7 @@ export const ReconciliationDashboard: React.FC<ReconciliationDashboardProps> = (
       setBatches(ReconciliationEngine.getBatches());
       setIsRunningAudit(false);
       if (triggerNotification) {
-        triggerNotification("EOD Reconciliation Balanced ✅", `Batch ${newBatch.id} settled with 0.00 discrepancy.`, "success");
+        triggerNotification("Simulated EOD Batch Added", `Sample batch ${newBatch.id} added -- no real reconciliation ran.`, "info");
       }
     }, 900);
   };
@@ -51,7 +51,7 @@ export const ReconciliationDashboard: React.FC<ReconciliationDashboardProps> = (
     if (result.success) {
       setEscrows(ReconciliationEngine.getEscrows());
       if (triggerNotification) {
-        triggerNotification("Capital Disbursed 💸", result.message, "success");
+        triggerNotification("Disbursement Simulated 💸", result.message, "info");
       }
     } else {
       if (triggerNotification) {
@@ -63,6 +63,7 @@ export const ReconciliationDashboard: React.FC<ReconciliationDashboardProps> = (
   const totalPosAllTime = batches.reduce((acc, b) => acc + b.totalPosVolume, 0);
   const totalVasAllTime = batches.reduce((acc, b) => acc + b.totalKazangVasPurchases, 0);
   const totalDiscrepancies = batches.reduce((acc, b) => acc + b.discrepancyAmount, 0);
+  const totalPendingEscrow = escrows.reduce((acc, e) => acc + e.pendingAmount, 0);
 
   return (
     <div className="space-y-6" id="reconciliation-dashboard">
@@ -73,13 +74,13 @@ export const ReconciliationDashboard: React.FC<ReconciliationDashboardProps> = (
             <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
               <DollarSign className="w-4 h-4" />
             </div>
-            <h2 className="text-lg font-black text-slate-100 tracking-tight">Autonomous Dual-Entry & Escrow Reconciliation</h2>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-              Zero-Drift Engine
+            <h2 className="text-lg font-black text-slate-100 tracking-tight">Dual-Entry & Escrow Reconciliation</h2>
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-amber-500/20 text-amber-300 border border-amber-500/30">
+              Demo / Simulated
             </span>
           </div>
           <p className="text-xs text-slate-400">
-            Real-time balance comparison across Point-of-Sale receipts, PayFast/Ozow acquirers, Kazang VAS electricity & airtime, and SEFA/IDC funder escrows.
+            Sample data only -- this panel has no real connection to Point-of-Sale receipts, PayFast/Ozow acquirers, Kazang VAS, bank feeds, or SEFA/IDC funder escrows. No real reconciliation runs and no real money moves here.
           </p>
         </div>
 
@@ -98,36 +99,36 @@ export const ReconciliationDashboard: React.FC<ReconciliationDashboardProps> = (
       {/* Metrics Row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-slate-900/60 border border-slate-800 p-4 rounded-xl">
-          <span className="text-[11px] text-slate-400 font-mono uppercase block">Total Audited POS Volume</span>
+          <span className="text-[11px] text-slate-400 font-mono uppercase block">Total Sample POS Volume</span>
           <span className="text-2xl font-black text-slate-100 mt-1 block">R{totalPosAllTime.toLocaleString('en-ZA', { minimumFractionDigits: 2 })}</span>
-          <div className="flex items-center gap-1.5 text-[11px] text-emerald-400 mt-2 font-mono">
-            <CheckCircle className="w-3 h-3" /> 100% matched to POS hashes
+          <div className="flex items-center gap-1.5 text-[11px] text-slate-500 mt-2 font-mono">
+            <CheckCircle className="w-3 h-3" /> Demo data, not real POS hashes
           </div>
         </div>
 
         <div className="bg-slate-900/60 border border-slate-800 p-4 rounded-xl">
-          <span className="text-[11px] text-slate-400 font-mono uppercase block">Kazang VAS Volume</span>
+          <span className="text-[11px] text-slate-400 font-mono uppercase block">Sample Kazang VAS Volume</span>
           <span className="text-2xl font-black text-teal-300 mt-1 block">R{totalVasAllTime.toLocaleString('en-ZA', { minimumFractionDigits: 2 })}</span>
-          <div className="flex items-center gap-1.5 text-[11px] text-teal-400 mt-2 font-mono">
-            <Zap className="w-3 h-3" /> Eskom & Airtime batches verified
+          <div className="flex items-center gap-1.5 text-[11px] text-slate-500 mt-2 font-mono">
+            <Zap className="w-3 h-3" /> Demo data, not real Kazang batches
           </div>
         </div>
 
         <div className="bg-slate-900/60 border border-slate-800 p-4 rounded-xl">
-          <span className="text-[11px] text-slate-400 font-mono uppercase block">Active Funder Escrows</span>
-          <span className="text-2xl font-black text-indigo-300 mt-1 block">R750,000.00</span>
-          <div className="flex items-center gap-1.5 text-[11px] text-indigo-400 mt-2 font-mono">
-            <Building className="w-3 h-3" /> SEFA & IDC milestone tranches
+          <span className="text-[11px] text-slate-400 font-mono uppercase block">Pending Escrow (Sample)</span>
+          <span className="text-2xl font-black text-indigo-300 mt-1 block">R{totalPendingEscrow.toLocaleString('en-ZA', { minimumFractionDigits: 2 })}</span>
+          <div className="flex items-center gap-1.5 text-[11px] text-slate-500 mt-2 font-mono">
+            <Building className="w-3 h-3" /> Demo milestone tranches, not real facilities
           </div>
         </div>
 
         <div className="bg-slate-900/60 border border-slate-800 p-4 rounded-xl">
-          <span className="text-[11px] text-slate-400 font-mono uppercase block">Net Discrepancy (All-Time)</span>
+          <span className="text-[11px] text-slate-400 font-mono uppercase block">Net Discrepancy (Sample)</span>
           <span className={`text-2xl font-black mt-1 block ${totalDiscrepancies === 0 ? 'text-emerald-400' : 'text-amber-400'}`}>
             R{totalDiscrepancies.toFixed(2)}
           </span>
-          <div className="flex items-center gap-1.5 text-[11px] text-slate-400 mt-2 font-mono">
-            <ShieldCheck className="w-3 h-3 text-emerald-400" /> GAAP / IFRS-compliant
+          <div className="flex items-center gap-1.5 text-[11px] text-slate-500 mt-2 font-mono">
+            <ShieldCheck className="w-3 h-3" /> Not an audited real ledger
           </div>
         </div>
       </div>
@@ -167,7 +168,7 @@ export const ReconciliationDashboard: React.FC<ReconciliationDashboardProps> = (
               Automated Daily Dual-Entry Settlement Journal
             </h3>
             <span className="text-[10px] font-mono text-slate-400">
-              Live settlement window: 00:00 - 23:59 SAST
+              Sample data -- not a live settlement feed
             </span>
           </div>
 
@@ -323,7 +324,7 @@ export const ReconciliationDashboard: React.FC<ReconciliationDashboardProps> = (
                       )}
                       {tranche.status === 'disbursed' && (
                         <div className="text-[10px] text-emerald-400 font-mono flex items-center gap-1">
-                          <CheckCircle className="w-3 h-3" /> Disbursed to Merchant Account
+                          <CheckCircle className="w-3 h-3" /> Disbursement Simulated
                         </div>
                       )}
                       {tranche.status === 'in_review' && (

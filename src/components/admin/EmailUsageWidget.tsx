@@ -109,8 +109,8 @@ export function EmailUsageWidget() {
 
       <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 text-xxs font-mono text-slate-400">
-          <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-          <span>SPF & DMARC Authenticated</span>
+          <ShieldCheck className="w-3.5 h-3.5 text-slate-500" />
+          <span>SPF/DMARC status not checked by this widget</span>
         </div>
 
         <button

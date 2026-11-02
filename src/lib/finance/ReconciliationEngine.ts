@@ -1,9 +1,12 @@
 // src/lib/finance/ReconciliationEngine.ts
 /**
- * SMME411 Autonomous Financial & Ledger Reconciliation Engine
- * Automatically tabulates dual-entry accounting ledgers against merchant POS receipts,
- * card acquirer settlements (PayFast / Ozow / Flash), and Kazang VAS electricity & airtime balances.
- * Also powers the Milestone-Based Funder Capital Escrow State Machine.
+ * SMME411 Reconciliation & Escrow Engine -- DEMO / SIMULATION ONLY.
+ * This class holds in-memory mock data only: it has no connection to any
+ * real POS, card acquirer, Kazang VAS, bank feed, or funder escrow
+ * account. "Running an audit" and "disbursing a tranche" below only
+ * mutate this process's local state -- no real reconciliation runs and
+ * no real money ever moves. Treat every record here as sample data for
+ * demonstrating the admin UI, not as real business/funder history.
  */
 
 export interface DailyReconciliationBatch {
@@ -58,7 +61,7 @@ export class ReconciliationEngine {
       discrepancyAmount: 0.00,
       status: 'balanced',
       discrepancyDetails: ['All POS transaction hashes match PayFast & Kazang settlement batches perfectly.'],
-      auditedBy: 'Automated Dual-Entry Reconciler v2.4',
+      auditedBy: 'Simulated Dual-Entry Reconciler (Demo)',
       timestamp: '2026-08-31T20:00:00Z'
     },
     {
@@ -75,7 +78,7 @@ export class ReconciliationEngine {
       discrepancyAmount: 0.00,
       status: 'balanced',
       discrepancyDetails: ['Zero variance detected across card acquirer settlement and internal ledger.'],
-      auditedBy: 'Automated Dual-Entry Reconciler v2.4',
+      auditedBy: 'Simulated Dual-Entry Reconciler (Demo)',
       timestamp: '2026-08-30T20:00:00Z'
     },
     {
@@ -92,7 +95,7 @@ export class ReconciliationEngine {
       discrepancyAmount: 20.00,
       status: 'minor_discrepancy',
       discrepancyDetails: ['R20.00 variance on late Eskom electricity token reversal; automatically rectified in next cycle.'],
-      auditedBy: 'Automated Dual-Entry Reconciler v2.4',
+      auditedBy: 'Simulated Dual-Entry Reconciler (Demo)',
       timestamp: '2026-08-29T20:00:00Z'
     }
   ];
@@ -101,7 +104,7 @@ export class ReconciliationEngine {
     {
       id: 'ESC-SEFA-2026-001',
       funderName: 'SEFA Township Enterprise Fund',
-      applicantBusinessName: 'Soweto Fresh Bakery & Cafe (Pty) Ltd',
+      applicantBusinessName: 'Sample Bakery & Cafe Business',
       totalFacilityAmount: 250000.00,
       releasedAmount: 100000.00,
       pendingAmount: 150000.00,
@@ -136,7 +139,7 @@ export class ReconciliationEngine {
     {
       id: 'ESC-IDC-2026-004',
       funderName: 'IDC Township Industrialisation Grant',
-      applicantBusinessName: 'Kasi Metal & Fabrication Works',
+      applicantBusinessName: 'Sample Metal & Fabrication Business',
       totalFacilityAmount: 500000.00,
       releasedAmount: 200000.00,
       pendingAmount: 300000.00,
@@ -193,8 +196,8 @@ export class ReconciliationEngine {
       actualBankFeedBalance: 47945.20,
       discrepancyAmount: 0.00,
       status: 'balanced',
-      discrepancyDetails: ['Instant EOD cycle ran. 100% journal balance match across POS, Kazang, and Bank feeds.'],
-      auditedBy: 'Automated Dual-Entry Reconciler v2.4 (Live Audit)',
+      discrepancyDetails: ['Simulated EOD cycle ran -- no real POS, Kazang, or bank feed data was fetched.'],
+      auditedBy: 'Simulated Dual-Entry Reconciler (Demo)',
       timestamp: new Date().toISOString()
     };
 
@@ -220,7 +223,7 @@ export class ReconciliationEngine {
 
     return {
       success: true,
-      message: `Successfully released R${tranche.amount.toLocaleString()} for Tranche #${trancheNumber} to ${escrow.applicantBusinessName}.`
+      message: `Simulated release of R${tranche.amount.toLocaleString()} for Tranche #${trancheNumber} to ${escrow.applicantBusinessName} -- no real funds moved.`
     };
   }
 }

@@ -37,6 +37,7 @@ export default function ReferralLanding() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('signup');
+  const [authNotice, setAuthNotice] = useState<{ title: string; desc: string; type: 'success' | 'alert' | 'info' } | null>(null);
 
   useEffect(() => {
     if (!partnerId) {
@@ -83,6 +84,21 @@ export default function ReferralLanding() {
         <div className="w-14 h-14 mx-auto rounded-2xl bg-indigo-900/40 border border-indigo-700/40 flex items-center justify-center">
           <Handshake className="w-7 h-7 text-indigo-300" />
         </div>
+
+        {authNotice && (
+          <div
+            className={`text-left text-xs rounded-xl p-3 border ${
+              authNotice.type === 'success'
+                ? 'bg-emerald-950/40 border-emerald-800/50 text-emerald-300'
+                : authNotice.type === 'alert'
+                ? 'bg-red-950/40 border-red-800/50 text-red-300'
+                : 'bg-indigo-950/40 border-indigo-800/50 text-indigo-300'
+            }`}
+          >
+            <strong className="font-bold block">{authNotice.title}</strong>
+            {authNotice.desc}
+          </div>
+        )}
 
         {loading && (
           <div className="flex items-center justify-center gap-2 text-slate-400 text-sm">
@@ -155,7 +171,7 @@ export default function ReferralLanding() {
         authMode={authMode}
         setAuthMode={setAuthMode}
         onAuthenticated={() => navigate('/', { replace: true })}
-        triggerNotification={() => {}}
+        triggerNotification={(title, desc, type) => setAuthNotice({ title, desc, type })}
       />
     </div>
   );

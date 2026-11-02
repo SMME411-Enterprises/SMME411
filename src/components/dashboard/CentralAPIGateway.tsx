@@ -11,6 +11,7 @@ export const CentralAPIGateway: React.FC = () => {
   const [query, setQuery] = useState('');
   const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
   const [qaQuestion, setQaQuestion] = useState('');
+  const [qaBusinessId, setQaBusinessId] = useState('');
   const [qaResponse, setQaResponse] = useState<QAResponse | null>(null);
 
   const [indexedFiles, setIndexedFiles] = useState<IndexedFile[]>([]);
@@ -57,10 +58,10 @@ export const CentralAPIGateway: React.FC = () => {
 
   const handleAskQuestion = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!qaQuestion.trim()) return;
+    if (!qaQuestion.trim() || !qaBusinessId.trim()) return;
     setLoading(true);
     try {
-      const resp = await businessIntegration.askBusinessQuestion('b-gugulethu-trader', qaQuestion);
+      const resp = await businessIntegration.askBusinessQuestion(qaBusinessId.trim(), qaQuestion);
       setQaResponse(resp);
     } catch (err) {
       console.error('Q&A error:', err);
@@ -220,6 +221,13 @@ export const CentralAPIGateway: React.FC = () => {
               <div>
                 <input
                   type="text"
+                  value={qaBusinessId}
+                  onChange={(e) => setQaBusinessId(e.target.value)}
+                  placeholder="Business ID to test against..."
+                  className="w-full px-4 py-2.5 border border-slate-300 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 mb-2"
+                />
+                <input
+                  type="text"
                   value={qaQuestion}
                   onChange={(e) => setQaQuestion(e.target.value)}
                   placeholder="Ask a compliance, grant, or SARS tax question..."
@@ -228,7 +236,7 @@ export const CentralAPIGateway: React.FC = () => {
               </div>
               <button
                 type="submit"
-                disabled={loading}
+                disabled={loading || !qaBusinessId.trim()}
                 className="w-full bg-emerald-600 text-white py-2.5 px-4 rounded-lg font-medium hover:bg-emerald-700 transition-colors disabled:opacity-50"
               >
                 {loading ? 'Consulting Gemini Advisor...' : 'Ask AI Advisor'}

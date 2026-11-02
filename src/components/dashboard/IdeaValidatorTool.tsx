@@ -36,7 +36,6 @@ import {
   RefreshCw
 } from 'lucide-react';
 import { BusinessInfo } from '../../types';
-import { clampTrustScore } from '../../lib/score/trustScale';
 import { api, APIError } from '../../lib/api/APIClient';
 import { Card } from '../ui/Card';
 import { ModalShell } from '../ui/ModalShell';
@@ -615,16 +614,15 @@ export default function IdeaValidatorTool({
 
   const handleApplyToActiveBusiness = () => {
     if (!validationResult) return;
-    
+
     if (onUpdateBusinessFields) {
       onUpdateBusinessFields({
         name: ideaName,
-        stage: 'idea',
-        trustScore: clampTrustScore(businessInfo.trustScore + 100)
+        stage: 'idea'
       });
       triggerNotification(
-        'Venture Board Active!', 
-        `Active spaza profile switched to "${ideaName}". Added +10 Trust Score boost for complete validation!`, 
+        'Venture Board Active!',
+        `Active spaza profile switched to "${ideaName}".`,
         'success'
       );
     }
@@ -774,7 +772,7 @@ ${validationResult.steps?.map((s: string, i: number) => `${i + 1}. **${s}** (${v
 📈 90-Day ROI: ${roiPercentage}% | Payback: ${paybackDays} Days
 🤝 Pre-Vetted Community Signal: ${communityInterestLevel} Supportive Neighbors
 
-Verified via SMME411 Pre-vettor Platform`;
+Generated via SMME411 Pre-vettor Sandbox`;
 
     return { textContent, mdContent, pitchSummary };
   };

@@ -608,16 +608,11 @@ export function FreeBenefitsHub({
   const [workflowLogs, setWorkflowLogs] = useState<string[]>([]);
   const [isSimulating, setIsSimulating] = useState(false);
   const [simulationStep, setSimulationStep] = useState(0);
-  const [simulatedDeliveries, setSimulatedDeliveries] = useState<Record<string, { delivered: boolean; opened: boolean; upgraded: boolean }>>({
-    "smme-b1": { delivered: true, opened: true, upgraded: false },
-    "smme-b2": { delivered: true, opened: false, upgraded: false },
-    "smme-b3": { delivered: true, opened: false, upgraded: false },
-    "smme-b4": { delivered: true, opened: true, upgraded: false },
-    "sup-b1": { delivered: true, opened: true, upgraded: false },
-    "cap-b1": { delivered: true, opened: true, upgraded: false },
-    "inv-b1": { delivered: true, opened: true, upgraded: false },
-    "part-b1": { delivered: true, opened: true, upgraded: false }
-  });
+  // Previously pre-seeded 8 specific benefits as already delivered/opened
+  // before the user did anything, implying the system had already auto-
+  // delivered benefits with no real trigger. Delivery state should only
+  // reflect the user's own simulation runs.
+  const [simulatedDeliveries, setSimulatedDeliveries] = useState<Record<string, { delivered: boolean; opened: boolean; upgraded: boolean }>>({});
 
   // Selected benefit details modal state
   const [activePreviewBenefit, setActivePreviewBenefit] = useState<FreeBenefitItem | null>(null);
@@ -723,9 +718,9 @@ export function FreeBenefitsHub({
     
     if (triggerNotification) {
       triggerNotification(
-        "Upgrade Activated! 💎",
-        `Successfully subscribed to ${benefit.upgradePath.title} (${benefit.upgradePath.cost}). Premium workflows enabled.`,
-        "success"
+        "Upgrade Simulated 💎",
+        `This is a sandbox preview -- no real payment was processed. "${benefit.upgradePath.title}" (${benefit.upgradePath.cost}) was not actually activated.`,
+        "info"
       );
     }
   };
@@ -1345,6 +1340,10 @@ export function FreeBenefitsHub({
                 <div>• Unlocks direct routing to SEFA and major private funders</div>
               </div>
 
+              <p className="text-[9px] text-amber-400 font-bold uppercase font-mono">
+                Sandbox preview -- no real payment is processed and nothing is actually charged.
+              </p>
+
               {/* ACTIONS ROW */}
               <div className="flex gap-2 pt-2">
                 <button
@@ -1358,7 +1357,7 @@ export function FreeBenefitsHub({
                   onClick={() => executeUpgrade(upgradeTarget)}
                   className="flex-1 bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 text-white font-mono text-xxs font-black tracking-widest uppercase py-2.5 rounded-xl shadow shadow-emerald-500/20 active:scale-95 transition-all text-center"
                 >
-                  Pay & Unlock Now
+                  Simulate Upgrade
                 </button>
               </div>
 

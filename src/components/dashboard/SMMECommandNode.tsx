@@ -84,11 +84,7 @@ export default function SMMECommandNode({
   );
 
   // 2. Worker/Staff Shift Logs State
-  const [workers, setWorkers] = useState<Worker[]>([
-    { id: 'w-1', name: 'Sipho Khumalo', role: 'Couriers Driver', rate: 45, hours: 8, isPresent: true },
-    { id: 'w-2', name: 'Zanele Sizani', role: 'Lead Cashier', rate: 38, hours: 8, isPresent: true },
-    { id: 'w-3', name: 'Thabo Dlangamandla', role: 'Store Supervisor', rate: 52, hours: 9, isPresent: false },
-  ]);
+  const [workers, setWorkers] = useState<Worker[]>([]);
 
   const [newWorker, setNewWorker] = useState({ name: '', role: 'General Assistant', rate: 35 });
   const [isAddingWorker, setIsAddingWorker] = useState(false);
@@ -147,10 +143,13 @@ export default function SMMECommandNode({
       triggerNotification("No Wages Calculated", "Mark workers present and allocate duty hours first.", "alert");
       return;
     }
+    // No real payout rail is wired up here -- this just records the
+    // calculated total for the owner's own bookkeeping; it does not
+    // disburse anything to anyone.
     triggerNotification(
-      "Shift Wages Paid Out! 💵", 
-      `Disbursed R ${totalShiftCost.toFixed(2)} to ${workers.filter(w => w.isPresent).length} employees via Kasi Pay. Linked ledger voucher automatically.`, 
-      "success"
+      "Shift Total Calculated",
+      `R ${totalShiftCost.toFixed(2)} owed to ${workers.filter(w => w.isPresent).length} employees for this shift. Pay them via your own usual method -- this is not a real payment.`,
+      "info"
     );
   };
 

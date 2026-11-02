@@ -1,5 +1,6 @@
 import React from 'react';
 import { ShieldCheck, CheckCircle2, TrendingUp, Sparkles, ArrowRight, Wallet, Target } from 'lucide-react';
+import { TRUST_SCORE_BASELINE } from '../../lib/score/trustScale';
 
 interface SimplifiedDashboardProps {
   user?: {
@@ -17,17 +18,8 @@ interface SimplifiedDashboardProps {
 
 export function SimplifiedPrimaryDashboard({
   user = {
-    name: 'Thokozani Nkwanyana',
-    trustScore: 885,
-    trustScoreChange: 12,
-    tasks: [
-      { id: '1', title: 'Verify SARS Tax Pin with DHA', completed: true },
-      { id: '2', title: 'Upload 3-Month Bank Statement PDF', completed: true },
-      { id: '3', title: 'Complete Biometric Live Selfie Scan', completed: false },
-    ],
-    todaysPriority: 'Complete Biometric Verification to unlock R250k SEFA Micro-Credit Tier',
-    fundingReadiness: '89% (Pre-Approved)',
-    sales: 'R45,200',
+    name: 'Your Business',
+    trustScore: TRUST_SCORE_BASELINE,
   },
   onNavigateToTab,
   triggerNotification
@@ -69,9 +61,11 @@ export function SimplifiedPrimaryDashboard({
             <div className="text-3xl font-black text-slate-100 font-mono tracking-tight">
               {user.trustScore} <span className="text-xs text-slate-400 font-sans">/ 1000 PTS</span>
             </div>
-            <div className="text-xs text-emerald-400 mt-1 flex items-center gap-1 font-medium">
-              <TrendingUp className="w-3 h-3" /> +{user.trustScoreChange} pts from recent CIPC verification
-            </div>
+            {typeof user.trustScoreChange === 'number' && (
+              <div className="text-xs text-emerald-400 mt-1 flex items-center gap-1 font-medium">
+                <TrendingUp className="w-3 h-3" /> +{user.trustScoreChange} pts recently
+              </div>
+            )}
           </div>
           <button
             onClick={() => onNavigateToTab?.('trust')}
@@ -117,7 +111,7 @@ export function SimplifiedPrimaryDashboard({
               <Target className="w-4 h-4 text-amber-400" />
             </div>
             <p className="text-xs text-slate-200 font-medium leading-relaxed bg-amber-500/10 border border-amber-500/20 p-3 rounded-xl">
-              {user.todaysPriority}
+              {user.todaysPriority || 'Complete your business profile and verification steps to see personalized priorities here.'}
             </p>
           </div>
           <button
@@ -139,10 +133,10 @@ export function SimplifiedPrimaryDashboard({
               <Wallet className="w-4 h-4 text-emerald-400" />
             </div>
             <div className="text-2xl font-bold text-slate-100 tracking-tight">
-              {user.fundingReadiness}
+              {user.fundingReadiness || 'Not yet assessed'}
             </div>
             <p className="text-xs text-slate-400 mt-1">
-              Qualified for SEFA Micro-loans & SEDA Technical Grants.
+              Check your real-time eligibility across SEFA, SEDA and partner funding programmes.
             </p>
           </div>
           <button
@@ -161,10 +155,10 @@ export function SimplifiedPrimaryDashboard({
               <TrendingUp className="w-4 h-4 text-cyan-400" />
             </div>
             <div className="text-2xl font-bold text-slate-100 tracking-tight">
-              {user.sales}
+              {user.sales || 'No sales logged yet'}
             </div>
             <p className="text-xs text-slate-400 mt-1">
-              Synchronized with verified local bank statements.
+              From your logged sales this month.
             </p>
           </div>
           <button

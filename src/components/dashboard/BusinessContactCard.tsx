@@ -11,7 +11,6 @@ import {
   Smartphone, 
   QrCode, 
   Sparkles, 
-  CheckCircle,
   FileBadge,
   Palette,
   ArrowRightLeft,
@@ -94,7 +93,7 @@ export default function BusinessContactCard({ businessInfo, triggerNotification 
   const [isCopied, setIsCopied] = useState(false);
   const selectedStyle = THEME_STYLES[theme];
 
-  const businessId = businessInfo.id || 'b-gugulethu-trader';
+  const businessId = businessInfo.id || '';
   const { qrDataUrl, loading: qrLoading, profileUrl } = useQRCode(businessId);
 
   const handleCopyLink = () => {
@@ -102,8 +101,8 @@ export default function BusinessContactCard({ businessInfo, triggerNotification 
       setIsCopied(true);
       if (triggerNotification) {
         triggerNotification(
-          "Verified Card Shared ✓", 
-          `Shareable micro-credential URL copied to clipboard! Built for direct investor verification.`, 
+          "Link Copied ✓",
+          `Shareable business profile URL copied to clipboard.`,
           "success"
         );
       }
@@ -191,7 +190,9 @@ export default function BusinessContactCard({ businessInfo, triggerNotification 
                 <div className="space-y-1">
                   <div className="flex items-center gap-1.5">
                     <Building2 className={`w-4 h-4 ${theme === 'gold' ? 'text-amber-400' : 'text-blue-400'}`} />
-                    <span className="text-[9.5px] uppercase font-mono tracking-widest font-black text-slate-300">verified Township SMME</span>
+                    <span className="text-[9.5px] uppercase font-mono tracking-widest font-black text-slate-300">
+                      {businessInfo.registered ? 'Registered Township SMME' : 'Township SMME'}
+                    </span>
                   </div>
                   <h4 className="text-sm font-black text-white leading-tight tracking-tight pt-1 truncate max-w-[240px]">
                     {businessInfo.name}
@@ -244,9 +245,9 @@ export default function BusinessContactCard({ businessInfo, triggerNotification 
             {/* BACK SIDE */}
             <div className={`absolute w-full h-full rounded-2xl p-5 border bg-slate-950 ${selectedStyle.borderClass} [backface-visibility:hidden] [transform:rotateY(180deg)] flex flex-col justify-between overflow-hidden shadow-2xl`}>
               <div className="flex justify-between items-center border-b border-slate-900 pb-2">
-                <span className="text-[9.5px] text-indigo-400 font-mono tracking-widest uppercase font-black">Live OS Verification Trails</span>
-                <span className="text-[10px] text-emerald-400 font-bold bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full flex items-center gap-1 font-serif">
-                  <CheckCircle className="w-3.5 h-3.5 text-emerald-400 shrink-0" /> Verified Active
+                <span className="text-[9.5px] text-indigo-400 font-mono tracking-widest uppercase font-black">Self-Reported Business Status</span>
+                <span className="text-[10px] text-slate-400 font-bold bg-slate-800/60 border border-slate-700 px-2 py-0.5 rounded-full flex items-center gap-1 font-serif">
+                  Owner-Updated
                 </span>
               </div>
 
@@ -261,7 +262,7 @@ export default function BusinessContactCard({ businessInfo, triggerNotification 
                   <div className="flex justify-between">
                     <span className="text-slate-500">BEE Status:</span>
                     <span className="text-slate-300 truncate max-w-[100px] text-right font-bold">
-                      {businessInfo.registered ? 'Level 1 Affirm' : 'None Verified'}
+                      {businessInfo.beeLevel || 'Not Set'}
                     </span>
                   </div>
                   <div className="flex justify-between">
@@ -292,11 +293,11 @@ export default function BusinessContactCard({ businessInfo, triggerNotification 
 
               <div className="bg-slate-900 border border-slate-800 p-2 rounded-xl text-[8.5px] font-sans text-slate-400 leading-relaxed text-center flex items-center gap-1.5 justify-center">
                 <Sparkles className="w-3.5 h-3.5 text-yellow-500 shrink-0" />
-                <span>Double-entry ledger audited. Qualified for micro-finance routing up to **R{Math.round(businessInfo.trustScore * 140).toLocaleString()}**.</span>
+                <span>Figures above are self-reported by the business owner, not independently audited.</span>
               </div>
 
               <div className="text-[8px] uppercase tracking-widest font-mono text-slate-600 flex justify-between pt-1 leading-none select-none pointer-events-none">
-                <span>POPI Compliance Certified</span>
+                <span>Self-Reported Data</span>
                 <span className="animate-pulse">Click card to Flip ⟳</span>
               </div>
             </div>
@@ -324,7 +325,7 @@ export default function BusinessContactCard({ businessInfo, triggerNotification 
               <div className="space-y-1 leading-normal text-xxs">
                 <span className="text-slate-200 font-extrabold block">Live URL Instant Verification Scan</span>
                 <p className="text-slate-400">
-                  Government entities, municipal officials, NYDA, and private suppliers can scan this QR code directly with any camera to verify live CIPC bylaws, VAT, and director stamps.
+                  Anyone can scan this QR code with their phone camera to open this business's public profile page.
                 </p>
                 <div className="pt-1 flex items-center gap-2">
                   <button

@@ -28,6 +28,8 @@
     "check:fabrication": "node scripts/check-fabrication.js",
     "check:webhooks": "node scripts/check-webhook-security.js",
     "check:rls": "node scripts/check-rls-policies.js",
+    "check:design-system": "node scripts/check-design-system.js",
+    "design-system:baseline": "node scripts/check-design-system.js --write-baseline",
     "backup:database": "node scripts/backup-database.js",
     "restore:database": "node scripts/restore-database.js",
     "lighthouse": "node scripts/lighthouse-ci.js"

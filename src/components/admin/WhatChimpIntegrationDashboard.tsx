@@ -221,7 +221,7 @@ export function WhatChimpIntegrationDashboard() {
 
           <div className="flex items-center gap-3">
             <button
-              onClick={() => navigate('/automation')}
+              onClick={() => navigate('/automations')}
               className="px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-xs font-mono text-slate-300 border border-slate-700 transition flex items-center gap-2"
             >
               <Cpu className="w-3.5 h-3.5 text-indigo-400" />

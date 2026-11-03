@@ -178,7 +178,10 @@ export const FieldAgentTelemetryPanel: React.FC<FieldAgentTelemetryPanelProps> =
                         </div>
                       </td>
                       <td className="py-3 px-4">
-                        <button className="text-[10px] text-indigo-400 hover:text-indigo-300 underline font-bold">
+                        <button
+                          onClick={(e) => { e.stopPropagation(); setSelectedSession(session); }}
+                          className="text-[10px] text-indigo-400 hover:text-indigo-300 underline font-bold"
+                        >
                           Inspect
                         </button>
                       </td>

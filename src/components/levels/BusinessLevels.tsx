@@ -243,10 +243,7 @@ export function BusinessLevelDisplay({ currentLevel = 3 }: BusinessLevelDisplayP
 
                 {isCurrent && (
                   <div className="mt-6 pt-4 border-t border-slate-900 flex justify-between items-center text-xxs font-mono">
-                    <span className="text-slate-500">Coach assistance ready.</span>
-                    <button className="text-indigo-400 font-bold hover:text-indigo-300 hover:underline">
-                      View roadmap ➔
-                    </button>
+                    <span className="text-slate-500">Coach assistance ready. Requirements and privileges for your next stage are listed above.</span>
                   </div>
                 )}
               </div>

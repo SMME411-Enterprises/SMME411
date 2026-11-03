@@ -69,6 +69,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
   // Onboarding Wizard steps: 1(Select Tier), 2(Details Form), 3(Subscription Pay), 4(Welcome Success)
   const [onboardStep, setOnboardStep] = useState(1);
   const [selectedTier, setSelectedTier] = useState<FunderTier | null>(null);
+  const [selectedChannel, setSelectedChannel] = useState<'card' | 'ozow'>('card');
   
   // Form parameters
   const [formData, setFormData] = useState({
@@ -887,12 +888,18 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                 <div className="space-y-3">
                   <h3 className="text-xxs font-black text-slate-400 uppercase tracking-widest block">Choose Clearing Channel</h3>
                   <div className="grid grid-cols-2 gap-2 text-xxs font-mono">
-                    <button className="p-3 bg-slate-900 border border-blue-500/40 text-slate-100 rounded-xl flex items-center gap-1.5 text-left">
-                      <span className="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
+                    <button
+                      onClick={() => setSelectedChannel('card')}
+                      className={`p-3 bg-slate-900 rounded-xl flex items-center gap-1.5 text-left ${selectedChannel === 'card' ? 'border border-blue-500/40 text-slate-100' : 'border border-slate-800 hover:border-slate-700 text-slate-400'}`}
+                    >
+                      <span className={`w-2.5 h-2.5 rounded-full ${selectedChannel === 'card' ? 'bg-blue-500' : 'bg-slate-700'}`}></span>
                       RSA Credit Card
                     </button>
-                    <button className="p-3 bg-slate-900 border border-slate-800 hover:border-slate-700 text-slate-400 rounded-xl flex items-center gap-1.5 text-left opacity-60">
-                      <span className="w-2.5 h-2.5 rounded-full bg-slate-700"></span>
+                    <button
+                      onClick={() => setSelectedChannel('ozow')}
+                      className={`p-3 bg-slate-900 rounded-xl flex items-center gap-1.5 text-left ${selectedChannel === 'ozow' ? 'border border-blue-500/40 text-slate-100' : 'border border-slate-800 hover:border-slate-700 text-slate-400'}`}
+                    >
+                      <span className={`w-2.5 h-2.5 rounded-full ${selectedChannel === 'ozow' ? 'bg-blue-500' : 'bg-slate-700'}`}></span>
                       Ozow Instant EFT
                     </button>
                   </div>

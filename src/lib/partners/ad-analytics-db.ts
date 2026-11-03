@@ -223,6 +223,16 @@ class AdAnalyticsDB {
       doc.text(`Report Generated: ${new Date().toLocaleString()}`, 14, 63);
       doc.text(`Ad ID: ${record.adId}`, 14, 68);
 
+      // Scope disclosure -- these counts come from this browser's local
+      // storage only (see recordImpression/recordClick below); there is
+      // no server-side aggregation across visitors yet, so this is NOT a
+      // site-wide traffic count.
+      doc.setFontSize(7.5);
+      doc.setFont('helvetica', 'italic');
+      doc.setTextColor(217, 119, 6); // amber-600
+      doc.text('Scope: counts recorded in this browser only -- not an aggregated, site-wide visitor count.', 14, 72.5);
+      doc.setFont('helvetica', 'normal');
+
       // Metric Summary Boxes
       doc.setDrawColor(226, 232, 240);
       

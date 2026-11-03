@@ -1006,6 +1006,7 @@ export function PartnerPortal() {
                         revenue={cardRevenue}
                         status={selectedRefObj.status}
                         trustScore={cardTrust}
+                        verified={cardTrust !== undefined && cardTrust !== null}
                         businessId={selectedRefObj.businessId ?? undefined}
                       />
                     </div>

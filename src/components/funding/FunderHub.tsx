@@ -253,12 +253,17 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
       { id: 'b-umla-shisa', amt: 18000 }
     ];
 
-    for (const sa of sampleApps) {
-      await automatedApplicationProcessor.submitApplication(sa.id, seedFunderId, sa.amt);
-    }
-
-    if (onTriggerNotification) {
-      onTriggerNotification('Township SMME funding pipeline refreshed with pre-vetted credit requests.', 'success');
+    try {
+      for (const sa of sampleApps) {
+        await automatedApplicationProcessor.submitApplication(sa.id, seedFunderId, sa.amt);
+      }
+      if (onTriggerNotification) {
+        onTriggerNotification('Township SMME funding pipeline refreshed with pre-vetted credit requests.', 'success');
+      }
+    } catch (err: any) {
+      if (onTriggerNotification) {
+        onTriggerNotification(`Failed to seed demo applications: ${err?.message || 'unknown error'}`, 'error');
+      }
     }
     loadDatabase();
   };
@@ -1606,7 +1611,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                                 </div>
 
                                 <p className="text-[10px] text-slate-400 leading-normal font-sans">
-                                  Trust scorecard decreased by -2 penalty points. Auto-alert dispatched to matching local Ward Captain to inspect G-Force shelf occupancy ratios.
+                                  Trust scorecard decreased by -2 penalty points. No field agent has been notified yet -- there is no automated dispatch pipeline for this.
                                 </p>
 
                                 <div className="border-t border-slate-900 pt-3 flex justify-between items-center text-xxs font-mono">
@@ -1615,14 +1620,18 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                                 </div>
 
                                 <button
+                                  type="button"
+                                  disabled={isProductionEnv}
+                                  title={isProductionEnv ? 'Not live yet -- there is no real field-agent dispatch pipeline behind this button' : undefined}
                                   onClick={() => {
+                                    if (isProductionEnv) return;
                                     if (onTriggerNotification) {
-                                      onTriggerNotification(`Ward Captain dispatched to ${node.businessName} for manual verification.`, 'info');
+                                      onTriggerNotification(`[Simulated] No real dispatch pipeline exists yet -- ${node.businessName} was not actually contacted.`, 'info');
                                     }
                                   }}
-                                  className="w-full bg-slate-900 border border-slate-800 hover:border-slate-700 text-rose-400 font-mono py-1.5 rounded-xl text-xxs text-center transition-all cursor-pointer"
+                                  className="w-full bg-slate-900 border border-slate-800 hover:border-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-rose-400 font-mono py-1.5 rounded-xl text-xxs text-center transition-all cursor-pointer"
                                 >
-                                  Dispatch Captain Mediation SLA
+                                  Dispatch Captain Mediation SLA {isProductionEnv ? '(Not Live Yet)' : '(Simulated)'}
                                 </button>
                               </div>
                             );

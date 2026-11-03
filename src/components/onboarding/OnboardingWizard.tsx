@@ -33,7 +33,6 @@ import {
 import { JourneyBasedOnboarding } from './JourneyBasedOnboarding';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
-import ProgressiveOnboarding from './ProgressiveOnboarding';
 import { UnifiedForm } from '../ui/UnifiedForm';
 import BackButton from '../ui/BackButton';
 import { useAuth } from '../../lib/AuthContext';
@@ -85,7 +84,7 @@ export function OnboardingWizard() {
   const [authModalMode, setAuthModalMode] = useState<'login' | 'signup'>('signup');
   const [notification, setNotification] = useState<string | null>(null);
 
-  const [mode, setMode] = useState<'wizard' | 'path_selection' | 'progressive' | 'unified'>('wizard');
+  const [mode, setMode] = useState<'wizard' | 'path_selection' | 'unified'>('wizard');
 
   // Form State -- left blank rather than pre-filled with realistic-looking
   // fake identity data (a real CIPC/SARS/ID/bank number format), which a
@@ -516,14 +515,6 @@ export function OnboardingWizard() {
             Path Selection
           </button>
           <button
-            onClick={() => setMode('progressive')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold font-mono transition-colors cursor-pointer ${
-              mode === 'progressive' ? 'bg-indigo-600 text-white shadow' : 'bg-slate-800 text-slate-400 hover:text-slate-100'
-            }`}
-          >
-            Progressive View
-          </button>
-          <button
             onClick={() => setMode('unified')}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold font-mono transition-colors cursor-pointer ${
               mode === 'unified' ? 'bg-indigo-600 text-white shadow' : 'bg-slate-800 text-slate-400 hover:text-slate-100'
@@ -547,8 +538,6 @@ export function OnboardingWizard() {
             onGoogleSignUp={() => setIsAuthModalOpen(true)}
           />
         </Card>
-      ) : mode === 'progressive' ? (
-        <ProgressiveOnboarding onFinishAll={() => setMode('wizard')} />
       ) : mode === 'unified' ? (
         <Card className="p-6 bg-slate-900 border-slate-800 space-y-4">
           <h3 className="text-base font-bold text-slate-100">Unified Registration & Onboarding Form</h3>

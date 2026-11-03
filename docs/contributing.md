@@ -23,6 +23,7 @@ Thank you for contributing to **SMME411**. To ensure stability, high visual qual
 - **Tailwind Utility Classes:** All styles must be built using tailwind utilities. Do not write inline `style={{ ... }}` attributes or create custom CSS files outside of `src/index.css`.
 - **Contrast & Visibility:** Use high-contrast color choices. Default to the elegant Dark/Slate themes for core dashboard interfaces, keeping backgrounds clean and spacious.
 - **No Mock "Tech Slop":** Avoid rendering mock terminal logging, active coordinate telemetry, or unrequested container port indicators. Keep names humble, literal, and useful for business owners.
+- **Never fabricate data:** see [`docs/real-vs-demo.md`](./real-vs-demo.md) for the house rule on real vs. demo/simulated features, and the known inventory of each so you don't have to re-derive it.
 
 ---
 

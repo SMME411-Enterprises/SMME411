@@ -136,5 +136,57 @@ bypass) are easiest to prove or disprove by actually trying them.
 
 ---
 
+## Appendix: candidate firms to send this to
+
+Researched November 2026. **Caveat first**: most "top pentest company"
+rankings found online are vendor-published/SEO content, not independent
+evaluations — treat this as a list of leads to vet, not endorsements.
+Before engaging any firm, confirm CREST or ISO 27001 accreditation,
+request a sample report, and ask for a reference from a fintech client
+of similar size.
+
+### South Africa–based (simplest for POPIA / data residency)
+
+1. **Orange Cyberdefense South Africa** (formerly SensePost) —
+   long-established (founded 2000), part of Orange Telecom's global
+   security arm; strong enterprise/financial-sector track record.
+2. **Subverted** (Cape Town/Johannesburg) — boutique firm founded by
+   experienced pentesters, actively presenting at ITWeb Security
+   Summit 2026; worth a call for a smaller platform like this one.
+3. **Wolfpack Information Risk** — SA-based, recently expanded a
+   partnership with Synack (AI+human pentest platform), giving them
+   access to a broader testing bench if needed.
+
+### International, fintech-focused
+
+Consider these if open to offshore testing with a staging-only /
+synthetic-data policy (see §5 above on POPIA handling):
+
+4. **Cobalt** — PTaaS model, shows up consistently across fintech and
+   startup shortlists; good fit for a fast-moving codebase with
+   frequent deploys.
+5. **BreachLock** — also PTaaS, appears on both fintech and startup
+   lists; known for structured retest-included packages.
+6. **Software Secured** — North American, explicitly focused on
+   product security for fintech/SaaS companies; likely to ask good
+   questions about the trust-score/ledger logic specifically.
+
+Suggested next step: confirm accreditation, then specifically ask
+Orange Cyberdefense and Subverted about POPIA-compliant staging-data
+handling, since that's called out as a constraint in §5.
+
+Sources (vendor/listing pages, cross-checked across multiple lists,
+not independently verified rankings):
+- [Penetration testing companies South Africa](https://deepstrike.io/blog/penetration-testing-companies-south-africa)
+- [Penetration testing companies South Africa 2025](https://deepstrike.io/blog/penetration-testing-companies-south-africa-2025)
+- [ITWeb Security Summit 2026 — Subverted](https://www.itweb.co.za/office/itwebsecuritysummit/content/rxP3jqBEbWgMA2ye)
+- [CREST Marketplace — RXG Labs](https://marketplace.crest.org/supplier/rxg-labs/)
+- [Top 10 fintech penetration testing provider](https://www.softwaresecured.com/post/top-10-fintech-penetration-testing-provider)
+- [Best fintech penetration testing companies 2026](https://www.stingrai.io/blog/best-fintech-penetration-testing-companies-2026)
+- [Top 10 fintech penetration testing providers 2026](https://www.stingrai.io/blog/top-10-fintech-penetration-testing-providers-2026)
+- [Best penetration testing companies for startups 2026](https://www.stingrai.io/blog/best-penetration-testing-companies-startups-2026)
+
+---
+
 *Prepared from an internal code-level audit conducted November 2026.
 Contact: repository owner (thokozaninkwanyana113-droid).*

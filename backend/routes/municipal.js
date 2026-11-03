@@ -1,7 +1,7 @@
 // backend/routes/municipal.js
 import { Router } from 'express';
 import { MunicipalIntegration } from '../../src/lib/integrations/municipal/municipal-integration.js';
-import { requireAuthenticatedUser } from '../middleware/adminAuth.js';
+import { requireAuthenticatedUser, requireAdminRole } from '../middleware/adminAuth.js';
 import { getOrCreateOwnBusiness } from '../lib/business-ownership.js';
 
 const router = Router();
@@ -72,6 +72,39 @@ router.get('/compliance/:businessId', requireAuthenticatedUser, async (req, res)
     if (!(await assertOwnsBusiness(req, res, req.params.businessId))) return;
     const compliance = await municipalIntegration.getMunicipalCompliance(req.params.businessId);
     res.json({ success: true, ...compliance });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// Admin-gated review queue and decision endpoint -- there is no real
+// per-municipality staff identity/tenant mapping yet (see
+// MunicipalityOS.tsx's own disclosure that municipality-to-business
+// linkage isn't built out), so permit review is a platform-admin action
+// for now, the same gating already used for funder loan decisions and
+// disbursement confirmation elsewhere in this app.
+router.get('/licence/applications', requireAdminRole, async (req, res) => {
+  try {
+    const applications = await municipalIntegration.listLicenceApplications({ status: req.query.status });
+    res.json({ success: true, applications });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/licence/:applicationId/decide', requireAdminRole, async (req, res) => {
+  try {
+    const { decision, notes } = req.body || {};
+    if (decision !== 'approved' && decision !== 'rejected') {
+      return res.status(400).json({ success: false, error: "decision must be 'approved' or 'rejected'" });
+    }
+    const result = await municipalIntegration.decideLicenceApplication(
+      req.params.applicationId,
+      decision,
+      req.adminUser.id,
+      notes
+    );
+    res.json(result);
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }

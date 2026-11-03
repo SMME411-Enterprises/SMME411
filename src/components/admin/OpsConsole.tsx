@@ -42,6 +42,8 @@ import { RevenueDashboard } from '../revenue/RevenueDashboard';
 import { TrustStackDashboard } from './TrustStackDashboard';
 import { EmailDashboard } from '../email/EmailDashboard';
 import { NfcAuditTable } from './NfcAuditTable';
+import { MunicipalPermitReviewPanel } from './MunicipalPermitReviewPanel';
+import { SponsorListingReviewPanel } from './SponsorListingReviewPanel';
 import { AuditLog } from './AuditLog';
 import { ActiveAgentsDashboard } from './ActiveAgentsDashboard';
 import { AgentOrchestratorPanel } from '../agents/AgentOrchestratorPanel';
@@ -89,12 +91,12 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   // Navigation
-  const [activeTab, setActiveTab ] = useState<'overview' | 'agents' | 'deploy' | 'monitor' | 'logs' | 'settings' | 'terminal_os' | 'scheduler' | 'revenue' | 'reconciliation' | 'field_telemetry' | 'dlq_mesh' | 'trust_stack' | 'comms' | 'nfc_audit' | 'obsidian'>('overview');
+  const [activeTab, setActiveTab ] = useState<'overview' | 'agents' | 'deploy' | 'monitor' | 'logs' | 'settings' | 'terminal_os' | 'scheduler' | 'revenue' | 'reconciliation' | 'field_telemetry' | 'dlq_mesh' | 'trust_stack' | 'comms' | 'nfc_audit' | 'obsidian' | 'municipal_permits' | 'sponsor_listings'>('overview');
 
   useEffect(() => {
     const tabParam = searchParams.get('tab');
     if (tabParam) {
-      const validTabs = ['overview', 'agents', 'deploy', 'monitor', 'logs', 'settings', 'terminal_os', 'scheduler', 'revenue', 'reconciliation', 'field_telemetry', 'dlq_mesh', 'trust_stack', 'comms', 'nfc_audit', 'obsidian'];
+      const validTabs = ['overview', 'agents', 'deploy', 'monitor', 'logs', 'settings', 'terminal_os', 'scheduler', 'revenue', 'reconciliation', 'field_telemetry', 'dlq_mesh', 'trust_stack', 'comms', 'nfc_audit', 'obsidian', 'municipal_permits', 'sponsor_listings'];
       if (tabParam === 'agent_orchestrator' || tabParam === 'orchestrator' || tabParam === 'network') {
         setActiveTab('agents');
       } else if (tabParam === 'reconcile' || tabParam === 'escrow') {
@@ -1041,11 +1043,23 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
             >
               🛡️ Trust System
             </button>
-            <button 
-              onClick={() => setActiveTab('nfc_audit')} 
+            <button
+              onClick={() => setActiveTab('nfc_audit')}
               className={`px-3 py-1.5 rounded-lg font-bold uppercase transition-all ${activeTab === 'nfc_audit' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-100'}`}
             >
               📶 NFC Audit
+            </button>
+            <button
+              onClick={() => setActiveTab('municipal_permits')}
+              className={`px-3 py-1.5 rounded-lg font-bold uppercase transition-all ${activeTab === 'municipal_permits' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-100'}`}
+            >
+              🏛️ Municipal Permits
+            </button>
+            <button
+              onClick={() => setActiveTab('sponsor_listings')}
+              className={`px-3 py-1.5 rounded-lg font-bold uppercase transition-all ${activeTab === 'sponsor_listings' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-100'}`}
+            >
+              📣 Sponsor Listings
             </button>
             <button 
               onClick={() => setActiveTab('comms')} 
@@ -2200,6 +2214,20 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
       {activeTab === 'nfc_audit' && (
         <div className="space-y-6 animate-fade-in" id="cmd-nfc-audit-tab">
           <NfcAuditTable />
+        </div>
+      )}
+
+      {/* MUNICIPAL PERMITS TAB */}
+      {activeTab === 'municipal_permits' && (
+        <div className="space-y-6 animate-fade-in" id="cmd-municipal-permits-tab">
+          <MunicipalPermitReviewPanel />
+        </div>
+      )}
+
+      {/* SPONSOR LISTINGS TAB */}
+      {activeTab === 'sponsor_listings' && (
+        <div className="space-y-6 animate-fade-in" id="cmd-sponsor-listings-tab">
+          <SponsorListingReviewPanel />
         </div>
       )}
 

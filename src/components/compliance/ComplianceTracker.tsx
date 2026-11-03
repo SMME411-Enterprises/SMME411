@@ -14,6 +14,7 @@ import { BeneficialOwnership } from './BeneficialOwnership';
 import { DataSovereignty, RegionStatus } from '../../lib/compliance/data-sovereignty';
 import EffortlessCompliance from './EffortlessCompliance';
 import { Card } from '../ui/Card';
+import { RealMunicipalLicenceApplication } from './RealMunicipalLicenceApplication';
 
 interface ComplianceTrackerProps {
   businessInfo: BusinessInfo;
@@ -1062,6 +1063,8 @@ export default function ComplianceTracker({
             rather than 'approved'. */}
         {activeSubTab === 'permit' && (
           <div className="space-y-6">
+            <RealMunicipalLicenceApplication businessId={businessInfo.id} />
+
             <div className="flex flex-col md:flex-row justify-between border-b border-slate-800 pb-4 gap-4 items-start md:items-center">
               <div>
                 <h3 className="font-extrabold text-slate-100 text-base">Informal Trading Readiness Checklist</h3>

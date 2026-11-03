@@ -97,6 +97,19 @@ jobs:
     - name: Wait for dev server
       run: npx wait-on http://127.0.0.1:3000 --timeout 60000
 
+    # verify-business.cy.ts's first visit to /verify/* was consistently
+    # hitting "TypeError: Failed to fetch dynamically imported module:
+    # .../VerifyPage.tsx" -- lazyWithRetry's 3 retries + reload (built for
+    # exactly this "stale Vite dev chunk" class of failure) weren't enough
+    # headroom on this runner for VerifyPage's first on-demand Vite
+    # transform (it's one of the heavier lazy routes: recharts + the QR
+    # scanner + several sub-panels). Pre-warm that one module server-side
+    # before Cypress's own run starts, so the real test's first request
+    # hits Vite's already-compiled cache instead of racing a cold
+    # transform against the page's own 30s assertion timeout.
+    - name: Warm up VerifyPage's Vite dev chunk
+      run: curl -sf --max-time 30 http://127.0.0.1:3000/src/components/verification/VerifyPage.tsx -o /dev/null
+
     - name: Trigger Cypress Integration Test Runs
       uses: cypress-io/github-action@v6
       with:

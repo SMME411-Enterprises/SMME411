@@ -16,9 +16,19 @@ export default defineConfig({
       // "AUDIT EVENT DISTRIBUTION OVER TIME") first mounts -- the one spec
       // among the five that renders a chart. Force software rendering so
       // Chrome never attempts the broken Vulkan/GPU path in headless CI.
+      //
+      // The crash came back (2026-11-03) with this fix still in place:
+      // --use-gl=swiftshader alone no longer forces software rendering on
+      // current Chrome, which routes GL through ANGLE by default -- ANGLE
+      // still needs its own backend selected via --use-angle, and without
+      // it ANGLE can still probe for a real GPU/Vulkan backend on this
+      // GPU-less runner. --disable-vulkan isn't a real Chrome flag (it's
+      // silently ignored), so it was never doing anything; --use-angle=
+      // swiftshader is what actually pins ANGLE itself to software
+      // rendering and is the piece that was missing.
       on('before:browser:launch', (browser, launchOptions) => {
         if (browser.family === 'chromium') {
-          launchOptions.args.push('--disable-gpu', '--use-gl=swiftshader', '--disable-vulkan');
+          launchOptions.args.push('--disable-gpu', '--use-gl=swiftshader', '--use-angle=swiftshader');
         }
         return launchOptions;
       });

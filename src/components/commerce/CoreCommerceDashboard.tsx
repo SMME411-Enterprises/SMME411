@@ -1391,7 +1391,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
                 <CheckCircle2 className="w-3.5 h-3.5" /> Transaction Complete
               </div>
               <h3 className="text-base font-black text-white uppercase tracking-wider pt-1">
-                SMME411 Verified Tax Invoice
+                Sale Receipt
               </h3>
               <p className="text-[10px] text-slate-400">Ref: {lastReceiptData.txId} • {lastReceiptData.timestamp}</p>
             </div>

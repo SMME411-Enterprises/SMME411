@@ -1,6 +1,7 @@
 import './globals.css';
 import { ReactNode } from 'react';
 import { Metadata } from 'next';
+import Link from 'next/link';
 
 const SITE_URL = 'https://www.smme411.co.za';
 
@@ -43,13 +44,13 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <header className="sticky top-0 z-50 w-full border-b border-slate-900 bg-slate-950/80 backdrop-blur-md">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
             <div className="flex items-center gap-8">
-              <a href="/" className="flex items-center gap-2.5">
+              <Link href="/" className="flex items-center gap-2.5">
                 <span className="text-xl font-black tracking-wider text-emerald-400 bg-emerald-950/40 px-3 py-1 rounded-lg border border-emerald-900/30 font-mono">
                   SMME411
                 </span>
-              </a>
+              </Link>
               <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-400">
-                <a href="/" className="hover:text-emerald-400 transition-colors">Home</a>
+                <Link href="/" className="hover:text-emerald-400 transition-colors">Home</Link>
                 <a href="/directory" className="hover:text-emerald-400 transition-colors">Directory</a>
                 <a href="/blog" className="hover:text-emerald-400 transition-colors">Insights & Blog</a>
                 <a href="/about" className="hover:text-emerald-400 transition-colors">About Us</a>

@@ -611,8 +611,14 @@ export function DirectorySearch() {
                 </div>
 
                 <div className="text-center sm:text-right space-y-1 font-mono text-[9px] text-slate-500">
-                  <div>Verification Status: <span className="text-emerald-400 font-extrabold">VERIFIED✓</span></div>
-                  <div>POPIA Status: <span className="text-emerald-400 font-extrabold">COMPLIANT✓</span></div>
+                  <div>
+                    Verification Status:{' '}
+                    {selectedListing.isVerified ? (
+                      <span className="text-emerald-400 font-extrabold">VERIFIED✓</span>
+                    ) : (
+                      <span className="text-slate-400 font-extrabold">UNVERIFIED</span>
+                    )}
+                  </div>
                 </div>
               </div>
 

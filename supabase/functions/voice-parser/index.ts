@@ -95,7 +95,14 @@ Deno.serve(async (req) => {
       }
     }
     
-    return new Response(JSON.stringify({ success: true, data: parsed }), {
+    // The system prompt tells Gemini to flag low-confidence parses for
+    // human review, but nothing read parsed.confidence afterward -- the
+    // flag was computed by the model and then silently dropped. Surfaced
+    // here so a caller can actually route low-confidence parses to a human
+    // instead of recording them unconditionally as a found-and-settled sale.
+    const needsReview = typeof parsed.confidence === 'number' && parsed.confidence < 70;
+
+    return new Response(JSON.stringify({ success: true, data: parsed, needsReview }), {
       headers: { 'Content-Type': 'application/json' }
     });
   } catch (err: any) {

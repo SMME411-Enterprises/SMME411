@@ -94,14 +94,12 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
     if (typeof businessInfo.monthlyRevenue === 'number') setRevenueTotal(businessInfo.monthlyRevenue);
   }, [businessInfo?.trustScore, businessInfo?.monthlyRevenue]);
 
-  // Fixed transactions list
-  const [transactions, setTransactions] = useState<Transaction[]>([
-    { id: 'TX-4921', date: '2026-06-03', amount: 850, type: 'Wheat Wholesale order', status: 'synced_wa' },
-    { id: 'TX-4920', date: '2026-06-02', amount: 1200, type: 'Cash Sale record', status: 'synced_wa' },
-    { id: 'TX-4919', date: '2026-06-02', amount: 350, type: 'Paraffin supply purchase', status: 'processed' },
-    { id: 'TX-4918', date: '2026-06-01', amount: 1500, type: 'Soweto Pool #18 Buy-in', status: 'synced_wa' },
-    { id: 'TX-4917', date: '2026-05-30', amount: 450, type: 'Daily cash sale log', status: 'processed' }
-  ]);
+  // Used to start pre-seeded with 5 "real-looking" demo transactions
+  // (TX-4921 etc) that never happened, shown unlabeled in the Historical
+  // Sync Log below -- same fabrication pattern as the broadcastLog fix
+  // above. Honest empty until real WhatsApp-synced sales populate it via
+  // the localStorage sync effect below.
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
 
   // Handle auto scrolling to bottom of phone screen
   useEffect(() => {
@@ -334,7 +332,36 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
   };
 
   const handleDownloadReport = (type: 'weekly' | 'monthly') => {
-    setDownloadSuccess(`Compilations finished! Your secure ${type} audit ledger report PDF has been downloaded successfully.`);
+    try {
+      const cutoff = new Date();
+      cutoff.setDate(cutoff.getDate() - (type === 'weekly' ? 7 : 30));
+      const rows = transactions.filter(tx => {
+        const d = new Date(tx.date);
+        return !isNaN(d.getTime()) ? d >= cutoff : true;
+      });
+
+      const header = 'TX Ref,Date,Description,Amount (ZAR),Origin\n';
+      const body = rows.map(tx => `${tx.id},${tx.date},"${tx.type.replace(/"/g, '""')}",${tx.amount},${tx.status === 'synced_wa' ? 'WhatsApp' : 'Admin'}`).join('\n');
+      const summary = `# ${type === 'weekly' ? 'Weekly' : 'Monthly'} Shop Ledger -- Trust Score: ${trustScore} / 1000, Revenue tracked: R ${revenueTotal.toLocaleString()}\n`;
+      const csv = `${summary}${header}${body}\n`;
+
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `shop-ledger-${type}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      setDownloadSuccess(`Your ${type} shop ledger CSV has downloaded.`);
+    } catch (err) {
+      setDownloadSuccess(null);
+      if (triggerNotification) {
+        triggerNotification('Download Failed', 'Could not download the report in this browser.', 'alert');
+      }
+    }
     setTimeout(() => setDownloadSuccess(null), 4000);
   };
 
@@ -483,7 +510,7 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
             <div className="bg-slate-950 border border-slate-800 p-4 rounded-2xl relative overflow-hidden">
               <span className="text-[9px] text-slate-500 block uppercase font-mono">Revenue tracked</span>
               <span className="text-xl font-black text-slate-100 mt-0.5 block">R {revenueTotal.toLocaleString()}</span>
-              <span className="text-[8px] text-[#00a884] block mt-1 font-mono">✓ Ready for capital audit</span>
+              <span className="text-[8px] text-slate-500 block mt-1 font-mono">From your logged WhatsApp sales</span>
             </div>
           </div>
 
@@ -492,10 +519,14 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div className="flex items-center gap-2">
                 <TrendingUp className="w-4.5 h-4.5 text-blue-400" />
-                <h3 className="font-extrabold text-sm text-slate-100">Trust DNA & Activity Velocity (Last 30 Days)</h3>
+                <h3 className="font-extrabold text-sm text-slate-100">Trust Score Velocity</h3>
               </div>
-              <span className="text-xxs text-slate-500 font-mono">Updated: Today</span>
+              <span className="text-xxs text-amber-400 font-mono font-bold">Weeks 1-3 Illustrative</span>
             </div>
+
+            <p className="text-[9px] text-slate-500 -mt-2 leading-relaxed">
+              Weeks 1-3 are a sample trend -- this app doesn't track your historical Trust Score yet. Week 4 is your real current score.
+            </p>
 
             {/* EXTREMELY ELEGANT NATIVE VECTOR CHART FOR THE SCORE PROGRESSIONS */}
             <div className="h-44 w-full relative bg-slate-950 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between">
@@ -530,8 +561,8 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
               </div>
 
               <div className="border-t border-slate-800 pt-2 flex items-center justify-between text-xxs text-slate-400 font-medium">
-                <span>Total Active Days: 30 days</span>
-                <span>Active Channels: WhatsApp-First Portal Link</span>
+                <span>{salesLogged} sale{salesLogged === 1 ? '' : 's'} logged via WhatsApp</span>
+                <span>Active Channel: WhatsApp-First Portal</span>
               </div>
             </div>
           </div>
@@ -843,8 +874,11 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
                   <button 
                     onClick={() => {
                       setSimulatedGatewayShown(false);
-                      setRevenueTotal(prev => prev + Number(activeGatewayRequest.amount));
-                      
+                      // Does NOT touch revenueTotal -- that stat drives the
+                      // real "Revenue tracked" card above, and this button
+                      // confirms a sandbox gateway outcome, not a real
+                      // payment actually received.
+
                       // Push to simulated chat bot too!
                       const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
                       setChatMessages(prev => [
@@ -928,6 +962,11 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
               <h3 className="font-extrabold text-sm text-slate-100">Historical Sync Log</h3>
             </div>
 
+            {transactions.length === 0 ? (
+              <div className="text-center py-4 text-slate-600 text-[10px] font-sans">
+                No sales logged yet. Record a sale via the WhatsApp simulator or your real WhatsApp line to see it here.
+              </div>
+            ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xxs">
                 <thead>
@@ -960,6 +999,7 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
                 </tbody>
               </table>
             </div>
+            )}
 
             <div className="p-3 bg-amber-950/20 border border-amber-900/30 rounded-2xl flex items-start gap-2 text-xxs text-amber-300 leading-relaxed">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />

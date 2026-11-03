@@ -28,7 +28,6 @@ import {
 } from 'lucide-react';
 import { SLAContract } from '../../types';
 import { supabase } from '../../lib/db/supabase';
-import HumanEscalation from './HumanEscalation';
 import BackButton from '../ui/BackButton';
 import { Card } from '../ui/Card';
 import { Header } from '../layout/Header';
@@ -61,7 +60,7 @@ const EASY_DICTIONARY = [
   {
     word: "Trust Score / Rating",
     simple: "Business Report Card",
-    desc: "A score from 0 up to 100. It shows banks and wholesale suppliers if you are responsible. Log sales and buy supplies regularly to get a gold status!"
+    desc: "A score from 0 up to 1000. It shows banks and wholesale suppliers if you are responsible. Log sales and buy supplies regularly to get a gold status!"
   },
   {
     word: "SLA Contract",
@@ -96,8 +95,8 @@ const EASY_DICTIONARY = [
 ];
 
 export function BusinessSupportPage({
-  score = 785,
-  businessName = "Gugulethu Spaza Traders",
+  score,
+  businessName,
   contracts = [],
   onEscalateSLA,
   onAdvanceTrustScore,
@@ -136,10 +135,7 @@ export function BusinessSupportPage({
   // Help Ticket state
   const [ticketCategory, setTicketCategory] = useState('Loans & Money');
   const [ticketDescription, setTicketDescription] = useState('');
-  const [activeTickets, setActiveTickets] = useState<SupportTicket[]>([
-    { id: "T-9902", category: "App Help", description: "My WhatsApp Ledger sales did not trigger +2 points immediately yesterday.", status: 'resolved', createdAt: '2026-06-02' },
-    { id: "T-1004", category: "Loans & Money", description: "Requesting help with Tier 1 Microfinance document upload.", status: 'pending', createdAt: '2026-06-03' }
-  ]);
+  const [activeTickets, setActiveTickets] = useState<SupportTicket[]>([]);
 
   // Handle Query Submit for AI Coach Thokozani
   const handleQuerySubmit = async (e: React.FormEvent) => {
@@ -155,8 +151,8 @@ export function BusinessSupportPage({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           message: interestInput + " (Please explain your response in very simple terms so that a 15-year old high school student in South Africa can understand immediately!)",
-          score,
-          name: businessName
+          ...(score !== undefined ? { score } : {}),
+          ...(businessName ? { name: businessName } : {})
         })
       });
 
@@ -397,10 +393,10 @@ export function BusinessSupportPage({
               <h3 className="text-xxs font-black text-slate-400 uppercase tracking-widest block">Popular Easy-to-Learn Questions</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xxs font-semibold">
                 <button 
-                  onClick={() => { setInterestInput("How do I raise my Trust Score from 40 to 80?"); }}
+                  onClick={() => { setInterestInput("How do I raise my Trust Score from 400 to 800?"); }}
                   className="p-3 bg-slate-950 hover:bg-slate-950/80 border border-slate-800 hover:border-blue-500/30 text-slate-300 rounded-xl text-left flex items-center justify-between"
                 >
-                  <span>Score helper: 40 to 80 checklist</span>
+                  <span>Score helper: 400 to 800 checklist</span>
                   <ChevronRight className="w-3.5 h-3.5 text-slate-500" />
                 </button>
 
@@ -512,7 +508,7 @@ export function BusinessSupportPage({
 
                     {showEscalateSuccess && (
                       <div className="bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xxs p-3 rounded-xl font-bold flex items-center gap-1.5 animate-bounce">
-                        <CheckCircle2 className="w-4 h-4" /> Complaint logged with Capetown Mediators!
+                        <CheckCircle2 className="w-4 h-4" /> Escalation saved in this browser only -- not yet sent to any real support desk or municipal body.
                       </div>
                     )}
 
@@ -531,8 +527,8 @@ export function BusinessSupportPage({
                               {c.partnerName} ({c.type})
                             </option>
                           ))}
-                          <option value="simulated-metro">Metro wholesales (Bread Crate Contract #5521)</option>
-                          <option value="simulated-tiger">Soweto Grain Wholesales Ltd (#9921)</option>
+                          <option value="simulated-metro">Metro wholesales (Bread Crate Contract #5521) (example)</option>
+                          <option value="simulated-tiger">Soweto Grain Wholesales Ltd (#9921) (example)</option>
                         </select>
                       </div>
 

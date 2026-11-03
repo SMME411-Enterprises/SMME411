@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '../../lib/db/supabase';
 import { trustStackService, TrustCategory, TrustElement, BusinessTrustStackItem } from '../../lib/trust/trust-stack';
+import { TRUST_SCORE_BASELINE } from '../../lib/score/trustScale';
 import { OfflineQRVerifier } from '../../lib/security/OfflineQRVerifier';
 import { Card } from '../ui/Card';
 
@@ -165,7 +166,7 @@ export function TrustStackDashboard() {
 
           <div className="space-y-2.5 max-h-[450px] overflow-y-auto pr-1">
             {businesses.map((biz) => {
-              const score = biz.trustScore || biz.trust_score || 45;
+              const score = biz.trustScore || biz.trust_score || TRUST_SCORE_BASELINE;
               const isSelected = selectedBusiness?.id === biz.id;
               
               return (
@@ -185,10 +186,10 @@ export function TrustStackDashboard() {
                   
                   <div className="text-right">
                     <span className={`text-[11px] font-mono font-bold px-2 py-0.5 rounded-md ${
-                      score >= 75 
-                        ? 'bg-emerald-500/10 text-emerald-400' 
-                        : score >= 50 
-                        ? 'bg-amber-500/10 text-amber-400' 
+                      score >= 750
+                        ? 'bg-emerald-500/10 text-emerald-400'
+                        : score >= 600
+                        ? 'bg-amber-500/10 text-amber-400'
                         : 'bg-indigo-500/10 text-indigo-400'
                     }`}>
                       {score} PTS
@@ -215,7 +216,7 @@ export function TrustStackDashboard() {
                 <div className="flex items-center gap-4">
                   <div className="text-center bg-slate-900 border border-slate-800 px-4 py-2 rounded-xl">
                     <div className="text-[8px] font-mono text-slate-500 uppercase">Current Score</div>
-                    <div className="text-lg font-bold text-slate-100 font-mono">{selectedBusiness.trustScore || selectedBusiness.trust_score || 45} PTS</div>
+                    <div className="text-lg font-bold text-slate-100 font-mono">{selectedBusiness.trustScore || selectedBusiness.trust_score || TRUST_SCORE_BASELINE} PTS</div>
                   </div>
                   <div className="text-center bg-slate-900 border border-slate-800 px-4 py-2 rounded-xl">
                     <div className="text-[8px] font-mono text-slate-500 uppercase">Active Credentials</div>

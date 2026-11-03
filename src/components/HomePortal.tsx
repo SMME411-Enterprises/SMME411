@@ -126,6 +126,9 @@ const EnhancedMunicipalityOS = React.lazy(() => import('./municipality/EnhancedM
 const BankConnectWorkspace = React.lazy(() => import('./banking/BankConnectWorkspace').then(m => ({ default: m.BankConnectWorkspace })));
 import { OwnerGovernanceHub } from './admin/OwnerGovernanceHub';
 import { SaleItem, InventoryItem, SLAContract, Supplier, WholesaleItem } from '../types';
+import { getMissionsForStage } from '../lib/onboarding/OnboardingEngine';
+import { getCurrentBusinessLevel } from '../lib/journey/business-levels';
+import { TRUST_SCORE_BASELINE } from '../lib/score/trustScale';
 
 interface HomePortalProps {
   businessInfo: BusinessInfo;
@@ -537,6 +540,54 @@ export default function HomePortal({
       );
     } finally {
       setSavingProfile(false);
+    }
+  };
+
+  // Shared sale ledger handlers so every MasterDashboard mount site (the
+  // "value" console and the "ledger" tab both render it, and the mode
+  // switcher inside MasterDashboard lets a user flip to the Sales &
+  // Inventory view from either) hits the same real backend-backed logic
+  // instead of one of them silently using a no-op default.
+  const handleLogSale = async (item: string, qty: number, price: number, type: string) => {
+    try {
+      const res = await api.post<{ success: boolean; entry: any; trustScoreBonus: number; newTrustScore?: number }>('/business/ledger', {
+        amount: price * qty,
+        type: 'SALE',
+        description: `${qty}x ${item}`,
+        category: 'General',
+        payment_method: type,
+      });
+      const newSale: SaleItem = {
+        id: res.entry.id,
+        item,
+        quantity: qty,
+        price,
+        cost: Number((price * 0.85).toFixed(2)),
+        time: 'Just now',
+        type,
+        date: new Date().toISOString().split('T')[0]
+      };
+      setSalesList(prev => [newSale, ...prev]);
+      setBusinessInfo(prev => ({
+        ...prev,
+        trustScore: typeof res.newTrustScore === 'number' ? res.newTrustScore : Math.min(990, prev.trustScore + (res.trustScoreBonus || 0))
+      }));
+      triggerNotification("Sale Logged ✓", `Successfully logged sale of ${qty}x ${item} (R ${price * qty})`, "success");
+    } catch (err: any) {
+      triggerNotification("Could Not Log Sale", err?.message || 'Please try again.', "alert");
+    }
+  };
+
+  const handleDeleteSale = async (id: string, item: string, qty: number) => {
+    setSalesList(prev => prev.filter(x => x.id !== id));
+    try {
+      const res = await api.request<{ success: boolean; newTrustScore?: number }>(`/business/ledger/${id}`, { method: 'DELETE' });
+      if (typeof res.newTrustScore === 'number') {
+        setBusinessInfo(prev => ({ ...prev, trustScore: res.newTrustScore! }));
+      }
+      triggerNotification("Sale Cancelled", `Archived sale transaction for ${qty}x ${item}`, "info");
+    } catch (err: any) {
+      triggerNotification("Could Not Fully Cancel Sale", err?.message || 'The sale was removed from view, but the server record may not have updated.', "alert");
     }
   };
 
@@ -1383,6 +1434,10 @@ export default function HomePortal({
             <MasterDashboard
               mode="value"
               businessInfo={businessInfo}
+              salesList={salesList}
+              inventoryList={inventoryList}
+              onLogSale={handleLogSale}
+              onDeleteSale={handleDeleteSale}
               onNavigateToTab={setActiveTab}
               triggerNotification={triggerNotification as any}
             />
@@ -1496,7 +1551,7 @@ export default function HomePortal({
       <div className="animate-fade-in" id="homeportal-growth-metrics-section">
         <GrowthMetrics
           businessName={businessInfo.name}
-          currentTrustScore={businessInfo.trustScore || 765}
+          currentTrustScore={businessInfo.trustScore || TRUST_SCORE_BASELINE}
           onNavigateToTab={setActiveTab}
           onTriggerNotification={triggerNotification}
         />
@@ -1928,9 +1983,12 @@ export default function HomePortal({
         />
         <div className="mt-6 animate-fade-in">
           <React.Suspense fallback={<div className="p-8 text-center text-slate-400 font-mono text-xs animate-pulse">Loading dashboard...</div>}>
-            <MasterDashboard 
+            <MasterDashboard
               businessInfo={businessInfo}
               salesList={salesList}
+              inventoryList={inventoryList}
+              onLogSale={handleLogSale}
+              onDeleteSale={handleDeleteSale}
               onAction={setActiveTab}
               onRefresh={() => {
                 triggerNotification("Dashboard Refreshed", "Workspace operational telemetry and stats verified successfully.", "success");
@@ -1947,9 +2005,14 @@ export default function HomePortal({
       <React.Suspense fallback={<div className="p-12 text-center text-slate-400 font-mono text-sm animate-pulse">Loading component...</div>}>
       {(localActiveTab === 'growth_journey' || localActiveTab === 'growth' || localActiveTab === 'transformation') && (
         <div className="animate-slide-up w-full">
-          <OperationalGrowthJourney 
+          <OperationalGrowthJourney
             businessInfo={businessInfo}
             triggerNotification={triggerNotification}
+            activeMissions={getMissionsForStage(businessInfo.stage, businessInfo, salesList, [])}
+            onTriggerMissionAction={(missionId) => {
+              const mission = getMissionsForStage(businessInfo.stage, businessInfo, salesList, []).find(m => m.id === missionId);
+              setActiveTab(mission?.type === 'compliance' ? 'compliance' : 'ledger');
+            }}
             onUpdateBusinessFields={(fields) => {
               setBusinessInfo(prev => ({ ...prev, ...fields }));
             }}
@@ -2127,7 +2190,9 @@ export default function HomePortal({
               established: businessInfo.established,
               employees: businessInfo.employees,
               trustScore: businessInfo.trustScore,
-              location: businessInfo.location
+              location: businessInfo.location,
+              sars_active: businessInfo.sars_active,
+              sarsStatus: businessInfo.sarsStatus
             }}
           />
         </div>
@@ -2135,74 +2200,20 @@ export default function HomePortal({
 
       {localActiveTab === 'kazang' && (
         <div className="animate-slide-up w-full text-white">
-          <SpazaDashboard businessId={businessInfo.id || 'b-gugulethu-trader'} />
+          <SpazaDashboard businessId={businessInfo.id || ''} />
         </div>
       )}
 
       {localActiveTab === 'ledger' && (
         <div className="animate-slide-up w-full">
           <React.Suspense fallback={<div className="p-8 text-center text-slate-400 font-mono text-xs animate-pulse">Loading business ledger...</div>}>
-            <MasterDashboard 
+            <MasterDashboard
               mode="business"
               businessInfo={businessInfo}
               salesList={salesList}
               inventoryList={inventoryList}
-              onLogSale={async (item, qty, price, type) => {
-                // Used to only ever touch local React state and bump
-                // trustScore by a client-invented +6 -- no backend call at
-                // all, so the "sale" and the trust-score gain both vanished
-                // on refresh and were never subject to the real server-side
-                // scoring in backend/routes/business.js's POST /ledger.
-                try {
-                  const res = await api.post<{ success: boolean; entry: any; trustScoreBonus: number; newTrustScore?: number }>('/business/ledger', {
-                    amount: price * qty,
-                    type: 'SALE',
-                    description: `${qty}x ${item}`,
-                    category: 'General',
-                    payment_method: type,
-                  });
-                  const newSale: SaleItem = {
-                    id: res.entry.id,
-                    item,
-                    quantity: qty,
-                    price,
-                    cost: Number((price * 0.85).toFixed(2)),
-                    time: 'Just now',
-                    type,
-                    date: new Date().toISOString().split('T')[0]
-                  };
-                  setSalesList(prev => [newSale, ...prev]);
-                  // Prefers the real score the backend's TrustScoreEngine
-                  // just calculated (newTrustScore) over guessing
-                  // prev + bonus, the same pattern the CIPC/SARS/identity
-                  // verification handlers below already use -- a guess
-                  // can drift from the real engine's weighting/caps.
-                  setBusinessInfo(prev => ({
-                    ...prev,
-                    trustScore: typeof res.newTrustScore === 'number' ? res.newTrustScore : Math.min(990, prev.trustScore + (res.trustScoreBonus || 0))
-                  }));
-                  triggerNotification("Sale Logged ✓", `Successfully logged sale of ${qty}x ${item} (R ${price * qty})`, "success");
-                } catch (err: any) {
-                  triggerNotification("Could Not Log Sale", err?.message || 'Please try again.', "alert");
-                }
-              }}
-              onDeleteSale={async (id, item, qty) => {
-                // Used to only ever touch local React state -- the real
-                // ledger_entries row and the real trust-score points
-                // POST /ledger had awarded were never reversed, so
-                // "deleting" a sale here permanently kept its trust-score
-                // bump regardless of what the UI showed.
-                setSalesList(prev => prev.filter(x => x.id !== id));
-                try {
-                  const res = await api.request<{ success: boolean; newTrustScore?: number }>(`/business/ledger/${id}`, { method: 'DELETE' });
-                  if (typeof res.newTrustScore === 'number') {
-                    setBusinessInfo(prev => ({ ...prev, trustScore: res.newTrustScore! }));
-                  }
-                  triggerNotification("Sale Cancelled", `Archived sale transaction for ${qty}x ${item}`, "info");
-                } catch (err: any) {
-                  triggerNotification("Could Not Fully Cancel Sale", err?.message || 'The sale was removed from view, but the server record may not have updated.', "alert");
-                }
-              }}
+              onLogSale={handleLogSale}
+              onDeleteSale={handleDeleteSale}
             />
           </React.Suspense>
         </div>
@@ -2497,8 +2508,8 @@ export default function HomePortal({
 
       {localActiveTab === 'levels' && (
         <div className="animate-slide-up w-full space-y-8">
-          <BusinessJourney currentLevel={3} currentTrustScore={businessInfo.trustScore} />
-          <BusinessJourneyProgress currentLevel={3} onNavigateToTab={setActiveTab} />
+          <BusinessJourney currentLevel={getCurrentBusinessLevel(businessInfo.trustScore)} currentTrustScore={businessInfo.trustScore} />
+          <BusinessJourneyProgress currentLevel={getCurrentBusinessLevel(businessInfo.trustScore)} onNavigateToTab={setActiveTab} />
           <TrustTimeline />
         </div>
       )}

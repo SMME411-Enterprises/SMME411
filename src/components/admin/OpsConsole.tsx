@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import BackButton from '../ui/BackButton';
 import { Card } from '../ui/Card';
@@ -372,11 +372,13 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
       ];
     } else if (lowerCmd === 'uname' || lowerCmd === 'uname -a') {
       response = [
+        "[reference output -- not this container's real host state]",
         "TraderOS 4.19.0-23-za #1 SMP Soweto Core x86_64 Local Runtime Gateway Node",
         "Device ID: c65365d1-8024-4439-aafa-d657ffb33884 (Cloud Run Container #1)"
       ];
     } else if (lowerCmd === 'ps' || lowerCmd === 'ps -aux') {
       response = [
+        "[reference output -- not this container's real process list]",
         "USER       PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND",
         "root         1  0.0  0.1  18400  3240 ?        Ss   Jun07   0:00 /usr/bin/trados_init",
         "trados      14  1.2  4.8 1904550 198224 ?      Sl   20:41   0:15 /usr/local/bin/node dist/server.cjs",
@@ -386,6 +388,7 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
       ];
     } else if (lowerCmd === 'top') {
       response = [
+        "[reference output -- only the %Cpu(s) figure below is real, the rest is illustrative]",
         `top - ${new Date().toLocaleTimeString()} up 53 min, 1 user, load average: 0.15, 0.22, 0.18`,
         `Tasks:   5 total,   1 running,   4 sleeping,   0 stopped,   0 zombie`,
         `%Cpu(s):  ${metrics.cpu || 42}%us,  3.2%sy,  0.0%ni, 54.8%id,  0.0%wa,  0.0%hi,  0.0%si`,
@@ -400,6 +403,7 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
       ];
     } else if (lowerCmd === 'df' || lowerCmd === 'df -h') {
       response = [
+        "[reference output -- not this container's real disk usage]",
         "Filesystem      Size  Used Avail Use% Mounted on",
         "/dev/sda1        20G  6.2G   13.8G  31% /",
         "shm              64M    0G     64M   0% /dev/shm",
@@ -408,6 +412,7 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
       ];
     } else if (lowerCmd === 'meminfo') {
       response = [
+        "[reference output -- not this container's real memory state]",
         "MemTotal:        4194304 kB",
         "MemFree:         1761280 kB",
         "MemAvailable:    2396160 kB",
@@ -433,6 +438,7 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
       ];
     } else if (lowerCmd === 'netstat') {
       response = [
+        "[reference output -- not this container's real network state]",
         "Active Internet connections (only servers)",
         "Proto Recv-Q Send-Q Local Address           Foreign Address         State       PID/Program name",
         "tcp        0      0 0.0.0.0:3000            0.0.0.0:*               LISTEN      104/nginx",
@@ -442,6 +448,7 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
       ];
     } else if (lowerCmd === 'sysctl') {
       response = [
+        "[reference output -- not this container's real kernel parameters]",
         "net.ipv4.ip_forward = 1",
         "fs.file-max = 2097152",
         "kernel.pid_max = 32768",
@@ -452,7 +459,7 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
       ];
     } else if (lowerCmd === 'logs') {
       response = [
-        "Centralized events stream query output buffer:",
+        "Sample events stream (demo data, not this container's real logs):",
         ...allLogs.map(l => `  [${new Date(l.timestamp).toLocaleTimeString()}] [${l.level.toUpperCase()}] [${l.source}]: ${l.message}`)
       ];
     } else if (lowerCmd === 'reboot') {
@@ -818,8 +825,78 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
       [key]: val
     }));
     if (triggerNotification) {
-      triggerNotification("Environment Variable Saved 🔐", `${key} updated inside process.env registry. Ready for container hot module reloading`, "success");
+      triggerNotification("Environment Variable Updated (Local Only)", `${key} updated in this browser session only -- not written to any real process.env or secret store. Use the real Environment Config admin page to change actual secrets.`, "info");
     }
+  };
+
+  const handleExportOpsReport = () => {
+    try {
+      const header = 'Deployment ID,Version,Date,Status,Deployed By\n';
+      const rows = deploymentHistory.map(d => `${d.id},${d.version},${d.date},${d.status},${d.deployedBy}`).join('\n');
+      const csv = `# Sample deployment history -- demo data, not a real export of production deploys\n${header}${rows}\n`;
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'ops-console-sample-report.csv';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      if (triggerNotification) {
+        triggerNotification("Sample Report Downloaded", "This CSV contains the demo deployment history shown in this console, not a real production ledger export.", "info");
+      }
+    } catch (err) {
+      if (triggerNotification) {
+        triggerNotification("Export Failed", "Could not download the report in this browser.", "alert");
+      }
+    }
+  };
+
+  const configImportInputRef = useRef<HTMLInputElement>(null);
+
+  const handleExportConfig = () => {
+    try {
+      const blob = new Blob([JSON.stringify(envVars, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'env-backup.json';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      if (triggerNotification) {
+        triggerNotification("Sandbox Config Downloaded", "env-backup.json downloaded -- this is this sandbox session's local values only, not your real secrets.", "info");
+      }
+    } catch (err) {
+      if (triggerNotification) {
+        triggerNotification("Export Failed", "Could not download the config file in this browser.", "alert");
+      }
+    }
+  };
+
+  const handleImportConfigFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result));
+        if (parsed && typeof parsed === 'object') {
+          setEnvVars(prev => ({ ...prev, ...parsed }));
+          if (triggerNotification) {
+            triggerNotification("Sandbox Config Imported", "Values loaded into this session only -- not written to any real secret store.", "info");
+          }
+        }
+      } catch {
+        if (triggerNotification) {
+          triggerNotification("Import Failed", "That file isn't valid JSON.", "alert");
+        }
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
   };
 
   // Logs filters
@@ -1188,38 +1265,42 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
                 🎯 Core Operations Action Center Panel
               </span>
               <div className="grid grid-cols-2 md:grid-cols-6 gap-2.5 font-mono text-[9px]">
-                <button 
-                  onClick={() => { if (triggerNotification) triggerNotification("Displaying active merchant registry pool", "User audit view active.", "info") }}
-                  className="bg-slate-900 hover:bg-slate-800 border border-slate-800 py-2 px-3 rounded-lg text-slate-200 text-center font-bold tracking-wide uppercase transition-colors cursor-pointer"
+                <button
+                  disabled
+                  title="Not available yet -- no Users directory exists in this console"
+                  className="bg-slate-900/60 border border-slate-800/60 py-2 px-3 rounded-lg text-slate-500 text-center font-bold tracking-wide uppercase cursor-not-allowed"
                 >
                   👥 View All Users
                 </button>
-                <button 
-                  onClick={() => { if (triggerNotification) triggerNotification("Compiling pending funding submissions...", "Review queue active.", "info") }}
-                  className="bg-slate-900 hover:bg-slate-800 border border-slate-800 py-2 px-3 rounded-lg text-slate-200 text-center font-bold tracking-wide uppercase transition-colors cursor-pointer"
+                <button
+                  disabled
+                  title="Not available yet -- no application review queue exists in this console"
+                  className="bg-slate-900/60 border border-slate-800/60 py-2 px-3 rounded-lg text-slate-500 text-center font-bold tracking-wide uppercase cursor-not-allowed"
                 >
                   📝 Review Appls
                 </button>
-                <button 
-                  onClick={() => { if (triggerNotification) triggerNotification("District corridors: Cape Metro & West Coast config live.", "Districts view active.", "success") }}
-                  className="bg-slate-900 hover:bg-slate-800 border border-slate-800 py-2 px-3 rounded-lg text-slate-200 text-center font-bold tracking-wide uppercase transition-colors cursor-pointer"
+                <button
+                  disabled
+                  title="Not available yet -- no district corridor config exists in this console"
+                  className="bg-slate-900/60 border border-slate-800/60 py-2 px-3 rounded-lg text-slate-500 text-center font-bold tracking-wide uppercase cursor-not-allowed"
                 >
                   🏛️ Dist. Corridors
                 </button>
-                <button 
-                  onClick={() => { if (triggerNotification) triggerNotification("Displaying agency partner credentials: Sefa, SARS, SEDA.", "Agencies list active.", "info") }}
-                  className="bg-slate-900 hover:bg-slate-800 border border-slate-800 py-2 px-3 rounded-lg text-slate-200 text-center font-bold tracking-wide uppercase transition-colors cursor-pointer"
+                <button
+                  disabled
+                  title="Not available yet -- no agency management view exists in this console"
+                  className="bg-slate-900/60 border border-slate-800/60 py-2 px-3 rounded-lg text-slate-500 text-center font-bold tracking-wide uppercase cursor-not-allowed"
                 >
                   🤝 Manage Agencies
                 </button>
-                <button 
-                  onClick={() => { if (triggerNotification) triggerNotification("Report successfully downloaded! 📑 File: smme411-june.csv", "Ecosystem ledger exported.", "success") }}
+                <button
+                  onClick={handleExportOpsReport}
                   className="bg-emerald-950 text-emerald-400 hover:bg-emerald-900 border border-emerald-900/50 py-2 px-3 rounded-lg text-center font-bold tracking-wide uppercase transition-colors cursor-pointer"
                 >
                   📥 Export Report
                 </button>
-                <button 
-                  onClick={() => { if (triggerNotification) triggerNotification("Loading settings configuration parameters...", "Admin control panel active.", "info") }}
+                <button
+                  onClick={() => setActiveTab('settings')}
                   className="bg-slate-900 hover:bg-slate-800 border border-slate-800 py-2 px-3 rounded-lg text-slate-200 text-center font-bold tracking-wide uppercase transition-colors cursor-pointer"
                 >
                   ⚙️ System Config
@@ -1681,8 +1762,8 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
             {/* Deploy history (Part 2.1 specs) */}
             <div className="bg-slate-900 border border-slate-800 p-5 rounded-3xl space-y-4 font-mono text-center flex flex-col justify-between">
               <div className="text-left">
-                <h3 className="font-extrabold text-slate-100 text-xs uppercase tracking-wide">Historical deployments log</h3>
-                <span className="text-[9px] text-slate-500 block">Audited checklist of system releases:</span>
+                <h3 className="font-extrabold text-slate-100 text-xs uppercase tracking-wide">Historical deployments log (Sample)</h3>
+                <span className="text-[9px] text-slate-500 block">Demo data -- not a real audit trail of system releases:</span>
               </div>
 
               <div className="divide-y divide-slate-800 h-72 overflow-y-auto max-h-72 text-left pr-1 scrollbar-none font-mono text-[9px]">
@@ -1975,18 +2056,17 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
           <div className="border-b border-slate-800 pb-4 flex justify-between items-center">
             <div className="space-y-1">
               <h2 className="text-sm font-black text-slate-100 uppercase tracking-wider font-mono flex items-center gap-2">
-                <Clock className="w-5 h-5 text-indigo-400" /> System Daemon Cron Scheduler
+                <Clock className="w-5 h-5 text-indigo-400" /> System Daemon Cron Scheduler (Demo)
               </h2>
               <p className="text-xxs text-slate-400">
-                Coordinate periodic background outreach tasks, commission calculations, and transactional ledger payouts securely.
+                Sample cron entries and sample run logs -- no real background jobs run from this panel.
               </p>
             </div>
-            
+
             <StatusBadge
-              tone="success"
+              tone="warning"
               size="md"
-              label="Scheduler running"
-              icon={<span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>}
+              label="Demo data"
               className="shrink-0"
             />
           </div>
@@ -2148,18 +2228,21 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
             </div>
             
             <div className="flex gap-2 font-mono text-[9px]">
-              <button 
-                onClick={() => {
-                  if (triggerNotification) triggerNotification("Configuration Exported Successfully ✔", "Downloaded securely as env-backup.json", "success");
-                }}
+              <button
+                onClick={handleExportConfig}
                 className="bg-slate-900 hover:bg-slate-800 text-slate-300 py-1.5 px-3 rounded-lg border border-slate-800"
               >
                 Export Config
               </button>
-              <button 
-                onClick={() => {
-                  if (triggerNotification) triggerNotification("Select config backup file structure to upload", "Choose backup payload file to begin sync", "info");
-                }}
+              <input
+                ref={configImportInputRef}
+                type="file"
+                accept="application/json"
+                onChange={handleImportConfigFile}
+                className="hidden"
+              />
+              <button
+                onClick={() => configImportInputRef.current?.click()}
                 className="bg-slate-900 hover:bg-slate-800 text-slate-300 py-1.5 px-3 rounded-lg border border-slate-800"
               >
                 Import Config

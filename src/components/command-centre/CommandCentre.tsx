@@ -12,6 +12,7 @@ import { TaskItem } from './TaskList';
 import { TeamCollaborationTab } from './tabs/TeamCollaborationTab';
 import { IndustryAnalyticsTab } from './tabs/IndustryAnalyticsTab';
 import { DailyOperationsTab } from './tabs/DailyOperationsTab';
+import { BusinessAdvisorTab } from './tabs/BusinessAdvisorTab';
 import { IntegrationsTab } from './tabs/IntegrationsTab';
 import { SyncDiagnosticsTab } from './tabs/SyncDiagnosticsTab';
 import { OwnerGovernanceHub } from '../admin/OwnerGovernanceHub';
@@ -100,6 +101,7 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
         <div className="max-w-7xl mx-auto w-full">
           <Tabs value={activeTab} onChange={setActiveTab}>
             <Tab value="dashboard" icon="📊">Dashboard</Tab>
+            <Tab value="advisor" icon="🧭">Business Advisor</Tab>
             <Tab value="strategy" icon="🎯">Strategy</Tab>
             <Tab value="predictions" icon="🔮">AI Predictions</Tab>
             <Tab value="sync" icon="📡">Sync Diagnostics</Tab>
@@ -117,6 +119,7 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
       {/* Main Tab Content View */}
       <main className="p-4 sm:p-6 flex-1 max-w-7xl mx-auto w-full animate-in fade-in duration-200">
         {activeTab === 'dashboard' && <DashboardTab project={currentProject} />}
+        {activeTab === 'advisor' && <BusinessAdvisorTab project={currentProject} />}
         {activeTab === 'governance' && <OwnerGovernanceHub onTriggerNotification={triggerNotification} />}
         {activeTab === 'strategy' && <StrategyTab project={currentProject} />}
         {activeTab === 'predictions' && <AIPredictionsTab project={currentProject} onTriggerNotification={triggerNotification} />}

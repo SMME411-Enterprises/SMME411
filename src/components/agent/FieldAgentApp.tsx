@@ -1271,7 +1271,7 @@ export function FieldAgentApp({
           const dateStr = new Date().toLocaleDateString();
           const timeStr = new Date().toLocaleTimeString();
           const reportContent = `========================================================================\n` +
-                                `                       TOWOWNSHIP TRADER OS REPORT                        \n` +
+                                `                       TOWNSHIP TRADER OS REPORT                        \n` +
                                 `                    SMME411 FIELD AMBASSADOR MANUAL RUN                  \n` +
                                 `========================================================================\n` +
                                 `Generated At  : ${dateStr} - ${timeStr}\n` +
@@ -1308,11 +1308,12 @@ export function FieldAgentApp({
                                     }).join('\n------------------------------------------------------------------------\n')
                                   : "  [No newly onboarded shops listed for this shift]") + '\n' +
                                 `========================================================================\n\n` +
-                                `[3] AMBASSADOR COMPENSATION BOUNTY SUMMARY\n` +
+                                `[3] RECOMMENDED PROCUREMENT POOLS\n` +
                                 `------------------------------------------------------------------------\n` +
-                                `Registered Spazas Pending Rewards: ${onboardedSpazas.filter(s => s.status === 'queued_sync').length}\n` +
-                                `Pre-calculated Bounty Credit     : R${onboardedSpazas.length * 350}\n` +
-                                `Recommended Procurement Pools     : Maize Meal Co-op Staples, Fine Salt, Sugars\n` +
+                                `Maize Meal Co-op Staples, Fine Salt, Sugars\n` +
+                                `------------------------------------------------------------------------\n` +
+                                `No ambassador compensation/bounty system is wired up yet -- this report\n` +
+                                `does not reflect any real or pending payout.\n` +
                                 `------------------------------------------------------------------------\n` +
                                 `                      * SECURITY MANDATE WARNING *\n` +
                                 `This report is confidential and intended solely for verification of SEFA / SEDA\n` +

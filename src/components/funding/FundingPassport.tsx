@@ -126,10 +126,14 @@ export default function FundingPassport({ businessInfo, salesList }: FundingPass
       <div className="flex border-t border-slate-800 pt-4 justify-between items-center text-xxs h-8">
         <span className="text-slate-500">Document encrypted with standard block hash authentication</span>
         <div className="flex gap-2">
-          <button className="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-semibold py-1 px-2.5 rounded transition-all active:scale-95 flex items-center gap-1">
+          {/* Same approach as EnhancedBusinessPassport.tsx's "Print / Save as
+              PDF" button -- the browser's print dialog's own "Save as PDF"
+              destination covers both, rather than a separate fake client-side
+              PDF export for what's really just a styled DOM card. */}
+          <button onClick={() => window.print()} className="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-semibold py-1 px-2.5 rounded transition-all active:scale-95 flex items-center gap-1">
             <Download className="w-3.5 h-3.5" /> PDF
           </button>
-          <button className="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-semibold py-1 px-2.5 rounded transition-all active:scale-95 flex items-center gap-1">
+          <button onClick={() => window.print()} className="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-semibold py-1 px-2.5 rounded transition-all active:scale-95 flex items-center gap-1">
             <Printer className="w-3.5 h-3.5" /> Print
           </button>
         </div>

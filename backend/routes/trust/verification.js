@@ -2,7 +2,7 @@
 import { Router } from 'express';
 import crypto from 'crypto';
 import { supabase, isValidProviderKey } from '../../shared.js';
-import { TRUST_SCORE_BASELINE, getTrustTier } from '../../../src/lib/score/trustScale.js';
+import { TRUST_SCORE_BASELINE, TRUST_TIERS, getTrustTier } from '../../../src/lib/score/trustScale.js';
 import { TrustStackService } from '../../../src/lib/trust/trust-stack-service.js';
 import { logInfo, logWarn, logError } from '../../../src/lib/logger.js';
 import { requireAuthenticatedUser } from '../../middleware/adminAuth.js';
@@ -628,9 +628,9 @@ router.post('/verify', async (req, res) => {
       location: biz.location || 'South Africa',
       milestones: [
         { stage: 'BRONZE', label: 'Bronze Level (Self-Declared)', date: biz.created_at || null, score: 350, description: 'Completed digital registration form and self-declared business details.', status: 'COMPLETED' },
-        { stage: 'SILVER', label: 'Silver Level (Document Verified)', date: null, score: score >= 50 ? score : null, description: 'Submitted CIPC registration documents, identity proofs, and bank statements verified by our system.', status: score >= 50 ? 'COMPLETED' : 'PENDING' },
-        { stage: 'GOLD', label: 'Gold Level (Field Verified)', date: null, score: score >= 75 ? score : null, description: 'Requires a physical site visit, verification of stock inventory, and a physical bookkeeping audit by a Zone Captain.', status: score >= 75 ? 'COMPLETED' : 'PENDING' },
-        { stage: 'PLATINUM', label: 'Platinum Level (Trust Verified)', date: null, score: score >= 95 ? score : null, description: 'Requires maintaining >95% repayment rates, active POS systems, and compliant bookkeeping logs for 6 consecutive months.', status: score >= 95 ? 'COMPLETED' : 'PENDING' }
+        { stage: 'SILVER', label: 'Silver Level (Document Verified)', date: null, score: score >= TRUST_TIERS.find(t => t.id === 'silver').min ? score : null, description: 'Submitted CIPC registration documents, identity proofs, and bank statements verified by our system.', status: score >= TRUST_TIERS.find(t => t.id === 'silver').min ? 'COMPLETED' : 'PENDING' },
+        { stage: 'GOLD', label: 'Gold Level (Field Verified)', date: null, score: score >= TRUST_TIERS.find(t => t.id === 'gold').min ? score : null, description: 'Requires a physical site visit, verification of stock inventory, and a physical bookkeeping audit by a Zone Captain.', status: score >= TRUST_TIERS.find(t => t.id === 'gold').min ? 'COMPLETED' : 'PENDING' },
+        { stage: 'PLATINUM', label: 'Platinum Level (Trust Verified)', date: null, score: score >= TRUST_TIERS.find(t => t.id === 'platinum').min ? score : null, description: 'Requires maintaining >95% repayment rates, active POS systems, and compliant bookkeeping logs for 6 consecutive months.', status: score >= TRUST_TIERS.find(t => t.id === 'platinum').min ? 'COMPLETED' : 'PENDING' }
       ]
     });
   } catch (err) {

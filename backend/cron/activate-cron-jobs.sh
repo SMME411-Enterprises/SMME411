@@ -9,7 +9,7 @@
 # own cron schedule, so e.g. the daily win summary doesn't fire every 4
 # hours just because the follow-up engine needs to.
 #
-# Usage: activate-cron-jobs.sh [all|daily|followup]
+# Usage: activate-cron-jobs.sh [all|daily|followup|advisor-daily|advisor-weekly]
 
 set -euo pipefail
 
@@ -94,6 +94,51 @@ if [ "$TASK" = "all" ]; then
     curl -s -X POST "${APP_BASE_URL}/api/monitor" || echo "⚠️ Production Monitor check failed"
   else
     echo "ℹ️  Skipping Production Monitor health check -- APP_BASE_URL is not set (no deployed app URL yet)."
+  fi
+fi
+
+# ====================================================================
+# TASK: BUSINESS ADVISOR -- DAILY (intended cadence: once daily, 06:00 UTC)
+#
+# Runs the five daily standing instructions from backend/lib/
+# business-advisor.js (business strategist analysis, market/niche
+# opportunities, marketing strategy, bottleneck diagnosis, revenue growth
+# plan) against POST /api/advisor/business/run-daily, which itself
+# requires GEMINI_API_KEY server-side and fails closed without it. Same
+# APP_BASE_URL gate as the health monitor above -- skipped honestly, not
+# silently, until there's a real deployed app to call. Also needs
+# CRON_SECRET (shared with the backend's own CRON_SECRET env var) since
+# this endpoint triggers real, billed Gemini calls and must not be left
+# open to anyone who finds the URL.
+# ====================================================================
+if [ "$TASK" = "all" ] || [ "$TASK" = "advisor-daily" ]; then
+  if [ -n "${APP_BASE_URL:-}" ] && [ -n "${CRON_SECRET:-}" ]; then
+    echo "🧭 Triggering Business Advisor (daily)..."
+    curl -s -X POST "${APP_BASE_URL}/api/advisor/business/run-daily" \
+      -H "x-cron-secret: ${CRON_SECRET}" \
+      -H "Content-Type: application/json" || echo "⚠️ Business Advisor (daily) failed"
+  else
+    echo "ℹ️  Skipping Business Advisor (daily) -- APP_BASE_URL and/or CRON_SECRET is not set."
+  fi
+fi
+
+# ====================================================================
+# TASK: BUSINESS ADVISOR -- WEEKLY (intended cadence: once weekly, Monday
+# 06:00 UTC)
+#
+# Runs the sixth standing instruction (the weekly business-advisor review
+# that compensates for the founder's own described lack of business
+# skills/experience) against POST /api/advisor/business/run-weekly. Same
+# gating as the daily task above.
+# ====================================================================
+if [ "$TASK" = "all" ] || [ "$TASK" = "advisor-weekly" ]; then
+  if [ -n "${APP_BASE_URL:-}" ] && [ -n "${CRON_SECRET:-}" ]; then
+    echo "🧭 Triggering Business Advisor (weekly)..."
+    curl -s -X POST "${APP_BASE_URL}/api/advisor/business/run-weekly" \
+      -H "x-cron-secret: ${CRON_SECRET}" \
+      -H "Content-Type: application/json" || echo "⚠️ Business Advisor (weekly) failed"
+  else
+    echo "ℹ️  Skipping Business Advisor (weekly) -- APP_BASE_URL and/or CRON_SECRET is not set."
   fi
 fi
 

@@ -35,7 +35,7 @@ export const FieldAgentTelemetryPanel: React.FC<FieldAgentTelemetryPanelProps> =
     setIsPttActive(nextState);
     if (nextState) {
       if (triggerNotification) {
-        triggerNotification("PTT Channel Connected 🎙️", "Live low-latency audio dispatch channel open with Field Ward 14 Agents.", "info");
+        triggerNotification("PTT Demo Toggled 🎙️", "Demo state only -- no real audio/radio channel exists in this app.", "info");
       }
     } else {
       if (triggerNotification) {
@@ -178,7 +178,10 @@ export const FieldAgentTelemetryPanel: React.FC<FieldAgentTelemetryPanelProps> =
                         </div>
                       </td>
                       <td className="py-3 px-4">
-                        <button className="text-[10px] text-indigo-400 hover:text-indigo-300 underline font-bold">
+                        <button
+                          onClick={(e) => { e.stopPropagation(); setSelectedSession(session); }}
+                          className="text-[10px] text-indigo-400 hover:text-indigo-300 underline font-bold"
+                        >
                           Inspect
                         </button>
                       </td>

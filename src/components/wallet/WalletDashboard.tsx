@@ -93,6 +93,9 @@ export function WalletDashboard({ triggerNotification, onNavigateToTab }: Wallet
       await loadWalletData();
     } catch (err: any) {
       console.error(err);
+      if (triggerNotification) {
+        triggerNotification("Deposit Failed", err.message || "Could not process this deposit.", "alert");
+      }
     }
   };
 
@@ -218,7 +221,7 @@ export function WalletDashboard({ triggerNotification, onNavigateToTab }: Wallet
               <Plus className="w-4 h-4 text-emerald-400" />
               Pre-Fund Digital SMME411 Capital
             </h3>
-            <p className="text-xxs text-slate-400">Top up your internal balance via simulated secure Instant EFT APIs before paying wholesale suppliers.</p>
+            <p className="text-xxs text-slate-400">Online EFT top-ups aren't connected yet -- use Cash or EFT before paying wholesale suppliers.</p>
           </div>
 
           <form onSubmit={handleDepositSubmit} className="space-y-4 font-mono text-xxs">

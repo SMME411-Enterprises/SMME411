@@ -27,6 +27,7 @@ export default function BusinessInventory({
   const [localInventory, setLocalInventory] = useState<InventoryItem[]>(
     Array.isArray(initialList) ? initialList : DEFAULT_INVENTORY_ITEMS
   );
+  const [persistError, setPersistError] = useState<string | null>(null);
   const [activeCategory, setActiveCategory] = useState<string>('All');
   const [showAddForm, setShowAddForm] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -91,6 +92,7 @@ export default function BusinessInventory({
       });
     } catch (e) {
       console.warn('Persisting inventory error:', e);
+      setPersistError('This item was added here, but could not be saved -- it may not persist after you reload.');
     }
 
     setNewItem({
@@ -119,6 +121,7 @@ export default function BusinessInventory({
       await inventoryEngine.adjustStock(id, qty);
     } catch (err) {
       console.warn('Engine stock adjust failed:', err);
+      setPersistError('This restock was recorded here, but could not be saved -- it may not persist after you reload.');
     }
   };
 
@@ -136,6 +139,7 @@ export default function BusinessInventory({
       await inventoryEngine.adjustStock(id, -qty);
     } catch (err) {
       console.warn('Engine stock reduce failed:', err);
+      setPersistError('This stock reduction was recorded here, but could not be saved -- it may not persist after you reload.');
     }
   };
 
@@ -150,11 +154,18 @@ export default function BusinessInventory({
       await inventoryEngine.removeInventoryItem(id);
     } catch (err) {
       console.warn('Engine remove failed:', err);
+      setPersistError('This item was removed here, but the removal could not be saved -- it may reappear after you reload.');
     }
   };
 
   return (
     <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-5" id="inventory-module-full">
+      {persistError && (
+        <div className="flex items-start justify-between gap-2 bg-amber-950/40 border border-amber-800/50 text-amber-300 text-xxs p-3 rounded-xl">
+          <span>{persistError}</span>
+          <button onClick={() => setPersistError(null)} className="text-amber-400 hover:text-amber-200 shrink-0 cursor-pointer">✕</button>
+        </div>
+      )}
       <div className="flex items-center justify-between border-b border-slate-800 pb-3">
         <div className="flex items-center gap-2">
           <div className="p-2 bg-amber-500/10 text-amber-500 rounded-lg">

@@ -95,8 +95,26 @@ interface PublicImpactStats {
   compliance_achieved: number;
 }
 
+// When this page is mounted standalone at /about (no onNavigate from a
+// parent shell), these buttons used to silently no-op. Each tab name maps
+// to the closest real standalone route so they still go somewhere.
+const STANDALONE_ROUTE_FOR_TAB: Record<string, string> = {
+  compliance: '/verification',
+  partners: '/community',
+  procure: '/commerce',
+  funding: '/funder',
+  home: '/'
+};
+
 export default function AboutPage({ onNavigate, triggerNotification, showChrome = true }: AboutPageProps) {
   const navigate = useNavigate();
+  const goToTab = (tab: string) => {
+    if (onNavigate) {
+      onNavigate(tab);
+    } else {
+      navigate(STANDALONE_ROUTE_FOR_TAB[tab] || '/');
+    }
+  };
   const [selectedHub, setSelectedHub] = useState<'ALL' | 'WC' | 'GP' | 'KZN' | 'EC'>('ALL');
   const [hoveredTownship, setHoveredTownship] = useState<TownshipData | null>(null);
   const [impactStats, setImpactStats] = useState<PublicImpactStats | null>(null);
@@ -376,7 +394,7 @@ export default function AboutPage({ onNavigate, triggerNotification, showChrome 
                 </div>
                 <button 
                   onClick={() => {
-                    if (onNavigate) onNavigate('compliance');
+                    goToTab('compliance');
                     if (triggerNotification) {
                       triggerNotification("Compliance Station", "Opening Compliance and Registry documents tracker.", "info");
                     }
@@ -397,7 +415,7 @@ export default function AboutPage({ onNavigate, triggerNotification, showChrome 
                 </div>
                 <button 
                   onClick={() => {
-                    if (onNavigate) onNavigate('partners');
+                    goToTab('partners');
                     if (triggerNotification) {
                       triggerNotification("Traders Network", "Opening Community Captains and Supplier alliance panels.", "info");
                     }
@@ -418,7 +436,7 @@ export default function AboutPage({ onNavigate, triggerNotification, showChrome 
                 </div>
                 <button 
                   onClick={() => {
-                    if (onNavigate) onNavigate('procure');
+                    goToTab('procure');
                     if (triggerNotification) {
                       triggerNotification("Supply Chain Portal", "Acquiring access to collective bulk procurement.", "info");
                     }
@@ -439,7 +457,7 @@ export default function AboutPage({ onNavigate, triggerNotification, showChrome 
                 </div>
                 <button 
                   onClick={() => {
-                    if (onNavigate) onNavigate('funding');
+                    goToTab('funding');
                     if (triggerNotification) {
                       triggerNotification("Funding Readiness", "Opening direct SEFA micro-grant evaluation checklist.", "info");
                     }
@@ -676,7 +694,7 @@ export default function AboutPage({ onNavigate, triggerNotification, showChrome 
                     Active Hover Selection
                   </span>
                 </div>
-                <span>Total Nodes: 23 Active Registers</span>
+                <span>Total Nodes: {TOWNSHIPS_DATA.length} Active Registers</span>
               </div>
             </div>
 
@@ -794,7 +812,7 @@ export default function AboutPage({ onNavigate, triggerNotification, showChrome 
                   <h3 className="font-black text-sm text-white">Thokozani Nkwanyana</h3>
                   <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-[9px] font-mono text-emerald-400 border border-emerald-500/20 font-bold uppercase block w-fit mx-auto sm:mx-0">Founder & CEO</span>
                   <p className="text-xxs text-slate-300 font-sans leading-relaxed">
-                    A former township grocery and spaza store operator in Gugulethu who observed the massive business formalization hurdle first-hand. After realizing classical enterprise systems ignore micro-traders, Thokozani self-taught mobile application systems to code the initial core of Kasi Connected OS. He has pioneered direct integration partnerships with regional wholesale groups and government funds, guiding the platform's vision to empower 100,000+ local Kasi merchants over the next decade.
+                    A former township grocery and spaza store operator in Gugulethu who observed the massive business formalization hurdle first-hand. After realizing classical enterprise systems ignore micro-traders, Thokozani self-taught mobile application systems to code the initial core of SMME411. He has pioneered direct integration partnerships with regional wholesale groups and government funds, guiding the platform's vision to empower 100,000+ local Kasi merchants over the next decade.
                   </p>
                 </div>
               </div>
@@ -808,7 +826,7 @@ export default function AboutPage({ onNavigate, triggerNotification, showChrome 
                   <h3 className="font-black text-sm text-white">Lerato Molefe</h3>
                   <span className="px-2 py-0.5 rounded-full bg-indigo-500/10 text-[9px] font-mono text-indigo-400 border border-indigo-500/20 font-bold uppercase block w-fit mx-auto sm:mx-0">Chief of Community Operations</span>
                   <p className="text-xxs text-slate-300 font-sans leading-relaxed">
-                    Lerato possesses over 8 years of intensive boots-on-the-ground experience coordinating informal small-scale retail unions across Gauteng and the Western Cape. She directs our active network of 23 regional Zone Captains, ensuring they perform accurate ledger audits and physical bookkeeping reviews. Lerato acts as our primary liaison for municipal trading permit offices and SEDA hubs, executing structured compliance training schools for newly onboarded spaza owners.
+                    Lerato possesses over 8 years of intensive boots-on-the-ground experience coordinating informal small-scale retail unions across Gauteng and the Western Cape. She leads our Zone Captain program -- a growing network of community volunteers who apply to support local spaza owners with bookkeeping and compliance basics. Lerato acts as our primary liaison for municipal trading permit offices and SEDA hubs, executing structured compliance training schools for newly onboarded spaza owners.
                   </p>
                 </div>
               </div>
@@ -924,7 +942,7 @@ export default function AboutPage({ onNavigate, triggerNotification, showChrome 
             <div className="pt-2">
               <button 
                 onClick={() => {
-                  if (onNavigate) onNavigate('home');
+                  goToTab('home');
                   if (triggerNotification) {
                     triggerNotification("Onboarding Setup", "Pathways Selection screen opened successfully.", "success");
                   }

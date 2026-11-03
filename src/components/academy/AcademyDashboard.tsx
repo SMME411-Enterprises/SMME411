@@ -105,9 +105,9 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
         const defaultBounties: SpazaBounty[] = [
           {
             id: 'spaza-01',
-            name: 'Gugulethu Spaza Traders',
-            owner: 'Thokozani Nkwanyana',
-            township: 'Gugulethu',
+            name: 'Your Spaza',
+            owner: 'You',
+            township: 'Local',
             registered: true,
             whatsappSales: 5,
             coursesFinished: 2,
@@ -183,30 +183,10 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
       if (rawLogs) {
         setSyncLogs(JSON.parse(rawLogs));
       } else {
-        const defaultLogs: SyncLog[] = [
-          {
-            id: "tx-7201",
-            timestamp: new Date(Date.now() - 48 * 3600000).toLocaleString(),
-            spazaName: "Nyanga Fresh Staples",
-            owner: "Esther Ndlovu",
-            bountyType: "SEFA WhatsApp Integration (R350)",
-            batchId: "SEFA-BATCH-409A",
-            amount: 350,
-            status: "cleared"
-          },
-          {
-            id: "tx-7202",
-            timestamp: new Date(Date.now() - 48 * 3600000).toLocaleString(),
-            spazaName: "Nyanga Fresh Staples",
-            owner: "Esther Ndlovu",
-            bountyType: "SMME Academy Training Certification (R350)",
-            batchId: "SEFA-BATCH-409A",
-            amount: 350,
-            status: "cleared"
-          }
-        ];
-        localStorage.setItem('supabase_academy_sync_logs', JSON.stringify(defaultLogs));
-        setSyncLogs(defaultLogs);
+        // Previously seeded two fake "already cleared" bounty payouts on
+        // first load, implying two real disbursements had happened before
+        // the user did anything. A real log starts empty.
+        setSyncLogs([]);
       }
     } catch (e) {
       console.error(e);
@@ -236,7 +216,7 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
         if (e.id === courseId) {
           const nextProgress = Math.min(100, e.progress + 25);
           if (nextProgress === 100) {
-            setStudyFeedback(`🎉 Congratulations! You have completed "${getCourseTitle(courseId)}" and earned your SMME411 Professional Trade Certificate!`);
+            setStudyFeedback(`🎉 Congratulations! You have completed "${getCourseTitle(courseId)}" and earned a course completion certificate!`);
             
             // Also attempt to propagate course finish to user's registered spaza (spaza-01)
             incrementUserSpazaCourses();
@@ -529,6 +509,9 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
             <p className="text-xxs text-slate-400 max-w-2xl leading-relaxed">
               Accelerate local trading, master CIPC compliance, and earn direct trade-reward bounties. Spazas that achieve 5+ consecutive WhatsApp sales or complete academy courses qualify for the SEFA **R350 integration bounty**.
             </p>
+            <p className="text-[10px] text-amber-300/90 max-w-2xl leading-relaxed">
+              <strong className="font-bold">Sandbox preview.</strong> The bounty program above runs entirely in your browser to demonstrate how it will work -- no real SEFA integration, businesses, or funds are involved yet.
+            </p>
           </div>
 
           <div className="shrink-0 flex gap-2">
@@ -720,7 +703,7 @@ export function AcademyDashboard({ businessType, tier, onUpgradePrompt, triggerN
                     <div className="text-center py-6 text-slate-500 space-y-1">
                       <Trophy className="w-8 h-8 text-slate-700 mx-auto" />
                       <p className="text-[10px] font-bold">No certificates earned yet</p>
-                      <p className="text-[9px]">Finish a study track module up to 100% to generate your verifiable credentials.</p>
+                      <p className="text-[9px]">Finish a study track module up to 100% to generate your course completion certificates.</p>
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

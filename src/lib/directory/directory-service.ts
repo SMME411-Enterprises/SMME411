@@ -1,5 +1,6 @@
 // src/lib/directory/directory-service.ts
 import { supabase } from '../db/supabase';
+import { getTrustTier, TRUST_SCORE_BASELINE } from '../score/trustScale';
 
 export interface DirectoryListing {
   id: string;
@@ -263,8 +264,8 @@ export class DirectoryService {
       province: data.province || business.location?.split(',')[1] || 'Gauteng',
       postal_code: data.postalCode || '2001',
       coordinates: data.coordinates || { lat: -26.2041, lng: 28.0473 },
-      trust_score: business.trustScore || business.trust_score || 45,
-      trust_level: (business.trustScore || 45) >= 850 ? 'GOLD' : (business.trustScore || 45) >= 600 ? 'SILVER' : 'BRONZE',
+      trust_score: business.trustScore || business.trust_score || TRUST_SCORE_BASELINE,
+      trust_level: getTrustTier(business.trustScore || business.trust_score || TRUST_SCORE_BASELINE).name.toUpperCase(),
       verification_status: 'PENDING',
       is_published: data.isPublished || false,
       is_featured: data.isFeatured || false,

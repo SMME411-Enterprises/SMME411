@@ -4,23 +4,16 @@ import { useNavigate } from 'react-router-dom';
 import BackButton from '../ui/BackButton';
 import {
   Building,
-  MapPin,
   TrendingUp,
   Users,
   CheckCircle,
   Download,
-  Calendar,
   Database,
-  Search,
-  Sparkles,
   Map,
   DollarSign,
   Briefcase,
   Layers,
-  ArrowUpRight,
-  ArrowLeft,
-  AlertTriangle,
-  X
+  AlertTriangle
 } from 'lucide-react';
 import { supabase } from '../../lib/db/supabase';
 import { featureFlags } from '../../lib/features/FeatureFlags';
@@ -52,7 +45,10 @@ export function MunicipalityOS({ municipalityId = 'muni-soweto', wardQuery, onTr
     );
   }
 
-  const [municipalityName, setMunicipalityName] = useState('City of Johannesburg (Ward 41)');
+  // Previously hardcoded to "City of Johannesburg (Ward 41)" regardless of
+  // the real municipalityId/wardQuery props or any actual data -- every
+  // municipality using this dashboard saw the same fake name and ward.
+  const [municipalityName] = useState(wardQuery ? `Ward match: "${wardQuery}"` : 'Platform-wide (no ward filter applied)');
   const [data, setData] = useState({
     businesses: { total: 184, informal: 132, formal: 52, growth: 12.4 },
     compliance: { compliant: 88, pending: 42, total: 130 },
@@ -70,7 +66,6 @@ export function MunicipalityOS({ municipalityId = 'muni-soweto', wardQuery, onTr
   // was actually in the database.
   const [heatmap, setHeatmap] = useState<{ id: number; name: string; density: string; count: number; color: string }[]>([]);
 
-  const [searchQuery, setSearchQuery] = useState('');
   const [selectedZone, setSelectedZone] = useState<string | null>(null);
 
   // Sync data dynamically with our local database when loaded
@@ -250,10 +245,6 @@ export function MunicipalityOS({ municipalityId = 'muni-soweto', wardQuery, onTr
     : 0;
 
   const handleGenerateReport = () => {
-    if (onTriggerNotification) {
-      onTriggerNotification(`Successfully initiated full Quarter 2 Economic Development Report generation!`, 'success');
-    }
-    
     const dateStr = new Date().toLocaleDateString();
     const reportText = `========================================================================\n` +
                        `                   MUNICIPAL ECONOMIC DEVELOPMENT REPORT                 \n` +
@@ -296,22 +287,19 @@ export function MunicipalityOS({ municipalityId = 'muni-soweto', wardQuery, onTr
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `Municipal_OS_Economic_Report_Ward_41_${new Date().toISOString().split('T')[0]}.txt`;
+      link.download = `Municipal_OS_Economic_Report_${new Date().toISOString().split('T')[0]}.txt`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
+      if (onTriggerNotification) {
+        onTriggerNotification('Economic Development Report downloaded.', 'success');
+      }
     } catch (err) {
       console.warn("Report file download is restricted or failed in this browser sandbox container:", err);
       if (onTriggerNotification) {
-        onTriggerNotification("Economic Report generated! View console logs as sandbox restricts direct physical file downloads.", "info");
+        onTriggerNotification("Could not download the report in this browser. Check your browser's download settings.", "alert");
       }
-    }
-  };
-
-  const handleRequestAPIAccess = () => {
-    if (onTriggerNotification) {
-      onTriggerNotification("API Token generation requested. South African SMME Hub OAuth gateway is routing protocol key...", "info");
     }
   };
 
@@ -621,27 +609,7 @@ export function MunicipalityOS({ municipalityId = 'muni-soweto', wardQuery, onTr
           className="px-4 py-2 bg-slate-950 hover:bg-slate-900 border border-slate-800 hover:border-slate-700 text-slate-300 hover:text-slate-100 font-mono text-xs rounded-xl transition-colors cursor-pointer flex items-center gap-1.5"
         >
           <Download className="w-3.5 h-3.5" />
-          Export Ward Report (PDF)
-        </button>
-
-        <button
-          onClick={() => {
-            if (onTriggerNotification) {
-              onTriggerNotification("Interactive Economic Development Review scheduler opened.", 'info');
-            }
-          }}
-          className="px-4 py-2 bg-slate-950 hover:bg-slate-900 border border-slate-800 hover:border-slate-700 text-slate-300 hover:text-slate-100 font-mono text-xs rounded-xl transition-colors cursor-pointer flex items-center gap-1.5"
-        >
-          <Calendar className="w-3.5 h-3.5 text-indigo-400" />
-          Schedule Economic Review
-        </button>
-
-        <button
-          onClick={handleRequestAPIAccess}
-          className="px-4 py-2 bg-slate-950 hover:bg-slate-900 border border-slate-800 hover:border-slate-700 text-slate-300 hover:text-indigo-400 font-mono text-xs rounded-xl transition-colors cursor-pointer flex items-center gap-1.5"
-        >
-          <Database className="w-3.5 h-3.5 text-sky-400" />
-          Request API Access
+          Export Economic Report (.txt)
         </button>
       </div>
 

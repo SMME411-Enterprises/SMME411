@@ -11,6 +11,15 @@ export interface AlertRule {
   action: string;
 }
 
+// How far back "recent" looks for the error-rate and rate-limit alerts
+// below. Kept short deliberately -- these alerts exist to catch an
+// incident happening *now*, not something that happened an hour ago.
+const ROLLING_WINDOW_MS = 5 * 60 * 1000;
+// Below this many requests in the window, a percentage is noise, not a
+// signal -- this is exactly what used to fire "CRITICAL: error rate
+// exceeds 5%" off a single legitimate 401 right after process start.
+const MIN_SAMPLE_FOR_ERROR_RATE = 20;
+
 export class Observability {
   private static instance: Observability;
   private static metrics = {
@@ -20,26 +29,75 @@ export class Observability {
     errorCount: 0,
     avgTrustScore: 750,
     rateLimitHits: 0,
+    rateLimitHitsRecent: 0,
   };
+
+  // Used to divide errorCount/requestCount cumulatively since process
+  // start, so a single 4xx minutes (or requests) into a fresh process's
+  // life could push errorRate over the 5% threshold and fire a
+  // CRITICAL "check logs and rollback" alert for a single benign
+  // rejection. requestLog/rateLimitLog hold only recent timestamps so
+  // both alerts reflect what's happening right now, not the entire
+  // process lifetime.
+  private static requestLog: Array<{ time: number; isError: boolean }> = [];
+  private static rateLimitLog: number[] = [];
 
   private static alerts: Record<string, AlertRule> = {};
   private static activeAlerts: Array<{ id: string; message: string; severity: string; timestamp: Date }> = [];
 
   static init() {
     logInfo('📡 [Observability] Pipeline initialized successfully (Distributed Tracing, Metrics, Logging, Alerting, RUM)');
-    
+
     // Setup alerts
     this.setupAlerting();
   }
 
+  // Clears accumulated metrics/logs/alerts. Exists for tests -- this
+  // class holds static state for the life of the process, so without a
+  // reset, one test's requests silently bleed into the next test's
+  // error-rate math within the same file.
+  static reset() {
+    this.metrics = {
+      apiLatency: 0,
+      errorRate: 0,
+      requestCount: 0,
+      errorCount: 0,
+      avgTrustScore: 750,
+      rateLimitHits: 0,
+      rateLimitHitsRecent: 0,
+    };
+    this.requestLog = [];
+    this.rateLimitLog = [];
+    this.activeAlerts = [];
+  }
+
+  private static pruneOld(now: number) {
+    const cutoff = now - ROLLING_WINDOW_MS;
+    while (this.requestLog.length && this.requestLog[0].time < cutoff) {
+      this.requestLog.shift();
+    }
+    while (this.rateLimitLog.length && this.rateLimitLog[0] < cutoff) {
+      this.rateLimitLog.shift();
+    }
+  }
+
   static trackRequest(method: string, path: string, statusCode: number, duration: number, userId?: string, tenantId?: string) {
+    const now = Date.now();
     this.metrics.requestCount++;
     this.metrics.apiLatency = (this.metrics.apiLatency * 0.9) + (duration * 0.1); // EMA
 
-    if (statusCode >= 400) {
+    const isError = statusCode >= 400;
+    if (isError) {
       this.metrics.errorCount++;
     }
-    this.metrics.errorRate = this.metrics.errorCount / this.metrics.requestCount;
+
+    this.requestLog.push({ time: now, isError });
+    this.pruneOld(now);
+
+    const windowErrors = this.requestLog.reduce((n, r) => n + (r.isError ? 1 : 0), 0);
+    this.metrics.errorRate = this.requestLog.length >= MIN_SAMPLE_FOR_ERROR_RATE
+      ? windowErrors / this.requestLog.length
+      : 0;
 
     // Log request
     logInfo(`[REQ LOG] ${new Date().toISOString()} | ${method} ${path} | Status: ${statusCode} | Duration: ${duration}ms | User: ${userId || 'guest'}`);
@@ -54,7 +112,11 @@ export class Observability {
   }
 
   static trackRateLimitHit() {
+    const now = Date.now();
     this.metrics.rateLimitHits++;
+    this.rateLimitLog.push(now);
+    this.pruneOld(now);
+    this.metrics.rateLimitHitsRecent = this.rateLimitLog.length;
     this.checkAlerts();
   }
 
@@ -87,7 +149,7 @@ export class Observability {
         action: 'check verification pipeline',
       },
       'rate.limit.hit': {
-        condition: (m) => m.rateLimitHits > 10,
+        condition: (m) => m.rateLimitHitsRecent > 10,
         severity: 'high',
         message: 'Multiple rate limit hits detected',
         action: 'check for potential DDoS',

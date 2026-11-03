@@ -511,7 +511,7 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
           <div className="bg-slate-950/60 border border-slate-800/60 p-3 rounded-2xl">
             <span className="text-[10px] font-mono uppercase text-emerald-400 block font-bold">Active Operators</span>
             <span className="text-xl font-black text-emerald-300 font-mono">{stats.active}</span>
-            <span className="text-[9px] text-emerald-400/80 block">{Math.round((stats.active / Math.max(1, stats.total)) * 100)}% verified rate</span>
+            <span className="text-[9px] text-emerald-400/80 block">{Math.round((stats.active / Math.max(1, stats.total)) * 100)}% active</span>
           </div>
           <div className="bg-slate-950/60 border border-slate-800/60 p-3 rounded-2xl">
             <span className="text-[10px] font-mono uppercase text-amber-400 block font-bold">Pending Review</span>
@@ -1647,10 +1647,10 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
             </div>
 
             <div>
-              <h3 className="text-lg font-black text-slate-100">Revoke Access & Remove Stakeholder?</h3>
+              <h3 className="text-lg font-black text-slate-100">Remove Stakeholder?</h3>
               <p className="text-xs text-slate-300 mt-1">
                 You are about to remove <strong className="text-slate-100">{removingStakeholder.name}</strong> from{' '}
-                <strong className="text-slate-100">{removingStakeholder.organization}</strong>. Their system login, API keys, and portal credentials will be revoked immediately.
+                <strong className="text-slate-100">{removingStakeholder.organization}</strong>. This updates the stakeholder's status in this browser's local record only -- no backend account, login, or credential exists yet to revoke.
               </p>
             </div>
 

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Shield, CheckCircle, AlertTriangle, FileText, Download, Trash2, Check, RefreshCw, Lock } from 'lucide-react';
+import { Shield, CheckCircle, AlertTriangle, RefreshCw, Lock } from 'lucide-react';
 import { supabase } from '@/lib/db/supabase';
 
 interface ConsentRecord {
@@ -16,17 +16,20 @@ interface AuditLog {
 }
 
 export interface POPIADashboardProps {
-  businessId?: string;
+  businessId: string;
 }
 
-export default function POPIADashboard({ businessId = 'b-gugulethu-trader' }: POPIADashboardProps) {
+export default function POPIADashboard({ businessId }: POPIADashboardProps) {
   const [consents, setConsents] = useState<ConsentRecord[]>([]);
-  const [auditLogs, setAuditLogs] = useState<AuditLog[]>([
-    { id: 'a1', action: 'POPIA Compliance Framework initialized inside the app.', created_at: new Date().toISOString() },
-    { id: 'a2', action: 'Biometric authorization check passed.', created_at: new Date().toISOString() },
-  ]);
+  const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState<string | null>(null);
+  // Tracks whether reads/writes are actually reaching the real
+  // popia_consent table, or silently falling back to this browser tab only
+  // (e.g. a blocked RLS policy or network failure) -- replaces a
+  // previous unconditional "100% SECURE CHECK" badge shown regardless of
+  // whether anything was really saved.
+  const [syncStatus, setSyncStatus] = useState<'loading' | 'synced' | 'local-only'>('loading');
 
   useEffect(() => {
     fetchConsents();
@@ -51,6 +54,7 @@ export default function POPIADashboard({ businessId = 'b-gugulethu-trader' }: PO
           consent_given: !!item.consent_given,
           updated_at: item.updated_at || new Date().toISOString()
         })));
+        setSyncStatus('synced');
       } else {
         // Create default consent records
         const defaultConsents = [
@@ -74,14 +78,16 @@ export default function POPIADashboard({ businessId = 'b-gugulethu-trader' }: PO
             updated_at: item.updated_at || new Date().toISOString()
           })));
         }
+        setSyncStatus('synced');
       }
     } catch (error) {
-      console.warn('Failed to fetch consents from Supabase. Falling back to default records.', error);
+      console.warn('Failed to fetch consents from Supabase. Falling back to local, non-persisted defaults.', error);
       setConsents([
         { id: '1', consent_type: 'Ledger Audit Trails Sync', consent_given: true, updated_at: new Date().toISOString() },
         { id: '2', consent_type: 'Marketing Outbound Campaigns', consent_given: false, updated_at: new Date().toISOString() },
         { id: '3', consent_type: 'Third-Party Credit Funder Vetting', consent_given: true, updated_at: new Date().toISOString() },
       ]);
+      setSyncStatus('local-only');
     } finally {
       setLoading(false);
     }
@@ -100,6 +106,7 @@ export default function POPIADashboard({ businessId = 'b-gugulethu-trader' }: PO
 
       if (error) throw error;
 
+      setSyncStatus('synced');
       setConsents(prev =>
         prev.map(c => c.id === id ? { ...c, consent_given: !current, updated_at: new Date().toISOString() } : c)
       );
@@ -116,8 +123,11 @@ export default function POPIADashboard({ businessId = 'b-gugulethu-trader' }: PO
         ...prev
       ]);
     } catch (error) {
-      console.warn('Failed to update consent preferences on remote Supabase. Updating screen locally.', error);
-      // Local updates are preserved in user's browser sandbox session
+      console.warn('Failed to update consent preferences on remote Supabase. Updating screen locally only -- this change was NOT saved.', error);
+      setSyncStatus('local-only');
+      // Local-only: NOT persisted to the server. Reflected honestly in the
+      // Compliance Status card and the audit log entry below, instead of
+      // silently pretending this was a real, durable save.
       setConsents(prev =>
         prev.map(c => c.id === id ? { ...c, consent_given: !current, updated_at: new Date().toISOString() } : c)
       );
@@ -150,26 +160,33 @@ export default function POPIADashboard({ businessId = 'b-gugulethu-trader' }: PO
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6" id="popia-stats-row">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6" id="popia-stats-row">
         <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800">
-          <span className="text-xxs font-mono text-slate-500 uppercase tracking-wider block">Compliance Status</span>
+          <span className="text-xxs font-mono text-slate-500 uppercase tracking-wider block">Sync Status</span>
           <div className="flex items-center gap-2 mt-2">
-            <CheckCircle className="w-5 h-5 text-emerald-400" />
-            <span className="text-sm font-bold text-slate-100">100% SECURE CHECK</span>
+            {syncStatus === 'synced' ? (
+              <>
+                <CheckCircle className="w-5 h-5 text-emerald-400" />
+                <span className="text-sm font-bold text-slate-100">Saved to your account</span>
+              </>
+            ) : syncStatus === 'local-only' ? (
+              <>
+                <AlertTriangle className="w-5 h-5 text-amber-500" />
+                <span className="text-sm font-bold text-slate-100">Local only -- not saved</span>
+              </>
+            ) : (
+              <>
+                <RefreshCw className="w-5 h-5 text-slate-500 animate-spin" />
+                <span className="text-sm font-bold text-slate-100">Checking...</span>
+              </>
+            )}
           </div>
         </div>
         <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800">
           <span className="text-xxs font-mono text-slate-500 uppercase tracking-wider block">Consent Locks</span>
           <div className="flex items-center gap-2 mt-2">
             <Lock className="w-5 h-5 text-indigo-400" />
-            <span className="text-sm font-bold text-slate-100">2 Active Agreements</span>
-          </div>
-        </div>
-        <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800">
-          <span className="text-xxs font-mono text-slate-500 uppercase tracking-wider block">Regulator Penalty Protection</span>
-          <div className="flex items-center gap-2 mt-2">
-            <Shield className="w-5 h-5 text-indigo-400 text-emerald-500" />
-            <span className="text-sm font-bold text-slate-100">Up to R10M Shielded</span>
+            <span className="text-sm font-bold text-slate-100">{consents.filter(c => c.consent_given).length} Active Agreements</span>
           </div>
         </div>
       </div>
@@ -208,12 +225,16 @@ export default function POPIADashboard({ businessId = 'b-gugulethu-trader' }: PO
         <div className="space-y-3" id="popia-audit-logs-column">
           <h4 className="font-extrabold text-slate-100 text-xxs uppercase tracking-wider font-mono">POPIA Security Audit Trail</h4>
           <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 max-h-[140px] overflow-y-auto space-y-2 font-mono scrollbar-thin" id="audit-trail-scroller">
-            {auditLogs.map(log => (
-              <div key={log.id} className="text-[10px] text-slate-400 border-b border-slate-900 pb-1.5" id={`audit-log-${log.id}`}>
-                <span className="text-indigo-400 block font-bold">[{new Date(log.created_at).toLocaleTimeString()}]</span>
-                <span className="block mt-0.5">{log.action}</span>
-              </div>
-            ))}
+            {auditLogs.length === 0 ? (
+              <p className="text-[10px] text-slate-500 italic">No consent changes yet in this session.</p>
+            ) : (
+              auditLogs.map(log => (
+                <div key={log.id} className="text-[10px] text-slate-400 border-b border-slate-900 pb-1.5" id={`audit-log-${log.id}`}>
+                  <span className="text-indigo-400 block font-bold">[{new Date(log.created_at).toLocaleTimeString()}]</span>
+                  <span className="block mt-0.5">{log.action}</span>
+                </div>
+              ))
+            )}
           </div>
         </div>
 
@@ -223,16 +244,8 @@ export default function POPIADashboard({ businessId = 'b-gugulethu-trader' }: PO
               <AlertTriangle className="w-3.5 h-3.5 text-amber-500" /> Direct Data Sovereignty Tools
             </h4>
             <p className="text-xxs text-slate-400 pt-1.5 leading-relaxed">
-              Export your fully encrypted transactions ledger or trigger an absolute profile redaction instantly inside the workspace.
+              Export your data or request a permanent erasure of your records from the <strong className="text-slate-300">Data Subject Rights</strong> tab on the left.
             </p>
-          </div>
-          <div className="flex gap-2" id="popia-action-triggers">
-            <button className="flex-1 flex items-center justify-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-mono font-bold py-2.5 px-4 rounded-xl text-xxs uppercase transition-all cursor-pointer" id="btn-popia-export">
-              <Download className="w-3.5 h-3.5" /> Export Portfolio
-            </button>
-            <button className="flex-1 flex items-center justify-center gap-1.5 bg-rose-600/20 hover:bg-rose-700/30 text-rose-400 border border-rose-500/20 font-mono font-bold py-2.5 px-4 rounded-xl text-xxs uppercase transition-all cursor-pointer" id="btn-popia-purge">
-              <Trash2 className="w-3.5 h-3.5" /> Redact Record
-            </button>
           </div>
         </div>
       </div>

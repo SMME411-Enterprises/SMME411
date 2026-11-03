@@ -1,22 +1,19 @@
 import React from 'react';
 import { CheckCircle2, Circle, Sparkles, ArrowRight } from 'lucide-react';
+import { BUSINESS_LEVELS } from '../../lib/journey/business-levels';
 
 interface JourneyProgressProps {
   currentLevel?: number;
   onNavigateToTab?: (tab: string) => void;
 }
 
-export function BusinessJourneyProgress({ currentLevel = 4, onNavigateToTab }: JourneyProgressProps) {
-  const levels = [
-    { id: 1, name: 'Business Level 1', icon: '🚀', desc: 'Informal Trader Basics' },
-    { id: 2, name: 'Business Level 2', icon: '📈', desc: 'CIPC Registration' },
-    { id: 3, name: 'Business Level 3', icon: '📊', desc: 'Bank Statement Verified' },
-    { id: 4, name: 'Verified', icon: '✅', desc: 'Live Biometrics & DHA Pin' },
-    { id: 5, name: 'Fundable', icon: '💰', desc: 'SEFA Micro-Loan Ready' },
-    { id: 6, name: 'Growth Ready', icon: '🌱', desc: 'Supply Chain Whitelisted' },
-    { id: 7, name: 'Investment Ready', icon: '💎', desc: 'Institutional ESG Approved' },
-    { id: 8, name: 'Export Ready', icon: '🌍', desc: 'Cross-Border Trading' },
-  ];
+// Previously had its own separate, hardcoded 8-level taxonomy with
+// different names and criteria from BUSINESS_LEVELS (the real 10-level
+// source also used by BusinessJourney.tsx) -- a business could see
+// "Level 3" mean two different things depending on which widget it looked
+// at. Now reads from the same real source.
+export function BusinessJourneyProgress({ currentLevel = 1, onNavigateToTab }: JourneyProgressProps) {
+  const levels = BUSINESS_LEVELS.map(l => ({ id: l.level, name: l.name, icon: l.icon, desc: l.requirement }));
 
   return (
     <div className="p-6 bg-slate-900 border border-slate-800 rounded-2xl shadow-xl">
@@ -28,7 +25,7 @@ export function BusinessJourneyProgress({ currentLevel = 4, onNavigateToTab }: J
           </p>
         </div>
         <span className="px-3 py-1 bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-xs font-mono rounded-full font-semibold">
-          Level {currentLevel} of 8
+          Level {currentLevel} of {levels.length}
         </span>
       </div>
 
@@ -75,13 +72,11 @@ export function BusinessJourneyProgress({ currentLevel = 4, onNavigateToTab }: J
                     <div className="mt-3 text-xs text-indigo-200 bg-slate-900/90 border border-indigo-500/30 p-3 rounded-xl space-y-2">
                       <div className="font-semibold text-slate-100 flex items-center gap-1.5">
                         <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
-                        Complete these 3 tasks to advance to {levels[index + 1]?.name || 'Next Tier'}:
+                        To advance to {levels[index + 1]?.name || 'the next tier'}:
                       </div>
-                      <ul className="space-y-1 pl-2 text-slate-300 font-mono text-[11px]">
-                        <li>• Verify Live 3D Facial Biometric Stream</li>
-                        <li>• Sync 3-Month Automated Bank Feed</li>
-                        <li>• Confirm SARS Tax Clearance Certificate</li>
-                      </ul>
+                      <p className="pl-2 text-slate-300 font-mono text-[11px]">
+                        {levels[index + 1]?.desc || "You're at the highest level."}
+                      </p>
                       <button
                         onClick={() => onNavigateToTab?.('verification')}
                         className="mt-2 text-xs font-medium text-indigo-300 hover:text-slate-100 flex items-center gap-1 cursor-pointer pt-1"

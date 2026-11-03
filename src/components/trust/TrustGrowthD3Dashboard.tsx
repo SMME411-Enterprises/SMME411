@@ -153,7 +153,20 @@ export const TrustGrowthD3Dashboard: React.FC = () => {
   const currentScore = activeTimeline.length > 0 ? activeTimeline[activeTimeline.length - 1].score : baseProfile.currentScore;
   const initialScore = activeTimeline.length > 0 ? activeTimeline[0].score : 300;
   const totalGrowth = currentScore - initialScore;
-  const totalSpikes = activeTimeline.filter(p => p.isSpike).length;
+  const spikePoints = activeTimeline.filter(p => p.isSpike);
+  const totalSpikes = spikePoints.length;
+  const avgSpikeDelta = totalSpikes > 0
+    ? Math.round(spikePoints.reduce((sum, p) => sum + p.delta, 0) / totalSpikes)
+    : 0;
+
+  const milestonePoints = activeTimeline.filter(p => p.isMilestone);
+  const avgDaysBetweenMilestones = milestonePoints.length > 1
+    ? Math.round(
+        (milestonePoints[milestonePoints.length - 1].date.getTime() - milestonePoints[0].date.getTime()) /
+          (1000 * 60 * 60 * 24) /
+          (milestonePoints.length - 1)
+      )
+    : null;
 
   // D3 Chart Rendering Engine
   useEffect(() => {
@@ -542,7 +555,7 @@ export const TrustGrowthD3Dashboard: React.FC = () => {
               <span className="text-xs text-slate-400">major events</span>
             </div>
             <p className="text-[10px] text-slate-400 font-mono mt-2">
-              Avg spike: <span className="text-purple-300 font-bold">+105 pts</span>
+              Avg spike: <span className="text-purple-300 font-bold">{totalSpikes > 0 ? `+${avgSpikeDelta} pts` : 'N/A'}</span>
             </p>
           </div>
           <div className="w-10 h-10 rounded-xl bg-purple-500/10 border border-purple-500/30 flex items-center justify-center">
@@ -554,7 +567,9 @@ export const TrustGrowthD3Dashboard: React.FC = () => {
           <div>
             <p className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider">Compliance Velocity</p>
             <div className="flex items-baseline gap-2 mt-1">
-              <span className="text-2xl font-black text-blue-400 font-mono">18 Days</span>
+              <span className="text-2xl font-black text-blue-400 font-mono">
+                {avgDaysBetweenMilestones !== null ? `${avgDaysBetweenMilestones} Days` : 'N/A'}
+              </span>
             </div>
             <p className="text-[10px] text-slate-400 font-mono mt-2">
               Between verification milestones

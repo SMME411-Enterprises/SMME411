@@ -51,6 +51,31 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify({ error: `Item not found with identifier: ${itemId}` }), { status: 404 });
     }
 
+    // Idempotency guard: a retry (e.g. a double-tap on a slow connection)
+    // used to deduct the same item's cost twice and fulfill it twice. No
+    // tracked migration exists for `redemptions` (it predates this repo's
+    // migration history) so there's no client-supplied idempotency key to
+    // key off -- this catches a near-duplicate request for the same
+    // user+item within a short window instead.
+    const dedupeWindowStart = new Date(Date.now() - 2 * 60 * 1000).toISOString();
+    const { data: recentRedemption } = await supabase
+      .from('redemptions')
+      .select()
+      .eq('user_id', userId)
+      .eq('item_id', itemId)
+      .gte('created_at', dedupeWindowStart)
+      .maybeSingle();
+
+    if (recentRedemption) {
+      return new Response(JSON.stringify({
+        success: true,
+        alreadyProcessed: true,
+        item: bizStoreItems.find(i => i.id === itemId)
+      }), {
+        headers: { 'Content-Type': 'application/json' }
+      });
+    }
+
     // Get user balance
     const { data: user, error: userErr } = await supabase
       .from('users')

@@ -1,9 +1,11 @@
 // src/lib/services/CircuitBreakerManager.ts
 /**
- * SMME411 Enterprise Circuit Breaker & Oracle Fallback Manager
- * Provides fault-tolerant wrapping for statutory and banking integration APIs
- * (CIPC Company Registry, SARS Tax PIN Verification, DHA Biometrics, PayFast / Ozow Webhooks).
- * Maintains a persistent Dead-Letter Queue (DLQ) for failed events and 1-click replays.
+ * SMME411 Circuit Breaker & DLQ Panel -- DEMO / SIMULATION ONLY.
+ * This class holds in-memory mock data only: it is not wired to any real
+ * CIPC/SARS/DHA/Kazang/PayFast/WhatsApp integration, and "replaying" a
+ * dead-letter item below only flips a local status flag -- no real
+ * webhook call is made. Treat every status and DLQ entry here as sample
+ * data for demonstrating the admin UI, not as a real operational signal.
  */
 
 export interface CircuitBreakerStatus {
@@ -134,7 +136,7 @@ class CircuitBreakerEngine {
         payload: {
           recipientPhone: '+27821234567',
           template: 'daily_briefing_v2',
-          merchantName: 'Dube Spaza'
+          merchantName: 'Sample Merchant'
         },
         errorMessage: 'Meta WhatsApp API 429 Rate Limit - temporarily throttled',
         failedAt: '2026-08-31T08:00:15Z',
@@ -146,8 +148,8 @@ class CircuitBreakerEngine {
         serviceKey: 'CIPC_REGISTRY',
         eventType: 'CIPC_DIRECTOR_AMENDMENT_SYNC',
         payload: {
-          enterpriseNumber: '2024/119022/07',
-          directorId: '9204155099081'
+          enterpriseNumber: 'DEMO-2024-000000-00',
+          directorId: 'DEMO-ID-0000000000000'
         },
         errorMessage: 'CIPC Gateway maintenance window (HTTP 503)',
         failedAt: '2026-08-31T02:30:00Z',
@@ -193,7 +195,7 @@ class CircuitBreakerEngine {
     item.retryAttempts++;
     return {
       success: true,
-      message: `Successfully replayed event "${item.eventType}" to ${item.serviceKey}. Webhook confirmed 200 OK.`
+      message: `Simulated replay of event "${item.eventType}" to ${item.serviceKey} -- no real webhook was called.`
     };
   }
 
@@ -206,7 +208,7 @@ class CircuitBreakerEngine {
 
     return {
       replayedCount: pending.length,
-      message: `Replayed ${pending.length} dead-letter events through the operational bus successfully.`
+      message: `Simulated replay of ${pending.length} dead-letter event(s) -- no real webhook was called.`
     };
   }
 }

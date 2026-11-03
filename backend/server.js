@@ -113,7 +113,7 @@ import { certificateRoutes } from './routes/certificates.js';
 import { emailRoutes } from './routes/email.js';
 import { kazangRoutes } from './routes/kazang.js';
 import { awardsRoutes } from './routes/awards.js';
-import { trustRoutes } from './routes/trust.js';
+import { trustRoutes, scoringRoutes, paymentsRoutes } from './routes/trust.js';
 import { verificationRoutes } from './routes/verification.js';
 import { businessRoutes } from './routes/business.js';
 import { mentorshipRoutes } from './routes/mentorship.js';
@@ -126,6 +126,7 @@ import { smsRoutes, processScheduledSms } from './routes/sms.js';
 import { smmeRoutes } from './routes/smmes.js';
 import { automationRoutes } from './routes/automation.js';
 import { commandCentreRoutes } from './routes/command-centre.js';
+import { advisorBusinessRoutes } from './routes/advisor-business.js';
 import { adminVerificationReviewRoutes } from './routes/admin/verification-review.js';
 import { crmRoutes } from './routes/crm.js';
 import coreLegacyRoutes from './routes/core-legacy.js';
@@ -258,6 +259,8 @@ app.use('/api/agency/generate-blog', sensitiveLimiter);
 // '/api', not '/api/ai', so the real path is '/api/advisor/chat'. The old
 // path never matched a single incoming request, so this limiter never ran.
 app.use('/api/advisor/chat', sensitiveLimiter);
+// Business Advisor "generate" calls are real, billed Gemini requests too.
+app.use('/api/advisor/business', sensitiveLimiter);
 // /api/email/send-test and /enqueue can relay real SMTP mail from the
 // platform's real domain to arbitrary external addresses -- admin-gated
 // already, but that alone has no per-recipient/day throttle beyond the
@@ -304,19 +307,59 @@ app.use('/api/investor-commitments', investorCommitmentRoutes);
 app.use('/api/referrals', referralRoutes);
 app.use('/api/coach', coachRoutes);
 app.use('/api/command-centre', commandCentreRoutes);
+app.use('/api/advisor/business', advisorBusinessRoutes);
 app.use('/api/admin/verification', adminVerificationReviewRoutes);
 app.use('/api/crm', crmRoutes);
 
 // Dedicated CSRF Token endpoint
 app.get('/api/csrf-token', csrfTokenEndpoint);
 
-// Catch-all un-prefixed router mounts
+// Catch-all un-prefixed router mounts -- health.js, ai.js, and agents.js
+// have no dedicated /api/<name> mount elsewhere, so this bare /api mount
+// is their only one.
 app.use('/api', healthRoutes);
 app.use('/api', aiRoutes);
 app.use('/api', agentRoutes);
-app.use('/api', trustRoutes);
+
+// scoring.js and payments.js (both composed into trustRoutes, which is
+// also mounted at /api/trust above) additionally need to answer at a
+// handful of bare /api/<path> URLs that predate the /api/trust/<path>
+// prefix and are still what real callers use:
+//   - GET  /api/verification/logs                 (src/components/verification/AuditLog.tsx)
+//   - POST /api/financial/recommendations/dismiss  (src/components/financial/FinancialTrustCentre.tsx)
+//   - POST /api/financial/recommendations/complete (src/components/financial/FinancialTrustCentre.tsx)
+//   - POST /api/payments/ozow/notify               (src/lib/payments/payment-verification.ts, and
+//                                                    Ozow's own externally-configured webhook URL --
+//                                                    see backend/middleware/csrf.js's exemption for
+//                                                    this exact path)
+// This used to mount the whole combined trustRoutes (plus a fully
+// redundant second mount of verificationRoutes, already composed inside
+// trustRoutes) at bare /api and rely on Express falling through
+// unmatched prefixed mounts to find these -- functionally equivalent,
+// but invisible without tracing router composition across 3 files.
+// Mounting the two specific sub-routers that actually need bare
+// reachability, explicitly, makes the dependency visible here instead.
+app.use('/api', scoringRoutes);
+app.use('/api', paymentsRoutes);
+
+// verification.js's own routes DO need bare reachability too -- these
+// are the real, documented public API contract (see docs/api.md and
+// src/components/docs/DeveloperDocsPage.tsx), not an incidental
+// fallthrough:
+//   - POST /api/verify                 (public submission entry point)
+//   - POST /api/verify/manual          (session-authenticated)
+//   - POST /api/verify/smile-identity  (fail-closed biometric gateway;
+//                                        tests/integration/api/verification-api.test.ts
+//                                        exercises this exact bare path)
 app.use('/api', verificationRoutes);
-app.use('/api', businessRoutes);
+
+// businessRoutes' own routes are deliberately NOT also mounted bare
+// here (confirmed no real caller depends on that -- every caller uses
+// the /api/business prefix already mounted above). Bare-mounting
+// business.js used to silently shadow core-legacy.js's own POST
+// /register below, since business.js defines a catch-all GET /:id and
+// GET / that absorbed any single-segment or root /api request not
+// claimed by an earlier, more-specific mount.
 app.use('/api', coreLegacyRoutes);
 
 // CSRF error handler middleware

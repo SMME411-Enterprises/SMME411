@@ -8,6 +8,7 @@ import { BusinessInfo, SaleItem, InventoryItem } from '../../types';
 import { VISUAL_CONSISTENCY } from '../../lib/design-system/visual-consistency';
 import { CLICK_REDUCTION } from '../../lib/ux/click-reduction';
 import { DEDUPLICATION } from '../../lib/ux/deduplication';
+import { TRUST_SCORE_BASELINE } from '../../lib/score/trustScale';
 
 // Sub-dashboards for unified mode switching
 import { SimplifiedPrimaryDashboard } from './SimplifiedPrimaryDashboard';
@@ -110,15 +111,12 @@ export function MasterDashboard({
           <div className="space-y-6">
             <SimplifiedPrimaryDashboard
               user={{
-                name: businessInfo?.owner || businessInfo?.name || 'Thokozani Nkwanyana',
-                trustScore: businessInfo?.trustScore || 885,
-                trustScoreChange: 12,
-                todaysPriority: 'Complete Biometric Verification to unlock R250k SEFA Micro-Credit Tier',
-                fundingReadiness: '89% (Pre-Approved)',
-                sales: 'R45,200',
+                name: businessInfo?.owner || businessInfo?.name || 'Your Business',
+                trustScore: businessInfo?.trustScore || TRUST_SCORE_BASELINE,
+                sales: salesList.length > 0 ? `R${salesList.reduce((sum: number, s: any) => sum + (s.price * s.quantity), 0).toFixed(2)}` : undefined,
               }}
             />
-            <ProgressTimeline businessId={businessInfo?.id || 'b-gugulethu-trader'} />
+            <ProgressTimeline businessId={businessInfo?.id || ''} />
           </div>
         )}
 
@@ -134,14 +132,21 @@ export function MasterDashboard({
           <div className="space-y-6">
             <BusinessDashboard
               businessInfo={businessInfo || {
-                name: 'Gugulethu Traders',
-                owner: 'Officer Gugulethu',
-                businessType: 'Spaza Store & Wholesaler',
-                location: 'Soweto, Gauteng',
-                registered: true,
-                trustScore: 885,
-                complianceScore: 'SARS Active',
-                fundingScore: '89%'
+                name: '',
+                owner: '',
+                location: '',
+                registered: false,
+                cipcNumber: '',
+                beeLevel: '',
+                vatRegistered: false,
+                established: '',
+                employees: 0,
+                trustScore: TRUST_SCORE_BASELINE,
+                stage: 'informal',
+                bankAccountOpened: false,
+                monthlyRevenue: 0,
+                hasSLA: false,
+                permitStatus: 'none'
               }}
               salesList={salesList}
               inventoryList={inventoryList}
@@ -162,7 +167,7 @@ export function MasterDashboard({
         )}
 
         {activeMode === 'mobile' && (
-          <MobileDashboard />
+          <MobileDashboard businessInfo={businessInfo} onNavigateToTab={onNavigateToTab || onAction} />
         )}
 
         {activeMode === 'widgets' && (

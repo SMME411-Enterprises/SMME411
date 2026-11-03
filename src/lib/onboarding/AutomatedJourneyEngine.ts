@@ -54,7 +54,7 @@ export class AutomatedJourneyEngine {
       { id: '6_directory', label: 'Public Directory Listing Published', description: 'Enrolling in the township trade network database', status: 'pending' },
       { id: '7_supplier', label: 'Supplier Invitation Issued', description: 'Injecting access to collective wholesale buying pools', status: 'pending' },
       { id: '8_funding', label: 'Funding Eligibility Evaluated', description: 'Aligning with SEFA/NEF and Ubuntu Micro-grants criteria', status: 'pending' },
-      { id: '9_investor', label: 'Investor Visibility Granted', description: 'Publishing trust rating indicators to local funding grid', status: 'pending' },
+      { id: '9_investor', label: 'Investor Visibility Granted', description: 'Activating visibility within SMME411\'s internal investor-matching views', status: 'pending' },
       { id: '10_renewal', label: 'Renewal Reminders Scheduled', description: 'Configuring 12-month compliance & audit notifications', status: 'pending' }
     ];
 

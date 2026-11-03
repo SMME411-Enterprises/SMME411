@@ -1,5 +1,6 @@
 import React from 'react';
 import { AnimatedTrustScore } from './AnimatedTrustScore';
+import { getTrustTier } from '../../lib/score/trustScale';
 
 export interface ScoreComponent {
   id: string;
@@ -24,14 +25,17 @@ interface TransparentTrustScoreProps {
 }
 
 export function TransparentTrustScore({ score, components, nextAction }: TransparentTrustScoreProps) {
-  // Determine badge level
-  const getBadgeLevel = (val: number) => {
-    if (val >= 800) return { name: 'Gold Tier Member', style: 'text-amber-400 bg-amber-500/10 border-amber-500/30' };
-    if (val >= 600) return { name: 'Silver Tier Member', style: 'text-slate-300 bg-slate-500/10 border-slate-500/30' };
-    return { name: 'Bronze Tier Member', style: 'text-amber-700 bg-amber-800/10 border-amber-800/30' };
+  // Tier thresholds come from the shared 0-1000 scale (trustScale.ts) so this
+  // never drifts from what TrustBadge/GranularTrustScore show for the same score.
+  const TIER_STYLES: Record<string, string> = {
+    bronze: 'text-amber-700 bg-amber-800/10 border-amber-800/30',
+    silver: 'text-slate-300 bg-slate-500/10 border-slate-500/30',
+    gold: 'text-amber-400 bg-amber-500/10 border-amber-500/30',
+    platinum: 'text-indigo-300 bg-indigo-500/10 border-indigo-500/30',
+    diamond: 'text-cyan-300 bg-cyan-500/10 border-cyan-500/30',
   };
-
-  const badge = getBadgeLevel(score);
+  const tier = getTrustTier(score);
+  const badge = { name: `${tier.name} Tier Member`, style: TIER_STYLES[tier.id] };
 
   return (
     <div className="bg-slate-950 p-6 rounded-3xl border border-slate-800 space-y-5 text-left animate-fade-in" id="transparent-trustscore-panel">

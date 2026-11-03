@@ -50,18 +50,6 @@ export function WhatChimpIntegrationDashboard() {
   const [statusLoading, setStatusLoading] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  // Phase 1: Prerequisites State
-  const [prereqs, setPrereqs] = useState({
-    fbManager: true,
-    portfolio: true,
-    whatsappApp: true,
-    phoneReady: true,
-    paymentMethod: true,
-  });
-
-  // Co-existence QR state
-  const [qrScanned, setQrScanned] = useState(true);
-
   // Template Search / Filter
   const [templateCategory, setTemplateCategory] = useState<'ALL' | 'AUTHENTICATION' | 'UTILITY' | 'MARKETING'>('ALL');
   const [selectedTemplateKey, setSelectedTemplateKey] = useState<string>('trust_score_update');
@@ -233,7 +221,7 @@ export function WhatChimpIntegrationDashboard() {
 
           <div className="flex items-center gap-3">
             <button
-              onClick={() => navigate('/automation')}
+              onClick={() => navigate('/automations')}
               className="px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-xs font-mono text-slate-300 border border-slate-700 transition flex items-center gap-2"
             >
               <Cpu className="w-3.5 h-3.5 text-indigo-400" />
@@ -373,12 +361,15 @@ export function WhatChimpIntegrationDashboard() {
                   Verify infrastructure accounts prior to embedded signup provisioning:
                 </p>
 
+                <p className="text-[10px] text-amber-400 font-mono">
+                  Not verified by this app -- confirm each of these directly in Meta Business Suite before going live.
+                </p>
                 <div className="space-y-2.5">
                   {[
                     { key: 'fbManager', title: 'Facebook Business Manager', desc: 'Active Meta Business Manager organization account' },
                     { key: 'portfolio', title: 'Business Portfolio', desc: 'Configured in Meta Business Suite under SMME411' },
                     { key: 'whatsappApp', title: 'WhatsApp Business App', desc: 'Installed on field dispatcher phone with SIM access' },
-                    { key: 'phoneReady', title: 'Phone Number Allocation', desc: '+27 76 888 3000 dedicated business line' },
+                    { key: 'phoneReady', title: 'Phone Number Allocation', desc: 'Dedicated WhatsApp Business line' },
                     { key: 'paymentMethod', title: 'Meta Payment Method', desc: 'Active credit card on file for WhatsApp Cloud API conversations' },
                   ].map(item => (
                     <div key={item.key} className="flex items-center justify-between p-3 rounded-xl bg-slate-950/60 border border-slate-800/80">
@@ -386,8 +377,8 @@ export function WhatChimpIntegrationDashboard() {
                         <div className="text-xs font-bold text-slate-200">{item.title}</div>
                         <div className="text-[11px] text-slate-400">{item.desc}</div>
                       </div>
-                      <span className="px-2 py-1 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-xs font-mono font-bold flex items-center gap-1">
-                        <Check className="w-3 h-3" /> Ready
+                      <span className="px-2 py-1 rounded bg-slate-800 text-slate-400 border border-slate-700 text-xs font-mono font-bold flex items-center gap-1">
+                        <HelpCircle className="w-3 h-3" /> Self-attested
                       </span>
                     </div>
                   ))}
@@ -413,9 +404,9 @@ export function WhatChimpIntegrationDashboard() {
                     <p className="text-slate-300 text-[11px]">
                       Scan QR from WhatsApp Business Mobile App: <em>Settings → Linked Devices → Link a Device</em>.
                     </p>
-                    <div className="flex items-center gap-2 text-emerald-400 font-mono text-[11px] font-bold">
-                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                      CO-EXISTENCE ACTIVE & CONNECTED
+                    <div className="flex items-center gap-2 text-amber-400 font-mono text-[11px] font-bold">
+                      <span className="w-2 h-2 rounded-full bg-amber-400" />
+                      NOT TRACKED BY THIS APP -- check WhatsApp Business App &gt; Linked Devices directly
                     </div>
                   </div>
                 </div>
@@ -423,7 +414,9 @@ export function WhatChimpIntegrationDashboard() {
                 <div className="grid grid-cols-2 gap-3 text-xs font-mono">
                   <div className="p-3 rounded-lg bg-slate-950 border border-slate-800">
                     <span className="text-slate-500 block text-[10px]">PHONE NUMBER ID</span>
-                    <span className="text-slate-200 font-bold">RSA-SMME411-WCH-01</span>
+                    <span className={`font-bold ${chimpStatus?.phoneNumberId ? 'text-slate-200' : 'text-amber-400'}`}>
+                      {chimpStatus?.phoneNumberId || 'Not Set'}
+                    </span>
                   </div>
                   <div className="p-3 rounded-lg bg-slate-950 border border-slate-800">
                     <span className="text-slate-500 block text-[10px]">DEFAULT SENDER DISPLAY</span>
@@ -688,11 +681,15 @@ export function WhatChimpIntegrationDashboard() {
                       <div className="flex items-center justify-between text-[11px] mb-1">
                         <span className="text-slate-400">DISPATCH STATUS:</span>
                         <span className={outgoingStatus.success ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold'}>
-                          {outgoingStatus.status?.toUpperCase() || 'SUCCESS'}
+                          {outgoingStatus.success
+                            ? (outgoingStatus.status?.toUpperCase() || 'SUCCESS')
+                            : 'FAILED'}
                         </span>
                       </div>
                       <div className="text-[10px] text-slate-500 break-all">
-                        ID: {outgoingStatus.messageId || 'SIMULATED'}
+                        {outgoingStatus.success
+                          ? `ID: ${outgoingStatus.messageId || 'SIMULATED'}`
+                          : (outgoingStatus.error || 'No error detail returned.')}
                       </div>
                     </div>
                   )}
@@ -851,12 +848,21 @@ export function WhatChimpIntegrationDashboard() {
 
               {broadcastSummary && (
                 <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 text-xs font-mono space-y-2">
-                  <div className="text-emerald-400 font-bold">BROADCAST RESULTS:</div>
-                  <div className="grid grid-cols-3 gap-2 text-[11px]">
-                    <div>Total: {broadcastSummary.totalRecipients ?? 0}</div>
-                    <div className="text-emerald-400">Successful: {broadcastSummary.successful ?? 0}</div>
-                    <div>Opted-Out Blocked: {broadcastSummary.optedOutCount ?? 0}</div>
-                  </div>
+                  {broadcastSummary.error ? (
+                    <>
+                      <div className="text-rose-400 font-bold">BROADCAST FAILED:</div>
+                      <div className="text-[11px] text-rose-300">{broadcastSummary.error}</div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="text-emerald-400 font-bold">BROADCAST RESULTS:</div>
+                      <div className="grid grid-cols-3 gap-2 text-[11px]">
+                        <div>Total: {broadcastSummary.totalRecipients ?? 0}</div>
+                        <div className="text-emerald-400">Successful: {broadcastSummary.successful ?? 0}</div>
+                        <div>Opted-Out Blocked: {broadcastSummary.optedOutCount ?? 0}</div>
+                      </div>
+                    </>
+                  )}
                 </div>
               )}
             </div>
@@ -878,7 +884,7 @@ export function WhatChimpIntegrationDashboard() {
 
               {handoffQueue.length === 0 ? (
                 <div className="p-6 rounded-xl bg-slate-950 border border-slate-800/80 text-center text-xs text-slate-500 font-mono">
-                  No active human advisor handoff tickets in queue. Bot resolution rate: 94.2%.
+                  No active human advisor handoff tickets in queue.
                 </div>
               ) : (
                 <div className="space-y-2">

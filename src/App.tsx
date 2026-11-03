@@ -59,6 +59,7 @@ const FieldAgentAccessGuard = lazyWithRetry(() => import('./components/agent/Fie
 const RequireSignedIn = lazyWithRetry(() => import('./components/auth/RequireSignedIn').then(m => ({ default: m.RequireSignedIn })));
 const WhatsAppOS = lazyWithRetry(() => import('./components/dashboard/WhatsAppOS'));
 const AboutPage = lazyWithRetry(() => import('./components/about/AboutPage'));
+const DeveloperDocsPage = lazyWithRetry(() => import('./components/docs/DeveloperDocsPage'));
 const VerifyPage = lazyWithRetry(() => import('./components/verification/VerifyPage'));
 const VerifyCertificatePage = lazyWithRetry(() => import('./app/verify/certificate/[id]/page'));
 const ResetPasswordPage = lazyWithRetry(() => import('./components/auth/ResetPasswordPage').then(m => ({ default: m.ResetPasswordPage })));
@@ -116,6 +117,12 @@ export default function App() {
               <Routes>
                 <Route path="/ref/:partnerId" element={<ReferralLanding />} />
                 <Route path="/" element={<HomePortal />} />
+                {/* /growth, /growth-journey, /transformation; /ecosystem-ports,
+                    /ports; /platform-modules, /modules -- each pair/triple is
+                    the same tab under more than one historical URL. Keep all
+                    of them: nothing breaks by having both, but removing one
+                    could break an external link/bookmark that predates the
+                    other name. */}
                 <Route path="/growth" element={<HomePortal activeTabOverride="growth_journey" />} />
                 <Route path="/growth-journey" element={<HomePortal activeTabOverride="growth_journey" />} />
                 <Route path="/transformation" element={<HomePortal activeTabOverride="growth_journey" />} />
@@ -141,6 +148,16 @@ export default function App() {
                 <Route path="/partners" element={<HomePortal activeTabOverride="partners" />} />
                 <Route path="/briefing" element={<HomePortal activeTabOverride="executive_briefing" />} />
                 <Route path="/knowledge" element={<HomePortal activeTabOverride="knowledge_hub" />} />
+                {/* These 5 are the actual HomePortal tab ids behind AI-suggested
+                    next actions (pregenerated-content.ts welcome packs/tips/FAQs,
+                    AIActionButtons.tsx's default actions) which navigate(`/${target}`)
+                    -- none of these had a route at all, so every one of these
+                    AI-suggested buttons was a 404. */}
+                <Route path="/spaza" element={<HomePortal activeTabOverride="ledger" />} />
+                <Route path="/certificate" element={<HomePortal activeTabOverride="certificates" />} />
+                <Route path="/trust" element={<HomePortal activeTabOverride="trust_centre" />} />
+                <Route path="/compliance" element={<HomePortal activeTabOverride="compliance" />} />
+                <Route path="/funding" element={<HomePortal activeTabOverride="funding" />} />
                  {/* /agents and /orchestrator used to alias the internal
                      admin Command Centre (Dashboard/Strategy/AI
                      Predictions/Tasks/Team/... -- no "agents" tab
@@ -163,6 +180,8 @@ export default function App() {
                      </BackendAccessGuard>
                    }
                  />
+                {/* Same CRMPage at the bare and /admin-prefixed path -- same
+                    reasoning as the growth/ports/modules aliases above. */}
                 <Route path="/crm" element={<CRMPage />} />
                 <Route path="/admin/crm" element={<CRMPage />} />
                 <Route path="/banking" element={<HomePortal activeTabOverride="banking" />} />
@@ -171,7 +190,9 @@ export default function App() {
                 <Route path="/legal/popia" element={<LegalHub activeTab="popia" />} />
                 <Route path="/legal/privacy" element={<LegalHub activeTab="privacy" />} />
                 <Route path="/legal/terms" element={<LegalHub activeTab="terms" />} />
+                <Route path="/legal/refund" element={<LegalHub activeTab="refund" />} />
                 <Route path="/about" element={<AboutPage />} />
+                <Route path="/docs" element={<DeveloperDocsPage />} />
                 <Route path="/blog" element={<BlogPage />} />
                 <Route path="/verify" element={<VerifyPage />} />
                 <Route path="/verify/:id" element={<VerifyPage />} />
@@ -263,6 +284,10 @@ export default function App() {
                     </BackendAccessGuard>
                   }
                 />
+                {/* Same ObsidianAdminHub at the bare and /admin-prefixed path.
+                    Only /admin/obsidian is documented (docs/user_manual.md),
+                    but /obsidian predates that doc and still has no other
+                    purpose -- kept as an alias rather than removed. */}
                 <Route
                   path="/obsidian"
                   element={
@@ -282,6 +307,8 @@ export default function App() {
                 <Route path="/commerce" element={<CoreCommerceDashboard />} />
                 <Route path="/wallet" element={<WalletDashboard />} />
                 <Route path="/benchmark" element={<BenchmarkRoute />} />
+                {/* Same TrustGrowthD3Dashboard under both names -- both are
+                    documented as valid URLs in docs/user_manual.md. */}
                 <Route path="/trust-growth" element={<TrustGrowthD3Dashboard />} />
                 <Route path="/trust-analytics" element={<TrustGrowthD3Dashboard />} />
                 <Route path="/support" element={<BusinessSupportPage />} />
@@ -294,6 +321,9 @@ export default function App() {
                     </BackendAccessGuard>
                   }
                 />
+                {/* Same OwnerGovernanceHub under 4 names (bare + /admin-prefixed
+                    x2) -- same "keep every alias, document instead of prune"
+                    reasoning as above. */}
                 <Route
                   path="/admin/governance"
                   element={
@@ -350,6 +380,16 @@ export default function App() {
                     </BackendAccessGuard>
                   }
                 />
+                {/* A third alias of /admin, kept for anyone who bookmarked
+                    this name (also asserted as a valid route by
+                    tests/unit/footer-audit.test.ts). BackendAccessGuard has
+                    no login-specific branch -- it shows a sign-in form or
+                    CommandCentre based on auth state alone, same as the other
+                    two /admin* paths, so this isn't a guaranteed login
+                    screen despite the name: an already-authenticated admin
+                    hitting /admin/login lands straight in CommandCentre. Not
+                    a security issue (same Supabase session check everywhere),
+                    just a URL that promises more than it does. */}
                 <Route
                   path="/admin/login"
                   element={

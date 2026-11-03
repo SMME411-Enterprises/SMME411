@@ -16,6 +16,68 @@ function getTable(tableName) {
   return tables.get(tableName);
 }
 
+// Splits a SET clause on top-level commas only -- a bare `.split(',')`
+// would also split inside `COALESCE(?, col)`, corrupting the parse.
+function splitTopLevel(str) {
+  const parts = [];
+  let depth = 0;
+  let current = '';
+  for (const ch of str) {
+    if (ch === '(') depth++;
+    if (ch === ')') depth--;
+    if (ch === ',' && depth === 0) {
+      parts.push(current);
+      current = '';
+    } else {
+      current += ch;
+    }
+  }
+  if (current.trim()) parts.push(current);
+  return parts;
+}
+
+// Parses `UPDATE table SET col1 = ?, col2 = COALESCE(?, col2), col3 = 'lit' WHERE id = ?`
+// into the real column assignments the caller intended, instead of the
+// previous behaviour of ignoring the SET clause outright. Handles the
+// three shapes actually used by this codebase's runSql() callers:
+// a plain placeholder, COALESCE(?, existingCol) (keep the existing value
+// when the param is null), and a literal value written directly in the
+// SQL (no placeholder consumed).
+function parseUpdateStatement(sql, params) {
+  const setMatch = sql.match(/set\s+(.+?)\s+where\s+(.+)$/i);
+  if (!setMatch) return null;
+
+  const [, setClause, whereClause] = setMatch;
+  const assignments = [];
+  let paramIndex = 0;
+
+  for (const part of splitTopLevel(setClause)) {
+    const eq = part.indexOf('=');
+    if (eq === -1) continue;
+    const col = part.slice(0, eq).trim();
+    const expr = part.slice(eq + 1).trim();
+
+    const coalesceMatch = expr.match(/^coalesce\s*\(\s*\?\s*,\s*[a-zA-Z0-9_]+\s*\)$/i);
+    if (coalesceMatch) {
+      const value = params[paramIndex++];
+      assignments.push({ col, value, keepIfNullish: true });
+    } else if (expr === '?') {
+      const value = params[paramIndex++];
+      assignments.push({ col, value, keepIfNullish: false });
+    } else {
+      // A literal written directly into the SQL, e.g. SET status = 'verified'
+      const literal = expr.replace(/^'(.*)'$/, '$1');
+      assignments.push({ col, value: literal, keepIfNullish: false });
+    }
+  }
+
+  const whereIdMatch = whereClause.match(/^([a-zA-Z0-9_]+)\s*=\s*\?/i);
+  const whereCol = whereIdMatch ? whereIdMatch[1] : 'id';
+  const whereValue = params[paramIndex];
+
+  return { assignments, whereCol, whereValue };
+}
+
 export async function allSql(sql, params = []) {
   try {
     const lowerSql = sql.toLowerCase().trim();
@@ -71,16 +133,31 @@ export async function runSql(sql, params = []) {
         return { lastID: id, changes: 1 };
       }
     } else if (lowerSql.startsWith('update')) {
-      const match = lowerSql.match(/update\s+([a-zA-Z0-9_]+)/);
-      if (match && params.length > 0) {
-        const tableName = match[1];
+      const tableMatch = lowerSql.match(/update\s+([a-zA-Z0-9_]+)/);
+      if (tableMatch && params.length > 0) {
+        const tableName = tableMatch[1];
         const table = getTable(tableName);
-        const id = params[params.length - 1];
-        const row = table.get(id);
+
+        // Used to always ignore the real SET clause and just stamp
+        // updated_at regardless of what the caller asked to change -- a
+        // status/flag column the caller explicitly SET would silently
+        // never change in this fallback store. Now applies each real
+        // column assignment (including COALESCE(?, col) keep-existing
+        // semantics and literal values written directly in the SQL).
+        const parsed = parseUpdateStatement(sql, params);
+        const whereValue = parsed ? parsed.whereValue : params[params.length - 1];
+        const row = table.get(whereValue);
         if (row) {
-          table.set(id, { ...row, updated_at: new Date().toISOString() });
+          const updates = { updated_at: new Date().toISOString() };
+          if (parsed) {
+            for (const { col, value, keepIfNullish } of parsed.assignments) {
+              if (keepIfNullish && (value === null || value === undefined)) continue;
+              updates[col] = value;
+            }
+          }
+          table.set(whereValue, { ...row, ...updates });
         }
-        return { changes: 1 };
+        return { changes: row ? 1 : 0 };
       }
     } else if (lowerSql.startsWith('delete from')) {
       const match = lowerSql.match(/delete from\s+([a-zA-Z0-9_]+)/);

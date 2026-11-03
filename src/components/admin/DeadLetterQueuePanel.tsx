@@ -32,7 +32,7 @@ export const DeadLetterQueuePanel: React.FC<DeadLetterQueuePanelProps> = ({ trig
     if (res.success) {
       setDlq(circuitBreakerManager.getDLQ());
       if (triggerNotification) {
-        triggerNotification("DLQ Replayed ✅", res.message, "success");
+        triggerNotification("DLQ Replay Simulated", res.message, "info");
       }
     }
   };
@@ -44,7 +44,7 @@ export const DeadLetterQueuePanel: React.FC<DeadLetterQueuePanelProps> = ({ trig
       setDlq(circuitBreakerManager.getDLQ());
       setIsReplayingAll(false);
       if (triggerNotification) {
-        triggerNotification("DLQ Drained Successfully 🚀", res.message, "success");
+        triggerNotification("DLQ Replay Simulated", res.message, "info");
       }
     }, 800);
   };
@@ -53,12 +53,12 @@ export const DeadLetterQueuePanel: React.FC<DeadLetterQueuePanelProps> = ({ trig
     if (currentState === 'OPEN') {
       circuitBreakerManager.resetCircuitBreaker(serviceKey);
       if (triggerNotification) {
-        triggerNotification("Circuit Breaker Reset ⚡", `Service ${serviceKey} restored to CLOSED (normal traffic).`, "success");
+        triggerNotification("Circuit Breaker Reset (Simulated)", `Demo state for ${serviceKey} set to CLOSED -- no real traffic is affected.`, "info");
       }
     } else {
       circuitBreakerManager.tripCircuitBreaker(serviceKey);
       if (triggerNotification) {
-        triggerNotification("Circuit Breaker Tripped 🔒", `Service ${serviceKey} isolated to cached oracle fallback.`, "alert");
+        triggerNotification("Circuit Breaker Tripped (Simulated)", `Demo state for ${serviceKey} set to OPEN -- no real traffic is affected.`, "alert");
       }
     }
     setBreakers(circuitBreakerManager.getAllBreakers());
@@ -76,12 +76,12 @@ export const DeadLetterQueuePanel: React.FC<DeadLetterQueuePanelProps> = ({ trig
               <Activity className="w-4 h-4" />
             </div>
             <h2 className="text-lg font-black text-slate-100 tracking-tight">Statutory Circuit Breakers & Dead-Letter Queue (DLQ)</h2>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-purple-500/20 text-purple-300 border border-purple-500/30">
-              Self-Healing Mesh
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-amber-500/20 text-amber-300 border border-amber-500/30">
+              Demo / Simulated
             </span>
           </div>
           <p className="text-xs text-slate-400">
-            Fault-tolerant circuit protection for CIPC, SARS eFiling, DHA Biometrics, and WhatsApp Cloud APIs with certified cached oracles and 1-click webhook replays.
+            Sample data only -- this panel is not wired to the real CIPC, SARS eFiling, DHA Biometrics, Kazang, PayFast, or WhatsApp Cloud API integrations. No real webhook is ever called from here.
           </p>
         </div>
 

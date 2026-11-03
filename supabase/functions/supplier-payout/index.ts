@@ -190,6 +190,40 @@ async function setupVRPMandate(userId: string, amount: number) {
   console.log(`[VRP] (simulated) Standard variable recurring payment initialized of R${amount} for user ${userId}`);
 }
 
-async function sendWhatsApp(phone: string, message: string) {
-  console.log(`[WhatsApp] Sending message to ${phone}: ${message}`);
+// Previously a console.log-only stub that reported every send as handled
+// with no real message ever sent to the supplier/trader. Mirrors the real
+// WhatsApp Cloud API call already used by supabase/functions/followup-engine.
+async function sendWhatsApp(phone: string, message: string): Promise<boolean> {
+  const whatsappPhoneId = Deno.env.get('WHATSAPP_PHONE_ID');
+  const whatsappToken = Deno.env.get('WHATSAPP_TOKEN');
+
+  if (!phone || !whatsappPhoneId || !whatsappToken) {
+    console.log(`[WhatsApp] Skipped (missing phone or WhatsApp credentials) for ${phone}`);
+    return false;
+  }
+
+  try {
+    const response = await fetch(`https://graph.facebook.com/v18.0/${whatsappPhoneId}/messages`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${whatsappToken}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        messaging_product: 'whatsapp',
+        to: phone,
+        type: 'text',
+        text: { body: message }
+      })
+    });
+
+    if (!response.ok) {
+      console.error(`[WhatsApp] Send failed (${response.status}) for ${phone}`);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.error(`[WhatsApp] Send error for ${phone}:`, err);
+    return false;
+  }
 }

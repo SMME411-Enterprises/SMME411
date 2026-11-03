@@ -137,6 +137,8 @@ router.get('/business/:id', async (req, res) => {
   }
 });
 
+const MASKED_ENV_VALUE = '••••••••';
+
 // GET /api/admin/env - Fetch admin environment configuration
 router.get('/admin/env', requireAdminRole, async (req, res) => {
   try {
@@ -146,7 +148,7 @@ router.get('/admin/env', requireAdminRole, async (req, res) => {
       const validation = validateValue(key, value, schema.type);
       return {
         key,
-        value: value ? '••••••••' : '',
+        value: value ? MASKED_ENV_VALUE : '',
         required: schema.required,
         type: schema.type,
         validated: !!value,
@@ -162,6 +164,12 @@ router.get('/admin/env', requireAdminRole, async (req, res) => {
 });
 
 // POST /api/admin/env - Save env variables
+// GET /admin/env never returns a real secret value, only MASKED_ENV_VALUE
+// when one is set -- this used to write that literal masked string back
+// into .env.local and process.env for every untouched field whenever the
+// admin saved (even a save with zero edits), permanently destroying every
+// already-configured secret. Now any field still carrying the mask is
+// left alone; only fields with a real, changed value are written.
 router.post('/admin/env', requireAdminRole, async (req, res) => {
   try {
     const { variables } = req.body;
@@ -173,9 +181,13 @@ router.post('/admin/env', requireAdminRole, async (req, res) => {
     envContent += `# Generated: ${new Date().toISOString()}\n\n`;
 
     variables.forEach((v) => {
-      if (v.key && v.value !== undefined && v.value !== null) {
-        envContent += `${v.key}=${v.value}\n`;
-        process.env[v.key] = v.value;
+      if (!v.key) return;
+      const existing = process.env[v.key] || '';
+      const incoming = (v.value === undefined || v.value === null) ? '' : v.value;
+      const finalValue = incoming === MASKED_ENV_VALUE ? existing : incoming;
+      if (finalValue) {
+        envContent += `${v.key}=${finalValue}\n`;
+        process.env[v.key] = finalValue;
       }
     });
 

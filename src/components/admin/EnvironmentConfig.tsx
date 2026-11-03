@@ -151,7 +151,7 @@ export default function EnvironmentConfig() {
       });
       const data = await res.json();
       if (data.success) {
-        setFeedback({ type: 'success', message: 'Configuration written to .env.local and processes synchronized successfully!' });
+        setFeedback({ type: 'success', message: 'Configuration written to .env.local and applied to this running process.' });
         // Refresh to pull back fresh process state
         await fetchVariables();
       } else {

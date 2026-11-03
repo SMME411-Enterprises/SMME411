@@ -38,53 +38,21 @@ export class WalletEngine {
   private TRANSACTIONS_KEY = 'smme411_wallet_transactions_v1';
   private DRAWER_KEY = 'smme411_cash_drawer_v1';
 
+  // Previously seeded every new wallet with a free R7,850 balance plus
+  // three fake pre-existing transactions -- this balance gates real
+  // fulfillment (debit() settles real wholesale purchase orders), so
+  // every new user effectively started with free spending power they
+  // never deposited. A real wallet starts at zero.
   private defaultWallet: Wallet = {
     id: 'W-982-SND',
-    balance: 7850.00, // Starts with comfortable balance so trader can pay suppliers
+    balance: 0,
     currency: 'ZAR',
     status: 'active',
-    createdAt: '2026-05-15T09:00:00Z',
-    lastTransactionAt: '2026-06-04T12:00:00Z'
+    createdAt: new Date().toISOString(),
+    lastTransactionAt: ''
   };
 
-  private defaultTransactions: WalletTransaction[] = [
-    {
-      id: 'WTX-901',
-      walletId: 'W-982-SND',
-      type: 'deposit',
-      amount: 5000.00,
-      status: 'completed',
-      description: 'Capital Topup via Ozow Instant EFT',
-      reference: 'OZOW-INST-7832',
-      paymentMethod: 'ozow',
-      createdAt: '2026-06-03T14:15:00Z',
-      completedAt: '2026-06-03T14:15:20Z'
-    },
-    {
-      id: 'WTX-902',
-      walletId: 'W-982-SND',
-      type: 'payment',
-      amount: -1250.00,
-      status: 'completed',
-      description: 'Wholesale Purchase Code Metro Stock order',
-      reference: 'METRO009-PO',
-      paymentMethod: 'payfast',
-      createdAt: '2026-06-04T09:12:00Z',
-      completedAt: '2026-06-04T09:12:35Z'
-    },
-    {
-      id: 'WTX-903',
-      walletId: 'W-982-SND',
-      type: 'deposit',
-      amount: 4100.00,
-      status: 'completed',
-      description: 'Card clearing settlements transfer',
-      reference: 'YOCO-CLEAR-49219',
-      paymentMethod: 'eft',
-      createdAt: '2026-06-04T12:00:00Z',
-      completedAt: '2026-06-04T12:00:15Z'
-    }
-  ];
+  private defaultTransactions: WalletTransaction[] = [];
 
   constructor() {
     if (!localStorage.getItem(this.WALLET_KEY)) {

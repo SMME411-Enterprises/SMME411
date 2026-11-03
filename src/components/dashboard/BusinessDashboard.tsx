@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { DollarSign, Plus, Trash2, ArrowUpRight, TrendingUp, CheckCircle, Package, AlertCircle, Sparkles, Building, Landmark, QrCode, Download, FileSpreadsheet, FileText, Store } from 'lucide-react';
+import { DollarSign, Plus, Trash2, TrendingUp, CheckCircle, Package, AlertCircle, Sparkles, Building, Landmark, QrCode, Download, FileSpreadsheet, FileText, Store } from 'lucide-react';
 import { BusinessInfo, SaleItem, InventoryItem } from '../../types';
 import CsvBatchImporter from '../agent/CsvBatchImporter';
 import { generateAndDownloadStorefrontQrPosterPdf, generateAndDownloadStorefrontQrPoster } from '../../lib/certificates/StorefrontQrPosterGenerator';
@@ -34,10 +34,15 @@ export default function BusinessDashboard({
   });
 
   const handleTriggerPosterDownload = (format: 'pdf' | 'png' = 'pdf') => {
+    if (!businessInfo.cipcNumber) {
+      setNotification({ msg: 'Add your CIPC registration number in Compliance before generating a storefront poster.', type: 'alert' });
+      setTimeout(() => setNotification(null), 5000);
+      return;
+    }
     generateAndDownloadStorefrontQrPoster({
-      businessName: businessInfo.name || 'Verified Spaza Trader',
-      certificateNumber: businessInfo.cipcNumber || 'ZA-SMME-2026-88',
-      trustLevel: businessInfo.certification_level || 'ELITE',
+      businessName: businessInfo.name || 'Spaza Merchant Operations Hub',
+      certificateNumber: businessInfo.cipcNumber,
+      trustLevel: businessInfo.certification_level,
       format,
       onNotification: (msg, type) => {
         setNotification({ msg, type });
@@ -165,8 +170,8 @@ export default function BusinessDashboard({
                 <div>
                   <span className="text-xxs text-slate-400 uppercase font-black tracking-wider block">Today's Sales Revenue</span>
                   <span className="text-2xl font-black text-slate-100 block mt-1">R {totalDailyRevenue.toFixed(2)}</span>
-                  <span className="text-xxs text-emerald-400 flex items-center gap-1 mt-1 font-semibold">
-                    <ArrowUpRight className="w-3.5 h-3.5" /> +12.4% vs yesterday
+                  <span className="text-xxs text-slate-500 flex items-center gap-1 mt-1 font-semibold">
+                    From {salesList.length} logged sale{salesList.length === 1 ? '' : 's'} today
                   </span>
                 </div>
                 <div className="p-3 bg-blue-500/10 text-blue-400 rounded-xl">
@@ -178,7 +183,7 @@ export default function BusinessDashboard({
                 <div>
                   <span className="text-xxs text-slate-400 uppercase font-black tracking-wider block">Est. Gross Profit</span>
                   <span className="text-2xl font-black text-emerald-400 block mt-1">R {dailyEBITDA.toFixed(2)}</span>
-                  <span className="text-[10px] text-slate-400 block mt-1">Margin Check: {totalDailyRevenue > 0 ? ((dailyEBITDA / totalDailyRevenue) * 100).toFixed(0) : '24'}%</span>
+                  <span className="text-[10px] text-slate-400 block mt-1">Margin Check: {totalDailyRevenue > 0 ? `${((dailyEBITDA / totalDailyRevenue) * 100).toFixed(0)}%` : 'N/A'}</span>
                 </div>
                 <div className="p-3 bg-emerald-500/10 text-emerald-400 rounded-xl">
                   <TrendingUp className="w-6 h-6" />
@@ -335,7 +340,7 @@ export default function BusinessDashboard({
               </div>
 
               <p className="text-[11px] text-slate-300 font-sans leading-relaxed">
-                Generate and download an official storefront window poster with your business name & scannable cryptographic QR code for walk-in customer verification.
+                Generate and download a storefront window poster with your business name & a scannable QR code linking to your public profile.
               </p>
 
               <div className="grid grid-cols-2 gap-2.5 pt-1">
@@ -390,7 +395,7 @@ export default function BusinessDashboard({
                     <QrCode className="w-4 h-4 text-purple-400" /> B-BBEE affidavit
                   </span>
                   <span className="text-slate-200 font-semibold font-mono text-xxs">
-                    {businessInfo.registered ? 'Level 1 Affirmed' : 'None'}
+                    {businessInfo.beeLevel || 'Not Set'}
                   </span>
                 </div>
               </div>

@@ -1,6 +1,6 @@
 # SMME411 Platform API Reference
 
-This document serves as the official API guide for developers and integrations with the SMME411 ecosystem. All requests require JSON payloads unless stated otherwise.
+This document serves as the official API guide for developers and integrations with the SMME411 ecosystem. All requests require JSON payloads unless stated otherwise, and (unless noted) require an authenticated session.
 
 ---
 
@@ -8,18 +8,17 @@ This document serves as the official API guide for developers and integrations w
 
 ### 1.1 Manual Document Vetting
 Submit CIPC registration documents or SARS tax clearance proofs for manual Zone Captain auditing.
-- **Endpoint:** `POST /api/verify/manual`
-- **Headers:** `Content-Type: application/json`
-- **Request Body:**
+- **Endpoint:** `POST /api/verify/manual` (auth required)
+- **Headers:** `Content-Type: application/json`, `Authorization: Bearer <session token>`
+- **Request Body:** no `businessId` field — the server always resolves the caller's own business from the session (`getOrCreateOwnBusiness(req.user.id)`) and ignores any client-supplied business ID, so a request can never vet someone else's business.
   ```json
   {
-    "businessId": "b-gugulethu-trader",
     "type": "CIPC", // Options: "CIPC", "SARS"
     "documentUrl": "https://vault.smme411.biz/docs/proof_cipc_92734.pdf",
     "value": "2026/183749/07"
   }
   ```
-- **Response:**
+- **Response:** CIPC/SARS checks here are format-validation only (reference-number pattern) — there is no live state-registry integration, and the audit log says so. This path is also blocked outside non-production use until a real registry integration exists.
   ```json
   {
     "success": true,
@@ -29,9 +28,9 @@ Submit CIPC registration documents or SARS tax clearance proofs for manual Zone 
     "verifiedAt": "2026-06-28T06:50:00.000Z",
     "dbSynced": true,
     "auditLogs": [
-      "Initializing manual CIPC verification audit...",
+      "Initializing manual CIPC verification audit... [SIMULATION MODE]",
       "Validating POPI Act consent...",
-      "Verifying entered reference ID with state registers..."
+      "Format-validating entered reference ID (no live state registry is connected)..."
     ]
   }
   ```
@@ -45,15 +44,11 @@ Validate any digital SMME411 compliance certificate or trust rating seal.
     "value": "SMME-VER-2026-001"
   }
   ```
-- **Response:**
+- **Response:** looked up live against the real `businesses` table by `value` (a UUID, registration number, or fuzzy business-name match) — there is no hardcoded example business; a real lookup returns that business's own current trust score and tier (BRONZE/SILVER/GOLD/PLATINUM), and `milestones[].date` is `null` for any tier the business hasn't actually reached yet. A lookup that matches nothing returns:
   ```json
   {
-    "valid": true,
-    "businessName": "Gugulethu Spaza Traders",
-    "level": "SILVER",
-    "trustScore": 785,
-    "verificationId": "SMME-VER-2026-001",
-    "location": "Gugulethu, Cape Town, ZA"
+    "valid": false,
+    "message": "No certificate found."
   }
   ```
 
@@ -61,9 +56,11 @@ Validate any digital SMME411 compliance certificate or trust rating seal.
 
 ## 2. Open Banking & Financial Trust APIs
 
+Every route below requires an authenticated session (`backend/routes/banking.js` gates the whole file with `requireAuthenticatedUser`).
+
 ### 2.1 Get Registered Accounts
-- **Endpoint:** `GET /api/banking/accounts?businessId={id}`
-- **Response:**
+- **Endpoint:** `GET /api/banking/accounts` (no `businessId` query param — it is always resolved server-side from the caller's own session, never a client-supplied ID)
+- **Response:** micro-deposit amounts are stripped from every record before it is returned.
   ```json
   [
     {
@@ -77,12 +74,12 @@ Validate any digital SMME411 compliance certificate or trust rating seal.
   ```
 
 ### 2.2 Submit Bank Statement Verification
-Upload bank statement records to instantly analyze cash flows, verify account ownership, and boost trust scores.
+Submit bank account details, optionally referencing a statement document, for manual review.
 - **Endpoint:** `POST /api/banking/verify-document`
-- **Request Body:**
+- **Request Body:** `businessId` must be the caller's own business — the server checks ownership and returns `403` otherwise.
   ```json
   {
-    "businessId": "b-gugulethu-trader",
+    "businessId": "<your business id>",
     "accountHolderName": "Sipho Khumalo",
     "bankName": "First National Bank",
     "accountNumber": "62938475839",
@@ -91,16 +88,18 @@ Upload bank statement records to instantly analyze cash flows, verify account ow
     "documentName": "fnb_statement_june.pdf"
   }
   ```
-- **Response:**
+- **Response:** there is no OCR or document-parsing service integrated — this only format-validates the submitted account/branch-code digits and queues the record for manual review. Status is set to `processing`, never an instant `verified`; the trust score is only affected once a human, or the real micro-deposit match (`POST /verify-amounts`), actually confirms the account.
   ```json
   {
     "success": true,
     "accountId": "acc-1283749",
-    "message": "Secure bank statement verification completed.",
+    "status": "processing",
+    "message": "Bank statement received and queued for manual review. Account and branch code format checks passed; this has not yet been confirmed against your actual bank or CIPC records.",
     "auditTrails": [
-      "Parsing bank document structural watermarks... [DONE]",
-      "Verifying South African bank digital signature hash... [DONE]",
-      "Matching account owner name with CIPC records... [DONE]"
+      "Bank statement document \"fnb_statement_june.pdf\" received... [DONE]",
+      "Account number format validated (11 digits)... [DONE]",
+      "Branch code format validated (6 digits)... [DONE]",
+      "Queued for manual review -- no automated document parsing or registry cross-check is configured."
     ]
   }
   ```
@@ -110,8 +109,8 @@ Upload bank statement records to instantly analyze cash flows, verify account ow
 ## 3. Communication & Engagement APIs
 
 ### 3.1 Send Automated SMS (Africa's Talking Gateway)
-Dispatches SMS via Africa's Talking API. If coordinates or parameters are missing, fails over to Sandbox simulator mode.
-- **Endpoint:** `POST /api/sms`
+Dispatches SMS via Africa's Talking API. If no API credentials are configured, fails over to a clearly-labeled simulator mode.
+- **Endpoint:** `POST /api/sms` (**admin role required** — `backend/routes/sms.js` gates every route in the file with `requireAdminRole`, not just general authentication)
 - **Request Body:**
   ```json
   {
@@ -134,15 +133,22 @@ Dispatches SMS via Africa's Talking API. If coordinates or parameters are missin
   }
   ```
 
-### 3.2 Scheduled Email Campaigns
-- **Endpoint:** `POST /api/email/scheduled`
+### 3.2 Email Campaigns
+There is no `POST /api/email/scheduled` endpoint. The real routes in `backend/routes/email.js` are:
+- `GET /api/email/stats` (auth required) — delivery/engagement stats for sent campaigns.
+- `GET /api/email/preview-template/:templateName` (auth required) — render a stored template for preview.
+- `POST /api/email/send-test` (**admin role required**) — send a single test email immediately.
+- `POST /api/email/enqueue` (**admin role required**) — queue a campaign for the background email worker to send.
+- `POST /api/email/clear-logs` (**admin role required**) — clear stored send logs.
+
+Example — queueing a campaign:
+- **Endpoint:** `POST /api/email/enqueue` (admin role required)
 - **Request Body:**
   ```json
   {
     "recipients": ["thoko@gugutraders.co.za"],
     "subject": "Monthly BEE Compliance Reminder",
-    "message": "Please update your B-BBEE affidavit for Q3.",
-    "scheduledAt": "2026-07-01T08:00:00Z"
+    "message": "Please update your B-BBEE affidavit for Q3."
   }
   ```
 
@@ -150,9 +156,11 @@ Dispatches SMS via Africa's Talking API. If coordinates or parameters are missin
 
 ## 4. Payment Integrations (Ozow & Paystack)
 
+No real Ozow, Paystack, or DebiCheck merchant credentials exist in this codebase. Both endpoints below require an authenticated user and **fail closed with `503` in production** (`NODE_ENV=production`) rather than return a fabricated checkout URL. Outside production they return a clearly-labeled simulated response (`"simulated": true`) for local development and demos.
+
 ### 4.1 Initialize Ozow Direct EFT Payment
-Generates secure direct EFT links for quick subscription purchases, hardware POS leases, or bulk wholesale orders.
-- **Endpoint:** `POST /api/payments/ozow/initialize`
+Generates a simulated direct-EFT checkout link for quick subscription purchases, hardware POS leases, or bulk wholesale orders.
+- **Endpoint:** `POST /api/payments/ozow/initialize` (auth required)
 - **Request Body:**
   ```json
   {
@@ -160,10 +168,34 @@ Generates secure direct EFT links for quick subscription purchases, hardware POS
     "businessId": "b-gugulethu-trader"
   }
   ```
-- **Response:**
+- **Response (non-production only — `503` in production):**
   ```json
   {
     "success": true,
-    "url": "https://pay.ozow.com/test-auth-9273fd74e"
+    "simulated": true,
+    "url": "https://pay.ozow.com/test-auth-9273fd74e?ref=OZOW-PAY-...&businessId=b-gugulethu-trader"
+  }
+  ```
+
+### 4.2 Initialize Paystack Payment
+Generates a simulated Paystack checkout authorization for the same non-production use.
+- **Endpoint:** `POST /api/payments/paystack/initialize` (auth required)
+- **Request Body:**
+  ```json
+  {
+    "email": "owner@gugutraders.co.za",
+    "amount": 499.00,
+    "packType": "starter"
+  }
+  ```
+- **Response (non-production only — `503` in production):**
+  ```json
+  {
+    "success": true,
+    "simulated": true,
+    "data": {
+      "authorization_url": "https://checkout.paystack.com/test-verify-auth-9273fd74e",
+      "reference": "SIMULATED-PAYSTACK-REF-1772300000000"
+    }
   }
   ```

@@ -578,7 +578,7 @@ export function PartnerPortal() {
           <p className="text-2xl font-black text-slate-100 mt-1.5">{stats.monthlyTarget}</p>
           <div className="flex items-center gap-1 mt-2 text-xxs font-mono">
             {stats.referrals >= stats.monthlyTarget ? (
-              <span className="text-emerald-400 font-extrabold flex items-center gap-1">🏆 QUOTA REPRODUCED</span>
+              <span className="text-emerald-400 font-extrabold flex items-center gap-1">🏆 QUOTA REACHED</span>
             ) : (
               <span className="text-amber-400 flex items-center gap-1">⏳ {stats.monthlyTarget - stats.referrals} short of SLA</span>
             )}
@@ -651,13 +651,13 @@ export function PartnerPortal() {
               <div className="flex justify-between items-start">
                 <span className="text-[10px] text-indigo-400 font-bold font-mono">STAGE 2</span>
                 <span className="text-xxs bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded-full font-mono font-bold">
-                  {referrals.length} Audited
+                  {referrals.length} Submitted
                 </span>
               </div>
               <div className="mt-3">
-                <h4 className="text-xs font-bold text-slate-100">Digital Auditing</h4>
+                <h4 className="text-xs font-bold text-slate-100">Total Referrals Submitted</h4>
                 <p className="text-[10.5px] text-slate-400 mt-1 leading-normal">
-                  Auto-ledger matches credit histories & township risk matrices.
+                  Running total of every referral submitted, pending or resolved.
                 </p>
               </div>
             </div>
@@ -689,7 +689,7 @@ export function PartnerPortal() {
               <div className="mt-3">
                 <h4 className="text-xs font-bold text-slate-100">Capital Matched</h4>
                 <p className="text-[10.5px] text-slate-400 mt-1 leading-normal">
-                  SMME revolving credit activated. Unlocks 1% partner referral bonus.
+                  SMME revolving credit activated. Full partner commission for this referral is now payable.
                 </p>
               </div>
             </div>
@@ -925,7 +925,7 @@ export function PartnerPortal() {
               const cardOwner = selectedRefObj.submittedOwnerName ?? 'SMME Partner';
               const cardLocation = matchedBiz?.location ?? selectedRefObj.submittedLocation ?? 'Khayelitsha, WC, ZA';
               const cardRevenue = matchedBiz?.monthly_turnover ?? selectedRefObj.submittedRevenue ?? 12500;
-              const cardTrust = matchedBiz?.trust_score ?? (selectedRefObj.status === 'funded' ? 82 : (selectedRefObj.status === 'onboarded' ? 66 : 45));
+              const cardTrust = matchedBiz?.trust_score;
 
               return (
                 <>

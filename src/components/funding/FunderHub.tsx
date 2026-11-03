@@ -69,6 +69,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
   // Onboarding Wizard steps: 1(Select Tier), 2(Details Form), 3(Subscription Pay), 4(Welcome Success)
   const [onboardStep, setOnboardStep] = useState(1);
   const [selectedTier, setSelectedTier] = useState<FunderTier | null>(null);
+  const [selectedChannel, setSelectedChannel] = useState<'card' | 'ozow'>('card');
   
   // Form parameters
   const [formData, setFormData] = useState({
@@ -301,7 +302,18 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
 
   const handleSimulatePayment = async () => {
     if (!selectedTier) return;
-    
+
+    // No real payment gateway is wired up for funder subscriptions (unlike
+    // certificates/sponsors elsewhere, which have a real Payfast
+    // integration) -- this must never be reachable in production, the
+    // same as Seed Ledger Pipelines / simulateDefaultPayment above.
+    if (isProductionEnv) {
+      if (onTriggerNotification) {
+        onTriggerNotification('Funder subscription payment is not yet configured for production -- please contact SMME411 support to finish setting up your organization.', 'warning');
+      }
+      return;
+    }
+
     const fee = funderTierPricing[selectedTier].annualFee;
     
     // Create new Funder Profile instance
@@ -843,7 +855,9 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                 <div className="text-center space-y-2">
                   <CreditCard className="w-8 h-8 text-indigo-400 mx-auto animate-bounce" />
                   <h2 className="text-sm font-black text-slate-100 uppercase tracking-wider">Commit Institutional Subscription</h2>
-                  <p className="text-xxs text-slate-400">Processed under secured RSA PayGate clearing frameworks</p>
+                  {!isProductionEnv && (
+                    <p className="text-xxs text-amber-400 font-bold uppercase">Demo mode -- no real payment gateway is connected; nothing is actually charged</p>
+                  )}
                 </div>
 
                 <Card padding="sm" className="space-y-3 Divide-y divide-slate-800 text-xs font-sans">
@@ -874,12 +888,18 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                 <div className="space-y-3">
                   <h3 className="text-xxs font-black text-slate-400 uppercase tracking-widest block">Choose Clearing Channel</h3>
                   <div className="grid grid-cols-2 gap-2 text-xxs font-mono">
-                    <button className="p-3 bg-slate-900 border border-blue-500/40 text-slate-100 rounded-xl flex items-center gap-1.5 text-left">
-                      <span className="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
+                    <button
+                      onClick={() => setSelectedChannel('card')}
+                      className={`p-3 bg-slate-900 rounded-xl flex items-center gap-1.5 text-left ${selectedChannel === 'card' ? 'border border-blue-500/40 text-slate-100' : 'border border-slate-800 hover:border-slate-700 text-slate-400'}`}
+                    >
+                      <span className={`w-2.5 h-2.5 rounded-full ${selectedChannel === 'card' ? 'bg-blue-500' : 'bg-slate-700'}`}></span>
                       RSA Credit Card
                     </button>
-                    <button className="p-3 bg-slate-900 border border-slate-800 hover:border-slate-700 text-slate-400 rounded-xl flex items-center gap-1.5 text-left opacity-60">
-                      <span className="w-2.5 h-2.5 rounded-full bg-slate-700"></span>
+                    <button
+                      onClick={() => setSelectedChannel('ozow')}
+                      className={`p-3 bg-slate-900 rounded-xl flex items-center gap-1.5 text-left ${selectedChannel === 'ozow' ? 'border border-blue-500/40 text-slate-100' : 'border border-slate-800 hover:border-slate-700 text-slate-400'}`}
+                    >
+                      <span className={`w-2.5 h-2.5 rounded-full ${selectedChannel === 'ozow' ? 'bg-blue-500' : 'bg-slate-700'}`}></span>
                       Ozow Instant EFT
                     </button>
                   </div>
@@ -895,47 +915,6 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                 <p className="text-[10px] text-slate-500 text-center font-sans">
                   🔐 Over The Air encryption standards active. Access criteria subject to standard compliance checks.
                 </p>
-              </div>
-            )}
-
-            {/* STEP 4: SUCCESS */}
-            {onboardStep === 4 && activeFunder && (
-              <div className="max-w-md mx-auto space-y-6 text-center animate-fade-in bg-slate-950 border border-slate-800 p-8 rounded-3xl">
-                <CheckCircle className="w-12 h-12 text-emerald-400 mx-auto" />
-                
-                <div className="space-y-1.5">
-                  <h2 className="text-base font-black text-slate-100 uppercase tracking-wider">Welcome to SMME411 Partner Grid!</h2>
-                  <p className="text-xxxs text-slate-400">Pre-authenticated token activated successfully</p>
-                </div>
-
-                <p className="text-xs text-slate-300 leading-relaxed font-sans">
-                  Your funder dashboard is now operational. You can immediately inspect verified business registers, execute scoring models, and process instant loans.
-                </p>
-
-                <Card radius="2xl" padding="sm" className="text-left text-xxs font-sans space-y-2">
-                  <div className="flex gap-2 text-slate-300">
-                    <span className="text-emerald-400">✓</span>
-                    <span>Continuous automated telemetry dashboard active</span>
-                  </div>
-                  <div className="flex gap-2 text-slate-300">
-                    <span className="text-emerald-400">✓</span>
-                    <span>100% CIPC real-time credential parsing</span>
-                  </div>
-                  <div className="flex gap-2 text-slate-300">
-                    <span className="text-emerald-400">✓</span>
-                    <span>Secure encrypted success transaction clearance</span>
-                  </div>
-                </Card>
-
-                <button
-                  onClick={() => {
-                    // transition into dashboard immediately
-                    // Done!
-                  }}
-                  className="w-full bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs py-2.5 rounded-xl transition-colors block text-center cursor-pointer"
-                >
-                  Inspect Active Dashboard
-                </button>
               </div>
             )}
 

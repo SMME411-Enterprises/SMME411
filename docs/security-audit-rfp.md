@@ -175,6 +175,57 @@ Suggested next step: confirm accreditation, then specifically ask
 Orange Cyberdefense and Subverted about POPIA-compliant staging-data
 handling, since that's called out as a constraint in §5.
 
+## Outreach status (November 2026)
+
+**Sent** — full scope-of-work emailed from the repository owner's Gmail,
+using the content in §1–5 above:
+
+- Wolfpack Information Risk (info@wolfpackrisk.com)
+- Software Secured (sales@softwaresecured.com)
+
+**Pending manual submission** — these firms only expose web contact/quote
+forms, no verified direct email, and this couldn't be automated from the
+working session (no outbound access to arbitrary external sites, and no
+browser/device connected to submit forms on the firms' own sites). Submit
+these by hand:
+
+- Orange Cyberdefense South Africa — contact form at
+  orangecyberdefense.com/za (no pentest-specific form confirmed; fallback
+  email activewatch@orangecyberdefense.com if the form doesn't fit).
+- Subverted — contact form at subverted.io.
+- Cobalt — "Request a Quote" under the "Get Started" menu at cobalt.io.
+- BreachLock — breachlock.com/contact-us.
+
+Contact details to use on these forms: name "SMME411 team", email
+info@smme411.biz.
+
+Message text, longest to shortest (use the longest that fits the form's
+character limit):
+
+> We're SMME411, a South African fintech/compliance platform for small
+> businesses, looking to commission an independent external security
+> audit/penetration test. Stack: Node/Express backend (role-gated REST
+> API), Supabase/Postgres with RLS, a Next.js public site, CIPC/SARS/DHA/
+> bank identity-verification integrations, and Payfast/Ozow payment
+> webhooks. Priority areas: auth/authorization, RLS policy correctness,
+> payment & trust-score integrity, verification-bypass risks,
+> infrastructure, and standard OWASP checks. Testing should target a
+> staging environment — please advise on POPIA-compliant data handling
+> if you're not SA-based. We're comparing quotes from a few firms before
+> selecting one. Happy to share a full scope-of-work document on
+> request. Contact: info@smme411.biz.
+
+> SMME411 (South African fintech/compliance platform) seeks an external
+> security audit/pentest. Stack: Node/Express API, Supabase+RLS,
+> Next.js, CIPC/SARS/DHA/bank verification, Payfast/Ozow webhooks.
+> Priority: authz, RLS correctness, payment/trust-score integrity,
+> verification bypass. Staging-only testing; POPIA data handling if
+> non-SA. Comparing quotes. Contact: info@smme411.biz
+
+> SMME411 (SA fintech platform) needs an external pentest — API/auth,
+> RLS, payments, trust-score, verification bypass. Staging-only,
+> POPIA-aware. Quote request: info@smme411.biz
+
 Sources (vendor/listing pages, cross-checked across multiple lists,
 not independently verified rankings):
 - [Penetration testing companies South Africa](https://deepstrike.io/blog/penetration-testing-companies-south-africa)

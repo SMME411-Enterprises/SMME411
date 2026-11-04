@@ -11,6 +11,7 @@ import { getOrCreateOwnBusiness } from '../lib/business-ownership.js';
 import { TrustScoreEngine } from '../../src/lib/trust/TrustScoreEngine.js';
 import { emailQueue, defaultFrom } from '../config/email.js';
 import { emailTemplates } from '../config/email-templates.js';
+import { maybeSendTrustScoreUpdateEmail } from '../lib/trust-score-notifications.js';
 
 const router = Router();
 const trustScoreEngine = new TrustScoreEngine();
@@ -385,6 +386,7 @@ router.post('/ledger', requireAuthenticatedUser, async (req, res) => {
       { entryId: newEntry.id, amount: newEntry.amount }
     );
     newTrustScore = result.overall;
+    maybeSendTrustScoreUpdateEmail(businessId, result).catch((err) => logWarn('Trust score email notice:', err.message));
   } catch (trustErr) {
     logWarn('Could not award trust points for ledger entry:', trustErr.message);
   }
@@ -435,6 +437,7 @@ router.delete('/ledger/:id', requireAuthenticatedUser, async (req, res) => {
         { entryId: removed.id }
       );
       newTrustScore = result.overall;
+      maybeSendTrustScoreUpdateEmail(businessId, result).catch((err) => logWarn('Trust score email notice:', err.message));
     } catch (trustErr) {
       logWarn('Could not reverse trust points for voided ledger entry:', trustErr.message);
     }

@@ -8,6 +8,7 @@ import { getFinancialTrustCentre } from '../../../src/lib/financial/financial-tr
 import { logWarn } from '../../../src/lib/logger.js';
 import { requireAuthenticatedUser, requireAdminRole } from '../../middleware/adminAuth.js';
 import { getOrCreateOwnBusiness } from '../../lib/business-ownership.js';
+import { maybeSendTrustScoreUpdateEmail } from '../../lib/trust-score-notifications.js';
 
 const router = Router();
 const trustService = new TrustStackService();
@@ -81,6 +82,7 @@ router.post('/points/:businessId', async (req, res) => {
       return res.status(400).json({ success: false, error: 'component, points and reason are required' });
     }
     const result = await trustScoreEngine.addPoints(businessId, component, points, reason, metadata);
+    maybeSendTrustScoreUpdateEmail(businessId, result).catch((err) => logWarn('Trust score email notice:', err.message));
     res.json({ success: true, ...result });
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });

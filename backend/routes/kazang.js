@@ -6,6 +6,7 @@ import { requireAuthenticatedUser } from '../middleware/adminAuth.js';
 import { getOrCreateOwnBusiness } from '../lib/business-ownership.js';
 import { TrustScoreEngine } from '../../src/lib/trust/TrustScoreEngine.js';
 import { safeCompareHmac, getRawBody } from '../lib/webhookAuth.js';
+import { maybeSendTrustScoreUpdateEmail } from '../lib/trust-score-notifications.js';
 
 const router = Router();
 const trustScoreEngine = new TrustScoreEngine();
@@ -955,12 +956,15 @@ router.post('/vas/sell', requireAuthenticatedUser, async (req, res) => {
     }).eq('business_id', business.id);
 
     try {
-      await trustScoreEngine.addPoints(
+      const trustResult = await trustScoreEngine.addPoints(
         business.id,
         'platformActivity',
         5,
         `Kazang ${serviceType.toUpperCase()} sales volume R${amountNum} validated`,
         { transactionId: txRow.id, amount: amountNum }
+      );
+      maybeSendTrustScoreUpdateEmail(business.id, trustResult).catch((err) =>
+        console.error('[Kazang] Trust score email notice:', err.message)
       );
     } catch (trustErr) {
       console.error('[Kazang] Failed to award trust points:', trustErr.message);

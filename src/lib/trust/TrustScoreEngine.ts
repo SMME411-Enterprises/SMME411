@@ -25,6 +25,14 @@ export interface TrustScoreResult {
     weightedScore: number;
   }>;
   calculatedAt: Date;
+  // Only set when this call actually crossed a tier boundary (checked
+  // against the two most recent trust_score_history rows, see
+  // checkLevelUpgrade) -- lets a caller with its own email/notification
+  // access (e.g. backend/routes/business.js, kazang.js, trust/scoring.js)
+  // decide whether to send trustScoreUpdate (docs/email_plan.md Phase 5.1)
+  // without this engine needing to know how to send email itself.
+  levelChanged?: boolean;
+  previousScore?: number;
 }
 
 export class TrustScoreEngine {
@@ -82,9 +90,11 @@ export class TrustScoreEngine {
     await this.updateTrustScoreHistory(businessId, result);
     
     // Check for level upgrades
-    await this.checkLevelUpgrade(businessId, result);
-    
-    return result;
+    const levelChange = await this.checkLevelUpgrade(businessId, result);
+
+    return levelChange.changed
+      ? { ...result, levelChanged: true, previousScore: levelChange.previousScore }
+      : result;
   }
 
   // Get current component scores
@@ -313,11 +323,18 @@ export class TrustScoreEngine {
     } catch (e) {}
   }
 
-  // Check and handle level upgrades
+  // Check and handle level upgrades. Returns whether this call actually
+  // crossed a tier boundary (and the previous score, if so) -- addPoints()
+  // surfaces this on its result so a caller with its own email access
+  // (backend/routes/business.js, kazang.js, trust/scoring.js) can decide
+  // whether to send trustScoreUpdate (docs/email_plan.md Phase 5.1), since
+  // this engine lives under src/lib/ with no clean way to reach
+  // backend/config/email.js without crossing the tsc project boundary
+  // tsconfig.json's `include` deliberately draws between the two.
   private async checkLevelUpgrade(
     businessId: string,
     result: TrustScoreResult
-  ): Promise<void> {
+  ): Promise<{ changed: boolean; previousScore?: number }> {
     try {
       // Get the two most recent history rows and compare them -- the
       // Supabase JS query builder has no .offset(), so the previous form of
@@ -325,7 +342,7 @@ export class TrustScoreEngine {
       // ever reached the server, meaning no level-up was ever detected.
       const { data: recent } = await this.supabase
         .from('trust_score_history')
-        .select('level')
+        .select('level, overall_score')
         .eq('business_id', businessId)
         .order('calculated_at', { ascending: false })
         .limit(2);
@@ -349,21 +366,24 @@ export class TrustScoreEngine {
 
         // Trigger any level-up benefits
         await this.triggerLevelBenefits(businessId, result.level);
+
+        return { changed: true, previousScore: previous.overall_score };
       }
-    } catch (e) {}
+
+      return { changed: false };
+    } catch (e) {
+      return { changed: false };
+    }
   }
 
-  // Trigger level-up benefits (notifications, certificates, etc.)
+  // Trigger level-up benefits (certificates, passport, etc.)
   private async triggerLevelBenefits(
     businessId: string,
     level: string
   ): Promise<void> {
     // Generate new certificate for the level
     await this.generateCertificate(businessId, level);
-    
-    // Send notification
-    await this.sendLevelUpNotification(businessId, level);
-    
+
     // Update business passport
     await this.updatePassport(businessId, level);
   }
@@ -383,24 +403,6 @@ export class TrustScoreEngine {
 
       if (error) {
         console.error('Failed to generate certificate:', error);
-      }
-    } catch (e) {}
-  }
-
-  // Send level-up notification
-  private async sendLevelUpNotification(businessId: string, level: string): Promise<void> {
-    try {
-      // Get business contact info
-      const { data: business } = await this.supabase
-        .from('businesses')
-        .select('email, phone')
-        .eq('id', businessId)
-        .single();
-
-      if (business) {
-        // Send email notification
-        // Send WhatsApp notification
-        // Send SMS notification
       }
     } catch (e) {}
   }

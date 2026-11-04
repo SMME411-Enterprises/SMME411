@@ -38,7 +38,7 @@ export const INITIAL_TEMPLATES: CRMTemplate[] = [
     name: 'Layaway / Stokvel Installment Reminder',
     category: 'layaway_reminder',
     channel: 'sms',
-    body: 'Reminder: Dear {{contact_name}}, your layaway balance of R{{balance}} for {{order_title}} at {{business_name}} is due on {{due_date}}. Pay via Kazang EFT or in-store. Enquiries: {{phone}}.',
+    body: 'Reminder: Dear {{contact_name}}, your layaway balance of R{{balance}} for {{order_title}} at {{business_name}} is due on {{due_date}}. Pay via Lesaka EFT or in-store. Enquiries: {{phone}}.',
     variables: ['contact_name', 'balance', 'order_title', 'business_name', 'due_date', 'phone']
   },
   {

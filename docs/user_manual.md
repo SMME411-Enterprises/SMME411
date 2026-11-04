@@ -37,7 +37,7 @@ The D3 Trust Score Growth Analytics Dashboard visualizes the multi-month creditw
 
 ### 2.3 Understanding Graph Components
 1. **Linear Growth Curve**: Smooth line representing steady credit accumulation over time.
-2. **Routine Monthly Milestones (White Nodes)**: Incremental events such as monthly RICA phone validation, Kazang POS terminal sync, or Nedbank open banking statement refresh.
+2. **Routine Monthly Milestones (White Nodes)**: Incremental events such as monthly RICA phone validation, Lesaka POS terminal sync, or Nedbank open banking statement refresh.
 3. **Compliance Spikes (Glowing Purple Callout Nodes)**: Instantaneous, high-impact credit boosts (+70 to +140 points) triggered by major compliance actions (e.g. CIPC annual return submission, SARS Tax Compliance Pin renewal, or SEFA micro-grant approval).
 4. **Impact Delta Callouts**: Hovering or clicking on any node reveals the exact score jump, verification authority (e.g., CIPC BizPortal, SARS eFiling, DHA), and audit details.
 
@@ -70,7 +70,7 @@ The D3 Trust Score Growth Analytics Dashboard visualizes the multi-month creditw
 ## 4. User Manual 3: Financial Health, POS Trade & Open Banking
 
 ### 4.1 POS Trade Terminal Integration
-1. Connect township merchant point-of-sale systems (Kazang, Yoco, Netcash).
+1. Connect township merchant point-of-sale systems (Lesaka, Yoco, Netcash).
 2. Daily sales volume logs contribute directly to the Operational DNA dimension (0-200 score).
 
 ### 4.2 90-Day Bank Statement Cash Flow Parsing

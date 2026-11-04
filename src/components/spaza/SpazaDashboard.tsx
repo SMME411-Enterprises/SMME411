@@ -42,7 +42,7 @@ export function SpazaDashboard({ businessId = 'b-gugulethu-trader' }: SpazaDashb
               <span className="text-xs font-black font-mono tracking-wider text-slate-300 uppercase">Township Commerce</span>
               <span className="text-[8.5px] font-mono bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-2 py-0.2 rounded-md font-black uppercase">Active Integration</span>
             </div>
-            <h3 className="text-base font-extrabold text-slate-100 mt-0.5">Kazang Spaza Terminal Hub</h3>
+            <h3 className="text-base font-extrabold text-slate-100 mt-0.5">Lesaka Spaza Terminal Hub</h3>
           </div>
         </div>
 

@@ -1101,7 +1101,7 @@ export function BankConnectWorkspace({
                 <span className="text-[10px] font-mono font-bold uppercase bg-slate-500/10 text-slate-400 px-2 py-0.5 rounded-full border border-slate-500/20">
                   Example
                 </span>
-                <span className="text-xs font-mono text-slate-400">Kazang</span>
+                <span className="text-xs font-mono text-slate-400">Lesaka</span>
               </div>
               <div className="font-bold text-slate-100 text-sm">Airtime & VAS Working Capital</div>
               <div className="text-xl font-black text-indigo-300 font-mono">R 15,000 Float</div>

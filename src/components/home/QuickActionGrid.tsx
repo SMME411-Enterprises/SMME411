@@ -239,7 +239,7 @@ export function QuickActionGrid({
       {
         id: 'b2b_marketplace',
         title: 'Install B2B Growth Apps',
-        description: 'Add Kazang VAS terminal & wholesale stock POS',
+        description: 'Add Lesaka VAS terminal & wholesale stock POS',
         icon: <Store className="w-5 h-5 text-indigo-400" />,
         tab: 'marketplace'
       },

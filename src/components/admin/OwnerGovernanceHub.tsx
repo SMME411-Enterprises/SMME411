@@ -1123,7 +1123,7 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
               },
               {
                 key: 'kazangVasTerminals' as const,
-                title: 'Kazang VAS Operating Terminal',
+                title: 'Lesaka VAS Operating Terminal',
                 desc: 'Prepaid airtime, electricity, DSTV, and bill payments for spaza merchants.',
                 icon: <Zap className="w-4 h-4 text-yellow-400" />
               },

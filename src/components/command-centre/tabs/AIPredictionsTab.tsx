@@ -109,8 +109,8 @@ export function AIPredictionsTab({ project, onTriggerNotification }: AIPredictio
       } else {
         // High-fidelity fallback heuristic model
         setGeneratedPlan(
-          `1. ⚡ **Activate Bulk VAS Distribution in Soweto & Umlazi**: Leverage current WhatsApp adoption (${whatsappAdoption}%) to route prepaid electricity and Kazang airtime directly to top 150 Spazas.\n` +
-          `2. 🛡️ **Deploy Micro-Inventory Hedging vs Fuel Shock (${fuelShockRate}%)**: Buffer high-velocity staples (maize, cooking oil, canned goods) with 14-day advance supplier terms via Kazang trade credit.\n` +
+          `1. ⚡ **Activate Bulk VAS Distribution in Soweto & Umlazi**: Leverage current WhatsApp adoption (${whatsappAdoption}%) to route prepaid electricity and Lesaka airtime directly to top 150 Spazas.\n` +
+          `2. 🛡️ **Deploy Micro-Inventory Hedging vs Fuel Shock (${fuelShockRate}%)**: Buffer high-velocity staples (maize, cooking oil, canned goods) with 14-day advance supplier terms via Lesaka trade credit.\n` +
           `3. 📈 **Allocate R${(sefaGrantTranche * 0.4).toFixed(0)}k SEFA Tranche to Field Verification Hardware**: Issue high-density NFC scanners to reduce queue drop-off by 42% across regional patrollers.`
         );
       }

@@ -61,7 +61,7 @@ export class VoiceBusinessAssistant {
     return {
       intent: 'find_supplier',
       transcript: text,
-      message: 'Found 3 verified wholesalers in Cape Town offering bulk rates with Kazang payment support.',
+      message: 'Found 3 verified wholesalers in Cape Town offering bulk rates with Lesaka payment support.',
       data: [{ name: 'Komani FMCG Wholesale', discount: '12% off' }]
     };
   }

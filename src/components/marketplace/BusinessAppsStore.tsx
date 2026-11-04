@@ -702,7 +702,7 @@ export function BusinessAppsStore({ onTriggerNotification }: BusinessAppsStorePr
                 </span>
               </div>
               <p className="text-[11px] text-slate-300 leading-normal">
-                Includes IntelliSense autocomplete for CIPC registration APIs, SARS tax PIN verification webhooks, Kazang VAS transaction schemas, and local SQLite/Supabase synchronization routines.
+                Includes IntelliSense autocomplete for CIPC registration APIs, SARS tax PIN verification webhooks, Lesaka VAS transaction schemas, and local SQLite/Supabase synchronization routines.
               </p>
               <div className="flex flex-wrap gap-2 text-[10px] font-mono text-slate-400">
                 <span className="bg-slate-950 px-2 py-1 rounded border border-slate-800">ext install smme411.vscode-extension</span>

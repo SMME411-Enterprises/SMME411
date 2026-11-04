@@ -62,8 +62,8 @@ export const MONTHLY_GROWTH_HISTORY: MonthlyGrowthData[] = [
     revenueZar: 28400,
     complianceAuditsPassed: 3,
     totalAuditsChecked: 3,
-    milestone: 'Kazang Bank Feed Synced & Cash Flow Audit',
-    auditHighlights: ['Kazang Wallet Direct API Feed Synced', 'Zero Bounce Payment Record']
+    milestone: 'Lesaka Bank Feed Synced & Cash Flow Audit',
+    auditHighlights: ['Lesaka Wallet Direct API Feed Synced', 'Zero Bounce Payment Record']
   },
   {
     month: 'Apr',
@@ -542,7 +542,7 @@ export function GrowthTrendsWidget({
             </div>
 
             <p className="text-xs text-slate-300 leading-relaxed">
-              "Your <strong>24.6% Trust Score growth</strong> over 6 months directly correlates with your regular <strong>Kazang bank feed syncing</strong> and <strong>SARS Tax Compliance Pin linkage</strong>. This established continuous cash flow proof, elevating you into SEFA Grant Tier 1 eligibility."
+              "Your <strong>24.6% Trust Score growth</strong> over 6 months directly correlates with your regular <strong>Lesaka bank feed syncing</strong> and <strong>SARS Tax Compliance Pin linkage</strong>. This established continuous cash flow proof, elevating you into SEFA Grant Tier 1 eligibility."
             </p>
           </div>
 

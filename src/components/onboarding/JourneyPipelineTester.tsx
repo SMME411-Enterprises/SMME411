@@ -119,7 +119,7 @@ export function JourneyPipelineTester({ onStageChange, triggerNotification, clas
     {
       id: 'funding',
       name: '8. Funding Pipeline',
-      shortDesc: 'SEFA / NEF / Kazang underwriting match',
+      shortDesc: 'SEFA / NEF / Lesaka underwriting match',
       targetRoute: '/',
       icon: Banknote,
       status: activeStepIndex === 7 ? 'active' : activeStepIndex > 7 ? 'completed' : 'pending',

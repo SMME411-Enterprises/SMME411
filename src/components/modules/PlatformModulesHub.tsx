@@ -148,14 +148,14 @@ export const PLATFORM_MODULES_LIST: PlatformModuleMeta[] = [
   },
   {
     id: 'kazang',
-    title: 'Spaza & Kazang VAS',
+    title: 'Spaza & Lesaka VAS',
     category: 'Commerce',
     icon: <Smartphone className="w-5 h-5 text-purple-400" />,
-    badge: 'Kazang VAS',
+    badge: 'Lesaka VAS',
     badgeColor: 'bg-purple-500/10 text-purple-400 border-purple-500/20',
-    description: 'Prepaid airtime, Eskom electricity tokens, DSTV bill payments, and Kazang digital wallet cash-in/cash-out.',
-    primaryQuestion: "What is my current Kazang wallet balance and daily VAS commission?",
-    primaryAnswer: "Kazang Value Added Services (VAS) terminal connected for Eskom tokens, airtime, and bill pay.",
+    description: 'Prepaid airtime, Eskom electricity tokens, DSTV bill payments, and Lesaka digital wallet cash-in/cash-out.',
+    primaryQuestion: "What is my current Lesaka wallet balance and daily VAS commission?",
+    primaryAnswer: "Lesaka Value Added Services (VAS) terminal connected for Eskom tokens, airtime, and bill pay.",
     keyFeatures: ['Eskom Electricity Tokens', 'All-Network Airtime', 'DSTV Bill Pay', 'Instant Commission Payout']
   },
   {

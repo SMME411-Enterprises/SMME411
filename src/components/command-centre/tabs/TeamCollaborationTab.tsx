@@ -28,7 +28,7 @@ export function TeamCollaborationTab({ project }: { project: string }) {
   const activities = [
     { id: 1, user: 'Thabo', message: 'Posted new funding opportunity for Township Spazas', timestamp: '2026-08-25 09:30' },
     { id: 2, user: 'Nomusa', message: 'Completed verification & document audit for 3 businesses', timestamp: '2026-08-25 09:15' },
-    { id: 3, user: 'Sipho', message: 'Updated Trust Score and Kazang payment webhooks', timestamp: '2026-08-25 08:45' }
+    { id: 3, user: 'Sipho', message: 'Updated Trust Score and Lesaka payment webhooks', timestamp: '2026-08-25 08:45' }
   ];
 
   const [files, setFiles] = useState([

@@ -65,7 +65,7 @@ export class OnboardingService {
       {
         id: 'funding',
         title: 'Funding Readiness & Funder Matches',
-        description: 'Pre-qualify for SEFA, NEF, and Kazang working capital',
+        description: 'Pre-qualify for SEFA, NEF, and Lesaka working capital',
         status: 'pending',
         order: 6,
       },

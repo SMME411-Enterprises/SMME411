@@ -9,7 +9,7 @@
  */
 
 export interface CircuitBreakerStatus {
-  serviceKey: 'CIPC_REGISTRY' | 'SARS_TAX_PIN' | 'DHA_BIOMETRICS' | 'KAZANG_VAS' | 'PAYFAST_GATEWAY' | 'WHATSAPP_CLOUD_API';
+  serviceKey: 'CIPC_REGISTRY' | 'SARS_TAX_PIN' | 'DHA_BIOMETRICS' | 'LESAKA_VAS' | 'PAYFAST_GATEWAY' | 'WHATSAPP_CLOUD_API';
   serviceName: string;
   state: 'CLOSED' | 'HALF_OPEN' | 'OPEN';
   failureCount: number;
@@ -84,8 +84,8 @@ class CircuitBreakerEngine {
         uptime24h: 99.75
       },
       {
-        serviceKey: 'KAZANG_VAS',
-        serviceName: 'Kazang VAS Prepaid Gateway',
+        serviceKey: 'LESAKA_VAS',
+        serviceName: 'Lesaka VAS Prepaid Gateway',
         state: 'CLOSED',
         failureCount: 0,
         successCount: 3120,

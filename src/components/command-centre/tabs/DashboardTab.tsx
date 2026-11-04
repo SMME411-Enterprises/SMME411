@@ -47,7 +47,7 @@ export function DashboardTab({ project }: { project: string }) {
     : [
         { id: 1, name: 'SMME411 v78 Launch', budget: 120000, spent: 85000, status: 'active' },
         { id: 2, name: 'WhatsApp Integration', budget: 45000, spent: 30000, status: 'active' },
-        { id: 3, name: 'Kazang Rollout', budget: 30000, spent: 12000, status: 'pending' }
+        { id: 3, name: 'Lesaka Rollout', budget: 30000, spent: 12000, status: 'pending' }
       ];
 
   const activities = [

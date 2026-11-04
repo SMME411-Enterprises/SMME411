@@ -145,7 +145,7 @@ export function ScenarioPlanner({ scenario, predictions }: ScenarioPlannerProps)
         </div>
         <div className="p-3.5 rounded-lg bg-slate-800/60 border border-slate-700/60">
           <span className="font-bold text-slate-300 block mb-1">Key Growth Levers</span>
-          <p className="text-slate-400">Kazang VAS top-ups, B-BBEE corporate scorecards, SEFA grants.</p>
+          <p className="text-slate-400">Lesaka VAS top-ups, B-BBEE corporate scorecards, SEFA grants.</p>
         </div>
         <div className="p-3.5 rounded-lg bg-slate-800/60 border border-slate-700/60">
           <span className="font-bold text-slate-300 block mb-1">Recommended Action</span>

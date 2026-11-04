@@ -859,7 +859,7 @@ export default function HomePortal({
                           localActiveTab === 'kazang' ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
                         }`}
                       >
-                        ⚡ Kazang Terminal
+                        ⚡ Lesaka Terminal
                       </button>
                       <button
                         onClick={() => setActiveTab('procure')}
@@ -1097,7 +1097,7 @@ export default function HomePortal({
                       funder_matches: 'Funding Readiness Assessment',
                       my_passport: 'Verified Business Profile',
                       ledger: 'Transactional Bookkeeping Ledger',
-                      kazang: 'Kazang VAS Operating Terminal',
+                      kazang: 'Lesaka VAS Operating Terminal',
                       procure: 'Supply Chain Impact Reports',
                       compliance: 'Regulatory Compliance Status',
                       bizstore: 'Cryptographic Certificates Locker',

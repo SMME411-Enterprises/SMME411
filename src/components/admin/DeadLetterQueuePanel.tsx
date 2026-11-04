@@ -81,7 +81,7 @@ export const DeadLetterQueuePanel: React.FC<DeadLetterQueuePanelProps> = ({ trig
             </span>
           </div>
           <p className="text-xs text-slate-400">
-            Sample data only -- this panel is not wired to the real CIPC, SARS eFiling, DHA Biometrics, Kazang, PayFast, or WhatsApp Cloud API integrations. No real webhook is ever called from here.
+            Sample data only -- this panel is not wired to the real CIPC, SARS eFiling, DHA Biometrics, Lesaka, PayFast, or WhatsApp Cloud API integrations. No real webhook is ever called from here.
           </p>
         </div>
 

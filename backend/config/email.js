@@ -20,15 +20,45 @@ export const emailConfig = {
   tls: {
     rejectUnauthorized: false,
   },
-  // Rate limiting - respect GoDaddy Pro Plus 500/day limit
+  // GoDaddy Pro Plus's real hard ceiling is 500/day, 100/hour -- this
+  // enforces a safety buffer below that (480/90, per docs/email_plan.md),
+  // not the raw limit itself. The comments here used to say "safety
+  // buffer" while the numbers were the unbuffered hard limit; checkRateLimits()
+  // would only ever reject a send after GoDaddy itself had already started
+  // throttling/flagging the account.
   rateLimit: {
-    maxPerDay: 500, // Pro Plus daily limit
-    maxPerHour: 100, // Safety buffer
+    maxPerDay: Number(process.env.EMAIL_MAX_PER_DAY || 480),
+    maxPerHour: Number(process.env.EMAIL_MAX_PER_HOUR || 90),
   },
   defaultFrom: process.env.EMAIL_FROM || 'SMME411 <noreply@smme411.biz>',
 };
 
 export const transporter = nodemailer.createTransport(emailConfig);
+
+// Named senders for the forwarding aliases documented in
+// docs/email_plan.md (Phase 2, Step 4) -- an alias only needs real GoDaddy
+// "send mail as" permission on its mailbox for this From: header to
+// actually authenticate (SPF/DKIM cover the whole smme411.biz domain
+// either way); forwarding alone does not grant that. Callers pick one of
+// these instead of hardcoding a "Name <address>" string; defaultFrom
+// (noreply) stays the fallback everywhere a caller passes no `from` at all.
+export const defaultFrom = emailConfig.defaultFrom;
+export const supportFrom = 'SMME411 Support <support@smme411.biz>';
+export const marketingFrom = 'SMME411 Updates <newsletter@smme411.biz>';
+export const teamFrom = 'SMME411 Team <team@smme411.biz>';
+export const billingFrom = 'SMME411 Billing <billing@smme411.biz>';
+export const verificationFrom = 'SMME411 Verification <verification@smme411.biz>';
+export const alertsFrom = 'SMME411 Alerts <alerts@smme411.biz>';
+
+export const fromMap = {
+  noreply: defaultFrom,
+  support: supportFrom,
+  marketing: marketingFrom,
+  team: teamFrom,
+  billing: billingFrom,
+  verification: verificationFrom,
+  alerts: alertsFrom,
+};
 
 // In-memory stats and logs store for instant dashboard and monitoring
 const emailState = {

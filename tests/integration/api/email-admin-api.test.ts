@@ -124,4 +124,19 @@ describe('Email admin endpoints (backend/routes/email.js)', () => {
     const res = await request(app).get('/api/email/preview-template/otpVerification').expect(200);
     expect(res.text).toContain('Verify Your Account');
   });
+
+  // GET /api/email itself (no further path) does NOT resolve inside
+  // emailRoutes (no route matches the empty remainder) -- it falls
+  // through to backend/routes/health.js's GET /email handler, which is
+  // mounted bare under /api. That's the real email health-check path
+  // docs/email_plan.md's monitoring section documents; a few earlier
+  // frontend callers assumed /api/health/email instead, which 404s.
+  test('GET /api/email (health check) is public and reports both flat and nested usage', async () => {
+    const res = await request(app).get('/api/email').expect(200);
+    expect(res.body.status).toBe('healthy');
+    expect(res.body.provider).toBe('GoDaddy Pro Plus');
+    expect(typeof res.body.dailyUsed).toBe('number');
+    expect(res.body.daily).toEqual({ used: res.body.dailyUsed, limit: res.body.dailyLimit, remaining: res.body.remaining });
+    expect(res.body.hourly).toEqual({ used: res.body.hourlyUsed, limit: res.body.hourlyLimit, remaining: res.body.hourlyLimit - res.body.hourlyUsed });
+  });
 });

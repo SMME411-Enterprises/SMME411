@@ -123,14 +123,28 @@ router.get('/email', async (req, res) => {
     const isSendGridProvider = stats.activeProvider === 'sendgrid';
     const isLive = isSendGridProvider ? stats.isSendGridConfigured : stats.isSMTPConfigured;
 
+    // GoDaddy's 500/day Pro Plus cap (and its hourly counterpart) doesn't
+    // apply to SendGrid deliveries.
+    const dailyLimit = isSendGridProvider ? null : (stats.maxPerDay || 500);
+    const dailyUsed = isSendGridProvider ? null : (stats.dailyCount || 0);
+    const hourlyLimit = isSendGridProvider ? null : (stats.maxPerHour || 100);
+    const hourlyUsed = isSendGridProvider ? null : (stats.hourlyCount || 0);
+
     res.json({
       status: 'healthy',
       provider: isSendGridProvider ? 'SendGrid' : 'GoDaddy Pro Plus',
-      // GoDaddy's 500/day Pro Plus cap doesn't apply to SendGrid deliveries.
-      dailyLimit: isSendGridProvider ? null : (stats.maxPerDay || 500),
-      dailyUsed: isSendGridProvider ? null : (stats.dailyCount || 0),
-      remaining: isSendGridProvider ? null : (stats.maxPerDay || 500) - (stats.dailyCount || 0),
-      mode: isLive ? 'live' : 'simulated'
+      // Flat fields kept for existing callers.
+      dailyLimit,
+      dailyUsed,
+      hourlyLimit,
+      hourlyUsed,
+      remaining: dailyLimit === null ? null : dailyLimit - dailyUsed,
+      mode: isLive ? 'live' : 'simulated',
+      // Nested shape additionally provided for callers that want it
+      // grouped (docs/email_plan.md's monitoring checklist).
+      daily: dailyLimit === null ? null : { used: dailyUsed, limit: dailyLimit, remaining: dailyLimit - dailyUsed },
+      hourly: hourlyLimit === null ? null : { used: hourlyUsed, limit: hourlyLimit, remaining: hourlyLimit - hourlyUsed },
+      timestamp: new Date().toISOString()
     });
   } catch (error) {
     res.status(500).json({

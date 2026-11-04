@@ -11,17 +11,19 @@ export function EmailUsageWidget() {
   const fetchEmailStats = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/health/email');
-      if (res.ok) {
-        const data = await res.json();
-        setStats({
-          daily: data.dailyUsed ?? 0,
-          remaining: data.remaining ?? 500,
-          limit: data.dailyLimit ?? 500,
-          hourly: data.hourlyUsed ?? 0,
-          mode: data.mode ?? 'simulated'
-        });
-      }
+      // The real health check is GET /api/email, not /api/health/email --
+      // backend/routes/email.js and backend/routes/health.js both mount
+      // under overlapping /api prefixes, and health.js's GET /email
+      // handler is the one that actually answers this path. Public (no
+      // admin gate), so a plain api.get() is fine here.
+      const data = await api.get<{ dailyUsed?: number; remaining?: number; dailyLimit?: number; hourlyUsed?: number; hourlyLimit?: number; mode?: string }>('/email');
+      setStats({
+        daily: data.dailyUsed ?? 0,
+        remaining: data.remaining ?? 500,
+        limit: data.dailyLimit ?? 500,
+        hourly: data.hourlyUsed ?? 0,
+        mode: data.mode ?? 'simulated'
+      });
     } catch (err) {
       console.warn('Failed to fetch email health stats:', err);
     } finally {

@@ -2,6 +2,7 @@
 // tests/integration/api/business-agent-register-api.test.ts
 import request from 'supertest';
 import { app } from '../../../backend/server.js';
+import { emailQueue } from '../../../backend/config/email.js';
 
 const profiles: Record<string, { role: string }> = {
   'agent-user-1': { role: 'agent' },
@@ -90,5 +91,54 @@ describe('Real field-agent registration rail (backend/routes/business.js POST /r
       .set('Authorization', 'Bearer valid_agent_token')
       .send({})
       .expect(400);
+  });
+
+  // welcomeBusiness (backend/config/email-templates.js) was built but never
+  // called by a real trigger -- docs/email_plan.md Phase 5.1. This locks in
+  // that POST /register is now that trigger, queued (not awaited) so a
+  // slow/failed send can never affect this response.
+  describe('welcome email trigger', () => {
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    test('queues a welcomeBusiness email when the agent captured a real email', async () => {
+      const enqueueSpy = jest.spyOn(emailQueue, 'enqueue').mockResolvedValue({ id: 'queue_test' } as any);
+
+      await request(app)
+        .post('/api/business/register')
+        .set('Authorization', 'Bearer valid_agent_token')
+        .send({ name: 'Khayelitsha Spaza', email: 'owner@realdomain.co.za' })
+        .expect(200);
+
+      expect(enqueueSpy).toHaveBeenCalledTimes(1);
+      const queued = enqueueSpy.mock.calls[0][0] as any;
+      expect(queued.to).toBe('owner@realdomain.co.za');
+      expect(queued.html).toContain('Khayelitsha Spaza');
+    });
+
+    test('does not queue a welcome email when no email was captured', async () => {
+      const enqueueSpy = jest.spyOn(emailQueue, 'enqueue').mockResolvedValue({ id: 'queue_test' } as any);
+
+      await request(app)
+        .post('/api/business/register')
+        .set('Authorization', 'Bearer valid_agent_token')
+        .send({ name: 'No Email Spaza' })
+        .expect(200);
+
+      expect(enqueueSpy).not.toHaveBeenCalled();
+    });
+
+    test('does not queue a welcome email for the placeholder default address', async () => {
+      const enqueueSpy = jest.spyOn(emailQueue, 'enqueue').mockResolvedValue({ id: 'queue_test' } as any);
+
+      await request(app)
+        .post('/api/business/register')
+        .set('Authorization', 'Bearer valid_agent_token')
+        .send({ name: 'Placeholder Spaza', email: 'contact@smme.co.za' })
+        .expect(200);
+
+      expect(enqueueSpy).not.toHaveBeenCalled();
+    });
   });
 });

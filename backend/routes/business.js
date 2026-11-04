@@ -9,6 +9,8 @@ import { businessHealthEngine } from '../../src/lib/health/BusinessHealthEngine.
 import { requireAuthenticatedUser, requireFieldAgentRole } from '../middleware/adminAuth.js';
 import { getOrCreateOwnBusiness } from '../lib/business-ownership.js';
 import { TrustScoreEngine } from '../../src/lib/trust/TrustScoreEngine.js';
+import { emailQueue, defaultFrom } from '../config/email.js';
+import { emailTemplates } from '../config/email-templates.js';
 
 const router = Router();
 const trustScoreEngine = new TrustScoreEngine();
@@ -489,6 +491,21 @@ router.post('/register', requireFieldAgentRole, async (req, res) => {
     await supabase.from('businesses').insert(newBiz);
   } catch (dbErr) {
     logWarn('Supabase business register insert notice:', dbErr.message);
+  }
+
+  // welcomeBusiness was built (backend/config/email-templates.js) but never
+  // called by a real trigger -- see docs/email_plan.md Phase 5.1. This is
+  // that trigger: only fires when the field agent captured a real email,
+  // never the 'contact@smme.co.za' placeholder above. Queued rather than
+  // awaited so a slow/failed send never blocks or fails the registration
+  // response -- EmailQueue already owns retry/rate-limit/logging.
+  if (email && email !== 'contact@smme.co.za') {
+    emailQueue.enqueue({
+      to: email,
+      subject: `Welcome to SMME411, ${name}!`,
+      html: emailTemplates.welcomeBusiness(name),
+      from: defaultFrom
+    }).catch((err) => logWarn('Welcome email enqueue notice:', err.message));
   }
 
   res.json({

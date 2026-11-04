@@ -167,16 +167,17 @@ export function EmailDashboard() {
     }
   };
 
-  // None of these templates are actually wired to a real business event
-  // yet (registration, certificate issuance, funding decisions, trust
-  // score recalculation) -- every real code path that could trigger one
-  // still doesn't call emailTemplates.* or emailService.sendEmail(...)
-  // with real data. The "P0/P1 Immediate/Urgent" labels this used to
-  // carry read as if they were already live, automated sends; this is
-  // only ever reachable from here, as an admin-triggered manual test.
+  // Only `welcomeBusiness` is wired to a real business event so far
+  // (backend/routes/business.js POST /register queues it on field-agent
+  // registration -- see docs/email_plan.md Phase 5.1). The other 6 still
+  // aren't called by any real code path (certificate issuance, funding
+  // decisions, trust score recalculation, etc.) -- the "P0/P1 Immediate/
+  // Urgent" labels this used to carry read as if they were already live,
+  // automated sends; those 6 are only ever reachable from here, as an
+  // admin-triggered manual test.
   const templatesList = [
     { id: 'otpVerification', name: 'OTP Verification', priority: 'Not yet automated', route: 'GoDaddy SMTP' },
-    { id: 'welcomeBusiness', name: 'Welcome Registration', priority: 'Not yet automated', route: 'GoDaddy SMTP' },
+    { id: 'welcomeBusiness', name: 'Welcome Registration', priority: 'Live -- fires on field-agent registration', route: 'GoDaddy SMTP' },
     { id: 'trustScoreUpdate', name: 'Trust Score Update', priority: 'Not yet automated', route: 'GoDaddy SMTP' },
     { id: 'certificateIssued', name: 'Certificate Issued', priority: 'Not yet automated', route: 'GoDaddy SMTP' },
     { id: 'fundingReceived', name: 'Funding Received', priority: 'Not yet automated', route: 'GoDaddy SMTP' },

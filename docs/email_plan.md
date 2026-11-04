@@ -28,7 +28,7 @@ imply something is live/automated when it isn't.
 | SMTP send via GoDaddy / SendGrid | **[Code — done]** `backend/config/email.js` (`EmailService`) |
 | Daily/hourly rate limiting + retry queue | **[Code — done]** `EmailService.checkRateLimits()` / `EmailQueue` in `backend/config/email.js` |
 | Admin test-send / preview / stats dashboard | **[Code — done]** `backend/routes/email.js`, `src/components/email/EmailDashboard.tsx` (admin-only, see Phase 5 note) |
-| 7 backend HTML templates (OTP, welcome, trust score, certificate, funding, compliance, monthly performance) | **[Code — done]**, but **not wired to any real automated trigger** — see Phase 5 |
+| 7 backend HTML templates (OTP, welcome, trust score, certificate, funding, compliance, monthly performance) | **[Code — done]** -- `welcomeBusiness` is now wired to a real trigger (field-agent registration); the other 6 are built but **not yet wired to any real automated trigger** — see Phase 5 |
 | Real-time CRM campaign email send (bulk, tenant-scoped, consent-gated) | **[Code — done]** `backend/routes/crm.js` `POST /campaigns` |
 | Named "from" aliases (`fromMap`) | **[Code — done]** `backend/config/email.js` |
 | Health-check endpoint | **[Code — done]** `GET /api/email` (not `/api/health/email` -- see Phase 7) |
@@ -271,7 +271,7 @@ functions, used by `emailService.sendEmail()` and rendered live by
 | Template function | Status |
 |---|---|
 | `otpVerification` | Built. Only called from admin test/preview routes with sample data -- real OTP delivery in this app goes via SMS/WhatsApp, not this template. |
-| `welcomeBusiness` | Built. Not called by the real registration flow yet. |
+| `welcomeBusiness` | **Wired.** `backend/routes/business.js` `POST /register` (the field-agent registration rail) queues it via `emailQueue.enqueue()` right after a new business is created, whenever the agent captured a real email (never the `contact@smme.co.za` placeholder). Self-service trader sign-up (`src/lib/AuthContext.tsx`'s `register()`) still doesn't send one -- that path calls `supabase.auth.signUp()` directly from the browser, with no backend route in the loop to hook into without adding a Supabase Auth webhook/edge function (out of scope here). |
 | `trustScoreUpdate` | Built. Not called by the real trust-score recalculation flow yet. |
 | `certificateIssued` | Built. Not called by the real certificate-issuance flow yet. |
 | `fundingReceived` | Built. Not called by the real funding-application flow yet. |
@@ -287,12 +287,12 @@ The one **real, live, automated** send path today is
 business's own CRM bulk campaign to its own consented contacts, tenant-
 scoped and HTML-escaped, going through the same `EmailService`.
 
-If/when a real trigger is built for any of the 7 templates above
-(e.g. a real registration hook calling `welcomeBusiness`), update the
-"Status" column here and in `src/components/email/EmailDashboard.tsx`'s
-template list -- that UI was previously labeled "P0 - Immediate" etc. as
-if these were already live, which this plan and that fix both now
-correct.
+`welcomeBusiness` is the first of the 7 to get a real trigger -- the
+field-agent registration rail above. If/when a real trigger is built for
+any of the remaining 6, update the "Status" column here and in
+`src/components/email/EmailDashboard.tsx`'s template list the same way --
+that UI was previously labeled "P0 - Immediate" etc. as if these were
+already live, which this plan and that fix both now correct.
 
 ### 5.2 Titan webmail templates **[Code — not yet built, manual only]**
 

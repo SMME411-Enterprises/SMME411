@@ -338,20 +338,40 @@ Rate limiting and the retry queue are **already real and tested** in
   routed send (SendGrid sends are exempt -- that's a separate account-
   level throughput, not this cap).
 - The `EmailQueue` singleton (`emailQueue`) retries a failed send up to
-  3 times (5s / 15s / 30s backoff) before logging a permanent failure --
-  this already covers the "Email Queue Setup" and "Rate Limiting
-  Implementation" sections of the original guide. A 4th retry delay that
-  could never be reached was removed as part of this refresh.
+  3 times (5s / 15s / 30s backoff) before logging a permanent failure.
 - `tests/unit/email/email-service.test.ts` covers the provider-routing
   and rate-limit logic; `tests/integration/api/email-admin-api.test.ts`
-  covers the route-level auth gating.
+  covers the route-level auth gating and the real health-check shape.
 
-If this plan's source guide is re-run against a future version of this
-repo, skip re-creating `backend/lib/email-limits.js` /
-`backend/lib/email-queue.js` as standalone files -- route any new
-requirement (a different daily cap, a different backoff schedule)
-through the existing `EmailService`/`EmailQueue` in
-`backend/config/email.js` instead.
+### Known duplicate/regression-risk patterns -- checked twice now, don't re-implement
+
+Two separate "setup guide" documents fed into refining this plan have
+each proposed a near-identical set of standalone files and snippets.
+Every one of them either duplicates something already real and tested
+above, or is itself broken. If a future guide proposes any of these
+again, treat it the same way: don't create the file, update this table
+instead.
+
+| Proposed (guide 1 / guide 2 file paths) | Why not |
+|---|---|
+| `backend/lib/email-limits.js`, `backend/lib/email-queue.js`, `src/lib/email/email-queue.ts` -- standalone `GoDaddyEmailLimits`/`EmailQueue` classes | Duplicates `EmailService.checkRateLimits()`/`emailQueue` above -- a second counter that would silently drift from the real one. The `src/lib/email/email-queue.ts` variant is also actually broken as written: `enqueue()` pushes unsent/retrying emails onto `this.queue` but nothing ever reads from that array again (no `process()`/drain loop), so a queued email would just sit there forever; it also calls `transporter.sendMail()` directly, bypassing `EmailService` entirely (no provider routing, no rate-limit check, no log entry). |
+| `src/lib/email/titan-ai.ts` -- a `TitanAI` class with `draftEmail()`/`summarizeThread()` | These would be exported, awaitable methods that do nothing (the guide's own body is just comments: "use manual drafting", "access via webmail interface"). That is exactly the "looks implemented, isn't" pattern `docs/real-vs-demo.md` exists to stop. Smart Write and AI Summary are Titan webmail UI features with no API surface in either guide -- there is nothing for this repo's code to call. If Titan ever exposes a real API, wire it directly where it's used; don't pre-build an empty stub class for it. |
+| `backend/templates/{verification,welcome,notifications,compliance,marketing}/*.html` (14 static files) | A second, incompatible template system (file-based HTML with `{{mustache}}` placeholders) next to the real one (`backend/config/email-templates.js`'s JS template-literal functions, escaped, already wired to `EmailService`). Phase 5 above already covers which of these 14 names have a real backend equivalent and which are Titan-manual-only -- update that table, not a new directory. |
+| A `backend/routes/health.js` `/email` handler that hardcodes `dailyLimit: 500` / `remaining: 500 - dailyCount` with no `mode` field | Regresses the real handler, which reports the actual buffered 480/90 and honestly distinguishes `"live"` from `"simulated"`. The guide's own snippet also references a bare `dailyCount` variable that isn't defined anywhere in that scope -- it would throw if used as written. |
+| A `scripts/test-email.js` that calls `transporter.verify()` unconditionally, or reads `emailConfig.dailyCount` | The real script already guards on whether credentials are configured before calling `verify()`/`sendMail()`, reporting "simulated mode" otherwise instead of throwing. `dailyCount` was never a property of `emailConfig` -- it lives inside `EmailService`'s private state, read via `getStats()`. |
+| An `EmailUsageWidget.tsx` rewritten with light-theme classes (`bg-white`, `text-gray-900`, `bg-primary-500`) and a hardcoded `/500` | Every other surface in this app (including this same component today) uses the dark theme (`bg-slate-900`/`border-slate-800`) and the real, buffered limit from `GET /api/email`, not a hardcoded 500. |
+
+### Weekly review checklist
+
+Complements the daily checklist in Phase 7 -- a slower cadence for
+things that don't need checking every day.
+
+| Day | Task | Owner |
+|---|---|---|
+| Monday | Check daily usage statistics (`GET /api/email`) | DevOps |
+| Wednesday | Review bounce rates (GoDaddy Email Admin) | DevOps |
+| Friday | Test deliverability (`node scripts/test-email.js`) | QA |
+| Monthly | Review overall email performance (open/bounce trends, any alias that should be promoted from forwarding-only to a real `fromMap` entry) | Team |
 
 ---
 

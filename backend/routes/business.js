@@ -699,6 +699,79 @@ router.get('/me', requireAuthenticatedUser, async (req, res) => {
   }
 });
 
+// POST /welcome-email -- the self-service trader sign-up counterpart to
+// POST /register's welcome email above. Supabase Auth's signUp() happens
+// straight from the browser (src/lib/AuthContext.tsx), with no backend
+// route in that request path to hook into directly, so this is instead
+// called from AuthContext's onAuthStateChange listener on every SIGNED_IN
+// event -- the only client-side signal that reliably covers both
+// "confirmations disabled, session appears right after signUp()" and
+// "confirmations enabled, session only appears once the user clicks the
+// email link". welcome_email_sent_at (449_profile_welcome_email_tracking.sql)
+// makes every call after the first a no-op rather than a resend on every
+// future login, and the UPDATE ... WHERE welcome_email_sent_at IS NULL
+// below claims it atomically so two concurrent calls (e.g. two open tabs)
+// can never both send.
+router.post('/welcome-email', requireAuthenticatedUser, async (req, res) => {
+  try {
+    const { data: profile, error: profileError } = await supabase
+      .from('profiles')
+      .select('role, full_name, business_name, welcome_email_sent_at')
+      .eq('id', req.user.id)
+      .maybeSingle();
+
+    if (profileError || !profile) {
+      return res.status(404).json({ success: false, error: 'Profile not found' });
+    }
+
+    // welcomeBusiness's copy ("your business profile has been initialized")
+    // is trader-facing; an account later promoted to investor/municipal/
+    // admin (role elevation is always out-of-band, see
+    // 007_auth_profiles.sql) never wants it.
+    if (profile.role !== 'trader') {
+      return res.json({ success: true, sent: false, reason: 'not a trader account' });
+    }
+
+    if (profile.welcome_email_sent_at || !req.user.email) {
+      return res.json({
+        success: true,
+        sent: false,
+        reason: profile.welcome_email_sent_at ? 'already sent' : 'no email on file'
+      });
+    }
+
+    const { data: claimed, error: claimError } = await supabase
+      .from('profiles')
+      .update({ welcome_email_sent_at: new Date().toISOString() })
+      .eq('id', req.user.id)
+      .is('welcome_email_sent_at', null)
+      .select('id');
+
+    if (claimError) {
+      logWarn('[Business] welcome-email claim failed:', claimError.message);
+      return res.status(500).json({ success: false, error: 'Could not record welcome email state' });
+    }
+
+    if (!claimed || claimed.length === 0) {
+      // Lost the race to another concurrent request -- already sent.
+      return res.json({ success: true, sent: false, reason: 'already sent' });
+    }
+
+    const displayName = profile.business_name || profile.full_name || 'your SMME411 account';
+    emailQueue.enqueue({
+      to: req.user.email,
+      subject: `Welcome to SMME411, ${displayName}!`,
+      html: emailTemplates.welcomeBusiness(displayName),
+      from: defaultFrom
+    }).catch((err) => logWarn('Welcome email enqueue notice:', err.message));
+
+    res.json({ success: true, sent: true });
+  } catch (err) {
+    logWarn('[Business] welcome-email failed:', err.message);
+    res.status(500).json({ success: false, error: 'Could not send welcome email' });
+  }
+});
+
 // GET /:id
 //
 // Used to silently fall back to global.businessStore['b-gugulethu-trader']

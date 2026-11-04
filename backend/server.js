@@ -127,6 +127,7 @@ import { smmeRoutes } from './routes/smmes.js';
 import { automationRoutes } from './routes/automation.js';
 import { commandCentreRoutes } from './routes/command-centre.js';
 import { advisorBusinessRoutes } from './routes/advisor-business.js';
+import { scheduledEmailsRoutes } from './routes/scheduled-emails.js';
 import { adminVerificationReviewRoutes } from './routes/admin/verification-review.js';
 import { crmRoutes } from './routes/crm.js';
 import coreLegacyRoutes from './routes/core-legacy.js';
@@ -266,6 +267,9 @@ app.use('/api/advisor/business', sensitiveLimiter);
 // already, but that alone has no per-recipient/day throttle beyond the
 // generic apiLimiter ceiling above.
 app.use('/api/email', sensitiveLimiter);
+// Each call can enqueue a real email per business -- cron-secret-gated
+// already, same defense-in-depth as /api/advisor/business above.
+app.use('/api/scheduled-emails', sensitiveLimiter);
 
 // --- MOUNT MODULAR API ROUTERS ---
 app.use('/api/banking', bankingRoutes);
@@ -308,6 +312,7 @@ app.use('/api/referrals', referralRoutes);
 app.use('/api/coach', coachRoutes);
 app.use('/api/command-centre', commandCentreRoutes);
 app.use('/api/advisor/business', advisorBusinessRoutes);
+app.use('/api/scheduled-emails', scheduledEmailsRoutes);
 app.use('/api/admin/verification', adminVerificationReviewRoutes);
 app.use('/api/crm', crmRoutes);
 

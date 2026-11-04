@@ -28,7 +28,7 @@ imply something is live/automated when it isn't.
 | SMTP send via GoDaddy / SendGrid | **[Code — done]** `backend/config/email.js` (`EmailService`) |
 | Daily/hourly rate limiting + retry queue | **[Code — done]** `EmailService.checkRateLimits()` / `EmailQueue` in `backend/config/email.js` |
 | Admin test-send / preview / stats dashboard | **[Code — done]** `backend/routes/email.js`, `src/components/email/EmailDashboard.tsx` (admin-only, see Phase 5 note) |
-| 7 backend HTML templates (OTP, welcome, trust score, certificate, funding, compliance, monthly performance) | **[Code — done]** -- `welcomeBusiness` is wired to both real registration rails (field-agent onboarding and self-service trader sign-up); `trustScoreUpdate` is wired to every real trust-score mutation (ledger, Kazang, the generic points route); the other 5 are built but **not yet wired to any real automated trigger** — see Phase 5 |
+| 7 backend HTML templates (OTP, welcome, trust score, certificate, funding, compliance, monthly performance) | **[Code — done]** -- 6 of 7 are wired to a real trigger (`welcomeBusiness`, `trustScoreUpdate`, `certificateIssued`, `fundingReceived`, `complianceAlert`, `monthlyPerformance`); only `otpVerification` remains deliberately unwired -- see Phase 5 |
 | Real-time CRM campaign email send (bulk, tenant-scoped, consent-gated) | **[Code — done]** `backend/routes/crm.js` `POST /campaigns` |
 | Named "from" aliases (`fromMap`) | **[Code — done]** `backend/config/email.js` |
 | Health-check endpoint | **[Code — done]** `GET /api/email` (not `/api/health/email` -- see Phase 7) |
@@ -270,13 +270,13 @@ functions, used by `emailService.sendEmail()` and rendered live by
 
 | Template function | Status |
 |---|---|
-| `otpVerification` | Built. Only called from admin test/preview routes with sample data -- real OTP delivery in this app goes via SMS/WhatsApp, not this template. |
+| `otpVerification` | **Deliberately not wired.** Built, only called from admin test/preview routes with sample data. There is no real gap for it to fill: phone-based OTP already goes via SMS/WhatsApp (`src/lib/whatsapp/session-service.ts`'s real `generateOTP`/`verifyOTP`), and account email verification already goes through Supabase Auth's own magic-link confirmation (`src/lib/AuthContext.tsx`'s `register()`), not a 6-digit code at all. Wiring this would mean inventing a brand-new email-OTP verification flow (code generation, storage, a verify endpoint) as a second channel alongside the two that already exist -- a new feature, not "wiring an existing trigger". Revisit only if a real product need for a code-based email channel shows up. |
 | `welcomeBusiness` | **Wired, both registration rails.** `backend/routes/business.js` `POST /register` (field-agent onboarding) queues it right after a new business is created, whenever the agent captured a real email (never the `contact@smme.co.za` placeholder). `POST /business/welcome-email` (same file) is the self-service trader counterpart -- called from `src/lib/AuthContext.tsx`'s `onAuthStateChange` listener on every real `SIGNED_IN` event, since Supabase's client exposes no distinct "first sign-in ever" event that would otherwise let `register()` alone cover both "confirmations disabled, session appears immediately" and "confirmations enabled, session only appears once the email link is clicked". `profiles.welcome_email_sent_at` (`449_profile_welcome_email_tracking.sql`) makes every call after the real first one a no-op -- claimed atomically (`UPDATE ... WHERE welcome_email_sent_at IS NULL`) so two concurrent sign-ins (e.g. two open tabs) can never both send -- and the route also no-ops for any non-`trader` role, since a promoted investor/municipal/admin account shouldn't get "your business profile has been initialized" copy. |
 | `trustScoreUpdate` | **Wired.** `TrustScoreEngine.addPoints()` (`src/lib/trust/TrustScoreEngine.ts`) is the one chokepoint every real trust-score mutation funnels through; it now surfaces `levelChanged`/`previousScore` on its result when a call crosses a tier boundary. `backend/lib/trust-score-notifications.js`'s `maybeSendTrustScoreUpdateEmail()` acts on that -- called from `backend/routes/business.js` (ledger award + its reversal), `kazang.js` (sales-volume bonus) and `trust/scoring.js` (`POST /points/:businessId`) right after `addPoints()` returns. Deliberately split across two files: the engine lives under `src/lib/`, outside `tsconfig.json`'s `include` for `backend/`, so it has no clean way to import `backend/config/email.js` itself. Only fires on an actual upgrade (never a downgrade, e.g. after reversing a voided ledger entry) -- the copy ("Excellent news!") only reads correctly one way. **Not** wired on `src/lib/whatsapp/message-processor.ts`'s WhatsApp-sourced ledger entries -- a WhatsApp user already gets real-time feedback over WhatsApp itself, so adding an email there is lower value; revisit if that stops being true. |
-| `certificateIssued` | Built. Not called by the real certificate-issuance flow yet. |
-| `fundingReceived` | Built. Not called by the real funding-application flow yet. |
-| `complianceAlert` | Built. Not called by any real compliance-deadline job yet. |
-| `monthlyPerformance` | Built. Not called by any real monthly job yet. |
+| `certificateIssued` | **Wired.** `backend/routes/certificates.js`'s three real issuance call sites (`POST /issue`, `POST /purchase/initiate`'s free-tier branch, and `POST /payfast-itn` after a confirmed Payfast payment) all call `backend/lib/certificate-notifications.js`'s `maybeSendCertificateIssuedEmail()` right after `CertificateEngine.issueCertificate()` returns. Not wired inside `CertificateEngine.ts` itself -- that engine (`src/lib/certificates/CertificateEngine.ts`) is a confirmed real frontend dependency (exports a singleton for browser callers), so pulling `backend/config/email.js` into it would risk shipping Node-only code into the Vite bundle. Its own `sendCertificateNotification` stays as-is -- it's real, working code (an in-app notification row), just narrowly named; this is a second, email-specific notification alongside it, not a replacement. |
+| `fundingReceived` | **Wired -- but check its real copy before reusing it elsewhere.** Despite the function name, this template's actual HTML is a "Funding Request Received / Matching Requested" acknowledgment, not a "money disbursed" notice. `backend/routes/funding.js`'s `POST /apply` -- the real self-service application-submission moment -- is what it's wired to. The real "money disbursed" event (`backend/routes/disbursements.js`'s `POST /:id/confirm`) has no template of its own yet; don't wire this one there, the copy would be wrong. |
+| `complianceAlert` | **Wired -- new scheduled job, since none existed.** No real expiry/compliance-deadline detection mechanism existed anywhere in this codebase (a previous attempt, `201_certificate_expiry.sql`'s renewal-tracking columns, was dropped in `445_drop_dead_certificate_renewal_system.sql` for being completely unreachable). `backend/lib/certificate-expiry-reminders.js`'s `sendCertificateExpiryReminders()` is the real mechanism: it checks the `certifications` table's real `expiry_date` and sends a reminder at exactly 30/14/7 days out -- no extra "already reminded" tracking column needed, since each certification only ever crosses those three exact day-counts once. Run daily via `POST /api/scheduled-emails/certificate-expiry-reminders` -- see Phase 6. |
+| `monthlyPerformance` | **Wired -- new scheduled job.** `backend/lib/monthly-performance-reports.js`'s `sendMonthlyPerformanceReports()` sends one report per business with a resolvable email, covering the month that just ended. Uses only real, already-tracked data: the real trust score (`trust_score_history`), the real `businesses.employee_count` column, and real CRM contact counts (`crm_contacts.type`) for "customers"/"suppliers" -- there is no other tracked count for either anywhere in this codebase, so a business that's never used the CRM feature honestly gets 0 for both rather than an invented number. Run monthly (1st) via `POST /api/scheduled-emails/monthly-performance-reports` -- see Phase 6. |
 
 All 7 escape every business-controlled value they interpolate
 (`escapeHtml()` in that same file) -- safe to wire to real data whenever
@@ -287,12 +287,13 @@ The one **real, live, automated** send path today is
 business's own CRM bulk campaign to its own consented contacts, tenant-
 scoped and HTML-escaped, going through the same `EmailService`.
 
-`welcomeBusiness` is the first of the 7 to get a real trigger -- the
-field-agent registration rail above. If/when a real trigger is built for
-any of the remaining 6, update the "Status" column here and in
-`src/components/email/EmailDashboard.tsx`'s template list the same way --
-that UI was previously labeled "P0 - Immediate" etc. as if these were
-already live, which this plan and that fix both now correct.
+6 of the 7 now have a real trigger (see the table above); only
+`otpVerification` remains deliberately unwired, since no real gap exists
+for it to fill (see its row above). If that ever changes, update the
+"Status" column here and in `src/components/email/EmailDashboard.tsx`'s
+template list the same way -- that UI was previously labeled
+"P0 - Immediate" etc. as if these were already live, which this plan and
+that fix both now correct.
 
 ### 5.2 Titan webmail templates **[Code — not yet built, manual only]**
 
@@ -342,6 +343,26 @@ Rate limiting and the retry queue are **already real and tested** in
 - `tests/unit/email/email-service.test.ts` covers the provider-routing
   and rate-limit logic; `tests/integration/api/email-admin-api.test.ts`
   covers the route-level auth gating and the real health-check shape.
+
+### New scheduled jobs: certificate expiry reminders and monthly reports
+
+`complianceAlert` and `monthlyPerformance` (Phase 5.1) needed a brand-new
+scheduled job each, since no real trigger for either existed anywhere in
+this codebase. Both live in `backend/routes/scheduled-emails.js`,
+gated by the shared `requireCronSecret` (`backend/middleware/
+cronAuth.js`, extracted from `advisor-business.js`'s identical inline
+check so a third cron route didn't re-copy it), and wired into
+`backend/cron/activate-cron-jobs.sh` + `.github/workflows/
+scheduled-jobs.yml` the same way the Business Advisor cron tasks already
+are:
+
+- `POST /api/scheduled-emails/certificate-expiry-reminders` (daily,
+  07:00 UTC) -- `backend/lib/certificate-expiry-reminders.js`.
+- `POST /api/scheduled-emails/monthly-performance-reports` (1st of the
+  month, 07:30 UTC) -- `backend/lib/monthly-performance-reports.js`.
+
+If a future guide proposes a different standalone cron/expiry system,
+check here first -- this is now the real one.
 
 ### Known duplicate/regression-risk patterns -- checked twice now, don't re-implement
 

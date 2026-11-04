@@ -33,6 +33,11 @@
 # (matching the backend's own CRON_SECRET env var) and GEMINI_API_KEY (on
 # the deployed backend itself, not here) are all set. Until then the
 # script skips it honestly rather than failing or faking a result.
+#
+# Certificate expiry reminders (daily) / monthly performance reports
+# (1st of the month) -- backend/routes/scheduled-emails.js, wiring
+# complianceAlert/monthlyPerformance (docs/email_plan.md Phase 5.1) to
+# real jobs for the first time. Same APP_BASE_URL/CRON_SECRET gate.
 name: Scheduled Backend Jobs
 
 on:
@@ -45,6 +50,10 @@ on:
     - cron: "0 6 * * *"
     # 06:30 UTC every Monday -- Business Advisor's weekly review.
     - cron: "30 6 * * 1"
+    # 07:00 UTC daily -- certificate expiry reminders.
+    - cron: "0 7 * * *"
+    # 07:30 UTC on the 1st of each month -- monthly performance reports.
+    - cron: "30 7 1 * *"
   workflow_dispatch: {}
 
 jobs:
@@ -103,3 +112,33 @@ jobs:
           APP_BASE_URL: ${{ secrets.APP_BASE_URL }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: bash backend/cron/activate-cron-jobs.sh advisor-weekly
+
+  certificate-expiry-task:
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '0 7 * * *'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Run certificate expiry reminders
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          APP_BASE_URL: ${{ secrets.APP_BASE_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: bash backend/cron/activate-cron-jobs.sh certificate-expiry
+
+  monthly-performance-task:
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '30 7 1 * *'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Run monthly performance reports
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          APP_BASE_URL: ${{ secrets.APP_BASE_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: bash backend/cron/activate-cron-jobs.sh monthly-performance

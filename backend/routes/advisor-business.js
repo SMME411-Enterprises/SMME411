@@ -12,7 +12,7 @@ import { supabase } from '../shared.js';
 import { logInfo, logError, logWarn } from '../../src/lib/logger.js';
 import { requireAdminRole } from '../middleware/adminAuth.js';
 import { rateLimitMiddleware } from '../../src/lib/rate-limit/RateLimiter.ts';
-import { safeCompareHmac } from '../lib/webhookAuth.js';
+import { requireCronSecret } from '../middleware/cronAuth.js';
 import {
   generateAdvisorReport,
   getReportDefinition,
@@ -108,22 +108,11 @@ router.post('/:type/generate', requireAdminRole, rateLimitMiddleware('/api/advis
 
 // -------------------------------------------------------------------------
 // Cron-facing routes -- called by backend/cron/activate-cron-jobs.sh, which
-// has no Supabase session at all, only a shared secret. Fails closed if
-// CRON_SECRET isn't configured, rather than leaving an unauthenticated
-// endpoint that can trigger billed Gemini calls on request.
+// has no Supabase session at all, only a shared secret (requireCronSecret,
+// backend/middleware/cronAuth.js). Fails closed if CRON_SECRET isn't
+// configured, rather than leaving an unauthenticated endpoint that can
+// trigger billed Gemini calls on request.
 // -------------------------------------------------------------------------
-
-function requireCronSecret(req, res, next) {
-  const configured = process.env.CRON_SECRET;
-  if (!configured) {
-    return res.status(503).json({ success: false, error: 'CRON_SECRET is not configured for this deployment.' });
-  }
-  const provided = req.headers['x-cron-secret'];
-  if (!provided || !safeCompareHmac(String(provided), String(configured))) {
-    return res.status(401).json({ success: false, error: 'Unauthorized: invalid or missing cron secret.' });
-  }
-  return next();
-}
 
 async function runReportBatch(types, res, batchLabel) {
   const results = [];

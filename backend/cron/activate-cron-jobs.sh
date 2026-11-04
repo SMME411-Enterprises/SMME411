@@ -9,7 +9,7 @@
 # own cron schedule, so e.g. the daily win summary doesn't fire every 4
 # hours just because the follow-up engine needs to.
 #
-# Usage: activate-cron-jobs.sh [all|daily|followup|advisor-daily|advisor-weekly]
+# Usage: activate-cron-jobs.sh [all|daily|followup|advisor-daily|advisor-weekly|certificate-expiry|monthly-performance]
 
 set -euo pipefail
 
@@ -139,6 +139,47 @@ if [ "$TASK" = "all" ] || [ "$TASK" = "advisor-weekly" ]; then
       -H "Content-Type: application/json" || echo "⚠️ Business Advisor (weekly) failed"
   else
     echo "ℹ️  Skipping Business Advisor (weekly) -- APP_BASE_URL and/or CRON_SECRET is not set."
+  fi
+fi
+
+# ====================================================================
+# TASK: CERTIFICATE EXPIRY REMINDERS (intended cadence: once daily, 07:00 UTC)
+#
+# Checks every active row in the real `certifications` table (backend/
+# routes/certificates.js's Payfast-integrated certification system) for
+# one at exactly 30, 14 or 7 days from its real expiry_date, and sends
+# complianceAlert (backend/config/email-templates.js) for each -- against
+# POST /api/scheduled-emails/certificate-expiry-reminders. Same
+# APP_BASE_URL/CRON_SECRET gate as the Business Advisor tasks above.
+# ====================================================================
+if [ "$TASK" = "all" ] || [ "$TASK" = "certificate-expiry" ]; then
+  if [ -n "${APP_BASE_URL:-}" ] && [ -n "${CRON_SECRET:-}" ]; then
+    echo "📜 Triggering Certificate Expiry Reminders..."
+    curl -s -X POST "${APP_BASE_URL}/api/scheduled-emails/certificate-expiry-reminders" \
+      -H "x-cron-secret: ${CRON_SECRET}" \
+      -H "Content-Type: application/json" || echo "⚠️ Certificate Expiry Reminders failed"
+  else
+    echo "ℹ️  Skipping Certificate Expiry Reminders -- APP_BASE_URL and/or CRON_SECRET is not set."
+  fi
+fi
+
+# ====================================================================
+# TASK: MONTHLY PERFORMANCE REPORTS (intended cadence: once monthly, 1st
+# at 07:30 UTC)
+#
+# Sends monthlyPerformance (backend/config/email-templates.js) to every
+# business with a resolvable email, covering the month that just ended,
+# against POST /api/scheduled-emails/monthly-performance-reports. Same
+# gating as above.
+# ====================================================================
+if [ "$TASK" = "all" ] || [ "$TASK" = "monthly-performance" ]; then
+  if [ -n "${APP_BASE_URL:-}" ] && [ -n "${CRON_SECRET:-}" ]; then
+    echo "📈 Triggering Monthly Performance Reports..."
+    curl -s -X POST "${APP_BASE_URL}/api/scheduled-emails/monthly-performance-reports" \
+      -H "x-cron-secret: ${CRON_SECRET}" \
+      -H "Content-Type: application/json" || echo "⚠️ Monthly Performance Reports failed"
+  else
+    echo "ℹ️  Skipping Monthly Performance Reports -- APP_BASE_URL and/or CRON_SECRET is not set."
   fi
 fi
 

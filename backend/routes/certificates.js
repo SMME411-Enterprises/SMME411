@@ -41,6 +41,7 @@ import { PaymentGatewayService } from '../../src/lib/revenue/PaymentGateways.ts'
 import { logInfo, logWarn, logError } from '../../src/lib/logger.js';
 import { getCertificateSigner, hasRealSigningKey } from '../lib/certificate-signing.js';
 import { verifyPayfastSignature } from '../lib/webhookAuth.js';
+import { maybeSendCertificateIssuedEmail } from '../lib/certificate-notifications.js';
 
 const router = Router();
 const engine = new CertificateEngine(supabase, getCertificateSigner() || undefined);
@@ -86,6 +87,7 @@ router.post('/issue', requireAuthenticatedUser, async (req, res) => {
     const business = await getOrCreateOwnBusiness(req.user.id);
     const certificate = await engine.issueCertificate(business.id, level);
     logInfo(`[Certificates] Issued free ${level} certificate for business ${business.id}`);
+    maybeSendCertificateIssuedEmail(business.id, levelDef.name).catch((err) => logWarn('Certificate email notice:', err.message));
     res.json({ success: true, certificate });
   } catch (err) {
     logWarn('[Certificates] /issue failed:', err.message);
@@ -117,6 +119,7 @@ router.post('/purchase/initiate', requireAuthenticatedUser, async (req, res) => 
       // issue directly instead of building a R0 Payfast charge.
       if (refuseIfSigningNotConfiguredInProduction(res)) return;
       const certificate = await engine.issueCertificate(business.id, level);
+      maybeSendCertificateIssuedEmail(business.id, levelDef.name).catch((err) => logWarn('Certificate email notice:', err.message));
       return res.json({ success: true, free: true, certificate });
     }
 
@@ -276,6 +279,9 @@ router.post('/payfast-itn', async (req, res) => {
 
     const certificate = await engine.issueCertificate(purchase.business_id, purchase.level);
     logInfo(`[Certificates ITN] Issued ${purchase.level} certificate for business ${purchase.business_id} after confirmed Payfast payment (${m_payment_id}).`);
+    maybeSendCertificateIssuedEmail(purchase.business_id, findLevel(purchase.level)?.name || purchase.level).catch((err) =>
+      logWarn('Certificate email notice:', err.message)
+    );
 
     // Record the debit and, only now that payment is genuinely confirmed,
     // credit any referring agency's commission.

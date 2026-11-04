@@ -167,22 +167,22 @@ export function EmailDashboard() {
     }
   };
 
-  // Only `welcomeBusiness` is wired to a real business event so far
-  // (backend/routes/business.js POST /register queues it on field-agent
-  // registration -- see docs/email_plan.md Phase 5.1). The other 6 still
-  // aren't called by any real code path (certificate issuance, funding
-  // decisions, trust score recalculation, etc.) -- the "P0/P1 Immediate/
-  // Urgent" labels this used to carry read as if they were already live,
-  // automated sends; those 6 are only ever reachable from here, as an
-  // admin-triggered manual test.
+  // 6 of these 7 are now wired to a real trigger -- see docs/email_plan.md
+  // Phase 5.1 for exactly which backend route/cron job calls each one.
+  // Only `otpVerification` remains deliberately unwired (no real gap for
+  // it to fill: phone OTP already goes via SMS/WhatsApp, account email
+  // verification already goes via Supabase Auth's own magic link) -- the
+  // "P0/P1 Immediate/Urgent" labels this used to carry on all 7 read as
+  // if they were already live, automated sends, which was never true for
+  // any of them at the time.
   const templatesList = [
     { id: 'otpVerification', name: 'OTP Verification', priority: 'Not yet automated', route: 'GoDaddy SMTP' },
-    { id: 'welcomeBusiness', name: 'Welcome Registration', priority: 'Live -- fires on field-agent registration', route: 'GoDaddy SMTP' },
-    { id: 'trustScoreUpdate', name: 'Trust Score Update', priority: 'Not yet automated', route: 'GoDaddy SMTP' },
-    { id: 'certificateIssued', name: 'Certificate Issued', priority: 'Not yet automated', route: 'GoDaddy SMTP' },
-    { id: 'fundingReceived', name: 'Funding Received', priority: 'Not yet automated', route: 'GoDaddy SMTP' },
-    { id: 'complianceAlert', name: 'Compliance Alert', priority: 'Not yet automated', route: 'GoDaddy SMTP' },
-    { id: 'monthlyPerformance', name: 'Monthly Performance', priority: 'Not yet automated', route: 'Hybrid External (SendGrid/SES)' }
+    { id: 'welcomeBusiness', name: 'Welcome Registration', priority: 'Live -- fires on registration (field-agent or self-service)', route: 'GoDaddy SMTP' },
+    { id: 'trustScoreUpdate', name: 'Trust Score Update', priority: 'Live -- fires on a real trust-level upgrade', route: 'GoDaddy SMTP' },
+    { id: 'certificateIssued', name: 'Certificate Issued', priority: 'Live -- fires on real certificate issuance', route: 'GoDaddy SMTP' },
+    { id: 'fundingReceived', name: 'Funding Received', priority: 'Live -- fires on funding application submission', route: 'GoDaddy SMTP' },
+    { id: 'complianceAlert', name: 'Compliance Alert', priority: 'Live -- daily cron, certificate expiry', route: 'GoDaddy SMTP' },
+    { id: 'monthlyPerformance', name: 'Monthly Performance', priority: 'Live -- monthly cron', route: 'Hybrid External (SendGrid/SES)' }
   ];
 
   const handleTemplateSelect = (id: string, name: string) => {

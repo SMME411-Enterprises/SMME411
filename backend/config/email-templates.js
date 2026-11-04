@@ -1,5 +1,22 @@
 // backend/config/email-templates.js
 
+// None of the values these templates interpolate (businessName,
+// documentName, levelName, stats.*) were ever escaped -- harmless today
+// since the only real caller (backend/routes/email.js's admin preview/
+// test routes) only ever passes hardcoded sample strings, but the moment
+// any of these are wired to a real business record, an unescaped
+// business name containing HTML would inject straight into a real
+// outbound email. Mirrors the escapeHtml() already used for this same
+// reason in backend/routes/crm.js's campaign-email path.
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 // Shared email skeleton for professional aesthetic layout and responsive styling
 const baseLayout = (title, content, preheader = '') => `
 <!DOCTYPE html>
@@ -59,9 +76,9 @@ export const emailTemplates = {
     `
     <h2 class="title">Secure Your Trade Passport</h2>
     <p class="text">We received a request to verify your identity on SMME411. Please use the secure multi-factor authentication (MFA) passcode listed below to proceed with verification:</p>
-    
+
     <div class="highlight-box">
-      <div style="font-size: 32px; font-weight: 900; color: #38bdf8; letter-spacing: 10px; font-family: monospace;">${code}</div>
+      <div style="font-size: 32px; font-weight: 900; color: #38bdf8; letter-spacing: 10px; font-family: monospace;">${escapeHtml(code)}</div>
       <p style="color: #64748b; font-size: 11px; margin-top: 12px; margin-bottom: 0;">This security code will remain valid for exactly 10 minutes.</p>
     </div>
     
@@ -75,17 +92,17 @@ export const emailTemplates = {
     'Welcome to SMME411',
     `
     <h2 class="title" style="color: #34d399;">Welcome to the Digital Ecosystem!</h2>
-    <p class="text">Hi and welcome to SMME411! Your business profile, <strong>${businessName}</strong>, has been successfully initialized on South Africa's leading Township SMME operating network.</p>
-    
+    <p class="text">Hi and welcome to SMME411! Your business profile, <strong>${escapeHtml(businessName)}</strong>, has been successfully initialized on South Africa's leading Township SMME operating network.</p>
+
     <p class="text">Your customized dashboard is active, and we have compiled your 30-Day Operational Roadmap to help you build verified business credentials and unlock public/private sector opportunities.</p>
-    
+
     <div class="button-container">
       <a href="https://smme411.biz/dashboard" class="btn">Access Command Dashboard</a>
     </div>
-    
+
     <p class="text" style="font-size: 13px; color: #64748b;">Let's work together to build your digital trust, complete your verification checks, and unlock growth triggers.</p>
     `,
-    `Your SMME411 profile for ${businessName} is active!`
+    `Your SMME411 profile for ${escapeHtml(businessName)} is active!`
   ),
 
   // Trust Score Update
@@ -93,23 +110,23 @@ export const emailTemplates = {
     'Trust Score Updated',
     `
     <h2 class="title">National Trust Score Calculated</h2>
-    <p class="text">Excellent news! Your national reputation index for <strong>${businessName}</strong> has been recalculated after your recent validation checks.</p>
-    
+    <p class="text">Excellent news! Your national reputation index for <strong>${escapeHtml(businessName)}</strong> has been recalculated after your recent validation checks.</p>
+
     <div class="highlight-box" style="background-color: rgba(79, 70, 229, 0.1); border-color: rgba(79, 70, 229, 0.3);">
       <div style="font-size: 11px; color: #818cf8; font-weight: 700; text-transform: uppercase;">New Rep Score</div>
       <div style="font-size: 40px; font-weight: 900; color: #ffffff; margin: 10px 0;">
-        ${after} <span style="font-size: 14px; font-weight: 400; color: #94a3b8;">/ 1000</span>
+        ${escapeHtml(after)} <span style="font-size: 14px; font-weight: 400; color: #94a3b8;">/ 1000</span>
       </div>
-      <div style="font-size: 11px; color: #cbd5e1; font-weight: 600;">LEVEL STATUS: ${level}</div>
+      <div style="font-size: 11px; color: #cbd5e1; font-weight: 600;">LEVEL STATUS: ${escapeHtml(level)}</div>
     </div>
-    
-    <p class="text">Your score changed from <strong>${before}</strong> to <strong>${after}</strong>. Unlocking higher levels improves your business credentials and boosts matching with local corporate supply chains.</p>
-    
+
+    <p class="text">Your score changed from <strong>${escapeHtml(before)}</strong> to <strong>${escapeHtml(after)}</strong>. Unlocking higher levels improves your business credentials and boosts matching with local corporate supply chains.</p>
+
     <div class="button-container">
       <a href="https://smme411.biz/trust" class="btn" style="background-color: #10b981; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);">Review Trust Credentials</a>
     </div>
     `,
-    `Reputation update for ${businessName}`
+    `Reputation update for ${escapeHtml(businessName)}`
   ),
 
   // Certificate Issued
@@ -117,7 +134,7 @@ export const emailTemplates = {
     'Trade Passport Certificate Issued',
     `
     <h2 class="title" style="color: #f59e0b;">Certificate of Trading Integrity Generated</h2>
-    <p class="text">Congratulations! Your business, <strong>${businessName}</strong>, has successfully unlocked our prestigious <strong>Level ${levelName} Certification</strong>.</p>
+    <p class="text">Congratulations! Your business, <strong>${escapeHtml(businessName)}</strong>, has successfully unlocked our prestigious <strong>Level ${escapeHtml(levelName)} Certification</strong>.</p>
     
     <p class="text">Your verified Trade Passport and QR verification certificate are fully updated. Large procurers and municipal compliance agents can scan your secure verification badge to inspect your compliance credentials in real time.</p>
     
@@ -129,7 +146,7 @@ export const emailTemplates = {
       <a href="https://smme411.biz/passport" class="btn">Download Verified Certificate</a>
     </div>
     `,
-    `Certificate generated for ${businessName}`
+    `Certificate generated for ${escapeHtml(businessName)}`
   ),
 
   // Funding Application Received
@@ -137,11 +154,11 @@ export const emailTemplates = {
     'Funding Request Received',
     `
     <h2 class="title">Funding Match Requested</h2>
-    <p class="text">We have successfully logged your national underwriting file for matching review. Our matching protocol is evaluating micro-finance lenders for your business, <strong>${businessName}</strong>.</p>
-    
+    <p class="text">We have successfully logged your national underwriting file for matching review. Our matching protocol is evaluating micro-finance lenders for your business, <strong>${escapeHtml(businessName)}</strong>.</p>
+
     <div class="highlight-box">
       <div style="font-size: 11px; color: #94a3b8; font-weight: bold; text-transform: uppercase;">Matching Requested Amount</div>
-      <div style="font-size: 28px; font-weight: 900; color: #ffffff; margin-top: 8px;">R ${amount.toLocaleString('en-ZA')}</div>
+      <div style="font-size: 28px; font-weight: 900; color: #ffffff; margin-top: 8px;">R ${escapeHtml(amount.toLocaleString('en-ZA'))}</div>
     </div>
     
     <p class="text">Lenders (including sefa, NYDA, and retail micro-underwriters) evaluate profiles based on trust scores, daily bookkeeping records, and age of business operations. We will alert you immediately when a lender accepts your match.</p>
@@ -154,13 +171,13 @@ export const emailTemplates = {
     'Compliance Update Action Required',
     `
     <h2 class="title" style="color: #ef4444;">Outstanding Compliance Alert</h2>
-    <p class="text">We are conducting our monthly national verification check for <strong>${businessName}</strong>.</p>
-    
+    <p class="text">We are conducting our monthly national verification check for <strong>${escapeHtml(businessName)}</strong>.</p>
+
     <p class="text">To maintain your active Silver Verification Badge and ensure your trust rating doesn't degrade, please submit your latest document:</p>
-    
+
     <div class="highlight-box" style="border-color: rgba(239, 68, 68, 0.3); background-color: rgba(239, 68, 68, 0.05);">
       <div style="color: #f87171; font-weight: 700; font-size: 13px;">⚠️ OUSTANDING RECORD</div>
-      <div style="color: #ffffff; font-weight: 800; font-size: 15px; margin-top: 8px;">${documentName}</div>
+      <div style="color: #ffffff; font-weight: 800; font-size: 15px; margin-top: 8px;">${escapeHtml(documentName)}</div>
     </div>
     
     <div class="button-container">
@@ -175,18 +192,18 @@ export const emailTemplates = {
     'Your Monthly Performance Report',
     `
     <h2 class="title">Your Monthly Performance Summary</h2>
-    <p class="text">Hi there! Here is your custom business overview report for the period of <strong>${stats.period || 'July 2026'}</strong>.</p>
-    
+    <p class="text">Hi there! Here is your custom business overview report for the period of <strong>${escapeHtml(stats.period || 'July 2026')}</strong>.</p>
+
     <div class="highlight-box" style="text-align: left; padding: 30px;">
       <h3 style="margin-top: 0; color: #38bdf8; font-size: 15px; font-weight: bold; border-bottom: 1px solid #1e294b; padding-bottom: 10px;">🌟 TRUST & REPUTATION</h3>
       <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
         <tr>
           <td style="color: #94a3b8; font-size: 13px; py: 8px;">National Trust Score</td>
-          <td style="color: #ffffff; font-size: 14px; font-weight: bold; text-align: right;">${stats.trustScore?.current || 742}</td>
+          <td style="color: #ffffff; font-size: 14px; font-weight: bold; text-align: right;">${escapeHtml(stats.trustScore?.current ?? 742)}</td>
         </tr>
         <tr>
           <td style="color: #94a3b8; font-size: 13px; py: 8px;">Trust Status Level</td>
-          <td style="color: #818cf8; font-size: 12px; font-weight: bold; text-align: right; text-transform: uppercase;">${stats.trustScore?.level || 'SILVER'}</td>
+          <td style="color: #818cf8; font-size: 12px; font-weight: bold; text-align: right; text-transform: uppercase;">${escapeHtml(stats.trustScore?.level || 'SILVER')}</td>
         </tr>
       </table>
 
@@ -194,25 +211,25 @@ export const emailTemplates = {
       <table style="width: 100%; border-collapse: collapse;">
         <tr>
           <td style="color: #94a3b8; font-size: 13px; py: 8px;">Active Staff Count</td>
-          <td style="color: #ffffff; font-size: 14px; font-weight: bold; text-align: right;">${stats.growth?.employees || 3} Employee(s)</td>
+          <td style="color: #ffffff; font-size: 14px; font-weight: bold; text-align: right;">${escapeHtml(stats.growth?.employees ?? 3)} Employee(s)</td>
         </tr>
         <tr>
           <td style="color: #94a3b8; font-size: 13px; py: 8px;">Active Customers Logged</td>
-          <td style="color: #ffffff; font-size: 14px; font-weight: bold; text-align: right;">${stats.growth?.customers || 55}</td>
+          <td style="color: #ffffff; font-size: 14px; font-weight: bold; text-align: right;">${escapeHtml(stats.growth?.customers ?? 55)}</td>
         </tr>
         <tr>
           <td style="color: #94a3b8; font-size: 13px; py: 8px;">Verified Supplier Ledgers</td>
-          <td style="color: #ffffff; font-size: 14px; font-weight: bold; text-align: right;">${stats.growth?.suppliers || 3} Supplier(s)</td>
+          <td style="color: #ffffff; font-size: 14px; font-weight: bold; text-align: right;">${escapeHtml(stats.growth?.suppliers ?? 3)} Supplier(s)</td>
         </tr>
       </table>
     </div>
 
     <p class="text">We recommend maintaining regular transaction logs on your digital ledger to build stronger credibility metrics for your next scoring cycle.</p>
-    
+
     <div class="button-container">
       <a href="https://smme411.biz/ledger" class="btn">Log Daily Transactions</a>
     </div>
     `,
-    `Performance audit update for ${businessName}`
+    `Performance audit update for ${escapeHtml(businessName)}`
   )
 };

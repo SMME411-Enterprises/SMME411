@@ -7,8 +7,13 @@ import { requireAdminRole } from '../middleware/adminAuth.js';
 const router = Router();
 const emailService = new EmailService();
 
-// GET /api/email/stats: Retrieve GoDaddy SMTP counts, hourly limits, and logs
-router.get('/stats', (req, res) => {
+// GET /api/email/stats: Retrieve GoDaddy SMTP counts, hourly limits, and logs.
+// The logs array carries real recipient addresses and subject lines for
+// every email this server process has sent -- this used to be reachable
+// with no authentication at all, letting anyone see who the platform has
+// been emailing and about what. Admin-only, same as the mutating routes
+// below.
+router.get('/stats', requireAdminRole, (req, res) => {
   try {
     const stats = emailService.getStats();
     res.json({

@@ -1,4 +1,5 @@
 // src/lib/email/email-verification.ts
+import { api } from '../api/APIClient';
 
 export interface EmailConfigStatus {
   domainAuthenticated: boolean;
@@ -58,16 +59,15 @@ export class EmailVerification {
 
   private async testSendEmail(): Promise<boolean> {
     try {
-      const res = await fetch('/api/email/send-test', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          to: 'compliance@smme411.biz',
-          subject: 'SMME411 Email Configuration Verification',
-          templateName: 'otpVerification'
-        })
+      // /email/send-test requires an admin session -- goes through the
+      // api client so the Supabase bearer token is actually attached;
+      // this used to call fetch() directly, which always got a 401 (even
+      // for a real admin) once the route was admin-gated.
+      const data = await api.post<{ success: boolean; simulated?: boolean }>('/email/send-test', {
+        to: 'compliance@smme411.biz',
+        subject: 'SMME411 Email Configuration Verification',
+        templateName: 'otpVerification'
       });
-      const data = await res.json();
       return !!data.success && !data.simulated;
     } catch {
       return false;

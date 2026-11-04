@@ -331,7 +331,10 @@ export class EmailService {
 class EmailQueue {
   constructor() {
     this.isProcessing = false;
-    this.retryDelays = [5000, 15000, 30000, 60000];
+    // Only 3 of these are ever actually reachable: the permanent-failure
+    // check (attempts > 3) fires on the same failure that would need a
+    // 4th delay, so a trailing 60000 here was always dead.
+    this.retryDelays = [5000, 15000, 30000];
     this.emailService = new EmailService();
   }
 

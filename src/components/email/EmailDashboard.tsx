@@ -18,6 +18,7 @@ import {
   ChevronRight,
   Eye
 } from 'lucide-react';
+import { api, parseApiErrorMessage } from '../../lib/api/APIClient';
 
 interface EmailLog {
   id: string;
@@ -71,12 +72,14 @@ export function EmailDashboard() {
   const fetchStats = async (isSilent = false) => {
     if (!isSilent) setLoading(true);
     try {
-      const response = await fetch('/api/email/stats');
-      if (response.ok) {
-        const data = await response.json();
-        if (data.success) {
-          setStats(data.stats);
-        }
+      // Admin-only endpoint -- goes through api.request() directly (not
+      // api.get()) so this 15s poll always hits the server for fresh
+      // counts/logs instead of serving a stale Eco-Mode cached response,
+      // and so the Supabase session bearer token is attached (this route
+      // requires requireAdminRole).
+      const data = await api.request<{ success: boolean; stats: EmailStats }>('/email/stats', { method: 'GET' });
+      if (data.success) {
+        setStats(data.stats);
       }
     } catch (e) {
       console.error('Error fetching email stats:', e);
@@ -109,41 +112,26 @@ export function EmailDashboard() {
     setTestResult(null);
 
     try {
-      const response = await fetch('/api/email/send-test', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          to: testTo,
-          subject: testSubject,
-          templateName: testTemplate,
-          isMarketing: testIsMarketing
-        })
+      const data = await api.post<{ success: boolean; simulated?: boolean; message: string; result?: any }>('/email/send-test', {
+        to: testTo,
+        subject: testSubject,
+        templateName: testTemplate,
+        isMarketing: testIsMarketing
       });
 
-      const data = await response.json();
-      if (response.ok && data.success) {
-        setTestResult({
-          success: true,
-          simulated: !!data.simulated,
-          message: data.message,
-          details: data.result
-        });
-        // Auto-refresh stats to show new log entries
-        fetchStats(true);
-      } else {
-        setTestResult({
-          success: false,
-          message: data.message || 'Verification error occurring during email dispatch',
-          details: data.error
-        });
-      }
+      setTestResult({
+        success: true,
+        simulated: !!data.simulated,
+        message: data.message,
+        details: data.result
+      });
+      // Auto-refresh stats to show new log entries
+      fetchStats(true);
     } catch (error: any) {
       setTestResult({
         success: false,
-        message: 'Network error connecting to Email API',
-        details: error.message
+        message: parseApiErrorMessage(error, 'Verification error occurring during email dispatch'),
+        details: error?.message
       });
     } finally {
       setSendingTest(false);
@@ -153,24 +141,14 @@ export function EmailDashboard() {
   const handleEnqueueTest = async () => {
     setEnqueuing(true);
     try {
-      const response = await fetch('/api/email/enqueue', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          to: testTo,
-          subject: `[Queue Batch] ${testSubject}`,
-          templateName: testTemplate,
-          isMarketing: testIsMarketing
-        })
+      const data = await api.post<{ success: boolean }>('/email/enqueue', {
+        to: testTo,
+        subject: `[Queue Batch] ${testSubject}`,
+        templateName: testTemplate,
+        isMarketing: testIsMarketing
       });
-
-      if (response.ok) {
-        const data = await response.json();
-        if (data.success) {
-          fetchStats(true);
-        }
+      if (data.success) {
+        fetchStats(true);
       }
     } catch (err) {
       console.error(err);
@@ -182,23 +160,28 @@ export function EmailDashboard() {
   const handleClearLogs = async () => {
     if (!confirm('Are you sure you want to clear the email log history?')) return;
     try {
-      const response = await fetch('/api/email/clear-logs', { method: 'POST' });
-      if (response.ok) {
-        fetchStats(true);
-      }
+      await api.post('/email/clear-logs', {});
+      fetchStats(true);
     } catch (e) {
       console.error(e);
     }
   };
 
+  // None of these templates are actually wired to a real business event
+  // yet (registration, certificate issuance, funding decisions, trust
+  // score recalculation) -- every real code path that could trigger one
+  // still doesn't call emailTemplates.* or emailService.sendEmail(...)
+  // with real data. The "P0/P1 Immediate/Urgent" labels this used to
+  // carry read as if they were already live, automated sends; this is
+  // only ever reachable from here, as an admin-triggered manual test.
   const templatesList = [
-    { id: 'otpVerification', name: 'OTP Verification (P0)', priority: 'P0 - Immediate', route: 'GoDaddy SMTP' },
-    { id: 'welcomeBusiness', name: 'Welcome Registration (P0)', priority: 'P0 - High', route: 'GoDaddy SMTP' },
-    { id: 'trustScoreUpdate', name: 'Trust Score Update (P1)', priority: 'P1 - Medium', route: 'GoDaddy SMTP' },
-    { id: 'certificateIssued', name: 'Certificate Issued (P1)', priority: 'P1 - Medium', route: 'GoDaddy SMTP' },
-    { id: 'fundingReceived', name: 'Funding Received (P1)', priority: 'P1 - Medium', route: 'GoDaddy SMTP' },
-    { id: 'complianceAlert', name: 'Compliance Alert (P1)', priority: 'P1 - Urgent', route: 'GoDaddy SMTP' },
-    { id: 'monthlyPerformance', name: 'Monthly Performance (P2)', priority: 'P2 - Bulk Batch', route: 'Hybrid External (SendGrid/SES)' }
+    { id: 'otpVerification', name: 'OTP Verification', priority: 'Not yet automated', route: 'GoDaddy SMTP' },
+    { id: 'welcomeBusiness', name: 'Welcome Registration', priority: 'Not yet automated', route: 'GoDaddy SMTP' },
+    { id: 'trustScoreUpdate', name: 'Trust Score Update', priority: 'Not yet automated', route: 'GoDaddy SMTP' },
+    { id: 'certificateIssued', name: 'Certificate Issued', priority: 'Not yet automated', route: 'GoDaddy SMTP' },
+    { id: 'fundingReceived', name: 'Funding Received', priority: 'Not yet automated', route: 'GoDaddy SMTP' },
+    { id: 'complianceAlert', name: 'Compliance Alert', priority: 'Not yet automated', route: 'GoDaddy SMTP' },
+    { id: 'monthlyPerformance', name: 'Monthly Performance', priority: 'Not yet automated', route: 'Hybrid External (SendGrid/SES)' }
   ];
 
   const handleTemplateSelect = (id: string, name: string) => {
@@ -474,14 +457,8 @@ export function EmailDashboard() {
                         <span className="text-[10px] font-mono text-slate-400 block">{tmpl.route}</span>
                       </div>
                       <div className="text-right">
-                        <span className={`text-[9px] font-mono px-2 py-0.5 rounded font-black block w-fit ml-auto ${
-                          tmpl.priority.includes('P0') 
-                            ? 'bg-red-500/15 text-red-400 border border-red-500/25' 
-                            : tmpl.priority.includes('P1')
-                            ? 'bg-amber-500/15 text-amber-400 border border-amber-500/25'
-                            : 'bg-indigo-500/15 text-indigo-400 border border-indigo-500/25'
-                        }`}>
-                          {tmpl.priority.split(' - ')[0]}
+                        <span className="text-[9px] font-mono px-2 py-0.5 rounded font-black block w-fit ml-auto bg-slate-800 text-slate-400 border border-slate-700">
+                          {tmpl.priority}
                         </span>
                       </div>
                     </button>

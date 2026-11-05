@@ -11,8 +11,10 @@
 // `expiry_date` that nothing has ever proactively checked. Sends a
 // reminder at exactly 30, 14 and 7 days before expiry -- run once daily
 // by backend/routes/scheduled-emails.js's POST /certificate-expiry-
-// reminders, so each certification gets exactly 3 reminders over its
-// lifetime with no extra "already reminded" column needed.
+// reminders. certificate_expiry_reminders_sent (450_cron_email_
+// idempotency.sql) claims each (certification, reminder day) pair before
+// sending, so a retried or manually re-triggered run never double-sends
+// the same reminder.
 import { supabase } from '../shared.js';
 import { emailQueue, defaultFrom } from '../config/email.js';
 import { emailTemplates } from '../config/email-templates.js';
@@ -71,6 +73,19 @@ export async function sendCertificateExpiryReminders() {
         }
       }
       if (!recipientEmail) continue;
+
+      // Claim this (certification, reminder day) pair before sending -- a
+      // retried or manually re-triggered run of this job must not re-send
+      // the same reminder.
+      const { error: claimError } = await supabase
+        .from('certificate_expiry_reminders_sent')
+        .insert({ certification_id: cert.id, reminder_days: daysRemaining });
+      if (claimError) {
+        if (claimError.code !== '23505') {
+          logWarn(`[CertExpiry] Could not claim reminder for certification ${cert.id}:`, claimError.message);
+        }
+        continue;
+      }
 
       const displayName = business.name || business.business_name || 'your business';
       const levelName = levelDisplayName(cert.level);

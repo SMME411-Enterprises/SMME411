@@ -15,10 +15,29 @@ vi.mock('../../backend/shared.js', () => ({
         if (token === 'valid_test_token') {
           return { data: { user: { id: 'refinements-test-user-1', email: 'trader@smme411.co.za' } }, error: null };
         }
+        if (token === 'admin_test_token') {
+          return { data: { user: { id: 'refinements-admin-user-1', email: 'admin@smme411.co.za' } }, error: null };
+        }
         return { data: { user: null }, error: { message: 'Invalid or expired session JWT' } };
       })
     },
-    from: vi.fn().mockImplementation(() => {
+    from: vi.fn().mockImplementation((tableName: string) => {
+      // requireAdminRole (backend/middleware/adminAuth.js) looks up
+      // profiles.role for every admin-gated route below -- give it a real
+      // admin row for refinements-admin-user-1 rather than the generic
+      // always-erroring chain the rest of this suite relies on.
+      if (tableName === 'profiles') {
+        return {
+          select: vi.fn(() => ({
+            eq: vi.fn((_field: string, value: string) => ({
+              maybeSingle: vi.fn().mockResolvedValue({
+                data: value === 'refinements-admin-user-1' ? { role: 'admin' } : null,
+                error: null
+              })
+            }))
+          }))
+        };
+      }
       const chain: any = {
         select: vi.fn(() => chain),
         eq: vi.fn(() => chain),
@@ -185,15 +204,20 @@ describe('Refinements & Hardening Test Suite', () => {
         beeAffidavit: true
       };
 
+      // GET/POST /api/smmes are admin-gated (this file has no self-service
+      // ownership model) -- see tests/integration/api/smmes-api.test.ts for
+      // the auth-gating cases themselves; this test only locks in the
+      // SQLite-fallback persistence behaviour for an authorized admin.
       const res = await request(app)
         .post('/api/smmes')
+        .set('Authorization', 'Bearer admin_test_token')
         .send(newSMME);
 
       expect(res.status).toBe(200);
       expect(res.body.success).toBe(true);
       expect(res.body.smme.businessName).toBe(newSMME.businessName);
 
-      const fetchRes = await request(app).get('/api/smmes');
+      const fetchRes = await request(app).get('/api/smmes').set('Authorization', 'Bearer admin_test_token');
       expect(fetchRes.status).toBe(200);
       expect(fetchRes.body.success).toBe(true);
       const smmeFound = fetchRes.body.smmes.find((s: any) => s.businessName === newSMME.businessName);

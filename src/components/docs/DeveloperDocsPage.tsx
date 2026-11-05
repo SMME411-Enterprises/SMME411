@@ -117,7 +117,7 @@ const API_SECTIONS: { icon: any; heading: string; intro?: string; endpoints: Api
       {
         method: 'POST', path: '/api/email/enqueue', auth: 'Admin role required',
         summary: 'Queues an email campaign for the background worker to send.',
-        note: 'GET /api/email/stats and GET /api/email/preview-template/:templateName are also real, session-gated routes; POST /api/email/scheduled does not exist.',
+        note: 'GET /api/email/stats (admin role required) and GET /api/email/preview-template/:templateName (public, no auth -- renders static template markup, no real recipient data) are also real routes; POST /api/email/scheduled does not exist.',
       },
     ],
   },

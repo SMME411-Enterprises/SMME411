@@ -135,8 +135,8 @@ Dispatches SMS via Africa's Talking API. If no API credentials are configured, f
 
 ### 3.2 Email Campaigns
 There is no `POST /api/email/scheduled` endpoint. The real routes in `backend/routes/email.js` are:
-- `GET /api/email/stats` (auth required) — delivery/engagement stats for sent campaigns.
-- `GET /api/email/preview-template/:templateName` (auth required) — render a stored template for preview.
+- `GET /api/email/stats` (**admin role required**) — delivery/engagement stats for sent campaigns.
+- `GET /api/email/preview-template/:templateName` (public, no auth — renders static template markup with no real recipient data) — render a stored template for preview.
 - `POST /api/email/send-test` (**admin role required**) — send a single test email immediately.
 - `POST /api/email/enqueue` (**admin role required**) — queue a campaign for the background email worker to send.
 - `POST /api/email/clear-logs` (**admin role required**) — clear stored send logs.
@@ -151,6 +151,16 @@ Example — queueing a campaign:
     "message": "Please update your B-BBEE affidavit for Q3."
   }
   ```
+
+### 3.3 Scheduled Jobs (cron-secret only, no user session)
+These routes carry no Supabase session at all — they're called only by `backend/cron/activate-cron-jobs.sh` with the shared `CRON_SECRET` (`requireCronSecret`, `backend/middleware/cronAuth.js`), never from the browser.
+- `POST /api/scheduled-emails/certificate-expiry-reminders` — intended cadence: once daily. Sends the `complianceAlert` template at exactly 30/14/7 days before a certification's expiry; idempotency-guarded (`certificate_expiry_reminders_sent`, see `450_cron_email_idempotency.sql`) so a retried call never double-sends.
+- `POST /api/scheduled-emails/monthly-performance-reports` — intended cadence: once monthly (1st of the month). Sends the `monthlyPerformance` template to every business with a resolvable email, covering the month that just ended; idempotency-guarded (`monthly_performance_reports_sent`).
+- `POST /api/advisor/business/run-daily` and `POST /api/advisor/business/run-weekly` — trigger the Business Advisor's daily/weekly auto-generation pass across all businesses (`backend/routes/advisor-business.js`).
+
+Related session-gated (non-cron) routes on the same files:
+- `GET /api/advisor/business/latest` and `POST /api/advisor/business/:type/generate` (**admin role required**) — view or manually trigger a Business Advisor report.
+- `POST /api/business/welcome-email` (auth required) — called by the frontend on sign-in to send the one-time trader welcome email; idempotency-guarded (`profiles.welcome_email_sent_at`) so repeat logins never re-send it.
 
 ---
 

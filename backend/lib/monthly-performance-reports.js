@@ -64,13 +64,33 @@ async function latestTrustScore(businessId) {
   return data ? { current: data.overall_score, level: data.level } : { current: 0, level: 'BRONZE' };
 }
 
-export async function sendMonthlyPerformanceReports() {
-  const { data: businesses, error } = await supabase
-    .from('businesses')
-    .select('id, name, business_name, email, user_id, employee_count')
-    .is('deleted_at', null);
+const PAGE_SIZE = 1000;
 
-  if (error) {
+// PostgREST silently caps an unbounded .select() at 1000 rows with no
+// error, so a plain query here would quietly skip every business past
+// the first page once the table grows past that -- paginate explicitly.
+async function fetchAllBusinesses() {
+  const businesses = [];
+  for (let page = 0; ; page++) {
+    const from = page * PAGE_SIZE;
+    const { data, error } = await supabase
+      .from('businesses')
+      .select('id, name, business_name, email, user_id, employee_count')
+      .is('deleted_at', null)
+      .range(from, from + PAGE_SIZE - 1);
+
+    if (error) throw error;
+    businesses.push(...(data || []));
+    if (!data || data.length < PAGE_SIZE) break;
+  }
+  return businesses;
+}
+
+export async function sendMonthlyPerformanceReports() {
+  let businesses;
+  try {
+    businesses = await fetchAllBusinesses();
+  } catch (error) {
     logWarn('[MonthlyReport] Could not list businesses:', error.message);
     return { sent: 0, checked: 0 };
   }
@@ -82,6 +102,20 @@ export async function sendMonthlyPerformanceReports() {
     try {
       const recipientEmail = await resolveRecipientEmail(business);
       if (!recipientEmail) continue;
+
+      // Claim this (business, period) pair before sending -- a retried or
+      // manually re-triggered run of this job must not re-send the same
+      // report. The table's primary key makes a duplicate claim fail with
+      // a unique-violation instead of silently sending twice.
+      const { error: claimError } = await supabase
+        .from('monthly_performance_reports_sent')
+        .insert({ business_id: business.id, period });
+      if (claimError) {
+        if (claimError.code !== '23505') {
+          logWarn(`[MonthlyReport] Could not claim send for business ${business.id}:`, claimError.message);
+        }
+        continue;
+      }
 
       const [trustScore, customers, suppliers] = await Promise.all([
         latestTrustScore(business.id),

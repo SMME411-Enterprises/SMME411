@@ -16,6 +16,7 @@ type CertRow = { id: string; business_id: string; level: string; expiry_date: st
 type BusinessRow = { name: string | null; business_name: string | null; email: string | null; user_id: string | null };
 
 let certifications: CertRow[] = [];
+let claimedReminders: Set<string> = new Set();
 const businesses: Record<string, BusinessRow> = {
   'biz-1': { name: 'Gugulethu Spaza', business_name: null, email: 'owner@realdomain.co.za', user_id: 'user-1' }
 };
@@ -51,6 +52,18 @@ jest.mock('../../../backend/shared.js', () => ({
           })
         };
       }
+      if (tableName === 'certificate_expiry_reminders_sent') {
+        return {
+          insert: async (row: { certification_id: string; reminder_days: number }) => {
+            const key = `${row.certification_id}:${row.reminder_days}`;
+            if (claimedReminders.has(key)) {
+              return { data: null, error: { code: '23505', message: 'duplicate key value violates unique constraint' } };
+            }
+            claimedReminders.add(key);
+            return { data: null, error: null };
+          }
+        };
+      }
       return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }) };
     })
   }
@@ -61,6 +74,7 @@ import { sendCertificateExpiryReminders } from '../../../backend/lib/certificate
 describe('sendCertificateExpiryReminders (backend/lib/certificate-expiry-reminders.js)', () => {
   beforeEach(() => {
     certifications = [];
+    claimedReminders = new Set();
   });
 
   afterEach(() => {
@@ -105,6 +119,17 @@ describe('sendCertificateExpiryReminders (backend/lib/certificate-expiry-reminde
 
     expect(result.sent).toBe(2);
     expect(enqueueSpy).toHaveBeenCalledTimes(2);
+  });
+
+  test('does not re-send a reminder already claimed for the same (certification, day) pair', async () => {
+    certifications = [{ id: 'cert-7', business_id: 'biz-1', level: 'verified', expiry_date: daysFromNowISODate(30) }];
+    claimedReminders.add('cert-7:30');
+    const enqueueSpy = jest.spyOn(emailQueue, 'enqueue').mockResolvedValue({ id: 'q' } as any);
+
+    const result = await sendCertificateExpiryReminders();
+
+    expect(result.sent).toBe(0);
+    expect(enqueueSpy).not.toHaveBeenCalled();
   });
 
   test('skips a certification whose business has no resolvable email', async () => {

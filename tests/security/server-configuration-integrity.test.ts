@@ -39,6 +39,14 @@ describe('Server Security Configuration Integrity Checks', () => {
     expect(serverCode).toMatch(/app\.use\(\s*['"]\/api\/verification['"],\s*sensitiveLimiter\s*\)/);
   });
 
+  test('server.js must rate-limit the public, unauthenticated generate-blog AI endpoint more tightly than sensitiveLimiter', () => {
+    const serverCode = fs.readFileSync(serverPath, 'utf8');
+    expect(serverCode).toMatch(/app\.use\(\s*['"]\/api\/agency\/generate-blog['"],\s*aiGenerationLimiter\s*\)/);
+    const limiterDef = serverCode.match(/const aiGenerationLimiter = rateLimit\(\{[\s\S]*?\}\);/);
+    expect(limiterDef).toBeTruthy();
+    expect(limiterDef![0]).toMatch(/max:\s*5\b/);
+  });
+
   test('csrf.js must not exempt routes simply based on /api/whatsapp or /api/make path prefixes', () => {
     const csrfCode = fs.readFileSync(csrfPath, 'utf8');
     expect(csrfCode).not.toContain("req.path.startsWith('/api/whatsapp')");

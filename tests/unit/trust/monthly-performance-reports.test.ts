@@ -14,6 +14,7 @@ import { emailQueue } from '../../../backend/config/email.js';
 type BusinessRow = { id: string; name: string | null; business_name: string | null; email: string | null; user_id: string | null; employee_count: number | null };
 
 let businesses: BusinessRow[] = [];
+let claimedReports: Set<string> = new Set();
 const trustScoreByBusiness: Record<string, { overall_score: number; level: string } | null> = {};
 const contactCountsByBusiness: Record<string, { customers: number; suppliers: number }> = {};
 
@@ -25,8 +26,22 @@ jest.mock('../../../backend/shared.js', () => ({
       if (tableName === 'businesses') {
         return {
           select: () => ({
-            is: async () => ({ data: businesses, error: null })
+            is: () => ({
+              range: async () => ({ data: businesses, error: null })
+            })
           })
+        };
+      }
+      if (tableName === 'monthly_performance_reports_sent') {
+        return {
+          insert: async (row: { business_id: string; period: string }) => {
+            const key = `${row.business_id}:${row.period}`;
+            if (claimedReports.has(key)) {
+              return { data: null, error: { code: '23505', message: 'duplicate key value violates unique constraint' } };
+            }
+            claimedReports.add(key);
+            return { data: null, error: null };
+          }
         };
       }
       if (tableName === 'trust_score_history') {
@@ -66,6 +81,7 @@ import { sendMonthlyPerformanceReports } from '../../../backend/lib/monthly-perf
 describe('sendMonthlyPerformanceReports (backend/lib/monthly-performance-reports.js)', () => {
   beforeEach(() => {
     businesses = [];
+    claimedReports = new Set();
     Object.keys(trustScoreByBusiness).forEach((k) => delete trustScoreByBusiness[k]);
     Object.keys(contactCountsByBusiness).forEach((k) => delete contactCountsByBusiness[k]);
   });
@@ -105,6 +121,20 @@ describe('sendMonthlyPerformanceReports (backend/lib/monthly-performance-reports
     const queued = enqueueSpy.mock.calls[0][0] as any;
     expect(queued.html).toContain('0 Employee');
     expect(queued.html).toContain('BRONZE');
+  });
+
+  test('does not re-send to the same business for the same period on a retried run', async () => {
+    businesses = [
+      { id: 'biz-4', name: 'Retry Biz', business_name: null, email: 'retry@realdomain.co.za', user_id: 'user-4', employee_count: 2 }
+    ];
+    const enqueueSpy = jest.spyOn(emailQueue, 'enqueue').mockResolvedValue({ id: 'q' } as any);
+
+    const first = await sendMonthlyPerformanceReports();
+    const second = await sendMonthlyPerformanceReports();
+
+    expect(first.sent).toBe(1);
+    expect(second.sent).toBe(0);
+    expect(enqueueSpy).toHaveBeenCalledTimes(1);
   });
 
   test('skips a business with no resolvable email', async () => {

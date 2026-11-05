@@ -100,6 +100,23 @@ const sensitiveLimiter = rateLimit({
   validate: { trustProxy: false, xForwardedForHeader: false }
 });
 
+// generate-blog has no auth (it backs the public, unauthenticated /blog
+// page -- see src/components/blog/BlogPage.tsx), and each request is a
+// real, billed Gemini call. sensitiveLimiter's 60-per-15-min ceiling is
+// sized for authenticated/admin-gated operations above and is far too
+// generous for an anonymous-reachable AI-generation endpoint.
+const aiGenerationLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 5, // 5 blog-generation requests per IP per 15-minute window
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    error: 'Too Many Requests',
+    message: 'Rate limit exceeded for AI content generation. Please wait before retrying.'
+  },
+  validate: { trustProxy: false, xForwardedForHeader: false }
+});
+
 // Import modular route controllers
 import { healthRoutes } from './routes/health.js';
 import { whatsappRoutes } from './routes/whatsapp.js';
@@ -255,7 +272,7 @@ app.use('/api/whatsapp/send-compliance', sensitiveLimiter);
 app.use('/api/whatsapp/whatchimp/send', sensitiveLimiter);
 app.use('/api/whatsapp/whatchimp/broadcast', sensitiveLimiter);
 app.use('/api/crm/campaigns', sensitiveLimiter);
-app.use('/api/agency/generate-blog', sensitiveLimiter);
+app.use('/api/agency/generate-blog', aiGenerationLimiter);
 // Was '/api/ai/advisor/chat' -- aiRoutes (./routes/ai.js) is mounted at
 // '/api', not '/api/ai', so the real path is '/api/advisor/chat'. The old
 // path never matched a single incoming request, so this limiter never ran.

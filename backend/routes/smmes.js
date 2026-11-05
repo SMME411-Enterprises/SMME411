@@ -28,8 +28,13 @@ function mapRowToSMME(row) {
   };
 }
 
-// GET /api/smmes
-router.get('/', async (_req, res) => {
+// GET /api/smmes -- returns every business's name, owner name, email,
+// phone, registration number, and compliance booleans. Previously
+// reachable with zero auth at all; this file has no legitimate frontend
+// caller and no self-service ownership model (unlike business.js's real
+// registration flow -- see PATCH /:id/compliance below, which already
+// treats this file as admin-only), so this bulk read is admin-only too.
+router.get('/', requireAdminRole, async (_req, res) => {
   try {
     const { data, error } = await supabase
       .from('businesses')
@@ -54,8 +59,13 @@ router.get('/', async (_req, res) => {
   }
 });
 
-// POST /api/smmes
-router.post('/', async (req, res) => {
+// POST /api/smmes -- writes free-text business details and self-reported
+// compliance flags directly into the real `businesses` table, with zero
+// verification of those claims. This file has no legitimate frontend caller
+// and no self-service ownership model (unlike business.js's real
+// registration flow -- see PATCH /:id/compliance below), so this write is
+// admin-only too.
+router.post('/', requireAdminRole, async (req, res) => {
   const { businessName, registrationNumber, ownerName, sector, province, employees, email, phone, sarsActive, beeAffidavit, coidaActive } = req.body;
   if (!businessName || !ownerName || !email) {
     res.status(400).json({ success: false, error: 'Missing required business details' });

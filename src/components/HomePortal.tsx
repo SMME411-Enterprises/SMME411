@@ -83,7 +83,13 @@ import { HeroSection } from './home/HeroSection';
 import { BusinessTypes } from './home/BusinessTypes';
 import { RegionalCoverage } from './home/RegionalCoverage';
 import { FAQSection } from './home/FAQSection';
-import { SlidingSponsorStrip } from './sponsors/SlidingSponsorStrip';
+// Lazy: 909 lines, rendered unconditionally but outside <main> after all
+// tab content -- not part of the critical above-the-fold render path, so
+// there's no reason for its code to block "/"'s initial JS parse. (Its
+// only other importer, VerifyCertificatePage, is itself inside an
+// already-lazy route chunk, so this doesn't hit the same
+// INEFFECTIVE_DYNAMIC_IMPORT trap OwnerGovernanceHub did above.)
+const SlidingSponsorStrip = React.lazy(() => import('./sponsors/SlidingSponsorStrip').then(m => ({ default: m.SlidingSponsorStrip })));
 import { QuickActionGrid } from './home/QuickActionGrid';
 // Lazy: this modal's own BusinessQRCardGenerator import pulls in jspdf
 // (vendor-pdf, ~608KB) -- another large, rarely-needed-on-first-paint
@@ -2558,7 +2564,9 @@ export default function HomePortal({
       </main>
 
       {/* DYNAMIC SPONSORS & LOGOS ADVERTISING SLIDING STRIP */}
-      <SlidingSponsorStrip triggerNotification={triggerNotification} />
+      <React.Suspense fallback={null}>
+        <SlidingSponsorStrip triggerNotification={triggerNotification} />
+      </React.Suspense>
 
       {/* PORTABLE INTERACTIVE ONBOARDING ENGINE WIZARD */}
       {isOnboardingOpen && (

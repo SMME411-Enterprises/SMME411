@@ -22,7 +22,18 @@ const repoRoot = path.resolve(__dirname, '..');
 const REPORT_PATH = path.join(repoRoot, 'lighthouse-report.json');
 const PREVIEW_PORT = 4173;
 const MIN_SCORE = 0.5; // honest floor for an unoptimized SPA -- see report comments below
-const RUNS_PER_ROUTE = 3; // median-of-3, matching Lighthouse CI's own default noise mitigation
+// Lighthouse CI's own default is median-of-3, but "/" (HomePortal, this
+// app's heaviest route) has shown far more run-to-run variance than that
+// on the actual GitHub Actions runner than locally: three separate CI
+// runs of this exact page on unchanged code medianed at 0.35, 0.53, and
+// 0.41, against a consistent ~0.53-0.54 locally. Per Lighthouse's own
+// variability guidance, simulated throttling (already the default used
+// here, and the right choice for a noisy shared runner -- DevTools
+// throttling offers no protection against host CPU contention at all)
+// still leaves meaningful spread on a contended host; running more
+// samples before taking the median is the documented mitigation for
+// exactly that, so this goes beyond lighthouse-ci's own default.
+const RUNS_PER_ROUTE = 5;
 
 // '/legal' has no matching <Route> in src/App.tsx (only '/legal/popia',
 // '/legal/privacy', '/legal/terms', '/legal/refund' do) -- it was silently

@@ -24,7 +24,14 @@ const PREVIEW_PORT = 4173;
 const MIN_SCORE = 0.5; // honest floor for an unoptimized SPA -- see report comments below
 const RUNS_PER_ROUTE = 3; // median-of-3, matching Lighthouse CI's own default noise mitigation
 
-const ROUTES = ['/', '/directory/public', '/verify', '/legal'];
+// '/legal' has no matching <Route> in src/App.tsx (only '/legal/popia',
+// '/legal/privacy', '/legal/terms', '/legal/refund' do) -- it was silently
+// falling through to App.tsx's catch-all `path="*"` route, which renders
+// HomePortal. That meant this list was really auditing HomePortal twice
+// under two different URLs while never checking a real LegalHub page --
+// and explains why "/" and "/legal" were consistently the two lowest,
+// most boundary-flaky scores (same heaviest component, audited twice).
+const ROUTES = ['/', '/directory/public', '/verify', '/legal/popia'];
 
 function waitForServer(url, timeoutMs = 30000) {
   const start = Date.now();

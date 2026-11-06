@@ -13,7 +13,6 @@ import { ReferralAttributionCapture } from './components/agency/ReferralAttribut
 
 // Directly import core HomePortal to prevent dynamic import chunk failure on root route
 import HomePortal from './components/HomePortal';
-import { OwnerGovernanceHub } from './components/admin/OwnerGovernanceHub';
 
 // Helper function to retry failed dynamic imports (e.g. stale Vite dev
 // chunks, or a transient esbuild/dev-server hiccup under CPU/memory
@@ -67,6 +66,14 @@ const PublicBusinessProfile = lazyWithRetry(() => import('./components/public/Pu
 const EnvironmentConfig = lazyWithRetry(() => import('./components/admin/EnvironmentConfig'));
 const AutomationDashboard = lazyWithRetry(() => import('./components/admin/AutomationDashboard').then(m => ({ default: m.AutomationDashboard })));
 const CommandCentre = lazyWithRetry(() => import('./components/command-centre/CommandCentre').then(m => ({ default: m.CommandCentre })));
+// 1710 lines -- was statically imported here despite only ever rendering
+// on admin routes (never the root route, unlike HomePortal above), which
+// forced it into the shared/common bundle regardless of HomePortal's and
+// CommandCentre's own lazy imports of it (Rollup's INEFFECTIVE_DYNAMIC_IMPORT
+// warning for exactly this). This was the real blocker behind "/"'s
+// Lighthouse performance score staying stuck at CI's lower bound even
+// after median-of-5 sampling -- the dead weight was always in the bundle.
+const OwnerGovernanceHub = lazyWithRetry(() => import('./components/admin/OwnerGovernanceHub').then(m => ({ default: m.OwnerGovernanceHub })));
 // Renamed from admin/CommandCentre.tsx -- its export shared the exact name
 // of the unrelated component above (command-centre/CommandCentre.tsx),
 // which owns the main /admin route; this one only ever mounts at

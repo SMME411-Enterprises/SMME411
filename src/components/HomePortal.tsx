@@ -40,7 +40,10 @@ import { api } from '../lib/api/APIClient';
 import { SEOHead } from './seo/SEOHead';
 import { UpgradePrompt } from './tiers/UpgradePrompt';
 import { TierComparison } from './tiers/TierComparison';
-import SMMECommandNode from './dashboard/SMMECommandNode';
+// Lazy: 797 lines, only rendered when businessPath === 'small_business'
+// (see its usage below) -- was still being eagerly parsed/executed on
+// every "/" load regardless of that condition.
+const SMMECommandNode = React.lazy(() => import('./dashboard/SMMECommandNode'));
 
 // Subsystems to render (lazily loaded for optimized bundle splitting)
 const FranchiseePortal = React.lazy(() => import('./dashboard/FranchiseePortal'));
@@ -130,7 +133,10 @@ const FreeBenefitsHub = React.lazy(() => import('./dashboard/FreeBenefitsHub').t
 import { JourneyNavigation } from './navigation/JourneyNavigation';
 const EnhancedMunicipalityOS = React.lazy(() => import('./municipality/EnhancedMunicipalityOS').then(m => ({ default: m.EnhancedMunicipalityOS })));
 const BankConnectWorkspace = React.lazy(() => import('./banking/BankConnectWorkspace').then(m => ({ default: m.BankConnectWorkspace })));
-import { OwnerGovernanceHub } from './admin/OwnerGovernanceHub';
+// Lazy: 1710 lines, only rendered for the 'governance'/'stakeholders' tabs
+// (see its usage below, already inside an existing Suspense boundary) --
+// was still being eagerly parsed/executed on every "/" load regardless.
+const OwnerGovernanceHub = React.lazy(() => import('./admin/OwnerGovernanceHub').then(m => ({ default: m.OwnerGovernanceHub })));
 import { SaleItem, InventoryItem, SLAContract, Supplier, WholesaleItem } from '../types';
 import { getMissionsForStage } from '../lib/onboarding/OnboardingEngine';
 import { getCurrentBusinessLevel } from '../lib/journey/business-levels';
@@ -1545,11 +1551,13 @@ export default function HomePortal({
       {/* SMME DEDICATED OPERATIONS DESK */}
       {businessPath === 'small_business' && (
         <div className="animate-fade-in" id="smme-growth-nodes-dashboard">
-          <SMMECommandNode 
-            businessInfo={businessInfo}
-            triggerNotification={triggerNotification}
-            onNavigateToTab={setActiveTab}
-          />
+          <React.Suspense fallback={<div className="p-8 text-center text-slate-400 font-mono text-xs animate-pulse">Loading operations desk...</div>}>
+            <SMMECommandNode
+              businessInfo={businessInfo}
+              triggerNotification={triggerNotification}
+              onNavigateToTab={setActiveTab}
+            />
+          </React.Suspense>
         </div>
       )}
 

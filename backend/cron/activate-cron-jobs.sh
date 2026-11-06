@@ -11,9 +11,36 @@
 #
 # Usage: activate-cron-jobs.sh [all|daily|followup|advisor-daily|advisor-weekly|certificate-expiry|monthly-performance]
 
-set -euo pipefail
+set -uo pipefail
 
 TASK="${1:-all}"
+ANY_TASK_FAILED=0
+
+# Every curl call below used to be `curl -s ... || echo "⚠️ ... failed"`.
+# curl without -f treats any HTTP response, including a 500 or 401, as
+# success -- only a network-level failure (DNS, connection refused,
+# timeout) would ever trip that `|| echo`. Combined with this script's
+# own exit code always being 0 (every command was individually guarded),
+# a real failure -- Gemini quota exhausted, Supabase down, a bad
+# CRON_SECRET -- surfaced only as one swallowed stdout line in a GitHub
+# Actions log nobody was watching; the workflow run itself always showed
+# green. run_task below makes curl itself fail on a non-2xx response
+# (--fail-with-body, which still prints the error body for diagnosis)
+# and records the failure so the script's own exit code goes non-zero at
+# the end -- the one signal GitHub Actions actually surfaces (a red run
+# in the Actions tab, and an email to the repo's configured watchers).
+# Every task still runs even if an earlier one failed, matching the
+# existing "run everything, note what broke" behaviour.
+run_task() {
+  local label="$1"
+  shift
+  if curl -sS --fail-with-body "$@"; then
+    return 0
+  fi
+  echo "⚠️ ${label} failed"
+  ANY_TASK_FAILED=1
+  return 0
+}
 
 echo "🚀 [$(date -u +'%Y-%m-%dT%H:%M:%SZ')] Bootstrapping SMME411 Cron Tasks (task: ${TASK})..."
 
@@ -29,11 +56,11 @@ fi
 if [ "$TASK" = "all" ] || [ "$TASK" = "daily" ]; then
   echo "📊 Triggering Daily Win Summary..."
 
-  curl -s -X POST "${SUPABASE_URL}/functions/v1/daily-win-summary" \
+  run_task "Daily Win Summary" -X POST "${SUPABASE_URL}/functions/v1/daily-win-summary" \
     -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" \
     -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" \
     -H "Content-Type: application/json" \
-    -d '{"trigger": "cron"}' || echo "⚠️ Daily Win Summary failed"
+    -d '{"trigger": "cron"}'
 
   # ====================================================================
   # ACTION FEED MAINTENANCE (Cleanup old resolved actions) -- runs
@@ -50,11 +77,11 @@ WHERE is_resolved = true
   AND deleted_at IS NULL;
 "
 
-  curl -s -X POST "${SUPABASE_URL}/rest/v1/rpc/execute_sql_maintenance" \
+  run_task "Action feed cleanup" -X POST "${SUPABASE_URL}/rest/v1/rpc/execute_sql_maintenance" \
     -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" \
     -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" \
     -H "Content-Type: application/json" \
-    -d "{\"query\": \"${CLEANUP_SQL}\"}" || echo "⚠️ Cleanup failed"
+    -d "{\"query\": \"${CLEANUP_SQL}\"}"
 fi
 
 # ====================================================================
@@ -70,11 +97,11 @@ fi
 if [ "$TASK" = "all" ] || [ "$TASK" = "followup" ]; then
   echo "📱 Triggering Follow-Up Engine..."
 
-  curl -s -X POST "${SUPABASE_URL}/functions/v1/followup-engine" \
+  run_task "Follow-up Engine" -X POST "${SUPABASE_URL}/functions/v1/followup-engine" \
     -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" \
     -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" \
     -H "Content-Type: application/json" \
-    -d '{"trigger": "cron"}' || echo "⚠️ Follow-up Engine failed"
+    -d '{"trigger": "cron"}'
 fi
 
 # ====================================================================
@@ -91,7 +118,7 @@ fi
 if [ "$TASK" = "all" ]; then
   if [ -n "${APP_BASE_URL:-}" ]; then
     echo "🔍 Triggering Production Monitor System Health check..."
-    curl -s -X POST "${APP_BASE_URL}/api/monitor" || echo "⚠️ Production Monitor check failed"
+    run_task "Production Monitor check" -X POST "${APP_BASE_URL}/api/monitor"
   else
     echo "ℹ️  Skipping Production Monitor health check -- APP_BASE_URL is not set (no deployed app URL yet)."
   fi
@@ -114,9 +141,9 @@ fi
 if [ "$TASK" = "all" ] || [ "$TASK" = "advisor-daily" ]; then
   if [ -n "${APP_BASE_URL:-}" ] && [ -n "${CRON_SECRET:-}" ]; then
     echo "🧭 Triggering Business Advisor (daily)..."
-    curl -s -X POST "${APP_BASE_URL}/api/advisor/business/run-daily" \
+    run_task "Business Advisor (daily)" -X POST "${APP_BASE_URL}/api/advisor/business/run-daily" \
       -H "x-cron-secret: ${CRON_SECRET}" \
-      -H "Content-Type: application/json" || echo "⚠️ Business Advisor (daily) failed"
+      -H "Content-Type: application/json"
   else
     echo "ℹ️  Skipping Business Advisor (daily) -- APP_BASE_URL and/or CRON_SECRET is not set."
   fi
@@ -134,9 +161,9 @@ fi
 if [ "$TASK" = "all" ] || [ "$TASK" = "advisor-weekly" ]; then
   if [ -n "${APP_BASE_URL:-}" ] && [ -n "${CRON_SECRET:-}" ]; then
     echo "🧭 Triggering Business Advisor (weekly)..."
-    curl -s -X POST "${APP_BASE_URL}/api/advisor/business/run-weekly" \
+    run_task "Business Advisor (weekly)" -X POST "${APP_BASE_URL}/api/advisor/business/run-weekly" \
       -H "x-cron-secret: ${CRON_SECRET}" \
-      -H "Content-Type: application/json" || echo "⚠️ Business Advisor (weekly) failed"
+      -H "Content-Type: application/json"
   else
     echo "ℹ️  Skipping Business Advisor (weekly) -- APP_BASE_URL and/or CRON_SECRET is not set."
   fi
@@ -155,9 +182,9 @@ fi
 if [ "$TASK" = "all" ] || [ "$TASK" = "certificate-expiry" ]; then
   if [ -n "${APP_BASE_URL:-}" ] && [ -n "${CRON_SECRET:-}" ]; then
     echo "📜 Triggering Certificate Expiry Reminders..."
-    curl -s -X POST "${APP_BASE_URL}/api/scheduled-emails/certificate-expiry-reminders" \
+    run_task "Certificate Expiry Reminders" -X POST "${APP_BASE_URL}/api/scheduled-emails/certificate-expiry-reminders" \
       -H "x-cron-secret: ${CRON_SECRET}" \
-      -H "Content-Type: application/json" || echo "⚠️ Certificate Expiry Reminders failed"
+      -H "Content-Type: application/json"
   else
     echo "ℹ️  Skipping Certificate Expiry Reminders -- APP_BASE_URL and/or CRON_SECRET is not set."
   fi
@@ -175,12 +202,17 @@ fi
 if [ "$TASK" = "all" ] || [ "$TASK" = "monthly-performance" ]; then
   if [ -n "${APP_BASE_URL:-}" ] && [ -n "${CRON_SECRET:-}" ]; then
     echo "📈 Triggering Monthly Performance Reports..."
-    curl -s -X POST "${APP_BASE_URL}/api/scheduled-emails/monthly-performance-reports" \
+    run_task "Monthly Performance Reports" -X POST "${APP_BASE_URL}/api/scheduled-emails/monthly-performance-reports" \
       -H "x-cron-secret: ${CRON_SECRET}" \
-      -H "Content-Type: application/json" || echo "⚠️ Monthly Performance Reports failed"
+      -H "Content-Type: application/json"
   else
     echo "ℹ️  Skipping Monthly Performance Reports -- APP_BASE_URL and/or CRON_SECRET is not set."
   fi
 fi
 
 echo "🏁 [$(date -u +'%Y-%m-%dT%H:%M:%SZ')] Maintenance session concluded."
+
+if [ "$ANY_TASK_FAILED" -eq 1 ]; then
+  echo "❌ At least one task above failed -- exiting non-zero so this run shows red, not a false-green." >&2
+  exit 1
+fi

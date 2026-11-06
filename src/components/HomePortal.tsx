@@ -70,7 +70,10 @@ const EcosystemPortsHub = React.lazy(() => import('./ecosystem/EcosystemPortsHub
 const PlatformModulesHub = React.lazy(() => import('./modules/PlatformModulesHub').then(m => ({ default: m.PlatformModulesHub })));
 const CRMPage = React.lazy(() => import('./crm/CRMPage').then(m => ({ default: m.CRMPage })));
 
-import { GrowthMetrics } from './dashboard/GrowthMetrics';
+// Lazy: recharts (vendor-charts, ~536KB) has no reason to sit on the root
+// route's critical path -- this was the single biggest contributor to the
+// Lighthouse performance floor failure (score 0.32 on /).
+const GrowthMetrics = React.lazy(() => import('./dashboard/GrowthMetrics').then(m => ({ default: m.GrowthMetrics })));
 
 // Revised Homepage Messaging components
 import { HeroSection } from './home/HeroSection';
@@ -79,7 +82,10 @@ import { RegionalCoverage } from './home/RegionalCoverage';
 import { FAQSection } from './home/FAQSection';
 import { SlidingSponsorStrip } from './sponsors/SlidingSponsorStrip';
 import { QuickActionGrid } from './home/QuickActionGrid';
-import { BusinessQRCardModal } from './public/BusinessQRCardModal';
+// Lazy: this modal's own BusinessQRCardGenerator import pulls in jspdf
+// (vendor-pdf, ~608KB) -- another large, rarely-needed-on-first-paint
+// dependency that had no business being on the root route's critical path.
+const BusinessQRCardModal = React.lazy(() => import('./public/BusinessQRCardModal').then(m => ({ default: m.BusinessQRCardModal })));
 
 // Navigation additions
 import { NAVIGATION, getVisibleFeatures } from './navigation/SimplifiedNavigation';
@@ -1549,12 +1555,14 @@ export default function HomePortal({
 
       {/* GROWTH METRICS & RECHARTS TREND VISUALIZER */}
       <div className="animate-fade-in" id="homeportal-growth-metrics-section">
-        <GrowthMetrics
-          businessName={businessInfo.name}
-          currentTrustScore={businessInfo.trustScore || TRUST_SCORE_BASELINE}
-          onNavigateToTab={setActiveTab}
-          onTriggerNotification={triggerNotification}
-        />
+        <React.Suspense fallback={<div className="p-8 text-center text-slate-400 font-mono text-xs animate-pulse">Loading growth metrics...</div>}>
+          <GrowthMetrics
+            businessName={businessInfo.name}
+            currentTrustScore={businessInfo.trustScore || TRUST_SCORE_BASELINE}
+            onNavigateToTab={setActiveTab}
+            onTriggerNotification={triggerNotification}
+          />
+        </React.Suspense>
       </div>
 
       {/* 2. THE FOUR PILLARS */}
@@ -2592,20 +2600,24 @@ export default function HomePortal({
       )}
 
       {/* CONTEXTUAL BUSINESS QR CARD EXPORT MODAL */}
-      <BusinessQRCardModal
-        isOpen={showHomeQRCardModal}
-        onClose={() => setShowHomeQRCardModal(false)}
-        businessData={{
-          businessId: businessInfo.id || 'b-gugulethu-trader',
-          businessName: businessInfo.name,
-          ownerName: businessInfo.owner,
-          sector: businessInfo.industry || businessInfo.businessType,
-          location: businessInfo.location,
-          cipcNumber: businessInfo.cipcNumber,
-          trustScore: businessInfo.trustScore
-        }}
-        triggerNotification={triggerNotification}
-      />
+      {showHomeQRCardModal && (
+        <React.Suspense fallback={null}>
+          <BusinessQRCardModal
+            isOpen={showHomeQRCardModal}
+            onClose={() => setShowHomeQRCardModal(false)}
+            businessData={{
+              businessId: businessInfo.id || 'b-gugulethu-trader',
+              businessName: businessInfo.name,
+              ownerName: businessInfo.owner,
+              sector: businessInfo.industry || businessInfo.businessType,
+              location: businessInfo.location,
+              cipcNumber: businessInfo.cipcNumber,
+              trustScore: businessInfo.trustScore
+            }}
+            triggerNotification={triggerNotification}
+          />
+        </React.Suspense>
+      )}
 
       {/* MOBILE BOTTOM NAVIGATION BAR & ACCESSIBLE DRAWER */}
       <MobileNav onNavigate={setActiveTab} activeTab={localActiveTab} trustScore={businessInfo.id ? businessInfo.trustScore : undefined} />

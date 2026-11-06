@@ -33,6 +33,19 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     chunkSizeWarningLimit: 1200,
+    modulePreload: {
+      // By default Vite preloads every chunk a dynamic import might need,
+      // including large vendor chunks (recharts/d3, jspdf/html2canvas,
+      // qrcode) that only a handful of lazy routes/features actually use.
+      // That inflated the root route's initial network payload by ~1.1MB
+      // of mostly-unused JS and was the main driver of its Lighthouse
+      // performance score failing the 0.5 floor. These chunks are still
+      // fetched the moment the feature that needs them is actually used
+      // (Vite injects the preload for that specific navigation then) --
+      // this only stops them being preloaded for every page regardless.
+      resolveDependencies: (_filename, deps) =>
+        deps.filter((dep) => !/\/vendor-(pdf|charts|qr)-/.test(dep)),
+    },
     rollupOptions: {
       output: {
         manualChunks(id) {

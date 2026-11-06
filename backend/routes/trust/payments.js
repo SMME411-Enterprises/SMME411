@@ -176,8 +176,16 @@ router.post('/payments/ozow/notify', async (req, res) => {
     
     // If it is a bank account verification, verify the account!
     if (TransactionReference && TransactionReference.startsWith('OZOW-VERIFY-')) {
-      const parts = TransactionReference.split('-');
-      const accountId = parts[2]; // OZOW-VERIFY-acc_id-timestamp
+      // Built by POST /payments/ozow/initialize as
+      // `OZOW-VERIFY-${accountId}-${Date.now()}` -- accountId itself is
+      // always `acc-<timestamp>` (see backend/routes/banking.js), so a
+      // naive `.split('-')[2]` only ever recovers the literal string
+      // "acc", never the real id. The trailing segment is always the pure
+      // numeric Date.now() this route appended, with no hyphens of its
+      // own, so the last "-" in the remainder is the real boundary.
+      const withoutPrefix = TransactionReference.slice('OZOW-VERIFY-'.length);
+      const lastDash = withoutPrefix.lastIndexOf('-');
+      const accountId = lastDash === -1 ? withoutPrefix : withoutPrefix.slice(0, lastDash);
       
       if (Status === 'Complete' || Status === 'COMPLETE' || Status === 'Success') {
         // Idempotent: Ozow may retry webhook delivery. Re-setting the same

@@ -1,6 +1,7 @@
 // src/components/command-centre/AICopilotDrawer.tsx
 import React, { useState } from 'react';
-import { 
+import { api } from '../../lib/api/APIClient';
+import {
   Sparkles, 
   X, 
   Send, 
@@ -71,22 +72,20 @@ export function AICopilotDrawer({
     if (!customQuery) setInputPrompt('');
     setIsLoading(true);
 
+    let replyText = '';
+    let isFallback = false;
     try {
-      const res = await fetch('/api/chat/fast', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message: textToSend,
-          systemPrompt: `You are Chief Executive Strategic Advisor for SMME411. Project: ${currentProject}. Provide structured, data-driven, practical executive analysis with bullet points and clear ROI recommendations.`
-        })
-      }).catch(() => null);
-
-      let replyText = '';
-      let isFallback = false;
-      if (res && res.ok) {
-        const data = await res.json();
-        replyText = data.reply || data.text;
-      } else {
+      // api.post attaches the real signed-in admin's bearer token --
+      // /api/chat/fast requires requireAuthenticatedUser, and a bare
+      // fetch() here (no Authorization header) previously 401'd on every
+      // call, so this always silently fell through to the fallback copy
+      // below (honestly labeled `isFallback`, but never actually true AI).
+      const data = await api.post<{ reply?: string; text?: string }>('/chat/fast', {
+        message: textToSend,
+        systemPrompt: `You are Chief Executive Strategic Advisor for SMME411. Project: ${currentProject}. Provide structured, data-driven, practical executive analysis with bullet points and clear ROI recommendations.`
+      });
+      replyText = data.reply || data.text || '';
+      if (!replyText) {
         isFallback = true;
         // High quality contextual fallback, used only when the live Gemini call fails
         if (textToSend.includes('runway') || textToSend.includes('Capital')) {

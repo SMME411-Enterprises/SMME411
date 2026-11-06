@@ -1,7 +1,9 @@
 // src/components/command-centre/tabs/AIPredictionsTab.tsx
 import React, { useState, useMemo } from 'react';
 import { PredictionChart, ScenarioButton, ScenarioPlanner } from '@/components/command-centre/PredictionChart';
-import { 
+import { api } from '@/lib/api/APIClient';
+import type { TaskItem } from '@/components/command-centre/TaskList';
+import {
   Sparkles, 
   Sliders, 
   TrendingUp, 
@@ -18,19 +20,24 @@ import {
 export interface AIPredictionsTabProps {
   project: string;
   onTriggerNotification?: (title: string, msg: string, type?: 'success' | 'alert' | 'info') => void;
+  setTasks?: React.Dispatch<React.SetStateAction<TaskItem[]>>;
 }
 
-export function AIPredictionsTab({ project, onTriggerNotification }: AIPredictionsTabProps) {
+export function AIPredictionsTab({ project, onTriggerNotification, setTasks }: AIPredictionsTabProps) {
   const [scenario, setScenario] = useState<'best' | 'most_likely' | 'worst'>('most_likely');
-  
+
   // Interactive Sensitivity Variables
   const [whatsappAdoption, setWhatsappAdoption] = useState(35); // 10% - 70%
   const [sefaGrantTranche, setSefaGrantTranche] = useState(750); // in R thousands
   const [fuelShockRate, setFuelShockRate] = useState(8); // 0% - 25%
-  
+
   // AI Copilot Generator States
   const [isGeneratingPlan, setIsGeneratingPlan] = useState(false);
   const [generatedPlan, setGeneratedPlan] = useState<string | null>(null);
+  // Tracks whether generatedPlan came from a real Gemini call or the local
+  // scripted fallback -- the footer below must never claim a model/
+  // confidence that didn't actually run.
+  const [planSource, setPlanSource] = useState<'ai' | 'fallback' | null>(null);
   const [tasksDispatched, setTasksDispatched] = useState(false);
 
   // Dynamic predictions mathematically affected by macro sliders
@@ -93,44 +100,72 @@ export function AIPredictionsTab({ project, onTriggerNotification }: AIPredictio
     setTasksDispatched(false);
 
     try {
-      // Query server AI endpoint or compute contextual strategic synthesis
-      const response = await fetch('/api/chat/fast', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message: `Generate 3 high-impact strategic executive directives for township retail expansion with WhatsApp adoption at ${whatsappAdoption}%, SEFA capital of R${sefaGrantTranche}k, and fuel shock at ${fuelShockRate}%. Keep concise and actionable.`,
-          systemPrompt: 'You are Chief Strategic Architect for SMME411. Provide three numbered, punchy, high-yield operational directives for township SMME growth.'
-        })
-      }).catch(() => null);
-
-      if (response && response.ok) {
-        const data = await response.json();
-        setGeneratedPlan(data.reply || data.text);
-      } else {
-        // High-fidelity fallback heuristic model
-        setGeneratedPlan(
-          `1. ⚡ **Activate Bulk VAS Distribution in Soweto & Umlazi**: Leverage current WhatsApp adoption (${whatsappAdoption}%) to route prepaid electricity and Lesaka airtime directly to top 150 Spazas.\n` +
-          `2. 🛡️ **Deploy Micro-Inventory Hedging vs Fuel Shock (${fuelShockRate}%)**: Buffer high-velocity staples (maize, cooking oil, canned goods) with 14-day advance supplier terms via Lesaka trade credit.\n` +
-          `3. 📈 **Allocate R${(sefaGrantTranche * 0.4).toFixed(0)}k SEFA Tranche to Field Verification Hardware**: Issue high-density NFC scanners to reduce queue drop-off by 42% across regional patrollers.`
-        );
-      }
+      // api.post attaches the real signed-in admin's bearer token --
+      // /api/chat/fast requires requireAuthenticatedUser, and a bare
+      // fetch() here (no Authorization header) previously 401'd on every
+      // single call, meaning this "AI" generator always silently used the
+      // scripted fallback below while still claiming a live Gemini model
+      // and a fabricated confidence score in the footer.
+      const data = await api.post<{ reply?: string; text?: string }>('/chat/fast', {
+        message: `Generate 3 high-impact strategic executive directives for township retail expansion with WhatsApp adoption at ${whatsappAdoption}%, SEFA capital of R${sefaGrantTranche}k, and fuel shock at ${fuelShockRate}%. Keep concise and actionable.`,
+        systemPrompt: 'You are Chief Strategic Architect for SMME411. Provide three numbered, punchy, high-yield operational directives for township SMME growth.'
+      });
+      setGeneratedPlan(data.reply || data.text || null);
+      setPlanSource('ai');
 
       if (onTriggerNotification) {
         onTriggerNotification('AI Strategic Directives Generated', 'Scenario stress-testing successfully synthesized high-yield operational plan.', 'success');
       }
     } catch (e) {
+      // Gemini unavailable (no API key, rate-limited, or network failure) --
+      // a scripted fallback so the generator still returns something
+      // useful, but it must never be presented as the live model's output.
       setGeneratedPlan(
-        `1. ⚡ **Scale WhatsApp Merchant POS**: Target 50 additional informal retail hubs.\n2. 🛡️ **Hedge Township Supply Lines**: Lock in distributor contracts.\n3. 📊 **Audit Offline Field Sync**: Prioritize high-density districts.`
+        `1. ⚡ **Activate Bulk VAS Distribution in Soweto & Umlazi**: Leverage current WhatsApp adoption (${whatsappAdoption}%) to route prepaid electricity and Lesaka airtime directly to top 150 Spazas.\n` +
+        `2. 🛡️ **Deploy Micro-Inventory Hedging vs Fuel Shock (${fuelShockRate}%)**: Buffer high-velocity staples (maize, cooking oil, canned goods) with 14-day advance supplier terms via Lesaka trade credit.\n` +
+        `3. 📈 **Allocate R${(sefaGrantTranche * 0.4).toFixed(0)}k SEFA Tranche to Field Verification Hardware**: Issue high-density NFC scanners to reduce queue drop-off by 42% across regional patrollers.`
       );
+      setPlanSource('fallback');
+      if (onTriggerNotification) {
+        onTriggerNotification('AI Strategic Directives Generated', 'Gemini was unavailable -- showing an offline heuristic plan instead.', 'info');
+      }
     } finally {
       setIsGeneratingPlan(false);
     }
   };
 
+  // Parses the plan's own "N. **Title**: rest" lines into real TaskItem
+  // entries in the shared Command Centre task board (CommandCentre.tsx's
+  // lifted `tasks` state, the same store TaskManagementTab reads and
+  // writes) -- previously this only flipped local UI state and fired a
+  // toast claiming injection into the task board, with nothing actually
+  // written anywhere.
   const handleDispatchTasks = () => {
+    if (!generatedPlan || !setTasks) {
+      setTasksDispatched(true);
+      return;
+    }
+
+    const lines = generatedPlan.split('\n').filter((l) => /^\d+\.\s/.test(l.trim()));
+    const newTasks: TaskItem[] = (lines.length ? lines : [generatedPlan]).map((line, idx) => {
+      const titleMatch = line.match(/\*\*(.+?)\*\*/);
+      const title = (titleMatch?.[1] || line.replace(/^\d+\.\s*/, '').slice(0, 80)).trim();
+      return {
+        id: `ai-directive-${Date.now()}-${idx}`,
+        title,
+        status: 'pending',
+        priority: 'high',
+        assignee: 'Unassigned',
+        dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+        category: 'AI Strategic Directive',
+        description: line.replace(/\*\*/g, '').replace(/^\d+\.\s*/, '').trim()
+      };
+    });
+
+    setTasks((prev) => [...newTasks, ...prev]);
     setTasksDispatched(true);
     if (onTriggerNotification) {
-      onTriggerNotification('Tasks Dispatched', '3 AI-generated directives successfully injected into Executive Task Management board!', 'success');
+      onTriggerNotification('Tasks Dispatched', `${newTasks.length} AI-generated directive(s) added to the Task Management board.`, 'success');
     }
   };
 
@@ -141,13 +176,13 @@ export function AIPredictionsTab({ project, onTriggerNotification }: AIPredictio
         <div>
           <div className="flex items-center gap-2">
             <span className="text-xl">🔮</span>
-            <h2 className="text-lg sm:text-xl font-bold text-slate-100">AI-Powered Forecasting & Predictive Model</h2>
+            <h2 className="text-lg sm:text-xl font-bold text-slate-100">What-If Scenario Model</h2>
             <span className="px-2 py-0.5 text-[10px] font-mono font-bold bg-indigo-500/10 text-indigo-400 light:text-indigo-600 border border-indigo-500/20 rounded-full">
-              Gemini 3.1 Neural Sim
+              Formula-based, not AI
             </span>
           </div>
           <p className="text-xs text-slate-400 mt-1">
-            Dynamic macroeconomic forecasting based on South African township market velocity, fuel volatility & grant capital flows.
+            Deterministic scenario scaling from the sliders below (WhatsApp adoption, SEFA capital, fuel shock) -- a planning tool, not a machine-learned forecast.
           </p>
         </div>
 
@@ -300,7 +335,9 @@ export function AIPredictionsTab({ project, onTriggerNotification }: AIPredictio
 
             <div className="flex items-center justify-between pt-3 border-t border-slate-800">
               <span className="text-[11px] text-slate-500 font-mono">
-                Model: Gemini 3.1 Flash Strategic Planner · Confidence: 96.4%
+                {planSource === 'ai'
+                  ? 'Live Gemini response (gemini-3.1-flash-lite via /api/chat/fast)'
+                  : 'Offline heuristic -- Gemini was unavailable for this request'}
               </span>
 
               <button

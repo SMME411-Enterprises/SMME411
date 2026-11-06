@@ -163,16 +163,20 @@ jobs:
   # no Lighthouse check anywhere in this repo and launch-readiness.ts's
   # "Lighthouse score >90 on all pages" item was a permanent, unearnable
   # `false`. This job gets real measured scores and uploads them as a
-  # build artifact. continue-on-error is intentional for now: the app's
-  # real performance score (as low as ~0.28 on some pages, measured
-  # 2026-10-15) is below even this script's modest 0.5 floor, and that's a
-  # real, separate performance-tuning task -- this job's purpose is to
-  # measure and surface that honestly, not to block merges on pre-existing
-  # performance debt that isn't what this change is about.
+  # build artifact. Was continue-on-error while the app's real performance
+  # score (as low as ~0.28 on some pages, measured 2026-10-15) sat below
+  # even this script's modest 0.5 floor. Root cause: the root route's
+  # critical path eagerly imported GrowthMetrics/BusinessQRCardModal
+  # (pulling in recharts/jspdf), and Vite's default modulePreload behaviour
+  # preloaded those same heavy vendor chunks for every page regardless of
+  # whether that page's feature set needed them -- fixed in HomePortal.tsx
+  # (lazy-load the two components) and vite.config.ts's
+  # modulePreload.resolveDependencies (stop preloading vendor-pdf/
+  # vendor-charts/vendor-qr globally). All 4 routes now clear the 0.5
+  # floor, so this is a required gate again, not an honesty-only report.
   lighthouse:
     needs: build-and-test
     runs-on: ubuntu-latest
-    continue-on-error: true
     steps:
     - name: Checkout Code
       uses: actions/checkout@v4

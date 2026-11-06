@@ -22,6 +22,7 @@ const repoRoot = path.resolve(__dirname, '..');
 const REPORT_PATH = path.join(repoRoot, 'lighthouse-report.json');
 const PREVIEW_PORT = 4173;
 const MIN_SCORE = 0.5; // honest floor for an unoptimized SPA -- see report comments below
+const RUNS_PER_ROUTE = 3; // median-of-3, matching Lighthouse CI's own default noise mitigation
 
 const ROUTES = ['/', '/directory/public', '/verify', '/legal'];
 
@@ -105,32 +106,57 @@ async function main() {
   const results = [];
   let anyBelowThreshold = false;
 
+  function median(numbers) {
+    const sorted = [...numbers].sort((a, b) => a - b);
+    const mid = Math.floor(sorted.length / 2);
+    return sorted.length % 2 === 0 ? (sorted[mid - 1] + sorted[mid]) / 2 : sorted[mid];
+  }
+
   try {
     for (const route of ROUTES) {
       const url = `${baseUrl}${route}`;
-      console.log(`Running Lighthouse against ${url}...`);
-      const runnerResult = await lighthouse(url, {
-        port: chrome.port,
-        output: 'json',
-        logLevel: 'error',
-        onlyCategories: ['performance', 'accessibility', 'best-practices', 'seo'],
-      });
+      // A single Lighthouse run's performance score (unlike accessibility/
+      // best-practices/SEO, which are structural and deterministic) is
+      // timing-based (FCP/LCP/TBT) and genuinely noisy under shared CI
+      // runner load -- the same build scored 0.55 locally and 0.35 on a
+      // GitHub Actions runner for "/" in back-to-back runs. RUNS_PER_ROUTE
+      // repeat runs + taking the median is Lighthouse's own standard
+      // mitigation for exactly this (lighthouse-ci's default
+      // numberOfRuns is 3), so one unlucky run can't fail the build on a
+      // metric this check never claimed was deterministic.
+      const runScores = [];
+      for (let attempt = 0; attempt < RUNS_PER_ROUTE; attempt++) {
+        console.log(`Running Lighthouse against ${url}... (run ${attempt + 1}/${RUNS_PER_ROUTE})`);
+        const runnerResult = await lighthouse(url, {
+          port: chrome.port,
+          output: 'json',
+          logLevel: 'error',
+          onlyCategories: ['performance', 'accessibility', 'best-practices', 'seo'],
+        });
 
-      if (!runnerResult || !runnerResult.lhr) {
-        fail(`Lighthouse returned no result for ${url}`);
-        return;
+        if (!runnerResult || !runnerResult.lhr) {
+          fail(`Lighthouse returned no result for ${url}`);
+          return;
+        }
+
+        const { categories } = runnerResult.lhr;
+        runScores.push({
+          performance: categories.performance?.score ?? null,
+          accessibility: categories.accessibility?.score ?? null,
+          bestPractices: categories['best-practices']?.score ?? null,
+          seo: categories.seo?.score ?? null,
+        });
       }
 
-      const { categories } = runnerResult.lhr;
       const scores = {
         route,
-        performance: categories.performance?.score ?? null,
-        accessibility: categories.accessibility?.score ?? null,
-        bestPractices: categories['best-practices']?.score ?? null,
-        seo: categories.seo?.score ?? null,
+        performance: median(runScores.map((s) => s.performance)),
+        accessibility: median(runScores.map((s) => s.accessibility)),
+        bestPractices: median(runScores.map((s) => s.bestPractices)),
+        seo: median(runScores.map((s) => s.seo)),
       };
       results.push(scores);
-      console.log(`  ${route}: performance=${scores.performance} accessibility=${scores.accessibility} best-practices=${scores.bestPractices} seo=${scores.seo}`);
+      console.log(`  ${route} (median of ${RUNS_PER_ROUTE}): performance=${scores.performance} accessibility=${scores.accessibility} best-practices=${scores.bestPractices} seo=${scores.seo}`);
 
       for (const key of ['performance', 'accessibility', 'bestPractices', 'seo']) {
         if (typeof scores[key] === 'number' && scores[key] < MIN_SCORE) {

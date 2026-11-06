@@ -39,7 +39,9 @@ import { api } from '../lib/api/APIClient';
 
 import { SEOHead } from './seo/SEOHead';
 import { UpgradePrompt } from './tiers/UpgradePrompt';
-import { TierComparison } from './tiers/TierComparison';
+// Lazy: only rendered for localActiveTab === 'tiers', already inside the
+// existing <main> Suspense boundary below.
+const TierComparison = React.lazy(() => import('./tiers/TierComparison').then(m => ({ default: m.TierComparison })));
 // Lazy: 797 lines, only rendered when businessPath === 'small_business'
 // (see its usage below) -- was still being eagerly parsed/executed on
 // every "/" load regardless of that condition.
@@ -107,12 +109,16 @@ import { Header } from './layout/Header';
 import { First15Minutes } from './onboarding/First15Minutes';
 import { ContextualOnboarding } from './onboarding/ContextualOnboarding';
 const MasterDashboard = React.lazy(() => import('./dashboard/MasterDashboard'));
-import { QuickOnboarding } from './onboarding/QuickOnboarding';
+// Lazy: only rendered for localActiveTab === 'onboarding', already inside
+// the existing <main> Suspense boundary below.
+const QuickOnboarding = React.lazy(() => import('./onboarding/QuickOnboarding').then(m => ({ default: m.QuickOnboarding })));
 import { UI_LABELS } from '../lib/design-system/language';
 import { ContextualMessage } from './ui/ContextualMessage';
 import { Celebration } from './ui/Celebration';
 import { BusinessLevelDisplay } from './levels/BusinessLevels';
-import { BusinessHealthCheck } from './onboarding/BusinessHealthCheck';
+// Lazy: only rendered for localActiveTab === 'health', already inside the
+// existing <main> Suspense boundary below.
+const BusinessHealthCheck = React.lazy(() => import('./onboarding/BusinessHealthCheck').then(m => ({ default: m.BusinessHealthCheck })));
 const EmailDashboard = React.lazy(() => import('./email/EmailDashboard').then(m => ({ default: m.EmailDashboard })));
 import BlogModal from './BlogModal';
 

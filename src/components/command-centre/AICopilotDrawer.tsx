@@ -88,10 +88,18 @@ export function AICopilotDrawer({
       if (!replyText) {
         isFallback = true;
         // High quality contextual fallback, used only when the live Gemini call fails
+        // These offline-fallback replies are correctly labeled isFallback,
+        // but used to cite specific decimal-precision figures (exact ARR/
+        // burn-rate rand amounts, a 98.4% uptime figure, 42%/33%/25% error
+        // breakdowns) with nothing behind them -- no backend aggregation
+        // anywhere actually computes these. A real-looking error-code
+        // taxonomy (REJECTION_CODES in src/lib/offline-first.ts) made the
+        // invented percentages next to it easy to mistake for real
+        // historical stats. Kept qualitative instead of inventing numbers.
         if (textToSend.includes('runway') || textToSend.includes('Capital')) {
-          replyText = `### 📊 Financial Runway & Working Capital Assessment (Q3 2026)\n- **Projected ARR**: R1,506,000 (MRR: R125,500 with 1.8% monthly churn).\n- **Burn Rate**: R42,000/month across cloud infrastructure and field agent logistics.\n- **Runway**: **14.2 Months** of operational buffer.\n- **Executive Recommendation**: Activate the R750k SEFA enterprise tranche to fund 500 subsidized Lesaka smart POS terminals.`;
+          replyText = `### 📊 Financial Runway & Working Capital Guidance\nThis is offline guidance, not a live computed figure -- check the real Revenue dashboard for your actual MRR/ARR and burn rate.\n- **General approach**: track monthly recurring revenue against fixed costs (cloud infrastructure, field agent logistics) to estimate your real runway.\n- **If runway is tight**: consider the SEFA enterprise funding tranche to subsidize smart POS terminal rollout rather than carrying that cost alone.`;
         } else if (textToSend.includes('Sync') || textToSend.includes('CIPC') || textToSend.includes('Audit')) {
-          replyText = `### 🔍 Offline Sync & Registration Rejection Audit\n- **Field Gateway Status**: 98.4% uptime across Soweto, Umlazi, and Khayelitsha.\n- **Top Stuck Record Factors**:\n  1. \`ERR_CIPC_MISMATCH\` (42%): Director legal name discrepancies against CIPC registered entities.\n  2. \`ERR_ZA_PHONE_INVALID\` (33%): Mobile subscriber numbers missing international prefixes.\n  3. \`ERR_NET_TIMEOUT\` (25%): High-latency edge drops on remote cellular towers.\n- **Action**: Utilize the new **Itemized Sync Progress Tracker** to self-correct records inline without supervisor escalation.`;
+          replyText = `### 🔍 Offline Sync & Registration Rejection Guidance\nThis is offline guidance, not a live computed figure -- check the real Itemized Sync Progress Tracker for your actual stuck-record counts and causes.\n- **Common causes of stuck records** (see REJECTION_CODES in the sync engine): \`ERR_CIPC_MISMATCH\` (director legal name doesn't match CIPC records), \`ERR_ZA_PHONE_INVALID\` (mobile number missing the international prefix), \`ERR_NET_TIMEOUT\` (high-latency connection drops).\n- **Action**: Use the Itemized Sync Progress Tracker to see which of these actually applies to your stuck records and self-correct inline.`;
         } else {
           replyText = `### ⚡ Executive Strategic Directives for ${currentProject.toUpperCase()}\n1. **Expand WhatsApp Micro-POS**: Scale instant receipts to 200 informal traders.\n2. **B2B Bulk Commodity Buying**: Aggregate purchasing power for maize and cooking oil to expand gross margins by 4.2%.\n3. **CIPC Fast-Track Registry**: Embed automated South African ID checksum validation into pre-patrol checklist.`;
         }

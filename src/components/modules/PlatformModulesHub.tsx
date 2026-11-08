@@ -802,6 +802,10 @@ export function PlatformModulesHub({
               onSaveSLA={(newContract: any) => {
                 // Session-only tracking (no backend SLA table exists) --
                 // "Stored"/"ledger" overclaimed persistence this never had.
+                // hasSLA IS a real, persisted businessInfo field though (read
+                // by getMissionsForStage's SLA missions), so still set it --
+                // matches HomePortal's own onSaveSLA handler.
+                setBusinessInfo?.((prev: any) => ({ ...prev, hasSLA: true }));
                 notify("SLA Recorded", `Supplier contract with ${newContract?.supplierName || 'partner'} tracked for this session.`, "success");
               }}
               onDeleteSLA={() => {}}

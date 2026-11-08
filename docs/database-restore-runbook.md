@@ -69,6 +69,15 @@ PITR feature and confirm it's enabled on the project dashboard first.
 
 ## Full disaster-recovery drill
 
+As of this writing, `.github/workflows/backup-database.yml` already runs this
+exact drill automatically every night: it restores that run's fresh backup
+into a disposable Postgres container and verifies real tables land, so the
+"is the backup restorable" question is now checked continuously rather than
+only when a human remembers to. The manual quarterly drill below is still
+worth doing periodically anyway -- it exercises the real restore target
+(e.g. a staging Supabase project, not a disposable CI container) and the
+human steps in an actual incident, which the automated CI check doesn't cover.
+
 Periodically (recommended: quarterly), actually run Steps 1-3 above against a
 throwaway database to confirm backups are restorable, not just that the
 backup job reports success. Record the date and outcome here once a real

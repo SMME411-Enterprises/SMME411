@@ -14,6 +14,7 @@ import { Card } from '../ui/Card';
 
 export function TrustStackDashboard() {
   const [businesses, setBusinesses] = useState<any[]>([]);
+  const [businessSearch, setBusinessSearch] = useState('');
   const [selectedBusiness, setSelectedBusiness] = useState<any | null>(null);
   const [categories, setCategories] = useState<TrustCategory[]>([]);
   const [elements, setElements] = useState<TrustElement[]>([]);
@@ -46,10 +47,22 @@ export function TrustStackDashboard() {
     }
   };
 
-  const loadBusinesses = async () => {
+  // Was an unbounded `select('*')` over the whole businesses table, rendered
+  // in full with no pagination -- fine while the table is small, but the
+  // platform's own stated target is 10,000 businesses, at which point this
+  // single query and the unvirtualized list below it would both degrade.
+  // Capped to a bounded page, newest-first, with a real server-side search
+  // (not just filtering the loaded 200) for finding anything older.
+  const BUSINESS_PAGE_SIZE = 200;
+
+  const loadBusinesses = async (search?: string) => {
     setLoading(true);
     try {
-      const { data } = await supabase.from('businesses').select('*');
+      let query = supabase.from('businesses').select('*').order('created_at', { ascending: false }).limit(BUSINESS_PAGE_SIZE);
+      if (search && search.trim()) {
+        query = query.ilike('name', `%${search.trim()}%`);
+      }
+      const { data } = await query;
       if (data) {
         setBusinesses(data);
         // Default select first business if none selected
@@ -155,14 +168,23 @@ export function TrustStackDashboard() {
         <Card radius="2xl" padding="sm" className="lg:col-span-4 space-y-4">
           <div className="flex justify-between items-center border-b border-slate-800 pb-3">
             <h3 className="font-bold text-sm text-slate-100 font-mono uppercase tracking-wider">Enterprise Accounts</h3>
-            <button 
-              onClick={loadBusinesses} 
+            <button
+              onClick={() => loadBusinesses(businessSearch)}
               className="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg transition-all"
               title="Refresh ledger"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             </button>
           </div>
+
+          <input
+            type="text"
+            value={businessSearch}
+            onChange={(e) => setBusinessSearch(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') loadBusinesses(businessSearch); }}
+            placeholder={`Search by name... (showing latest ${BUSINESS_PAGE_SIZE})`}
+            className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-indigo-500/50"
+          />
 
           <div className="space-y-2.5 max-h-[450px] overflow-y-auto pr-1">
             {businesses.map((biz) => {

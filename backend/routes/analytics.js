@@ -2,7 +2,6 @@
 import { Router } from 'express';
 import { PredictiveAnalytics } from '../../src/lib/analytics/predictive-analytics.js';
 import { metricTracker } from '../../src/lib/analytics/metricTracker.js';
-import { intelligentRecommendationEngine } from '../../src/lib/recommendations/intelligent-engine.js';
 import { requireAdminRole } from '../middleware/adminAuth.js';
 
 const router = Router();
@@ -76,13 +75,10 @@ router.get('/metrics/summary', (req, res) => {
   }
 });
 
-router.get('/recommendations/:businessId', async (req, res) => {
-  try {
-    const recommendations = await intelligentRecommendationEngine.getRecommendations(req.params.businessId);
-    res.json({ success: true, recommendations });
-  } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
-  }
-});
+// Was a /recommendations/:businessId route backed by
+// src/lib/recommendations/intelligent-engine.ts -- deleted along with its
+// sibling recommendation-engine.ts as fully orphaned from any real UI (this
+// whole router already has no real frontend caller per the comment above,
+// and that engine had zero callers anywhere else either).
 
 export { router as analyticsRoutes };

@@ -43,7 +43,13 @@ export default function ComplianceTracker({
   onDeleteSLA,
   businessTier = 'tier1'
 }: ComplianceTrackerProps) {
-  const [activeSubTab, setActiveSubTab] = useState<'effortless' | 'cipc' | 'banking' | 'permit' | 'sla' | 'certification' | 'beneficial_ownership'>('effortless');
+  // Defaults to 'cipc' instead of 'effortless' -- the AI-chat/filing-calendar
+  // tab accepts an onCIPCRegister prop it never actually calls, so a user
+  // landing on this screen to register their CIPC number (the single most
+  // common reason to open Compliance at all) used to need an extra click
+  // just to reach the one sub-tab that can actually do that. All sub-tabs,
+  // including 'effortless', stay equally one click away either way.
+  const [activeSubTab, setActiveSubTab] = useState<'effortless' | 'cipc' | 'banking' | 'permit' | 'sla' | 'certification' | 'beneficial_ownership'>('cipc');
 
   const [readiness, setReadiness] = useState<CertificationReadiness[]>([]);
   const [loadingReadiness, setLoadingReadiness] = useState(false);

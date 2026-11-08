@@ -231,17 +231,20 @@ export function AIBusinessManager({
         mode: chatMode
       });
 
-      let replyText = "Molo! I have analyzed your request against current SA SMME compliance standards.";
-      if (data.success && data.text) {
-        replyText = data.text;
-      } else if (data.reply) {
-        replyText = data.reply;
-      }
+      // No canned "I have analyzed your request..." claim when the API
+      // call succeeds but returns no real text/reply -- that used to show
+      // unconditionally on this specific edge case with no disclosure,
+      // unlike the honest catch-block fallback below for an actual request
+      // failure. An empty-but-successful response gets the same honest
+      // treatment instead of a fabricated-sounding "analyzed" claim.
+      const replyText = (data.success && data.text) ? data.text
+        : data.reply ? data.reply
+        : null;
 
       const aiMsg: ChatMessage = {
         id: `ai-${Date.now()}`,
         sender: 'ai',
-        text: replyText,
+        text: replyText ?? `Sorry ${user.name}, the advisor service didn't return a response just now. Please try again in a moment.`,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         mode: chatMode
       };

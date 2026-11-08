@@ -1,6 +1,6 @@
 import React from 'react';
 import { Shield, Award, CheckCircle, ArrowUpRight, HelpCircle } from 'lucide-react';
-import { getTrustTier } from '@/lib/score/trustScale';
+import { getTrustTier, getNextTrustTier, pointsToNextTier } from '@/lib/score/trustScale';
 
 interface BreakdownItem {
   id: string;
@@ -43,6 +43,13 @@ export function GranularTrustScore({ score, level: levelProp, breakdown = [] }: 
   // have it.
   const level = LEVEL_STYLES[(levelProp || '').toUpperCase()] || LEVEL_STYLES[levelFromScore(score)];
 
+  // trustScale.ts already computes exactly this ("points still needed to
+  // reach the next tier") but had zero callers anywhere in the app -- no
+  // screen ever told a user concretely how close they are to the next
+  // tier, despite the data existing. Surfaced here next to the tier badge.
+  const nextTier = getNextTrustTier(score);
+  const pointsNeeded = pointsToNextTier(score);
+
   return (
     <div className="p-6 bg-slate-950/40 border border-slate-800/80 rounded-3xl space-y-6" id="granular-trust-score-widget">
       {/* Main Score Header */}
@@ -57,9 +64,14 @@ export function GranularTrustScore({ score, level: levelProp, breakdown = [] }: 
               <span className="text-3xl font-black text-slate-100 font-mono tracking-tight">{score}</span>
               <span className="text-xs text-slate-500 font-mono font-bold">/ 1000 pts</span>
             </div>
+            <p className="text-[10px] text-slate-500 font-mono mt-1">
+              {nextTier
+                ? <>+{pointsNeeded} pts to reach <span className="text-slate-300 font-bold">{nextTier.name}</span></>
+                : 'Highest tier reached'}
+            </p>
           </div>
         </div>
-        
+
         <div className={`px-4 py-2 rounded-2xl border font-mono text-xxs font-bold uppercase tracking-wider ${level.bg} ${level.color} flex items-center gap-1.5`}>
           <Award size={13} />
           {level.name}

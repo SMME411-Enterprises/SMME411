@@ -162,14 +162,21 @@ export const getMissionsForStage = (stage: BusinessStage, business: BusinessInfo
   });
 
   // Stage 5: Compliant
+  // Was: title "Secure Municipal Permit" + isCompleted only on permitStatus
+  // === 'approved'. There's no real municipal backend integration anywhere
+  // in this codebase (see ComplianceTracker.tsx/EffortlessCompliance.tsx's
+  // own disclosures) -- real handlers only ever set 'pending' (an honest,
+  // self-reported checklist), never 'approved', so this mission could never
+  // actually complete. Retitled to match what's real instead of requiring a
+  // state nothing can produce.
   list.push({
     id: 'm-comp-1',
-    title: 'Secure Municipal Permit',
-    description: 'Apply for the official City of Cape Town informal trader municipal operating permit.',
+    title: 'Complete Trading Readiness Checklist',
+    description: 'Work through the informal trading readiness checklist for your municipality (self-reported, not an official permit).',
     stage: 'compliant',
     rewardValue: 15,
-    isCompleted: business.permitStatus === 'approved',
-    actionLabel: 'File Permit Application',
+    isCompleted: business.permitStatus === 'approved' || business.permitStatus === 'pending',
+    actionLabel: 'Open Readiness Checklist',
     type: 'compliance'
   });
   list.push({

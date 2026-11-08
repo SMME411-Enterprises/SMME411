@@ -6,7 +6,7 @@ import {
   Send, Sparkles, Building2, ExternalLink, ArrowLeft, 
   Award, Star, Crown, Gem, Shield, Share2, Clipboard, Bookmark, QrCode, Download
 } from 'lucide-react';
-import { isFundingReady, TRUST_SCORE_BASELINE } from '../../lib/score/trustScale';
+import { isFundingReady, getTrustTier, TRUST_SCORE_BASELINE, FUNDING_READY_SCORE } from '../../lib/score/trustScale';
 import { verificationEngine, VerifiedBusinessDNA } from '../../lib/verification/VerifiedDNA';
 import { TrustBadgeSet } from '../trust/TrustBadge';
 import { BusinessProfileSEO } from '../seo/BusinessProfileSEO';
@@ -146,7 +146,12 @@ export default function PublicBusinessProfile({
   }
 
   const score = verifiedDNA.verified.trustScore || TRUST_SCORE_BASELINE;
-  const isEligibleForFunding = score >= 650;
+  // Was a separate hardcoded 650 cutoff -- the canonical funding-ready
+  // threshold (src/lib/score/trustScale.ts) is 700, so a business scoring
+  // 650-699 used to be told here it "satisfies cooperative funding
+  // requirements" while every other real surface in the app would say it
+  // isn't funding-ready yet.
+  const isEligibleForFunding = isFundingReady(score);
 
   // Real per-source verification status (src/lib/verification/VerifiedDNA.ts)
   // -- everything below that displays a compliance badge must read from
@@ -218,12 +223,20 @@ export default function PublicBusinessProfile({
             <PolishedPublicProfile
               business={{
                 id: business.id || finalBusinessId,
-                name: business.name || 'Gugulethu Spaza Traders (Pty) Ltd',
-                owner: business.ownerName || 'Thokozani Nkwanyana',
-                sector: business.sector || 'FMCG Retail & Wholesale',
-                location: business.location || 'Gugulethu Square, Section 3, Cape Town',
-                email: business.contactEmail || business.email || 'thokozani@smme411.biz',
-                phone: business.phone || '+27 82 555 0192',
+                // Was: specific plausible-looking demo values ('Gugulethu
+                // Spaza Traders (Pty) Ltd', 'Thokozani Nkwanyana', a real-
+                // looking phone number) shown as this business's real
+                // identity/contact info whenever a field was genuinely
+                // missing -- a visitor had no way to tell a fabricated
+                // fallback from real data. Honest 'Not provided' instead,
+                // matching the public-site Next.js profile's own '-' for a
+                // missing trust score.
+                name: business.name || 'Not provided',
+                owner: business.ownerName || 'Not provided',
+                sector: business.sector || 'Not provided',
+                location: business.location || 'Not provided',
+                email: business.contactEmail || business.email || 'Not provided',
+                phone: business.phone || 'Not provided',
                 trustScore: score,
                 verified: verifiedSources.cipc || verifiedSources.sars || verifiedSources.bank,
                 lastVerified: verifiedDNA.verified.lastVerified.slice(0, 10),
@@ -264,9 +277,9 @@ export default function PublicBusinessProfile({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-400 font-mono">
-                  <span className="flex items-center gap-1"><MapPin className="w-4 h-4 text-slate-500" /> {business.location || "Soweto, GP"}</span>
-                  <span>• Est: {business.established || "2021"}</span>
-                  <span>• Employees: {business.employees || 5}</span>
+                  <span className="flex items-center gap-1"><MapPin className="w-4 h-4 text-slate-500" /> {business.location || "Not provided"}</span>
+                  {business.established && <span>• Est: {business.established}</span>}
+                  {typeof business.employees === 'number' && <span>• Employees: {business.employees}</span>}
                   {business.cipcNumber && <span>• CIPC: {business.cipcNumber}</span>}
                 </div>
               </div>
@@ -275,7 +288,7 @@ export default function PublicBusinessProfile({
               <div className="shrink-0">
                 <TrustBadgeSet
                   trustScore={score}
-                  level={score >= 850 ? 'GOLD' : 'SILVER'}
+                  level={getTrustTier(score).id.toUpperCase()}
                   verified={verifiedSources.cipc || verifiedSources.sars || verifiedSources.bank}
                   featured={score >= 750}
                   fundingReady={isEligibleForFunding}
@@ -295,7 +308,12 @@ export default function PublicBusinessProfile({
               <Card radius="3xl" padding="md" className="md:p-8 space-y-4">
                 <h3 className="font-bold text-xs text-slate-100 uppercase tracking-wider font-mono">Corporate Mission & Profile</h3>
                 <p className="text-xs text-slate-300 leading-relaxed font-sans">
-                  {business.description || `${business.name} is a high-performing South African SMME delivering top-tier ${business.industry || 'services'}. Fully verified via the SMME411 compliance stack, confirming active commercial operations, POPIA conformity, and SARS digital compliance pin status.`}
+                  {/* Was a fallback claiming "Fully verified... confirming
+                      active commercial operations, POPIA conformity, and
+                      SARS digital compliance pin status" for ANY business
+                      with no real description -- a false verification claim
+                      regardless of this business's actual verifiedSources. */}
+                  {business.description || 'No business description provided yet.'}
                 </p>
                 
                 {business.industry && (
@@ -413,7 +431,7 @@ export default function PublicBusinessProfile({
                   <p className="text-[10px] text-slate-400 leading-relaxed font-sans">
                     {isEligibleForFunding 
                       ? "This enterprise satisfies cooperative funding requirements. Introduce to commercial lenders & SEFA hubs."
-                      : "Raise Trust score above 650 to unlock direct introduction pipelines to Nedbank & IDC hubs."}
+                      : `Raise your Trust Score to ${FUNDING_READY_SCORE} or above to unlock direct introduction pipelines to Nedbank & IDC hubs.`}
                   </p>
 
                   <button 
@@ -443,7 +461,7 @@ export default function PublicBusinessProfile({
                     <div>
                       <span className="text-[8px] text-slate-500 block uppercase font-bold">Public Email</span>
                       <a href={`mailto:${business.contactEmail || business.email}`} className="hover:text-indigo-400 text-slate-300 transition-colors">
-                        {business.contactEmail || business.email || "info@smme411.biz"}
+                        {business.contactEmail || business.email || "Not provided"}
                       </a>
                     </div>
                   </div>
@@ -453,7 +471,7 @@ export default function PublicBusinessProfile({
                     <div>
                       <span className="text-[8px] text-slate-500 block uppercase font-bold">Vetted Phone</span>
                       <a href={`tel:${business.phone}`} className="hover:text-indigo-400 text-slate-300 transition-colors">
-                        {business.phone || "+27 83 555 0192"}
+                        {business.phone || "Not provided"}
                       </a>
                     </div>
                   </div>
@@ -462,7 +480,7 @@ export default function PublicBusinessProfile({
                     <MapPin className="w-4 h-4 text-indigo-400 shrink-0 mt-0.5" />
                     <div>
                       <span className="text-[8px] text-slate-500 block uppercase font-bold">Registered Office Address</span>
-                      <span className="text-slate-300 leading-normal">{business.address || "Soweto Zone 1, Johannesburg, 1804"}</span>
+                      <span className="text-slate-300 leading-normal">{business.address || "Not provided"}</span>
                     </div>
                   </div>
                 </div>
@@ -501,12 +519,12 @@ export default function PublicBusinessProfile({
         onClose={() => setShowQRCardModal(false)}
         businessData={{
           businessId: business.id || finalBusinessId,
-          businessName: business.name || 'Gugulethu Spaza Traders (Pty) Ltd',
-          ownerName: business.ownerName || business.owner || 'Thokozani Nkwanyana',
-          sector: business.sector || business.industry || 'FMCG Retail & Wholesale',
-          location: business.location || 'Gugulethu Square, Cape Town',
-          phone: business.phone || '+27 82 555 0192',
-          email: business.contactEmail || business.email || 'thokozani@smme411.biz',
+          businessName: business.name || 'Not provided',
+          ownerName: business.ownerName || business.owner || 'Not provided',
+          sector: business.sector || business.industry || 'Not provided',
+          location: business.location || 'Not provided',
+          phone: business.phone || 'Not provided',
+          email: business.contactEmail || business.email || 'Not provided',
           cipcNumber: business.cipcNumber || business.registrationNumber,
           trustScore: score,
           verifiedSources

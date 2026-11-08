@@ -7,7 +7,6 @@ import * as WidgetLibrary from './widgets';
 import { BusinessInfo, SaleItem, InventoryItem } from '../../types';
 import { VISUAL_CONSISTENCY } from '../../lib/design-system/visual-consistency';
 import { CLICK_REDUCTION } from '../../lib/ux/click-reduction';
-import { DEDUPLICATION } from '../../lib/ux/deduplication';
 import { TRUST_SCORE_BASELINE } from '../../lib/score/trustScale';
 
 // Sub-dashboards for unified mode switching

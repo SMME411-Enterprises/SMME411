@@ -1,18 +1,12 @@
 // src/lib/ux/click-reduction.ts
+//
+// This used to also export a `journeys` map asserting specific before/after
+// click counts per user journey (e.g. "apply_funding: current 8, target 4")
+// with no instrumentation anywhere actually measuring either number, and
+// zero real readers of the object at all -- removed rather than left as
+// invented metrics nothing displayed or verified.
 
 export const CLICK_REDUCTION = {
-  // Audit every user journey
-  journeys: {
-    'verify_identity': { current: 5, target: 3 },
-    'submit_funding': { current: 7, target: 4 },
-    'generate_certificate': { current: 4, target: 2 },
-    'update_profile': { current: 6, target: 3 },
-    'view_trust_score': { current: 3, target: 1 },
-    'create_passport': { current: 5, target: 3 },
-    'find_supplier': { current: 6, target: 3 },
-    'apply_funding': { current: 8, target: 4 },
-  },
-  
   // Common actions should be one click
   quickActions: [
     { id: 'trust_score', action: 'View Trust Score', clicks: 1, tab: 'trust' },

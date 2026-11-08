@@ -1,5 +1,4 @@
 // tests/unit/features/RefinedFeatures.test.ts
-import { RecommendationEngine } from '../../../src/lib/recommendations/recommendation-engine';
 import { AICopilot } from '../../../src/lib/ai/ai-copilot';
 
 // Mock Supabase
@@ -64,20 +63,12 @@ jest.mock('@google/genai', () => {
   };
 });
 
-describe('Feature 5: Recommendation Engine', () => {
-  let engine: RecommendationEngine;
-
-  beforeEach(() => {
-    engine = new RecommendationEngine();
-  });
-
-  test('should generate matching high-value funding and cooperative opportunities', async () => {
-    const recs = await engine.generateRecommendations('b-1');
-    expect(recs.length).toBeGreaterThan(0);
-    expect(recs[0]).toHaveProperty('matchScore');
-    expect(recs[0].matchScore).toBeGreaterThanOrEqual(50);
-  });
-});
+// Feature 5 (Recommendation Engine) was removed along with
+// src/lib/recommendations/{recommendation-engine,intelligent-engine}.ts --
+// both were fully orphaned from any real UI/route (zero production callers,
+// this test was the only thing exercising recommendation-engine.ts, and
+// intelligent-engine.ts, which duplicated/wrapped it, had no callers at
+// all, not even a test).
 
 describe('Feature 6: AI Copilot', () => {
   let copilot: AICopilot;

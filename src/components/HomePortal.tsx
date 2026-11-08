@@ -127,7 +127,6 @@ import { WelcomeMoment } from './onboarding/WelcomeMoment';
 import { BusinessJourney } from './journey/BusinessJourney';
 import { BusinessJourneyProgress } from './journey/BusinessJourneyProgress';
 import { TrustTimeline } from './trust/TrustTimeline';
-import { AchievementCelebration } from './ui/AchievementCelebration';
 import { useHapticFeedback } from './ui/DelightfulAnimations';
 
 // Interactive Central Command Sub-Tabs (Lazily loaded for performance)
@@ -150,9 +149,9 @@ const BankConnectWorkspace = React.lazy(() => import('./banking/BankConnectWorks
 // was still being eagerly parsed/executed on every "/" load regardless.
 const OwnerGovernanceHub = React.lazy(() => import('./admin/OwnerGovernanceHub').then(m => ({ default: m.OwnerGovernanceHub })));
 import { SaleItem, InventoryItem, SLAContract, Supplier, WholesaleItem } from '../types';
-import { getMissionsForStage } from '../lib/onboarding/OnboardingEngine';
+import { getMissionsForStage, STAGES } from '../lib/onboarding/OnboardingEngine';
 import { getCurrentBusinessLevel } from '../lib/journey/business-levels';
-import { TRUST_SCORE_BASELINE } from '../lib/score/trustScale';
+import { TRUST_SCORE_BASELINE, isFundingReady } from '../lib/score/trustScale';
 
 interface HomePortalProps {
   businessInfo: BusinessInfo;
@@ -192,16 +191,19 @@ interface HomePortalProps {
   activeTabOverride?: string;
 }
 
-const EVOLUTION_STAGES: { stage: BusinessStage; label: string; desc: string; pointBoost: string }[] = [
-  { stage: 'idea', label: 'Idea', desc: 'Validating market slot', pointBoost: '+10 Trust' },
-  { stage: 'informal', label: 'Informal', desc: 'Active Cash Ledger matching', pointBoost: '+20 Trust' },
-  { stage: 'registered', label: 'Registered', desc: 'Official CIPC matching', pointBoost: '+35 Trust' },
-  { stage: 'banked', label: 'Banked', desc: 'No-Fee Commerce Account', pointBoost: '+50 Trust' },
-  { stage: 'compliant', label: 'Compliant', desc: 'City Permits & active SLAs', pointBoost: '+65 Trust' },
-  { stage: 'fundable', label: 'Fundable', desc: 'Verified Ledger history', pointBoost: '+80 Trust' },
-  { stage: 'employing', label: 'Employing', desc: 'Registered staff ledger', pointBoost: '+90 Trust' },
-  { stage: 'scaling', label: 'Scaling', desc: 'Ecosystem wholesale host', pointBoost: '100% Verified' }
-];
+// Derived from OnboardingEngine.ts's STAGES (the same source TransformationDashboard
+// renders) instead of a separate hardcoded copy -- this used to have its own
+// labels/descriptions/invented "pointBoost" flavor text ("+10 Trust", "+20
+// Trust"...) that didn't match STAGES' real labels or thresholds, so the
+// same business.stage value showed different wording depending on which
+// screen a user was looking at.
+const EVOLUTION_STAGES: { stage: BusinessStage; label: string; desc: string; pointBoost: string }[] =
+  STAGES.map((s) => ({
+    stage: s.id,
+    label: s.label,
+    desc: s.subLabel,
+    pointBoost: `Unlocks at ${s.unlockedAtTrustScore} pts`
+  }));
 
 export default function HomePortal({
   businessInfo: propBusinessInfo,
@@ -325,12 +327,29 @@ export default function HomePortal({
   // Real milestones this specific business has actually reached, derived
   // from its real data -- CelebrationEngine never invents which ones are
   // done, and this list only applies to a real signed-in user's business.
+  // CELEBRATIONS.milestones (src/lib/ux/celebration-engine.ts) defines 9
+  // real celebrations, but this used to only ever compute 4 of their ids --
+  // funding_ready, first_supplier, first_employee, and 100_days all had
+  // real signals already available on businessInfo/contracts and simply
+  // weren't checked, so those 4 genuinely meaningful moments could never
+  // fire. ('certificate_earned' still isn't checked here -- it needs a real
+  // certificates-table read HomePortal doesn't currently fetch; left for a
+  // dedicated pass rather than wiring a new data fetch into this list.)
   const completedMilestoneIds: string[] = [];
   if (businessInfo.id) {
     if (businessInfo.stage !== 'idea') completedMilestoneIds.push('onboarding_complete');
     if (businessInfo.trustScore >= 500) completedMilestoneIds.push('trust_500');
     if (businessInfo.trustScore >= 700) completedMilestoneIds.push('trust_700');
     if (businessInfo.cipc_verified && businessInfo.sars_active) completedMilestoneIds.push('verified');
+    if (isFundingReady(businessInfo.trustScore)) completedMilestoneIds.push('funding_ready');
+    if (contracts.length > 0) completedMilestoneIds.push('first_supplier');
+    if (businessInfo.employees >= 2) completedMilestoneIds.push('first_employee');
+    if (businessInfo.established) {
+      const establishedMs = new Date(businessInfo.established).getTime();
+      if (!Number.isNaN(establishedMs) && (Date.now() - establishedMs) >= 100 * 24 * 60 * 60 * 1000) {
+        completedMilestoneIds.push('100_days');
+      }
+    }
   }
 
   // localBusinessInfo/salesList/inventoryList/contracts above are demo
@@ -345,7 +364,51 @@ export default function HomePortal({
   // business (GET /onboarding/business, the same real getOrCreateOwnBusiness
   // every other real route uses) and replaces the demo state with it.
   useEffect(() => {
-    if (!user) return;
+    if (!user) {
+      // Logging out only ever called supabase.auth.signOut() -- it never
+      // reset the real data this same effect loaded in on sign-in, so on a
+      // shared/kiosk device the previous user's real name, CIPC number,
+      // trust score, sales and ledger entries stayed fully rendered on
+      // screen after "Log Out" until a hard refresh. Resets back to the
+      // same anonymous-visitor demo state this component mounts with.
+      setLocalBusinessInfo({
+        owner: 'Sipho Zulu',
+        name: 'Zulu Kasi Spaza',
+        employees: 2,
+        cipcNumber: 'K2023912831',
+        industry: 'Retail & FMCG',
+        businessType: 'Spaza Shop',
+        location: 'Soweto, Johannesburg',
+        registered: false,
+        beeLevel: 'Level 1 B-BBEE',
+        vatRegistered: false,
+        established: '2022-04-15',
+        trustScore: 750,
+        stage: 'informal',
+        bankAccountOpened: false,
+        monthlyRevenue: 15000,
+        hasSLA: false,
+        permitStatus: 'none',
+        coursesFinished: 0
+      });
+      setSalesList([
+        { id: 's-1', item: 'White Bread', quantity: 4, price: 15, cost: 13.5, time: 'Just now', type: 'Cash', date: '2026-06-26' },
+        { id: 's-2', item: 'Maize Meal 10kg', quantity: 1, price: 160, cost: 142, time: '1 hour ago', type: 'Card', date: '2026-06-26' },
+        { id: 's-3', item: 'Cooking Oil 2L', quantity: 2, price: 65, cost: 58, time: '2 hours ago', type: 'WhatsApp Pay', date: '2026-06-26' }
+      ]);
+      setInventoryList([
+        { id: 'i-1', item: 'White Bread', stock: 12, minStock: 5, unit: 'Crates', cost: 13.5, price: 15, category: 'Bakery' },
+        { id: 'i-2', item: 'Maize Meal 10kg', stock: 8, minStock: 3, unit: 'Pallets', cost: 142, price: 160, category: 'Dry Goods' },
+        { id: 'i-3', item: 'Cooking Oil 2L', stock: 15, minStock: 4, unit: 'Boxes', cost: 58, price: 65, category: 'Groceries' },
+        { id: 'i-4', item: 'Paraffin 1L', stock: 4, minStock: 5, unit: 'Liters', cost: 18, price: 25, category: 'Fuel' }
+      ]);
+      setContracts([
+        { id: 'c-1', partnerName: 'Kasi Bulk Traders', type: 'Delivery', slaParameters: 'Delivery within 24 hours of payment. Penalty of 5% per hour delay.', status: 'active', lastAuditTime: '2026-06-25' },
+        { id: 'c-2', partnerName: 'Township Wholesale Ltd', type: 'Bulk Supply', slaParameters: 'Pallet pricing locked for 6 months. Minimum 98% fulfillment rate.', status: 'active', lastAuditTime: '2026-06-26' }
+      ]);
+      setBookkeepingList([]);
+      return;
+    }
     let cancelled = false;
     api.get<{ success: boolean; business: any }>('/onboarding/business')
       .then((res) => {
@@ -2359,6 +2422,12 @@ export default function HomePortal({
                 lastAuditTime: new Date().toISOString().split('T')[0]
               };
               setContracts(prev => [...prev, contract]);
+              // hasSLA is read by getMissionsForStage's 'm-comp-2'/'m-employ-1'
+              // missions as the real completion signal -- it used to never be
+              // set true anywhere real (only in mock seed data), making both
+              // missions structurally unreachable regardless of how many real
+              // contracts a business saved here.
+              setBusinessInfo(prev => ({ ...prev, hasSLA: true }));
               triggerNotification("SLA Executed ✓", `SLA with ${contract.partnerName} has been recorded.`, "success");
             }}
             onDeleteSLA={(id) => {

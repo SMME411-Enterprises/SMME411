@@ -13,7 +13,7 @@
 // plain stderr message -- there is no fabricated success path.
 import { execFile } from 'child_process';
 import { promisify } from 'util';
-import { statSync, unlinkSync } from 'fs';
+import { statSync, unlinkSync, appendFileSync } from 'fs';
 import { readFile } from 'fs/promises';
 import os from 'os';
 import path from 'path';
@@ -142,6 +142,14 @@ async function main() {
   console.log(`✔ Local temp dump removed: ${dumpPath}`);
 
   console.log(`✔ Backup completed: ${BACKUP_BUCKET}/${objectPath}`);
+
+  // Lets the GitHub Actions workflow chain a real restore-test step onto
+  // this exact backup (scripts/restore-database.js needs the object path)
+  // without fragile stdout-scraping. A no-op outside CI (GITHUB_OUTPUT is
+  // only ever set by the Actions runner).
+  if (process.env.GITHUB_OUTPUT) {
+    appendFileSync(process.env.GITHUB_OUTPUT, `object_path=${objectPath}\n`);
+  }
 }
 
 main().catch((err) => fail(err?.message || String(err)));

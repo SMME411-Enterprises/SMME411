@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { motion, useSpring, useTransform } from 'motion/react';
 import { ShieldCheck, Sparkles } from 'lucide-react';
+import { getTrustTier, type TrustTierId } from '@/lib/score/trustScale';
 
 interface AnimatedTrustScoreProps {
   score: number;
@@ -67,16 +68,21 @@ export function AnimatedTrustScore({
 
   const sizeStyle = SIZE_STYLES[size] || SIZE_STYLES.md;
 
-  // Determine tier metadata
-  const getTier = (val: number) => {
-    if (val >= 850) return { label: 'DIAMOND TRUST', color: 'text-indigo-400 bg-indigo-500/10 border-indigo-500/30' };
-    if (val >= 750) return { label: 'PLATINUM TRUST', color: 'text-purple-400 bg-purple-500/10 border-purple-500/30' };
-    if (val >= 600) return { label: 'GOLD TRUST', color: 'text-amber-400 bg-amber-500/10 border-amber-500/30' };
-    if (val >= 450) return { label: 'SILVER TRUST', color: 'text-slate-300 bg-slate-500/10 border-slate-500/30' };
-    return { label: 'BRONZE TRUST', color: 'text-amber-700 bg-amber-800/10 border-amber-800/30' };
+  // Tier metadata keyed by the canonical trust scale (src/lib/score/trustScale.ts)
+  // so this badge can never drift out of sync with every other trust-score surface.
+  const TIER_COLORS: Record<TrustTierId, string> = {
+    diamond: 'text-indigo-400 bg-indigo-500/10 border-indigo-500/30',
+    platinum: 'text-purple-400 bg-purple-500/10 border-purple-500/30',
+    gold: 'text-amber-400 bg-amber-500/10 border-amber-500/30',
+    silver: 'text-slate-300 bg-slate-500/10 border-slate-500/30',
+    bronze: 'text-amber-700 bg-amber-800/10 border-amber-800/30',
   };
 
-  const tier = getTier(score);
+  const canonicalTier = getTrustTier(score);
+  const tier = {
+    label: `${canonicalTier.name.toUpperCase()} TRUST`,
+    color: TIER_COLORS[canonicalTier.id],
+  };
 
   return (
     <motion.div

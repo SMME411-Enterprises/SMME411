@@ -3,25 +3,30 @@ import React from 'react';
 import { Shield, Award, CheckCircle2, Circle } from 'lucide-react';
 import { BusinessInfo } from '../../../types';
 import { isCipcVerified, isSarsActive } from '../../../lib/compliance/complianceStatus';
+import { getTrustTier, type TrustTierId } from '../../../lib/score/trustScale';
 
 interface WidgetProps {
   businessInfo?: BusinessInfo;
   onAction?: (actionName: string) => void;
 }
 
+// Colors keyed by the canonical trust scale (src/lib/score/trustScale.ts) so this
+// widget's rating can never drift out of sync with every other trust-score surface.
+const TIER_RATING_COLOR: Record<TrustTierId, string> = {
+  diamond: 'text-emerald-400',
+  platinum: 'text-emerald-400',
+  gold: 'text-indigo-400',
+  silver: 'text-amber-400',
+  bronze: 'text-rose-400',
+};
+
 export function TrustScoreWidget({ businessInfo, onAction }: WidgetProps) {
   // No fallback score here -- a business with no real score is honestly
   // unverified (0), not a fabricated mid-tier "Good" rating.
   const score = businessInfo?.trustScore ?? 0;
 
-  const getRating = (val: number) => {
-    if (val >= 850) return { label: 'Excellent', color: 'text-emerald-400' };
-    if (val >= 700) return { label: 'Good', color: 'text-indigo-400' };
-    if (val >= 500) return { label: 'Fair', color: 'text-amber-400' };
-    return { label: 'Unverified', color: 'text-rose-400' };
-  };
-
-  const rating = getRating(score);
+  const canonicalTier = getTrustTier(score);
+  const rating = { label: canonicalTier.name, color: TIER_RATING_COLOR[canonicalTier.id] };
 
   // Real per-item checks instead of two hardcoded always-checked items --
   // CIPC/SARS verification isn't captured for this business, so it

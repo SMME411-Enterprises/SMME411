@@ -22,7 +22,10 @@ interface ComplianceTrackerProps {
   // newTrustScore, when present, is the real post-verification score
   // returned by the backend (trustService.verifyElement's pointsResult.
   // newScore) -- callers should prefer it over guessing their own delta.
-  onCIPCRegister: (cipcNumber: string, sarsNum?: string, uifNum?: string, coidaNum?: string, newTrustScore?: number) => void;
+  // simulated is true when the backend's own response indicates no live
+  // CIPC/SARS registry is connected on this deployment (format-check only)
+  // -- callers must not show an unconditional "Verified" claim when true.
+  onCIPCRegister: (cipcNumber: string, sarsNum?: string, uifNum?: string, coidaNum?: string, newTrustScore?: number, simulated?: boolean) => void;
   onBankAccountOpen: (bankName: string, accountNum: string, newTrustScore?: number) => void;
   onApplyPermit: () => void;
   onSaveSLA: (contract: any) => void;
@@ -583,7 +586,8 @@ export default function ComplianceTracker({
           sarsRes?.success ? cipcForm.sarsTaxNumber.trim() : undefined,
           undefined,
           undefined,
-          typeof realNewScore === 'number' ? realNewScore : undefined
+          typeof realNewScore === 'number' ? realNewScore : undefined,
+          simulated
         );
         setCipcVerifyResult({
           success: true,

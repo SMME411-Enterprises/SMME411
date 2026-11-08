@@ -515,9 +515,9 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
           
           if (triggerNotification) {
             triggerNotification(
-              "Operating System Tuned ✓", 
-              "Memory compacted, index planner optimized, and cache buffers purged. Performance at absolute optimum capacity.", 
-              "success"
+              "Operating System Tune-Up [SIMULATED] ✓",
+              "No real OS-level tuning daemon is connected -- these metrics are a fixed demo result, not a real diagnostic. No memory/cache/index work was actually performed.",
+              "info"
             );
           }
           return 100;
@@ -1992,6 +1992,9 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
                 </h3>
                 <p className="text-[10px] text-slate-400">
                   Execute standard index optimization, reclaim memory gaps and analyze process queue locks.
+                </p>
+                <p className="text-[10px] text-amber-400 font-mono mt-1">
+                  [SIMULATED] No real OS tuning daemon is connected -- the metrics below are a fixed demo result, not a live diagnostic.
                 </p>
               </div>
 

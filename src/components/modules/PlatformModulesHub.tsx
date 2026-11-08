@@ -129,10 +129,16 @@ export const PLATFORM_MODULES_LIST: PlatformModuleMeta[] = [
     icon: <ShieldCheck className="w-5 h-5 text-indigo-400" />,
     badge: 'Audit Ready',
     badgeColor: 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20',
-    description: 'Automated CIPC registration, SARS Tax Clearance PIN verification, UIF/COIDA registration, and bank linkage.',
-    primaryQuestion: "Is my business 100% compliant and audit-ready for government tenders?",
-    primaryAnswer: "CIPC Company Registration active with real-time SARS Tax Clearance PIN validation and UIF/COIDA tracking.",
-    keyFeatures: ['CIPC Registration', 'SARS Tax Clearance PIN', 'UIF & COIDA Status', 'SLA Contract Storage']
+    // Corrected from an earlier version that claimed "real-time SARS Tax
+    // Clearance PIN validation" and "UIF/COIDA tracking" -- neither exists
+    // anywhere in this codebase (no SARS PIN API, no UIF/COIDA integration).
+    // What's actually real: recording your own CIPC/SARS numbers (format
+    // check only, no live registry lookup), a self-reported municipal
+    // permit checklist, and supplier SLA contracts tracked in this session.
+    description: 'Record your CIPC registration and SARS tax numbers, work through a self-reported municipal trading permit checklist, and track supplier SLA contracts.',
+    primaryQuestion: "Can I record my CIPC/SARS details and track compliance here?",
+    primaryAnswer: "Yes -- CIPC/SARS number recording (format-checked, not a live registry lookup), a municipal permit checklist, and SLA contract tracking are all available now.",
+    keyFeatures: ['CIPC/SARS Number Recording', 'Municipal Permit Checklist', 'Supplier SLA Tracking']
   },
   {
     id: 'directory_search',
@@ -753,17 +759,50 @@ export function PlatformModulesHub({
               businessInfo={businessInfo}
               contracts={[]}
               businessTier="tier2"
-              onCIPCRegister={(cipc, sars) => {
-                notify("CIPC Verified ✓", `Registered Pty Ltd ${cipc} with SARS Tax Pin ${sars}`, "success");
+              onCIPCRegister={(cipc, sars, uif, coida, newTrustScore, simulated) => {
+                // Matches HomePortal's own onCIPCRegister handler -- persist
+                // the real state and never claim "Verified" unconditionally.
+                // This used to fire an unconditional success toast with no
+                // backend call and no persisted state at all.
+                setBusinessInfo?.((prev: any) => ({
+                  ...prev,
+                  cipcNumber: cipc,
+                  registered: true,
+                  stage: 'registered',
+                  trustScore: typeof newTrustScore === 'number' ? newTrustScore : Math.min(990, (prev.trustScore || 0) + 35)
+                }));
+                if (simulated) {
+                  notify("CIPC Number Recorded", `CIPC Reg Pty ${cipc} saved. No live CIPC/SARS registry is connected on this deployment -- this confirms format only, not real registration status.`, "info");
+                } else {
+                  notify("CIPC Verified ✓", `Registered Pty Ltd ${cipc} with SARS Tax Pin ${sars}`, "success");
+                }
               }}
-              onBankAccountOpen={(bank, acc) => {
-                notify("Bank Synced ✓", `Business account active at ${bank}`, "success");
+              onBankAccountOpen={(bank, acc, newTrustScore) => {
+                setBusinessInfo?.((prev: any) => ({
+                  ...prev,
+                  bankAccountOpened: true,
+                  stage: 'banked',
+                  trustScore: typeof newTrustScore === 'number' ? newTrustScore : Math.min(990, (prev.trustScore || 0) + 50)
+                }));
+                notify("Bank Integration Active ✓", `No-fee business portal registered at ${bank}`, "success");
               }}
               onApplyPermit={() => {
-                notify("Permit Active ✓", "Municipal spatial trading permit cleared.", "success");
+                // This checklist is self-reported with no real municipal
+                // backend integration -- 'pending' is honest, 'Active'/
+                // 'cleared' is not. See HomePortal.tsx's onApplyPermit for
+                // the same discipline (permitStatus is read as a real
+                // compliance signal by CertificateEngine, FundingPassport,
+                // etc., so this must not silently claim approval).
+                setBusinessInfo?.((prev: any) => ({
+                  ...prev,
+                  permitStatus: 'pending'
+                }));
+                notify("Checklist Complete", "Informal trading readiness checklist marked complete. This is a self-reported checklist, not an official municipal permit -- it does not affect your trust score.", "info");
               }}
-              onSaveSLA={() => {
-                notify("SLA Stored", "Supplier contract saved to compliance ledger.", "success");
+              onSaveSLA={(newContract: any) => {
+                // Session-only tracking (no backend SLA table exists) --
+                // "Stored"/"ledger" overclaimed persistence this never had.
+                notify("SLA Recorded", `Supplier contract with ${newContract?.supplierName || 'partner'} tracked for this session.`, "success");
               }}
               onDeleteSLA={() => {}}
             />

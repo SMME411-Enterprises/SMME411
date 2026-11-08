@@ -7,6 +7,16 @@
 # which is a far more honest failure mode than a cron job that always
 # reports a green check for a backup that never happened.
 #
+# Backups used to be verified at write-time only (pg_dump succeeded, the
+# dump exceeded MIN_DUMP_BYTES, the Storage upload landed) with nothing
+# ever proving the dump is actually restorable -- a corrupted-but-
+# non-trivially-sized dump would pass every one of those checks and still
+# fail to restore if it were ever actually needed. This job now also
+# downloads that exact backup and restores it into a disposable Postgres
+# service container via the existing scripts/restore-database.js, then
+# runs a real query against the restored data to prove it's usable, not
+# just present.
+#
 # Required repository secrets (Settings -> Secrets and variables -> Actions):
 #   DATABASE_URL                -- Postgres connection string pg_dump reads
 #   SUPABASE_URL                 -- same project the app already uses
@@ -24,6 +34,22 @@ on:
 jobs:
   backup:
     runs-on: ubuntu-latest
+    services:
+      # Disposable restore target -- never the real database. Credentials
+      # here are throwaway (container is destroyed when the job ends).
+      restore_target:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: restore_test
+          POSTGRES_PASSWORD: restore_test
+          POSTGRES_DB: restore_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -36,13 +62,36 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Install PostgreSQL client tools (pg_dump)
+      - name: Install PostgreSQL client tools (pg_dump / pg_restore)
         run: sudo apt-get update && sudo apt-get install -y postgresql-client
 
       - name: Run real database backup
+        id: backup
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           BACKUP_STORAGE_BUCKET: ${{ secrets.BACKUP_STORAGE_BUCKET }}
         run: node scripts/backup-database.js
+
+      - name: Restore-test the backup into a disposable database
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          BACKUP_STORAGE_BUCKET: ${{ secrets.BACKUP_STORAGE_BUCKET }}
+        run: |
+          node scripts/restore-database.js "${{ steps.backup.outputs.object_path }}" \
+            --target=postgresql://restore_test:restore_test@localhost:5432/restore_test
+
+      - name: Verify the restored database actually has real data
+        env:
+          PGPASSWORD: restore_test
+        run: |
+          TABLE_COUNT=$(psql -h localhost -U restore_test -d restore_test -tAc \
+            "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public';")
+          echo "Restored database has $TABLE_COUNT public tables."
+          if [ "$TABLE_COUNT" -lt 1 ]; then
+            echo "✘ Restore produced zero tables -- the backup is not actually usable." >&2
+            exit 1
+          fi
+          echo "✔ Restore verified: backup is restorable and contains real schema/data."

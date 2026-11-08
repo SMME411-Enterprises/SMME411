@@ -42,9 +42,15 @@ describe('Server Security Configuration Integrity Checks', () => {
   test('server.js must rate-limit the public, unauthenticated generate-blog AI endpoint more tightly than sensitiveLimiter', () => {
     const serverCode = fs.readFileSync(serverPath, 'utf8');
     expect(serverCode).toMatch(/app\.use\(\s*['"]\/api\/agency\/generate-blog['"],\s*aiGenerationLimiter\s*\)/);
-    const limiterDef = serverCode.match(/const aiGenerationLimiter = rateLimit\(\{[\s\S]*?\}\);/);
+    // Backed by src/middleware/rate-limit.ts's Redis-capable publicRateLimit
+    // (not a bare in-memory express-rate-limit instance) -- see that
+    // module's rateLimits map for the actual 5-per-15-min ceiling.
+    expect(serverCode).toMatch(/const aiGenerationLimiter = publicRateLimit\(\s*['"]\/api\/agency\/generate-blog['"]\s*\)/);
+    const rateLimitTsPath = path.join(rootDir, 'src', 'middleware', 'rate-limit.ts');
+    const rateLimitTsCode = fs.readFileSync(rateLimitTsPath, 'utf8');
+    const limiterDef = rateLimitTsCode.match(/'\/api\/agency\/generate-blog':\s*\{[\s\S]*?\}/);
     expect(limiterDef).toBeTruthy();
-    expect(limiterDef![0]).toMatch(/max:\s*5\b/);
+    expect(limiterDef![0]).toMatch(/maxRequests:\s*5\b/);
   });
 
   test('csrf.js must not exempt routes simply based on /api/whatsapp or /api/make path prefixes', () => {

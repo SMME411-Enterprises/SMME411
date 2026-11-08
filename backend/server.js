@@ -7,6 +7,7 @@ import dotenv from 'dotenv';
 import cookieParser from 'cookie-parser';
 import rateLimit from 'express-rate-limit';
 import { csrfMiddleware, csrfTokenEndpoint } from './middleware/csrf.js';
+import { publicRateLimit } from '../src/middleware/rate-limit.ts';
 
 // dotenv.config() with no path loads a file literally named `.env`, which
 // this repo doesn't have -- local/dev credentials live in `.env.local`
@@ -105,17 +106,16 @@ const sensitiveLimiter = rateLimit({
 // real, billed Gemini call. sensitiveLimiter's 60-per-15-min ceiling is
 // sized for authenticated/admin-gated operations above and is far too
 // generous for an anonymous-reachable AI-generation endpoint.
-const aiGenerationLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 5, // 5 blog-generation requests per IP per 15-minute window
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: {
-    error: 'Too Many Requests',
-    message: 'Rate limit exceeded for AI content generation. Please wait before retrying.'
-  },
-  validate: { trustProxy: false, xForwardedForHeader: false }
-});
+//
+// This used to be its own bare express-rate-limit instance with no shared
+// backing store -- it reset on every deploy/restart and wouldn't be shared
+// across horizontal replicas, which matters specifically here since this
+// is the one anonymous, money-costing AI endpoint in the app. Reuses
+// src/middleware/rate-limit.ts's publicRateLimit instead, which is backed
+// by Upstash Redis when UPSTASH_REDIS_REST_URL/TOKEN are configured (same
+// durability every other real rate limiter in this codebase gets), falling
+// back to the same in-memory behaviour only when Redis isn't configured.
+const aiGenerationLimiter = publicRateLimit('/api/agency/generate-blog');
 
 // Import modular route controllers
 import { healthRoutes } from './routes/health.js';

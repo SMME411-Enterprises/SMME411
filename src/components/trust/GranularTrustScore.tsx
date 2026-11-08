@@ -1,5 +1,6 @@
 import React from 'react';
 import { Shield, Award, CheckCircle, ArrowUpRight, HelpCircle } from 'lucide-react';
+import { getTrustTier } from '@/lib/score/trustScale';
 
 interface BreakdownItem {
   id: string;
@@ -29,12 +30,10 @@ const LEVEL_STYLES: Record<string, { name: string; color: string; bg: string }> 
   BRONZE: { name: 'Bronze Level', color: 'text-orange-400', bg: 'bg-orange-950/30 border-orange-700/30' },
 };
 
+// Reads from the canonical trust scale (src/lib/score/trustScale.ts) instead of
+// a separately hardcoded copy of the same cutoffs, so this can't drift again.
 function levelFromScore(val: number): string {
-  if (val >= 950) return 'DIAMOND';
-  if (val >= 850) return 'PLATINUM';
-  if (val >= 750) return 'GOLD';
-  if (val >= 600) return 'SILVER';
-  return 'BRONZE';
+  return getTrustTier(val).id.toUpperCase();
 }
 
 export function GranularTrustScore({ score, level: levelProp, breakdown = [] }: GranularTrustScoreProps) {

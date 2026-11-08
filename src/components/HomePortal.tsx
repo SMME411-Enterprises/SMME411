@@ -32,7 +32,7 @@ import {
   Coins,
   Handshake
 } from 'lucide-react';
-import { BusinessInfo, BusinessStage } from '../types';
+import { BusinessInfo, BusinessStage, BookkeepingEntry } from '../types';
 import { useAuth } from '../lib/AuthContext';
 import { CelebrationEngine } from './ui/CelebrationEngine';
 import { api } from '../lib/api/APIClient';
@@ -292,6 +292,20 @@ export default function HomePortal({
     { id: 'c-2', partnerName: 'Township Wholesale Ltd', type: 'Bulk Supply', slaParameters: 'Pallet pricing locked for 6 months. Minimum 98% fulfillment rate.', status: 'active', lastAuditTime: '2026-06-26' }
   ]);
 
+  // Real bookkeeping entries (GET /business/ledger, the same endpoint
+  // BookkeepingModule.tsx itself reads/writes) so getMissionsForStage's
+  // 'm-fund-1' ("Create Pitch Dataroom") can actually complete -- this used
+  // to always pass [] here regardless of real ledger data, making that
+  // mission structurally unreachable no matter how much real bookkeeping a
+  // business logged. Not imported from BookkeepingModule.tsx directly: that
+  // module is only ever reached via MasterDashboard's React.lazy() chunk,
+  // and a static import here would drag its whole component code (and
+  // MasterDashboard's bundle) onto this root route's eager critical path --
+  // the same INEFFECTIVE_DYNAMIC_IMPORT class of bug fixed elsewhere this
+  // session -- so the tiny response-shape mapping is duplicated locally
+  // instead.
+  const [bookkeepingList, setBookkeepingList] = useState<BookkeepingEntry[]>([]);
+
   const initialSuppliers: Supplier[] = [
     { id: 'su-1', name: 'Kasi Bulk Traders', distance: '1.5km', minOrder: 500, deliveryTime: 'Same Day', rating: 4.8 },
     { id: 'su-2', name: 'Township Wholesale Ltd', distance: '2.8km', minOrder: 1000, deliveryTime: '1-2 Days', rating: 4.6 },
@@ -367,6 +381,21 @@ export default function HomePortal({
       .catch(() => {
         // No real business yet (still mid-onboarding) or the request
         // failed -- leave the demo fallback in place rather than crash.
+      });
+    api.get<{ success: boolean; ledger: Array<{ id: string; amount: number; type: string; description: string; category: string; date: string }> }>('/business/ledger')
+      .then((res) => {
+        if (cancelled) return;
+        setBookkeepingList((res?.ledger || []).map((e) => ({
+          id: e.id,
+          date: new Date(e.date).toLocaleDateString(),
+          type: e.type === 'EXPENSE' ? 'expense' : 'income',
+          category: e.category,
+          amount: Math.abs(e.amount),
+          description: e.description
+        })));
+      })
+      .catch(() => {
+        // No real ledger yet or the request failed -- stays honestly empty.
       });
     return () => { cancelled = true; };
   }, [user]);
@@ -2036,9 +2065,9 @@ export default function HomePortal({
           <OperationalGrowthJourney
             businessInfo={businessInfo}
             triggerNotification={triggerNotification}
-            activeMissions={getMissionsForStage(businessInfo.stage, businessInfo, salesList, [])}
+            activeMissions={getMissionsForStage(businessInfo.stage, businessInfo, salesList, bookkeepingList)}
             onTriggerMissionAction={(missionId) => {
-              const mission = getMissionsForStage(businessInfo.stage, businessInfo, salesList, []).find(m => m.id === missionId);
+              const mission = getMissionsForStage(businessInfo.stage, businessInfo, salesList, bookkeepingList).find(m => m.id === missionId);
               setActiveTab(mission?.type === 'compliance' ? 'compliance' : 'ledger');
             }}
             onUpdateBusinessFields={(fields) => {
@@ -2266,7 +2295,7 @@ export default function HomePortal({
             businessInfo={businessInfo}
             contracts={contracts}
             businessTier={businessTier}
-            onCIPCRegister={(cipcNumber, sars, uif, coida, newTrustScore) => {
+            onCIPCRegister={(cipcNumber, sars, uif, coida, newTrustScore, simulated) => {
               // Prefer the real post-verification score the backend
               // returned (ComplianceTracker's handleCIPCSubmit now makes a
               // real /verification/verify/manual call) over guessing a
@@ -2280,7 +2309,16 @@ export default function HomePortal({
                 stage: 'registered',
                 trustScore: typeof newTrustScore === 'number' ? newTrustScore : Math.min(990, prev.trustScore + 35)
               }));
-              triggerNotification("CIPC Verified ✓", `CIPC Reg Pty ${cipcNumber} added. SAR TAX record matching active.`, "success");
+              // The backend's own response tells us when no live CIPC/SARS
+              // registry is connected on this deployment -- this toast used
+              // to unconditionally say "Verified"/"active" even then,
+              // overriding ComplianceTracker's own honest inline
+              // "format only, not live registration status" message.
+              if (simulated) {
+                triggerNotification("CIPC Number Recorded", `CIPC Reg Pty ${cipcNumber} saved. No live CIPC/SARS registry is connected on this deployment -- this confirms format only, not real registration status.`, "info");
+              } else {
+                triggerNotification("CIPC Verified ✓", `CIPC Reg Pty ${cipcNumber} added. SARS tax record matching active.`, "success");
+              }
             }}
             onBankAccountOpen={(bankName, accountNum, newTrustScore) => {
               setBusinessInfo(prev => ({

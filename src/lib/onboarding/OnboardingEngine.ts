@@ -1,5 +1,4 @@
 import { BusinessInfo, Mission, BusinessStage, SaleItem, BookkeepingEntry } from '../../types';
-import { supabase } from '../db/supabase';
 
 export interface StageDetails {
   id: BusinessStage;
@@ -221,53 +220,4 @@ export const getMissionsForStage = (stage: BusinessStage, business: BusinessInfo
   });
 
   return list;
-};
-
-export const OnboardingEngine = {
-  initializeBusinessProfile: async (data: {
-    companyName: string;
-    sector: string;
-    location: string;
-    estimatedTier: string;
-  }) => {
-    try {
-      const { data: userData } = await supabase.auth.getUser();
-      const userId = userData?.user?.id;
-      if (!userId) {
-        console.warn("⚠️ No user session found. Storing profile in offline metadata state.");
-        return;
-      }
-
-      const { data: existingBusiness } = await supabase
-        .from('businesses')
-        .select('id')
-        .eq('user_id', userId)
-        .limit(1)
-        .maybeSingle();
-
-      const payload = {
-        user_id: userId,
-        business_name: data.companyName,
-        industry: data.sector,
-        location: data.location,
-        employee_count: data.estimatedTier === 'INFORMAL' ? 2 : 5,
-        monthly_turnover: data.estimatedTier === 'INFORMAL' ? 15000 : 50000,
-        business_type: 'spaza' as const,
-        verification_state: 'unverified'
-      };
-
-      if (existingBusiness) {
-        await supabase
-          .from('businesses')
-          .update(payload)
-          .eq('id', existingBusiness.id);
-      } else {
-        await supabase
-          .from('businesses')
-          .insert([payload]);
-      }
-    } catch (e) {
-      console.warn("⚠️ OnboardingEngine profile initialization failed:", e);
-    }
-  }
 };

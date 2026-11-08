@@ -33,7 +33,15 @@ const rateLimits: Record<string, { windowMs: number; maxRequests: number }> = {
   '/api/public/directory/:slug': { windowMs: 60 * 1000, maxRequests: 30 },
   '/api/public/verify/:hash': { windowMs: 60 * 1000, maxRequests: 60 },
   '/api/public/stats': { windowMs: 60 * 1000, maxRequests: 60 },
-  '/api/public/success-stories': { windowMs: 60 * 1000, maxRequests: 30 }
+  '/api/public/success-stories': { windowMs: 60 * 1000, maxRequests: 30 },
+  // Same 5-per-15-min ceiling backend/server.js's old express-rate-limit
+  // instance used, but backed by this module's Redis sliding window (when
+  // UPSTASH_REDIS_REST_URL/TOKEN are configured) instead of a bare
+  // in-memory Map -- the previous instance reset on every deploy/restart
+  // and wasn't shared across instances, which matters here specifically
+  // because this is the one anonymous, unauthenticated, money-costing
+  // (real billed Gemini call) AI endpoint in the app.
+  '/api/agency/generate-blog': { windowMs: 15 * 60 * 1000, maxRequests: 5 }
 };
 
 export async function checkRateLimit(endpoint: string, ip: string): Promise<{ allowed: boolean; remaining: number }> {

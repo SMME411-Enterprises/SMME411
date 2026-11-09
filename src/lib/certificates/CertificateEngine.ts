@@ -477,6 +477,30 @@ export class CertificateEngine {
     await this.updatePublicProfile(businessId, certificate.level);
     await this.sendCertificateNotification(business, certificate);
 
+    // Business Timeline (BusinessIntelligenceDashboard.tsx's "Ledger
+    // Activity History") reads business_events, but nothing in the live
+    // app ever wrote to it -- its only prior writer (AutomatedJourneyEngine.ts)
+    // has no real caller. Certificate issuance is a genuinely real,
+    // already-wired action, so it's recorded directly here rather than via
+    // EventTracker (which posts to our own HTTP API and only makes sense
+    // called from a browser) -- `this.db` runs this either through the
+    // service role (backend issuance route, which bypasses RLS) or the
+    // owner-scoped INSERT policy added for this table in
+    // 453_business_events_owner_insert.sql.
+    const { error: eventError } = await this.db.from('business_events').insert({
+      business_id: businessId,
+      event_name: 'Certificate Earned',
+      event_category: 'certification',
+      event_data: { level: certificate.level, certificateId: certificate.id },
+      source: typeof window !== 'undefined' ? 'web' : 'system',
+      importance_score: 15,
+      is_noteworthy: true,
+      occurred_at: certificate.issueDate
+    });
+    if (eventError) {
+      console.warn('CertificateEngine: failed to record certificate-earned event:', eventError);
+    }
+
     const badgePayload: Badge = {
       id: `badge-${Date.now()}`,
       businessId,

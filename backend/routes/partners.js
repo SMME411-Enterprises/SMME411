@@ -37,6 +37,7 @@ import { supabase } from '../shared.js';
 import { requireAdminRole, requireAuthenticatedUser, requireAgencyRole } from '../middleware/adminAuth.js';
 import { getOrCreateOwnBusiness } from '../lib/business-ownership.js';
 import { logInfo, logWarn, logError } from '../../src/lib/logger.js';
+import { upsertBusinessNode, upsertNode, upsertEdge } from '../lib/business-graph.js';
 
 const router = Router();
 
@@ -638,6 +639,19 @@ router.post('/referrals/:referralId/verify', requireAdminRole, async (req, res) 
       .select('*')
       .single();
     if (error) throw error;
+
+    // Best-effort: a graph-write failure should never block a referral
+    // verification that already succeeded.
+    try {
+      const businessNodeId = await upsertBusinessNode(businessId);
+      const partnerNodeId = await upsertNode('partner', referral.partner_id, businessId);
+      await upsertEdge('partnered_with', businessNodeId, partnerNodeId, {
+        referralId: req.params.referralId,
+        verifiedAt: new Date().toISOString()
+      });
+    } catch (graphErr) {
+      logWarn('[Partners] Failed to record referral in business graph:', graphErr.message);
+    }
 
     logInfo(`[Partners] Referral ${req.params.referralId} verified and linked to real business ${businessId} by admin ${req.adminUser.id}`);
     res.json({ success: true, referral: toReferralJson(data) });

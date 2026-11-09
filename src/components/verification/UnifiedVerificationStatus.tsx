@@ -19,7 +19,8 @@ export function UnifiedVerificationStatus({ verifications }: UnifiedVerification
           🔍 Verified Database Status & Audit Trail
         </h3>
         <p className="text-xxs text-slate-500">
-          Real-time double-ledger status checked with CIPC, SARS, and regional banking interfaces
+          SMME411 platform record -- each check below shows its own source; none are
+          live CIPC, SARS, or banking API lookups yet
         </p>
       </div>
 

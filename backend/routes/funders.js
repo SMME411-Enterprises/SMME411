@@ -22,6 +22,7 @@ import { Router } from 'express';
 import { supabase } from '../shared.js';
 import { requireAdminRole } from '../middleware/adminAuth.js';
 import { logError } from '../../src/lib/logger.js';
+import { upsertBusinessNode, upsertNode, upsertEdge } from '../lib/business-graph.js';
 
 const router = Router();
 
@@ -153,6 +154,45 @@ router.post('/applications/:applicationId/review', async (req, res) => {
             .from('funder_profiles')
             .update({ applications_approved: (Number(funder.applications_approved) || 0) + 1 })
             .eq('id', appRow.funder_id);
+        }
+      }
+
+      // Business Timeline (src/components/intelligence/BusinessIntelligenceDashboard.tsx)
+      // reads business_events, but nothing in the live app ever wrote to it --
+      // its only prior writer (AutomatedJourneyEngine.ts) has no real caller.
+      // This is a genuinely real, already-wired approval action, so it's one
+      // of the actual event sources that table was built for. Inserted
+      // directly (this route runs under the service role, which bypasses
+      // business_events' RLS) rather than through the EventTracker class,
+      // which posts to our own HTTP API and only makes sense called from a
+      // browser.
+      const { error: eventError } = await supabase.from('business_events').insert({
+        business_id: appRow.business_id,
+        event_name: 'Funding Approved',
+        event_category: 'funding',
+        event_data: { applicationId, approvedAmount, approvedRate, approvedTerm },
+        source: 'system',
+        importance_score: 20,
+        is_noteworthy: true,
+        occurred_at: new Date().toISOString()
+      });
+      if (eventError) {
+        logError('[Funders] Failed to record funding-approved event:', eventError.message);
+      }
+
+      // Best-effort: a graph-write failure should never block an approval
+      // that already succeeded.
+      if (appRow.funder_id) {
+        try {
+          const businessNodeId = await upsertBusinessNode(appRow.business_id, { businessName: appRow.business_name || null });
+          const funderNodeId = await upsertNode('funder', appRow.funder_id, appRow.business_id);
+          await upsertEdge('funded_by', businessNodeId, funderNodeId, {
+            applicationId,
+            amount: approvedAmount,
+            decisionDate: new Date().toISOString()
+          });
+        } catch (graphErr) {
+          logError('[Funders] Failed to record approval in business graph:', graphErr.message);
         }
       }
 

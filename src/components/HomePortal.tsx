@@ -119,6 +119,7 @@ import { BusinessLevelDisplay } from './levels/BusinessLevels';
 // Lazy: only rendered for localActiveTab === 'health', already inside the
 // existing <main> Suspense boundary below.
 const BusinessHealthCheck = React.lazy(() => import('./onboarding/BusinessHealthCheck').then(m => ({ default: m.BusinessHealthCheck })));
+const BusinessCoachPanel = React.lazy(() => import('./dashboard/BusinessCoachPanel').then(m => ({ default: m.BusinessCoachPanel })));
 const EmailDashboard = React.lazy(() => import('./email/EmailDashboard').then(m => ({ default: m.EmailDashboard })));
 import BlogModal from './BlogModal';
 
@@ -2656,8 +2657,9 @@ export default function HomePortal({
       )}
 
       {localActiveTab === 'health' && (
-        <div className="animate-slide-up w-full">
+        <div className="animate-slide-up w-full space-y-6">
           <BusinessHealthCheck businessId={businessInfo.id} />
+          <BusinessCoachPanel businessId={businessInfo.id} />
         </div>
       )}
 

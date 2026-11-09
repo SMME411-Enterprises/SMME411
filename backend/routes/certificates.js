@@ -38,6 +38,7 @@ import { getOrCreateOwnBusiness } from '../lib/business-ownership.js';
 import { CertificateEngine } from '../../src/lib/certificates/CertificateEngine.ts';
 import { certificationLevels } from '../../src/lib/certificates/CertificationLevels.ts';
 import { PaymentGatewayService } from '../../src/lib/revenue/PaymentGateways.ts';
+import { upsertBusinessNode, upsertNode, upsertEdge } from '../lib/business-graph.js';
 import { logInfo, logWarn, logError } from '../../src/lib/logger.js';
 import { getCertificateSigner, hasRealSigningKey } from '../lib/certificate-signing.js';
 import { verifyPayfastSignature } from '../lib/webhookAuth.js';
@@ -67,6 +68,22 @@ function findLevel(level) {
   return certificationLevels.find((l) => l.level === level);
 }
 
+// Best-effort: a graph-write failure should never block a real issuance
+// that already succeeded, so this swallows its own errors.
+async function recordCertificateInGraph(businessId, certificate) {
+  try {
+    const businessNodeId = await upsertBusinessNode(businessId);
+    const certNodeId = await upsertNode('certificate', certificate.id, businessId, {
+      level: certificate.level,
+      issueDate: certificate.issueDate,
+      expiryDate: certificate.expiryDate
+    });
+    await upsertEdge('certified_by', businessNodeId, certNodeId, { level: certificate.level });
+  } catch (err) {
+    logWarn('[Certificates] Failed to record certificate in business graph:', err.message);
+  }
+}
+
 // POST /api/certificates/issue -- free (price === 0) tiers only.
 router.post('/issue', requireAuthenticatedUser, async (req, res) => {
   try {
@@ -88,6 +105,7 @@ router.post('/issue', requireAuthenticatedUser, async (req, res) => {
     const certificate = await engine.issueCertificate(business.id, level);
     logInfo(`[Certificates] Issued free ${level} certificate for business ${business.id}`);
     maybeSendCertificateIssuedEmail(business.id, levelDef.name).catch((err) => logWarn('Certificate email notice:', err.message));
+    recordCertificateInGraph(business.id, certificate);
     res.json({ success: true, certificate });
   } catch (err) {
     logWarn('[Certificates] /issue failed:', err.message);
@@ -120,6 +138,7 @@ router.post('/purchase/initiate', requireAuthenticatedUser, async (req, res) => 
       if (refuseIfSigningNotConfiguredInProduction(res)) return;
       const certificate = await engine.issueCertificate(business.id, level);
       maybeSendCertificateIssuedEmail(business.id, levelDef.name).catch((err) => logWarn('Certificate email notice:', err.message));
+      recordCertificateInGraph(business.id, certificate);
       return res.json({ success: true, free: true, certificate });
     }
 
@@ -282,6 +301,7 @@ router.post('/payfast-itn', async (req, res) => {
     maybeSendCertificateIssuedEmail(purchase.business_id, findLevel(purchase.level)?.name || purchase.level).catch((err) =>
       logWarn('Certificate email notice:', err.message)
     );
+    recordCertificateInGraph(purchase.business_id, certificate);
 
     // Record the debit and, only now that payment is genuinely confirmed,
     // credit any referring agency's commission.

@@ -581,7 +581,13 @@ export default function HomePortal({
   useEffect(() => {
     setEditedPhone(user?.phone || '');
   }, [user?.phone]);
-  const [forceUnlockAll, setForceUnlockAll] = useState(true); // Default true for frictionless reviewer evaluation
+  // Was defaulted to true "for frictionless reviewer evaluation" -- that
+  // meant every real user, not just reviewers, saw every nav tab unlocked
+  // on day one regardless of trust score, bypassing the real progressive-
+  // disclosure gating below entirely. Defaults to real Strict Mode now;
+  // the "Unlock All (Evaluation)" button still lets anyone opt into the
+  // unlocked view manually.
+  const [forceUnlockAll, setForceUnlockAll] = useState(false);
 
   const INDUSTRIES_LIST = [
     "Retail & FMCG",

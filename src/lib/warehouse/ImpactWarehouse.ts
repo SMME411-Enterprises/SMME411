@@ -11,6 +11,13 @@ export interface InvestorEvidence {
   jobs_created: number;
   compliance_achieved: number;
   snapshot_date: string;
+  // jobs_created is a real COUNT, not fabricated -- but nothing in this
+  // app yet records an individual job-creation event anywhere, so it is
+  // currently always 0 regardless of how many real jobs businesses on
+  // the platform have actually created. This flag lets a caller
+  // distinguish "no jobs created" from "not tracked yet" (same honest-
+  // disclosure pattern as founderMetrics' dailyActiveUsersTrackingExists).
+  jobsCreatedTrackingExists: boolean;
 }
 
 export class ImpactWarehouse {
@@ -101,14 +108,15 @@ export class ImpactWarehouse {
       .select('*')
       .single();
 
-    return data || {
-      total_businesses: 0,
-      new_businesses_30d: 0,
-      total_funding_unlocked: 0,
-      businesses_funded: 0,
-      jobs_created: 0,
-      compliance_achieved: 0,
-      snapshot_date: new Date().toISOString()
+    return {
+      total_businesses: data?.total_businesses ?? 0,
+      new_businesses_30d: data?.new_businesses_30d ?? 0,
+      total_funding_unlocked: data?.total_funding_unlocked ?? 0,
+      businesses_funded: data?.businesses_funded ?? 0,
+      jobs_created: data?.jobs_created ?? 0,
+      compliance_achieved: data?.compliance_achieved ?? 0,
+      snapshot_date: data?.snapshot_date || new Date().toISOString(),
+      jobsCreatedTrackingExists: false
     };
   }
 }

@@ -7,9 +7,8 @@ import {
   Award, 
   ShieldAlert, 
   BadgeDollarSign, 
-  Code, 
-  Send, 
-  LayoutList, 
+  Code,
+  LayoutList,
   Puzzle, 
   Check, 
   Smartphone, 
@@ -674,74 +673,48 @@ export function BusinessAppsStore({ onTriggerNotification }: BusinessAppsStorePr
             </div>
             <div className="bg-slate-950 p-4 rounded-xl border border-slate-800/50">
               <span className="text-slate-500 block uppercase font-mono">Commission Split</span>
-              <span className="text-lg font-bold text-emerald-400">70% Dev / 30% OS</span>
+              <span className="text-lg font-bold text-indigo-400">Not Yet Launched</span>
             </div>
             <div className="bg-slate-950 p-4 rounded-xl border border-slate-800/50">
               <span className="text-slate-500 block uppercase font-mono">SDK Support</span>
-              <span className="text-lg font-bold text-slate-300">Free Core APIs</span>
+              <span className="text-lg font-bold text-indigo-400">Not Yet Launched</span>
             </div>
           </div>
 
+          {/* This whole tab used to present a concept as if it were a real,
+              currently-installable program -- a specific version number
+              ("v1.4.0"), a VS Code `ext install` command that has never
+              resolved to any real published extension, and a "Submit App
+              Draft" button that fired a fake "Draft Submitted ✓ ...
+              submitted for sandboxed security scoring review" success
+              toast with no backend call behind it at all (nothing is
+              persisted anywhere; no developer-app table or route exists
+              in this codebase). Relabeled as the concept/roadmap item it
+              actually is, with no fabricated version, install command, or
+              fake submission confirmation. */}
           <div className="bg-slate-950 border border-slate-800/60 p-5 rounded-2xl space-y-4">
-            <h4 className="text-sm font-extrabold text-slate-200 uppercase font-mono flex items-center gap-2">
-              <Puzzle className="w-4 h-4 text-indigo-400 animate-pulse" />
-              Build for SMME Commerce & VS Code Integration
-            </h4>
-            <p className="text-xs text-slate-300 leading-relaxed font-sans">
-              Leverage the unique, secure South African SMME Hub API and official VS Code Extension. Connect to our SMS and WhatsApp routing backbones, sync location-guided stock pricing, and query offline customer trust metrics directly inside your IDE.
-            </p>
-
-            <div className="p-4 bg-slate-900/90 border border-indigo-500/30 rounded-xl space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-mono font-bold text-indigo-300 flex items-center gap-1.5">
-                  <Code className="w-4 h-4 text-indigo-400" />
-                  SMME411 VS Code Developer Extension v1.4.0
-                </span>
-                <span className="text-[10px] font-mono bg-amber-500/20 text-amber-400 px-2 py-0.5 rounded border border-amber-500/30">
-                  Coming Soon
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-300 leading-normal">
-                Includes IntelliSense autocomplete for CIPC registration APIs, SARS tax PIN verification webhooks, Lesaka VAS transaction schemas, and local SQLite/Supabase synchronization routines.
-              </p>
-              <div className="flex flex-wrap gap-2 text-[10px] font-mono text-slate-400">
-                <span className="bg-slate-950 px-2 py-1 rounded border border-slate-800">ext install smme411.vscode-extension</span>
-                <span className="bg-slate-950 px-2 py-1 rounded border border-slate-800">TypeScript / Node.js SDK</span>
-              </div>
+            <div className="flex items-center justify-between">
+              <h4 className="text-sm font-extrabold text-slate-200 uppercase font-mono flex items-center gap-2">
+                <Puzzle className="w-4 h-4 text-indigo-400" />
+                Build for SMME Commerce & VS Code Integration
+              </h4>
+              <span className="text-[10px] font-mono bg-slate-900 text-slate-400 px-2 py-0.5 rounded border border-slate-800">
+                Concept -- Not Built Yet
+              </span>
             </div>
-
-            <ol className="text-xs text-slate-300 list-decimal pl-5 space-y-2 font-mono leading-relaxed">
-              <li>Register as certified merchant software engineer.</li>
-              <li>Download the **SMME411 SDK plugin starter pack** (+ CIPC SARS hooks).</li>
-              <li>Construct your app wrapper or specialized webhook integration channels.</li>
-              <li>Submit for automatic sandboxed security code reviews (CIPC/Smile ID sandbox integration).</li>
-              <li>Earn payout revenues straight to your direct settlement account.</li>
-            </ol>
+            <p className="text-xs text-slate-300 leading-relaxed font-sans">
+              A planned developer program: a public SMME411 API and a VS Code extension for autocomplete against CIPC/SARS/VAS schemas and offline trust-score lookups. Neither the extension, a public developer API, nor a commission/payout mechanism exists yet -- this section describes direction, not a currently-available program.
+            </p>
           </div>
 
-
-          {/* Submission Mock Form */}
-          <div className="bg-slate-950/50 p-5 border border-slate-800 rounded-2xl space-y-3">
-            <h5 className="text-xs font-bold text-slate-200 font-mono">Register New App Draft</h5>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-              <input placeholder="Application Title (e.g. Spaza Logistics)" className="bg-slate-950 border border-slate-800 p-2.5 text-slate-200 rounded-xl outline-none focus:border-indigo-500 transition-colors" />
-              <select className="bg-slate-950 border border-slate-800 p-2.5 text-slate-200 rounded-xl outline-none focus:border-indigo-500 transition-colors">
-                <option>Accounting & Tax</option>
-                <option>Logistics & Delivery</option>
-                <option>AI Assistants</option>
-              </select>
-            </div>
-            <textarea placeholder="Application capabilities description..." className="w-full h-16 bg-slate-950 border border-slate-800 p-2.5 text-slate-200 rounded-xl text-xs outline-none focus:border-indigo-500 transition-colors" />
-            <button
-              onClick={() => {
-                if (onTriggerNotification) {
-                  onTriggerNotification('Draft Submitted ✓', 'Draft application submitted for sandboxed security scoring review', 'success');
-                }
-              }}
-              className="px-4 py-2.5 bg-indigo-600 hover:bg-slate-800 transition-colors text-white text-xs font-semibold rounded-xl font-mono flex items-center gap-1 cursor-pointer"
-            >
-              <Send className="w-3.5 h-3.5" /> Submit App Draft
-            </button>
+          {/* No real submission path exists for this concept yet (see the
+              comment above), so there's no form to pretend to submit to --
+              removed rather than left faking a confirmed intake. */}
+          <div className="bg-slate-950/50 p-5 border border-slate-800 rounded-2xl space-y-2">
+            <h5 className="text-xs font-bold text-slate-200 font-mono">Interested in building on this?</h5>
+            <p className="text-[11px] text-slate-400 leading-relaxed font-sans">
+              There's no developer-app submission or review process yet. If you want to build something here, reach out to the SMME411 team directly rather than submitting through this screen.
+            </p>
           </div>
         </div>
       )}

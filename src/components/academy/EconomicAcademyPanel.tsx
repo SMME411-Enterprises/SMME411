@@ -19,6 +19,7 @@
 import React, { useState } from 'react';
 import { GraduationCap, BookOpen, Award, CheckCircle2, AlertCircle, ArrowRight } from 'lucide-react';
 import { SavedCourse } from '../../types';
+import { Card } from '../ui/Card';
 
 interface QuizQuestion {
   question: string;
@@ -188,7 +189,7 @@ export default function EconomicAcademyPanel({ businessName, onAdvanceTrustScore
 
       {/* ACTIVE INTEGRATED QUIZ MODAL SHEET */}
       {activeQuizCourse ? (
-        <div className="bg-slate-950 border border-purple-500/25 p-5 rounded-2xl space-y-4 animate-fade-in font-sans">
+        <Card radius="2xl" padding="sm" className="border-purple-500/25 space-y-4 animate-fade-in font-sans">
 
           <div className="flex justify-between items-center pb-2 border-b border-slate-800">
             <div>
@@ -213,9 +214,9 @@ export default function EconomicAcademyPanel({ businessName, onAdvanceTrustScore
                 <span className="text-purple-400">Award: +5% Trust DNA Passport Pin</span>
               </div>
 
-              <div className="bg-slate-900/60 p-4 rounded-xl border border-slate-800 font-medium text-slate-200">
+              <Card padding="sm" className="font-medium text-slate-200">
                 {quizQuestions[currentQuestionIndex]?.question}
-              </div>
+              </Card>
 
               <div className="space-y-2 text-xxs font-semibold">
                 {quizQuestions[currentQuestionIndex]?.options.map((opt, oIdx) => (
@@ -228,7 +229,7 @@ export default function EconomicAcademyPanel({ businessName, onAdvanceTrustScore
                     className={`p-3 border rounded-xl cursor-pointer transition-all leading-normal flex items-center justify-between ${
                       selectedOptionIndex === oIdx
                         ? 'bg-purple-950/15 border-purple-500 text-purple-300 text-bold'
-                        : 'bg-slate-900/40 border-slate-800 text-slate-400 hover:border-slate-800'
+                        : 'bg-slate-900/40 border-slate-700 text-slate-400 hover:border-slate-600'
                     }`}
                   >
                     <span>{opt}</span>
@@ -280,12 +281,12 @@ export default function EconomicAcademyPanel({ businessName, onAdvanceTrustScore
                 </p>
               </div>
 
-              <div className="bg-slate-900 border border-slate-800 p-3 rounded-lg max-w-sm mx-auto text-left font-mono text-[9.5px] leading-relaxed">
+              <Card padding="sm" className="max-w-sm mx-auto text-left font-mono text-[9.5px] leading-relaxed">
                 <span className="text-purple-400 block font-bold">DIGITAL BADGE PIN ✓</span>
                 <span className="text-slate-300 block">Recipient: {businessName}</span>
                 <span className="text-slate-300 block">Curriculum: {activeQuizCourse.title}</span>
                 <span className="text-emerald-400 block font-bold">TRUST DNA AWARD: +5% GLOBAL RATINGS</span>
-              </div>
+              </Card>
 
               <button
                 onClick={() => setActiveQuizCourse(null)}
@@ -296,7 +297,7 @@ export default function EconomicAcademyPanel({ businessName, onAdvanceTrustScore
             </div>
           )}
 
-        </div>
+        </Card>
       ) : (
         <div className="space-y-4 font-sans text-xs">
           <div className="flex justify-between items-center pb-2 border-b border-slate-800">
@@ -318,7 +319,7 @@ export default function EconomicAcademyPanel({ businessName, onAdvanceTrustScore
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {academyCourses.map(course => (
-              <div key={course.id} className="p-3.5 bg-slate-950 border border-slate-800 rounded-2xl flex flex-col justify-between gap-3 text-xxxs">
+              <Card key={course.id} radius="2xl" padding="sm" className="flex flex-col justify-between gap-3 text-xxxs">
                 <div>
                   <div className="flex justify-between items-center gap-2 mb-1">
                     <span className="text-slate-500 uppercase block tracking-wider text-[9px] font-bold font-mono">{course.category}</span>
@@ -344,7 +345,7 @@ export default function EconomicAcademyPanel({ businessName, onAdvanceTrustScore
                     </button>
                   )}
                 </div>
-              </div>
+              </Card>
             ))}
           </div>
         </div>

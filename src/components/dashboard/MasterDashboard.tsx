@@ -175,9 +175,12 @@ export function MasterDashboard({
               onAddWidget={handleAddWidget} 
               activeWidgetIds={widgets.map(w => w.id)} 
             />
-            <WidgetGrid 
-              widgets={widgets} 
-              onRemoveWidget={handleRemoveWidget} 
+            <WidgetGrid
+              widgets={widgets}
+              onRemoveWidget={handleRemoveWidget}
+              businessInfo={businessInfo}
+              salesList={salesList}
+              onAction={onAction}
             />
           </>
         )}

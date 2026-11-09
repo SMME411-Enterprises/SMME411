@@ -9,26 +9,33 @@ export class MarketplaceIntelligence {
     this.supabase = createServerSupabaseClient();
   }
 
-  async analyzeSalesPatterns(businessId: string, productId: string): Promise<any> {
+  // Grained by product_category, not a per-product id -- see
+  // 454_product_intelligence_category_grain.sql. This used to query a
+  // table, `sales_transactions`, that never existed (only
+  // fact_sales_transactions does), and even pointed at the real table it
+  // assumed per-unit quantity/price columns that table doesn't have. There
+  // is no product catalog anywhere in this codebase to give a real
+  // per-product id, so this analyzes at the grain the real sales data
+  // actually supports: business + category.
+  async analyzeSalesPatterns(businessId: string, category: string): Promise<any> {
     // Analyze 3 months of sales data
-    const sales = await this.getProductSales(businessId, productId, 90);
+    const sales = await this.getCategorySales(businessId, category, 90);
 
     // Detect patterns
     const patterns = {
-      productName: sales.length > 0 ? sales[0].product_name : 'Product',
+      category,
       avgDaily: this.calculateAvgDaily(sales),
       daily: this.calculateDailyPattern(sales),
       weekly: this.calculateWeeklyPattern(sales),
       monthly: this.calculateMonthlyPattern(sales),
       seasonal: this.calculateSeasonalPattern(sales),
-      demandElasticity: this.calculateDemandElasticity(sales),
     };
 
     // Generate predictions
     const predictions = this.generatePredictions(sales, patterns);
 
     // Store intelligence
-    await this.storeIntelligence(businessId, productId, patterns, predictions);
+    await this.storeIntelligence(businessId, category, patterns, predictions);
 
     return {
       patterns,
@@ -37,14 +44,15 @@ export class MarketplaceIntelligence {
     };
   }
 
-  private async getProductSales(businessId: string, productId: string, days: number): Promise<any[]> {
+  private async getCategorySales(businessId: string, category: string, days: number): Promise<any[]> {
     try {
+      const cutoff = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
       const { data, error } = await this.supabase
-        .from('sales_transactions')
+        .from('fact_sales_transactions')
         .select('*')
         .eq('business_id', businessId)
-        .eq('product_id', productId)
-        .gte('created_at', new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString());
+        .eq('product_category', category)
+        .gte('transaction_date', cutoff);
 
       if (error) throw error;
       return data || [];
@@ -56,10 +64,13 @@ export class MarketplaceIntelligence {
     }
   }
 
+  // fact_sales_transactions.amount is a transaction total (Rands), not a
+  // unit quantity -- there is no real unit-count column to analyze, so
+  // every pattern below is read in Rands of sales volume, not units sold.
   private calculateAvgDaily(sales: any[]): number {
     if (!sales || sales.length === 0) return 0;
-    const totalQty = sales.reduce((sum, s) => sum + (s.quantity || 0), 0);
-    return totalQty / Math.max(sales.length, 1);
+    const total = sales.reduce((sum, s) => sum + Number(s.amount || 0), 0);
+    return total / Math.max(sales.length, 1);
   }
 
   // Minimum real sales records before a pattern is reported as a specific
@@ -71,10 +82,10 @@ export class MarketplaceIntelligence {
   private peakBucket(sales: any[], bucketOf: (d: Date) => string): { bucket: string; count: number } | null {
     const counts = new Map<string, number>();
     for (const s of sales) {
-      const d = new Date(s.created_at);
+      const d = new Date(s.created_at || s.transaction_date);
       if (isNaN(d.getTime())) continue;
       const key = bucketOf(d);
-      counts.set(key, (counts.get(key) || 0) + (s.quantity || 1));
+      counts.set(key, (counts.get(key) || 0) + Number(s.amount || 1));
     }
     if (counts.size === 0) return null;
     let bestKey = '';
@@ -95,7 +106,7 @@ export class MarketplaceIntelligence {
     const peak = this.peakBucket(sales, (d) => String(d.getHours()));
     if (!peak) return { peakHour: null, description: 'Not enough sales history yet to identify a daily pattern' };
     const hour = parseInt(peak.bucket, 10);
-    return { peakHour: hour, description: `Highest demand around ${hour}:00 based on ${sales.length} real sales` };
+    return { peakHour: hour, description: `Highest sales volume around ${hour}:00 based on ${sales.length} real sales` };
   }
 
   private calculateWeeklyPattern(sales: any[]): any {
@@ -106,7 +117,7 @@ export class MarketplaceIntelligence {
     const peak = this.peakBucket(sales, (d) => String(d.getDay()));
     if (!peak) return { peakDay: null, description: 'Not enough sales history yet to identify a weekly pattern' };
     const dayName = dayNames[parseInt(peak.bucket, 10)];
-    return { peakDay: dayName, description: `${dayName} is the highest-demand day based on ${sales.length} real sales` };
+    return { peakDay: dayName, description: `${dayName} is the highest-volume day based on ${sales.length} real sales` };
   }
 
   private calculateMonthlyPattern(sales: any[]): any {
@@ -117,7 +128,7 @@ export class MarketplaceIntelligence {
     const peak = this.peakBucket(sales, (d) => String(Math.ceil(d.getDate() / 7)));
     if (!peak) return { peakWeek: null, description: 'Not enough sales history yet to identify a monthly pattern' };
     const week = parseInt(peak.bucket, 10);
-    return { peakWeek: week, description: `Week ${week} of the month sees the highest demand based on ${sales.length} real sales` };
+    return { peakWeek: week, description: `Week ${week} of the month sees the highest volume based on ${sales.length} real sales` };
   }
 
   private calculateSeasonalPattern(sales: any[]): any {
@@ -131,59 +142,36 @@ export class MarketplaceIntelligence {
       if (month >= 5 && month <= 7) return 'Winter';
       return 'Spring';
     };
-    const monthsSeen = new Set(sales.map((s) => new Date(s.created_at).getMonth()));
+    const monthsSeen = new Set(sales.map((s) => new Date(s.created_at || s.transaction_date).getMonth()));
     if (monthsSeen.size < 2) {
       return { peakSeason: null, description: 'Sales history only spans one month so far -- too little to identify a seasonal pattern' };
     }
     const peak = this.peakBucket(sales, (d) => seasonOf(d.getMonth()));
     if (!peak) return { peakSeason: null, description: 'Not enough sales history yet to identify a seasonal pattern' };
-    return { peakSeason: peak.bucket, description: `${peak.bucket} shows the highest demand based on ${sales.length} real sales` };
+    return { peakSeason: peak.bucket, description: `${peak.bucket} shows the highest volume based on ${sales.length} real sales` };
   }
 
   private calculateTrend(sales: any[]): number {
     if (!sales || sales.length < 2) return 0;
 
     // Split the real sales history into an earlier and a later half by
-    // date and compare average daily quantity between them, instead of
+    // date and compare average daily amount between them, instead of
     // returning a hardcoded 5%/12% regardless of the actual data.
     const sorted = [...sales]
-      .filter((s) => !isNaN(new Date(s.created_at).getTime()))
-      .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+      .filter((s) => !isNaN(new Date(s.created_at || s.transaction_date).getTime()))
+      .sort((a, b) => new Date(a.created_at || a.transaction_date).getTime() - new Date(b.created_at || b.transaction_date).getTime());
     if (sorted.length < 2) return 0;
 
     const mid = Math.floor(sorted.length / 2);
     const earlier = sorted.slice(0, mid);
     const later = sorted.slice(mid);
 
-    const avg = (arr: any[]) => arr.reduce((sum, s) => sum + (s.quantity || 0), 0) / arr.length;
+    const avg = (arr: any[]) => arr.reduce((sum, s) => sum + Number(s.amount || 0), 0) / arr.length;
     const earlierAvg = avg(earlier);
     const laterAvg = avg(later);
 
     if (earlierAvg === 0) return laterAvg > 0 ? 1 : 0;
     return (laterAvg - earlierAvg) / earlierAvg;
-  }
-
-  private calculateDemandElasticity(sales: any[]): number | null {
-    // Needs real price variation across sales to compute a real
-    // price-elasticity-of-demand figure. This codebase's sales records
-    // don't reliably carry a per-sale price, so rather than silently
-    // presenting a fixed 0.4 "default inelastic state" as if it were
-    // measured, this honestly returns null until real price data exists.
-    const withPrice = (sales || []).filter((s) => typeof s.price === 'number' || typeof s.unit_price === 'number');
-    if (withPrice.length < MarketplaceIntelligence.MIN_SAMPLES_FOR_PATTERN) return null;
-
-    const prices = withPrice.map((s) => Number(s.price ?? s.unit_price));
-    const minPrice = Math.min(...prices);
-    const maxPrice = Math.max(...prices);
-    if (maxPrice === minPrice) return null; // no price variation to measure elasticity from
-
-    // % change in quantity / % change in price between the cheapest and
-    // most expensive priced sales actually observed.
-    const cheapest = withPrice.find((s) => Number(s.price ?? s.unit_price) === minPrice);
-    const costliest = withPrice.find((s) => Number(s.price ?? s.unit_price) === maxPrice);
-    const qtyChange = (costliest.quantity - cheapest.quantity) / Math.max(cheapest.quantity, 1);
-    const priceChange = (maxPrice - minPrice) / minPrice;
-    return priceChange === 0 ? null : qtyChange / priceChange;
   }
 
   private generatePredictions(sales: any[], patterns: any): any {
@@ -200,9 +188,8 @@ export class MarketplaceIntelligence {
     const confidence = sampleSize === 0 ? 0 : Math.min(0.9, 0.3 + sampleSize * 0.02);
 
     return {
-      nextWeekDemand: Math.round(avgDaily * 7 * (1 + trend)),
-      nextMonthDemand: Math.round(avgDaily * 30 * (1 + trend)),
-      reorderPoint: Math.round(avgDaily * 3), // 3 days safety stock
+      nextWeekVolume: Math.round(avgDaily * 7 * (1 + trend)),
+      nextMonthVolume: Math.round(avgDaily * 30 * (1 + trend)),
       confidence,
       trend
     };
@@ -211,26 +198,19 @@ export class MarketplaceIntelligence {
   private generateRecommendations(patterns: any, predictions: any): any[] {
     const recommendations: any[] = [];
 
-    // Stock recommendation
-    if (predictions.nextWeekDemand > (patterns.avgDaily || 0) * 5) {
+    // Volume recommendation -- fact_sales_transactions has no per-unit
+    // quantity or price, so there's no real basis here for a reorder-point
+    // unit count or a price-elasticity recommendation (both removed --
+    // they used to run on a fabricated default quantity/elasticity). This
+    // flags a real volume jump only; a stock-level and pricing
+    // recommendation need a real per-product sales ledger this app
+    // doesn't have yet.
+    if (predictions.nextWeekVolume > (patterns.avgDaily || 0) * 5) {
       recommendations.push({
-        type: 'stock',
-        title: '📦 Stock Alert: Increased Demand Detected',
-        description: `Your ${patterns.productName} sales are expected to increase next week.`,
-        action: `Order ${predictions.reorderPoint} units now`,
-        priority: 'high'
-      });
-    }
-
-    // Price recommendation -- only when elasticity was actually measured
-    // from real price variation (calculateDemandElasticity returns null
-    // otherwise), never on a fabricated default value.
-    if (typeof patterns.demandElasticity === 'number' && patterns.demandElasticity < 0.5) {
-      recommendations.push({
-        type: 'pricing',
-        title: '💰 Price Optimization Opportunity',
-        description: 'Your product has inelastic demand. A 5% price increase could boost revenue.',
-        action: 'Increase price by 5%',
+        type: 'volume',
+        title: '📈 Sales Volume Alert',
+        description: `${patterns.category} sales volume is trending up based on real recent transactions.`,
+        action: 'Review stock and supplier lead times for this category',
         priority: 'medium'
       });
     }
@@ -238,24 +218,22 @@ export class MarketplaceIntelligence {
     return recommendations;
   }
 
-  private async storeIntelligence(businessId: string, productId: string, patterns: any, predictions: any): Promise<void> {
+  private async storeIntelligence(businessId: string, category: string, patterns: any, predictions: any): Promise<void> {
     try {
       await this.supabase
         .from('product_intelligence')
         .upsert({
           business_id: businessId,
-          product_id: productId,
-          product_name: patterns.productName,
+          product_category: category,
           avg_daily_sales: patterns.avgDaily,
           avg_weekly_sales: patterns.avgDaily * 7,
           avg_monthly_sales: patterns.avgDaily * 30,
           seasonal_pattern: patterns.seasonal,
           day_pattern: patterns.daily,
           predicted_demand: predictions,
-          recommended_stock_level: predictions.nextWeekDemand,
-          reorder_point: predictions.reorderPoint,
+          recommended_stock_level: predictions.nextWeekVolume,
           last_calculated_at: new Date().toISOString()
-        }, { onConflict: 'business_id,product_id' });
+        }, { onConflict: 'business_id,product_category' });
     } catch (e) {
       // In sandbox mode we gracefully handle DB unavailability
       console.log('Skipping database write for product intelligence in sandbox environment.');

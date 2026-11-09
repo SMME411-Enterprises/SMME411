@@ -124,15 +124,20 @@ router.get('/network', async (req, res) => {
   });
 });
 
-// POST /api/intelligence/marketplace/:businessId/products/:productId/analyze
-router.post('/marketplace/:businessId/products/:productId/analyze', async (req, res) => {
+// POST /api/intelligence/marketplace/:businessId/categories/:category/analyze
+//
+// Grained by product_category, not a per-product id -- the real sales
+// table (fact_sales_transactions) has no product id or unit quantity, only
+// a category and a transaction amount. See
+// supabase/migrations/454_product_intelligence_category_grain.sql.
+router.post('/marketplace/:businessId/categories/:category/analyze', async (req, res) => {
   try {
-    const { businessId, productId } = req.params;
+    const { businessId, category } = req.params;
     const own = await getOrCreateOwnBusiness(req.user.id);
     if (own.id !== businessId) {
       return res.status(403).json({ success: false, error: 'Forbidden: not your business' });
     }
-    const result = await marketplaceIntelligence.analyzeSalesPatterns(businessId, productId);
+    const result = await marketplaceIntelligence.analyzeSalesPatterns(businessId, category);
     res.json({ success: true, ...result });
   } catch (error) {
     res.status(500).json({

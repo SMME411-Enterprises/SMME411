@@ -17,16 +17,16 @@
 --    service-role key.
 --
 -- 2. business_rules / workflow_instances: each already had a correct
---    "Service role can manage ..." policy for the real write path -- both
---    tables are only ever written by src/lib/rules/rules-engine.ts, which
---    uses createServerSupabaseClient(), a server-only privileged client
---    (verified by search: no client-side code reads or writes either
---    table). The "Public insert/update/delete" policies alongside them,
+--    "Service role can manage ..." policy. A prior pass of this
+--    comment claimed both tables "are only ever written by
+--    src/lib/rules/rules-engine.ts" -- that file has never existed in
+--    this repo; a later audit found zero real code anywhere that reads or
+--    writes either table, client-side or server-side. The real fact,
+--    unchanged by that error: no client-side code touches either table
+--    today, so the "Public insert/update/delete" policies alongside them,
 --    added "to prevent client-side failures" per their own comment, were
---    unrestricted CRUD for every unauthenticated caller -- papering over
---    whatever client error actually caused it rather than fixing it, with
---    nothing in the app actually relying on client-side access to begin
---    with. Dropped.
+--    unrestricted CRUD for every unauthenticated caller with nothing in
+--    the app actually relying on it. Dropped.
 --
 -- 3. certificate_audit_logs: "Allow insert access to certificate audit
 --    logs" (FOR INSERT TO public WITH CHECK (true)) let anyone forge an

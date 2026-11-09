@@ -146,6 +146,14 @@ if [ "$TASK" = "all" ] || [ "$TASK" = "advisor-daily" ]; then
       -H "Content-Type: application/json"
   else
     echo "ℹ️  Skipping Business Advisor (daily) -- APP_BASE_URL and/or CRON_SECRET is not set."
+    # scheduled-jobs.yml's advisor-daily-task cron entry exists for exactly
+    # this one task -- if it's skipped, that scheduled run did nothing, and
+    # that must surface as a failed (red) Actions run, not a false green,
+    # or nobody would ever notice the secrets were never configured. An
+    # "all" run (manual workflow_dispatch testing every task at once) stays
+    # a plain informational skip, since whoever ran it already sees this
+    # line directly.
+    if [ "$TASK" != "all" ]; then ANY_TASK_FAILED=1; fi
   fi
 fi
 
@@ -166,6 +174,9 @@ if [ "$TASK" = "all" ] || [ "$TASK" = "advisor-weekly" ]; then
       -H "Content-Type: application/json"
   else
     echo "ℹ️  Skipping Business Advisor (weekly) -- APP_BASE_URL and/or CRON_SECRET is not set."
+    # See the advisor-daily task above -- a skipped single-task run must
+    # not report green.
+    if [ "$TASK" != "all" ]; then ANY_TASK_FAILED=1; fi
   fi
 fi
 
@@ -187,6 +198,9 @@ if [ "$TASK" = "all" ] || [ "$TASK" = "certificate-expiry" ]; then
       -H "Content-Type: application/json"
   else
     echo "ℹ️  Skipping Certificate Expiry Reminders -- APP_BASE_URL and/or CRON_SECRET is not set."
+    # See the advisor-daily task above -- a skipped single-task run must
+    # not report green.
+    if [ "$TASK" != "all" ]; then ANY_TASK_FAILED=1; fi
   fi
 fi
 
@@ -207,6 +221,9 @@ if [ "$TASK" = "all" ] || [ "$TASK" = "monthly-performance" ]; then
       -H "Content-Type: application/json"
   else
     echo "ℹ️  Skipping Monthly Performance Reports -- APP_BASE_URL and/or CRON_SECRET is not set."
+    # See the advisor-daily task above -- a skipped single-task run must
+    # not report green.
+    if [ "$TASK" != "all" ]; then ANY_TASK_FAILED=1; fi
   fi
 fi
 

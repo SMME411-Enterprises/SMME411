@@ -6,7 +6,7 @@ import {
   generateComplexGeminiResponse,
   generateGroundedGeminiResponse
 } from '../../src/lib/ai/gemini-config.js';
-import { aiCopilot } from '../../src/lib/ai/ai-copilot.ts';
+import { aiCopilot, COACH_THOKOZANI_FAST_PERSONA } from '../../src/lib/ai/ai-copilot.ts';
 import { requireAuthenticatedUser } from '../middleware/adminAuth.js';
 import { getOrCreateOwnBusiness } from '../lib/business-ownership.js';
 // Real, previously-unused per-user Redis-backed (with in-memory fallback)
@@ -46,9 +46,9 @@ router.get('/chat/health', (req, res) => {
 
 // Low-latency Fast Response endpoint (using gemini-3.1-flash-lite)
 router.post('/chat/fast', requireAuthenticatedUser, rateLimitMiddleware('/api/chat/fast'), async (req, res) => {
-  const { message, prompt, systemPrompt, score, name } = req.body;
+  const { message, prompt, systemPrompt } = req.body;
   const inputMessage = message || prompt || 'Quick recommendation request';
-  const customSystemPrompt = systemPrompt || `You are Coach Thokozani providing lightning-fast, ultra-concise micro-advice for township merchants. Respond in under 60 words using bullet points.`;
+  const customSystemPrompt = systemPrompt || COACH_THOKOZANI_FAST_PERSONA;
 
   try {
     const result = await generateFastGeminiResponse(inputMessage, customSystemPrompt, 0.6);
@@ -121,7 +121,7 @@ router.post('/chat', requireAuthenticatedUser, rateLimitMiddleware('/api/chat'),
     if (mode === 'fast') {
       const fastResult = await generateFastGeminiResponse(
         message, 
-        `You are Coach Thokozani providing sub-second low-latency advice for ${name || 'Merchant'}. Keep response short, bulleted, under 70 words.`,
+        COACH_THOKOZANI_FAST_PERSONA,
         0.6
       );
       return res.json({ success: true, reply: fastResult.text, model: fastResult.model, latencyMs: fastResult.latencyMs });
@@ -158,10 +158,14 @@ Provide an expert economic analysis in three distinct sections:
       return res.json({ success: true, reply: complexResult.text, model: complexResult.model, latencyMs: complexResult.latencyMs });
     }
 
-    const systemPrompt = `You are Coach Thokozani, a friendly, practical township growth advisor for South African SMME Hub. Guideline: Respond in under 120 words using simple, scannable bullet points. Business: "${name || 'Gugulethu Trader'}", Score: ${score || 'unknown'}.`;
-
-    const response = await generateGeminiResponse(message, systemPrompt, 0.7);
-    res.json({ success: true, reply: response, model: 'gemini-3.6-flash' });
+    // Default (non-fast, non-complex) chat: routed through the same
+    // AICopilot class /copilot's default branch already uses, instead of
+    // a third hand-rolled "Coach Thokozani" string with less business
+    // context (just name + score) than AICopilot's real persona (sector,
+    // municipality, SARS/CIPC status too) -- this is the one real,
+    // frontend-reachable caller that makes that class's work matter.
+    const reply = await aiCopilot.generateChatResponse(message, [], { businessName: name, trustScore: score });
+    res.json({ success: true, reply, model: 'gemini-3.6-flash' });
   } catch (err) {
     console.error('AI chat failed:', err);
     res.status(500).json({ error: 'AI chat failed', details: err.message });
@@ -598,7 +602,7 @@ router.post('/copilot', requireAuthenticatedUser, rateLimitMiddleware('/api/copi
     if (mode === 'fast') {
       const fastResult = await generateFastGeminiResponse(
         message, 
-        `You are Coach Thokozani, the premier AI Copilot on SMME411. Provide a sub-second, lightning fast answer under 60 words.`, 
+        COACH_THOKOZANI_FAST_PERSONA,
         0.6
       );
       return res.json({ success: true, reply: fastResult.text, model: fastResult.model, latencyMs: fastResult.latencyMs });

@@ -209,3 +209,25 @@ Generates a simulated Paystack checkout authorization for the same non-productio
     }
   }
   ```
+
+## 5. Agency Partner Self-Service API (API Key)
+
+The only externally-consumable (non-session) API in this app. The "SLA Access Token (API Key)" an admin generates for a referral/agency partner (`sk_partner_...`, PartnerPortal.tsx's Integrations tab) authenticates these two read-only routes directly, in place of a signed-in session. No other endpoint accepts this key.
+
+### 5.1 Get Own Referrals
+- **Endpoint:** `GET /api/partners/me-by-key/referrals`
+- **Headers:** `Authorization: Bearer sk_partner_...`
+- **Response:**
+  ```json
+  { "success": true, "referrals": [ { "id": "ref-...", "status": "onboarded", "commission": 350, "...": "..." } ] }
+  ```
+
+### 5.2 Get Own Commission Summary
+- **Endpoint:** `GET /api/partners/me-by-key/commission`
+- **Headers:** `Authorization: Bearer sk_partner_...`
+- **Response:**
+  ```json
+  { "success": true, "partnerId": "partner-seda-001", "referralsCount": 4, "verifiedCount": 3, "lifetimeCommission": 1050, "unpaidCommission": 350 }
+  ```
+
+The key is resolved from the `Authorization` header itself, never from a URL parameter, so it can only ever read the partner it belongs to. Regenerating a key (admin-only, `POST /:partnerId/regenerate-key`) immediately invalidates the old one for both routes above.

@@ -7,6 +7,14 @@ export interface ChatSessionMessage {
   parts: Array<{ text: string }>;
 }
 
+// Shared by backend/routes/ai.js's /chat/fast, /chat (fast mode), and
+// /copilot (fast mode) -- these three routes each hardcoded their own
+// near-identical copy of this exact persona line with no shared source,
+// so a wording tweak to one silently drifted from the other two. This is
+// the one canonical copy; the routes import it instead of inlining their
+// own.
+export const COACH_THOKOZANI_FAST_PERSONA = 'You are Coach Thokozani providing lightning-fast, ultra-concise micro-advice for township merchants. Respond in under 60 words using bullet points.';
+
 export class AICopilot {
   private _ai: GoogleGenAI | null = null;
 

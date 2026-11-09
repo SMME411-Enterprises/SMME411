@@ -356,6 +356,74 @@ describe('Real Agency Partner Referral & Commission Rail (backend/routes/partner
     });
   });
 
+  describe('API key self-service (Authorization: Bearer <api_key>)', () => {
+    let apiKey: string;
+    let referralId: string;
+
+    beforeEach(async () => {
+      const partnerRes = await request(app)
+        .post('/api/partners')
+        .set('Authorization', 'Bearer valid_admin_token')
+        .send({ name: 'SEDA Test Branch', type: 'seda', contactPerson: 'Test Contact', commission: 350 });
+      partnerId = partnerRes.body.partner.id;
+      apiKey = partnerRes.body.partner.apiKey;
+
+      const subRes = await request(app)
+        .post(`/api/partners/${partnerId}/referrals`)
+        .set('Authorization', 'Bearer valid_trader_token')
+        .send({ name: 'Langa Fruit Wholesale' });
+      referralId = subRes.body.referral.id;
+
+      await request(app)
+        .post(`/api/partners/referrals/${referralId}/verify`)
+        .set('Authorization', 'Bearer valid_admin_token')
+        .send({ businessId: 'biz-real-owned-1' })
+        .expect(200);
+    });
+
+    test('rejects a missing or garbage API key', async () => {
+      await request(app).get('/api/partners/me-by-key/referrals').expect(401);
+      await request(app)
+        .get('/api/partners/me-by-key/referrals')
+        .set('Authorization', 'Bearer sk_partner_not_a_real_key')
+        .expect(401);
+    });
+
+    test('a valid API key reads only that partner\'s own referrals and commission', async () => {
+      const refRes = await request(app)
+        .get('/api/partners/me-by-key/referrals')
+        .set('Authorization', `Bearer ${apiKey}`)
+        .expect(200);
+      expect(refRes.body.referrals).toHaveLength(1);
+      expect(refRes.body.referrals[0].id).toBe(referralId);
+
+      const commRes = await request(app)
+        .get('/api/partners/me-by-key/commission')
+        .set('Authorization', `Bearer ${apiKey}`)
+        .expect(200);
+      expect(commRes.body.lifetimeCommission).toBe(350);
+    });
+
+    test('regenerating the key invalidates the old one', async () => {
+      const regenRes = await request(app)
+        .post(`/api/partners/${partnerId}/regenerate-key`)
+        .set('Authorization', 'Bearer valid_admin_token')
+        .expect(200);
+      const newKey = regenRes.body.apiKey;
+      expect(newKey).not.toBe(apiKey);
+
+      await request(app)
+        .get('/api/partners/me-by-key/referrals')
+        .set('Authorization', `Bearer ${apiKey}`)
+        .expect(401);
+
+      await request(app)
+        .get('/api/partners/me-by-key/referrals')
+        .set('Authorization', `Bearer ${newKey}`)
+        .expect(200);
+    });
+  });
+
   describe('webhook test SSRF guard', () => {
     beforeEach(async () => {
       const res = await request(app)

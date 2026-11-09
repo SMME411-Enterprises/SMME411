@@ -105,6 +105,37 @@ async function getOwnAgencyPartner(userId) {
   return data || null;
 }
 
+// The "SLA Access Token (API Key)" shown in PartnerPortal.tsx's
+// Integrations tab is generated and regeneratable (POST /:partnerId/
+// regenerate-key) but, until now, validated by nothing anywhere -- every
+// route in this file is session-gated (requireAdminRole/requireAgencyRole/
+// requireAuthenticatedUser), so a partner who copied "their API key" into
+// a script got a 401 no matter what they sent. This resolves the partner
+// from the key itself (never from a client-supplied partnerId, so one
+// partner's key can only ever read that same partner's own data) and
+// backs the two read-only me-by-key routes below.
+async function requirePartnerApiKey(req, res, next) {
+  const authHeader = req.headers['authorization'];
+  const key = authHeader && authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : null;
+
+  if (!key) {
+    return res.status(401).json({ success: false, error: 'Unauthorized: missing bearer API key' });
+  }
+
+  try {
+    const { data: partner, error } = await supabase.from('agency_partners').select('*').eq('api_key', key).maybeSingle();
+    if (error) throw error;
+    if (!partner || partner.status !== 'active') {
+      return res.status(401).json({ success: false, error: 'Unauthorized: invalid or inactive API key' });
+    }
+    req.apiKeyPartner = partner;
+    return next();
+  } catch (err) {
+    logError('[Partners] API key verification failed:', err.message);
+    return res.status(401).json({ success: false, error: 'Unauthorized: API key verification failed' });
+  }
+}
+
 function toReferralJson(row) {
   return {
     id: row.id,
@@ -229,6 +260,40 @@ router.get('/me/commission', requireAgencyRole, async (req, res) => {
     res.json({ success: true, ...summary });
   } catch (err) {
     logError('[Partners] GET /me/commission failed:', err.message);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ---- Partner-key self-service (Authorization: Bearer <api_key>) ----
+// Registered before the generic /:partnerId routes below for the same
+// reason as /me above ("/me-by-key" would otherwise be captured by
+// "/:partnerId"). Read-only, and intentionally narrower than the UI used
+// to claim ("bulk SMME list matching endpoints" never existed anywhere in
+// this app): a partner's own referral list and commission summary, the
+// same data /me and /me/commission already give a signed-in agency user,
+// now reachable with just the API key instead of a session.
+
+router.get('/me-by-key/referrals', requirePartnerApiKey, async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from('partner_referrals')
+      .select('*')
+      .eq('partner_id', req.apiKeyPartner.id)
+      .order('referred_at', { ascending: false });
+    if (error) throw error;
+    res.json({ success: true, referrals: (data || []).map(toReferralJson) });
+  } catch (err) {
+    logError('[Partners] GET /me-by-key/referrals failed:', err.message);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.get('/me-by-key/commission', requirePartnerApiKey, async (req, res) => {
+  try {
+    const summary = await computeCommissionSummary(req.apiKeyPartner);
+    res.json({ success: true, ...summary });
+  } catch (err) {
+    logError('[Partners] GET /me-by-key/commission failed:', err.message);
     res.status(500).json({ success: false, error: err.message });
   }
 });

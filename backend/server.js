@@ -287,6 +287,10 @@ app.use('/api/email', sensitiveLimiter);
 // Each call can enqueue a real email per business -- cron-secret-gated
 // already, same defense-in-depth as /api/advisor/business above.
 app.use('/api/scheduled-emails', sensitiveLimiter);
+// API-key-authenticated (not session-gated) -- the generic apiLimiter
+// ceiling alone would let a leaked/guessed key be hammered as fast as the
+// IP limit allows.
+app.use('/api/partners/me-by-key', sensitiveLimiter);
 
 // --- MOUNT MODULAR API ROUTERS ---
 app.use('/api/banking', bankingRoutes);

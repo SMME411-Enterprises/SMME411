@@ -1095,7 +1095,7 @@ export function PartnerPortal() {
                   </button>
                 </div>
                 <p className="text-[10px] text-slate-400 font-mono leading-relaxed">
-                  Use this token as Bearer authorization for bulk SMME list matching endpoints.
+                  Real Bearer auth for your own read-only data: <code className="text-indigo-300">GET /api/partners/me-by-key/referrals</code> and <code className="text-indigo-300">GET /api/partners/me-by-key/commission</code>. No other endpoint accepts this key -- there is no "bulk SMME list matching" API.
                 </p>
               </div>
 

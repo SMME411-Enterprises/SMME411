@@ -8,7 +8,7 @@ import {
 } from '../../src/lib/ai/gemini-config.js';
 import { aiCopilot, COACH_THOKOZANI_FAST_PERSONA } from '../../src/lib/ai/ai-copilot.ts';
 import { classifyIntent } from '../../src/lib/ai/intent-classifier.ts';
-import { requireAuthenticatedUser } from '../middleware/adminAuth.js';
+import { requireAuthenticatedUser, requireAdminRole } from '../middleware/adminAuth.js';
 import { getOrCreateOwnBusiness } from '../lib/business-ownership.js';
 // Real, previously-unused per-user Redis-backed (with in-memory fallback)
 // rate limiter -- every route below calls out to Gemini, so this is what
@@ -735,6 +735,99 @@ router.post('/gemini/index', requireAuthenticatedUser, rateLimitMiddleware('/api
       success: false,
       error: error.message || 'Indexing failed'
     });
+  }
+});
+
+// Admin-only Gemini File Search endpoints (src/components/dashboard/
+// CentralAPIGateway.tsx, mounted at /gateway behind BackendAccessGuard).
+// Distinct from the owner-scoped routes above: admins index/search
+// platform-wide knowledge (compliance docs, FAQs) with no businessId, and
+// can search or ask across ANY business, not just their own -- the
+// assertOwnsBusiness check above doesn't apply here.
+import { BusinessSearchIntegration, BusinessNotFoundError } from '../../src/lib/gemini/business-integration.ts';
+
+const businessSearchIntegration = new BusinessSearchIntegration();
+
+router.post('/gemini/admin/search', requireAdminRole, rateLimitMiddleware('/api/gemini/admin/search'), async (req, res) => {
+  try {
+    const { query, limit } = req.body;
+    if (!query) {
+      return res.status(400).json({ success: false, error: 'Query is required' });
+    }
+    const results = await fileSearchService.searchFiles(query, { limit: limit || 10 });
+    return res.json({ success: true, results });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message || 'Gemini file search failed' });
+  }
+});
+
+router.post('/gemini/admin/search-businesses', requireAdminRole, rateLimitMiddleware('/api/gemini/admin/search-businesses'), async (req, res) => {
+  try {
+    const { query } = req.body;
+    if (!query) {
+      return res.status(400).json({ success: false, error: 'Query is required' });
+    }
+    const results = await businessSearchIntegration.searchBusinesses(query);
+    return res.json({ success: true, results });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message || 'Business search failed' });
+  }
+});
+
+router.post('/gemini/admin/ask', requireAdminRole, rateLimitMiddleware('/api/gemini/admin/ask'), async (req, res) => {
+  try {
+    const { question, businessId } = req.body;
+    if (!question || !businessId) {
+      return res.status(400).json({ success: false, error: 'question and businessId are required' });
+    }
+    const response = await businessSearchIntegration.askBusinessQuestion(businessId, question);
+    return res.json({ success: true, ...response });
+  } catch (error) {
+    if (error instanceof BusinessNotFoundError) {
+      return res.status(404).json({ success: false, error: error.message });
+    }
+    return res.status(500).json({ success: false, error: error.message || 'Gemini question answering failed' });
+  }
+});
+
+router.post('/gemini/admin/index', requireAdminRole, rateLimitMiddleware('/api/gemini/admin/index'), async (req, res) => {
+  try {
+    const { content, fileName, fileType, businessId } = req.body;
+    if (!content || !fileName) {
+      return res.status(400).json({ success: false, error: 'content and fileName are required' });
+    }
+    const result = await fileSearchService.indexFile(content, fileName, fileType || 'generic', businessId || null);
+    return res.json(result);
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message || 'Indexing failed' });
+  }
+});
+
+router.get('/gemini/admin/files', requireAdminRole, async (req, res) => {
+  try {
+    const { fileType, businessId } = req.query;
+    const files = await fileSearchService.listFiles({ fileType, businessId });
+    return res.json({ success: true, files });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message || 'Failed to list files' });
+  }
+});
+
+router.get('/gemini/admin/stats', requireAdminRole, async (req, res) => {
+  try {
+    const stats = await fileSearchService.getFileStats();
+    return res.json({ success: true, stats });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message || 'Failed to get stats' });
+  }
+});
+
+router.delete('/gemini/admin/files/:id', requireAdminRole, async (req, res) => {
+  try {
+    await fileSearchService.deleteFile(req.params.id);
+    return res.json({ success: true });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message || 'Failed to delete file' });
   }
 });
 

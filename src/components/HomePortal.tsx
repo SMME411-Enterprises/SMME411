@@ -607,6 +607,15 @@ export default function HomePortal({
   // unlocked view manually.
   const [forceUnlockAll, setForceUnlockAll] = useState(false);
 
+  // Simplify navigation (pre-launch refinement): the full 7-category +
+  // sub-tab navigation below stays fully reachable -- nothing is removed --
+  // but on the home landing it's collapsed behind a "More sections" toggle
+  // by default, with a small always-visible Quick Access row surfacing the
+  // handful of destinations traders reach for every day instead. Once a
+  // trader is inside any non-home section this expands automatically so
+  // switching between its sub-tabs never requires re-discovering the toggle.
+  const [showMoreNav, setShowMoreNav] = useState(false);
+
   const INDUSTRIES_LIST = [
     "Retail & FMCG",
     "Food & Hospitality",
@@ -899,8 +908,51 @@ export default function HomePortal({
           const score = businessInfo.trustScore ?? 685;
           const visibleFeatures = getVisibleFeatures(score);
 
+          const QUICK_ACCESS: Array<{ id: string; label: string; icon: string }> = [
+            { id: 'ledger', label: 'Ledger', icon: '📖' },
+            { id: 'inventory', label: 'Inventory', icon: '📦' },
+            { id: 'trust_centre', label: 'Trust Centre', icon: '🛡️' },
+            { id: 'compliance', label: 'Compliance', icon: '⚖️' },
+            { id: 'funder_matches', label: 'Funding', icon: '💰' },
+          ];
+          const navExpanded = showMoreNav || currentMainTab !== 'home';
+
           return (
             <div className="space-y-4 mb-6" id="central-command-pills">
+              {/* Quick Access: the handful of destinations traders reach
+                  for every day, always visible regardless of the toggle
+                  below -- everything else stays one click away, not removed. */}
+              <Card radius="2xl" padding="sm" className="shadow-lg flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap gap-2">
+                  {QUICK_ACCESS.map((item) => {
+                    const isActive = localActiveTab === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        onClick={() => setActiveTab(item.id)}
+                        className={`px-3.5 py-2 text-xs font-mono font-bold rounded-lg border transition-all cursor-pointer flex items-center gap-1.5 ${
+                          isActive
+                            ? 'bg-gradient-to-r from-indigo-600 to-violet-600 border-indigo-500 text-white shadow-md shadow-indigo-600/10'
+                            : 'bg-slate-900/60 border-slate-800 text-slate-300 hover:text-white hover:bg-slate-800'
+                        }`}
+                      >
+                        <span className="select-none">{item.icon}</span>
+                        <span>{item.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowMoreNav(!showMoreNav)}
+                  className="px-3 py-1.5 text-[10px] font-mono font-bold uppercase text-slate-400 hover:text-slate-200 rounded-lg transition-colors cursor-pointer"
+                >
+                  {navExpanded ? '▲ Fewer sections' : '▾ More sections'}
+                </button>
+              </Card>
+
+              {navExpanded && (
+              <>
               {/* Primary Navigation Row */}
               <div className="bg-slate-950/85 border border-slate-800 p-4.5 rounded-2xl shadow-2xl flex flex-wrap items-center justify-between gap-4">
                 <div className="flex flex-wrap gap-2">
@@ -1213,6 +1265,8 @@ export default function HomePortal({
                     </>
                   )}
                 </div>
+              )}
+              </>
               )}
             </div>
           );

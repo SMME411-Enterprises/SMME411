@@ -55,7 +55,7 @@ on:
     # 07:30 UTC on the 1st of each month -- monthly performance reports.
     - cron: "30 7 1 * *"
     # 08:00 UTC on the 1st of each month -- real benchmark percentile
-    # snapshots (supabase/migrations/456_benchmark_snapshots_and_region_scoping.sql).
+    # snapshots (supabase/migrations/457_benchmark_snapshots_and_region_scoping.sql).
     - cron: "0 8 1 * *"
   workflow_dispatch: {}
 

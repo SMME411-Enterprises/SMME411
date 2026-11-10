@@ -76,9 +76,11 @@ SMME411 is powered by a multi-engine core that translates everyday informal comm
 
 ## 3. Integrated Event Tracking & Automated Workflows
 
-All crucial milestones in the life of a township enterprise are recorded as structured events using the **EventTracker Engine** (`src/lib/intelligence/event-tracker.ts`). 
+Real business milestones are recorded as structured rows in `business_events` by the server-side routes/handlers that produce them (onboarding, certificates, funding, trust-score updates). Additively, the **EventTracker** (`src/lib/intelligence/event-tracker.ts`) fires an in-process **EventBus** (`src/lib/events/EventBus.ts`) event alongside a real `business_events` write, which real subscribers (structured logging, metrics) and the Automated Business Timeline listen on — currently wired to one real production trigger point (onboarding completion, `src/components/onboarding/OnboardingWizard.tsx`), with more real trigger points to be added over time.
 
-### Workflow Automation (`AutomatedJourneyEngine`):
+### Workflow Automation (`WorkflowEngine`, `src/lib/workflow/workflow-engine.ts`)
+
+Triggered server-side from `backend/routes/onboarding.js` on real onboarding completion, with per-step state persisted to `workflow_runs`/`workflow_run_steps` so a run survives a server restart. Replaces the older `AutomatedJourneyEngine`, which was dead code (zero real callers, state held only in an in-memory array) and has been deleted:
 1. **Business Registration**: Resolves secure multi-tenant profiles.
 2. **DNA Calculation**: Computes multi-dimensional operations and resilience metrics.
 3. **Trust Score Syncing**: Automatically evaluates available official records and bank signal weights.

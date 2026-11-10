@@ -294,9 +294,6 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
     { id: 'dep-4', version: '1.2.1', date: '2026-05-25 11:32', status: 'success', deployedBy: 'Sihle Ngcobo' }
   ]);
 
-  // Log level filtering & search
-  const [logsFilter, setLogsFilter] = useState<'all' | 'error' | 'warning' | 'info' | 'deploy'>('all');
-  const [logsSearch, setLogsSearch] = useState('');
   const [allLogs, setAllLogs] = useState<LogEntry[]>([
     { id: 'log-1', timestamp: '2026-06-04T19:05:12Z', level: 'info', source: 'REVENUE', message: 'Payfast transaction cleared: ORD-49219', metadata: { amount: 199, customer: 'Thabo Sithole', gateway: 'payfast' } },
     { id: 'log-2', timestamp: '2026-06-04T19:03:44Z', level: 'warning', source: 'DUNNING', message: 'Ozow EFT settlement timed out. WhatsApp notification queued for Sipho Khumalo', metadata: { phone: '+27834921011', subId: 'SUB-9822' } },
@@ -957,14 +954,6 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
     reader.readAsText(file);
     e.target.value = '';
   };
-
-  // Logs filters
-  const filteredLogsList = allLogs.filter(log => {
-    const levelMatch = logsFilter === 'all' || log.level === logsFilter;
-    const searchMatch = log.message.toLowerCase().includes(logsSearch.toLowerCase()) || 
-                        log.source.toLowerCase().includes(logsSearch.toLowerCase());
-    return levelMatch && searchMatch;
-  });
 
   if (loadingSession) {
     return (

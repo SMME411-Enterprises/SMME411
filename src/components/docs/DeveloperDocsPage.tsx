@@ -197,7 +197,7 @@ function ApiRequestBuilder() {
   return (
     <section className="bg-slate-900 light:bg-slate-50 border border-slate-800 light:border-slate-200 rounded-2xl p-6 space-y-4">
       <h2 className="text-sm font-black uppercase tracking-wide text-slate-200 light:text-slate-800 flex items-center gap-2">
-        <Terminal className="w-4 h-4 text-indigo-400" /> Try It -- Your Own API Key
+        <Terminal className="w-4 h-4 text-indigo-400 light:text-indigo-600" /> Try It -- Your Own API Key
       </h2>
       <p className="text-[11px] text-slate-500 light:text-slate-600 leading-relaxed">
         Test your real partner API key against the two self-service endpoints above. This fires a real request to this server and shows the real response -- nothing here is simulated. Your key is only held in this page while you're on it; it's never saved anywhere.
@@ -238,8 +238,8 @@ function ApiRequestBuilder() {
           {status !== null && (
             <span className={`inline-block px-2 py-0.5 rounded-md text-[10px] font-mono font-bold border ${
               status >= 200 && status < 300
-                ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
-                : 'bg-rose-500/10 text-rose-400 border-rose-500/20'
+                ? 'bg-emerald-500/10 text-emerald-400 light:text-emerald-700 border-emerald-500/20'
+                : 'bg-rose-500/10 text-rose-400 light:text-rose-700 border-rose-500/20'
             }`}>
               {status}
             </span>
@@ -363,7 +363,7 @@ export default function DeveloperDocsPage({ activeTab: propActiveTab, onNavigate
                       <FlaskConical className="w-4 h-4 text-indigo-400" /> Workflow Automation
                     </h2>
                     <p className="text-xs text-slate-400 light:text-slate-600 leading-relaxed">
-                      The AutomatedJourneyEngine (<code className="text-slate-300 light:text-slate-700">src/lib/onboarding/AutomatedJourneyEngine.ts</code>) walks every new business through these steps:
+                      The real Workflow Engine (<code className="text-slate-300 light:text-slate-700">src/lib/workflow/workflow-engine.ts</code>, triggered server-side from <code className="text-slate-300 light:text-slate-700">backend/routes/onboarding.js</code> on real onboarding completion, with per-step state persisted to <code className="text-slate-300 light:text-slate-700">workflow_runs</code>/<code className="text-slate-300 light:text-slate-700">workflow_run_steps</code>) walks every new business through steps like these:
                     </p>
                     <ol className="space-y-1.5 text-[11px] text-slate-400 light:text-slate-600 leading-relaxed list-decimal list-inside">
                       {WORKFLOW_STEPS.map((step) => <li key={step}>{step}</li>)}

@@ -69,19 +69,27 @@ if [ "$TASK" = "all" ] || [ "$TASK" = "daily" ]; then
   # ====================================================================
   echo "🧹 Running action feed maintenance..."
 
-  CLEANUP_SQL="
-UPDATE public.daily_action_feeds
-SET deleted_at = clock_timestamp()
-WHERE is_resolved = true
-  AND resolved_at < (clock_timestamp() - INTERVAL '7 days')
-  AND deleted_at IS NULL;
-"
+  # Used to POST this cleanup as a raw SQL string to a
+  # rest/v1/rpc/execute_sql_maintenance function -- which was never
+  # defined anywhere in supabase/migrations/, so this task 404'd on every
+  # single run (silently before run_task's --fail-with-body change, loudly
+  # after). It's also the wrong shape for a fix: a Postgres function that
+  # just EXECUTEs whatever SQL string it's handed is a generic
+  # SQL-injection-as-a-service RPC gated only by the service-role key in
+  # this workflow's secrets -- far more dangerous than the problem it
+  # would solve. A plain parameterized PostgREST PATCH against the table
+  # needs no RPC function at all: PostgREST's filter query params
+  # (is_resolved=eq.true, resolved_at=lt.<cutoff>) are bound values, not
+  # string-concatenated SQL.
+  NOW_TS=$(date -u +'%Y-%m-%dT%H:%M:%SZ')
+  CUTOFF_TS=$(date -u -d '7 days ago' +'%Y-%m-%dT%H:%M:%SZ' 2>/dev/null || date -u -v-7d +'%Y-%m-%dT%H:%M:%SZ')
 
-  run_task "Action feed cleanup" -X POST "${SUPABASE_URL}/rest/v1/rpc/execute_sql_maintenance" \
+  run_task "Action feed cleanup" -X PATCH "${SUPABASE_URL}/rest/v1/daily_action_feeds?is_resolved=eq.true&resolved_at=lt.${CUTOFF_TS}&deleted_at=is.null" \
     -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" \
     -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" \
     -H "Content-Type: application/json" \
-    -d "{\"query\": \"${CLEANUP_SQL}\"}"
+    -H "Prefer: return=minimal" \
+    -d "{\"deleted_at\": \"${NOW_TS}\"}"
 fi
 
 # ====================================================================
@@ -232,7 +240,7 @@ fi
 # 08:00 UTC)
 #
 # Captures one benchmark_snapshots row per active business via the real,
-# set-based capture_benchmark_snapshots() RPC (supabase/migrations/455_
+# set-based capture_benchmark_snapshots() RPC (supabase/migrations/457_
 # benchmark_snapshots_and_region_scoping.sql), against
 # POST /api/benchmark-snapshots/run-monthly, so IndustryBenchmarks.ts can
 # show a real percentile trend over time. Same gating as above.

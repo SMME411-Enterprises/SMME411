@@ -1,4 +1,4 @@
--- supabase/migrations/456_partner_applications.sql
+-- supabase/migrations/458_partner_applications.sql
 --
 -- "National Partner Platform" (15-item enterprise feature audit) found a
 -- real referral/commission system (agency_partners, partner_referrals)

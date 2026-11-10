@@ -40,6 +40,7 @@ import AuthModal from '../AuthModal';
 import { GoogleOAuthButton } from '../auth/GoogleOAuthButton';
 import PathSelection from './PathSelection';
 import { api } from '../../lib/api/APIClient';
+import { EventTracker } from '../../lib/intelligence/event-tracker';
 
 const Progress = ({ value, className = '' }: { value: number; className?: string }) => (
   <div className={`w-full bg-slate-800 rounded-full h-2.5 overflow-hidden ${className}`}>
@@ -366,6 +367,16 @@ export function OnboardingWizard() {
       setMigrationStatus(migData);
 
       await api.post('/onboarding/complete', { businessId, stepId: 'passport', answers: formData });
+
+      // Real event-bus trigger for the 'business_registered' milestone --
+      // this used to only ever fire from AutomatedJourneyEngine.runJourney(),
+      // which is dead code (confirmed zero real callers, superseded by the
+      // real WorkflowEngine run this same /onboarding/complete call just
+      // triggered server-side). Firing it here, right where onboarding
+      // genuinely completes, gives the Event Bus / AutomatedTimeline its
+      // first real production trigger instead of staying fully orphaned.
+      // Non-fatal: see EventTracker.track()'s own try/catch around emit().
+      EventTracker.trackBusinessRegistered(businessId, { businessName: formData?.businessName }).catch(() => {});
 
       setSteps(prev => prev.map(s => ({ ...s, status: 'completed' })));
       setNotification('🎉 Onboarding completed & Database Schema Synced!');

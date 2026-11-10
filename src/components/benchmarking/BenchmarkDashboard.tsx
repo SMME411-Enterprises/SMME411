@@ -338,7 +338,7 @@ export function BenchmarkDashboard({ businessId }: { businessId: string }) {
       )}
 
       {/* HISTORICAL PERCENTILE TREND -- real benchmark_snapshots rows captured
-          monthly by capture_benchmark_snapshots() (supabase/migrations/456_
+          monthly by capture_benchmark_snapshots() (supabase/migrations/457_
           benchmark_snapshots_and_region_scoping.sql); an empty array here
           means no snapshot has been captured yet for this business, not a
           fabricated flat line, so the chart is simply omitted. */}

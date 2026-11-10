@@ -1,4 +1,4 @@
--- supabase/migrations/456_benchmark_snapshots_and_region_scoping.sql
+-- supabase/migrations/457_benchmark_snapshots_and_region_scoping.sql
 --
 -- IndustryBenchmarks.ts's get_peer_benchmarks() (420_real_peer_benchmarks.sql)
 -- is real and honest, but two real gaps: (1) it's point-in-time only --

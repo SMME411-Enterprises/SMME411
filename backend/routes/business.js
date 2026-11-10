@@ -19,6 +19,31 @@ const router = Router();
 const trustScoreEngine = new TrustScoreEngine();
 const rulesEngine = new RulesEngine(supabase);
 
+// Strips fields that have no business being handed back from the
+// directory/list/search/lookup routes below -- these routes used to
+// return the full Supabase row (full_record = { ...global.businessStore[id] })
+// verbatim to ANY caller, which included every business's tax_number,
+// vat_number, sars_number, id_number, bbbee_level, monthly_turnover, raw
+// bank fields, and the internal user_id/phone/email -- a full compliance
+// and financial record for any business on the platform, not just the
+// caller's own. These routes genuinely need to stay broadly readable by
+// any signed-in user (investors browsing opportunities, field agents
+// listing businesses to visit, the public trade directory, the QR
+// compliance scanner), so the fix is a field whitelist, not full
+// ownership-gating.
+const SENSITIVE_BUSINESS_FIELDS = [
+  'user_id', 'tax_number', 'vat_number', 'sars_number', 'id_number',
+  'owner_id_number', 'bbbee_level', 'monthly_turnover', 'revenue_monthly',
+  'phone', 'email', 'bank_account_number', 'bank_name', 'account_number',
+  'bank_account_opened', 'bankAccountOpened'
+];
+function sanitizeBusinessRecord(biz) {
+  if (!biz || typeof biz !== 'object') return biz;
+  const clean = { ...biz };
+  for (const field of SENSITIVE_BUSINESS_FIELDS) delete clean[field];
+  return clean;
+}
+
 // The real trigger point for src/lib/rules/rules-engine.ts: whenever a
 // real trust-score update lands (this route and the void route below),
 // evaluate the 'trust_score_updates' ruleset against the business's
@@ -204,17 +229,25 @@ syncFromSupabase().catch(() => {});
 // the in-memory cache -- any caller querying a mistyped, deleted, or not-
 // yet-synced business id silently got a fictitious business back with no
 // indication it wasn't real. Now honestly 404s instead.
-router.get('/public/:id', async (req, res) => {
+//
+// Requires a signed-in caller -- this route, /search, /:id and / (list)
+// used to have no auth at all, so anyone on the internet could enumerate
+// every business's full Supabase row (see SENSITIVE_BUSINESS_FIELDS above
+// for exactly what that leaked). Real callers (InvestorDashboard,
+// FieldAgentApp, the onboarding duplicate-name check, the field-agent QR
+// compliance scanner) are all already-authenticated screens.
+router.get('/public/:id', requireAuthenticatedUser, async (req, res) => {
   await syncFromSupabase().catch(() => {});
   const { id } = req.params;
   const biz = global.businessStore[id];
   if (!biz) {
     return res.status(404).json({ success: false, error: `No business found with id "${id}"` });
   }
-  res.json(biz);
+  res.json(sanitizeBusinessRecord(biz));
 });
 
-// GET /search & POST /search
+// GET /search & POST /search -- see the auth/sanitization comment on
+// GET /public/:id above; same reasoning applies here.
 const handleSearch = async (req, res) => {
   await syncFromSupabase().catch(() => {});
   const query = (req.query?.q || req.query?.query || req.body?.query || '').toLowerCase();
@@ -259,12 +292,12 @@ const handleSearch = async (req, res) => {
   res.json({
     success: true,
     count: results.length,
-    businesses: results
+    businesses: results.map(sanitizeBusinessRecord)
   });
 };
 
-router.get('/search', handleSearch);
-router.post('/search', handleSearch);
+router.get('/search', requireAuthenticatedUser, handleSearch);
+router.post('/search', requireAuthenticatedUser, handleSearch);
 
 // GET /api/business/cashflow/today -- real cash-in/cash-out for the
 // caller's own business today, read from financial_transactions (the
@@ -801,26 +834,31 @@ router.post('/welcome-email', requireAuthenticatedUser, async (req, res) => {
 // unmatched id. A caller looking up a mistyped, deleted, or not-yet-synced
 // business id got back someone else's real name, owner, revenue and trust
 // score with no indication it wasn't the business they asked for. This is
-// reachable from live code (super-app-offline.ts, beautiful-reports.ts,
-// discovery-engine.ts, ai/forecasting.ts all call GET /api/business/:id).
-// Now honestly 404s instead.
-router.get('/:id', async (req, res) => {
+// reachable from live code (src/lib/reports/beautiful-reports.ts,
+// src/lib/ai/forecasting.ts, src/components/agent/QrComplianceScannerModal.tsx
+// call GET /api/business/:id). Now honestly 404s instead, and -- per the
+// auth/sanitization comment on GET /public/:id above -- requires a signed-in
+// caller and strips the sensitive fields before responding.
+router.get('/:id', requireAuthenticatedUser, async (req, res) => {
   await syncFromSupabase().catch(() => {});
   const { id } = req.params;
   const biz = global.businessStore[id];
   if (!biz) {
     return res.status(404).json({ success: false, error: `No business found with id "${id}"` });
   }
-  res.json({ success: true, business: biz });
+  res.json({ success: true, business: sanitizeBusinessRecord(biz) });
 });
 
-// GET / (list all)
-router.get('/', async (req, res) => {
+// GET / (list all) -- see the auth/sanitization comment on GET /public/:id
+// above; same reasoning applies here (real callers: InvestorDashboard.tsx,
+// FieldAgentApp.tsx, both already-authenticated screens using the `api`
+// client, which attaches the caller's real bearer token).
+router.get('/', requireAuthenticatedUser, async (req, res) => {
   await syncFromSupabase().catch(() => {});
   res.json({
     success: true,
     count: Object.keys(global.businessStore).length,
-    businesses: Object.values(global.businessStore)
+    businesses: Object.values(global.businessStore).map(sanitizeBusinessRecord)
   });
 });
 

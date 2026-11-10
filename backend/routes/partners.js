@@ -333,7 +333,7 @@ router.get('/me-by-key/commission', requirePartnerApiKey, async (req, res) => {
 // ReferralLanding.tsx) to say "you're joining via <name>". Never includes
 // api_key/webhook_url/bank_*/email/phone/contactPerson/commission -- those
 // stay admin- or self-only via the routes above/below.
-router.get('/:partnerId/public', async (req, res) => {
+router.get('/:partnerId/public', publicRateLimit('/api/partners/:partnerId/public'), async (req, res) => {
   try {
     const { data, error } = await supabase
       .from('agency_partners')

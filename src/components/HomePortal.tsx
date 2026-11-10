@@ -2560,11 +2560,23 @@ export default function HomePortal({
 
       {(localActiveTab === 'agent_orchestrator' || localActiveTab === 'agents') && (
         <div className="animate-slide-up w-full space-y-6">
-          <AgentOrchestratorPanel
-            businessId={businessInfo.id || 'biz-soweto-001'}
-            userId={user?.id || 'usr-soweto-001'}
-            triggerNotification={triggerNotification}
-          />
+          {businessInfo.id && user?.id ? (
+            <AgentOrchestratorPanel
+              businessId={businessInfo.id}
+              userId={user.id}
+              triggerNotification={triggerNotification}
+            />
+          ) : (
+            // Used to fall back to the fixed demo ids 'biz-soweto-001'/
+            // 'usr-soweto-001' here -- every real agent request those ids
+            // produced would 403 against the backend's real ownership
+            // check (assertOwnsBusiness), so the panel silently broke for
+            // any user whose own business/user id hadn't loaded yet
+            // instead of honestly saying so.
+            <Card radius="3xl" padding="lg" className="text-xs text-slate-400 font-mono">
+              Loading your business profile...
+            </Card>
+          )}
         </div>
       )}
 

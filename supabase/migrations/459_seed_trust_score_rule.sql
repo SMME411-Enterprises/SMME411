@@ -1,4 +1,4 @@
--- supabase/migrations/456_seed_trust_score_rule.sql
+-- supabase/migrations/459_seed_trust_score_rule.sql
 --
 -- One real seed rule for src/lib/rules/rules-engine.ts's first real
 -- trigger point (backend/routes/business.js's POST /ledger, right after a

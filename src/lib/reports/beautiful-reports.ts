@@ -1,5 +1,6 @@
 // src/lib/reports/beautiful-reports.ts
 import { jsPDF } from 'jspdf';
+import { api } from '../api/APIClient';
 
 export interface BusinessReportData {
   id: string;
@@ -108,12 +109,17 @@ export class BeautifulReportGenerator {
     return doc.output('blob');
   }
 
+  // GET /api/business/:id now requires a signed-in session (it used to be
+  // fully unauthenticated, leaking every business's full record to anyone
+  // on the internet) -- the authenticated `api` client attaches the
+  // caller's real bearer token, which a raw fetch() does not.
   private async getBusinessData(businessId: string): Promise<BusinessReportData> {
-    const res = await fetch(`/api/business/${businessId}`);
-    if (!res.ok) {
-      throw new Error(`Could not load business record for report generation (HTTP ${res.status})`);
+    let json: any;
+    try {
+      json = await api.get(`/business/${businessId}`);
+    } catch (err: any) {
+      throw new Error(`Could not load business record for report generation: ${err?.message || 'request failed'}`);
     }
-    const json = await res.json();
     const biz = json.business || json;
     const trustScore = typeof biz.trust_score === 'number' ? biz.trust_score : 0;
 

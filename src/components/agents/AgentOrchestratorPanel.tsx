@@ -42,6 +42,14 @@ export function AgentOrchestratorPanel({
   // Intent State
   const [selectedIntent, setSelectedIntent] = useState<'morning_briefing' | 'funding_help' | 'compliance_check' | 'sales_content' | 'general_coaching'>('morning_briefing');
   const [contentType, setContentType] = useState<'facebook_post' | 'whatsapp_promotion' | 'flyer'>('facebook_post');
+  // What the real signed-in business actually sells -- this used to be
+  // hardcoded to 'Maize Meal & Cooking Oil' on every single request
+  // regardless of the real business, so a florist/salon/phone-repair
+  // shop clicking "Sales Content Generator" got AI copy written for a
+  // fictitious grocery product under their own real business name.
+  // Empty is fine: SalesAgent (src/lib/agents/sales-agent.ts) already has
+  // its own honestly-labeled template fallback when no product is given.
+  const [productInput, setProductInput] = useState('');
   const [intentLoading, setIntentLoading] = useState(false);
   const [intentResponse, setIntentResponse] = useState<AgentResponse | null>(null);
 
@@ -93,7 +101,7 @@ export function AgentOrchestratorPanel({
         businessId,
         intent: selectedIntent,
         contentType,
-        data: { businessName: 'Soweto Fresh Spaza', product: 'Maize Meal & Cooking Oil' }
+        data: productInput.trim() ? { product: productInput.trim() } : {}
       });
       setIntentResponse(response as AgentResponse);
       if (triggerNotification) {
@@ -264,17 +272,29 @@ export function AgentOrchestratorPanel({
             </div>
 
             {selectedIntent === 'sales_content' && (
-              <div className="space-y-1.5 pt-2">
-                <label className="text-[10px] font-mono font-bold uppercase text-slate-400">Content Format:</label>
-                <select
-                  value={contentType}
-                  onChange={(e) => setContentType(e.target.value as any)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2 text-xs font-mono text-slate-100 outline-none"
-                >
-                  <option value="facebook_post">Facebook Promotion</option>
-                  <option value="whatsapp_promotion">WhatsApp Direct Broadcast</option>
-                  <option value="flyer">Print Flyer Script</option>
-                </select>
+              <div className="space-y-3 pt-2">
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-mono font-bold uppercase text-slate-400">Content Format:</label>
+                  <select
+                    value={contentType}
+                    onChange={(e) => setContentType(e.target.value as any)}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2 text-xs font-mono text-slate-100 outline-none"
+                  >
+                    <option value="facebook_post">Facebook Promotion</option>
+                    <option value="whatsapp_promotion">WhatsApp Direct Broadcast</option>
+                    <option value="flyer">Print Flyer Script</option>
+                  </select>
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-mono font-bold uppercase text-slate-400">Product / Offer (your own):</label>
+                  <input
+                    type="text"
+                    value={productInput}
+                    onChange={(e) => setProductInput(e.target.value)}
+                    placeholder="e.g. Weekend haircut special, 20kg bag of mealie meal..."
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2 text-xs font-mono text-slate-100 outline-none placeholder:text-slate-600"
+                  />
+                </div>
               </div>
             )}
 

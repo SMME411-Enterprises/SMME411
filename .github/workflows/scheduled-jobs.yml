@@ -54,6 +54,9 @@ on:
     - cron: "0 7 * * *"
     # 07:30 UTC on the 1st of each month -- monthly performance reports.
     - cron: "30 7 1 * *"
+    # 08:00 UTC on the 1st of each month -- real benchmark percentile
+    # snapshots (supabase/migrations/456_benchmark_snapshots_and_region_scoping.sql).
+    - cron: "0 8 1 * *"
   workflow_dispatch: {}
 
 jobs:
@@ -142,3 +145,18 @@ jobs:
           APP_BASE_URL: ${{ secrets.APP_BASE_URL }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: bash backend/cron/activate-cron-jobs.sh monthly-performance
+
+  benchmark-snapshots-task:
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '0 8 1 * *'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Run benchmark snapshots
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          APP_BASE_URL: ${{ secrets.APP_BASE_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: bash backend/cron/activate-cron-jobs.sh benchmark-snapshots

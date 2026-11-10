@@ -38,6 +38,7 @@ import { requireAdminRole, requireAuthenticatedUser, requireAgencyRole } from '.
 import { getOrCreateOwnBusiness } from '../lib/business-ownership.js';
 import { logInfo, logWarn, logError } from '../../src/lib/logger.js';
 import { upsertBusinessNode, upsertNode, upsertEdge } from '../lib/business-graph.js';
+import { publicRateLimit } from '../../src/middleware/rate-limit.ts';
 
 const router = Router();
 
@@ -265,6 +266,34 @@ router.get('/me/commission', requireAgencyRole, async (req, res) => {
   }
 });
 
+// Self-service key rotation -- AgencyPortal.tsx used to show no way for a
+// partner to see or rotate their own API key/webhook URL at all (apiKey/
+// webhookUrl exist on the AgencyPartner type, just never rendered); only
+// an admin could call POST /:partnerId/regenerate-key on a partner's
+// behalf. Same regeneration logic, scoped to the caller's own row via
+// getOwnAgencyPartner (never a client-supplied partnerId).
+router.post('/me/regenerate-key', requireAgencyRole, async (req, res) => {
+  try {
+    const partner = await getOwnAgencyPartner(req.agencyUser.id);
+    if (!partner) {
+      return res.status(404).json({ success: false, error: 'No agency partner account is linked to this user yet.' });
+    }
+    const apiKey = `sk_partner_${crypto.randomUUID().replace(/-/g, '')}`;
+    const { data, error } = await supabase
+      .from('agency_partners')
+      .update({ api_key: apiKey, updated_at: new Date().toISOString() })
+      .eq('id', partner.id)
+      .select('*')
+      .maybeSingle();
+    if (error) throw error;
+    logInfo(`[Partners] Self-service API key regenerated for ${partner.id} by agency user ${req.agencyUser.id}`);
+    res.json({ success: true, apiKey: data.api_key });
+  } catch (err) {
+    logError('[Partners] POST /me/regenerate-key failed:', err.message);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 // ---- Partner-key self-service (Authorization: Bearer <api_key>) ----
 // Registered before the generic /:partnerId routes below for the same
 // reason as /me above ("/me-by-key" would otherwise be captured by
@@ -402,6 +431,37 @@ router.get('/', requireAdminRole, async (req, res) => {
   }
 });
 
+// Registered before the generic GET /:partnerId below -- otherwise Express
+// would match "/applications" as :partnerId = "applications" and 404.
+router.get('/applications', requireAdminRole, async (req, res) => {
+  try {
+    const { status } = req.query;
+    let query = supabase.from('partner_applications').select('*');
+    if (status) query = query.eq('status', status);
+    const { data, error } = await query.order('created_at', { ascending: false });
+    if (error) throw error;
+    res.json({
+      success: true,
+      applications: (data || []).map((row) => ({
+        id: row.id,
+        businessName: row.business_name,
+        contactName: row.contact_name,
+        contactEmail: row.contact_email,
+        contactPhone: row.contact_phone,
+        partnerType: row.partner_type,
+        message: row.message,
+        status: row.status,
+        rejectionReason: row.rejection_reason,
+        createdPartnerId: row.created_partner_id,
+        createdAt: row.created_at
+      }))
+    });
+  } catch (err) {
+    logError('[Partners] GET /applications failed:', err.message);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 router.get('/:partnerId', requireAdminRole, async (req, res) => {
   try {
     const { data, error } = await supabase.from('agency_partners').select('*').eq('id', req.params.partnerId).maybeSingle();
@@ -413,43 +473,162 @@ router.get('/:partnerId', requireAdminRole, async (req, res) => {
   }
 });
 
+// Shared by the admin onboarding route below and the partner-application
+// approval route (POST /applications/:id/approve) -- one real place that
+// creates an agency_partners row, so approving an application can't drift
+// from direct admin onboarding.
+async function createAgencyPartner(body) {
+  if (!body.name || !body.type || !body.contactPerson) {
+    throw Object.assign(new Error('name, type and contactPerson are required'), { status: 400 });
+  }
+  const id = `partner-${body.type}-${Date.now().toString().slice(-6)}`;
+  const apiKey = `sk_partner_${crypto.randomUUID().replace(/-/g, '')}`;
+
+  const row = {
+    id,
+    name: body.name,
+    type: body.type,
+    region: body.region || null,
+    contact_person: body.contactPerson,
+    email: body.email || null,
+    phone: body.phone || null,
+    api_key: apiKey,
+    webhook_url: body.webhookUrl || null,
+    commission: Number(body.commission) || 0,
+    monthly_minimum: Number(body.monthlyMinimum) || 0,
+    can_onboard: body.canOnboard !== false,
+    can_view_reports: body.canViewReports !== false,
+    can_refer: body.canRefer !== false,
+    status: 'active',
+    user_id: body.userId || null,
+    joined_at: new Date().toISOString(),
+    last_active: new Date().toISOString()
+  };
+
+  const { data, error } = await supabase.from('agency_partners').insert(row).select('*').single();
+  if (error) throw error;
+  return data;
+}
+
 router.post('/', requireAdminRole, async (req, res) => {
   try {
-    const body = req.body || {};
-    if (!body.name || !body.type || !body.contactPerson) {
-      return res.status(400).json({ success: false, error: 'name, type and contactPerson are required' });
-    }
-    const id = `partner-${body.type}-${Date.now().toString().slice(-6)}`;
-    const apiKey = `sk_partner_${crypto.randomUUID().replace(/-/g, '')}`;
-
-    const row = {
-      id,
-      name: body.name,
-      type: body.type,
-      region: body.region || null,
-      contact_person: body.contactPerson,
-      email: body.email || null,
-      phone: body.phone || null,
-      api_key: apiKey,
-      webhook_url: body.webhookUrl || null,
-      commission: Number(body.commission) || 0,
-      monthly_minimum: Number(body.monthlyMinimum) || 0,
-      can_onboard: body.canOnboard !== false,
-      can_view_reports: body.canViewReports !== false,
-      can_refer: body.canRefer !== false,
-      status: 'active',
-      user_id: body.userId || null,
-      joined_at: new Date().toISOString(),
-      last_active: new Date().toISOString()
-    };
-
-    const { data, error } = await supabase.from('agency_partners').insert(row).select('*').single();
-    if (error) throw error;
-
-    logInfo(`[Partners] Onboarded new agency partner ${id} (${body.name}) by admin ${req.adminUser.id}`);
+    const data = await createAgencyPartner(req.body || {});
+    logInfo(`[Partners] Onboarded new agency partner ${data.id} (${data.name}) by admin ${req.adminUser.id}`);
     res.json({ success: true, partner: toPartnerJson(data) });
   } catch (err) {
     logError('[Partners] POST / failed:', err.message);
+    res.status(err.status || 500).json({ success: false, error: err.message });
+  }
+});
+
+// ---- Partner applications (public self-service "apply to become a
+// partner" form -> admin review) ----
+//
+// Onboarding a partner was entirely admin-initiated: no public form
+// anywhere let a prospective partner ask to join. This is the one
+// genuinely public-write surface in this flow -- rate-limited at the
+// route (see src/middleware/rate-limit.ts), RLS locks SELECT/UPDATE to
+// admins (458_partner_applications.sql). Approval reuses
+// createAgencyPartner above rather than duplicating the onboarding logic.
+
+router.post('/applications', publicRateLimit('/api/partners/applications'), async (req, res) => {
+  try {
+    const body = req.body || {};
+    if (!body.businessName || !body.contactName || !body.contactEmail) {
+      return res.status(400).json({ success: false, error: 'businessName, contactName and contactEmail are required' });
+    }
+    const row = {
+      business_name: body.businessName,
+      contact_name: body.contactName,
+      contact_email: body.contactEmail,
+      contact_phone: body.contactPhone || null,
+      partner_type: body.partnerType || null,
+      message: body.message || null,
+      status: 'pending'
+    };
+    const { data, error } = await supabase.from('partner_applications').insert(row).select('*').single();
+    if (error) throw error;
+    logInfo(`[Partners] New partner application ${data.id} from ${body.businessName}`);
+    res.json({ success: true, applicationId: data.id });
+  } catch (err) {
+    logError('[Partners] POST /applications failed:', err.message);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/applications/:id/approve', requireAdminRole, async (req, res) => {
+  try {
+    const { data: application, error: fetchError } = await supabase
+      .from('partner_applications')
+      .select('*')
+      .eq('id', req.params.id)
+      .maybeSingle();
+    if (fetchError) throw fetchError;
+    if (!application) return res.status(404).json({ success: false, error: 'Application not found' });
+    if (application.status !== 'pending') {
+      return res.status(400).json({ success: false, error: `Application is already ${application.status}` });
+    }
+
+    const body = req.body || {};
+    const partner = await createAgencyPartner({
+      name: body.name || application.business_name,
+      type: body.type || application.partner_type || 'seda',
+      region: body.region,
+      contactPerson: body.contactPerson || application.contact_name,
+      email: body.email || application.contact_email,
+      phone: body.phone || application.contact_phone,
+      commission: body.commission,
+      monthlyMinimum: body.monthlyMinimum
+    });
+
+    const { error: updateError } = await supabase
+      .from('partner_applications')
+      .update({
+        status: 'approved',
+        created_partner_id: partner.id,
+        reviewed_by: req.adminUser.id,
+        reviewed_at: new Date().toISOString()
+      })
+      .eq('id', application.id);
+    if (updateError) throw updateError;
+
+    logInfo(`[Partners] Application ${application.id} approved -> partner ${partner.id} by admin ${req.adminUser.id}`);
+    res.json({ success: true, partner: toPartnerJson(partner) });
+  } catch (err) {
+    logError('[Partners] POST /applications/:id/approve failed:', err.message);
+    res.status(err.status || 500).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/applications/:id/reject', requireAdminRole, async (req, res) => {
+  try {
+    const { reason } = req.body || {};
+    const { data: application, error: fetchError } = await supabase
+      .from('partner_applications')
+      .select('*')
+      .eq('id', req.params.id)
+      .maybeSingle();
+    if (fetchError) throw fetchError;
+    if (!application || application.status !== 'pending') {
+      return res.status(404).json({ success: false, error: 'Pending application not found' });
+    }
+
+    const { data, error } = await supabase
+      .from('partner_applications')
+      .update({
+        status: 'rejected',
+        rejection_reason: reason || null,
+        reviewed_by: req.adminUser.id,
+        reviewed_at: new Date().toISOString()
+      })
+      .eq('id', req.params.id)
+      .select('*')
+      .maybeSingle();
+    if (error) throw error;
+    logInfo(`[Partners] Application ${data.id} rejected by admin ${req.adminUser.id}`);
+    res.json({ success: true });
+  } catch (err) {
+    logError('[Partners] POST /applications/:id/reject failed:', err.message);
     res.status(500).json({ success: false, error: err.message });
   }
 });

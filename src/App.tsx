@@ -53,6 +53,7 @@ const FunderHub = lazyWithRetry(() => import('./components/funding/FunderHub').t
 const MunicipalityOS = lazyWithRetry(() => import('./components/municipality/MunicipalityOS').then(m => ({ default: m.MunicipalityOS })));
 const AgencyPortal = lazyWithRetry(() => import('./components/agency/AgencyPortal').then(m => ({ default: m.AgencyPortal })));
 const ReferralLanding = lazyWithRetry(() => import('./components/agency/ReferralLanding'));
+const PartnerApplicationForm = lazyWithRetry(() => import('./components/partners/PartnerApplicationForm'));
 const FieldAgentApp = lazyWithRetry(() => import('./components/agent/FieldAgentApp').then(m => ({ default: m.FieldAgentApp })));
 const FieldAgentAccessGuard = lazyWithRetry(() => import('./components/agent/FieldAgentAccessGuard').then(m => ({ default: m.FieldAgentAccessGuard })));
 const RequireSignedIn = lazyWithRetry(() => import('./components/auth/RequireSignedIn').then(m => ({ default: m.RequireSignedIn })));
@@ -123,6 +124,7 @@ export default function App() {
             <div className="flex-grow">
               <Routes>
                 <Route path="/ref/:partnerId" element={<ReferralLanding />} />
+                <Route path="/partners/apply" element={<PartnerApplicationForm />} />
                 <Route path="/" element={<HomePortal />} />
                 {/* /growth, /growth-journey, /transformation; /ecosystem-ports,
                     /ports; /platform-modules, /modules -- each pair/triple is

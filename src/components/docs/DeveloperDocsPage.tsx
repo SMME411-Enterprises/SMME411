@@ -12,7 +12,7 @@ import React, { useState } from 'react';
 import {
   Code2, GitBranch, Shield, Smartphone, FlaskConical, Layers,
   Terminal, Lock, CreditCard, MessageSquare, FileCheck, Landmark,
-  ExternalLink, AlertTriangle,
+  ExternalLink, AlertTriangle, Send, Loader2,
 } from 'lucide-react';
 import { Header } from '../layout/Header';
 import { Footer } from '../layout/Footer';
@@ -144,6 +144,114 @@ const METHOD_COLOR: Record<string, string> = {
   GET: 'bg-sky-500/10 text-sky-400 light:text-sky-700 border-sky-500/20',
   POST: 'bg-emerald-500/10 text-emerald-400 light:text-emerald-700 border-emerald-500/20',
 };
+
+// ─── Interactive request builder ───────────────────────────────────────────
+//
+// This used to be a static documentation page only -- real endpoints
+// described in prose, nothing a visitor could actually call. These two
+// GET routes (backend/routes/partners.js) are already real, already
+// auth-scoped to whoever's API key is presented (requirePartnerApiKey),
+// and already documented above -- this fires a real fetch against them
+// with the key the visitor types in, so a partner can test their own key
+// without leaving the page. The key never leaves this component except in
+// the one real request it sends; it's held in state only, never persisted
+// (a page reload clears it).
+const TESTABLE_ENDPOINTS = [
+  { id: 'referrals', method: 'GET', path: '/api/partners/me-by-key/referrals', label: 'GET /me-by-key/referrals' },
+  { id: 'commission', method: 'GET', path: '/api/partners/me-by-key/commission', label: 'GET /me-by-key/commission' },
+] as const;
+
+function ApiRequestBuilder() {
+  const [apiKey, setApiKey] = useState('');
+  const [endpointId, setEndpointId] = useState<typeof TESTABLE_ENDPOINTS[number]['id']>('referrals');
+  const [status, setStatus] = useState<number | null>(null);
+  const [responseBody, setResponseBody] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+
+  const endpoint = TESTABLE_ENDPOINTS.find((e) => e.id === endpointId) || TESTABLE_ENDPOINTS[0];
+
+  const handleSend = async () => {
+    if (!apiKey.trim()) return;
+    setSending(true);
+    setStatus(null);
+    setResponseBody(null);
+    try {
+      const res = await fetch(endpoint.path, {
+        headers: { Authorization: `Bearer ${apiKey.trim()}` }
+      });
+      const text = await res.text();
+      setStatus(res.status);
+      try {
+        setResponseBody(JSON.stringify(JSON.parse(text), null, 2));
+      } catch {
+        setResponseBody(text);
+      }
+    } catch (err: any) {
+      setStatus(null);
+      setResponseBody(err?.message || 'Request failed -- could not reach the server.');
+    } finally {
+      setSending(false);
+    }
+  };
+
+  return (
+    <section className="bg-slate-900 light:bg-slate-50 border border-slate-800 light:border-slate-200 rounded-2xl p-6 space-y-4">
+      <h2 className="text-sm font-black uppercase tracking-wide text-slate-200 light:text-slate-800 flex items-center gap-2">
+        <Terminal className="w-4 h-4 text-indigo-400" /> Try It -- Your Own API Key
+      </h2>
+      <p className="text-[11px] text-slate-500 light:text-slate-600 leading-relaxed">
+        Test your real partner API key against the two self-service endpoints above. This fires a real request to this server and shows the real response -- nothing here is simulated. Your key is only held in this page while you're on it; it's never saved anywhere.
+      </p>
+
+      <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-3 items-start">
+        <div className="space-y-3">
+          <input
+            type="password"
+            value={apiKey}
+            onChange={(e) => setApiKey(e.target.value)}
+            placeholder="Your partner API key"
+            className="w-full px-3 py-2 bg-slate-950 light:bg-white border border-slate-800 light:border-slate-200 rounded-lg text-xs text-slate-200 light:text-slate-800 font-mono placeholder:text-slate-600 focus:outline-none focus:border-indigo-500"
+          />
+          <select
+            value={endpointId}
+            onChange={(e) => setEndpointId(e.target.value as typeof endpointId)}
+            className="w-full px-3 py-2 bg-slate-950 light:bg-white border border-slate-800 light:border-slate-200 rounded-lg text-xs text-slate-200 light:text-slate-800 font-mono focus:outline-none focus:border-indigo-500"
+          >
+            {TESTABLE_ENDPOINTS.map((e) => (
+              <option key={e.id} value={e.id}>{e.label}</option>
+            ))}
+          </select>
+        </div>
+        <button
+          type="button"
+          onClick={handleSend}
+          disabled={sending || !apiKey.trim()}
+          className="h-fit px-4 py-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-bold rounded-lg flex items-center gap-2 transition-colors"
+        >
+          {sending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+          Send Request
+        </button>
+      </div>
+
+      {(status !== null || responseBody) && (
+        <div className="space-y-1.5">
+          {status !== null && (
+            <span className={`inline-block px-2 py-0.5 rounded-md text-[10px] font-mono font-bold border ${
+              status >= 200 && status < 300
+                ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                : 'bg-rose-500/10 text-rose-400 border-rose-500/20'
+            }`}>
+              {status}
+            </span>
+          )}
+          <pre className="bg-slate-950 light:bg-white border border-slate-800 light:border-slate-200 rounded-xl p-3 text-[10px] text-slate-300 light:text-slate-700 font-mono overflow-x-auto whitespace-pre-wrap">
+            {responseBody}
+          </pre>
+        </div>
+      )}
+    </section>
+  );
+}
 
 export default function DeveloperDocsPage({ activeTab: propActiveTab, onNavigate, showChrome = true }: DeveloperDocsPageProps) {
   const [activeTab, setActiveTab] = useState<'architecture' | 'api'>(propActiveTab || 'architecture');
@@ -330,6 +438,8 @@ export default function DeveloperDocsPage({ activeTab: propActiveTab, onNavigate
                       </section>
                     );
                   })}
+
+                  <ApiRequestBuilder />
                 </div>
               )}
 

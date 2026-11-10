@@ -1,4 +1,12 @@
 import { api } from '../api/APIClient';
+import { eventBus } from '../events/EventBus';
+import { registerCoreEventHandlers } from '../events/subscribers';
+import type { DomainEvent } from '../events/EventStore';
+
+// Real subscribers (logging + metrics) on the real event bus -- see
+// src/lib/events/subscribers.ts. Registering here, once, means every
+// track() call below reaches them.
+registerCoreEventHandlers();
 
 // Pre-defined event tracking functions for all major actions
 export class EventTracker {
@@ -101,6 +109,37 @@ export class EventTracker {
       eventData: data || {},
       source: 'web'
     });
+
+    // Real event-bus emit alongside the real business_events write above --
+    // previously nothing in the app ever triggered EventBus.emit(), so a
+    // fully-built pub/sub implementation sat dead next to the one event
+    // pipeline that actually ran. id/version are placeholders: EventStore.
+    // append() recomputes both for real before the row is written.
+    // userId/ipAddress aren't reliably knowable from this browser-side
+    // call, so they're marked 'unknown' rather than guessed.
+    try {
+      const domainEvent: DomainEvent = {
+        id: '',
+        version: 1,
+        aggregateId: businessId,
+        aggregateType: 'business',
+        eventType,
+        data: { eventName, eventCategory, ...(data || {}) },
+        metadata: {
+          userId: 'unknown',
+          userRole: 'unknown',
+          ipAddress: 'unknown',
+          timestamp: new Date().toISOString(),
+          version: 1
+        }
+      };
+      await eventBus.emit(domainEvent);
+    } catch (e) {
+      // Event-bus emit is additive telemetry; a failure here must never
+      // break the real business_events write that already happened above.
+      console.warn('[EventTracker] eventBus emit failed:', e);
+    }
+
     return response.eventId;
   }
 }

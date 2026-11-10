@@ -9,12 +9,30 @@ import { businessHealthEngine } from '../../src/lib/health/BusinessHealthEngine.
 import { requireAuthenticatedUser, requireFieldAgentRole } from '../middleware/adminAuth.js';
 import { getOrCreateOwnBusiness } from '../lib/business-ownership.js';
 import { TrustScoreEngine } from '../../src/lib/trust/TrustScoreEngine.js';
+import { RulesEngine } from '../../src/lib/rules/rules-engine.ts';
 import { emailQueue, defaultFrom } from '../config/email.js';
 import { emailTemplates } from '../config/email-templates.js';
 import { maybeSendTrustScoreUpdateEmail } from '../lib/trust-score-notifications.js';
+import { logWarn as logWarnRules } from '../../src/lib/logger.js';
 
 const router = Router();
 const trustScoreEngine = new TrustScoreEngine();
+const rulesEngine = new RulesEngine(supabase);
+
+// The real trigger point for src/lib/rules/rules-engine.ts: whenever a
+// real trust-score update lands (this route and the void route below),
+// evaluate the 'trust_score_updates' ruleset against the business's
+// current real record. Wrapped so a rules-engine failure can never break
+// the real ledger action it's attached to (same defensive pattern as
+// backend/lib/business-graph.js).
+async function runTrustScoreRules(businessId) {
+  try {
+    const { data: biz } = await supabase.from('businesses').select('*').eq('id', businessId).single();
+    if (biz) await rulesEngine.evaluateRules(biz, 'trust_score_updates');
+  } catch (err) {
+    logWarnRules('[RulesEngine] evaluateRules failed:', err.message);
+  }
+}
 
 // File persistence paths
 const DATA_DIR = path.join(process.cwd(), 'data');
@@ -387,6 +405,7 @@ router.post('/ledger', requireAuthenticatedUser, async (req, res) => {
     );
     newTrustScore = result.overall;
     maybeSendTrustScoreUpdateEmail(businessId, result).catch((err) => logWarn('Trust score email notice:', err.message));
+    runTrustScoreRules(businessId);
   } catch (trustErr) {
     logWarn('Could not award trust points for ledger entry:', trustErr.message);
   }

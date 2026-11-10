@@ -108,6 +108,32 @@ jest.mock('../../../src/lib/trust/TrustScoreEngine', () => {
   };
 });
 
+// A completed Kazang transaction should mirror into financial_transactions
+// (src/lib/financial/financial-trust-centre.ts, which uses this real
+// server-side client, not backend/shared.js's). Captured here so tests can
+// assert the real insert happened, not just that nothing threw.
+const financialTransactionInserts: any[] = [];
+jest.mock('../../../src/lib/supabase/serverClient.ts', () => ({
+  createServerSupabaseClient: () => ({
+    from: (table: string) => {
+      if (table === 'financial_transactions') {
+        return {
+          insert: jest.fn().mockImplementation((row: any) => {
+            financialTransactionInserts.push(row);
+            return Promise.resolve({ data: null, error: null });
+          })
+        };
+      }
+      return {
+        select: () => ({ eq: () => ({ single: () => Promise.resolve({ data: null, error: null }) }) }),
+        insert: () => Promise.resolve({ data: null, error: null }),
+        update: () => ({ eq: () => Promise.resolve({ data: null, error: null }) })
+      };
+    },
+    rpc: jest.fn().mockResolvedValue({ data: null, error: null })
+  })
+}));
+
 describe('Kazang Payment Gateway API Integration', () => {
   let app: express.Express;
 
@@ -115,6 +141,10 @@ describe('Kazang Payment Gateway API Integration', () => {
     app = express();
     app.use(express.json());
     app.use('/api/kazang', kazangRoutes);
+  });
+
+  beforeEach(() => {
+    financialTransactionInserts.length = 0;
   });
 
   test('GET /api/kazang/pay should render the mock terminal page successfully', async () => {
@@ -149,6 +179,16 @@ describe('Kazang Payment Gateway API Integration', () => {
 
     expect(res.body.success).toBe(true);
     expect(res.body.message).toContain('processed');
+
+    // Banking Intelligence's calculate_financial_health had zero real data
+    // to compute over -- this completed transaction should now mirror into
+    // financial_transactions, giving it a real row for this business.
+    expect(financialTransactionInserts).toHaveLength(1);
+    expect(financialTransactionInserts[0]).toMatchObject({
+      business_id: 'b-gugulethu-trader',
+      transaction_type: 'credit',
+      category: 'kazang'
+    });
   });
 
   test('POST /api/kazang/webhook should reject an unsigned request', async () => {
@@ -252,6 +292,14 @@ describe('Kazang Payment Gateway API Integration', () => {
       expect(res.body.commissionEarned).toBe(2.5);
       // Debited 500 - 50 = 450, then credited +2.5 commission = 452.5
       expect(res.body.newBalance).toBe(452.5);
+
+      expect(financialTransactionInserts).toHaveLength(1);
+      expect(financialTransactionInserts[0]).toMatchObject({
+        business_id: TEST_BUSINESS.id,
+        amount: 2.5,
+        transaction_type: 'credit',
+        category: 'kazang'
+      });
     });
   });
 });

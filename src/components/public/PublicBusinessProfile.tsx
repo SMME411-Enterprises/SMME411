@@ -7,7 +7,7 @@ import {
   Award, Star, Crown, Gem, Shield, Share2, Clipboard, Bookmark, QrCode, Download
 } from 'lucide-react';
 import { isFundingReady, getTrustTier, TRUST_SCORE_BASELINE, FUNDING_READY_SCORE } from '../../lib/score/trustScale';
-import { verificationEngine, VerifiedBusinessDNA } from '../../lib/verification/VerifiedDNA';
+import { VerifiedBusinessDNA } from '../../lib/verification/VerifiedDNA';
 import { TrustBadgeSet } from '../trust/TrustBadge';
 import { BusinessProfileSEO } from '../seo/BusinessProfileSEO';
 import { PolishedPublicProfile } from './PolishedPublicProfile';
@@ -16,6 +16,7 @@ import { BusinessQRCardModal } from './BusinessQRCardModal';
 import { WebShareButton } from '../common/WebShareButton';
 import { AnimatedTrustScore } from '../trust/AnimatedTrustScore';
 import { getBusinessProfileUrl } from '../../lib/qr/qrUtility';
+import { api } from '../../lib/api/APIClient';
 import { supabase } from '../../lib/db/supabase';
 import { Header } from '../layout/Header';
 import { Footer } from '../layout/Footer';
@@ -60,20 +61,23 @@ export default function PublicBusinessProfile({
     async function fetchProfileData() {
       try {
         setLoading(true);
-        const dna = await verificationEngine.verifyBusiness(finalBusinessId);
-        const biz = await verificationEngine.getBusiness(finalBusinessId);
-        setVerifiedDNA(dna);
-        setBusiness(biz);
-
-        const { data: certRows } = await supabase
-          .from('certificates')
-          .select('certificate_number, level, issue_date, expiry_date, status')
-          .eq('business_id', finalBusinessId)
-          .eq('status', 'active')
-          .order('issue_date', { ascending: false });
-        setCertificates(certRows || []);
+        // Real, rate-limited backend read (GET /api/public/business/:id --
+        // backend/routes/public.js) instead of the previous unthrottled
+        // client-side VerifiedDNA.ts + direct Supabase calls. Wraps the
+        // flat verifiedDNA the backend returns in a `.verified` key so the
+        // rest of this component (written against VerifiedBusinessDNA's
+        // shape) needs no other changes.
+        const res = await api.get<{ success: boolean; business: any; verifiedDNA: any; certificates: any[] }>(
+          `/public/business/${finalBusinessId}`
+        );
+        setBusiness(res.business);
+        setVerifiedDNA({ verified: res.verifiedDNA } as VerifiedBusinessDNA);
+        setCertificates(res.certificates || []);
       } catch (err) {
         console.error("Error setting up public business profile data:", err);
+        setBusiness(null);
+        setVerifiedDNA(null);
+        setCertificates([]);
       } finally {
         setLoading(false);
       }
@@ -402,6 +406,14 @@ export default function PublicBusinessProfile({
                           <p className="text-slate-100 font-bold text-[10px] select-all">{cert.certificate_number}</p>
                           <p className="text-[9px] text-slate-500">Issued: {cert.issue_date} • Expires: {cert.expiry_date}</p>
                         </div>
+                        <a
+                          href={`/verify/certificate/${cert.certificate_number}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-[9px] font-mono font-bold text-indigo-400 hover:text-indigo-300 transition-colors pt-1"
+                        >
+                          <Shield className="w-3 h-3" /> Verified by SMME411 <ExternalLink className="w-2.5 h-2.5" />
+                        </a>
                       </div>
                     ))}
                   </div>

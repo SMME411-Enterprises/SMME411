@@ -9,7 +9,7 @@
 # own cron schedule, so e.g. the daily win summary doesn't fire every 4
 # hours just because the follow-up engine needs to.
 #
-# Usage: activate-cron-jobs.sh [all|daily|followup|advisor-daily|advisor-weekly|certificate-expiry|monthly-performance]
+# Usage: activate-cron-jobs.sh [all|daily|followup|advisor-daily|advisor-weekly|certificate-expiry|monthly-performance|benchmark-snapshots]
 
 set -uo pipefail
 
@@ -221,6 +221,30 @@ if [ "$TASK" = "all" ] || [ "$TASK" = "monthly-performance" ]; then
       -H "Content-Type: application/json"
   else
     echo "ℹ️  Skipping Monthly Performance Reports -- APP_BASE_URL and/or CRON_SECRET is not set."
+    # See the advisor-daily task above -- a skipped single-task run must
+    # not report green.
+    if [ "$TASK" != "all" ]; then ANY_TASK_FAILED=1; fi
+  fi
+fi
+
+# ====================================================================
+# TASK: BENCHMARK SNAPSHOTS (intended cadence: once monthly, 1st at
+# 08:00 UTC)
+#
+# Captures one benchmark_snapshots row per active business via the real,
+# set-based capture_benchmark_snapshots() RPC (supabase/migrations/455_
+# benchmark_snapshots_and_region_scoping.sql), against
+# POST /api/benchmark-snapshots/run-monthly, so IndustryBenchmarks.ts can
+# show a real percentile trend over time. Same gating as above.
+# ====================================================================
+if [ "$TASK" = "all" ] || [ "$TASK" = "benchmark-snapshots" ]; then
+  if [ -n "${APP_BASE_URL:-}" ] && [ -n "${CRON_SECRET:-}" ]; then
+    echo "📊 Triggering Benchmark Snapshots..."
+    run_task "Benchmark Snapshots" -X POST "${APP_BASE_URL}/api/benchmark-snapshots/run-monthly" \
+      -H "x-cron-secret: ${CRON_SECRET}" \
+      -H "Content-Type: application/json"
+  else
+    echo "ℹ️  Skipping Benchmark Snapshots -- APP_BASE_URL and/or CRON_SECRET is not set."
     # See the advisor-daily task above -- a skipped single-task run must
     # not report green.
     if [ "$TASK" != "all" ]; then ANY_TASK_FAILED=1; fi

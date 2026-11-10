@@ -225,6 +225,47 @@ export class AgencyDistributionNetwork {
     return res;
   }
 
+  // Self-service key rotation -- AgencyPortal.tsx previously had no way
+  // for a signed-in partner to rotate their own key; only an admin could
+  // via regenerateApiKey(partnerId) above.
+  async regenerateMyApiKey(): Promise<string> {
+    const res = await api.post<{ success: boolean; apiKey: string }>('/partners/me/regenerate-key', {});
+    return res.apiKey;
+  }
+
+  // ---- Public partner applications (unauthenticated submit; admin review) ----
+
+  async submitApplication(application: {
+    businessName: string;
+    contactName: string;
+    contactEmail: string;
+    contactPhone?: string;
+    partnerType?: 'sefa' | 'nyda' | 'seda' | 'dti' | 'municipality';
+    message?: string;
+  }): Promise<{ success: boolean; applicationId?: string; error?: string }> {
+    try {
+      return await api.post('/partners/applications', application);
+    } catch (err: any) {
+      return { success: false, error: err?.message || 'Could not submit application' };
+    }
+  }
+
+  async getApplications(status?: 'pending' | 'approved' | 'rejected'): Promise<any[]> {
+    const res = await api.get<{ success: boolean; applications: any[] }>(
+      `/partners/applications${status ? `?status=${status}` : ''}`
+    );
+    return res.applications || [];
+  }
+
+  async approveApplication(applicationId: string, overrides?: Partial<Pick<AgencyPartner, 'name' | 'type' | 'region' | 'contactPerson' | 'email' | 'phone' | 'commission' | 'monthlyMinimum'>>): Promise<AgencyPartner> {
+    const res = await api.post<{ success: boolean; partner: any }>(`/partners/applications/${applicationId}/approve`, overrides || {});
+    return fromPartnerJson(res.partner);
+  }
+
+  async rejectApplication(applicationId: string, reason?: string): Promise<{ success: boolean }> {
+    return api.post(`/partners/applications/${applicationId}/reject`, { reason });
+  }
+
   // ---- Public referral-link landing page (unauthenticated) ----
 
   async getPublicPartnerInfo(partnerId: string): Promise<{ id: string; name: string; type: string; status: string }> {

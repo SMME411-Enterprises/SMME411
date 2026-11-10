@@ -31,6 +31,7 @@ import {
 import { Card } from '@/components/ui/Card';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { Button } from '@/components/ui/Button';
+import { MarketplaceInsightsCard } from './MarketplaceInsightsCard';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   ResponsiveContainer,
@@ -992,6 +993,8 @@ export function BusinessIntelligenceDashboard() {
                     ))}
                   </div>
                 </Card>
+
+                <MarketplaceInsightsCard />
               </div>
 
               {/* Right Column: AI Insights & Milestones */}

@@ -24,11 +24,26 @@ export interface IndustryBenchmark {
   // benchmarks below are still populated but should be treated as
   // low-confidence / not shown as a confident percentile.
   insufficientData: boolean;
+  // True when the peer group above was actually scoped to this business's
+  // own region (>= 3 real peers matched) rather than falling back to every
+  // business nationwide in the same industry -- see get_peer_benchmarks()
+  // in supabase/migrations/457_benchmark_snapshots_and_region_scoping.sql.
+  regionScoped: boolean;
   benchmarks: {
     trustScore: BenchmarkData;
     monthlyRevenue: BenchmarkData;
     complianceScore: BenchmarkData;
   };
+}
+
+// One real monthly snapshot (benchmark_snapshots table, captured by
+// backend/routes/benchmark-snapshots.js's cron job) -- never a fabricated
+// trend line.
+export interface PercentileTrendPoint {
+  date: string;
+  trustScorePercentile: number | null;
+  revenuePercentile: number | null;
+  compliancePercentile: number | null;
 }
 
 // Real per-metric peer stats returned by the get_peer_benchmarks() RPC
@@ -44,6 +59,7 @@ interface PeerMetricStats {
 
 interface PeerBenchmarksResponse {
   peerGroupSize: number;
+  regionScoped?: boolean;
   trustScore: PeerMetricStats;
   monthlyRevenue: PeerMetricStats;
   complianceScore: PeerMetricStats;
@@ -93,22 +109,23 @@ export class BenchmarkingEngine {
   // function that used to invent 15 "Township Enterprise" peers as a
   // deterministic function of the caller's own numbers -- not real data
   // from any other business.
-  private async getPeerStats(businessId: string): Promise<PeerBenchmarksResponse> {
-    const { data, error } = await supabase.rpc('get_peer_benchmarks', { p_business_id: businessId });
+  private async getPeerStats(businessId: string, region?: string): Promise<PeerBenchmarksResponse> {
+    const { data, error } = await supabase.rpc('get_peer_benchmarks', { p_business_id: businessId, p_region: region || null });
     // The offline/local mock Supabase client (no real project configured)
     // has no get_peer_benchmarks() function and just echoes back `true` for
     // any RPC call -- treat that as "no real peer data available" rather
     // than crash trying to read fields off a boolean.
     if (error || !data || typeof data !== 'object') {
       const emptyStats: PeerMetricStats = { peerAverage: 0, top10Percent: 0, top25Percent: 0, percentile: null };
-      return { peerGroupSize: 0, trustScore: emptyStats, monthlyRevenue: emptyStats, complianceScore: emptyStats };
+      return { peerGroupSize: 0, regionScoped: false, trustScore: emptyStats, monthlyRevenue: emptyStats, complianceScore: emptyStats };
     }
     return data as PeerBenchmarksResponse;
   }
 
   async getBenchmarks(businessId: string): Promise<IndustryBenchmark> {
     const business = await this.getBusiness(businessId);
-    const peerStats = await this.getPeerStats(businessId);
+    const region = business.location.split(',')[0]?.trim();
+    const peerStats = await this.getPeerStats(businessId, region);
 
     const userCompliance = business.registered ? 100 : 0;
 
@@ -122,12 +139,34 @@ export class BenchmarkingEngine {
 
     return {
       industry: business.industry || 'General',
-      region: business.location.split(',')[0]?.trim() || 'Unknown',
+      region: region || 'Unknown',
       businessSize: sizeCategory,
       peerGroupSize: peerStats.peerGroupSize,
       insufficientData: peerStats.peerGroupSize < 3,
+      regionScoped: !!peerStats.regionScoped,
       benchmarks
     };
+  }
+
+  // Real month-over-month percentile history from benchmark_snapshots
+  // (captured by backend/routes/benchmark-snapshots.js's monthly cron) --
+  // an empty array when no snapshot has been captured yet is the honest
+  // result, never a fabricated trend line.
+  async getPercentileTrend(businessId: string, limit = 12): Promise<PercentileTrendPoint[]> {
+    const { data, error } = await supabase
+      .from('benchmark_snapshots')
+      .select('snapshot_date, trust_score_percentile, revenue_percentile, compliance_percentile')
+      .eq('business_id', businessId)
+      .order('snapshot_date', { ascending: true })
+      .limit(limit);
+
+    if (error || !data) return [];
+    return data.map((row: any) => ({
+      date: row.snapshot_date,
+      trustScorePercentile: row.trust_score_percentile ?? null,
+      revenuePercentile: row.revenue_percentile ?? null,
+      compliancePercentile: row.compliance_percentile ?? null
+    }));
   }
 
   private toBenchmarkData(metricName: string, userValue: number, stats: PeerMetricStats): BenchmarkData {

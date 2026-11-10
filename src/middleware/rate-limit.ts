@@ -41,7 +41,13 @@ const rateLimits: Record<string, { windowMs: number; maxRequests: number }> = {
   // and wasn't shared across instances, which matters here specifically
   // because this is the one anonymous, unauthenticated, money-costing
   // (real billed Gemini call) AI endpoint in the app.
-  '/api/agency/generate-blog': { windowMs: 15 * 60 * 1000, maxRequests: 5 }
+  '/api/agency/generate-blog': { windowMs: 15 * 60 * 1000, maxRequests: 5 },
+  // Public, unauthenticated business-profile read (backend/routes/public.js)
+  // and the public partner-application submission (backend/routes/
+  // partners.js) -- the same anonymous-abuse concern as the directory/
+  // verify endpoints above.
+  '/api/public/business/:id': { windowMs: 60 * 1000, maxRequests: 30 },
+  '/api/partners/applications': { windowMs: 15 * 60 * 1000, maxRequests: 5 }
 };
 
 export async function checkRateLimit(endpoint: string, ip: string): Promise<{ allowed: boolean; remaining: number }> {

@@ -9,6 +9,41 @@ export class MarketplaceIntelligence {
     this.supabase = createServerSupabaseClient();
   }
 
+  // Real distinct categories this business has actually sold, so a UI can
+  // offer a picker that matches this business's real sales instead of a
+  // hardcoded category list.
+  async getRealCategories(businessId: string): Promise<string[]> {
+    try {
+      const { data, error } = await this.supabase
+        .from('fact_sales_transactions')
+        .select('product_category')
+        .eq('business_id', businessId)
+        .not('product_category', 'is', null);
+      if (error) throw error;
+      const categories = new Set<string>();
+      for (const row of data || []) {
+        if (row.product_category) categories.add(row.product_category);
+      }
+      return Array.from(categories);
+    } catch (e) {
+      return [];
+    }
+  }
+
+  // "Supplier recommendations" has no real data to match against yet.
+  // src/types.ts's Supplier/WholesaleItem shapes exist, but every real
+  // caller (HomePortal.tsx's initialSuppliers/initialWholesalers) feeds
+  // them from hardcoded client-side constants, not a real supplier
+  // catalog or pricing table -- there is nothing real in this codebase to
+  // match a business's top category against. Returning this honest gap
+  // status rather than fabricating a supplier match against demo data.
+  getSupplierMatchStatus(): { available: boolean; reason: string } {
+    return {
+      available: false,
+      reason: 'Supplier matching needs a real supplier/pricing catalog, which does not exist in this app yet -- the current supplier list is a fixed demo set, not real data.'
+    };
+  }
+
   // Grained by product_category, not a per-product id -- see
   // 454_product_intelligence_category_grain.sql. This used to query a
   // table, `sales_transactions`, that never existed (only
@@ -40,7 +75,8 @@ export class MarketplaceIntelligence {
     return {
       patterns,
       predictions,
-      recommendations: this.generateRecommendations(patterns, predictions)
+      recommendations: this.generateRecommendations(patterns, predictions),
+      supplierMatch: this.getSupplierMatchStatus()
     };
   }
 

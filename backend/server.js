@@ -145,8 +145,10 @@ import { automationRoutes } from './routes/automation.js';
 import { commandCentreRoutes } from './routes/command-centre.js';
 import { advisorBusinessRoutes } from './routes/advisor-business.js';
 import { scheduledEmailsRoutes } from './routes/scheduled-emails.js';
+import { benchmarkSnapshotsRoutes } from './routes/benchmark-snapshots.js';
 import { adminVerificationReviewRoutes } from './routes/admin/verification-review.js';
 import { adminBusinessGraphRoutes } from './routes/admin/business-graph.js';
+import { adminBusinessRulesRoutes } from './routes/admin/business-rules.js';
 import { crmRoutes } from './routes/crm.js';
 import coreLegacyRoutes from './routes/core-legacy.js';
 import { agentRoutes, orchestrator as agentOrchestrator } from './routes/agents.js';
@@ -335,8 +337,10 @@ app.use('/api/coach', coachRoutes);
 app.use('/api/command-centre', commandCentreRoutes);
 app.use('/api/advisor/business', advisorBusinessRoutes);
 app.use('/api/scheduled-emails', scheduledEmailsRoutes);
+app.use('/api/benchmark-snapshots', benchmarkSnapshotsRoutes);
 app.use('/api/admin/verification', adminVerificationReviewRoutes);
 app.use('/api/admin/business-graph', adminBusinessGraphRoutes);
+app.use('/api/admin/business-rules', adminBusinessRulesRoutes);
 app.use('/api/crm', crmRoutes);
 
 // Dedicated CSRF Token endpoint

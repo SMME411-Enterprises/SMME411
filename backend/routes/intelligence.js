@@ -124,6 +124,25 @@ router.get('/network', async (req, res) => {
   });
 });
 
+// GET /api/intelligence/marketplace/categories
+//
+// Real distinct product_category values from this business's own
+// fact_sales_transactions rows -- lets the frontend offer a real picker
+// instead of a hardcoded category list it has no way to know matches what
+// this business actually sells.
+router.get('/marketplace/categories', async (req, res) => {
+  try {
+    const own = await getOrCreateOwnBusiness(req.user.id);
+    const categories = await marketplaceIntelligence.getRealCategories(own.id);
+    res.json({ success: true, categories });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      error: error instanceof Error ? error.message : 'Failed to load sales categories'
+    });
+  }
+});
+
 // POST /api/intelligence/marketplace/:businessId/categories/:category/analyze
 //
 // Grained by product_category, not a per-product id -- the real sales

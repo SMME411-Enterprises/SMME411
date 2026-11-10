@@ -7,6 +7,7 @@ import {
   generateGroundedGeminiResponse
 } from '../../src/lib/ai/gemini-config.js';
 import { aiCopilot, COACH_THOKOZANI_FAST_PERSONA } from '../../src/lib/ai/ai-copilot.ts';
+import { classifyIntent } from '../../src/lib/ai/intent-classifier.ts';
 import { requireAuthenticatedUser } from '../middleware/adminAuth.js';
 import { getOrCreateOwnBusiness } from '../lib/business-ownership.js';
 // Real, previously-unused per-user Redis-backed (with in-memory fallback)
@@ -164,7 +165,9 @@ Provide an expert economic analysis in three distinct sections:
     // context (just name + score) than AICopilot's real persona (sector,
     // municipality, SARS/CIPC status too) -- this is the one real,
     // frontend-reachable caller that makes that class's work matter.
-    const reply = await aiCopilot.generateChatResponse(message, [], { businessName: name, trustScore: score });
+    const classifiedIntent = classifyIntent(message);
+    console.log(`[AI /chat] classified intent: ${classifiedIntent}`);
+    const reply = await aiCopilot.generateChatResponse(message, [], { businessName: name, trustScore: score, classifiedIntent });
     res.json({ success: true, reply, model: 'gemini-3.6-flash' });
   } catch (err) {
     console.error('AI chat failed:', err);
@@ -615,7 +618,9 @@ router.post('/copilot', requireAuthenticatedUser, rateLimitMiddleware('/api/copi
       return res.json({ success: true, reply: complexResult.text, model: complexResult.model, latencyMs: complexResult.latencyMs });
     }
 
-    const reply = await aiCopilot.generateChatResponse(message, history || [], context || {});
+    const classifiedIntent = classifyIntent(message);
+    console.log(`[AI /copilot] classified intent: ${classifiedIntent}`);
+    const reply = await aiCopilot.generateChatResponse(message, history || [], { ...(context || {}), classifiedIntent });
     res.json({ success: true, reply, model: 'gemini-3.6-flash' });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });

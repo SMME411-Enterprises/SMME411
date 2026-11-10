@@ -1,10 +1,11 @@
 // src/components/benchmarking/BenchmarkDashboard.tsx
 
 import React, { useState, useEffect } from 'react';
-import { 
-  benchmarkingEngine, 
-  IndustryBenchmark, 
-  BenchmarkData 
+import {
+  benchmarkingEngine,
+  IndustryBenchmark,
+  BenchmarkData,
+  PercentileTrendPoint
 } from '../../lib/benchmarking/IndustryBenchmarks';
 import {
   TrendingUp,
@@ -18,6 +19,7 @@ import {
   Sparkles,
   Info
 } from 'lucide-react';
+import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
 import { Card } from '../ui/Card';
 
 export function BenchmarkDashboard({ businessId }: { businessId: string }) {
@@ -25,6 +27,7 @@ export function BenchmarkDashboard({ businessId }: { businessId: string }) {
   const [selectedMetric, setSelectedMetric] = useState<string>('trustScore');
   const [loading, setLoading] = useState<boolean>(true);
   const [improvementAction, setImprovementAction] = useState<string | null>(null);
+  const [trend, setTrend] = useState<PercentileTrendPoint[]>([]);
 
   useEffect(() => {
     async function fetchBenchmarks() {
@@ -38,7 +41,16 @@ export function BenchmarkDashboard({ businessId }: { businessId: string }) {
         setLoading(false);
       }
     }
+    async function fetchTrend() {
+      try {
+        const points = await benchmarkingEngine.getPercentileTrend(businessId);
+        setTrend(points);
+      } catch (err) {
+        console.error('Error fetching percentile trend:', err);
+      }
+    }
     fetchBenchmarks();
+    fetchTrend();
 
     // Listen for general database changes to auto-update
     window.addEventListener('db_updated', fetchBenchmarks);
@@ -321,6 +333,44 @@ export function BenchmarkDashboard({ businessId }: { businessId: string }) {
             >
               See how to improve <ChevronRight className="w-3.5 h-3.5" />
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* HISTORICAL PERCENTILE TREND -- real benchmark_snapshots rows captured
+          monthly by capture_benchmark_snapshots() (supabase/migrations/456_
+          benchmark_snapshots_and_region_scoping.sql); an empty array here
+          means no snapshot has been captured yet for this business, not a
+          fabricated flat line, so the chart is simply omitted. */}
+      {trend.length > 0 && (
+        <div className="p-5 bg-slate-950/60 border border-slate-900 rounded-2xl space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="text-xxs uppercase font-mono tracking-wider font-extrabold text-slate-400">Percentile Trend (Monthly Snapshots)</h3>
+            <span className="text-[8px] font-mono font-bold bg-indigo-950/45 text-indigo-400 px-2 py-0.5 rounded border border-indigo-900/40 uppercase">Real data</span>
+          </div>
+
+          <div className="h-56 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={trend} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="colorTrustPct" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#6366f1" stopOpacity={0.25} />
+                    <stop offset="95%" stopColor="#6366f1" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" opacity={0.3} />
+                <XAxis dataKey="date" stroke="#475569" fontSize={9} fontFamily="JetBrains Mono" />
+                <YAxis stroke="#475569" fontSize={9} fontFamily="JetBrains Mono" domain={[0, 100]} />
+                <Tooltip
+                  contentStyle={{ backgroundColor: '#090a10', borderColor: '#1e293b', borderRadius: '12px' }}
+                  labelStyle={{ fontFamily: 'JetBrains Mono', fontSize: '9px', color: '#94a3b8' }}
+                  itemStyle={{ fontFamily: 'JetBrains Mono', fontSize: '9px' }}
+                />
+                <Area name="Trust Score Percentile" type="monotone" dataKey="trustScorePercentile" stroke="#6366f1" strokeWidth={2} fillOpacity={1} fill="url(#colorTrustPct)" connectNulls />
+                <Area name="Revenue Percentile" type="monotone" dataKey="revenuePercentile" stroke="#f59e0b" strokeWidth={1.5} fillOpacity={0} connectNulls />
+                <Area name="Compliance Percentile" type="monotone" dataKey="compliancePercentile" stroke="#10b981" strokeWidth={1.5} fillOpacity={0} connectNulls />
+              </AreaChart>
+            </ResponsiveContainer>
           </div>
         </div>
       )}

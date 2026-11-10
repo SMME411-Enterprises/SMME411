@@ -7,9 +7,17 @@ import { ONBOARDING_PATHS } from '../../src/lib/onboarding/personalized-paths.js
 import { requireAuthenticatedUser } from '../middleware/adminAuth.js';
 import { getOrCreateOwnBusiness } from '../lib/business-ownership.js';
 import { TrustScoreEngine } from '../../src/lib/trust/TrustScoreEngine.js';
+import { WorkflowEngine } from '../../src/lib/workflow/workflow-engine.ts';
+import { createOnboardingWorkflowHandlers } from '../lib/workflow-handlers.js';
 
 const router = Router();
 const trustScoreEngine = new TrustScoreEngine();
+// Real, resumable workflow engine (supabase/migrations/456_workflow_engine.sql)
+// replacing AutomatedJourneyEngine.runJourney(), which was dead in
+// production (only called from a unit test). Fired once below, right when
+// onboarding genuinely completes -- the one real trigger point this
+// workflow needed and never had.
+const onboardingWorkflowEngine = new WorkflowEngine(supabase, createOnboardingWorkflowHandlers(supabase));
 
 // Every onboarding record a real signed-in user writes has to belong to
 // THEM specifically -- these routes used to accept a client-supplied
@@ -270,6 +278,16 @@ router.post('/complete', async (req, res) => {
       .update(bizUpdatePayload)
       .eq('id', businessId);
     if (bizUpdateErr) throw bizUpdateErr;
+
+    // Fire the real onboarding_completion workflow exactly once, the
+    // moment onboarding is genuinely done -- wrapped so a workflow failure
+    // can never break the real onboarding response this is attached to
+    // (same defensive pattern as backend/lib/business-graph.js).
+    if (isAllCompleted) {
+      onboardingWorkflowEngine.startRun('onboarding_completion', businessId).catch((err) => {
+        logWarn('[Onboarding] onboarding_completion workflow failed to start:', err.message);
+      });
+    }
 
     res.json({
       success: true,

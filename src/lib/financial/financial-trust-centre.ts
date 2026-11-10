@@ -298,10 +298,13 @@ export class FinancialTrustCentreService {
     };
   }
 
-  // Add transaction
+  // Add transaction. accountId is optional -- a business transacting
+  // through an integration like Kazang (no linked bank account) still has
+  // a real transaction to record; financial_transactions.account_id is
+  // nullable for exactly this case.
   async addTransaction(
     businessId: string,
-    accountId: string,
+    accountId: string | null,
     transaction: {
       amount: number;
       type: 'credit' | 'debit' | 'transfer' | 'payment' | 'deposit' | 'withdrawal';
@@ -316,7 +319,7 @@ export class FinancialTrustCentreService {
         .from('financial_transactions')
         .insert({
           business_id: businessId,
-          account_id: accountId,
+          account_id: accountId || null,
           amount: transaction.amount,
           transaction_type: transaction.type,
           description: transaction.description,

@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { BusinessCard } from './BusinessCard';
+import { PendingApplicationsPanel } from './PendingApplicationsPanel';
 import { Card } from '../ui/Card';
 import { supabase } from '../../lib/db/supabase';
 import {
@@ -361,6 +362,8 @@ export function PartnerPortal() {
           </button>
         </div>
       </div>
+
+      <PendingApplicationsPanel />
 
       {/* DETAILED AGENCY CONFIG / ADD PARTNER MODAL IN-PLACE */}
       {isAddingPartner && (

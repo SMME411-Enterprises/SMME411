@@ -15,7 +15,7 @@
     "badge": 0
   },
   "src/components/GlobalAssistant.tsx": {
-    "card": 5,
+    "card": 1,
     "modal": 0,
     "badge": 0
   },
@@ -50,7 +50,7 @@
     "badge": 0
   },
   "src/components/admin/AutomationDashboard.tsx": {
-    "card": 15,
+    "card": 14,
     "modal": 0,
     "badge": 0
   },
@@ -120,7 +120,7 @@
     "badge": 0
   },
   "src/components/agency/AgencyPortal.tsx": {
-    "card": 13,
+    "card": 14,
     "modal": 0,
     "badge": 0
   },
@@ -835,7 +835,7 @@
     "badge": 0
   },
   "src/components/docs/DeveloperDocsPage.tsx": {
-    "card": 12,
+    "card": 13,
     "modal": 0,
     "badge": 0
   },
@@ -1104,11 +1104,6 @@
     "modal": 0,
     "badge": 0
   },
-  "src/components/onboarding/ProgressiveOnboarding.tsx": {
-    "card": 2,
-    "modal": 0,
-    "badge": 0
-  },
   "src/components/onboarding/QuickOnboarding.tsx": {
     "card": 5,
     "modal": 0,
@@ -1244,11 +1239,6 @@
     "modal": 0,
     "badge": 0
   },
-  "src/components/ui/AchievementCelebration.tsx": {
-    "card": 0,
-    "modal": 1,
-    "badge": 0
-  },
   "src/components/ui/BackButton.tsx": {
     "card": 1,
     "modal": 0,
@@ -1260,11 +1250,6 @@
     "badge": 0
   },
   "src/components/ui/CelebrationEngine.tsx": {
-    "card": 0,
-    "modal": 1,
-    "badge": 0
-  },
-  "src/components/ui/DelightfulAnimations.tsx": {
     "card": 0,
     "modal": 1,
     "badge": 0

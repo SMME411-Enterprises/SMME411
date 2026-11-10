@@ -1,6 +1,14 @@
 // src/lib/timeline/BusinessTimeline.ts
-
+//
+// This used to define its own local EventBus class, name-colliding with
+// the real one at src/lib/events/EventBus.ts and never actually receiving
+// anything from it (different class instance, and its handlers below
+// subscribed to uppercase topic strings -- 'BUSINESS_REGISTERED' etc --
+// that never matched the real lowercase event-type strings EventTracker
+// actually emits). Now imports the real bus and subscribes to the real
+// event-type strings.
 import { supabase } from '../db/supabase';
+import { eventBus } from '../events/EventBus';
 
 export interface TimelineEvent {
   id: string;
@@ -12,31 +20,6 @@ export interface TimelineEvent {
   metadata: Record<string, any>;
   scoreImpact?: number;
 }
-
-// Simple internal event bus to coordinate automatic logs
-export class EventBus {
-  private listeners: Record<string, Array<(event: any) => void>> = {};
-
-  subscribe(topic: string, cb: (event: any) => void) {
-    if (!this.listeners[topic]) {
-      this.listeners[topic] = [];
-    }
-    this.listeners[topic].push(cb);
-  }
-
-  publish(topic: string, event: any) {
-    const list = this.listeners[topic] || [];
-    list.forEach(cb => {
-      try {
-        cb(event);
-      } catch (e) {
-        console.error('Error executing event bus callback:', e);
-      }
-    });
-  }
-}
-
-export const eventBus = new EventBus();
 
 export class BusinessTimeline {
   
@@ -69,79 +52,21 @@ export class BusinessTimeline {
         .eq('business_id', businessId);
       
       const list = data || [];
-      if (list.length === 0 && businessId === 'b-gugulethu-trader') {
-        // Seed default timeline for Gugulethu spaza
-        const defaults = this.getDefaultEvents(businessId);
-        for (const dev of defaults) {
-          await supabase.from('business_timeline').insert({
-            ...dev,
-            date: dev.date.toISOString()
-          });
-        }
-        return defaults;
-      }
-
+      // No fabricated default timeline -- this used to seed and return a
+      // fixed "CIPC Enterprise Permit Granted (CCT-991A8)" / "Sovereign
+      // DNA(tm) Grade AA" timeline for one hardcoded demo business id, and
+      // return the SAME fake timeline for ANY business on any real query
+      // error (the catch below). An empty real timeline is the honest
+      // result when there's no real business_timeline history yet.
       return list.map((item: any) => ({
         ...item,
         date: new Date(item.date)
       })).sort((a: any, b: any) => b.date.getTime() - a.date.getTime());
     } catch (e) {
-      return this.getDefaultEvents(businessId);
+      return [];
     }
   }
 
-  private getDefaultEvents(businessId: string): TimelineEvent[] {
-    const now = new Date();
-    const daysAgo = (num: number) => {
-      const d = new Date();
-      d.setDate(now.getDate() - num);
-      return d;
-    };
-
-    return [
-      {
-        id: 't-e1',
-        businessId,
-        type: 'milestone',
-        title: 'Business Onboarded',
-        description: 'Completed basic WhatsApp self-registration and KYC identity check',
-        date: daysAgo(30),
-        metadata: { channel: 'WhatsApp Bot' },
-        scoreImpact: 15
-      },
-      {
-        id: 't-e2',
-        businessId,
-        type: 'achievement',
-        title: 'CIPC Enterprise Permit Granted',
-        description: 'Issued by City of Cape Town Municipal Portal via SMME411 automation',
-        date: daysAgo(20),
-        metadata: { permitNo: 'CCT-991A8' },
-        scoreImpact: 25
-      },
-      {
-        id: 't-e3',
-        businessId,
-        type: 'action',
-        title: 'First Sales Ledger Synchronized',
-        description: 'First spaza daily cash register synchronized under audited ledger policy',
-        date: daysAgo(15),
-        metadata: { salesLines: 5, amount: 450 },
-        scoreImpact: 10
-      },
-      {
-        id: 't-e4',
-        businessId,
-        type: 'achievement',
-        title: 'Trust Certificate Upgrade',
-        description: 'Achieved Sovereign DNA™ Grade AA rating with full compliance points',
-        date: daysAgo(2),
-        metadata: { verifiedBy: 'CIPC SARS API' },
-        scoreImpact: 35
-      }
-    ];
-  }
-  
   async generateVisualTimeline(businessId: string): Promise<string> {
     const events = await this.getTimeline(businessId);
     
@@ -168,50 +93,61 @@ export class BusinessTimeline {
 
 export const timeline = new BusinessTimeline();
 
-// Automated timeline events
+// Automated timeline events -- subscribed to the real event bus's real
+// lowercase event-type strings (src/lib/intelligence/event-tracker.ts),
+// not the uppercase topics ('BUSINESS_REGISTERED' etc) this used to
+// subscribe to, which never matched anything any real emitter sent.
+// event.aggregateId/event.data replace the old event.businessId/event.data
+// shape -- this now receives real DomainEvent objects.
 export class AutomatedTimeline {
-  
+
   setupEventListeners(): void {
     // Business registered
-    eventBus.subscribe('BUSINESS_REGISTERED', async (event) => {
-      await timeline.addEvent(event.businessId, {
+    eventBus.subscribe('business_registered', async (event) => {
+      await timeline.addEvent(event.aggregateId, {
         type: 'milestone',
         title: 'Business Registered',
         description: `Your business has been officially registered with CIPC`,
-        metadata: { registrationNumber: event.data.registrationNumber }
+        metadata: { registrationNumber: event.data?.registrationNumber }
       });
     });
-    
-    // First sale
-    eventBus.subscribe('FIRST_SALE', async (event) => {
-      await timeline.addEvent(event.businessId, {
+
+    // Marketplace sale -- no distinct "first sale" event type exists in
+    // EventTracker's real catalog; this is the closest real equivalent.
+    eventBus.subscribe('marketplace_sale', async (event) => {
+      await timeline.addEvent(event.aggregateId, {
         type: 'milestone',
-        title: 'First Sale Recorded',
-        description: `You recorded your first sale of R ${event.data.amount}`,
-        metadata: { amount: event.data.amount }
+        title: 'Sale Recorded',
+        description: `You recorded a sale of R ${event.data?.amount}`,
+        metadata: { amount: event.data?.amount }
       });
     });
-    
+
     // Trust Score milestones
-    eventBus.subscribe('SCORE_MILESTONE', async (event) => {
-      await timeline.addEvent(event.businessId, {
+    eventBus.subscribe('trust_score_improved', async (event) => {
+      await timeline.addEvent(event.aggregateId, {
         type: 'achievement',
-        title: `Trust Score ${event.data.score} Reached!`,
-        description: `Your business achieved a Trust Score of ${event.data.score}`,
-        metadata: { score: event.data.score }
+        title: `Trust Score ${event.data?.score} Reached!`,
+        description: `Your business achieved a Trust Score of ${event.data?.score}`,
+        metadata: { score: event.data?.score }
       });
     });
-    
+
     // Funding approved
-    eventBus.subscribe('FUNDING_APPROVED', async (event) => {
-      await timeline.addEvent(event.businessId, {
+    eventBus.subscribe('funding_approved', async (event) => {
+      await timeline.addEvent(event.aggregateId, {
         type: 'milestone',
         title: 'Funding Approved!',
-        description: `Your loan of R ${event.data.amount} has been approved`,
-        metadata: { amount: event.data.amount }
+        description: `Your loan of R ${event.data?.amount} has been approved`,
+        metadata: { amount: event.data?.amount }
       });
     });
   }
 }
 
 export const automatedTimeline = new AutomatedTimeline();
+
+// setupEventListeners() previously had zero callers anywhere -- defined,
+// never invoked, so these handlers never actually ran. Registering once
+// at module load makes them real.
+automatedTimeline.setupEventListeners();

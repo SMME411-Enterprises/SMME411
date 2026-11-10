@@ -241,6 +241,25 @@ export default function HomePortal({
   const { user } = useAuth();
   const navigate = useNavigate();
 
+  // Role-specific home: investor/municipal/agency accounts already have a
+  // real, dedicated portal (/funder, /municipality, /agency) -- but landing
+  // on '/' always showed them this same ~25-tab entrepreneur dashboard
+  // first, none of which is relevant to their role, with no redirect
+  // anywhere sending them to the portal that actually is. Scoped to the
+  // bare landing route only (activeTabOverride unset) so an explicit deep
+  // link like /onboarding is never hijacked by this redirect.
+  useEffect(() => {
+    if (activeTabOverride || !user?.role) return;
+    const ROLE_HOME: Partial<Record<typeof user.role, string>> = {
+      investor: '/funder',
+      municipal: '/municipality',
+      agency: '/agency',
+      agent: '/agent',
+    };
+    const home = ROLE_HOME[user.role];
+    if (home) navigate(home, { replace: true });
+  }, [user?.role, activeTabOverride, navigate]);
+
   // Local state fallbacks
   const [localBusinessInfo, setLocalBusinessInfo] = useState<BusinessInfo>({
     owner: 'Sipho Zulu',

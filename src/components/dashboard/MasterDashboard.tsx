@@ -10,17 +10,16 @@ import { CLICK_REDUCTION } from '../../lib/ux/click-reduction';
 import { TRUST_SCORE_BASELINE } from '../../lib/score/trustScale';
 
 // Sub-dashboards for unified mode switching
-import { SimplifiedPrimaryDashboard } from './SimplifiedPrimaryDashboard';
+import { HomeSummaryDashboard } from './HomeSummaryDashboard';
 import { ValueDashboard } from './ValueDashboard';
 import BusinessDashboard from './BusinessDashboard';
-import { MobileDashboard } from './MobileDashboard';
 import { WhatsAppFirstDashboard } from './WhatsAppFirstDashboard';
 import BookkeepingModule from './BookkeepingModule';
 import BusinessPlanBuilder from './BusinessPlanBuilder';
 import DistributionChannelsDashboard from './DistributionChannelsDashboard';
 import { ProgressTimeline } from '../progress/ProgressTimeline';
 
-export type DashboardMode = 'widgets' | 'simplified' | 'value' | 'business' | 'mobile' | 'whatsapp';
+export type DashboardMode = 'widgets' | 'home' | 'value' | 'business' | 'whatsapp';
 
 export interface MasterDashboardProps {
   mode?: DashboardMode;
@@ -69,10 +68,9 @@ export function MasterDashboard({
   const modes: { id: DashboardMode; label: string; icon: string }[] = [
     { id: 'widgets', label: 'Custom Widget Grid', icon: '🧩' },
     { id: 'value', label: 'Value & Health', icon: '📊' },
-    { id: 'simplified', label: '6-Pillar Hub', icon: '🎯' },
+    { id: 'home', label: 'Home Summary', icon: '🎯' },
     { id: 'business', label: 'Sales & Inventory', icon: '💼' },
     { id: 'whatsapp', label: 'WhatsApp Console', icon: '💬' },
-    { id: 'mobile', label: 'Mobile View', icon: '📱' },
   ];
 
   return (
@@ -106,14 +104,13 @@ export function MasterDashboard({
         </div>
 
         {/* Dynamic Mode Rendering */}
-        {activeMode === 'simplified' && (
+        {activeMode === 'home' && (
           <div className="space-y-6">
-            <SimplifiedPrimaryDashboard
-              user={{
-                name: businessInfo?.owner || businessInfo?.name || 'Your Business',
-                trustScore: businessInfo?.trustScore || TRUST_SCORE_BASELINE,
-                sales: salesList.length > 0 ? `R${salesList.reduce((sum: number, s: any) => sum + (s.price * s.quantity), 0).toFixed(2)}` : undefined,
-              }}
+            <HomeSummaryDashboard
+              businessInfo={businessInfo}
+              salesList={salesList}
+              onNavigateToTab={onNavigateToTab || onAction}
+              triggerNotification={triggerNotification as any}
             />
             <ProgressTimeline businessId={businessInfo?.id || ''} />
           </div>
@@ -163,10 +160,6 @@ export function MasterDashboard({
             businessInfo={businessInfo}
             triggerNotification={triggerNotification as any}
           />
-        )}
-
-        {activeMode === 'mobile' && (
-          <MobileDashboard businessInfo={businessInfo} onNavigateToTab={onNavigateToTab || onAction} />
         )}
 
         {activeMode === 'widgets' && (

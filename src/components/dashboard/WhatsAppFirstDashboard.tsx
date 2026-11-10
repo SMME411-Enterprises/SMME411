@@ -2,10 +2,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { 
   MessageSquare, 
-  Send, 
-  Download, 
-  TrendingUp, 
-  Award, 
+  Send,
+  Download,
+  Award,
   History, 
   ShieldAlert, 
   Sparkles, 
@@ -489,81 +488,15 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
 
         {/* RIGHT COLUMN: READ-ONLY ANALYTICS AND HISTORY REPORTS (7 COLS) */}
         <div className="lg:col-span-7 space-y-6">
-          
-          {/* SECURE READ STATS GRID */}
-          <div className="grid grid-cols-3 gap-4">
-            <div className="bg-slate-950 border border-slate-800 p-4 rounded-2xl relative overflow-hidden">
-              <span className="text-[9px] text-slate-500 block uppercase font-mono">Trust Score</span>
-              <span className="text-xl font-black text-slate-100 mt-0.5 block">{formatTrustScore(trustScore)}</span>
-              <div className="flex items-center gap-1 mt-1 text-[8px] text-indigo-400 font-mono font-bold">
-                <Award className="w-3.5 h-3.5" />
-                {getTrustTier(trustScore).name} Tier
-              </div>
+
+          {/* COMPACT STATUS LINE -- full trust score / sales breakdown already lives on the Home tab; this just confirms WhatsApp is in sync with it */}
+          <div className="bg-slate-950 border border-slate-800 p-4 rounded-2xl flex items-center justify-between gap-3 text-xxs font-mono">
+            <div className="flex items-center gap-1.5 text-slate-300">
+              <Award className="w-3.5 h-3.5 text-indigo-400" />
+              {formatTrustScore(trustScore)} &middot; {getTrustTier(trustScore).name} Tier
             </div>
-
-            <div className="bg-slate-950 border border-slate-800 p-4 rounded-2xl relative overflow-hidden">
-              <span className="text-[9px] text-slate-500 block uppercase font-mono">Sales Syncs</span>
-              <span className="text-xl font-black text-slate-100 mt-0.5 block">{salesLogged} logged</span>
-              <span className="text-[8px] text-emerald-400 block mt-1 font-mono">✓ 100% via WhatsApp</span>
-            </div>
-
-            <div className="bg-slate-950 border border-slate-800 p-4 rounded-2xl relative overflow-hidden">
-              <span className="text-[9px] text-slate-500 block uppercase font-mono">Revenue tracked</span>
-              <span className="text-xl font-black text-slate-100 mt-0.5 block">R {revenueTotal.toLocaleString()}</span>
-              <span className="text-[8px] text-slate-500 block mt-1 font-mono">From your logged WhatsApp sales</span>
-            </div>
-          </div>
-
-          {/* VIEW ANALYTICS AREA (HISTORICAL TRENDS) */}
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <div className="flex items-center gap-2">
-                <TrendingUp className="w-4.5 h-4.5 text-blue-400" />
-                <h3 className="font-extrabold text-sm text-slate-100">Trust Score Velocity</h3>
-              </div>
-              <span className="text-xxs text-amber-400 font-mono font-bold">Weeks 1-3 Illustrative</span>
-            </div>
-
-            <p className="text-[9px] text-slate-500 -mt-2 leading-relaxed">
-              Weeks 1-3 are a sample trend -- this app doesn't track your historical Trust Score yet. Week 4 is your real current score.
-            </p>
-
-            {/* EXTREMELY ELEGANT NATIVE VECTOR CHART FOR THE SCORE PROGRESSIONS */}
-            <div className="h-44 w-full relative bg-slate-950 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between">
-              
-              <div className="flex-1 flex items-end justify-between h-28 gap-2 pb-1 relative">
-                {/* Simulated vertical grid line indicators */}
-                <div className="absolute inset-0 flex flex-col justify-between pointer-events-none opacity-10">
-                  <div className="border-b border-white w-full" />
-                  <div className="border-b border-white w-full" />
-                  <div className="border-b border-white w-full" />
-                </div>
-                
-                {/* Day data blocks */}
-                {[
-                  { label: 'Week 1', height: '40%', score: 35 },
-                  { label: 'Week 2', height: '45%', score: 38 },
-                  { label: 'Week 3', height: '55%', score: 45 },
-                  { label: 'Week 4', height: `${trustScorePercent(trustScore)}%`, score: trustScore }
-                ].map((pt, index) => (
-                  <div key={index} className="flex-1 flex flex-col items-center gap-2 group relative z-10">
-                    <div className="text-[8px] font-mono text-blue-400 bg-blue-500/10 px-1.5 py-0.5 rounded opacity-0 group-hover:opacity-100 transition-opacity absolute -top-5">
-                      Score: {pt.score}
-                    </div>
-                    {/* Visual Bar line */}
-                    <div 
-                      className="w-full bg-gradient-to-t from-blue-500/30 to-indigo-500/40 border-t-2 border-indigo-500 rounded-t-lg transition-all duration-500"
-                      style={{ height: pt.height }}
-                    />
-                    <span className="text-[8px] text-slate-500 font-mono">{pt.label}</span>
-                  </div>
-                ))}
-              </div>
-
-              <div className="border-t border-slate-800 pt-2 flex items-center justify-between text-xxs text-slate-400 font-medium">
-                <span>{salesLogged} sale{salesLogged === 1 ? '' : 's'} logged via WhatsApp</span>
-                <span>Active Channel: WhatsApp-First Portal</span>
-              </div>
+            <div className="text-slate-400">
+              {salesLogged} sale{salesLogged === 1 ? '' : 's'} synced &middot; R {revenueTotal.toLocaleString()} tracked
             </div>
           </div>
 

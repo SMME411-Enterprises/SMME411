@@ -329,7 +329,7 @@ export function PartnerPortal() {
             <div className="bg-indigo-600/15 p-2 rounded-xl text-indigo-400 border border-indigo-500/20">
               <Handshake className="w-5 h-5 animate-pulse" />
             </div>
-            <h2 className="text-lg font-black text-slate-100 tracking-tight">Agency Distribution Network</h2>
+            <h2 className="text-lg font-black text-slate-100 tracking-tight">Partner Network</h2>
           </div>
           <p className="text-xs text-slate-400">
             Link and audit referrals from public-private partnerships (sefa, NYDA, SEDA & Municipalities)
@@ -978,7 +978,7 @@ export function PartnerPortal() {
                 <div className="bg-slate-900/40 border border-slate-800 p-4.5 rounded-2xl space-y-3 mt-4 animate-fade-in text-left" id="passport-preview-pane">
                   <div className="flex items-center gap-1.5 text-xs text-indigo-400 font-extrabold uppercase">
                     <span className="w-2 h-2 rounded-full bg-indigo-500 animate-pulse" />
-                    <span>Trade Passport Identity Preview</span>
+                    <span>Business Passport Preview</span>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
                     <div className="space-y-2">

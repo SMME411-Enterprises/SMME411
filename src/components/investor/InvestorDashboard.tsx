@@ -624,7 +624,7 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
               <tr className="border-b border-slate-900 text-slate-500 py-2">
                 <th className="pb-2.5 font-bold">Business Name</th>
                 <th className="pb-2.5 font-bold">Sector</th>
-                <th className="pb-2.5 font-bold text-center">Trust Rating</th>
+                <th className="pb-2.5 font-bold text-center">Trust Score</th>
                 <th className="pb-2.5 font-bold text-center">Staff</th>
                 <th className="pb-2.5 font-bold text-right">Funding Received</th>
                 <th className="pb-2.5 font-bold text-right">Verification</th>

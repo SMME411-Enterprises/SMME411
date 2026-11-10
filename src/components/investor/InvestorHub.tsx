@@ -422,7 +422,7 @@ export function InvestorHub({ onTriggerNotification, onNavigateToTab }: Investor
                   <span className="text-slate-100 font-bold text-xs">{latestRegionalPoint.activeSmmes} Enterprises</span>
                 </div>
                 <div className="bg-slate-900/60 p-2.5 rounded-xl border border-slate-800">
-                  <span className="text-slate-500 block">Avg Trust Rating</span>
+                  <span className="text-slate-500 block">Avg Trust Score</span>
                   <span className="text-indigo-400 font-bold text-xs">{latestRegionalPoint.avgTrustScore} / 100</span>
                 </div>
               </div>
@@ -781,7 +781,7 @@ export function InvestorHub({ onTriggerNotification, onNavigateToTab }: Investor
                   <th className="pb-3 font-bold">Business Name</th>
                   <th className="pb-3 font-bold">Founder / Owner</th>
                   <th className="pb-3 font-bold">Sector</th>
-                  <th className="pb-3 font-bold text-center">Trust Rating</th>
+                  <th className="pb-3 font-bold text-center">Trust Score</th>
                   <th className="pb-3 font-bold text-center">Staff</th>
                   <th className="pb-3 font-bold text-right">ZAR Revenue</th>
                   <th className="pb-3 font-bold text-right">Audit Status</th>

@@ -332,7 +332,7 @@ export default function PublicBusinessProfile({
               {/* Dynamic Score breakdown */}
               <Card radius="3xl" padding="md" className="md:p-8 space-y-6">
                 <div>
-                  <h3 className="font-bold text-xs text-slate-100 uppercase tracking-wider font-mono">Verified DNA Trust Metrics</h3>
+                  <h3 className="font-bold text-xs text-slate-100 uppercase tracking-wider font-mono">Verification Metrics</h3>
                   <p className="text-[10px] text-slate-400 mt-0.5 font-sans">Automated weights retrieved directly from connected governmental and commercial API gateways.</p>
                 </div>
 

@@ -49,6 +49,7 @@ export interface BusinessInfo {
   sarsStatus?: 'compliant' | 'active' | 'pending' | 'non_compliant' | 'expired' | 'unregistered' | string;
   cipc_verified?: boolean;
   sars_active?: boolean;
+  hasActiveCertificate?: boolean;
 }
 
 export interface SaleItem {

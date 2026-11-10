@@ -127,11 +127,11 @@ export function BusinessHealthCheck({ businessId }: BusinessHealthCheckProps) {
           </div>
         </div>
 
-        {/* Funding Score */}
+        {/* Funding Readiness */}
         <div className="bg-slate-950 p-5 rounded-2xl border-l-4 border-emerald-500 border-slate-800 relative overflow-hidden">
           <div className="flex items-center gap-2.5 mb-2.5">
             <TrendingUp className="w-5 h-5 text-emerald-400" />
-            <h3 className="text-xxs font-mono font-bold text-slate-400 uppercase tracking-wider">Funding Score</h3>
+            <h3 className="text-xxs font-mono font-bold text-slate-400 uppercase tracking-wider">Funding Readiness</h3>
           </div>
           <div className="text-3xl font-black text-slate-100">
             {health.fundingScore}<span className="text-slate-600 text-xs font-normal">%</span>
@@ -254,7 +254,7 @@ export function BusinessHealthCheck({ businessId }: BusinessHealthCheckProps) {
             className="mt-2 text-xxs bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold uppercase tracking-wider px-4.5 py-2 rounded-xl flex items-center gap-1.5 transition active:scale-95 cursor-pointer shadow disabled:opacity-60 disabled:cursor-not-allowed"
           >
             {downloading ? <Loader2 className="w-3.5 h-3.5 text-white animate-spin" /> : <Download className="w-3.5 h-3.5 text-white" />}
-            <span>{downloading ? 'Generating...' : 'Download Official PDF Trust Passport'}</span>
+            <span>{downloading ? 'Generating...' : 'Download Business Passport (PDF)'}</span>
           </button>
           {downloadError && (
             <p className="text-[10px] text-rose-400 mt-1">{downloadError}</p>

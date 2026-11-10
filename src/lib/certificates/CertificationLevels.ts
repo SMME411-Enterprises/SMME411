@@ -80,7 +80,7 @@ export const certificationLevels: CertificationLevelDefinition[] = [
     price: 999,
     requirements: [
       'Trust Score > 800',
-      'Verified DNA complete',
+      'Verification complete',
       'Growth metrics (20%+ revenue increase)',
       'Customer references (3+)',
       '12+ months active'

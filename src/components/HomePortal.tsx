@@ -329,13 +329,9 @@ export default function HomePortal({
   // from its real data -- CelebrationEngine never invents which ones are
   // done, and this list only applies to a real signed-in user's business.
   // CELEBRATIONS.milestones (src/lib/ux/celebration-engine.ts) defines 9
-  // real celebrations, but this used to only ever compute 4 of their ids --
-  // funding_ready, first_supplier, first_employee, and 100_days all had
-  // real signals already available on businessInfo/contracts and simply
-  // weren't checked, so those 4 genuinely meaningful moments could never
-  // fire. ('certificate_earned' still isn't checked here -- it needs a real
-  // certificates-table read HomePortal doesn't currently fetch; left for a
-  // dedicated pass rather than wiring a new data fetch into this list.)
+  // real celebrations; all 9 are now checked, including 'certificate_earned'
+  // via businessInfo.hasActiveCertificate, a real certificates-table read
+  // added to GET /api/onboarding/business for exactly this purpose.
   const completedMilestoneIds: string[] = [];
   if (businessInfo.id) {
     if (businessInfo.stage !== 'idea') completedMilestoneIds.push('onboarding_complete');
@@ -343,6 +339,7 @@ export default function HomePortal({
     if (businessInfo.trustScore >= 700) completedMilestoneIds.push('trust_700');
     if (businessInfo.cipc_verified && businessInfo.sars_active) completedMilestoneIds.push('verified');
     if (isFundingReady(businessInfo.trustScore)) completedMilestoneIds.push('funding_ready');
+    if (businessInfo.hasActiveCertificate) completedMilestoneIds.push('certificate_earned');
     if (contracts.length > 0) completedMilestoneIds.push('first_supplier');
     if (businessInfo.employees >= 2) completedMilestoneIds.push('first_employee');
     if (businessInfo.established) {
@@ -435,6 +432,7 @@ export default function HomePortal({
           hasSLA: false,
           permitStatus: 'none',
           coursesFinished: 0,
+          hasActiveCertificate: !!b.has_active_certificate,
         });
         // A real, freshly-onboarded business has no real sales/inventory/
         // SLA history yet -- honestly empty rather than the demo seed data.
@@ -1784,7 +1782,7 @@ export default function HomePortal({
               <div className="w-10 h-10 bg-sky-600/10 border border-sky-500/20 text-sky-500 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform">
                 <Sparkles className="w-5 h-5 text-sky-400" />
               </div>
-              <h4 className="font-extrabold text-sm text-white group-hover:text-sky-300 transition-colors">4. Trust DNA Passport</h4>
+              <h4 className="font-extrabold text-sm text-white group-hover:text-sky-300 transition-colors">4. Business Passport</h4>
               <p className="text-xxs text-slate-400 leading-relaxed font-sans">
                 Generates a digital loan-matching prospectus. Showcases trade consistency directly to verified local microfinance panels.
               </p>

@@ -164,7 +164,7 @@ export async function generateAndDownloadBusinessQRCardPDF(data: BusinessQRCardD
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(6);
   doc.setTextColor(203, 213, 225);
-  doc.text('Official South African SMME Ecosystem Passport', 45, 18, { align: 'center' });
+  doc.text('Official South African SMME Business Passport', 45, 18, { align: 'center' });
 
   // Verification Badges & Checklist -- each line reflects the real
   // per-source verification status, never an unconditional claim.

@@ -24,11 +24,17 @@ export function TaskManagementTab({ project, tasks, setTasks }: TaskManagementTa
     highPriority: tasks.filter(t => t.priority === 'high').length
   };
 
-  const filteredTasks = tasks.filter(task => {
-    if (filterStatus !== 'all' && task.status !== filterStatus) return false;
-    if (filterPriority !== 'all' && task.priority !== filterPriority) return false;
-    return true;
-  });
+  // Sorted high-to-low so the most urgent work surfaces first -- the
+  // priority badge in TaskList was already color-coded, but nothing put
+  // high-priority tasks ahead of low-priority ones in the actual list order.
+  const PRIORITY_ORDER: Record<string, number> = { high: 0, medium: 1, low: 2 };
+  const filteredTasks = tasks
+    .filter(task => {
+      if (filterStatus !== 'all' && task.status !== filterStatus) return false;
+      if (filterPriority !== 'all' && task.priority !== filterPriority) return false;
+      return true;
+    })
+    .sort((a, b) => (PRIORITY_ORDER[a.priority] ?? 99) - (PRIORITY_ORDER[b.priority] ?? 99));
 
   const toggleTaskStatus = (id: number | string) => {
     setTasks(prev =>

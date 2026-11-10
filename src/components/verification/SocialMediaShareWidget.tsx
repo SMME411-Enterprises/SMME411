@@ -111,7 +111,7 @@ export function SocialMediaShareWidget({ certificate, onNotification }: SocialMe
     },
     township: {
       linkedin: `Building local economic impact with integrity and trust! 🇿🇦 ${businessName} is officially verified on the SMME411 Township & Local Enterprise Registry (${trustLevel} Level).\n\nSupport verified local South African businesses:\n👉 ${verifyUrl}\n\n#TownshipEconomy #ProudlySA #LocalBusiness #SMME411 #InclusiveGrowth`,
-      whatsapp: `🇿🇦 *PROUD LOCAL ENTERPRISE*\n\n*${businessName}* is officially verified on the SMME411 Local Business Registry with a *${trustScore}/1000* Trust Rating!\n\nSupporting verified local businesses:\n👉 ${verifyUrl}`,
+      whatsapp: `🇿🇦 *PROUD LOCAL ENTERPRISE*\n\n*${businessName}* is officially verified on the SMME411 Local Business Registry with a *${trustScore}/1000* Trust Score!\n\nSupporting verified local businesses:\n👉 ${verifyUrl}`,
       x: `🇿🇦 Proud local enterprise! ${businessName} is 100% verified on @SMME411 with a ${trustScore}/1000 Trust Score. Verify live: ${verifyUrl}`
     }
   };

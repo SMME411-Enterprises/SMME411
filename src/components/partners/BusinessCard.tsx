@@ -159,7 +159,7 @@ export function BusinessCard({
           <div className="flex justify-between items-center border-b border-slate-800 pb-2">
             <div className="flex items-center gap-1 text-[9px] uppercase font-bold text-slate-400">
               <Award className="w-3.5 h-3.5 text-amber-500" />
-              <span>Trust Passport Passport Metrics</span>
+              <span>Business Passport Metrics</span>
             </div>
             
             <span className={`text-[8px] uppercase tracking-wider font-extrabold px-1.5 py-0.5 rounded border ${getStatusColor()}`}>

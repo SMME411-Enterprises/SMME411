@@ -1894,7 +1894,7 @@ export default function ComplianceTracker({
               {/* Left Column: Live Verifiable Certificate Card */}
               <div className="lg:col-span-5 space-y-4">
                 <div>
-                  <h4 className="text-sm font-semibold text-slate-100">Verifiable Ledger Passport Card</h4>
+                  <h4 className="text-sm font-semibold text-slate-100">Business Passport</h4>
                   <p className="text-xxs text-slate-400">Your portable compliance identity containing certified trust anchors, downloadable as a PDF record or shareable via a secure link.</p>
                 </div>
                 <div className="flex justify-center">

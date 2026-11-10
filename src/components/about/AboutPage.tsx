@@ -762,7 +762,7 @@ export default function AboutPage({ onNavigate, triggerNotification, showChrome 
                   </div>
 
                   <div className="p-4 bg-slate-950 border border-slate-800/60 rounded-xl space-y-1">
-                    <span className="text-[9px] font-mono font-bold text-slate-500 uppercase block">SMME Trust Rating</span>
+                    <span className="text-[9px] font-mono font-bold text-slate-500 uppercase block">SMME Trust Score</span>
                     <div className="text-xl font-black text-indigo-400 font-mono">
                       {hoveredTownship 
                         ? `${hoveredTownship.avgScore}%` 

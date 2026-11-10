@@ -125,7 +125,7 @@ export function HeroSection({ onCtaClick, businessScore }: HeroSectionProps) {
 
       <div className="relative z-10 flex flex-col items-center text-center max-w-4xl mx-auto space-y-8">
         
-        {/* Sovereign Badge & Business Score */}
+        {/* Sovereign Badge & Trust Score */}
         <div className="flex flex-wrap items-center justify-center gap-3">
           <div 
             className="inline-flex items-center gap-1.5 px-3 py-1 bg-blue-500/10 border border-blue-500/25 rounded-full text-blue-400 text-[10px] font-mono font-black uppercase tracking-widest leading-none"

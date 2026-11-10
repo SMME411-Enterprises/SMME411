@@ -211,7 +211,7 @@ export default function EconomicAcademyPanel({ businessName, onAdvanceTrustScore
 
               <div className="flex justify-between items-center text-xxs text-slate-400 font-mono">
                 <span>Question {currentQuestionIndex + 1} of {quizQuestions.length}</span>
-                <span className="text-purple-400">Award: +5% Trust DNA Passport Pin</span>
+                <span className="text-purple-400">Award: +5% Business Passport Pin</span>
               </div>
 
               <Card padding="sm" className="font-medium text-slate-200">

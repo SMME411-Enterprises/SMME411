@@ -52,7 +52,25 @@ router.get('/business', async (req, res) => {
       logWarn('Could not calculate real trust score, falling back to stored column:', scoreErr.message);
     }
 
-    res.json({ success: true, business: { ...business, trust_score: trustScore } });
+    // Real certificates-table read for HomePortal's celebration-milestone
+    // check (src/components/HomePortal.tsx) -- 'certificate_earned' is one
+    // of CelebrationEngine's 9 real triggers but had no signal to check
+    // against until now, since nothing fetched this before.
+    let hasActiveCertificate = false;
+    try {
+      const { data: activeCert } = await supabase
+        .from('certificates')
+        .select('id')
+        .eq('business_id', business.id)
+        .eq('status', 'active')
+        .limit(1)
+        .maybeSingle();
+      hasActiveCertificate = !!activeCert;
+    } catch (certErr) {
+      logWarn('Could not check certificate status, defaulting to none:', certErr.message);
+    }
+
+    res.json({ success: true, business: { ...business, trust_score: trustScore, has_active_certificate: hasActiveCertificate } });
   } catch (err) {
     logError(err, { context: 'onboarding get-or-create business' });
     res.status(500).json({ success: false, message: err.message });

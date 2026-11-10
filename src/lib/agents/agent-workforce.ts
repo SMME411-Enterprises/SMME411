@@ -87,6 +87,12 @@ export const AGENT_WORKFORCE: Record<string, AgentDefinition> = {
   },
   
   // Partnership Agent - Research & Outreach
+  // No real corporate-BD tracking table exists yet (see
+  // src/lib/sales/partnership-pipeline.ts), so weeklyOutreach() honestly
+  // reports zero meetings/partnerships rather than a fabricated count.
+  // 'outputs' below describes the real deliverable (an honest zero-state
+  // report), not the three document types the plan originally envisioned,
+  // which nothing here generates yet.
   partnerships: {
     name: 'Partnership Agent',
     role: 'Partnership Research',
@@ -99,10 +105,12 @@ export const AGENT_WORKFORCE: Record<string, AgentDefinition> = {
       'Research ED programmes',
     ],
     schedule: 'Daily',
-    outputs: ['Research reports', 'Outreach emails', 'Meeting briefs'],
+    outputs: ['Weekly outreach status report (not yet generating research reports, outreach emails, or meeting briefs)'],
   },
-  
+
   // Sales Agent - Prospecting
+  // Same honest-zero status as Partnership Agent above -- no automated
+  // prospecting/meeting pipeline exists yet.
   sales: {
     name: 'Sales Agent',
     role: 'Prospecting',
@@ -114,7 +122,7 @@ export const AGENT_WORKFORCE: Record<string, AgentDefinition> = {
       'Propose next actions',
     ],
     schedule: 'Daily',
-    outputs: ['Prospect lists', 'Outreach drafts', 'Meeting summaries'],
+    outputs: ['Outreach status report (not yet producing prospect lists, outreach drafts, or meeting summaries)'],
   },
   
   // Compliance Agent - Regulatory

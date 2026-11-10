@@ -402,7 +402,7 @@ export function AgentOrchestratorPanel({
                     {dailySummary.opportunities.length}
                   </div>
                   <p className="text-[10px] text-slate-400 font-sans">
-                    Top Program: {dailySummary.opportunities[0]?.name || 'SEFA Spaza Fund'}
+                    Top Program: {dailySummary.opportunities[0]?.name || 'No opportunities scanned yet'}
                   </p>
                 </div>
 

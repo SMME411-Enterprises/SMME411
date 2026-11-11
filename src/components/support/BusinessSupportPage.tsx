@@ -18,7 +18,6 @@ import {
   UserCheck,
   Play,
   LifeBuoy,
-  ChevronRight,
   ChevronDown,
   Search,
   BookMarked,
@@ -32,6 +31,7 @@ import BackButton from '../ui/BackButton';
 import { Card } from '../ui/Card';
 import { Header } from '../layout/Header';
 import { Footer } from '../layout/Footer';
+import GlobalAssistant from '../GlobalAssistant';
 
 interface BusinessSupportPageProps {
   score?: number;
@@ -117,9 +117,6 @@ export function BusinessSupportPage({
   const [contactMessage, setContactMessage] = useState('');
   const [contactSuccess, setContactSuccess] = useState(false);
 
-  const [interestInput, setInterestInput] = useState('');
-  const [assistantReply, setAssistantReply] = useState('Type any business question inside the input bar below. Coach Thokozani is ready to explain how to get funding, register with CIPC, or increase your Trust Score in easy terms!');
-  const [isLoading, setIsLoading] = useState(false);
   const [dictSearch, setDictSearch] = useState('');
 
   // Human Escalation state
@@ -136,48 +133,6 @@ export function BusinessSupportPage({
   const [ticketCategory, setTicketCategory] = useState('Loans & Money');
   const [ticketDescription, setTicketDescription] = useState('');
   const [activeTickets, setActiveTickets] = useState<SupportTicket[]>([]);
-
-  // Handle Query Submit for AI Coach Thokozani
-  const handleQuerySubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!interestInput.trim()) return;
-
-    setIsLoading(true);
-    setAssistantReply('');
-
-    try {
-      const res = await fetch('/api/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message: interestInput + " (Please explain your response in very simple terms so that a 15-year old high school student in South Africa can understand immediately!)",
-          ...(score !== undefined ? { score } : {}),
-          ...(businessName ? { name: businessName } : {})
-        })
-      });
-
-      if (res.ok) {
-        const data = await res.json();
-        setAssistantReply(data.reply);
-      } else {
-        const errBody = await res.json().catch(() => ({}));
-        throw new Error(errBody.error || 'API failure');
-      }
-    } catch (err: any) {
-      // Previously this showed a fabricated, confident answer to the user's
-      // actual question whenever the request failed for any reason, with no
-      // way to tell it apart from a genuine AI reply. Show an honest
-      // unavailability message instead.
-      setAssistantReply(
-        err?.message?.includes('GEMINI_API_KEY')
-          ? "⚠️ Coach Thokozani's AI isn't configured for this deployment yet. Please try again later or contact support."
-          : "⚠️ Coach Thokozani is temporarily unavailable. Please check your connection and try again in a moment."
-      );
-    } finally {
-      setIsLoading(false);
-      setInterestInput('');
-    }
-  };
 
   // Submit help ticket
   const handleTicketSubmit = (e: React.FormEvent) => {
@@ -345,79 +300,12 @@ export function BusinessSupportPage({
         
         {/* TAB 1: AI COACH THOKOZANI */}
         {activeSubTab === 'ai-coach' && (
-          <Card radius="3xl" padding="md" className="space-y-6 shadow-xl animate-fade-in">
-            <div className="flex items-center gap-3 border-b border-slate-800 pb-4">
-              <div className="p-2.5 bg-blue-500/10 border border-blue-500/20 text-blue-400 rounded-xl">
-                <Sparkles className="w-5 h-5 animate-pulse" />
-              </div>
-              <div>
-                <h2 className="text-sm font-black text-slate-100 uppercase tracking-wider">Coach Thokozani's AI Classroom</h2>
-                <p className="text-xxs text-slate-400">Ask any complex trading question. We'll answer it in extremely simple English!</p>
-              </div>
-            </div>
-
-            <div className="bg-slate-950 border border-slate-800 rounded-2xl p-5 min-h-[160px] flex flex-col justify-between text-xs text-slate-300 leading-relaxed font-sans relative">
-              <span className="absolute bottom-2.5 right-3.5 text-[9px] font-mono text-slate-600 uppercase select-none">AI Guided Education • explained for 15 year olds</span>
-              
-              {isLoading ? (
-                <div className="flex items-center gap-2 text-slate-400 py-6">
-                  <RefreshCw className="w-4 h-4 animate-spin text-blue-400" /> Coach Thokozani is rewriting complex laws into easy steps...
-                </div>
-              ) : (
-                <div className="whitespace-pre-wrap font-sans space-y-3 pb-4">
-                  {assistantReply}
-                </div>
-              )}
-            </div>
-
-            <form onSubmit={handleQuerySubmit} className="flex gap-2">
-              <input
-                type="text"
-                required
-                value={interestInput}
-                onChange={e => setInterestInput(e.target.value)}
-                placeholder="Ask like: 'What is a B-BBEE Level?' or 'How do I get a local spaza loan?'..."
-                className="flex-1 bg-slate-950 border border-slate-800 rounded-2xl p-3.5 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-slate-700"
-              />
-              <button
-                type="submit"
-                className="bg-blue-600 hover:bg-blue-500 active:scale-95 text-white px-6 rounded-2xl text-xs font-black uppercase tracking-wider transition-all flex items-center justify-center gap-2 shadow"
-              >
-                Ask Coach
-                <Send className="w-4 h-4" />
-              </button>
-            </form>
-
-            {/* QUICK TOPIC SUGGESTIONS ACCORDION */}
-            <div className="space-y-2.5 pt-2">
-              <h3 className="text-xxs font-black text-slate-400 uppercase tracking-widest block">Popular Easy-to-Learn Questions</h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xxs font-semibold">
-                <button 
-                  onClick={() => { setInterestInput("How do I raise my Trust Score from 400 to 800?"); }}
-                  className="p-3 bg-slate-950 hover:bg-slate-950/80 border border-slate-800 hover:border-blue-500/30 text-slate-300 rounded-xl text-left flex items-center justify-between"
-                >
-                  <span>Score helper: 400 to 800 checklist</span>
-                  <ChevronRight className="w-3.5 h-3.5 text-slate-500" />
-                </button>
-
-                <button 
-                  onClick={() => { setInterestInput("What is CIPC registration and why is it important?"); }}
-                  className="p-3 bg-slate-950 hover:bg-slate-950/80 border border-slate-800 hover:border-blue-500/30 text-slate-300 rounded-xl text-left flex items-center justify-between"
-                >
-                  <span>Why register with government?</span>
-                  <ChevronRight className="w-3.5 h-3.5 text-slate-500" />
-                </button>
-
-                <button 
-                  onClick={() => { setInterestInput("Explain how a Cooperative Buying Pool saves me money."); }}
-                  className="p-3 bg-slate-950 hover:bg-slate-950/80 border border-slate-800 hover:border-blue-500/30 text-slate-300 rounded-xl text-left flex items-center justify-between"
-                >
-                  <span>Buying pools explained simply</span>
-                  <ChevronRight className="w-3.5 h-3.5 text-slate-500" />
-                </button>
-              </div>
-            </div>
-          </Card>
+          <GlobalAssistant
+            score={score ?? 0}
+            businessName={businessName || 'Your Business'}
+            onAdvanceTrustScore={onAdvanceTrustScore}
+            triggerNotification={triggerNotification}
+          />
         )}
 
         {/* TAB 2: SIMPLE DICTIONARY */}

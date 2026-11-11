@@ -71,10 +71,10 @@ router.post('/chat/complex', requireAuthenticatedUser, rateLimitMiddleware('/api
   const { message, prompt, ideaDetails, score, name } = req.body;
   let queryMessage = message || prompt || 'Perform deep business analysis';
 
-  let systemPrompt = `You are a Lead Venture Architect and Senior Financial Analyst on SMME411. Provide deep, multi-dimensional reasoning, risk modeling, and strategic playbooks.`;
+  let systemPrompt = `You are Coach Thokozani, acting here as Lead Venture Architect and Senior Financial Analyst on SMME411. Provide deep, multi-dimensional reasoning, risk modeling, and strategic playbooks.`;
 
   if (ideaDetails) {
-    systemPrompt = `You are a Lead Strategic Architect for SMME411. Perform a deep, comprehensive analysis using advanced reasoning for this township enterprise:
+    systemPrompt = `You are Coach Thokozani, acting here as Lead Strategic Architect for SMME411. Perform a deep, comprehensive analysis using advanced reasoning for this township enterprise:
 - Name: "${ideaDetails.name}"
 - Sector: "${ideaDetails.sector}"
 - Description: "${ideaDetails.desc}"
@@ -139,7 +139,7 @@ router.post('/chat', requireAuthenticatedUser, rateLimitMiddleware('/api/chat'),
         focusText = 'Focus on community cooperative models, supplier bulk buying pools, and joint logistics collaboration.';
       }
 
-      const complexPrompt = `You are a Senior Township Economic Advisor and Lead Venture Architect for SMME411. 
+      const complexPrompt = `You are Coach Thokozani, acting here as Senior Township Economic Advisor and Lead Venture Architect for SMME411.
 Analyze this South African township business idea using deep reasoning in structured scannable markdown:
 - Name: "${ideaDetails?.name || name || 'Township Venture'}"
 - Sector: "${ideaDetails?.sector || 'General Trade'}"

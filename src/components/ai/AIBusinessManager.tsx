@@ -38,6 +38,7 @@ import { useProactiveInsights } from '../../hooks/useProactiveInsights';
 import { AGENT_NETWORK } from '../../lib/agents/agent-network';
 import { AGENT_WORKFORCE } from '../../lib/agents/agent-workforce';
 import { api } from '../../lib/api/APIClient';
+import { supabase } from '../../lib/db/supabase';
 
 export interface AIBusinessManagerProps {
   user?: {
@@ -122,6 +123,58 @@ export function AIBusinessManager({
       cancelled = true;
     };
   }, []);
+
+  // This tab's "Coach Thokozani" is the same funding advisor as
+  // AIAdvisorDashboard's 'funding' coach (both ultimately call
+  // POST /api/advisor/chat with advisorType: 'funding') -- but this
+  // component used to keep its own separate, never-persisted chatHistory,
+  // so a trader talking to "Coach Thokozani" here and the identical coach
+  // in AIAdvisorDashboard saw two silently diverging conversations for
+  // what's presented as one consistent advisor. Load/save through the
+  // same business_conversations row (keyed by business_id + advisor_type)
+  // AIAdvisorDashboard already uses, so both surfaces share one memory.
+  useEffect(() => {
+    if (!businessId) return;
+    let cancelled = false;
+    supabase
+      .from('business_conversations')
+      .select('messages')
+      .eq('business_id', businessId)
+      .eq('advisor_type', 'funding')
+      .single()
+      .then(({ data, error }: { data: { messages?: Array<{ role: string; content: string }> } | null; error: { message: string } | null }) => {
+        if (cancelled || error || !data?.messages?.length) return;
+        setChatHistory(
+          data.messages.map((m, idx) => ({
+            id: `shared-${idx}`,
+            sender: m.role === 'assistant' ? 'ai' : 'user',
+            text: m.content,
+            timestamp: ''
+          }))
+        );
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [businessId]);
+
+  const saveSharedFundingConversation = (history: ChatMessage[]) => {
+    if (!businessId) return;
+    supabase
+      .from('business_conversations')
+      .upsert({
+        id: `${businessId}_funding`,
+        business_id: businessId,
+        advisor_type: 'funding',
+        messages: history.map(m => ({ role: m.sender === 'ai' ? 'assistant' : 'user', content: m.text })),
+        updated_at: new Date()
+      })
+      .then(({ error }: { error: { message: string } | null }) => {
+        if (error) console.warn('Could not save shared funding conversation:', error.message);
+      })
+      .catch((e: unknown) => console.warn('Could not save shared funding conversation:', e));
+  };
 
   // Runs the real per-business agent orchestration (success/growth/
   // compliance/briefing agents) for the signed-in owner's own business.
@@ -249,7 +302,11 @@ export function AIBusinessManager({
         mode: chatMode
       };
 
-      setChatHistory(prev => [...prev, aiMsg]);
+      setChatHistory(prev => {
+        const next = [...prev, aiMsg];
+        saveSharedFundingConversation(next);
+        return next;
+      });
     } catch (err: any) {
       console.error('AI Manager error:', err);
       // No fabricated, plausible-sounding personalized reply here --

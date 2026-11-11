@@ -1,25 +1,31 @@
 // src/components/dashboard/MasterDashboard.tsx
+//
+// This used to carry its own mode-switcher UI (6, later 5, buttons) letting
+// a user flip between unrelated dashboards from inside any one of its 3
+// real mount points (HomePortal's "value" and default "widgets" mounts on
+// the home tab, and the "business" mount on the ledger tab) -- so someone
+// on the ledger tab could tap "Value & Health" and leave that tab's
+// context, duplicating the primary nav HomePortal already provides. The
+// `mode` prop now permanently determines what's rendered; there is no way
+// to switch away from it. Also dropped DashboardHeader, which rendered its
+// own "Welcome, {owner}" banner -- a duplicate of HomePortal's own
+// WelcomeMoment banner shown one screen up on every real mount site.
 import React, { useState } from 'react';
 import { WidgetGrid } from './WidgetGrid';
 import { WidgetSelector } from './WidgetSelector';
-import { DashboardHeader } from './DashboardHeader';
 import * as WidgetLibrary from './widgets';
 import { BusinessInfo, SaleItem, InventoryItem } from '../../types';
-import { VISUAL_CONSISTENCY } from '../../lib/design-system/visual-consistency';
-import { CLICK_REDUCTION } from '../../lib/ux/click-reduction';
 import { TRUST_SCORE_BASELINE } from '../../lib/score/trustScale';
 
-// Sub-dashboards for unified mode switching
 import { HomeSummaryDashboard } from './HomeSummaryDashboard';
 import { ValueDashboard } from './ValueDashboard';
 import BusinessDashboard from './BusinessDashboard';
-import { WhatsAppFirstDashboard } from './WhatsAppFirstDashboard';
 import BookkeepingModule from './BookkeepingModule';
 import BusinessPlanBuilder from './BusinessPlanBuilder';
 import DistributionChannelsDashboard from './DistributionChannelsDashboard';
 import { ProgressTimeline } from '../progress/ProgressTimeline';
 
-export type DashboardMode = 'widgets' | 'home' | 'value' | 'business' | 'whatsapp';
+export type DashboardMode = 'widgets' | 'home' | 'value' | 'business';
 
 export interface MasterDashboardProps {
   mode?: DashboardMode;
@@ -31,7 +37,6 @@ export interface MasterDashboardProps {
   onAction?: (actionName: string) => void;
   onNavigateToTab?: (tab: string) => void;
   triggerNotification?: (title: string, desc: string, type: 'success' | 'alert' | 'info' | 'error') => void;
-  onRefresh?: () => void;
 }
 
 export function MasterDashboard({
@@ -44,9 +49,7 @@ export function MasterDashboard({
   onAction,
   onNavigateToTab,
   triggerNotification,
-  onRefresh
 }: MasterDashboardProps) {
-  const [activeMode, setActiveMode] = useState<DashboardMode>(mode);
   const [widgets, setWidgets] = useState<any[]>([
     { id: 'business-health', title: 'Business Health', component: WidgetLibrary.BusinessHealthWidget },
     { id: 'trust-score', title: 'Trust Score', component: WidgetLibrary.TrustScoreWidget },
@@ -65,120 +68,77 @@ export function MasterDashboard({
     setWidgets(widgets.filter(w => w.id !== id));
   };
 
-  const modes: { id: DashboardMode; label: string; icon: string }[] = [
-    { id: 'widgets', label: 'Custom Widget Grid', icon: '🧩' },
-    { id: 'value', label: 'Value & Health', icon: '📊' },
-    { id: 'home', label: 'Home Summary', icon: '🎯' },
-    { id: 'business', label: 'Sales & Inventory', icon: '💼' },
-    { id: 'whatsapp', label: 'WhatsApp Console', icon: '💬' },
-  ];
+  if (mode === 'home') {
+    return (
+      <div className="space-y-6">
+        <HomeSummaryDashboard
+          businessInfo={businessInfo}
+          salesList={salesList}
+          onNavigateToTab={onNavigateToTab || onAction}
+          triggerNotification={triggerNotification as any}
+        />
+        <ProgressTimeline businessId={businessInfo?.id || ''} />
+      </div>
+    );
+  }
+
+  if (mode === 'value') {
+    return (
+      <ValueDashboard
+        businessInfo={businessInfo}
+        onNavigateToTab={onNavigateToTab || onAction}
+        triggerNotification={triggerNotification as any}
+      />
+    );
+  }
+
+  if (mode === 'business') {
+    return (
+      <div className="space-y-6">
+        <BusinessDashboard
+          businessInfo={businessInfo || {
+            name: '',
+            owner: '',
+            location: '',
+            registered: false,
+            cipcNumber: '',
+            beeLevel: '',
+            vatRegistered: false,
+            established: '',
+            employees: 0,
+            trustScore: TRUST_SCORE_BASELINE,
+            stage: 'informal',
+            bankAccountOpened: false,
+            monthlyRevenue: 0,
+            hasSLA: false,
+            permitStatus: 'none'
+          }}
+          salesList={salesList}
+          inventoryList={inventoryList}
+          onLogSale={onLogSale}
+          onDeleteSale={onDeleteSale}
+        />
+        <DistributionChannelsDashboard />
+        <BookkeepingModule triggerNotification={triggerNotification as any} />
+        <BusinessPlanBuilder businessInfo={businessInfo} triggerNotification={triggerNotification as any} />
+      </div>
+    );
+  }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
-      <DashboardHeader businessInfo={businessInfo} onRefresh={onRefresh} />
-      
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-        {/* Navigation Mode Switcher Bar */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between bg-slate-900 border border-slate-800 p-2 rounded-2xl gap-3">
-          <div className="flex flex-wrap items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
-            {modes.map(m => (
-              <button
-                key={m.id}
-                type="button"
-                onClick={() => setActiveMode(m.id)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-mono font-bold flex items-center gap-1.5 transition cursor-pointer select-none ${
-                  activeMode === m.id
-                    ? 'bg-indigo-600 text-white shadow-md'
-                    : 'bg-slate-950 text-slate-400 hover:text-slate-100 hover:bg-slate-800/80'
-                }`}
-              >
-                <span>{m.icon}</span>
-                <span>{m.label}</span>
-              </button>
-            ))}
-          </div>
-
-          <span className="text-[10px] font-mono text-emerald-400 bg-emerald-950/60 border border-emerald-500/30 px-3 py-1 rounded-full hidden lg:inline-block shrink-0">
-            {CLICK_REDUCTION.quickActions.length} Quick Actions Active • {VISUAL_CONSISTENCY.buttons.primary ? 'Standardized UI' : 'Custom'}
-          </span>
-        </div>
-
-        {/* Dynamic Mode Rendering */}
-        {activeMode === 'home' && (
-          <div className="space-y-6">
-            <HomeSummaryDashboard
-              businessInfo={businessInfo}
-              salesList={salesList}
-              onNavigateToTab={onNavigateToTab || onAction}
-              triggerNotification={triggerNotification as any}
-            />
-            <ProgressTimeline businessId={businessInfo?.id || ''} />
-          </div>
-        )}
-
-        {activeMode === 'value' && (
-          <ValueDashboard
-            businessInfo={businessInfo}
-            onNavigateToTab={onNavigateToTab || onAction}
-            triggerNotification={triggerNotification as any}
-          />
-        )}
-
-        {activeMode === 'business' && (
-          <div className="space-y-6">
-            <BusinessDashboard
-              businessInfo={businessInfo || {
-                name: '',
-                owner: '',
-                location: '',
-                registered: false,
-                cipcNumber: '',
-                beeLevel: '',
-                vatRegistered: false,
-                established: '',
-                employees: 0,
-                trustScore: TRUST_SCORE_BASELINE,
-                stage: 'informal',
-                bankAccountOpened: false,
-                monthlyRevenue: 0,
-                hasSLA: false,
-                permitStatus: 'none'
-              }}
-              salesList={salesList}
-              inventoryList={inventoryList}
-              onLogSale={onLogSale}
-              onDeleteSale={onDeleteSale}
-            />
-            <DistributionChannelsDashboard />
-            <BookkeepingModule triggerNotification={triggerNotification as any} />
-            <BusinessPlanBuilder businessInfo={businessInfo} triggerNotification={triggerNotification as any} />
-          </div>
-        )}
-
-        {activeMode === 'whatsapp' && (
-          <WhatsAppFirstDashboard
-            businessInfo={businessInfo}
-            triggerNotification={triggerNotification as any}
-          />
-        )}
-
-        {activeMode === 'widgets' && (
-          <>
-            <WidgetSelector 
-              onAddWidget={handleAddWidget} 
-              activeWidgetIds={widgets.map(w => w.id)} 
-            />
-            <WidgetGrid
-              widgets={widgets}
-              onRemoveWidget={handleRemoveWidget}
-              businessInfo={businessInfo}
-              salesList={salesList}
-              onAction={onAction}
-            />
-          </>
-        )}
-      </div>
-    </div>
+    <>
+      <WidgetSelector
+        onAddWidget={handleAddWidget}
+        activeWidgetIds={widgets.map(w => w.id)}
+      />
+      <WidgetGrid
+        widgets={widgets}
+        onRemoveWidget={handleRemoveWidget}
+        businessInfo={businessInfo}
+        salesList={salesList}
+        onAction={onAction}
+      />
+    </>
   );
 }
 

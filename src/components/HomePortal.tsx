@@ -2180,6 +2180,9 @@ export default function HomePortal({
           businessType={businessInfo.businessType} 
         />
         <div className="mt-6 animate-fade-in">
+          <h2 className="text-sm font-mono font-black uppercase text-indigo-400 tracking-wide mb-4 flex items-center gap-2">
+            <span>🧩</span> Custom Widget Grid
+          </h2>
           <React.Suspense fallback={<div className="p-8 text-center text-slate-400 font-mono text-xs animate-pulse">Loading dashboard...</div>}>
             <MasterDashboard
               businessInfo={businessInfo}
@@ -2188,9 +2191,6 @@ export default function HomePortal({
               onLogSale={handleLogSale}
               onDeleteSale={handleDeleteSale}
               onAction={setActiveTab}
-              onRefresh={() => {
-                triggerNotification("Dashboard Refreshed", "Workspace operational telemetry and stats verified successfully.", "success");
-              }}
             />
           </React.Suspense>
         </div>

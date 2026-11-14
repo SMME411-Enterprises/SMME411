@@ -70,8 +70,12 @@ const ENV_SCHEMA = {
         required: true,
         type: 'string',
         description: 'Google Gemini API key',
-        example: 'AIzaSy...',
-        validate: (value) => value.startsWith('AIza')
+        // Google AI Studio switched to issuing "auth keys" (AQ. prefix) by
+        // default as of a 2026 policy change -- unrestricted legacy
+        // "standard keys" (AIza prefix) are being phased out, though
+        // restricted ones still work. Accept both.
+        example: 'AQ... (or legacy AIzaSy...)',
+        validate: (value) => value.startsWith('AQ.') || value.startsWith('AIza')
     },
 
     // Payments

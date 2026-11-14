@@ -27,7 +27,7 @@ WHATSAPP_PHONE_ID=123456789012345
 # AI SERVICES (Required)
 # ==========================================
 # Get from: https://aistudio.google.com/
-GEMINI_API_KEY=AIzaSy...
+GEMINI_API_KEY=AQ... (or legacy AIzaSy...)
 
 # ==========================================
 # PAYMENT PROCESSING (Optional)

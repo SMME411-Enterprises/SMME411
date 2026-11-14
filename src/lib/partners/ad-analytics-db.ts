@@ -1,7 +1,5 @@
 // src/lib/partners/ad-analytics-db.ts
 
-import { jsPDF } from 'jspdf';
-
 export interface AdAnalyticsRecord {
   adId: string;
   businessName: string;
@@ -191,11 +189,18 @@ class AdAnalyticsDB {
     return Array.from(this.records.values());
   }
 
-  public generateAutomatedReportPDF(adId: string): boolean {
+  // jspdf (vendor-pdf, ~158KB gzipped) is dynamically imported here instead
+  // of at module scope -- this file is a top-level static import of
+  // SlidingSponsorStrip.tsx, which HomePortal renders unconditionally on
+  // every "/" visit, so a module-scope `import { jsPDF } from 'jspdf'`
+  // here put the whole PDF library on the home route's critical path for
+  // a report nobody had asked to download yet.
+  public async generateAutomatedReportPDF(adId: string): Promise<boolean> {
     const record = this.records.get(adId);
     if (!record) return false;
 
     try {
+      const { jsPDF } = await import('jspdf');
       const doc = new jsPDF();
 
       // Header Banner

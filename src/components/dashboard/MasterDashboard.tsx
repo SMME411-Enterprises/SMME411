@@ -19,10 +19,22 @@ import { TRUST_SCORE_BASELINE } from '../../lib/score/trustScale';
 
 import { HomeSummaryDashboard } from './HomeSummaryDashboard';
 import { ValueDashboard } from './ValueDashboard';
-import BusinessDashboard from './BusinessDashboard';
-import BookkeepingModule from './BookkeepingModule';
-import BusinessPlanBuilder from './BusinessPlanBuilder';
-import DistributionChannelsDashboard from './DistributionChannelsDashboard';
+// Lazy: mode === 'business' only. BusinessDashboard statically imports
+// StorefrontQrPosterGenerator (jspdf + qrcode) and BusinessPlanBuilder
+// imports jspdf directly -- as static imports here they were pulled into
+// this module's own chunk and fetched the instant MasterDashboard mounted
+// in ANY mode (this chunk is itself already React.lazy from HomePortal,
+// but HomePortal renders a MasterDashboard unconditionally for both the
+// default "widgets" view and the always-visible mode="value" console, so
+// that outer lazy boundary never actually deferred this). That put
+// vendor-pdf (~158KB) and vendor-qr (~52KB) on every "/" load for a tab
+// nobody had opened -- confirmed via a real Lighthouse unused-javascript
+// trace showing both chunks' network-request initiator resolving back to
+// BusinessDashboard's own chunk, not anything business-tab-specific.
+const BusinessDashboard = React.lazy(() => import('./BusinessDashboard'));
+const BookkeepingModule = React.lazy(() => import('./BookkeepingModule'));
+const BusinessPlanBuilder = React.lazy(() => import('./BusinessPlanBuilder'));
+const DistributionChannelsDashboard = React.lazy(() => import('./DistributionChannelsDashboard'));
 import { ProgressTimeline } from '../progress/ProgressTimeline';
 
 export type DashboardMode = 'widgets' | 'home' | 'value' | 'business';
@@ -94,34 +106,36 @@ export function MasterDashboard({
 
   if (mode === 'business') {
     return (
-      <div className="space-y-6">
-        <BusinessDashboard
-          businessInfo={businessInfo || {
-            name: '',
-            owner: '',
-            location: '',
-            registered: false,
-            cipcNumber: '',
-            beeLevel: '',
-            vatRegistered: false,
-            established: '',
-            employees: 0,
-            trustScore: TRUST_SCORE_BASELINE,
-            stage: 'informal',
-            bankAccountOpened: false,
-            monthlyRevenue: 0,
-            hasSLA: false,
-            permitStatus: 'none'
-          }}
-          salesList={salesList}
-          inventoryList={inventoryList}
-          onLogSale={onLogSale}
-          onDeleteSale={onDeleteSale}
-        />
-        <DistributionChannelsDashboard />
-        <BookkeepingModule triggerNotification={triggerNotification as any} />
-        <BusinessPlanBuilder businessInfo={businessInfo} triggerNotification={triggerNotification as any} />
-      </div>
+      <React.Suspense fallback={<div className="p-8 text-center text-slate-400 font-mono text-xs animate-pulse">Loading business tools...</div>}>
+        <div className="space-y-6">
+          <BusinessDashboard
+            businessInfo={businessInfo || {
+              name: '',
+              owner: '',
+              location: '',
+              registered: false,
+              cipcNumber: '',
+              beeLevel: '',
+              vatRegistered: false,
+              established: '',
+              employees: 0,
+              trustScore: TRUST_SCORE_BASELINE,
+              stage: 'informal',
+              bankAccountOpened: false,
+              monthlyRevenue: 0,
+              hasSLA: false,
+              permitStatus: 'none'
+            }}
+            salesList={salesList}
+            inventoryList={inventoryList}
+            onLogSale={onLogSale}
+            onDeleteSale={onDeleteSale}
+          />
+          <DistributionChannelsDashboard />
+          <BookkeepingModule triggerNotification={triggerNotification as any} />
+          <BusinessPlanBuilder businessInfo={businessInfo} triggerNotification={triggerNotification as any} />
+        </div>
+      </React.Suspense>
     );
   }
 

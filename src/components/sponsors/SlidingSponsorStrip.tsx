@@ -128,8 +128,8 @@ export function SlidingSponsorStrip({
     }
   };
 
-  const handleDownloadPDFReport = (adId: string) => {
-    const success = adAnalyticsDB.generateAutomatedReportPDF(adId);
+  const handleDownloadPDFReport = async (adId: string) => {
+    const success = await adAnalyticsDB.generateAutomatedReportPDF(adId);
     if (success && triggerNotification) {
       triggerNotification("Report Generated ✓", "Automated Ad Performance & Visit Report (PDF) downloaded.", "success");
     }

@@ -128,6 +128,101 @@ export function AutomationDashboard() {
     return () => { cancelled = true; };
   }, []);
 
+  // Real Make.com event bridge (backend/routes/automation.js +
+  // supabase/migrations/462_make_integration.sql) -- an admin wires a
+  // real platform event (trust tier change, CIPC verification, funding
+  // decision) to a Make.com scenario's webhook URL, no code deploy
+  // needed. Separate from, and not the same thing as, the illustrative
+  // scenario planner below.
+  const MAKE_EVENT_TYPES = ['trust_tier_changed', 'cipc_verified', 'funding_decision'] as const;
+  interface MakeSubscription {
+    id: string;
+    event_type: string;
+    webhook_url: string;
+    description: string | null;
+    is_active: boolean;
+    recentSuccessCount: number;
+    recentFailureCount: number;
+    lastDeliveryAt: string | null;
+  }
+  const [makeSubs, setMakeSubs] = useState<MakeSubscription[]>([]);
+  const [makeSubsLoading, setMakeSubsLoading] = useState(true);
+  const [makeSubsError, setMakeSubsError] = useState<string | null>(null);
+  const [newSubEventType, setNewSubEventType] = useState<string>(MAKE_EVENT_TYPES[0]);
+  const [newSubWebhookUrl, setNewSubWebhookUrl] = useState('');
+  const [newSubDescription, setNewSubDescription] = useState('');
+  const [isAddingSub, setIsAddingSub] = useState(false);
+  const [testingSubId, setTestingSubId] = useState<string | null>(null);
+  const [testSubResult, setTestSubResult] = useState<string | null>(null);
+
+  const loadMakeSubs = async () => {
+    try {
+      const data = await api.get<{ success: boolean; subscriptions: MakeSubscription[] }>('/automation/list');
+      setMakeSubs(data.subscriptions || []);
+      setMakeSubsError(null);
+    } catch (err: any) {
+      setMakeSubsError(err?.message || 'Could not load Make.com event subscriptions.');
+    } finally {
+      setMakeSubsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadMakeSubs();
+  }, []);
+
+  const handleAddMakeSubscription = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newSubWebhookUrl.trim()) return;
+    setIsAddingSub(true);
+    try {
+      await api.post('/automation/subscriptions', {
+        event_type: newSubEventType,
+        webhook_url: newSubWebhookUrl.trim(),
+        description: newSubDescription.trim() || undefined
+      });
+      setNewSubWebhookUrl('');
+      setNewSubDescription('');
+      await loadMakeSubs();
+    } catch (err: any) {
+      setMakeSubsError(err?.message || 'Could not create subscription.');
+    } finally {
+      setIsAddingSub(false);
+    }
+  };
+
+  const handleToggleMakeSubscription = async (id: string) => {
+    try {
+      await api.post('/automation/toggle', { id });
+      await loadMakeSubs();
+    } catch (err: any) {
+      setMakeSubsError(err?.message || 'Could not toggle subscription.');
+    }
+  };
+
+  const handleDeleteMakeSubscription = async (id: string) => {
+    try {
+      await api.delete(`/automation/subscriptions/${id}`);
+      await loadMakeSubs();
+    } catch (err: any) {
+      setMakeSubsError(err?.message || 'Could not delete subscription.');
+    }
+  };
+
+  const handleTestMakeSubscription = async (id: string) => {
+    setTestingSubId(id);
+    setTestSubResult(null);
+    try {
+      const data = await api.post<{ success: boolean; message?: string; error?: string }>('/automation/test', { id });
+      setTestSubResult(data.message || 'Test event sent.');
+    } catch (err: any) {
+      setTestSubResult(err?.message || 'Test event failed.');
+    } finally {
+      setTestingSubId(null);
+      await loadMakeSubs();
+    }
+  };
+
   // Webhook custom test parameters
   const [testPayloadText, setTestPayloadText] = useState('{\n  "client": "SMME411",\n  "test": true,\n  "location": "Western Cape",\n  "event": "manual_simulation"\n}');
   const [testResult, setTestResult] = useState<any | null>(null);
@@ -585,6 +680,109 @@ export function AutomationDashboard() {
                   )}
                   <span className="text-slate-500">{new Date(entry.created_at).toLocaleString()}</span>
                 </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+
+      {/* REAL MAKE.COM EVENT BRIDGE -- an admin wires a real platform
+          event to a Make.com scenario's webhook URL, no deploy needed.
+          Separate from the illustrative scenario planner below. */}
+      <Card radius="2xl" className="border-indigo-900/40" id="make-bridge-card">
+        <div className="flex items-center justify-between flex-wrap gap-2 border-b border-slate-800 pb-3 mb-3">
+          <div className="flex items-center gap-2">
+            <CheckCircle className="w-4.5 h-4.5 text-indigo-400" />
+            <h3 className="font-extrabold text-sm text-slate-100">Real Make.com Event Bridge</h3>
+          </div>
+          <span className="text-[9px] bg-indigo-500/10 text-indigo-400 border border-indigo-500/30 px-2 py-0.5 rounded font-mono font-bold uppercase">
+            Live
+          </span>
+        </div>
+        <p className="text-[10px] text-slate-400 font-sans leading-relaxed mb-3">
+          Subscribe a Make.com scenario's webhook URL to a real platform event below. When that event actually happens (a trust tier changes, a CIPC lookup verifies, a funding application is decided), this backend signs and POSTs it to every active subscription for that event type -- logged in <code className="text-slate-300">make_webhook_deliveries</code>, no local-only preview involved.
+        </p>
+
+        {makeSubsError && (
+          <div className="text-[10px] text-rose-400 mb-2">{makeSubsError}</div>
+        )}
+        {testSubResult && (
+          <div className="text-[10px] text-emerald-400 mb-2">{testSubResult}</div>
+        )}
+
+        <form onSubmit={handleAddMakeSubscription} className="flex flex-col sm:flex-row gap-2 mb-3">
+          <select
+            value={newSubEventType}
+            onChange={(e) => setNewSubEventType(e.target.value)}
+            className="bg-slate-950 border border-slate-800 rounded-lg px-2 py-1.5 text-[10px] text-slate-200 font-mono"
+          >
+            {MAKE_EVENT_TYPES.map((et) => <option key={et} value={et}>{et}</option>)}
+          </select>
+          <input
+            type="url"
+            required
+            placeholder="https://hook.make.com/..."
+            value={newSubWebhookUrl}
+            onChange={(e) => setNewSubWebhookUrl(e.target.value)}
+            className="flex-1 bg-slate-950 border border-slate-800 rounded-lg px-2 py-1.5 text-[10px] text-slate-200 font-mono"
+          />
+          <input
+            type="text"
+            placeholder="Description (optional)"
+            value={newSubDescription}
+            onChange={(e) => setNewSubDescription(e.target.value)}
+            className="flex-1 bg-slate-950 border border-slate-800 rounded-lg px-2 py-1.5 text-[10px] text-slate-200"
+          />
+          <button
+            type="submit"
+            disabled={isAddingSub}
+            className="bg-indigo-600 hover:bg-indigo-700 text-white text-[9px] font-black uppercase px-3 py-1.5 rounded-lg transition-all disabled:opacity-50 whitespace-nowrap"
+          >
+            {isAddingSub ? 'Adding...' : 'Add Subscription'}
+          </button>
+        </form>
+
+        {makeSubsLoading ? (
+          <div className="text-[10px] text-slate-500 flex items-center gap-2"><Loader2 className="w-3.5 h-3.5 animate-spin" /> Loading real subscriptions...</div>
+        ) : makeSubs.length === 0 ? (
+          <div className="text-[10px] text-slate-500">No Make.com event subscriptions configured yet -- add one above.</div>
+        ) : (
+          <div className="space-y-1.5">
+            {makeSubs.map((sub) => (
+              <div key={sub.id} className="flex items-center justify-between gap-2 text-[10px] font-mono bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5">
+                <div className="flex items-center gap-2 overflow-hidden">
+                  <span className={`px-1.5 py-0.5 rounded text-[8px] font-black uppercase shrink-0 ${sub.is_active ? 'bg-emerald-500/10 text-emerald-400' : 'bg-slate-800 text-slate-500'}`}>
+                    {sub.is_active ? 'active' : 'paused'}
+                  </span>
+                  <span className="text-slate-300 shrink-0">{sub.event_type}</span>
+                  <span className="text-slate-600 truncate" title={sub.webhook_url}>{sub.webhook_url}</span>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <span className="text-emerald-500">{sub.recentSuccessCount}✓</span>
+                  {sub.recentFailureCount > 0 && <span className="text-rose-400">{sub.recentFailureCount}✗</span>}
+                  <button
+                    onClick={() => handleTestMakeSubscription(sub.id)}
+                    disabled={testingSubId === sub.id}
+                    className="p-1 text-slate-400 hover:text-indigo-400 disabled:opacity-40"
+                    title="Send test event"
+                  >
+                    <Send className="w-3 h-3" />
+                  </button>
+                  <button
+                    onClick={() => handleToggleMakeSubscription(sub.id)}
+                    className="p-1 text-slate-400 hover:text-amber-400"
+                    title={sub.is_active ? 'Pause' : 'Resume'}
+                  >
+                    {sub.is_active ? <Lock className="w-3 h-3" /> : <CheckCircle className="w-3 h-3" />}
+                  </button>
+                  <button
+                    onClick={() => handleDeleteMakeSubscription(sub.id)}
+                    className="p-1 text-slate-400 hover:text-rose-400"
+                    title="Delete"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                  </button>
+                </div>
               </div>
             ))}
           </div>

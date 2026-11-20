@@ -84,6 +84,17 @@ These make real backend calls and reflect real state:
 - **RLS-backed Supabase schema** (170+ tables,
   `scripts/check-rls-policies.js` enforced) — the database layer
   itself is real and policy-gated.
+- **Make.com event bridge** (`backend/routes/automation.js`,
+  `backend/routes/make.js`, `backend/lib/make-dispatcher.js`,
+  `supabase/migrations/462_make_integration.sql`) — an admin-configured
+  real event subscription actually POSTs a signed payload to a real
+  Make.com webhook URL when a trust tier changes, a CIPC lookup
+  verifies, or a funding decision is made; every attempt is recorded to
+  `make_webhook_deliveries`. The inbound webhook durably records a
+  verified Make.com call to `make_inbound_events` instead of discarding
+  it. `backend/routes/automation.js` used to be a fully in-memory
+  simulation (a hardcoded list with invented trigger counts) with zero
+  frontend callers anywhere in the app.
 
 ## Known demo/simulated subsystems
 

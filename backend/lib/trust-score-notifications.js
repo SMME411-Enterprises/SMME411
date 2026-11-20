@@ -9,13 +9,17 @@
 // result.levelChanged / result.previousScore when a call actually crossed a
 // tier boundary. That engine lives under src/lib/, outside tsconfig.json's
 // `include` for backend/ -- it has no clean way to import
-// backend/config/email.js without crossing that boundary, so this one
-// shared helper does the sending instead, called from each backend route
-// right after addPoints() returns.
+// backend/config/email.js (or backend/lib/make-dispatcher.js) without
+// crossing that boundary, so this one shared helper does the sending
+// instead, called from each backend route right after addPoints() returns.
+// Same reasoning extends the Make.com event bridge (supabase/migrations/
+// 462_make_integration.sql) here rather than duplicating the levelChanged
+// check at every one of those call sites.
 import { supabase } from '../shared.js';
 import { emailQueue, defaultFrom } from '../config/email.js';
 import { emailTemplates } from '../config/email-templates.js';
 import { logWarn } from '../../src/lib/logger.js';
+import { dispatchToMake } from './make-dispatcher.js';
 
 // Fire-and-forget: never throws, never blocks the caller's response.
 export async function maybeSendTrustScoreUpdateEmail(businessId, result) {
@@ -27,6 +31,12 @@ export async function maybeSendTrustScoreUpdateEmail(businessId, result) {
     if (!result?.levelChanged || result.overall <= (result.previousScore ?? 0)) {
       return;
     }
+
+    dispatchToMake(supabase, 'trust_tier_changed', {
+      new_level: result.level,
+      previous_score: result.previousScore,
+      overall_score: result.overall
+    }, businessId).catch(() => {});
 
     const { data: business } = await supabase
       .from('businesses')

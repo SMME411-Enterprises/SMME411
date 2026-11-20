@@ -11,6 +11,8 @@ import { getOrCreateOwnBusiness } from '../lib/business-ownership.js';
 import { emailQueue, defaultFrom } from '../config/email.js';
 import { emailTemplates } from '../config/email-templates.js';
 import { logWarn } from '../../src/lib/logger.js';
+import { supabase } from '../shared.js';
+import { dispatchToMake } from '../lib/make-dispatcher.js';
 
 const router = Router();
 
@@ -68,6 +70,14 @@ router.post('/:applicationId/review', async (req, res) => {
   try {
     const own = await getOrCreateOwnBusiness(req.user.id);
     const result = await fundingApplicationService.reviewApplication(req.params.applicationId, own.id);
+
+    dispatchToMake(supabase, 'funding_decision', {
+      application_id: req.params.applicationId,
+      decision: result.decision,
+      reason: result.reason,
+      underwritten_rate: result.underwrittenRate
+    }, own.id).catch(() => {});
+
     res.json({ success: true, ...result });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });

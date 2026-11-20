@@ -7,6 +7,7 @@ import { TrustStackService } from '../../../src/lib/trust/trust-stack-service.js
 import { logInfo, logWarn, logError } from '../../../src/lib/logger.js';
 import { requireAuthenticatedUser } from '../../middleware/adminAuth.js';
 import { getOrCreateOwnBusiness } from '../../lib/business-ownership.js';
+import { dispatchToMake } from '../../lib/make-dispatcher.js';
 
 const router = Router();
 const trustService = new TrustStackService();
@@ -695,6 +696,7 @@ router.post('/verify/cipc', async (req, res) => {
 
     if (result.success) {
       await saveVerificationLog('CIPC_LOOKUP_SUCCESS', 'pending', 'verified', `CIPC verified successfully! Registration Number: ${registrationNumber}`, { businessId, registrationNumber, result, requestId });
+      dispatchToMake(supabase, 'cipc_verified', { registration_number: registrationNumber }, businessId).catch(() => {});
     } else {
       await saveVerificationLog('CIPC_LOOKUP_FAILED', 'pending', 'failed', `CIPC verification failed: ${result.message}`, { businessId, registrationNumber, result, requestId });
     }

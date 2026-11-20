@@ -3,6 +3,8 @@ import { Router } from 'express';
 import crypto from 'crypto';
 import { logInfo, logError } from '../../src/lib/logger.js';
 import { safeCompareHmac, getRawBody } from '../lib/webhookAuth.js';
+import { supabase } from '../shared.js';
+import { requireAdminRole } from '../middleware/adminAuth.js';
 
 const router = Router();
 
@@ -45,13 +47,49 @@ export const verifyMakeSignature = (req, res, next) => {
 };
 
 // POST /api/webhooks/make/webhook or /api/make/webhook
-router.post('/webhook', verifyMakeSignature, (req, res) => {
+//
+// Previously this verified the signature, logged the payload, and
+// discarded it -- a verified call had nothing real happen to it.
+// Durably recording it (rather than guessing at a specific business
+// action to take, which would be fabricating behavior for a payload
+// shape we don't actually know) is the honest minimum real behavior:
+// an admin can now see exactly what a Make.com scenario sent via
+// GET /api/make/inbound below.
+router.post('/webhook', verifyMakeSignature, async (req, res) => {
   logInfo('Make.com webhook received and signature verified', { payload: req.body });
+
+  try {
+    await supabase.from('make_inbound_events').insert({
+      payload: req.body || {},
+      source: 'make.com'
+    });
+  } catch (err) {
+    logError('Could not persist inbound Make.com event', { error: err?.message });
+  }
+
   res.json({
     success: true,
-    message: 'Make.com webhook processed successfully',
+    message: 'Make.com webhook received and recorded',
     receivedAt: new Date().toISOString()
   });
+});
+
+// GET /api/make/inbound -- admin visibility into what Make.com scenarios
+// have actually sent this app, most recent first.
+router.get('/inbound', requireAdminRole, async (req, res) => {
+  try {
+    const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 25, 1), 100);
+    const { data, error } = await supabase
+      .from('make_inbound_events')
+      .select('*')
+      .order('received_at', { ascending: false })
+      .limit(limit);
+
+    if (error) throw new Error(error.message);
+    res.json({ success: true, events: data || [] });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
 });
 
 export { router as makeRoutes };

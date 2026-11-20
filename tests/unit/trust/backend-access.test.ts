@@ -35,7 +35,12 @@ jest.mock('../../../backend/shared.js', () => ({
             const role = profileRoleByUserId[value];
             return { data: role ? { role } : null, error: null };
           }
-        })
+        }),
+        // backend/routes/automation.js's real GET /list queries
+        // make_event_subscriptions with .select('*').order(...) -- no
+        // rows configured for this test, same empty-table shape the real
+        // backend/shared.js mock-DB fallback uses for an unseeded table.
+        order: () => Promise.resolve({ data: [], error: null })
       })
     }))
   }
@@ -115,7 +120,7 @@ describe('Command Centre backend routes require a verified admin session', () =>
 
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
-    expect(Array.isArray(res.body.automations)).toBe(true);
+    expect(Array.isArray(res.body.subscriptions)).toBe(true);
   });
 
   test('Integrations status reflects real config presence rather than a hardcoded "connected" list', async () => {

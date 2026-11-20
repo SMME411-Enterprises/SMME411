@@ -231,3 +231,27 @@ The only externally-consumable (non-session) API in this app. The "SLA Access To
   ```
 
 The key is resolved from the `Authorization` header itself, never from a URL parameter, so it can only ever read the partner it belongs to. Regenerating a key (admin-only, `POST /:partnerId/regenerate-key`) immediately invalidates the old one for both routes above.
+
+---
+
+## 6. Make.com Event Bridge (Admin)
+
+`backend/routes/automation.js` + `backend/routes/make.js`, backed by `supabase/migrations/462_make_integration.sql`. Lets an admin wire a real platform event to a Make.com scenario's webhook URL without a code deploy, and durably records what a verified inbound Make.com call actually sent. All `/api/automation/*` routes require `requireAdminRole`.
+
+**Dispatchable event types** (fired from `backend/lib/trust-score-notifications.js`, `backend/routes/trust/verification.js`, `backend/routes/funding.js` — the only three real moments this app currently dispatches):
+- `trust_tier_changed` — a business's trust tier actually crossed a boundary (`src/lib/trust/TrustScoreEngine.ts`'s `checkLevelUpgrade`).
+- `cipc_verified` — a CIPC registration lookup succeeded.
+- `funding_decision` — a SEFA micro-grant quick-application was auto-decided (`approved`/`referred`/`declined`).
+
+### 6.1 Manage Subscriptions
+- `GET /api/automation/list` — real subscriptions with their real recent delivery success/failure counts.
+- `POST /api/automation/subscriptions` — `{ event_type, webhook_url, description? }`. `event_type` must be one of the three above; `webhook_url` must be `https://`.
+- `POST /api/automation/toggle` — `{ id }`, flips `is_active`.
+- `DELETE /api/automation/subscriptions/:id`
+- `POST /api/automation/test` — `{ id }`, sends one real test POST to that subscription's `webhook_url` immediately, without waiting for a real event.
+
+Every outbound POST carries `X-SMME411-Signature: sha256=<hmac>` (keyed by `MAKE_WEBHOOK_SECRET`, the same shared secret the inbound webhook below verifies with) when that secret is configured, and every delivery attempt — success or failure — is recorded to `make_webhook_deliveries`.
+
+### 6.2 Inbound Webhook
+- `POST /api/make/webhook` (also mounted at `/api/webhooks/make/webhook`) — requires a valid `x-make-signature` HMAC (`MAKE_WEBHOOK_SECRET`); fails closed with `503` if that secret isn't configured. A verified call is persisted to `make_inbound_events`, not just logged.
+- `GET /api/make/inbound` (admin role required) — the real history of what's actually come in, most recent first.

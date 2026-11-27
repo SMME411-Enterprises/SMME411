@@ -859,11 +859,11 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
       const logs = await deploymentEngine.oneClickDeployMakeScenarios();
       setPipelineLogs(prev => [...prev, ...logs]);
       if (triggerNotification) {
-        triggerNotification("Make.com Sync Simulated", "No real Make.com API connection is configured -- nothing was actually synced.", "info");
+        triggerNotification("Make.com Sync Simulated", "This deploy-pipeline step is simulated and separate from the real Make.com event bridge (Automation dashboard) -- nothing was synced here.", "info");
       }
     } catch (err: any) {
       if (triggerNotification) {
-        triggerNotification("Make.com Sync Unavailable", err.message || "No real Make.com API connection is configured.", "alert");
+        triggerNotification("Make.com Sync Unavailable", err.message || "This deploy-pipeline step is simulated -- see the Automation dashboard for the real Make.com integration.", "alert");
       }
     }
   };

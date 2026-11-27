@@ -12,6 +12,7 @@ global.TextEncoder = TextEncoder;
 global.TextDecoder = TextDecoder as any;
 
 const insertedEvents: any[] = [];
+const existingHashes: string[] = [];
 const storedEvents = [
   { id: 'evt-1', payload: { hello: 'world' }, source: 'make.com', received_at: '2026-01-01T00:00:00Z' }
 ];
@@ -38,8 +39,21 @@ jest.mock('../../../backend/shared.js', () => ({
             return Promise.resolve({ error: null });
           },
           select: () => ({
+            // GET /inbound's real listing query.
             order: () => ({
               limit: () => Promise.resolve({ data: storedEvents, error: null })
+            }),
+            // POST /webhook's idempotency dedup check -- returns whatever
+            // payload_hash values existingHashes currently holds, so
+            // individual tests can simulate "this exact payload was
+            // already recorded in the dedup window".
+            eq: (_field: string, hash: string) => ({
+              gte: () => ({
+                limit: () => Promise.resolve({
+                  data: existingHashes.includes(hash) ? [{ id: 'dup-1' }] : [],
+                  error: null
+                })
+              })
             })
           })
         };
@@ -88,6 +102,22 @@ describe('Make.com webhook route', () => {
     expect(insertedEvents).toHaveLength(1);
     expect(insertedEvents[0].payload).toEqual(body);
     expect(insertedEvents[0].source).toBe('make.com');
+    expect(insertedEvents[0].payload_hash).toBeTruthy();
+
+    // Simulate Make.com retrying the exact same delivery (standard
+    // webhook-sender behavior on a timeout) -- scripts/check-webhook-
+    // security.js's own exemption comment for this route said a real
+    // idempotency guard is needed the moment this handler acts on the
+    // payload; this is that guard.
+    existingHashes.push(insertedEvents[0].payload_hash);
+    const retry = await request(app)
+      .post('/api/make/webhook')
+      .set('x-make-signature', signature)
+      .set('Content-Type', 'application/json')
+      .send(body);
+
+    expect(retry.status).toBe(200);
+    expect(insertedEvents).toHaveLength(1);
   });
 
   test('POST /webhook rejects a missing signature', async () => {

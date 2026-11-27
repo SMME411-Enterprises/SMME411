@@ -43,13 +43,14 @@ const KNOWN_EXEMPT = new Set([
   // is not an inbound webhook receiving a third-party payload, so there is
   // no third-party signature to verify and nothing to replay-protect.
   'backend/routes/partners.js:/:partnerId/webhook-test',
-  // Real signature verification (verifyMakeSignature -> safeCompareHmac),
-  // but the handler itself only logs the payload and acknowledges --  it
-  // does not read req.body for any decision or write to any table, so a
-  // retried delivery is a no-op by construction and has nothing to guard.
-  // If this handler is ever extended to act on the payload, it needs a
-  // real idempotency guard at that point.
-  'backend/routes/make.js:/webhook',
+  // backend/routes/make.js:/webhook used to be exempt here on the
+  // reasoning that it only logged and discarded a verified payload, so a
+  // retry had nothing to guard. It was later extended to persist the
+  // payload to make_inbound_events -- exactly the condition that
+  // exemption said would need a real guard -- so this entry was removed,
+  // not updated: the route now has a real payload_hash-based dedup check
+  // (see supabase/migrations/463_make_inbound_idempotency.sql) and passes
+  // this checker's real detection on its own merits.
 ]);
 
 function getAllRouteFiles(dir, acc = []) {

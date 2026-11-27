@@ -308,7 +308,13 @@ const ENV_SCHEMA = {
     MAKE_WEBHOOK_SECRET: {
         required: false,
         type: 'string',
-        description: 'Make.com webhook verification secret',
+        // Dual role since the Make.com event bridge (backend/lib/
+        // make-dispatcher.js, docs/api.md section 6): verifies the
+        // x-make-signature header on the real inbound webhook AND signs
+        // the X-SMME411-Signature header this app sends on every real
+        // outbound dispatch (trust tier changes, CIPC verification,
+        // funding decisions).
+        description: 'Make.com webhook signing/verification secret (used both directions -- inbound verification and outbound signing)',
         example: 'your_make_secret_here',
         validate: (value) => value.length > 10
     },

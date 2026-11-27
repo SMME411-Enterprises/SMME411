@@ -36,7 +36,7 @@ Submit CIPC registration documents or SARS tax clearance proofs for manual Zone 
   ```
 
 ### 1.2 Digital Certificate Validator
-Validate any digital SMME411 compliance certificate or trust rating seal.
+Validate any digital SMME411 compliance certificate or Trust Score badge.
 - **Endpoint:** `POST /api/verify`
 - **Request Body:**
   ```json

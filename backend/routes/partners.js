@@ -32,13 +32,13 @@
 
 import { Router } from 'express';
 import crypto from 'crypto';
-import dns from 'dns';
 import { supabase } from '../shared.js';
 import { requireAdminRole, requireAuthenticatedUser, requireAgencyRole } from '../middleware/adminAuth.js';
 import { getOrCreateOwnBusiness } from '../lib/business-ownership.js';
 import { logInfo, logWarn, logError } from '../../src/lib/logger.js';
 import { upsertBusinessNode, upsertNode, upsertEdge } from '../lib/business-graph.js';
 import { publicRateLimit } from '../../src/middleware/rate-limit.ts';
+import { isUnsafeWebhookUrl } from '../lib/webhookAuth.js';
 
 const router = Router();
 
@@ -181,37 +181,9 @@ function buildBatchCsv(rows) {
   return lines.join('\r\n') + '\r\n';
 }
 
-const PRIVATE_HOST_PATTERN = /^(localhost|127\.|0\.|10\.|169\.254\.|192\.168\.|::1$|\[::1\])/i;
-function isPrivateIp(ip) {
-  if (!ip) return true;
-  if (PRIVATE_HOST_PATTERN.test(ip)) return true;
-  const m172 = ip.match(/^172\.(\d+)\./);
-  if (m172 && Number(m172[1]) >= 16 && Number(m172[1]) <= 31) return true;
-  return false;
-}
-
-// Best-effort SSRF guard for the outbound webhook test below: only allow
-// http(s) to a hostname that doesn't resolve to a private/loopback/
-// link-local address. Not exhaustive (DNS can still change between check
-// and fetch), but stops the obvious cases of pinging internal infra from
-// a partner-supplied URL.
-async function isUnsafeWebhookUrl(urlString) {
-  let parsed;
-  try {
-    parsed = new URL(urlString);
-  } catch {
-    return true;
-  }
-  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return true;
-  if (PRIVATE_HOST_PATTERN.test(parsed.hostname)) return true;
-  try {
-    const { address } = await dns.promises.lookup(parsed.hostname);
-    if (isPrivateIp(address)) return true;
-  } catch {
-    return true;
-  }
-  return false;
-}
+// isUnsafeWebhookUrl now lives in backend/lib/webhookAuth.js, shared with
+// backend/lib/make-dispatcher.js/routes/automation.js's Make.com event
+// bridge -- this used to be a standalone copy.
 
 // ---- Self-service agency routes (requireAgencyRole) ----
 // Registered before the generic /:partnerId routes below -- Express

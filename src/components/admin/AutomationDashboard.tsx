@@ -689,13 +689,13 @@ export function AutomationDashboard() {
       {/* REAL MAKE.COM EVENT BRIDGE -- an admin wires a real platform
           event to a Make.com scenario's webhook URL, no deploy needed.
           Separate from the illustrative scenario planner below. */}
-      <Card radius="2xl" className="border-indigo-900/40" id="make-bridge-card">
+      <Card radius="2xl" className="border-emerald-900/40" id="make-bridge-card">
         <div className="flex items-center justify-between flex-wrap gap-2 border-b border-slate-800 pb-3 mb-3">
           <div className="flex items-center gap-2">
-            <CheckCircle className="w-4.5 h-4.5 text-indigo-400" />
+            <CheckCircle className="w-4.5 h-4.5 text-emerald-400" />
             <h3 className="font-extrabold text-sm text-slate-100">Real Make.com Event Bridge</h3>
           </div>
-          <span className="text-[9px] bg-indigo-500/10 text-indigo-400 border border-indigo-500/30 px-2 py-0.5 rounded font-mono font-bold uppercase">
+          <span className="text-[9px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded font-mono font-bold uppercase">
             Live
           </span>
         </div>
@@ -703,9 +703,6 @@ export function AutomationDashboard() {
           Subscribe a Make.com scenario's webhook URL to a real platform event below. When that event actually happens (a trust tier changes, a CIPC lookup verifies, a funding application is decided), this backend signs and POSTs it to every active subscription for that event type -- logged in <code className="text-slate-300">make_webhook_deliveries</code>, no local-only preview involved.
         </p>
 
-        {makeSubsError && (
-          <div className="text-[10px] text-rose-400 mb-2">{makeSubsError}</div>
-        )}
         {testSubResult && (
           <div className="text-[10px] text-emerald-400 mb-2">{testSubResult}</div>
         )}
@@ -744,6 +741,8 @@ export function AutomationDashboard() {
 
         {makeSubsLoading ? (
           <div className="text-[10px] text-slate-500 flex items-center gap-2"><Loader2 className="w-3.5 h-3.5 animate-spin" /> Loading real subscriptions...</div>
+        ) : makeSubsError ? (
+          <div className="text-[10px] text-rose-400">{makeSubsError}</div>
         ) : makeSubs.length === 0 ? (
           <div className="text-[10px] text-slate-500">No Make.com event subscriptions configured yet -- add one above.</div>
         ) : (

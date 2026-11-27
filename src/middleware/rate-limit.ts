@@ -47,7 +47,15 @@ const rateLimits: Record<string, { windowMs: number; maxRequests: number }> = {
   // partners.js) -- the same anonymous-abuse concern as the directory/
   // verify endpoints above.
   '/api/public/business/:id': { windowMs: 60 * 1000, maxRequests: 30 },
-  '/api/partners/applications': { windowMs: 15 * 60 * 1000, maxRequests: 5 }
+  '/api/partners/applications': { windowMs: 15 * 60 * 1000, maxRequests: 5 },
+  // Make.com event bridge (backend/lib/make-dispatcher.js): /test triggers
+  // a real outbound fetch per call (admin-gated, but still real I/O an
+  // admin could otherwise hammer); /webhook inserts a row per call and is
+  // the one inbound route in this app with no idempotency guard on its
+  // own insert, so a cap here limits how fast an unbounded-growth or
+  // retry-storm scenario can run even before that's fixed at the DB layer.
+  '/api/automation/test': { windowMs: 60 * 1000, maxRequests: 10 },
+  '/api/make/webhook': { windowMs: 60 * 1000, maxRequests: 30 }
 };
 
 export async function checkRateLimit(endpoint: string, ip: string): Promise<{ allowed: boolean; remaining: number }> {

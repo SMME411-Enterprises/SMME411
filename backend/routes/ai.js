@@ -478,125 +478,13 @@ Always invite the user to check their parameters, and mention that you can fact-
   }
 });
 
-// Endpoint for Day-1 Pre-generated AI Assets (Welcome Kits, Tips, FAQs, Broadcasts, Campaigns)
-router.get('/pregenerated-content', (req, res) => {
-  const { sector } = req.query;
-  const content = {
-    welcomePacks: [
-      {
-        id: 'welcome-spaza',
-        sector: 'Spaza & Retail Grocery',
-        title: 'Welcome Soweto & Township Grocery Merchants! 🏪',
-        message: 'Welcome to your zero-data digital command hub. As a Spaza merchant, your daily inventory and cash ledger automatically build your Trust Score. Start logging sales on WhatsApp to unlock bulk procurement discounts up to 18% with zero delivery fees.',
-        actionLabel: 'Activate Spaza Cash Ledger',
-        actionTarget: 'spaza'
-      },
-      {
-        id: 'welcome-services',
-        sector: 'Hair Salon & Personal Care',
-        title: 'Welcome Township Beauty & Service Entrepreneurs! 💇‍♀️',
-        message: 'Your service appointment book and client trust ratings are your strongest collateral. Secure your CIPC tax clearance and official certificate today to attract corporate sponsorship and municipal trading grants.',
-        actionLabel: 'Generate Service Certificate',
-        actionTarget: 'certificate'
-      },
-      {
-        id: 'welcome-manufacturing',
-        sector: 'Local Manufacturing & Textiles',
-        title: 'Welcome South African Makers & Artisans! 🧵',
-        message: 'Get your products listed on the verified business directory. Municipal buyers and corporate supply chain leads search our directory daily for local BEE Level 1 verified manufacturers.',
-        actionLabel: 'List on Business Directory',
-        actionTarget: 'directory'
-      }
-    ],
-    onboardingTips: [
-      {
-        id: 'tip-1',
-        category: 'trust',
-        title: 'Instant Trust Score Boost',
-        tip: 'Link your business phone number and upload your CIPC document to gain an instant +150 Trust Score points.',
-        impactPts: 150,
-        timeToComplete: '2 mins',
-        actionTarget: 'verification'
-      },
-      {
-        id: 'tip-2',
-        category: 'compliance',
-        title: 'SARS Tax Clearance Pin',
-        tip: 'Having a valid SARS Tax Pin unlocks formal government tenders and enterprise supply chain procurement.',
-        impactPts: 100,
-        timeToComplete: '3 mins',
-        actionTarget: 'compliance'
-      },
-      {
-        id: 'tip-3',
-        category: 'finance',
-        title: 'Zero-Fee Bank Ledger',
-        tip: 'Connect your business bank account to generate automated cash flow statements for instant grant matching.',
-        impactPts: 120,
-        timeToComplete: '4 mins',
-        actionTarget: 'banking'
-      }
-    ],
-    faqs: [
-      {
-        id: 'faq-1',
-        category: 'Trust Score',
-        question: 'How is my SMME Trust Score calculated?',
-        answer: 'Your Trust Score (0 - 1000) is dynamically calculated using 4 core pillars: CIPC Registration (15%), Bank Ledger Verification (25%), Compliance & POPIA (30%), and Geographic Zone Captain Validation (30%).',
-        nextActionLabel: 'View Trust Score Breakdown',
-        nextActionTarget: 'trust'
-      },
-      {
-        id: 'faq-2',
-        category: 'Verification & Certificates',
-        question: 'How do I download my Official Verification Certificate?',
-        answer: 'Once your identity and CIPC/Tax details are verified, click "Get Certified" in the navigation. Your certificate includes a tamper-proof QR code that lenders and buyers can scan instantly.',
-        nextActionLabel: 'Get Official Certificate',
-        nextActionTarget: 'certificate'
-      },
-      {
-        id: 'faq-3',
-        category: 'Directory & Marketplace',
-        question: 'How do customers find my business on the directory?',
-        answer: 'Verified businesses appear at the top of local ward and provincial searches. You can customize your public profile, showcase products, and accept WhatsApp orders directly.',
-        nextActionLabel: 'Manage Directory Listing',
-        nextActionTarget: 'directory'
-      }
-    ],
-    launchCampaigns: [
-      {
-        id: 'camp-1',
-        name: 'Township Wholesale Joint Procurement',
-        tagline: 'Pool Buying Power, Cut Stock Costs by 18%',
-        headline: 'Save Big on Bulk Wholesale Stock in Soweto & Gugulethu!',
-        whatsappBroadcast: '🚨 *JOINT WHOLESALE ALERT!* We are pooling orders for Maize Meal (10kg), Cooking Oil (5L), and Sugar (5kg). Current co-op discount: *18% OFF* with FREE local delivery. Reply "*1*" to join the order pool today!',
-        socialMediaBlurb: 'Attention local entrepreneurs! Stop paying high transport costs alone. Join the SMME411 bulk procurement pool and save up to 18% on weekly stock. #TownshipEconomy #SMME411 #SupportLocal',
-        radioScript: '[VOICE OVER: Energetic local voice] Spaza and shop owners in Soweto and Khayelitsha! Buy wholesale stock together and save 18%. Dial *120*411# on your phone for free zero-data ordering today!',
-        targetAudience: 'Spaza Shops, Fast Food Outlets & Tuckshops'
-      }
-    ],
-    whatsappBroadcasts: [
-      {
-        id: 'wa-1',
-        title: 'Daily Micro-Ledger Reminder',
-        triggerEvent: 'Daily at 17:00 SAST',
-        messageBody: '📊 *SMME411 EVENING LEDGER CHECK:* Did you make sales today? Reply with your total cash sales (e.g. "*sales 850*") to keep your Trust Score streak active and earn +10 bonus points!',
-        quickReplyOptions: ['sales 500', 'sales 1200', 'sales 2500', 'No sales today'],
-        estimatedConversionRate: '78% response rate'
-      },
-      {
-        id: 'wa-2',
-        title: 'Grant Opportunity Alert',
-        triggerEvent: 'On new grant funding match',
-        messageBody: '🎉 *NEW GRANT MATCH!* Your business qualifies for the R50,000 Township Equipment Grant. Your Trust Score meets all criteria. Reply "*APPLY*" to submit your verified application instantly!',
-        quickReplyOptions: ['APPLY NOW', 'View Details', 'Remind Me Later'],
-        estimatedConversionRate: '92% conversion'
-      }
-    ]
-  };
-
-  res.json({ success: true, content });
-});
+// The GET /pregenerated-content endpoint that used to live here (Day-1
+// welcome packs/tips/FAQs/campaigns/broadcasts, hardcoded, no auth gate
+// unlike every other route in this file) had zero real callers -- the
+// actual UI (PregeneratedContentHub.tsx) imports the equivalent content
+// directly from src/lib/ai/pregenerated-content.ts, a client-side
+// module, not this backend route. Removed as dead, duplicate code
+// rather than patched with an auth gate nothing would ever exercise.
 
 // AI Copilot conversation endpoint
 router.post('/copilot', requireAuthenticatedUser, rateLimitMiddleware('/api/copilot'), async (req, res) => {

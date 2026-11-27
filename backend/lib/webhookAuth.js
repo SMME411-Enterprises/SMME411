@@ -9,6 +9,7 @@
 // free instead of risking a naive `===` compare reintroduced by
 // copy-paste drift.
 import crypto from 'crypto';
+import dns from 'dns';
 
 export function safeCompareHmac(a, b) {
   if (!a || !b) return false;
@@ -72,4 +73,41 @@ export function verifyPayfastSignature(params) {
 
   const calculatedSignature = crypto.createHash('md5').update(paramString).digest('hex');
   return !!params.signature && safeCompareHmac(calculatedSignature, params.signature);
+}
+
+// Shared SSRF guard for every feature that fetches an admin/partner-
+// supplied URL server-side (originally partners.js's own webhook-test
+// copy; also used by backend/lib/make-dispatcher.js and
+// backend/routes/automation.js for the Make.com event bridge's
+// admin-configured webhook_url, which fetches with no other target
+// restriction). Not exhaustive -- DNS can still change between this
+// check and the actual fetch, which is why callers should call this
+// again immediately before each fetch, not only at creation time -- but
+// it stops the obvious cases of pinging internal infra (cloud metadata
+// endpoints, localhost, RFC1918 ranges) from an admin-supplied URL.
+const PRIVATE_HOST_PATTERN = /^(localhost|127\.|0\.|10\.|169\.254\.|192\.168\.|::1$|\[::1\])/i;
+export function isPrivateIp(ip) {
+  if (!ip) return true;
+  if (PRIVATE_HOST_PATTERN.test(ip)) return true;
+  const m172 = ip.match(/^172\.(\d+)\./);
+  if (m172 && Number(m172[1]) >= 16 && Number(m172[1]) <= 31) return true;
+  return false;
+}
+
+export async function isUnsafeWebhookUrl(urlString) {
+  let parsed;
+  try {
+    parsed = new URL(urlString);
+  } catch {
+    return true;
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return true;
+  if (PRIVATE_HOST_PATTERN.test(parsed.hostname)) return true;
+  try {
+    const { address } = await dns.promises.lookup(parsed.hostname);
+    if (isPrivateIp(address)) return true;
+  } catch {
+    return true;
+  }
+  return false;
 }

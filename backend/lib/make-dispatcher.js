@@ -14,6 +14,7 @@
 // verification, funding decision) that triggered it.
 import crypto from 'crypto';
 import { logInfo, logWarn } from '../../src/lib/logger.js';
+import { isUnsafeWebhookUrl } from './webhookAuth.js';
 
 const DISPATCH_TIMEOUT_MS = 8000;
 
@@ -65,6 +66,15 @@ async function deliverOne(supabase, subscription, eventType, businessId, body, s
   let errorMessage = null;
 
   try {
+    // webhook_url was checked at creation time (backend/routes/
+    // automation.js), but DNS for its hostname can change between then
+    // and now -- re-checking immediately before the actual fetch closes
+    // that window. redirect: 'manual' stops a URL that passes this check
+    // from 30x-ing the real request to a different, unchecked host.
+    if (await isUnsafeWebhookUrl(subscription.webhook_url)) {
+      throw new Error('webhook_url resolves to a private, loopback, or link-local address -- refusing to deliver');
+    }
+
     const headers = { 'Content-Type': 'application/json' };
     if (signature) headers['X-SMME411-Signature'] = signature;
 
@@ -72,12 +82,15 @@ async function deliverOne(supabase, subscription, eventType, businessId, body, s
       method: 'POST',
       headers,
       body: JSON.stringify(body),
+      redirect: 'manual',
       signal: AbortSignal.timeout(DISPATCH_TIMEOUT_MS)
     });
     httpStatus = response.status;
     success = response.ok;
     if (!success) {
-      errorMessage = `Make.com webhook returned HTTP ${response.status}`;
+      errorMessage = response.type === 'opaqueredirect'
+        ? 'Make.com webhook returned a redirect, which is not followed'
+        : `Make.com webhook returned HTTP ${response.status}`;
     }
   } catch (err) {
     errorMessage = err?.message || 'Request failed';

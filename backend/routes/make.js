@@ -1,12 +1,21 @@
 // backend/routes/make.js
 import { Router } from 'express';
 import crypto from 'crypto';
-import { logInfo, logError } from '../../src/lib/logger.js';
+import { logInfo, logError, logWarn } from '../../src/lib/logger.js';
 import { safeCompareHmac, getRawBody } from '../lib/webhookAuth.js';
 import { supabase } from '../shared.js';
 import { requireAdminRole } from '../middleware/adminAuth.js';
+import { publicRateLimit } from '../../src/middleware/rate-limit.ts';
 
 const router = Router();
+
+// scripts/check-webhook-security.js's KNOWN_EXEMPT comment for this
+// route said: "if this handler is ever extended to act on the payload,
+// it needs a real idempotency guard at that point." It was extended
+// (see the insert below) without one -- this closes that gap. See
+// supabase/migrations/463_make_inbound_idempotency.sql for why a short
+// time window, not a permanent unique constraint.
+const INBOUND_DEDUP_WINDOW_MS = 5 * 60 * 1000;
 
 /**
  * Middleware to verify Make.com HMAC signature (x-make-signature)
@@ -55,14 +64,34 @@ export const verifyMakeSignature = (req, res, next) => {
 // shape we don't actually know) is the honest minimum real behavior:
 // an admin can now see exactly what a Make.com scenario sent via
 // GET /api/make/inbound below.
-router.post('/webhook', verifyMakeSignature, async (req, res) => {
-  logInfo('Make.com webhook received and signature verified', { payload: req.body });
+router.post('/webhook', publicRateLimit('/api/make/webhook'), verifyMakeSignature, async (req, res) => {
+  // The full payload is persisted to make_inbound_events for an admin to
+  // read via GET /inbound below -- logging it again here too would put
+  // whatever a user's own Make.com scenario sends (potentially including
+  // PII, if they ever wire one up that carries it) into plaintext logs
+  // for no added diagnostic value over the DB record.
+  const rawBody = getRawBody(req);
+  const payloadHash = crypto.createHash('sha256').update(rawBody).digest('hex');
+  logInfo('Make.com webhook received and signature verified', { payloadHash, bytes: rawBody.length });
 
   try {
-    await supabase.from('make_inbound_events').insert({
-      payload: req.body || {},
-      source: 'make.com'
-    });
+    const cutoff = new Date(Date.now() - INBOUND_DEDUP_WINDOW_MS).toISOString();
+    const { data: existing } = await supabase
+      .from('make_inbound_events')
+      .select('id')
+      .eq('payload_hash', payloadHash)
+      .gte('received_at', cutoff)
+      .limit(1);
+
+    if (existing && existing.length > 0) {
+      logWarn('Duplicate Make.com webhook delivery ignored', { payloadHash });
+    } else {
+      await supabase.from('make_inbound_events').insert({
+        payload: req.body || {},
+        source: 'make.com',
+        payload_hash: payloadHash
+      });
+    }
   } catch (err) {
     logError('Could not persist inbound Make.com event', { error: err?.message });
   }

@@ -4,6 +4,8 @@ import { logInfo, logError } from '../../src/lib/logger.js';
 import { requireAdminRole } from '../middleware/adminAuth.js';
 import { supabase } from '../shared.js';
 import { sendTestEvent } from '../lib/make-dispatcher.js';
+import { isUnsafeWebhookUrl } from '../lib/webhookAuth.js';
+import { publicRateLimit } from '../../src/middleware/rate-limit.ts';
 
 const router = Router();
 
@@ -89,6 +91,15 @@ router.post('/subscriptions', async (req, res) => {
     if (typeof webhook_url !== 'string' || !/^https:\/\//.test(webhook_url)) {
       return res.status(400).json({ success: false, error: 'webhook_url must be a real https:// URL' });
     }
+    // An admin picking this URL is a lower-risk threat model than an
+    // anonymous attacker, but it's still the one place in this app where
+    // the server fetches a fully admin-chosen URL -- same SSRF guard
+    // partners.js's own webhook-test feature already uses. Checked again
+    // immediately before each actual fetch in make-dispatcher.js, since
+    // DNS can change between this check and then.
+    if (await isUnsafeWebhookUrl(webhook_url)) {
+      return res.status(400).json({ success: false, error: 'webhook_url must not resolve to a private, loopback, or link-local address' });
+    }
 
     const { data, error } = await supabase
       .from('make_event_subscriptions')
@@ -148,7 +159,7 @@ router.delete('/subscriptions/:id', async (req, res) => {
 // without waiting for a real trust/CIPC/funding event. Replaces the old
 // /make-sync endpoint, which was hardcoded to report
 // "no real Make.com integration is configured" regardless of input.
-router.post('/test', async (req, res) => {
+router.post('/test', publicRateLimit('/api/automation/test'), async (req, res) => {
   try {
     const { id } = req.body || {};
     if (!id) {

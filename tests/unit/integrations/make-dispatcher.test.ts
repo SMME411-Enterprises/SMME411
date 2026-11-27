@@ -6,6 +6,19 @@
 // never throw regardless of how many subscriptions exist or whether
 // delivery succeeds, and must record one make_webhook_deliveries row per
 // attempt either way.
+//
+// isUnsafeWebhookUrl is mocked here (defaulting to "safe") because it
+// does a real DNS lookup, which this sandboxed test environment can't
+// perform for the fake test hostnames below -- that would make every
+// delivery fail closed regardless of the dispatcher logic this file is
+// actually testing. Its own SSRF-guard correctness is this function's
+// own concern, not the dispatcher's; the "blocks an unsafe URL" test
+// near the bottom covers the dispatcher's side of that integration.
+import { isUnsafeWebhookUrl } from '../../../backend/lib/webhookAuth.js';
+jest.mock('../../../backend/lib/webhookAuth.js', () => ({
+  isUnsafeWebhookUrl: jest.fn().mockResolvedValue(false)
+}));
+
 import { dispatchToMake, sendTestEvent } from '../../../backend/lib/make-dispatcher.js';
 
 function buildMockSupabase({ subscriptions = [], singleSubscription = null } = {}) {
@@ -51,6 +64,20 @@ describe('dispatchToMake', () => {
   test('does nothing and never throws when no subscriptions exist for the event type', async () => {
     const { supabase } = buildMockSupabase({ subscriptions: [] });
     await expect(dispatchToMake(supabase, 'trust_tier_changed', { foo: 'bar' }, 'biz-1')).resolves.toBeUndefined();
+  });
+
+  test('refuses to fetch and records a failed delivery when isUnsafeWebhookUrl flags the subscription (SSRF guard)', async () => {
+    (isUnsafeWebhookUrl as jest.Mock).mockResolvedValueOnce(true);
+    const sub = { id: 'sub-unsafe', webhook_url: 'https://169.254.169.254/latest/meta-data/' };
+    const { supabase, inserted } = buildMockSupabase({ subscriptions: [sub] });
+    global.fetch = jest.fn();
+
+    await dispatchToMake(supabase, 'cipc_verified', {}, 'biz-unsafe');
+
+    expect(global.fetch).not.toHaveBeenCalled();
+    expect(inserted).toHaveLength(1);
+    expect(inserted[0].success).toBe(false);
+    expect(inserted[0].error).toMatch(/private, loopback, or link-local/);
   });
 
   test('POSTs a signed payload to each active subscription and records a successful delivery', async () => {

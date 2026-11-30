@@ -99,6 +99,57 @@ describe('WhatsApp Inbound Webhook Endpoints Integration', () => {
     expect(res.body.reply).toContain('smme411.biz/onboarding');
     expect(res.body.intent).toBe('unregistered');
     expect(res.body.scoreInfo).toBeUndefined();
+
+    // This used to only return `reply` in the JSON body -- correct for the
+    // in-app chat simulator, but Meta's real webhook infrastructure never
+    // relays an HTTP response body back to the sender's phone, so a real
+    // deployment on Meta's native webhook silently never replied to anyone.
+    // With WHATSAPP_TOKEN/WHATSAPP_PHONE_ID unset (as in this test env),
+    // outgoingDispatch should honestly report that no real send was
+    // attempted rather than silently omitting the field.
+    expect(res.body.outgoingDispatch).toEqual({
+      sent: false,
+      simulated: true,
+      reason: expect.any(String)
+    });
+  });
+
+  test('POST /api/whatsapp/webhook actually dispatches the reply via the Meta Graph API when WHATSAPP_TOKEN/WHATSAPP_PHONE_ID are configured', async () => {
+    const originalToken = process.env.WHATSAPP_TOKEN;
+    const originalPhoneId = process.env.WHATSAPP_PHONE_ID;
+    const originalFetch = global.fetch;
+    process.env.WHATSAPP_TOKEN = 'test-meta-token';
+    process.env.WHATSAPP_PHONE_ID = 'test-phone-id';
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ messages: [{ id: 'wamid.test' }] })
+    }) as any;
+
+    try {
+      const payload = { from: '+27768883001', text: 'hi' };
+      const secret = process.env.WHATSAPP_WEBHOOK_SECRET || 'dev_whatsapp_secret_fallback_smme411';
+      const rawBody = JSON.stringify(payload);
+      const signature = `sha256=${crypto.createHmac('sha256', secret).update(rawBody).digest('hex')}`;
+
+      const res = await request(app)
+        .post('/api/whatsapp/webhook')
+        .set('x-hub-signature-256', signature)
+        .send(payload)
+        .expect(200);
+
+      expect(global.fetch).toHaveBeenCalledTimes(1);
+      const [url, fetchOptions] = (global.fetch as jest.Mock).mock.calls[0];
+      expect(url).toBe('https://graph.facebook.com/v17.0/test-phone-id/messages');
+      expect(fetchOptions.method).toBe('POST');
+      const sentBody = JSON.parse(fetchOptions.body);
+      expect(sentBody.to).toBe('+27768883001');
+      expect(sentBody.text.body).toBe(res.body.reply);
+      expect(res.body.outgoingDispatch).toEqual({ sent: true, simulated: false, data: { messages: [{ id: 'wamid.test' }] } });
+    } finally {
+      global.fetch = originalFetch;
+      process.env.WHATSAPP_TOKEN = originalToken;
+      process.env.WHATSAPP_PHONE_ID = originalPhoneId;
+    }
   });
 
   test('GET /api/whatsapp/sessions should list active sessions from main app server', async () => {

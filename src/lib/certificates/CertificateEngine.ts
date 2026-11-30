@@ -2,6 +2,7 @@
 
 import { certificationLevels, CertificationLevel } from './CertificationLevels';
 import { supabase } from '../db/supabase';
+import { getSafeEnv } from '../env/safeEnv';
 
 export interface Certificate {
   id: string;
@@ -415,7 +416,14 @@ export class CertificateEngine {
     }
     
     const verificationHash = this.generateVerificationHash(businessId, level);
-    const qrCodeUrl = this.generateQRCode(`https://ais-pre-u6kuxxhcmg4dvpuhqs6af6-768924482935.europe-west2.run.app/verify/${verificationHash}`);
+    // This used to point at an unrelated Cloud Run hostname this app
+    // doesn't control, using a path shape (/verify/:hash) that didn't match
+    // this app's real verify endpoint either -- every issued certificate's
+    // QR code 404'd or hit an unrelated service instead of verifying.
+    // public-site/app/verify/[id]/page.tsx is the real human-facing page
+    // (it calls GET /api/public/verify/:hash under the hood).
+    const siteBaseUrl = (getSafeEnv('PUBLIC_SITE_URL', 'https://www.smme411.co.za') || 'https://www.smme411.co.za').replace(/\/$/, '');
+    const qrCodeUrl = this.generateQRCode(`${siteBaseUrl}/verify/${verificationHash}`);
     const pdfUrl = this.generateCertificatePDF(business, level);
     
     const certificate: Certificate = {

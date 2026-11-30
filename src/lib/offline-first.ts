@@ -169,6 +169,27 @@ class OfflineFirstEngine {
   private cachedConflicts: OfflineConflict[] = [];
   private ready: Promise<void>;
 
+  // Guards against duplicate submissions: syncNow() is called independently
+  // from at least 7 sites (queueAction()'s auto-trigger, the service-worker
+  // relay, App.tsx, OfflineStatusBanner, SyncPendingToast,
+  // ItemizedSyncQueueTracker, FieldAgentApp's manual "Sync Now" button) with
+  // no shared lock between them. On reconnect it's realistic for several of
+  // these to fire within the same tick (the browser's `online` event, a
+  // relayed Background Sync message, and a user's manual tap). Each queue
+  // item isn't marked `synced` until after processAction() resolves, so two
+  // concurrent syncNow() runs would both read the same unsynced items and
+  // independently POST them -- duplicate business registrations, duplicate
+  // field-visit rows, since neither backend route is itself idempotent.
+  // Tracking the in-flight run and handing every concurrent caller that
+  // same promise (rather than starting a second run) closes the race.
+  private syncInFlight: Promise<{
+    syncedCount: number;
+    failedCount: number;
+    syncedItems: OfflineQueueItem[];
+    failedItems: OfflineQueueItem[];
+    skippedItems?: OfflineQueueItem[];
+  }> | null = null;
+
   constructor() {
     this.ready = this.hydrate();
   }
@@ -361,16 +382,46 @@ class OfflineFirstEngine {
     writeStore(AUDIT_STORE, []).catch((err) => console.error('[Offline Engine] Failed to clear audit log in IndexedDB:', err));
   }
 
-  // Background Sync simulator with prioritized retry, exponential backoff, and granular per-item progress tracking
-  async syncNow(options: { 
-    force?: boolean; 
+  // Public entry point -- collapses concurrent calls into the one in-flight
+  // run (see syncInFlight above) instead of racing duplicate submissions.
+  // A caller whose own options differ from the in-flight run's (e.g. one
+  // site wants criticalOnly, another doesn't) gets that in-flight run's
+  // result rather than its own variant -- an acceptable trade-off since the
+  // alternative is actual duplicate network submissions, not just a
+  // slightly different result shape.
+  async syncNow(options: {
+    force?: boolean;
     criticalOnly?: boolean;
     failedOnly?: boolean;
     onItemProgress?: (event: SyncItemProgressEvent) => void;
-  } = { force: false }): Promise<{ 
-    syncedCount: number; 
-    failedCount: number; 
-    syncedItems: OfflineQueueItem[]; 
+  } = { force: false }): Promise<{
+    syncedCount: number;
+    failedCount: number;
+    syncedItems: OfflineQueueItem[];
+    failedItems: OfflineQueueItem[];
+    skippedItems?: OfflineQueueItem[];
+  }> {
+    if (this.syncInFlight) {
+      console.log('[Offline Engine] syncNow() called while a sync is already in progress -- awaiting the in-flight run instead of starting a duplicate.');
+      return this.syncInFlight;
+    }
+    const run = this.syncNowInner(options).finally(() => {
+      this.syncInFlight = null;
+    });
+    this.syncInFlight = run;
+    return run;
+  }
+
+  // Background Sync simulator with prioritized retry, exponential backoff, and granular per-item progress tracking
+  private async syncNowInner(options: {
+    force?: boolean;
+    criticalOnly?: boolean;
+    failedOnly?: boolean;
+    onItemProgress?: (event: SyncItemProgressEvent) => void;
+  } = { force: false }): Promise<{
+    syncedCount: number;
+    failedCount: number;
+    syncedItems: OfflineQueueItem[];
     failedItems: OfflineQueueItem[];
     skippedItems?: OfflineQueueItem[];
   }> {

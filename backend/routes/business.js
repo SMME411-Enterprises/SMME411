@@ -399,20 +399,33 @@ router.post('/ledger', requireAuthenticatedUser, async (req, res) => {
     trust_points_gained: Math.min(10, Math.ceil(Math.abs(Number(amount)) / 500))
   };
 
+  // Supabase is the durable store of record for the ledger -- a trader's
+  // real sales/expense history, and the trust-score points it grants, must
+  // never be lost on a restart or diverge between instances just because
+  // the in-memory/local-file cache below accepted the write. This used to
+  // insert into Supabase as a best-effort secondary (swallowed try/catch)
+  // AFTER already committing to the in-memory store and responding
+  // success -- a genuine DB failure (permissions, network, outage) was
+  // invisible to the trader, who saw "recorded" for an entry that could
+  // vanish on the next restart (ephemeral filesystem) or never appear on a
+  // second instance (global.ledgerEntries is per-process). Writing to
+  // Supabase first, and failing the request honestly if it errors, makes
+  // the in-memory/file cache a pure read-performance layer rather than a
+  // second, unreconciled source of truth.
+  const { error: ledgerInsertErr } = await supabase.from('ledger_entries').insert(newEntry);
+  if (ledgerInsertErr) {
+    logWarn('Supabase ledger insert failed:', ledgerInsertErr.message);
+    return res.status(503).json({
+      success: false,
+      error: 'Could not record this ledger entry -- the database is temporarily unavailable. Nothing was saved; please try again.'
+    });
+  }
+
   if (!global.ledgerEntries[businessId]) {
     global.ledgerEntries[businessId] = [];
   }
   global.ledgerEntries[businessId].unshift(newEntry);
-
-  // Save to disk persistence
   savePersistedData();
-
-  // Async save to Supabase DB
-  try {
-    await supabase.from('ledger_entries').insert(newEntry);
-  } catch (dbErr) {
-    logWarn('Supabase ledger insert notice:', dbErr.message);
-  }
 
   // Award real trust-score points via the same TrustScoreEngine every
   // other real verification route uses (platformActivity component --
@@ -465,15 +478,18 @@ router.delete('/ledger/:id', requireAuthenticatedUser, async (req, res) => {
     return res.status(404).json({ success: false, error: 'Ledger entry not found' });
   }
 
-  const [removed] = entries.splice(idx, 1);
-
-  savePersistedData();
-
-  try {
-    await supabase.from('ledger_entries').delete().eq('id', removed.id);
-  } catch (dbErr) {
-    logWarn('Supabase ledger delete notice:', dbErr.message);
+  // Same durable-store-first fix as POST /ledger above -- a void must
+  // actually remove the entry from Supabase, not just from this process's
+  // in-memory cache, or the entry reappears on the next syncFromSupabase()
+  // pull or on a second instance.
+  const { error: ledgerDeleteErr } = await supabase.from('ledger_entries').delete().eq('id', req.params.id);
+  if (ledgerDeleteErr) {
+    logWarn('Supabase ledger delete failed:', ledgerDeleteErr.message);
+    return res.status(503).json({ success: false, error: 'Could not void this ledger entry -- the database is temporarily unavailable. Please try again.' });
   }
+
+  const [removed] = entries.splice(idx, 1);
+  savePersistedData();
 
   // Reverse the real trust-score points POST /ledger awarded above (same
   // TrustScoreEngine, negative delta) instead of the dead

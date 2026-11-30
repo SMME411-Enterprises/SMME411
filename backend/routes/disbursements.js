@@ -183,6 +183,13 @@ router.post('/:applicationId/generate-batch', async (req, res) => {
       status: 'pending_confirmation'
     });
     if (insertErr) {
+      // 23505 (unique_violation) means idx_loan_disbursements_one_active_per_application
+      // (464_disbursement_idempotency.sql) caught a concurrent request that
+      // raced past the application-level checks above -- this is the real
+      // guard against double-disbursement, not just a redundant error path.
+      if (insertErr.code === '23505') {
+        return res.status(409).json({ success: false, error: 'A disbursement batch was just generated for this application by a concurrent request' });
+      }
       logError('[Disbursements] Failed to record pending disbursement:', insertErr.message);
       return res.status(500).json({ success: false, error: 'Could not create disbursement record' });
     }

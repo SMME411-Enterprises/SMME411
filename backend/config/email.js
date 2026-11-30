@@ -2,6 +2,7 @@
 import nodemailer from 'nodemailer';
 import dotenv from 'dotenv';
 import { logInfo, logWarn, logError } from '../../src/lib/logger.js';
+import { supabase } from '../shared.js';
 
 // See the matching note in backend/server.js -- `.env.local`, not `.env`,
 // is where local/dev credentials actually live in this repo.
@@ -357,6 +358,40 @@ export class EmailService {
   }
 }
 
+// Best-effort persistence to email_queue (466_email_queue_persistence.sql).
+// Email durability is lower-stakes than, say, the ledger (backend/routes/
+// business.js), so a DB write failure here degrades to in-memory-only
+// operation (logged, not thrown) rather than failing the caller's request --
+// the goal is "a restart shouldn't silently lose a queued email", not
+// "every send must block on Supabase being up".
+async function persistQueueItem(item) {
+  try {
+    await supabase.from('email_queue').upsert({
+      id: item.id,
+      to_address: item.to,
+      subject: item.subject,
+      html: item.html,
+      from_address: item.from,
+      is_marketing: !!item.isMarketing,
+      attempts: item.attempts,
+      status: item.status === 'processing' ? 'queued' : item.status, // never persist the transient 'processing' state
+      last_error: item.lastError || null,
+      next_attempt_at: new Date(item.nextAttemptAt || Date.now()).toISOString(),
+      updated_at: new Date().toISOString()
+    });
+  } catch (err) {
+    logWarn('[EmailQueue] Could not persist queue item (continuing in-memory only):', err.message);
+  }
+}
+
+async function removeQueueItemFromDb(id, finalStatus) {
+  try {
+    await supabase.from('email_queue').update({ status: finalStatus, updated_at: new Date().toISOString() }).eq('id', id);
+  } catch (err) {
+    logWarn('[EmailQueue] Could not mark queue item finished in DB:', err.message);
+  }
+}
+
 // Global singleton instance of the Email Queue as specified in section 4.4
 class EmailQueue {
   constructor() {
@@ -366,10 +401,51 @@ class EmailQueue {
     // 4th delay, so a trailing 60000 here was always dead.
     this.retryDelays = [5000, 15000, 30000];
     this.emailService = new EmailService();
+    this.hydrated = this.hydrateFromDb();
   }
 
   get queue() {
     return emailState.queue;
+  }
+
+  // Rehydrates any email that was queued/retrying when the process last
+  // stopped -- without this, a restart or redeploy while anything was
+  // queued silently dropped it (it only ever lived in this process's
+  // memory). Runs once at construction; process() always awaits it first
+  // so nothing new is enqueued/sent before the restart-recovered items are
+  // back in the in-memory queue.
+  async hydrateFromDb() {
+    try {
+      const { data, error } = await supabase
+        .from('email_queue')
+        .select('*')
+        .in('status', ['queued', 'retry_pending'])
+        .order('created_at', { ascending: true });
+      if (error || !data) return;
+
+      for (const row of data) {
+        if (this.queue.some((q) => q.id === row.id)) continue;
+        this.queue.push({
+          id: row.id,
+          to: row.to_address,
+          subject: row.subject,
+          html: row.html,
+          from: row.from_address,
+          isMarketing: !!row.is_marketing,
+          attempts: row.attempts || 0,
+          addedAt: new Date(row.created_at).getTime(),
+          status: row.status,
+          lastError: row.last_error || undefined,
+          nextAttemptAt: row.next_attempt_at ? new Date(row.next_attempt_at).getTime() : Date.now()
+        });
+      }
+      if (data.length > 0) {
+        logInfo(`[EmailQueue] Rehydrated ${data.length} queued/retrying email(s) from a previous run.`);
+        this.process();
+      }
+    } catch (err) {
+      logWarn('[EmailQueue] Could not rehydrate queue from DB:', err.message);
+    }
   }
 
   async enqueue(email) {
@@ -382,22 +458,39 @@ class EmailQueue {
       isMarketing: !!email.isMarketing,
       attempts: 0,
       addedAt: Date.now(),
-      status: 'queued'
+      status: 'queued',
+      nextAttemptAt: Date.now()
     };
 
     this.queue.push(queueItem);
     console.log(`📥 Email enqueued for processing. Queue length: ${this.queue.length}`);
-    
+    persistQueueItem(queueItem).catch(() => {});
+
     // Trigger non-blocking async process call
     this.process();
     return queueItem;
   }
 
   async process() {
+    await this.hydrated;
     if (this.isProcessing || this.queue.length === 0) return;
-    this.isProcessing = true;
 
-    const email = this.queue[0];
+    // Pick the first item that's actually ready to send, not always
+    // queue[0] -- a failing item sitting in its retry backoff (up to 30s)
+    // used to hold `isProcessing` for that whole delay, blocking every
+    // other, unrelated email behind it in the queue from sending at all.
+    // One slow/failing recipient could add up to ~50s of pure delay to
+    // every email queued after it.
+    const now = Date.now();
+    const index = this.queue.findIndex((item) => (item.nextAttemptAt || 0) <= now);
+    if (index === -1) {
+      const soonest = Math.min(...this.queue.map((item) => item.nextAttemptAt || now));
+      setTimeout(() => this.process(), Math.max(50, soonest - now));
+      return;
+    }
+
+    this.isProcessing = true;
+    const email = this.queue[index];
     email.status = 'processing';
 
     try {
@@ -408,17 +501,19 @@ class EmailQueue {
         email.from,
         email.isMarketing
       );
-      
+
       // Remove from queue on success
-      this.queue.shift();
+      this.queue.splice(index, 1);
+      removeQueueItemFromDb(email.id, 'sent').catch(() => {});
       console.log(`✅ Email sent from queue. Message ID: ${result.messageId}`);
     } catch (error) {
       email.attempts++;
       email.status = 'retry_pending';
       email.lastError = error.message;
-      
+
       if (email.attempts > 3) {
-        this.queue.shift(); // Remove permanent failures
+        this.queue.splice(index, 1); // Remove permanent failures
+        removeQueueItemFromDb(email.id, 'failed').catch(() => {});
         console.error(`❌ Email permanently failed in queue: ${error.message}`);
         addLog({
           to: email.to,
@@ -431,19 +526,15 @@ class EmailQueue {
         });
       } else {
         const delay = this.retryDelays[email.attempts - 1] || 60000;
+        email.nextAttemptAt = Date.now() + delay;
         console.log(`⏳ Retrying email in ${delay/1000}s (attempt ${email.attempts}/3)`);
-        
-        setTimeout(() => {
-          this.isProcessing = false;
-          this.process();
-        }, delay);
-        return;
+        persistQueueItem(email).catch(() => {});
       }
     }
 
     this.isProcessing = false;
     if (this.queue.length > 0) {
-      setTimeout(() => this.process(), 100);
+      setTimeout(() => this.process(), 50);
     }
   }
 }

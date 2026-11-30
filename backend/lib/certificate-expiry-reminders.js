@@ -22,9 +22,33 @@ import { certificationLevels } from '../../src/lib/certificates/CertificationLev
 import { logInfo, logWarn } from '../../src/lib/logger.js';
 
 const REMINDER_DAYS = [30, 14, 7];
+const PAGE_SIZE = 1000;
 
 function levelDisplayName(level) {
   return certificationLevels.find((l) => l.level === level)?.name || level;
+}
+
+// PostgREST silently caps an unbounded .select() at 1000 rows with no
+// error -- past 1000 certifications expiring within the reminder window,
+// this would quietly skip every one past the first page with no sign
+// anything was wrong. Same fix as backend/lib/monthly-performance-
+// reports.js's fetchAllBusinesses().
+async function fetchAllExpiring(today, horizon) {
+  const rows = [];
+  for (let page = 0; ; page++) {
+    const from = page * PAGE_SIZE;
+    const { data, error } = await supabase
+      .from('certifications')
+      .select('id, business_id, level, expiry_date')
+      .eq('status', 'active')
+      .gte('expiry_date', today.toISOString().slice(0, 10))
+      .lte('expiry_date', horizon.toISOString().slice(0, 10))
+      .range(from, from + PAGE_SIZE - 1);
+    if (error) throw error;
+    rows.push(...(data || []));
+    if (!data || data.length < PAGE_SIZE) break;
+  }
+  return rows;
 }
 
 export async function sendCertificateExpiryReminders() {
@@ -33,14 +57,10 @@ export async function sendCertificateExpiryReminders() {
   const horizon = new Date(today);
   horizon.setUTCDate(horizon.getUTCDate() + Math.max(...REMINDER_DAYS));
 
-  const { data: expiring, error } = await supabase
-    .from('certifications')
-    .select('id, business_id, level, expiry_date')
-    .eq('status', 'active')
-    .gte('expiry_date', today.toISOString().slice(0, 10))
-    .lte('expiry_date', horizon.toISOString().slice(0, 10));
-
-  if (error) {
+  let expiring;
+  try {
+    expiring = await fetchAllExpiring(today, horizon);
+  } catch (error) {
     logWarn('[CertExpiry] Could not query expiring certifications:', error.message);
     return { sent: 0, checked: 0 };
   }

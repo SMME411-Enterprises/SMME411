@@ -213,11 +213,21 @@ export class MunicipalIntegration {
   // across all municipalities rather than pretending to scope to "your"
   // municipality. Gated by requireAdminRole in backend/routes/municipal.js,
   // same as the funder/disbursement admin actions elsewhere in this app.
-  async listLicenceApplications(filter?: { status?: string }): Promise<any[]> {
+  // This used to run with no .limit()/.range() at all -- fine for a demo
+  // with a handful of seeded applications, but a municipality's admin
+  // review queue would degrade badly (and eventually hit PostgREST's own
+  // 1000-row cap) once real permit applications number in the hundreds.
+  // Paginated by default; a caller that genuinely needs everything (there
+  // is none today) can still pass a large limit explicitly.
+  async listLicenceApplications(filter?: { status?: string; limit?: number; offset?: number }): Promise<any[]> {
+    const limit = Math.min(Math.max(Number(filter?.limit) || 50, 1), 200);
+    const offset = Math.max(Number(filter?.offset) || 0, 0);
+
     let query = this.supabase
       .from('licence_applications')
       .select('*, businesses(business_name, location)')
-      .order('created_at', { ascending: false });
+      .order('created_at', { ascending: false })
+      .range(offset, offset + limit - 1);
 
     if (filter?.status) {
       query = query.eq('status', filter.status);

@@ -289,12 +289,31 @@ router.post('/payfast-itn', async (req, res) => {
       return res.status(503).send('Certificate signing not configured');
     }
 
-    await supabase.from('certificate_purchases').update({
+    // The read-based idempotency check above (purchase.status === 'completed')
+    // guards against a REDELIVERED ITN (same payload, arriving minutes
+    // apart, as Payfast's own retry behavior works), but is not atomic
+    // against a genuinely concurrent delivery landing within the same
+    // instant -- two such deliveries could both read status: 'pending'
+    // before either writes 'completed', and both would then issue a
+    // certificate below. Conditioning the update on status still being
+    // 'pending' and checking it actually affected a row closes that gap:
+    // whichever request's UPDATE commits first wins the claim, and the
+    // loser's UPDATE affects zero rows since the status has already moved.
+    const { data: claimedRows, error: claimErr } = await supabase.from('certificate_purchases').update({
       status: 'completed',
       gateway_reference: payload.pf_payment_id || null,
       completed_at: new Date().toISOString(),
       updated_at: new Date().toISOString()
-    }).eq('id', m_payment_id);
+    }).eq('id', m_payment_id).eq('status', 'pending').select('id');
+
+    if (claimErr) {
+      logError(`[Certificates ITN] Could not claim purchase ${m_payment_id}:`, claimErr.message);
+      return res.status(500).send('Could not record payment');
+    }
+    if (!claimedRows || claimedRows.length === 0) {
+      logInfo(`[Certificates ITN] Purchase ${m_payment_id} already claimed by a concurrent ITN delivery; skipping duplicate certificate issuance.`);
+      return res.status(200).send('OK');
+    }
 
     const certificate = await engine.issueCertificate(purchase.business_id, purchase.level);
     logInfo(`[Certificates ITN] Issued ${purchase.level} certificate for business ${purchase.business_id} after confirmed Payfast payment (${m_payment_id}).`);

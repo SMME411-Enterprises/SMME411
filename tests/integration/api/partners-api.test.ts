@@ -53,32 +53,49 @@ function makeChain(tableName: string, store: Map<string, any>) {
       return chain;
     }),
     maybeSingle: jest.fn(async () => {
-      applyPendingUpdate();
-      const rows = [...store.values()].filter((r) => applyFilters(r, chain.__filters));
+      const matchedIds = applyPendingUpdate();
+      const rows = matchedIds
+        ? matchedIds.map((id: string) => store.get(id))
+        : [...store.values()].filter((r) => applyFilters(r, chain.__filters));
       return { data: rows[0] || null, error: null };
     }),
     single: jest.fn(async () => {
-      applyPendingUpdate();
+      const matchedIds = applyPendingUpdate();
       if (chain.__insertedId) {
         return { data: store.get(chain.__insertedId) || null, error: null };
       }
-      const rows = [...store.values()].filter((r) => applyFilters(r, chain.__filters));
+      const rows = matchedIds
+        ? matchedIds.map((id: string) => store.get(id))
+        : [...store.values()].filter((r) => applyFilters(r, chain.__filters));
       return { data: rows[0] || null, error: null };
     }),
     then: (resolve: any) => {
-      applyPendingUpdate();
-      const rows = [...store.values()].filter((r) => applyFilters(r, chain.__filters));
+      const matchedIds = applyPendingUpdate();
+      const rows = matchedIds
+        ? matchedIds.map((id: string) => store.get(id))
+        : [...store.values()].filter((r) => applyFilters(r, chain.__filters));
       return resolve({ data: rows, error: null });
     }
   };
 
-  function applyPendingUpdate() {
-    if (!chain.__updatePayload) return;
+  // Returns the ids that matched the chain's filters at the moment the
+  // update ran (BEFORE the mutation), or null if there was no pending
+  // update -- mirrors Postgres UPDATE ... RETURNING semantics, where the
+  // WHERE clause is evaluated once against the pre-update row state, not
+  // re-evaluated afterward. Re-filtering post-mutation (the previous
+  // behaviour here) silently returns zero rows for any update whose own
+  // WHERE clause references the column it just changed (e.g.
+  // .update({ commission_payout_id: x }).is('commission_payout_id', null)),
+  // even though the update itself succeeded.
+  function applyPendingUpdate(): string[] | null {
+    if (!chain.__updatePayload) return null;
     const rows = [...store.values()].filter((r) => applyFilters(r, chain.__filters));
+    const matchedIds = rows.map((r) => r.id);
     for (const row of rows) {
       store.set(row.id, { ...row, ...chain.__updatePayload });
     }
     chain.__updatePayload = null;
+    return matchedIds;
   }
 
   return chain;
@@ -339,7 +356,13 @@ describe('Real Agency Partner Referral & Commission Rail (backend/routes/partner
         .get(`/api/partners/${partnerId}/commission`)
         .set('Authorization', 'Bearer valid_admin_token')
         .expect(200);
-      expect(beforeConfirm.body.unpaidCommission).toBe(350);
+      // Referrals are now claimed (commission_payout_id stamped) atomically
+      // at generate-batch time, not at confirm time -- see the comment in
+      // partners.js's generate-batch handler. "Unpaid" correctly means
+      // "not yet claimed by any pending-or-confirmed batch", so it drops
+      // to 0 as soon as the batch is generated, not only once confirmed.
+      expect(beforeConfirm.body.unpaidCommission).toBe(0);
+      expect(beforeConfirm.body.lifetimeCommission).toBe(350);
 
       await request(app)
         .post(`/api/partners/commission-payouts/${payoutId}/confirm`)
@@ -360,6 +383,40 @@ describe('Real Agency Partner Referral & Commission Rail (backend/routes/partner
         .expect(200);
       expect(afterConfirm.body.lifetimeCommission).toBe(350);
       expect(afterConfirm.body.unpaidCommission).toBe(0);
+    });
+
+    test('a genuinely concurrent double generate-batch for the same partner never claims the same referral twice', async () => {
+      await request(app)
+        .patch(`/api/partners/${partnerId}`)
+        .set('Authorization', 'Bearer valid_admin_token')
+        .send({ bankAccountNumber: '62012345678', bankName: 'FNB', bankBranchCode: '250655' })
+        .expect(200);
+
+      const [res1, res2] = await Promise.all([
+        request(app)
+          .post(`/api/partners/${partnerId}/commission/generate-batch`)
+          .set('Authorization', 'Bearer valid_admin_token'),
+        request(app)
+          .post(`/api/partners/${partnerId}/commission/generate-batch`)
+          .set('Authorization', 'Bearer valid_admin_token')
+      ]);
+
+      const statuses = [res1.status, res2.status].sort((a, b) => a - b);
+      // Exactly one request should win the only unpaid referral (200);
+      // the other must find nothing left to claim (400/409), never a
+      // second payout batch covering the same referral.
+      expect(statuses[0]).toBe(200);
+      expect([400, 409]).toContain(statuses[1]);
+
+      const summary = await request(app)
+        .get(`/api/partners/${partnerId}/commission`)
+        .set('Authorization', 'Bearer valid_admin_token')
+        .expect(200);
+      // The one real referral's commission was claimed by exactly one of
+      // the two concurrent requests, never counted as unpaid-and-claimable
+      // by both.
+      expect(summary.body.unpaidCommission).toBe(0);
+      expect(summary.body.lifetimeCommission).toBe(350);
     });
   });
 

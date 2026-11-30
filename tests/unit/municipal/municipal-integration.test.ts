@@ -23,6 +23,10 @@ function mockSupabase(initialRows: any[] = []) {
     order() {
       return this;
     }
+    range(from: number, to: number) {
+      this.filtered = this.filtered.slice(from, to + 1);
+      return this;
+    }
     async maybeSingle() {
       return { data: this.filtered[0] || null, error: null };
     }

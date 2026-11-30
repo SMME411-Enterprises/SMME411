@@ -887,9 +887,35 @@ router.post('/:partnerId/commission/generate-batch', requireAdminRole, async (re
       return res.status(400).json({ success: false, error: 'No unpaid, verified commission owed to this partner' });
     }
 
+    const payoutId = `commpayout-${Date.now()}-${Math.floor(Math.random() * 1000000)}`;
+
+    // Atomically claim these referrals for THIS payout batch before
+    // computing any amount. This used to only stamp commission_payout_id
+    // at /confirm time, long after generate-batch's read above -- a
+    // classic TOCTOU race: two concurrent generate-batch calls (admin
+    // double-click, two admin tabs) would both read the same unpaid
+    // referral set and each build a separate payout covering it, and both
+    // could later be confirmed with distinct bank references, paying the
+    // partner twice for the same referrals. The conditional
+    // .is('commission_payout_id', null) means a referral a concurrent
+    // request claimed a moment earlier is silently excluded here rather
+    // than claimed twice -- whichever request's UPDATE lands first on a
+    // given row wins it.
+    const { data: claimed, error: claimErr } = await supabase
+      .from('partner_referrals')
+      .update({ commission_payout_id: payoutId, updated_at: new Date().toISOString() })
+      .in('id', referrals.map((r) => r.id))
+      .is('commission_payout_id', null)
+      .select('*');
+    if (claimErr) throw claimErr;
+
+    if (!claimed || claimed.length === 0) {
+      return res.status(409).json({ success: false, error: 'These referrals were just claimed by a concurrent commission batch request' });
+    }
+
     let totalAmount = 0;
     const referralIds = [];
-    for (const r of referrals) {
+    for (const r of claimed) {
       let amount = Number(partner.commission) || 0;
       if (r.status === 'funded' && r.business_id) {
         const { data: business } = await supabase.from('businesses').select('funding_received').eq('id', r.business_id).maybeSingle();
@@ -900,7 +926,6 @@ router.post('/:partnerId/commission/generate-batch', requireAdminRole, async (re
     }
     totalAmount = Math.round(totalAmount * 100) / 100;
 
-    const payoutId = `commpayout-${Date.now()}-${Math.floor(Math.random() * 1000000)}`;
     const batchReference = `SMME411-COMM-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${payoutId.slice(-6)}`;
 
     const csv = buildBatchCsv([{
@@ -924,7 +949,12 @@ router.post('/:partnerId/commission/generate-batch', requireAdminRole, async (re
       batch_reference: batchReference,
       status: 'pending_confirmation'
     });
-    if (insertErr) throw insertErr;
+    if (insertErr) {
+      // Release the claim so these referrals aren't stuck "claimed" by a
+      // payout batch that was never actually created.
+      await supabase.from('partner_referrals').update({ commission_payout_id: null }).in('id', referralIds);
+      throw insertErr;
+    }
 
     logInfo(`[Partners] Generated commission batch ${batchReference} for partner ${partnerId} covering ${referralIds.length} referrals (R${totalAmount})`);
 
@@ -960,6 +990,9 @@ router.post('/commission-payouts/:payoutId/confirm', requireAdminRole, async (re
       confirmed_at: new Date().toISOString()
     }).eq('id', payout.id);
 
+    // Referrals are now claimed atomically at generate-batch time (see the
+    // comment there) -- this re-stamp is just a defensive no-op for any
+    // payout row created before that fix shipped.
     await supabase.from('partner_referrals').update({
       commission_payout_id: payout.id,
       updated_at: new Date().toISOString()

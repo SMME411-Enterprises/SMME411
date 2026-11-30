@@ -9,7 +9,7 @@
 # own cron schedule, so e.g. the daily win summary doesn't fire every 4
 # hours just because the follow-up engine needs to.
 #
-# Usage: activate-cron-jobs.sh [all|daily|followup|advisor-daily|advisor-weekly|certificate-expiry|monthly-performance|benchmark-snapshots]
+# Usage: activate-cron-jobs.sh [all|daily|followup|advisor-daily|advisor-weekly|certificate-expiry|monthly-performance|benchmark-snapshots|agent-operations]
 
 set -uo pipefail
 
@@ -253,6 +253,33 @@ if [ "$TASK" = "all" ] || [ "$TASK" = "benchmark-snapshots" ]; then
       -H "Content-Type: application/json"
   else
     echo "ℹ️  Skipping Benchmark Snapshots -- APP_BASE_URL and/or CRON_SECRET is not set."
+    # See the advisor-daily task above -- a skipped single-task run must
+    # not report green.
+    if [ "$TASK" != "all" ]; then ANY_TASK_FAILED=1; fi
+  fi
+fi
+
+# ====================================================================
+# TASK: AI AGENT WORKFORCE DAILY/WEEKLY OPERATIONS (intended cadence:
+# once daily, 09:00 UTC)
+#
+# Runs the platform-wide daily operations report and that day's themed
+# weekly-workforce report (backend/routes/scheduled-agent-operations.js)
+# against POST /api/scheduled-agent-operations/run. This used to run from
+# an in-process setTimeout/setInterval inside backend/server.js instead --
+# the one scheduled task in this codebase not driven by this same GitHub
+# Actions cron, and the one that would silently stop firing on any
+# restart-heavy host. Same APP_BASE_URL/CRON_SECRET gate as the Business
+# Advisor tasks above.
+# ====================================================================
+if [ "$TASK" = "all" ] || [ "$TASK" = "agent-operations" ]; then
+  if [ -n "${APP_BASE_URL:-}" ] && [ -n "${CRON_SECRET:-}" ]; then
+    echo "🤖 Triggering AI Agent Workforce (daily + weekly)..."
+    run_task "AI Agent Workforce Operations" -X POST "${APP_BASE_URL}/api/scheduled-agent-operations/run" \
+      -H "x-cron-secret: ${CRON_SECRET}" \
+      -H "Content-Type: application/json"
+  else
+    echo "ℹ️  Skipping AI Agent Workforce Operations -- APP_BASE_URL and/or CRON_SECRET is not set."
     # See the advisor-daily task above -- a skipped single-task run must
     # not report green.
     if [ "$TASK" != "all" ]; then ANY_TASK_FAILED=1; fi

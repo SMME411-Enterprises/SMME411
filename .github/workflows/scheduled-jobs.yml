@@ -38,6 +38,15 @@
 # (1st of the month) -- backend/routes/scheduled-emails.js, wiring
 # complianceAlert/monthlyPerformance (docs/email_plan.md Phase 5.1) to
 # real jobs for the first time. Same APP_BASE_URL/CRON_SECRET gate.
+#
+# AI Agent Workforce daily/weekly operations -- backend/routes/
+# scheduled-agent-operations.js. This used to run from an in-process
+# setTimeout/setInterval inside backend/server.js instead, the one
+# scheduled task in this codebase not driven by this same cron -- moved
+# here for the same reason every other task above is here: an in-process
+# timer silently stops firing on any restart-heavy host, with no failure
+# signal, unlike a run in this workflow (which goes red and is visible in
+# the Actions tab). Same APP_BASE_URL/CRON_SECRET gate.
 name: Scheduled Backend Jobs
 
 on:
@@ -57,6 +66,8 @@ on:
     # 08:00 UTC on the 1st of each month -- real benchmark percentile
     # snapshots (supabase/migrations/457_benchmark_snapshots_and_region_scoping.sql).
     - cron: "0 8 1 * *"
+    # 09:00 UTC daily -- AI agent workforce daily + weekly operations.
+    - cron: "0 9 * * *"
   workflow_dispatch: {}
 
 jobs:
@@ -160,3 +171,18 @@ jobs:
           APP_BASE_URL: ${{ secrets.APP_BASE_URL }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: bash backend/cron/activate-cron-jobs.sh benchmark-snapshots
+
+  agent-operations-task:
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '0 9 * * *'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Run AI agent workforce daily + weekly operations
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          APP_BASE_URL: ${{ secrets.APP_BASE_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: bash backend/cron/activate-cron-jobs.sh agent-operations

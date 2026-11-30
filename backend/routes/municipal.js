@@ -85,7 +85,11 @@ router.get('/compliance/:businessId', requireAuthenticatedUser, async (req, res)
 // disbursement confirmation elsewhere in this app.
 router.get('/licence/applications', requireAdminRole, async (req, res) => {
   try {
-    const applications = await municipalIntegration.listLicenceApplications({ status: req.query.status });
+    const applications = await municipalIntegration.listLicenceApplications({
+      status: req.query.status,
+      limit: req.query.limit,
+      offset: req.query.offset
+    });
     res.json({ success: true, applications });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });

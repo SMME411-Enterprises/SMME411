@@ -145,13 +145,14 @@ import { automationRoutes } from './routes/automation.js';
 import { commandCentreRoutes } from './routes/command-centre.js';
 import { advisorBusinessRoutes } from './routes/advisor-business.js';
 import { scheduledEmailsRoutes } from './routes/scheduled-emails.js';
+import { scheduledAgentOperationsRoutes } from './routes/scheduled-agent-operations.js';
 import { benchmarkSnapshotsRoutes } from './routes/benchmark-snapshots.js';
 import { adminVerificationReviewRoutes } from './routes/admin/verification-review.js';
 import { adminBusinessGraphRoutes } from './routes/admin/business-graph.js';
 import { adminBusinessRulesRoutes } from './routes/admin/business-rules.js';
 import { crmRoutes } from './routes/crm.js';
 import coreLegacyRoutes from './routes/core-legacy.js';
-import { agentRoutes, orchestrator as agentOrchestrator } from './routes/agents.js';
+import { agentRoutes } from './routes/agents.js';
 import { municipalRoutes } from './routes/municipal.js';
 import { impactRoutes } from './routes/impact.js';
 import { analyticsRoutes } from './routes/analytics.js';
@@ -290,6 +291,9 @@ app.use('/api/email', sensitiveLimiter);
 // Each call can enqueue a real email per business -- cron-secret-gated
 // already, same defense-in-depth as /api/advisor/business above.
 app.use('/api/scheduled-emails', sensitiveLimiter);
+// Triggers real, billed Gemini calls across every business -- cron-secret-gated
+// already, same defense-in-depth as the two routes above.
+app.use('/api/scheduled-agent-operations', sensitiveLimiter);
 // API-key-authenticated (not session-gated) -- the generic apiLimiter
 // ceiling alone would let a leaked/guessed key be hammered as fast as the
 // IP limit allows.
@@ -337,6 +341,7 @@ app.use('/api/coach', coachRoutes);
 app.use('/api/command-centre', commandCentreRoutes);
 app.use('/api/advisor/business', advisorBusinessRoutes);
 app.use('/api/scheduled-emails', scheduledEmailsRoutes);
+app.use('/api/scheduled-agent-operations', scheduledAgentOperationsRoutes);
 app.use('/api/benchmark-snapshots', benchmarkSnapshotsRoutes);
 app.use('/api/admin/verification', adminVerificationReviewRoutes);
 app.use('/api/admin/business-graph', adminBusinessGraphRoutes);
@@ -475,20 +480,18 @@ async function startServer() {
     // when an admin clicked "Daily Operations" in Command Centre (POST
     // /api/agents/daily-operations) -- nothing invoked it automatically,
     // despite agent-workforce.ts labeling these agents' duties "Daily"/
-    // "Weekly". Real fix: run both the platform-wide daily operations
-    // report and that day's themed weekly-workforce report (Monday:
-    // Leadership, Tuesday: Product, ... -- see weekly-operations.ts) once
-    // a day, so all seven themes rotate through across a week. Each run
-    // persists to agent_operations_log (417_agent_operations_log.sql)
-    // regardless of restarts; exact time-of-day drifts across a restart,
-    // which is an acceptable trade-off for a background operational
-    // report rather than a time-critical job.
-    const runScheduledAgentOperations = () => {
-      agentOrchestrator.runDailyOperations('scheduler').catch((err) => console.error('[Scheduler] Daily agent operations failed:', err.message));
-      agentOrchestrator.runWeeklyOperations('scheduler').catch((err) => console.error('[Scheduler] Weekly agent operations failed:', err.message));
-    };
-    setTimeout(runScheduledAgentOperations, 30 * 1000);
-    setInterval(runScheduledAgentOperations, 24 * 60 * 60 * 1000);
+    // "Weekly". This used to be fixed with an in-process setTimeout/
+    // setInterval right here, making it the one scheduled task in this
+    // codebase not driven by the same GitHub Actions cron every other
+    // scheduled job uses (.github/workflows/scheduled-jobs.yml) -- an
+    // in-process timer only fires if this same Node process stays running
+    // continuously, so on any restart-heavy host it would silently stop
+    // firing with no failure signal, unlike a GitHub Actions run (which
+    // goes red and is visible in the Actions tab). Moved to
+    // POST /api/scheduled-agent-operations/run (backend/routes/
+    // scheduled-agent-operations.js), triggered by activate-cron-jobs.sh
+    // the same way the Business Advisor/certificate-expiry/monthly-report
+    // tasks already are.
   }
 }
 

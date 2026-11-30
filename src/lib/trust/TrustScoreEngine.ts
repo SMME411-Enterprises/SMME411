@@ -63,23 +63,26 @@ export class TrustScoreEngine {
 
   // Main entry point for adding points
   async addPoints(
-    businessId: string, 
-    component: keyof TrustScoreComponents, 
+    businessId: string,
+    component: keyof TrustScoreComponents,
     points: number,
     reason: string,
     metadata?: Record<string, any>
   ): Promise<TrustScoreResult> {
-    // Get current component scores
-    const currentScores = await this.getComponentScores(businessId);
-    
     // Add points to the specific component (capped at max, floored at 0 --
-    // `points` can be negative when reversing a prior award)
+    // `points` can be negative when reversing a prior award). This used to
+    // read the current score, compute the new value in application code,
+    // then upsert the whole component_scores blob back -- a read-then-write
+    // with no lock between the two, so two concurrent addPoints() calls
+    // (e.g. two verification steps completing close together) could race:
+    // whichever upsert landed second would silently overwrite the first
+    // call's just-earned points with its own stale snapshot of every other
+    // component. add_trust_score_component_points (465_trust_score_atomic_
+    // update.sql) does the whole read-add-clamp-write as one atomic,
+    // row-locked database operation instead.
     const maxScore = this.COMPONENT_MAX_SCORES[component];
-    const newScore = Math.max(0, Math.min((currentScores[component] || 0) + points, maxScore));
-    
-    // Update component score
-    await this.updateComponentScore(businessId, component, newScore);
-    
+    const newScore = await this.addComponentPointsAtomic(businessId, component, points, maxScore);
+
     // Log the points addition
     await this.logPointsAddition(businessId, component, points, newScore, reason, metadata);
     
@@ -143,7 +146,31 @@ export class TrustScoreEngine {
     }
   }
 
-  // Update a single component score
+  // Atomically applies a points delta to one component via the
+  // add_trust_score_component_points Postgres function -- see
+  // 465_trust_score_atomic_update.sql for why this needs to happen inside
+  // the database rather than as a JS read-then-write.
+  private async addComponentPointsAtomic(
+    businessId: string,
+    component: keyof TrustScoreComponents,
+    points: number,
+    maxScore: number
+  ): Promise<number> {
+    const { data, error } = await this.supabase.rpc('add_trust_score_component_points', {
+      p_business_id: businessId,
+      p_component: component,
+      p_points: points,
+      p_max_score: maxScore
+    });
+    if (error) {
+      throw new Error(`Failed to update component score: ${error.message}`);
+    }
+    return Number(data);
+  }
+
+  // Update a single component score. No longer called by addPoints (see
+  // addComponentPointsAtomic above) -- kept for any direct caller that
+  // needs to set an absolute score rather than apply a delta.
   async updateComponentScore(
     businessId: string,
     component: keyof TrustScoreComponents,

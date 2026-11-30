@@ -150,12 +150,26 @@ router.post('/payfast-itn', async (req, res) => {
       return res.status(400).send('Amount mismatch');
     }
 
-    await supabase.from('pos_gateway_payments').update({
+    // Same atomic-claim fix as certificates.js's Payfast ITN handler: the
+    // read-based idempotency check above only guards against a redelivered
+    // ITN, not a genuinely concurrent delivery landing within the same
+    // instant. Conditioning the update on status still being 'pending'
+    // means only one concurrent delivery can ever claim this payment.
+    const { data: claimedRows, error: claimErr } = await supabase.from('pos_gateway_payments').update({
       status: 'completed',
       gateway_reference: payload.pf_payment_id || null,
       completed_at: new Date().toISOString(),
       updated_at: new Date().toISOString()
-    }).eq('id', m_payment_id);
+    }).eq('id', m_payment_id).eq('status', 'pending').select('id');
+
+    if (claimErr) {
+      logError(`[POS Gateway ITN] Could not claim payment ${m_payment_id}:`, claimErr.message);
+      return res.status(500).send('Could not record payment');
+    }
+    if (!claimedRows || claimedRows.length === 0) {
+      logInfo(`[POS Gateway ITN] Payment ${m_payment_id} already claimed by a concurrent ITN delivery.`);
+      return res.status(200).send('OK');
+    }
 
     logInfo(`[POS Gateway ITN] Confirmed real payment for local POS transaction ${payment.local_transaction_id} (${m_payment_id}, R${payment.amount})`);
     res.status(200).send('OK');

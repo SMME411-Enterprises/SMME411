@@ -1194,6 +1194,8 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                                   }`}></span>
                                   <span className="font-mono text-slate-100 font-extrabold">{formatTrustScore(app.businessSnapshot?.trustScore || TRUST_SCORE_BASELINE)}</span>
                                 </div>
+                                {/* This is a snapshot frozen at submission time (ApplicationSnapshot.ts), not the business's current score -- it can drift from what the trader's own dashboard shows the longer this application sits in the queue. */}
+                                <div className="text-[9px] text-slate-600 mt-0.5">as of {new Date(app.createdAt).toLocaleDateString()}</div>
                               </td>
                               <td className="py-3.5 px-4 font-mono text-slate-200">
                                 R {(app.businessSnapshot?.monthlyRevenue || 15000).toLocaleString()}
@@ -1299,6 +1301,10 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                         
                         <div className="bg-slate-900 border border-slate-800 p-3.5 rounded-xl space-y-3">
                           <h5 className="font-bold text-slate-200 border-b border-slate-800 pb-1 text-center">Locked Telemetry Snapshot</h5>
+                          {/* This panel is frozen at the moment the trader submitted (ApplicationSnapshot.ts) -- it can drift from the business's current score the longer an application sits in the review queue, with nothing elsewhere in this panel saying so. */}
+                          <div className="text-center text-[9px] text-slate-500">
+                            Captured {new Date(reviewApplication.createdAt).toLocaleDateString()} -- not live
+                          </div>
                           <div className="space-y-2 font-mono text-xxs">
                             {(() => {
                               const nLower = reviewApplication.businessName.toLowerCase();
@@ -1315,9 +1321,23 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                               );
                             })()}
                             <div className="flex justify-between">
-                              <span className="text-slate-500">Trust Score:</span>
+                              <span className="text-slate-500">Trust Score (at submission):</span>
                               <strong className="text-slate-100">{formatTrustScore(reviewApplication.businessSnapshot?.trustScore || TRUST_SCORE_BASELINE)}</strong>
                             </div>
+                            {(() => {
+                              const currentScore = businesses.find((b: any) => b.id === reviewApplication.businessId)?.trust_score;
+                              const snapshotScore = reviewApplication.businessSnapshot?.trustScore || TRUST_SCORE_BASELINE;
+                              if (currentScore === undefined || currentScore === null) return null;
+                              const delta = Number(currentScore) - snapshotScore;
+                              return (
+                                <div className="flex justify-between">
+                                  <span className="text-slate-500">Trust Score (current):</span>
+                                  <strong className={delta === 0 ? 'text-slate-100' : delta > 0 ? 'text-emerald-400' : 'text-rose-400'}>
+                                    {formatTrustScore(Number(currentScore))} {delta !== 0 && `(${delta > 0 ? '+' : ''}${delta} since submission)`}
+                                  </strong>
+                                </div>
+                              );
+                            })()}
                             <div className="flex justify-between">
                               <span className="text-slate-500">Monthly Rev:</span>
                               <strong className="text-slate-100">R {(reviewApplication.businessSnapshot?.monthlyRevenue || 15000).toLocaleString()}</strong>

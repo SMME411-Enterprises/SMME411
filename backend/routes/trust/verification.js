@@ -469,7 +469,11 @@ router.post('/verify/manual', async (req, res) => {
                 id_type: 'NATIONAL_ID',
                 id_number: value,
                 timestamp: new Date().toISOString()
-              })
+              }),
+              // Without this, a slow/unresponsive Smile ID left the request
+              // (and the trader's onboarding "Validating ID..." spinner)
+              // hanging indefinitely with no way to cancel or retry.
+              signal: AbortSignal.timeout(15000)
             });
             
             if (!smileRes.ok) {
@@ -947,7 +951,10 @@ router.post('/verify/smile-identity', async (req, res) => {
             id_number: idNumber,
             selfie_image: selfie,
             timestamp: new Date().toISOString()
-          })
+          }),
+          // Same reasoning as the format-check call above -- no live
+          // provider in this codebase had a timeout before this.
+          signal: AbortSignal.timeout(15000)
         });
 
         if (!smileRes.ok) {
@@ -985,7 +992,8 @@ router.post('/verify/smile-identity', async (req, res) => {
           body: JSON.stringify({
             nationalId: idNumber,
             selfieStream: selfie
-          })
+          }),
+          signal: AbortSignal.timeout(15000)
         });
 
         if (!iiRes.ok) {

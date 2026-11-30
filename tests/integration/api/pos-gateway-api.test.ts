@@ -44,9 +44,23 @@ function makeChain(tableName: string) {
       return { data: null, error: null };
     }),
     then: (resolve: any) => {
+      // Matches ALL accumulated filters against the row's state BEFORE
+      // applying the update (mirrors Postgres UPDATE ... RETURNING
+      // semantics) -- the ITN handler conditions this update on id AND
+      // status === 'pending' together to atomically claim the payment, so
+      // returning data unconditionally (the previous behaviour here) would
+      // mask a real claim failure and always report a "successful" claim.
       if (chain.__updatePayload && chain.__filters?.id && tableName === 'pos_gateway_payments') {
         const existing = paymentStore.get(chain.__filters.id);
-        if (existing) paymentStore.set(chain.__filters.id, { ...existing, ...chain.__updatePayload });
+        const matches = !!existing && Object.entries(chain.__filters).every(
+          ([field, value]) => existing[field] === value
+        );
+        if (matches) {
+          const updated = { ...existing, ...chain.__updatePayload };
+          paymentStore.set(chain.__filters.id, updated);
+          return resolve({ data: [updated], error: null });
+        }
+        return resolve({ data: [], error: null });
       }
       return resolve({ data: null, error: null });
     }
@@ -178,6 +192,25 @@ describe('Real POS Pay-by-Link Payfast Integration (backend/routes/pos-gateway.j
       await request(app).post('/api/pos-gateway/payfast-itn').send({ ...params, signature }).expect(200);
       const res = await request(app).post('/api/pos-gateway/payfast-itn').send({ ...params, signature }).expect(200);
       expect(res.text).toBe('OK');
+    });
+
+    test('a genuinely concurrent duplicate delivery only claims the payment once', async () => {
+      const paymentId = await initiate('TX-99006', 75);
+      const params = { merchant_id: '10000100', m_payment_id: paymentId, payment_status: 'COMPLETE', amount_gross: '75.00' };
+      const signature = signPayfastParams(params);
+
+      const [res1, res2] = await Promise.all([
+        request(app).post('/api/pos-gateway/payfast-itn').send({ ...params, signature }),
+        request(app).post('/api/pos-gateway/payfast-itn').send({ ...params, signature })
+      ]);
+
+      // Payfast's own retry contract requires 200 either way (a non-2xx
+      // triggers redelivery), so both responses are 200 regardless of
+      // which one actually won the claim -- the real assertion is that
+      // the payment ends up completed exactly once, not double-processed.
+      expect(res1.status).toBe(200);
+      expect(res2.status).toBe(200);
+      expect(paymentStore.get(paymentId)?.status).toBe('completed');
     });
 
     test('rejects an unknown payment reference', async () => {

@@ -21,7 +21,8 @@ async function generateFollowUp(contactName: string, businessName: string) {
           systemInstruction: {
             parts: [{ text: "You are the Automated Outreach Agent for SMME411. Write a direct WhatsApp message. Do not use generic placeholders. Do not use quotes around the output." }]
           }
-        })
+        }),
+        signal: AbortSignal.timeout(15000)
       });
 
       if (response.ok) {
@@ -67,7 +68,8 @@ async function sendWhatsApp(phoneNumber: string | null, message: string): Promis
         to: phoneNumber,
         type: 'text',
         text: { body: message }
-      })
+      }),
+      signal: AbortSignal.timeout(15000)
     });
 
     if (!response.ok) {
@@ -81,23 +83,77 @@ async function sendWhatsApp(phoneNumber: string | null, message: string): Promis
   }
 }
 
+const PAGE_SIZE = 1000;
+
+// PostgREST silently caps an unbounded .select() at 1000 rows with no
+// error -- paginate explicitly rather than quietly dropping every business
+// or contact past the first page. Same fix as daily-win-summary/index.ts
+// and backend/lib/monthly-performance-reports.js.
+async function fetchAllPaginated(table: string, selectCols: string, applyFilters: (q: any) => any) {
+  const rows: any[] = [];
+  for (let page = 0; ; page++) {
+    const from = page * PAGE_SIZE;
+    const { data, error } = await applyFilters(supabase.from(table).select(selectCols))
+      .range(from, from + PAGE_SIZE - 1);
+    if (error) throw error;
+    rows.push(...(data || []));
+    if (!data || data.length < PAGE_SIZE) break;
+  }
+  return rows;
+}
+
+// Flattens every (business, stale contact) pair that needs a follow-up and
+// processes them in bounded-concurrency batches -- this used to await a
+// Gemini call, a WhatsApp send, and two DB writes sequentially for every
+// single contact across every business. At real scale (hundreds of
+// businesses with multiple stale contacts each), that's many minutes of
+// strictly serial network round-trips, risking this Edge Function's
+// wall-clock execution limit killing the run mid-loop and silently
+// skipping every contact after the cutoff with no resumption logic.
+const CONCURRENCY = 20;
+
+async function processContact(business: any, contact: any) {
+  const followUp = await generateFollowUp(contact.name, business.name);
+  const sent = await sendWhatsApp(contact.phone, followUp);
+
+  // crm_interactions is the existing, already-wired audit log for
+  // this CRM (see backend/routes/crm.js) -- used here instead of a
+  // phantom follow_up_count column (the original code passed an
+  // unawaited supabase.rpc('increment', ...) query builder object
+  // straight into an update payload, which never actually invoked
+  // the RPC -- no such RPC function exists in this project either).
+  await supabase.from('crm_interactions').insert({
+    business_id: business.id,
+    contact_id: contact.id,
+    contact_name: contact.name,
+    type: 'automated_followup',
+    summary: sent ? followUp : 'Automated follow-up skipped (no WhatsApp credentials configured or send failed).',
+    outcome: sent ? 'sent' : 'skipped'
+  });
+
+  // Only record the contact as actually re-engaged if the message
+  // really went out -- otherwise it stays stale and is retried on
+  // the next cron run instead of silently being marked as handled.
+  if (sent) {
+    await supabase
+      .from('crm_contacts')
+      .update({ last_interaction_date: new Date().toISOString() })
+      .eq('id', contact.id);
+  }
+}
+
 Deno.serve(async (_req) => {
   try {
     // This is a batch cron job (see backend/cron/activate-cron-jobs.sh,
     // every 4 hours) covering every business, not a single caller-supplied
     // businessId -- it used to require `{ businessId } = await req.json()`
     // and crash on every real cron invocation (the script never sent one).
-    // Mirrors the same all-active-businesses loop as daily-win-summary.
-    const { data: businesses, error: busError } = await supabase
-      .from('businesses')
-      .select('id, name, updated_at')
-      .eq('status', 'active');
+    const businesses = await fetchAllPaginated('businesses', 'id, name, updated_at', (q) =>
+      q.eq('status', 'active')
+    );
 
-    if (busError) throw busError;
-
-    let totalProcessed = 0;
-
-    for (const business of businesses || []) {
+    const pairs: Array<{ business: any; contact: any }> = [];
+    for (const business of businesses) {
       // The original code queried a table called `interactions` with
       // columns (status, phone_number, last_interaction, follow_up_count)
       // that do not exist anywhere in this repo's schema -- the only
@@ -107,50 +163,33 @@ Deno.serve(async (_req) => {
       // crm_schema.sql), the real, already-populated CRM contact store:
       // warm-but-inactive leads are contacts in an early, non-terminal
       // stage whose last_interaction_date is stale.
-      const { data: staleContacts, error: contactsError } = await supabase
-        .from('crm_contacts')
-        .select('id, name, phone')
-        .eq('business_id', business.id)
-        .in('stage', ['lead', 'contacted', 'nurturing'])
-        .is('deleted_at', null)
-        .lt('last_interaction_date', new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString());
-
-      if (contactsError) {
+      let staleContacts: any[];
+      try {
+        staleContacts = await fetchAllPaginated('crm_contacts', 'id, name, phone', (q) =>
+          q.eq('business_id', business.id)
+            .in('stage', ['lead', 'contacted', 'nurturing'])
+            .is('deleted_at', null)
+            .lt('last_interaction_date', new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString())
+        );
+      } catch (contactsError) {
         console.error(`[Follow-Up Engine] Failed to load stale contacts for business ${business.id}:`, contactsError);
         continue;
       }
 
-      for (const contact of staleContacts || []) {
-        const followUp = await generateFollowUp(contact.name, business.name);
-        const sent = await sendWhatsApp(contact.phone, followUp);
-
-        // crm_interactions is the existing, already-wired audit log for
-        // this CRM (see backend/routes/crm.js) -- used here instead of a
-        // phantom follow_up_count column (the original code passed an
-        // unawaited supabase.rpc('increment', ...) query builder object
-        // straight into an update payload, which never actually invoked
-        // the RPC -- no such RPC function exists in this project either).
-        await supabase.from('crm_interactions').insert({
-          business_id: business.id,
-          contact_id: contact.id,
-          contact_name: contact.name,
-          type: 'automated_followup',
-          summary: sent ? followUp : 'Automated follow-up skipped (no WhatsApp credentials configured or send failed).',
-          outcome: sent ? 'sent' : 'skipped'
-        });
-
-        // Only record the contact as actually re-engaged if the message
-        // really went out -- otherwise it stays stale and is retried on
-        // the next cron run instead of silently being marked as handled.
-        if (sent) {
-          await supabase
-            .from('crm_contacts')
-            .update({ last_interaction_date: new Date().toISOString() })
-            .eq('id', contact.id);
-        }
-
-        totalProcessed++;
+      for (const contact of staleContacts) {
+        pairs.push({ business, contact });
       }
+    }
+
+    let totalProcessed = 0;
+    for (let i = 0; i < pairs.length; i += CONCURRENCY) {
+      const batch = pairs.slice(i, i + CONCURRENCY);
+      await Promise.all(batch.map(({ business, contact }) =>
+        processContact(business, contact).catch((err) =>
+          console.error(`[Follow-Up Engine] Failed to process contact ${contact.id} for business ${business.id}:`, err)
+        )
+      ));
+      totalProcessed += batch.length;
     }
 
     return new Response(JSON.stringify({

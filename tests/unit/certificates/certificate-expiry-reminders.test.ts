@@ -37,7 +37,9 @@ jest.mock('../../../backend/shared.js', () => ({
           select: () => ({
             eq: () => ({
               gte: () => ({
-                lte: async () => ({ data: certifications, error: null })
+                lte: () => ({
+                  range: async (from: number, to: number) => ({ data: certifications.slice(from, to + 1), error: null })
+                })
               })
             })
           })

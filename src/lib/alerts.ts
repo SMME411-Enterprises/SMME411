@@ -1,8 +1,31 @@
 // src/lib/alerts.ts
 import { logError } from './logger';
+import { supabase } from './db/supabase';
 
+// This used to be only a console.log -- not a real ticketing system, and
+// no ticketing integration exists anywhere in this codebase to call
+// instead. If SLACK_WEBHOOK_URL/Twilio env vars weren't configured, a
+// 'critical' or 'high' alert's only trace was a console log line nobody
+// was watching -- it never reached a human or even a durable record.
+// Persisting to system_alerts (467_system_alerts.sql) makes every alert a
+// real, durable row an admin can see regardless of whether Slack/SMS are
+// configured. Uses the same isomorphic src/lib/db/supabase client
+// CertificateEngine.ts already relies on for "works from server or
+// browser code alike" -- AlertSystem.sendAlert is called from both.
 async function createSupportTicket(ticket: { title: string; priority: string; data: any }) {
   console.log('[AlertSystem] Support ticket logged:', ticket);
+  try {
+    const { error } = await supabase.from('system_alerts').insert({
+      level: ticket.priority,
+      title: ticket.title,
+      data: ticket.data || {}
+    });
+    if (error) {
+      console.error('[AlertSystem] Could not persist support ticket to system_alerts:', error.message);
+    }
+  } catch (err: any) {
+    console.error('[AlertSystem] Could not persist support ticket to system_alerts:', err.message);
+  }
 }
 
 export class AlertSystem {

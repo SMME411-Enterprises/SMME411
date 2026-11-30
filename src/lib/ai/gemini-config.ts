@@ -3,6 +3,14 @@ import { GoogleGenAI } from '@google/genai';
 
 let aiClient: GoogleGenAI | null = null;
 
+// Every other outbound call in this codebase (SendGrid, Meta WhatsApp,
+// Smile ID/iiDENTIFii, the Make.com dispatcher) sets a fetch timeout --
+// these Gemini calls were the one exception, so a stalled/unresponsive
+// Gemini API left the triggering HTTP request (the AI Coach chat
+// endpoints, report generation, etc.) hanging indefinitely with the
+// frontend just spinning and no honest error ever surfacing.
+const GEMINI_TIMEOUT_MS = 30000;
+
 export function getAI(): GoogleGenAI {
   if (!aiClient) {
     const key = process.env.GEMINI_API_KEY;
@@ -61,7 +69,8 @@ export async function generateFastGeminiResponse(
       contents: message,
       config: {
         systemInstruction: systemPrompt,
-        temperature: temperature
+        temperature: temperature,
+        httpOptions: { timeout: GEMINI_TIMEOUT_MS }
       }
     });
 
@@ -77,7 +86,7 @@ export async function generateFastGeminiResponse(
     const fallback = await ai.models.generateContent({
       model: 'gemini-3.5-flash',
       contents: message,
-      config: { systemInstruction: systemPrompt, temperature }
+      config: { systemInstruction: systemPrompt, temperature, httpOptions: { timeout: GEMINI_TIMEOUT_MS } }
     });
     return {
       text: fallback.text || '',
@@ -109,7 +118,8 @@ export async function generateComplexGeminiResponse(
       contents: message,
       config: {
         systemInstruction: systemPrompt,
-        temperature: temperature
+        temperature: temperature,
+        httpOptions: { timeout: GEMINI_TIMEOUT_MS }
       }
     });
 
@@ -125,7 +135,7 @@ export async function generateComplexGeminiResponse(
     const fallback = await ai.models.generateContent({
       model: 'gemini-3.5-flash',
       contents: message,
-      config: { systemInstruction: systemPrompt, temperature }
+      config: { systemInstruction: systemPrompt, temperature, httpOptions: { timeout: GEMINI_TIMEOUT_MS } }
     });
     return {
       text: fallback.text || '',
@@ -155,7 +165,8 @@ export async function generateGeminiResponse(
       contents: message,
       config: {
         systemInstruction: systemPrompt,
-        temperature: temperature
+        temperature: temperature,
+        httpOptions: { timeout: GEMINI_TIMEOUT_MS }
       }
     });
 
@@ -167,7 +178,7 @@ export async function generateGeminiResponse(
     const fallback = await ai.models.generateContent({
       model: 'gemini-3.1-flash-lite',
       contents: message,
-      config: { systemInstruction: systemPrompt, temperature }
+      config: { systemInstruction: systemPrompt, temperature, httpOptions: { timeout: GEMINI_TIMEOUT_MS } }
     });
     return fallback.text || '';
   }
@@ -192,7 +203,8 @@ export async function generateGroundedGeminiResponse(
       config: {
         systemInstruction: systemPrompt,
         temperature: temperature,
-        tools: [{ googleSearch: {} }]
+        tools: [{ googleSearch: {} }],
+        httpOptions: { timeout: GEMINI_TIMEOUT_MS }
       }
     });
 
@@ -278,7 +290,8 @@ export async function generateFileSearchGroundedResponse(
             topK
           }
         }
-      ]
+      ],
+      httpOptions: { timeout: GEMINI_TIMEOUT_MS }
     }
   });
 

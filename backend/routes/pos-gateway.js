@@ -171,6 +171,22 @@ router.post('/payfast-itn', async (req, res) => {
       return res.status(200).send('OK');
     }
 
+    // Marks the real pos_transactions row (468_wallet_and_pos_sync.sql)
+    // completed server-side the moment Payfast confirms -- this used to
+    // rely entirely on the trader's own device polling GET /status and
+    // patching its local-only copy, so closing the tab (or the request
+    // simply never firing) left a real, paid sale permanently stuck
+    // 'pending' with nothing else to ever reconcile it.
+    const { error: txUpdateErr } = await supabase
+      .from('pos_transactions')
+      .update({ payment_status: 'completed', completed_at: new Date().toISOString() })
+      .eq('id', payment.local_transaction_id)
+      .eq('business_id', payment.business_id)
+      .eq('payment_status', 'pending');
+    if (txUpdateErr) {
+      logWarn(`[POS Gateway ITN] Could not sync pos_transactions ${payment.local_transaction_id}:`, txUpdateErr.message);
+    }
+
     logInfo(`[POS Gateway ITN] Confirmed real payment for local POS transaction ${payment.local_transaction_id} (${m_payment_id}, R${payment.amount})`);
     res.status(200).send('OK');
   } catch (err) {

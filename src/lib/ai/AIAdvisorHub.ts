@@ -1,4 +1,3 @@
-import { safeStorage as localStorage } from '../safeStorage';
 import { FUNDING_READY_SCORE, TRUST_SCORE_BASELINE, isFundingReady } from '../score/trustScale';
 
 /**
@@ -56,14 +55,21 @@ export class AIAdvisorHub {
   // bumped independently of (and silently diverging from) the real score,
   // so the advice shown here could reference a different trust score than
   // the one displayed everywhere else in the app.
-  public async getAdvice(advisorType: AdvisorType, trustScore: number = TRUST_SCORE_BASELINE): Promise<AdvisorResponse> {
+  //
+  // cashInHand/walletBalance used to be read from a local-only
+  // 'smme411_cash_drawer_v1'/'smme411_wallet_balance_v1' localStorage
+  // shadow for the same reason -- now that backend/routes/wallet.js is
+  // the real, synced source of truth (468_wallet_and_pos_sync.sql), the
+  // caller passes the real current values (AIAdvisorDashboard.tsx fetches
+  // them via walletEngine.getWallet()/getCashDrawerBalance()) instead of
+  // this reaching into a stale local shadow itself.
+  public async getAdvice(
+    advisorType: AdvisorType,
+    trustScore: number = TRUST_SCORE_BASELINE,
+    walletBalance: number = 0,
+    cashInHand: number = 0
+  ): Promise<AdvisorResponse> {
     const score = trustScore;
-    // cashInHand/walletBalance remain local-only convenience values (no
-    // real backend cash-drawer/wallet ledger exists to source them from
-    // yet) -- out of scope for this fix, which is specifically about the
-    // trust score shadow diverging from the real one.
-    const cashInHand = parseFloat(localStorage.getItem('smme411_cash_drawer_v1') || '1480');
-    const walletBalance = parseFloat(localStorage.getItem('smme411_wallet_balance_v1') || '7850');
 
     switch (advisorType) {
       case 'funding':

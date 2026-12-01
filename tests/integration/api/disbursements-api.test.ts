@@ -244,6 +244,40 @@ describe('Real Loan Disbursement Rail (backend/routes/disbursements.js)', () => 
     expect(disbursementStore.get(disbursementId).bank_confirmation_reference).toBe('FNB-EFT-99887766');
   });
 
+  test('the repayment schedule sums exactly to totalRepay with no residual floating-point drift', async () => {
+    const genRes = await request(app)
+      .post(`/api/funding/disbursements/${approvedApplication.id}/generate-batch`)
+      .set('Authorization', 'Bearer valid_admin_token')
+      .expect(200);
+    const disbursementId = genRes.headers['x-disbursement-id'];
+
+    await request(app)
+      .post(`/api/funding/disbursements/${disbursementId}/confirm`)
+      .set('Authorization', 'Bearer valid_admin_token')
+      .send({ bankReference: 'FNB-EFT-55443322' })
+      .expect(200);
+
+    // approvedApplication: R20000 at 10% over 12 months -- simple interest
+    // of exactly R2000, totalRepay of exactly R22000.
+    const schedule = applicationStore.get(approvedApplication.id).repayment_schedule;
+    expect(schedule).toHaveLength(12);
+
+    const sumOfPayments = schedule.reduce((sum: number, m: any) => Math.round((sum + m.totalPayment) * 100) / 100, 0);
+    expect(sumOfPayments).toBe(22000);
+
+    // Every stored value is a real cent amount (at most 2 decimal
+    // places), not a raw unrounded float division result like
+    // 1833.3333333333333.
+    for (const month of schedule) {
+      expect(month.totalPayment).toBe(Number(month.totalPayment.toFixed(2)));
+      expect(month.remainingBalance).toBe(Number(month.remainingBalance.toFixed(2)));
+    }
+
+    // The final month must clear the balance to exactly 0, not something
+    // like -0.0000000003 or 0.01 left over from compounded float error.
+    expect(schedule[schedule.length - 1].remainingBalance).toBe(0);
+  });
+
   test('confirming an already-confirmed disbursement is idempotent', async () => {
     const genRes = await request(app)
       .post(`/api/funding/disbursements/${approvedApplication.id}/generate-batch`)

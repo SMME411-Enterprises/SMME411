@@ -33,6 +33,7 @@ import { inventoryEngine, InventoryItem, StockMovement, PurchaseOrder } from '..
 import { posEngine, Transaction, TransactionItem, DailySalesReport } from '../../lib/commerce/POSEngine';
 import { procurementEngine } from '../../lib/commerce/ProcurementEngine';
 import { walletEngine } from '../../lib/wallet/WalletEngine';
+import { parseApiErrorMessage } from '../../lib/api/APIClient';
 import { safeStorage as localStorage } from '../../lib/safeStorage';
 import { useQRCode } from '../../lib/qr/useQRCode';
 import { Card } from '../ui/Card';
@@ -291,7 +292,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
       // Reload
       await loadCommerceData();
     } catch (err: any) {
-      if (triggerNotification) triggerNotification("POS Checkout Error", err.message, "alert");
+      if (triggerNotification) triggerNotification("POS Checkout Error", parseApiErrorMessage(err, "Could not complete this checkout."), "alert");
     }
   };
 
@@ -310,7 +311,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
         if (triggerNotification) triggerNotification("Payment Not Received", "This payment link was not completed.", "alert");
       }
     } catch (err: any) {
-      if (triggerNotification) triggerNotification("Status Check Failed", err.message, "alert");
+      if (triggerNotification) triggerNotification("Status Check Failed", parseApiErrorMessage(err, "Could not check payment status."), "alert");
     } finally {
       setGatewayChecking(false);
     }
@@ -470,6 +471,9 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
       await loadCommerceData();
     } catch (err: any) {
       console.error(err);
+      if (triggerNotification) {
+        triggerNotification("Wholesale Payment Failed", parseApiErrorMessage(err, "Could not settle this purchase order."), "alert");
+      }
     }
   };
 

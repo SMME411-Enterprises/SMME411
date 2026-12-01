@@ -110,6 +110,23 @@ jobs:
     - name: Warm up VerifyPage's Vite dev chunk
       run: curl -sf --max-time 30 http://127.0.0.1:3000/src/components/verification/VerifyPage.tsx -o /dev/null
 
+    # onboarding.cy.ts was timing out waiting for "Get Started in 15
+    # Minutes" -- not a rendering bug (confirmed locally: the page renders
+    # fully in under 2s once Vite's dev transform is warm) but the same
+    # cold-transform-vs-timeout race as VerifyPage above, worse here
+    # because /onboarding's Suspense boundary resolves three heavy lazy
+    # chunks at once (QuickOnboarding, OnboardingWizard,
+    # PregeneratedContentHub) plus their own sub-trees (PathSelection,
+    # JourneyBasedOnboarding, GoogleOAuthButton, UnifiedForm, AuthModal,
+    # ...), so their combined first-transform cost on this runner
+    # outweighs even the already-generous 30s assertion timeout. Warm all
+    # three entry chunks server-side first.
+    - name: Warm up onboarding tab's Vite dev chunks
+      run: |
+        curl -sf --max-time 30 http://127.0.0.1:3000/src/components/onboarding/QuickOnboarding.tsx -o /dev/null
+        curl -sf --max-time 30 http://127.0.0.1:3000/src/components/onboarding/OnboardingWizard.tsx -o /dev/null
+        curl -sf --max-time 30 http://127.0.0.1:3000/src/components/ai/PregeneratedContentHub.tsx -o /dev/null
+
     - name: Trigger Cypress Integration Test Runs
       uses: cypress-io/github-action@v6
       with:

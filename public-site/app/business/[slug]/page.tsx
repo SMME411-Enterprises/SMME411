@@ -119,6 +119,22 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
                 </span>
               )}
             </div>
+
+            {/* This page intentionally stays basic (fast, SEO-indexed,
+                no app bundle) -- the full verification breakdown, issued
+                certificates, and funding-introduction flow live on the
+                main app. Without this link, a visitor landing here saw a
+                noticeably thinner profile than someone handed the app's
+                own /business/:id link for the exact same business, with
+                no way to reach the fuller one. */}
+            {listing.businessId && (
+              <a
+                href={`https://smme411.biz/business/${listing.businessId}`}
+                className="block w-full text-center text-[9px] font-bold uppercase tracking-wider text-emerald-400 hover:text-emerald-300 border border-emerald-900/50 bg-emerald-950/20 rounded-xl py-2 transition-colors"
+              >
+                View Full Verified Profile →
+              </a>
+            )}
           </div>
 
           {(listing.publicPhone || listing.publicEmail) && (

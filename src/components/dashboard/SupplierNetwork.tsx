@@ -80,22 +80,15 @@ export default function SupplierNetwork({
   const [localWholesalers, setLocalWholesalers] = useState<WholesaleItem[]>(propWholesalers);
   const [activeSupplier, setActiveSupplier] = useState<string>('All');
   
-  // Real-time Countdown timer logic
-  const [timeLeft, setTimeLeft] = useState({ hours: 14, minutes: 32, seconds: 45 });
+  // Countdown clock -- this used to be a free-running `timeLeft` state that
+  // ticked down and then silently looped back to "24h left" forever,
+  // regardless of which campaign was selected or its real `expiresAt`, so a
+  // pool that should have closed kept claiming it was always about to
+  // close. Now it's derived each tick from the selected campaign's own
+  // `expiresAt`, and an expired pool honestly says so instead of resetting.
+  const [nowTick, setNowTick] = useState(() => Date.now());
   useEffect(() => {
-    const interval = setInterval(() => {
-      setTimeLeft(prev => {
-        if (prev.seconds > 0) {
-          return { ...prev, seconds: prev.seconds - 1 };
-        } else if (prev.minutes > 0) {
-          return { ...prev, minutes: prev.minutes - 1, seconds: 59 };
-        } else if (prev.hours > 0) {
-          return { hours: prev.hours - 1, minutes: 59, seconds: 59 };
-        } else {
-          return { hours: 24, minutes: 0, seconds: 0 }; // Loop 24h
-        }
-      });
-    }, 1000);
+    const interval = setInterval(() => setNowTick(Date.now()), 1000);
     return () => clearInterval(interval);
   }, []);
 
@@ -279,6 +272,13 @@ export default function SupplierNetwork({
   }, [isTrackingLive]);
 
   const currentCampaign = campaigns.find(c => c.id === activeCampaignId) || campaigns[0];
+  const msRemaining = currentCampaign.expiresAt.getTime() - nowTick;
+  const poolExpired = msRemaining <= 0;
+  const timeLeft = {
+    hours: Math.max(0, Math.floor(msRemaining / 3600000)),
+    minutes: Math.max(0, Math.floor((msRemaining % 3600000) / 60000)),
+    seconds: Math.max(0, Math.floor((msRemaining % 60000) / 1000))
+  };
 
   const handleJoinCampaign = (campaignId: string) => {
     if (hasContributedMap[campaignId]) return;
@@ -670,10 +670,14 @@ export default function SupplierNetwork({
               <div className="lg:col-span-2 bg-slate-950/95 rounded-2xl p-4 border border-slate-800 flex flex-col justify-between gap-4 relative">
                 
                 {/* COUNTDOWN TIMERS & URGENCY mechanics */}
-                <div className="bg-yellow-500/10 border border-yellow-500/30 text-yellow-300 p-2.5 rounded-xl flex items-center justify-between text-xxs animate-pulse" id="urgency-scarcity-bar">
+                <div className={`${poolExpired ? 'bg-slate-800/40 border-slate-700 text-slate-400' : 'bg-yellow-500/10 border-yellow-500/30 text-yellow-300 animate-pulse'} border p-2.5 rounded-xl flex items-center justify-between text-xxs`} id="urgency-scarcity-bar">
                   <div className="flex items-center gap-1.5 font-mono">
-                    <Clock className="w-3.5 h-3.5 text-yellow-400" />
-                    <span>⏰ ONLY <strong>{timeLeft.hours}h {timeLeft.minutes}m {timeLeft.seconds}s</strong> LEFT!</span>
+                    <Clock className="w-3.5 h-3.5" />
+                    {poolExpired ? (
+                      <span>Pool window closed</span>
+                    ) : (
+                      <span>⏰ ONLY <strong>{timeLeft.hours}h {timeLeft.minutes}m {timeLeft.seconds}s</strong> LEFT!</span>
+                    )}
                   </div>
                   <div className="font-sans font-bold">
                     <span>⚡ Early Bird bonus: Claim +{currentCampaign.earlyBirdBonus.additionalDiscount}% discount! ({currentCampaign.earlyBirdBonus.claimedBy}/{currentCampaign.earlyBirdBonus.firstXParticipants} claimed)</span>

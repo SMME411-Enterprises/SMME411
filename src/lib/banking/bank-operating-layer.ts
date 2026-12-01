@@ -1,6 +1,7 @@
 // src/lib/banking/bank-operating-layer.ts
 
 import { createServerSupabaseClient } from '../supabase/serverClient';
+import { TRUST_SCORE_BASELINE } from '../score/trustScale';
 
 export interface BankUnderwritingData {
   businessId: string;
@@ -70,39 +71,42 @@ export class BankOperatingLayer {
 
     return {
       businessId,
-      businessName: business?.business_name || 'Verified SMME',
-      trustScore: trust?.overall_score || 720,
+      businessName: business?.business_name || 'Unverified Business',
+      trustScore: trust?.overall_score ?? TRUST_SCORE_BASELINE,
       businessDNA: {
-        industry: business?.sector || 'General Retail',
+        industry: business?.sector || 'Unclassified',
         ageMonths: this.calculateAgeMonths(business?.created_at || new Date().toISOString()),
-        employees: business?.employees || 3,
-        revenue: business?.monthly_revenue || 25000,
-        growthRate: business?.growth_rate || 12.5
+        employees: business?.employees ?? 0,
+        revenue: business?.monthly_revenue ?? 0,
+        growthRate: business?.growth_rate ?? 0
       },
+      // Unverified unless a real record says otherwise -- these used to fall back
+      // to `true` on any missing/false value via `||`, which silently marked an
+      // unverified business as fully verified to a credit-scoring caller.
       verification: {
-        identity: verifications?.id_verified || true,
-        cipc: verifications?.cipc_verified || true,
-        sars: verifications?.tax_verified || true,
-        bank: verifications?.bank_verified || true,
-        address: verifications?.address_verified || true
+        identity: verifications?.id_verified ?? false,
+        cipc: verifications?.cipc_verified ?? false,
+        sars: verifications?.tax_verified ?? false,
+        bank: verifications?.bank_verified ?? false,
+        address: verifications?.address_verified ?? false
       },
       financialHealth: {
-        cashFlow: financial?.cash_flow || 15000,
-        avgBalance: financial?.avg_balance || 8500,
-        monthlyTurnover: financial?.monthly_turnover || 25000,
-        transactionCount: financial?.transaction_count || 120,
-        overdraftCount: financial?.overdraft_count || 0,
-        paymentHistory: financial?.payment_history_score || 95
+        cashFlow: financial?.cash_flow ?? 0,
+        avgBalance: financial?.avg_balance ?? 0,
+        monthlyTurnover: financial?.monthly_turnover ?? 0,
+        transactionCount: financial?.transaction_count ?? 0,
+        overdraftCount: financial?.overdraft_count ?? 0,
+        paymentHistory: financial?.payment_history_score ?? 0
       },
       inventory: {
-        totalValue: inventory?.total_value || 12000,
-        turnoverRate: inventory?.turnover_rate || 4.2,
-        stockouts: inventory?.stockouts || 1
+        totalValue: inventory?.total_value ?? 0,
+        turnoverRate: inventory?.turnover_rate ?? 0,
+        stockouts: inventory?.stockouts ?? 0
       },
       compliance: {
-        taxCompliant: business?.sars_active || true,
-        cipcCompliant: business?.cipc_active || true,
-        beeLevel: business?.bee_level || 'Level 1'
+        taxCompliant: business?.sars_active ?? false,
+        cipcCompliant: business?.cipc_active ?? false,
+        beeLevel: business?.bee_level || 'Not Assessed'
       },
       community: {
         reputation: await this.getReputation(businessId),
@@ -111,9 +115,9 @@ export class BankOperatingLayer {
         testimonials: await this.getTestimonialCount(businessId)
       },
       fundingHistory: {
-        totalReceived: funding?.total_received || 0,
-        repaymentRate: funding?.repayment_rate || 100,
-        applications: funding?.application_count || 0
+        totalReceived: funding?.total_received ?? 0,
+        repaymentRate: funding?.repayment_rate ?? 0,
+        applications: funding?.application_count ?? 0
       }
     };
   }
@@ -315,7 +319,9 @@ export class BankOperatingLayer {
   }
 
   private async getReputation(businessId: string): Promise<number> {
-    return 75; // Sandbox Default
+    // No real reputation/review signal exists for a business yet -- an honest
+    // 0 (not a fabricated "Sandbox Default" of 75) until one is built.
+    return 0;
   }
 
   private async getCustomerCount(businessId: string): Promise<number> {
@@ -324,9 +330,9 @@ export class BankOperatingLayer {
         .from('customers')
         .select('*', { count: 'exact', head: true })
         .eq('business_id', businessId);
-      return count || 42;
+      return count ?? 0;
     } catch (e) {
-      return 42;
+      return 0;
     }
   }
 
@@ -336,9 +342,9 @@ export class BankOperatingLayer {
         .from('suppliers')
         .select('*', { count: 'exact', head: true })
         .eq('business_id', businessId);
-      return count || 4;
+      return count ?? 0;
     } catch (e) {
-      return 4;
+      return 0;
     }
   }
 
@@ -348,9 +354,9 @@ export class BankOperatingLayer {
         .from('testimonials')
         .select('*', { count: 'exact', head: true })
         .eq('business_id', businessId);
-      return count || 12;
+      return count ?? 0;
     } catch (e) {
-      return 12;
+      return 0;
     }
   }
 

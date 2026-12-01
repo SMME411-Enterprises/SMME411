@@ -81,6 +81,15 @@ export class BusinessIntelligenceEngine {
     this.trustEngine = new TrustScoreEngine();
   }
 
+  // Only reads back events a real trackEvent() call actually wrote here
+  // via writeFallbackEvent() when the Supabase insert itself failed --
+  // this used to seed three specific, plausible-looking fake events
+  // ("CIPC Profile Synced", "Cooperative Buying Pool Joined"...) for ANY
+  // business on first read, which satisfied BusinessIntelligenceDashboard.
+  // tsx's `recentEvents?.length > 0` check and so suppressed that
+  // dashboard's own honest, already-built isDemoMode disclosure --
+  // a business with zero real activity looked identical to one with a
+  // real history instead of showing "no activity yet."
   private getFallbackEvents(businessId: string, filters: any = {}): BusinessEvent[] {
     const key = `supabase_business_events`;
     let items = [];
@@ -88,34 +97,6 @@ export class BusinessIntelligenceEngine {
       const raw = localStorage.getItem(key);
       if (raw) {
         items = JSON.parse(raw);
-      } else {
-        items = [
-          {
-            id: 'evt-1',
-            business_id: businessId,
-            event_name: 'CIPC Profile Synced',
-            event_category: 'compliance',
-            importance_score: 10,
-            occurred_at: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000).toISOString()
-          },
-          {
-            id: 'evt-2',
-            business_id: businessId,
-            event_name: 'Trust Score Audit Completed',
-            event_category: 'trust',
-            importance_score: 15,
-            occurred_at: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString()
-          },
-          {
-            id: 'evt-3',
-            business_id: businessId,
-            event_name: 'Cooperative Buying Pool Joined',
-            event_category: 'procure',
-            importance_score: 12,
-            occurred_at: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString()
-          }
-        ];
-        localStorage.setItem(key, JSON.stringify(items));
       }
     } catch (e) {
       console.error(e);
@@ -128,133 +109,32 @@ export class BusinessIntelligenceEngine {
     return filtered.map((row: any) => this.mapEvent(row));
   }
 
-  private getFallbackAggregates(businessId: string, aggregateType: string = 'monthly'): EventAggregate[] {
-    const key = `supabase_event_aggregates`;
-    let items = [];
-    try {
-      const raw = localStorage.getItem(key);
-      if (raw) {
-        items = JSON.parse(raw);
-      } else {
-        items = [
-          {
-            id: 'agg-1',
-            business_id: businessId,
-            aggregate_type: 'monthly',
-            period_start: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(),
-            period_end: new Date().toISOString(),
-            total_events: 52,
-            unique_event_types: 4,
-            engagement_score: 82,
-            growth_score: 15,
-            health_score: 88,
-            momentum_score: 84,
-            event_summary: {},
-            category_breakdown: { compliance: 12, trust: 25, procure: 15 }
-          },
-          {
-            id: 'agg-2',
-            business_id: businessId,
-            aggregate_type: 'monthly',
-            period_start: new Date(Date.now() - 60 * 24 * 60 * 60 * 1000).toISOString(),
-            period_end: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(),
-            total_events: 40,
-            unique_event_types: 3,
-            engagement_score: 71,
-            growth_score: 10,
-            health_score: 80,
-            momentum_score: 75,
-            event_summary: {},
-            category_breakdown: { compliance: 8, trust: 20, procure: 12 }
-          },
-          {
-            id: 'agg-3',
-            business_id: businessId,
-            aggregate_type: 'monthly',
-            period_start: new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString(),
-            period_end: new Date(Date.now() - 60 * 24 * 60 * 60 * 1000).toISOString(),
-            total_events: 32,
-            unique_event_types: 2,
-            engagement_score: 64,
-            growth_score: 8,
-            health_score: 72,
-            momentum_score: 68,
-            event_summary: {},
-            category_breakdown: { compliance: 6, trust: 18, procure: 8 }
-          }
-        ];
-        localStorage.setItem(key, JSON.stringify(items));
-      }
-    } catch (e) {
-      console.error(e);
-    }
-
-    const filtered = items.filter((item: any) => item.business_id === businessId && item.aggregate_type === aggregateType);
-    return filtered.map((row: any) => this.mapAggregate(row));
+  // Aggregates are computed server-side on a schedule -- this engine never
+  // writes one locally, so there is no legitimate local data to read back
+  // when Supabase fails (unlike events/milestones below). This used to
+  // invent three specific monthly aggregates with fake engagement/growth/
+  // health scores (82/88/84, trending up) for every business regardless
+  // of real activity. Honest behaviour here is simply "no aggregates".
+  private getFallbackAggregates(_businessId: string, _aggregateType: string = 'monthly'): EventAggregate[] {
+    return [];
   }
 
-  private getFallbackInsights(businessId: string, includeDismissed: boolean = false): BusinessInsight[] {
-    const key = `supabase_business_insights`;
-    let items = [];
-    try {
-      const raw = localStorage.getItem(key);
-      if (raw) {
-        items = JSON.parse(raw);
-      } else {
-        items = [
-          {
-            id: 'ins-1',
-            business_id: businessId,
-            insight_type: 'opportunity',
-            title: 'Verify Bank Account Details',
-            description: 'Verifying your bank account with SMME411 Trust Network unlocks automatic matching with 3 micro-funder panels.',
-            impact_score: 88,
-            category: 'finance',
-            data: {},
-            is_dismissed: false,
-            is_acted_upon: false,
-            created_at: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString()
-          },
-          {
-            id: 'ins-2',
-            business_id: businessId,
-            insight_type: 'growth',
-            title: 'Procurement Pool Optimization',
-            description: 'We found a local township buying pool in Gugulethu for cooking oil and wholesale grain. Joining saves up to 18% on procurement costs.',
-            impact_score: 92,
-            category: 'procure',
-            data: {},
-            is_dismissed: false,
-            is_acted_upon: false,
-            created_at: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString()
-          },
-          {
-            id: 'ins-3',
-            business_id: businessId,
-            insight_type: 'warning',
-            title: 'Missing POPIA Compliance Notice',
-            description: 'You haven\'t published your POPIA notice on your business profile. Add it now to stay compliant with local regulations.',
-            impact_score: 75,
-            category: 'compliance',
-            data: {},
-            is_dismissed: false,
-            is_acted_upon: false,
-            created_at: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString()
-          }
-        ];
-        localStorage.setItem(key, JSON.stringify(items));
-      }
-    } catch (e) {
-      console.error(e);
-    }
-
-    let filtered = items.filter((item: any) => item.business_id === businessId);
-    if (!includeDismissed) {
-      filtered = filtered.filter((item: any) => !item.is_dismissed);
-    }
-    return filtered.map((row: any) => this.mapInsight(row));
+  // Unlike events (writeFallbackEvent) and milestones (writeFallbackMilestone
+  // below), there is no local write path for insights at all -- real
+  // insights are only ever generated server-side -- so when Supabase fails
+  // there is genuinely nothing real to read back. This used to invent
+  // three specific, plausible-looking insights for every business ("We
+  // found a local township buying pool in Gugulethu...") regardless of
+  // their real activity; honest behaviour is an empty list.
+  private getFallbackInsights(_businessId: string, _includeDismissed: boolean = false): BusinessInsight[] {
+    return [];
   }
 
+  // Only reads back milestones a real createMilestone() call actually
+  // wrote here via writeFallbackMilestone() when the Supabase insert
+  // itself failed -- this used to invent two specific fake milestones
+  // ("First Event Tracked", "Digital Passport Created") for every
+  // business on first read, regardless of whether they actually happened.
   private getFallbackMilestones(businessId: string): BusinessMilestone[] {
     const key = `supabase_business_milestones`;
     let items = [];
@@ -262,30 +142,6 @@ export class BusinessIntelligenceEngine {
       const raw = localStorage.getItem(key);
       if (raw) {
         items = JSON.parse(raw);
-      } else {
-        items = [
-          {
-            id: 'ms-1',
-            business_id: businessId,
-            milestone_type: 'first_event',
-            milestone_data: {
-              name: 'First Event Tracked',
-              description: 'You successfully connected and performed your first activity in the Intelligence Hub!'
-            },
-            achieved_at: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000).toISOString()
-          },
-          {
-            id: 'ms-2',
-            business_id: businessId,
-            milestone_type: 'onboarding_complete',
-            milestone_data: {
-              name: 'Digital Passport Created',
-              description: 'Completed basic profile set up and generated compliance index checklist.'
-            },
-            achieved_at: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString()
-          }
-        ];
-        localStorage.setItem(key, JSON.stringify(items));
       }
     } catch (e) {
       console.error(e);

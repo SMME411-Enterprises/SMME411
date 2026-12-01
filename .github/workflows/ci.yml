@@ -110,6 +110,23 @@ jobs:
     - name: Warm up VerifyPage's Vite dev chunk
       run: curl -sf --max-time 30 http://127.0.0.1:3000/src/components/verification/VerifyPage.tsx -o /dev/null
 
+    # onboarding.cy.ts was timing out waiting for "Get Started in 15
+    # Minutes" -- not a rendering bug (confirmed locally: the page renders
+    # fully in under 2s once Vite's dev transform is warm) but the same
+    # cold-transform-vs-timeout race as VerifyPage above, worse here
+    # because /onboarding's Suspense boundary resolves three heavy lazy
+    # chunks at once (QuickOnboarding, OnboardingWizard,
+    # PregeneratedContentHub) plus their own sub-trees (PathSelection,
+    # JourneyBasedOnboarding, GoogleOAuthButton, UnifiedForm, AuthModal,
+    # ...), so their combined first-transform cost on this runner
+    # outweighs even the already-generous 30s assertion timeout. Warm all
+    # three entry chunks server-side first.
+    - name: Warm up onboarding tab's Vite dev chunks
+      run: |
+        curl -sf --max-time 30 http://127.0.0.1:3000/src/components/onboarding/QuickOnboarding.tsx -o /dev/null
+        curl -sf --max-time 30 http://127.0.0.1:3000/src/components/onboarding/OnboardingWizard.tsx -o /dev/null
+        curl -sf --max-time 30 http://127.0.0.1:3000/src/components/ai/PregeneratedContentHub.tsx -o /dev/null
+
     - name: Trigger Cypress Integration Test Runs
       uses: cypress-io/github-action@v6
       with:
@@ -163,16 +180,20 @@ jobs:
   # no Lighthouse check anywhere in this repo and launch-readiness.ts's
   # "Lighthouse score >90 on all pages" item was a permanent, unearnable
   # `false`. This job gets real measured scores and uploads them as a
-  # build artifact. continue-on-error is intentional for now: the app's
-  # real performance score (as low as ~0.28 on some pages, measured
-  # 2026-10-15) is below even this script's modest 0.5 floor, and that's a
-  # real, separate performance-tuning task -- this job's purpose is to
-  # measure and surface that honestly, not to block merges on pre-existing
-  # performance debt that isn't what this change is about.
+  # build artifact. Was continue-on-error while the app's real performance
+  # score (as low as ~0.28 on some pages, measured 2026-10-15) sat below
+  # even this script's modest 0.5 floor. Root cause: the root route's
+  # critical path eagerly imported GrowthMetrics/BusinessQRCardModal
+  # (pulling in recharts/jspdf), and Vite's default modulePreload behaviour
+  # preloaded those same heavy vendor chunks for every page regardless of
+  # whether that page's feature set needed them -- fixed in HomePortal.tsx
+  # (lazy-load the two components) and vite.config.ts's
+  # modulePreload.resolveDependencies (stop preloading vendor-pdf/
+  # vendor-charts/vendor-qr globally). All 4 routes now clear the 0.5
+  # floor, so this is a required gate again, not an honesty-only report.
   lighthouse:
     needs: build-and-test
     runs-on: ubuntu-latest
-    continue-on-error: true
     steps:
     - name: Checkout Code
       uses: actions/checkout@v4

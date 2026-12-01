@@ -122,7 +122,7 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
         {activeTab === 'advisor' && <BusinessAdvisorTab project={currentProject} />}
         {activeTab === 'governance' && <OwnerGovernanceHub onTriggerNotification={triggerNotification} />}
         {activeTab === 'strategy' && <StrategyTab project={currentProject} />}
-        {activeTab === 'predictions' && <AIPredictionsTab project={currentProject} onTriggerNotification={triggerNotification} />}
+        {activeTab === 'predictions' && <AIPredictionsTab project={currentProject} onTriggerNotification={triggerNotification} setTasks={setTasks} />}
         {activeTab === 'sync' && <SyncDiagnosticsTab project={currentProject} onTriggerNotification={triggerNotification} />}
         {activeTab === 'tasks' && <TaskManagementTab project={currentProject} tasks={tasks} setTasks={setTasks} />}
         {activeTab === 'team' && <TeamCollaborationTab project={currentProject} />}

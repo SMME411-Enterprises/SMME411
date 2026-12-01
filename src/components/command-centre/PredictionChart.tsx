@@ -33,7 +33,7 @@ export function PredictionChart({ title, data, format, color = '#4F46E5' }: Pred
       <div className="flex items-center justify-between mb-4">
         <h3 className="font-bold text-sm text-white light:text-slate-900">{title}</h3>
         <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-500">
-          2026 AI Model
+          Scenario Model
         </span>
       </div>
 
@@ -65,7 +65,7 @@ export function PredictionChart({ title, data, format, color = '#4F46E5' }: Pred
 
       <div className="mt-3 pt-3 border-t border-slate-800 flex items-center justify-between text-xs font-mono text-slate-400">
         <span>Q4 Target: <strong className="text-slate-200">{formatValue(chartData[chartData.length - 1]?.value || 0)}</strong></span>
-        <span>Confidence: 94.2%</span>
+        <span>Scenario-scaled, not a measured confidence</span>
       </div>
     </div>
   );
@@ -145,7 +145,7 @@ export function ScenarioPlanner({ scenario, predictions }: ScenarioPlannerProps)
         </div>
         <div className="p-3.5 rounded-lg bg-slate-800/60 border border-slate-700/60">
           <span className="font-bold text-slate-300 block mb-1">Key Growth Levers</span>
-          <p className="text-slate-400">Kazang VAS top-ups, B-BBEE corporate scorecards, SEFA grants.</p>
+          <p className="text-slate-400">Lesaka VAS top-ups, B-BBEE corporate scorecards, SEFA grants.</p>
         </div>
         <div className="p-3.5 rounded-lg bg-slate-800/60 border border-slate-700/60">
           <span className="font-bold text-slate-300 block mb-1">Recommended Action</span>

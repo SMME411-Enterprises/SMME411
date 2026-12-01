@@ -24,7 +24,7 @@ export function IndustryAnalyticsTab({ project }: { project: string }) {
   ];
 
   const swot = {
-    strengths: ['WhatsApp-first interface', 'South African-specific features', 'Kazang & PayFast integration'],
+    strengths: ['WhatsApp-first interface', 'South African-specific features', 'Lesaka & PayFast integration'],
     weaknesses: ['Limited brand awareness in rural areas', 'Funding pipeline processing capacity', 'Team size'],
     opportunities: ['Municipality contracts & procurement', 'AI predictive inventory expansion', 'Academy certification scaling'],
     threats: ['Competitor legacy platforms', 'Regulatory changes in informal retail', 'Macroeconomic pressure']

@@ -76,6 +76,17 @@ export function getSafeEnv(name: string, fallback: string = ''): string {
             return typeof process !== 'undefined' && process.env
               ? (process.env.CERT_SIGNING_PUBLIC_KEY || process.env.VITE_CERT_SIGNING_PUBLIC_KEY)
               : undefined;
+          case 'PUBLIC_SITE_URL':
+          case 'VITE_PUBLIC_SITE_URL':
+            // Base URL of the public-facing Next.js site (public-site/),
+            // whose /verify/[id] page is the real human-facing certificate
+            // verification page (backed by GET /api/public/verify/:hash).
+            // Falls back to the real production domain also hardcoded in
+            // public-site/app/{robots,sitemap}.ts, so an unconfigured
+            // deployment still points somewhere real rather than breaking.
+            return typeof process !== 'undefined' && process.env
+              ? (process.env.PUBLIC_SITE_URL || process.env.VITE_PUBLIC_SITE_URL)
+              : undefined;
           case 'DEV':
             return typeof process !== 'undefined' && process.env && process.env.NODE_ENV === 'development' ? 'true' : 'false';
           default:

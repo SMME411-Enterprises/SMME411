@@ -6,6 +6,8 @@ import { requireAuthenticatedUser } from '../middleware/adminAuth.js';
 import { getOrCreateOwnBusiness } from '../lib/business-ownership.js';
 import { TrustScoreEngine } from '../../src/lib/trust/TrustScoreEngine.js';
 import { safeCompareHmac, getRawBody } from '../lib/webhookAuth.js';
+import { maybeSendTrustScoreUpdateEmail } from '../lib/trust-score-notifications.js';
+import { getFinancialTrustCentre } from '../../src/lib/financial/financial-trust-centre.js';
 
 const router = Router();
 const trustScoreEngine = new TrustScoreEngine();
@@ -207,8 +209,31 @@ async function completeKazangTransaction(id, { customerCell, customerNetwork, ka
   }
 
   await updateKazangDailySummary(businessId);
+  await mirrorKazangTransactionToFinancials(businessId, commission, txType, updatedTx.kazang_ref);
 
   return { businessId, amount, commission, txType, newBalance, nextScore, alreadyProcessed: false, kazangRef: updatedTx.kazang_ref };
+}
+
+// Banking Intelligence's real SQL function (calculate_financial_health,
+// migration 033) has never had real data to compute over --
+// financial_transactions had zero real write paths. A completed Kazang
+// sale is real money moving for a real business, so mirroring it here
+// gives that function its first real data source. Wrapped so a failure
+// here can never break the real Kazang completion it's attached to.
+async function mirrorKazangTransactionToFinancials(businessId, amount, txType, reference) {
+  try {
+    const financialTrustCentre = getFinancialTrustCentre();
+    await financialTrustCentre.addTransaction(businessId, null, {
+      amount,
+      type: 'credit',
+      description: `Kazang ${txType} sale commission`,
+      reference,
+      category: 'kazang',
+      transactionDate: new Date()
+    });
+  } catch (err) {
+    console.error('[Kazang] Failed to mirror transaction into financial_transactions:', err.message);
+  }
 }
 
 // Shared by completeKazangTransaction (real signed webhook / mock terminal
@@ -955,18 +980,22 @@ router.post('/vas/sell', requireAuthenticatedUser, async (req, res) => {
     }).eq('business_id', business.id);
 
     try {
-      await trustScoreEngine.addPoints(
+      const trustResult = await trustScoreEngine.addPoints(
         business.id,
         'platformActivity',
         5,
         `Kazang ${serviceType.toUpperCase()} sales volume R${amountNum} validated`,
         { transactionId: txRow.id, amount: amountNum }
       );
+      maybeSendTrustScoreUpdateEmail(business.id, trustResult).catch((err) =>
+        console.error('[Kazang] Trust score email notice:', err.message)
+      );
     } catch (trustErr) {
       console.error('[Kazang] Failed to award trust points:', trustErr.message);
     }
 
     await updateKazangDailySummary(business.id);
+    await mirrorKazangTransactionToFinancials(business.id, commission, serviceType, kazangRef);
 
     res.json({
       success: true,

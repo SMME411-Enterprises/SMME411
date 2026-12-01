@@ -33,7 +33,6 @@ import {
 import { JourneyBasedOnboarding } from './JourneyBasedOnboarding';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
-import ProgressiveOnboarding from './ProgressiveOnboarding';
 import { UnifiedForm } from '../ui/UnifiedForm';
 import BackButton from '../ui/BackButton';
 import { useAuth } from '../../lib/AuthContext';
@@ -41,6 +40,7 @@ import AuthModal from '../AuthModal';
 import { GoogleOAuthButton } from '../auth/GoogleOAuthButton';
 import PathSelection from './PathSelection';
 import { api } from '../../lib/api/APIClient';
+import { EventTracker } from '../../lib/intelligence/event-tracker';
 
 const Progress = ({ value, className = '' }: { value: number; className?: string }) => (
   <div className={`w-full bg-slate-800 rounded-full h-2.5 overflow-hidden ${className}`}>
@@ -85,7 +85,7 @@ export function OnboardingWizard() {
   const [authModalMode, setAuthModalMode] = useState<'login' | 'signup'>('signup');
   const [notification, setNotification] = useState<string | null>(null);
 
-  const [mode, setMode] = useState<'wizard' | 'path_selection' | 'progressive' | 'unified'>('wizard');
+  const [mode, setMode] = useState<'wizard' | 'path_selection' | 'unified'>('wizard');
 
   // Form State -- left blank rather than pre-filled with realistic-looking
   // fake identity data (a real CIPC/SARS/ID/bank number format), which a
@@ -368,6 +368,16 @@ export function OnboardingWizard() {
 
       await api.post('/onboarding/complete', { businessId, stepId: 'passport', answers: formData });
 
+      // Real event-bus trigger for the 'business_registered' milestone --
+      // this used to only ever fire from AutomatedJourneyEngine.runJourney(),
+      // which is dead code (confirmed zero real callers, superseded by the
+      // real WorkflowEngine run this same /onboarding/complete call just
+      // triggered server-side). Firing it here, right where onboarding
+      // genuinely completes, gives the Event Bus / AutomatedTimeline its
+      // first real production trigger instead of staying fully orphaned.
+      // Non-fatal: see EventTracker.track()'s own try/catch around emit().
+      EventTracker.trackBusinessRegistered(businessId, { businessName: formData?.businessName }).catch(() => {});
+
       setSteps(prev => prev.map(s => ({ ...s, status: 'completed' })));
       setNotification('🎉 Onboarding completed & Database Schema Synced!');
     } catch (err: any) {
@@ -516,14 +526,6 @@ export function OnboardingWizard() {
             Path Selection
           </button>
           <button
-            onClick={() => setMode('progressive')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold font-mono transition-colors cursor-pointer ${
-              mode === 'progressive' ? 'bg-indigo-600 text-white shadow' : 'bg-slate-800 text-slate-400 hover:text-slate-100'
-            }`}
-          >
-            Progressive View
-          </button>
-          <button
             onClick={() => setMode('unified')}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold font-mono transition-colors cursor-pointer ${
               mode === 'unified' ? 'bg-indigo-600 text-white shadow' : 'bg-slate-800 text-slate-400 hover:text-slate-100'
@@ -547,8 +549,6 @@ export function OnboardingWizard() {
             onGoogleSignUp={() => setIsAuthModalOpen(true)}
           />
         </Card>
-      ) : mode === 'progressive' ? (
-        <ProgressiveOnboarding onFinishAll={() => setMode('wizard')} />
       ) : mode === 'unified' ? (
         <Card className="p-6 bg-slate-900 border-slate-800 space-y-4">
           <h3 className="text-base font-bold text-slate-100">Unified Registration & Onboarding Form</h3>

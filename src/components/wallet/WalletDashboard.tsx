@@ -19,6 +19,7 @@ import {
 import { walletEngine, Wallet, WalletTransaction, ReconciliationResult } from '../../lib/wallet/WalletEngine';
 import { Card } from '../ui/Card';
 import { posEngine } from '../../lib/commerce/POSEngine';
+import { parseApiErrorMessage } from '../../lib/api/APIClient';
 
 interface WalletDashboardProps {
   triggerNotification?: (title: string, msg: string, type: 'success' | 'alert' | 'info') => void;
@@ -94,7 +95,7 @@ export function WalletDashboard({ triggerNotification, onNavigateToTab }: Wallet
     } catch (err: any) {
       console.error(err);
       if (triggerNotification) {
-        triggerNotification("Deposit Failed", err.message || "Could not process this deposit.", "alert");
+        triggerNotification("Deposit Failed", parseApiErrorMessage(err, "Could not process this deposit."), "alert");
       }
     }
   };
@@ -117,16 +118,10 @@ export function WalletDashboard({ triggerNotification, onNavigateToTab }: Wallet
       await loadWalletData();
     } catch (err: any) {
       console.error(err);
+      if (triggerNotification) {
+        triggerNotification("Reconciliation Failed", parseApiErrorMessage(err, "Could not reconcile the cash drawer."), "alert");
+      }
     }
-  };
-
-  const handleWalletReset = async () => {
-    // Clear custom key and restore defaults
-    localStorage.removeItem('smme411_wallet_v1');
-    localStorage.removeItem('smme411_wallet_transactions_v1');
-    localStorage.removeItem('smme411_cash_drawer_v1');
-    if (triggerNotification) triggerNotification("Wallet Reset", "Digital balance restored.", "info");
-    await loadWalletData();
   };
 
   return (
@@ -354,13 +349,6 @@ export function WalletDashboard({ triggerNotification, onNavigateToTab }: Wallet
           <h3 className="font-extrabold text-slate-100 text-xs uppercase font-mono tracking-tight">
             Comprehensive Wallet Ledger Audit Feed
           </h3>
-          
-          <button 
-            onClick={handleWalletReset}
-            className="text-[9px] font-mono text-slate-500 hover:text-rose-400 uppercase font-black cursor-pointer"
-          >
-            RESET WALLET STATE
-          </button>
         </div>
 
         <div className="divide-y divide-slate-800/80 max-h-60 overflow-y-auto pr-1 scrollbar-none font-mono text-xxs">

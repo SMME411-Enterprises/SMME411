@@ -21,7 +21,10 @@ export interface RealTimeMetrics {
 
 export class PredictiveAnalytics {
   /**
-   * ML/Heuristic model for predicting future business growth based on current trust score & sales logged
+   * A fixed-bucket heuristic -- NOT a trained ML model -- for projecting
+   * business growth from the current real trust score and revenue. There
+   * is no learned model or historical outcome data behind the growth
+   * factor; it's a 3-tier lookup, labeled honestly as that.
    */
   static async predictBusinessGrowth(businessId: string): Promise<GrowthPrediction> {
     try {
@@ -83,33 +86,68 @@ export class PredictiveAnalytics {
   static async getRealTimeDashboard(): Promise<RealTimeMetrics> {
     try {
       const { data: businesses } = await supabase.from('businesses').select('*');
-      const totalCount = businesses?.length || 15;
+      const list = businesses || [];
 
       // Classify levels
-      const levelMap: Record<string, number> = { DIAMOND: 0, PLATINUM: 1, GOLD: 3, SILVER: 6, BRONZE: 5 };
-      if (businesses) {
-        businesses.forEach((b: any) => {
-          const s = b.trust_score || 450;
-          const lvl = s > 850 ? 'DIAMOND' : s > 750 ? 'PLATINUM' : s > 650 ? 'GOLD' : s > 500 ? 'SILVER' : 'BRONZE';
-          levelMap[lvl] = (levelMap[lvl] || 0) + 1;
-        });
+      const levelMap: Record<string, number> = { DIAMOND: 0, PLATINUM: 0, GOLD: 0, SILVER: 0, BRONZE: 0 };
+      list.forEach((b: any) => {
+        const s = b.trust_score || 450;
+        const lvl = s > 850 ? 'DIAMOND' : s > 750 ? 'PLATINUM' : s > 650 ? 'GOLD' : s > 500 ? 'SILVER' : 'BRONZE';
+        levelMap[lvl] = (levelMap[lvl] || 0) + 1;
+      });
+
+      // Every count below is a real query against a real column/table --
+      // this used to be `totalCount * <fixed ratio>` (0.8/0.2/0.5/0.15)
+      // for every field, none of it derived from any real activity,
+      // registration, verification, or application data.
+      const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+      const newRegistrations = list.filter((b: any) => b.created_at && b.created_at >= thirtyDaysAgo).length;
+      const verificationsCompleted = list.filter((b: any) => b.cipc_active).length;
+
+      let fundingApplications = 0;
+      try {
+        const { count } = await supabase
+          .from('funding_applications')
+          .select('*', { count: 'exact', head: true });
+        fundingApplications = count || 0;
+      } catch {
+        fundingApplications = 0;
       }
 
+      // No real platform-wide "active user" session/login tracking exists
+      // yet (command-centre.js's own founder metrics admit this gap) -- the
+      // closest honest proxy is a business with a real recorded event
+      // (business_events) in the last 30 days, not a fabricated 80% of
+      // total businesses.
+      let activeUsers = 0;
+      try {
+        const { data: recentEvents } = await supabase
+          .from('business_events')
+          .select('business_id')
+          .gte('occurred_at', thirtyDaysAgo);
+        activeUsers = new Set((recentEvents || []).map((e: any) => e.business_id)).size;
+      } catch {
+        activeUsers = 0;
+      }
+
+      const sorted = [...list].sort((a: any, b: any) => (b.trust_score || 0) - (a.trust_score || 0));
+
       return {
-        activeUsers: Math.round(totalCount * 0.8),
-        newRegistrations: Math.round(totalCount * 0.2),
-        verificationsCompleted: Math.round(totalCount * 0.5),
-        fundingApplications: Math.round(totalCount * 0.15),
+        activeUsers,
+        newRegistrations,
+        verificationsCompleted,
+        fundingApplications,
         trustScoreDistribution: Object.entries(levelMap).map(([level, count]) => ({ level, count })),
-        topPerformingBusinesses: (businesses || []).slice(0, 3).map((b: any) => ({
-          name: b.name || 'Local Store',
-          score: b.trust_score || 550,
-          revenue: b.monthly_revenue || 15000
+        topPerformingBusinesses: sorted.slice(0, 3).map((b: any) => ({
+          name: b.business_name,
+          score: b.trust_score || 0,
+          revenue: b.monthly_turnover || 0
         })),
-        alerts: [
-          { type: 'compliance', message: 'CIPC verification API down for scheduled weekend maintenance', severity: 'warning' },
-          { type: 'fraud', message: 'Double bank statement upload detected from user block +2772', severity: 'high' }
-        ]
+        // No real operational/fraud alerting system exists yet -- an
+        // honest empty list, not the two fabricated alerts ("CIPC
+        // verification API down...", "Double bank statement upload
+        // detected...") this used to return on every single call.
+        alerts: []
       };
     } catch (err: any) {
       // No fabricated dashboard -- this used to return fixed counts and

@@ -45,19 +45,31 @@ describe('Onboarding hub', () => {
       const text = ($body[0] as HTMLElement).innerText;
       expect(text, `Page text after 30s was:\n${text.slice(0, 3000)}`).to.include('ONBOARDING HUB');
     });
-    cy.contains('Get Started in 15 Minutes').should('be.visible');
+
+    // The generous timeout above only covered HomePortal's own chrome
+    // (the "Onboarding Hub" title) settling past its real-then-fallback
+    // Supabase calls -- every cy.contains() below checks content inside
+    // the actual QuickOnboarding tab body, which depends on that same
+    // slow real/fallback resolution and was still racing Cypress's
+    // default 4s timeout. This was never actually exercised until now:
+    // CI had been masked for weeks first by an account-level Actions
+    // billing issue, then by a Cypress/Chrome compatibility crash
+    // (cypress-io/cypress#35195) that aborted the whole run before this
+    // spec's assertions ever ran for real.
+    const timeout = { timeout: 30000 };
+    cy.contains('Get Started in 15 Minutes', timeout).should('be.visible');
 
     // The real milestone ladder -- verifying identity, business details,
     // the Business Passport, Trust Score, and funding readiness check --
     // must all be listed as steps, not a fabricated subset.
-    cy.contains('Verify Identity').should('be.visible');
-    cy.contains('Get Business Passport').should('be.visible');
-    cy.contains('Get Trust Score').should('be.visible');
-    cy.contains('Check Funding Readiness').should('be.visible');
+    cy.contains('Verify Identity', timeout).should('be.visible');
+    cy.contains('Get Business Passport', timeout).should('be.visible');
+    cy.contains('Get Trust Score', timeout).should('be.visible');
+    cy.contains('Check Funding Readiness', timeout).should('be.visible');
 
     // No session is authenticated -- the header must still show the
     // logged-out Log In / Sign Up controls, not a fabricated signed-in user.
-    cy.contains('Log In').should('be.visible');
-    cy.contains('Sign Up').should('be.visible');
+    cy.contains('Log In', timeout).should('be.visible');
+    cy.contains('Sign Up', timeout).should('be.visible');
   });
 });

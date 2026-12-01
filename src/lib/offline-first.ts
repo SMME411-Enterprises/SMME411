@@ -1,6 +1,7 @@
 // src/lib/offline-first.ts
 import { safeStorage as localStorage } from './safeStorage';
 import { api, APIError } from './api/APIClient';
+import { openDB, type IDBPDatabase } from 'idb';
 
 export interface OfflineQueueItem {
   id: string;
@@ -108,10 +109,160 @@ export const REJECTION_CODES: Record<string, { title: string; description: strin
   }
 };
 
+// Real local database, replacing the previous localStorage-backed queue:
+// a synchronous ~5-10MB string-only JSON blob with no indexing. IndexedDB
+// is the durable store now (real capacity, real per-store structure); a
+// small in-memory cache mirrors it so every existing call site --
+// `getQueue()`, `saveQueue()`, etc. -- can keep its synchronous public
+// signature (several callers across the app use these inline in render
+// and in `useState`'s lazy initializer, which a Promise-returning method
+// can't serve). Writes update the cache immediately, then persist to
+// IndexedDB in the background; reads come straight from the cache.
+const OFFLINE_DB_NAME = 'smme411_offline_db';
+const OFFLINE_DB_VERSION = 1;
+const QUEUE_STORE = 'queue';
+const AUDIT_STORE = 'audit';
+const CONFLICTS_STORE = 'conflicts';
+const MIGRATION_FLAG_KEY = 'trader_os_offline_idb_migrated';
+
+let offlineDbPromise: Promise<IDBPDatabase> | null = null;
+
+function getOfflineDb(): Promise<IDBPDatabase> | null {
+  if (typeof indexedDB === 'undefined') return null;
+  if (!offlineDbPromise) {
+    offlineDbPromise = openDB(OFFLINE_DB_NAME, OFFLINE_DB_VERSION, {
+      upgrade(db) {
+        if (!db.objectStoreNames.contains(QUEUE_STORE)) db.createObjectStore(QUEUE_STORE, { keyPath: 'id' });
+        if (!db.objectStoreNames.contains(AUDIT_STORE)) db.createObjectStore(AUDIT_STORE, { keyPath: 'id' });
+        if (!db.objectStoreNames.contains(CONFLICTS_STORE)) db.createObjectStore(CONFLICTS_STORE, { keyPath: 'id' });
+      }
+    });
+  }
+  return offlineDbPromise;
+}
+
+async function readStore<T>(storeName: string): Promise<T[]> {
+  const db = await getOfflineDb();
+  if (!db) return [];
+  return db.getAll(storeName);
+}
+
+// Replaces the whole store's contents with `items`, matching the existing
+// saveQueue(items)/saveConflicts(items) semantics of "this is the full,
+// current list" rather than an incremental diff.
+async function writeStore<T>(storeName: string, items: T[]): Promise<void> {
+  const db = await getOfflineDb();
+  if (!db) return;
+  const tx = db.transaction(storeName, 'readwrite');
+  await tx.store.clear();
+  await Promise.all(items.map((item) => tx.store.put(item)));
+  await tx.done;
+}
+
 class OfflineFirstEngine {
   private STORAGE_KEY = 'trader_os_offline_queue';
   private CONFLICTS_KEY = 'trader_os_offline_conflicts';
   private AUDIT_KEY = 'trader_os_sync_audit_log';
+
+  private cachedQueue: OfflineQueueItem[] = [];
+  private cachedAuditLogs: OfflineAuditLogEntry[] = [];
+  private cachedConflicts: OfflineConflict[] = [];
+  private ready: Promise<void>;
+
+  // Guards against duplicate submissions: syncNow() is called independently
+  // from at least 7 sites (queueAction()'s auto-trigger, the service-worker
+  // relay, App.tsx, OfflineStatusBanner, SyncPendingToast,
+  // ItemizedSyncQueueTracker, FieldAgentApp's manual "Sync Now" button) with
+  // no shared lock between them. On reconnect it's realistic for several of
+  // these to fire within the same tick (the browser's `online` event, a
+  // relayed Background Sync message, and a user's manual tap). Each queue
+  // item isn't marked `synced` until after processAction() resolves, so two
+  // concurrent syncNow() runs would both read the same unsynced items and
+  // independently POST them -- duplicate business registrations, duplicate
+  // field-visit rows, since neither backend route is itself idempotent.
+  // Tracking the in-flight run and handing every concurrent caller that
+  // same promise (rather than starting a second run) closes the race.
+  private syncInFlight: Promise<{
+    syncedCount: number;
+    failedCount: number;
+    syncedItems: OfflineQueueItem[];
+    failedItems: OfflineQueueItem[];
+    skippedItems?: OfflineQueueItem[];
+  }> | null = null;
+
+  constructor() {
+    this.ready = this.hydrate();
+  }
+
+  // One-time migration from the old localStorage keys into IndexedDB, so
+  // an existing user's real pending queue/audit log/conflicts aren't
+  // silently dropped by this storage-layer swap. Guarded by a flag so it
+  // only ever runs once per browser.
+  private async hydrate(): Promise<void> {
+    if (typeof indexedDB === 'undefined') {
+      // No IndexedDB available (e.g. a non-browser test context) --
+      // fall back to reading whatever's in localStorage directly into the
+      // cache so the engine still works, just without real local-DB
+      // durability.
+      this.cachedQueue = this.readLegacyLocalStorage<OfflineQueueItem>(this.STORAGE_KEY);
+      this.cachedAuditLogs = this.readLegacyLocalStorage<OfflineAuditLogEntry>(this.AUDIT_KEY);
+      this.cachedConflicts = this.readLegacyLocalStorage<OfflineConflict>(this.CONFLICTS_KEY);
+      return;
+    }
+
+    const alreadyMigrated = localStorage.getItem(MIGRATION_FLAG_KEY) === '1';
+    if (!alreadyMigrated) {
+      const legacyQueue = this.readLegacyLocalStorage<OfflineQueueItem>(this.STORAGE_KEY);
+      const legacyAudit = this.readLegacyLocalStorage<OfflineAuditLogEntry>(this.AUDIT_KEY);
+      const legacyConflicts = this.readLegacyLocalStorage<OfflineConflict>(this.CONFLICTS_KEY);
+      if (legacyQueue.length) await writeStore(QUEUE_STORE, legacyQueue);
+      if (legacyAudit.length) await writeStore(AUDIT_STORE, legacyAudit);
+      if (legacyConflicts.length) await writeStore(CONFLICTS_STORE, legacyConflicts);
+      localStorage.setItem(MIGRATION_FLAG_KEY, '1');
+    }
+
+    this.cachedQueue = await readStore<OfflineQueueItem>(QUEUE_STORE);
+    this.cachedAuditLogs = await readStore<OfflineAuditLogEntry>(AUDIT_STORE);
+    this.cachedConflicts = await readStore<OfflineConflict>(CONFLICTS_STORE);
+  }
+
+  private readLegacyLocalStorage<T>(key: string): T[] {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  // Lets a caller that genuinely needs the post-hydration state (e.g. a
+  // test, or code running at module-load time before any UI has mounted)
+  // await it. Every existing synchronous method below still works
+  // immediately off the in-memory cache; this is only for callers that
+  // care about the very first read being real.
+  whenReady(): Promise<void> {
+    return this.ready;
+  }
+
+  // Registers a Background Sync request so the browser can wake the
+  // service worker (public/sw.js) to relay a sync trigger back to this
+  // page even if the 'online' event is missed (tab backgrounded, etc).
+  // Safari/iOS has no SyncManager -- the existing `online`-event-listener
+  // path (elsewhere in the app) remains the fallback there.
+  private registerBackgroundSync(): void {
+    try {
+      if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+      navigator.serviceWorker.ready
+        .then((registration: any) => {
+          if (registration && 'sync' in registration) {
+            return registration.sync.register('offline-queue');
+          }
+        })
+        .catch(() => { /* Background Sync unsupported or registration failed -- online-event fallback still applies */ });
+    } catch {
+      /* ignore */
+    }
+  }
 
   // Queue any action to client storage when offline/online
   async queueAction(
@@ -119,6 +270,11 @@ class OfflineFirstEngine {
     data: any,
     priority?: 'high' | 'medium' | 'low'
   ): Promise<OfflineQueueItem> {
+    // Without this, a call made in the brief window right after
+    // construction could race hydrate()'s own (later-resolving) cache
+    // assignment and have its write clobbered.
+    await this.ready;
+
     const queueItem: OfflineQueueItem = {
       id: `off-${Math.floor(100000 + Math.random() * 900000)}`,
       action,
@@ -149,6 +305,12 @@ class OfflineFirstEngine {
 
     console.log(`[Offline Engine] Action ${action} queued successfully.`, queueItem);
 
+    // Ask the browser to wake this page (or its service worker, which
+    // relays back via postMessage) on reconnect, in addition to the
+    // immediate attempt below -- covers the case where connectivity
+    // returns after the page/tab is backgrounded or closed.
+    this.registerBackgroundSync();
+
     // Attempt instant sync if connected
     if (navigator.onLine) {
       this.syncNow({ force: false });
@@ -157,32 +319,24 @@ class OfflineFirstEngine {
     return queueItem;
   }
 
-  // Get active queue from local state
+  // Get active queue from the in-memory cache (mirrors IndexedDB -- see
+  // hydrate()/writeStore() above). A fresh agent/browser with no stored
+  // queue has an empty queue -- this used to fabricate six plausible-
+  // looking "already registered" businesses (including fake CIPC-
+  // mismatch/phone-validation/network-timeout sync failures with invented
+  // error codes) on first load, indistinguishable from real synced or
+  // failed registrations. Beyond being fabricated telemetry, a fake
+  // "failed" record could be opened in AgentSelfCorrectionModal and
+  // resubmitted, turning invented seed data into a real business
+  // registration attempt against the live backend.
   getQueue(): OfflineQueueItem[] {
-    try {
-      const raw = localStorage.getItem(this.STORAGE_KEY);
-      if (raw) {
-        return JSON.parse(raw);
-      }
-
-      // A fresh agent/browser with no stored queue has an empty queue --
-      // this used to fabricate six plausible-looking "already registered"
-      // businesses (including fake CIPC-mismatch/phone-validation/network-
-      // timeout sync failures with invented error codes) and persist them
-      // to localStorage on first load, indistinguishable from real synced
-      // or failed registrations. Beyond being fabricated telemetry, a
-      // fake "failed" record could be opened in AgentSelfCorrectionModal
-      // and resubmitted, turning invented seed data into a real business
-      // registration attempt against the live backend.
-      return [];
-    } catch {
-      return [];
-    }
+    return this.cachedQueue;
   }
 
   saveQueue(items: OfflineQueueItem[]) {
-    localStorage.setItem(this.STORAGE_KEY, JSON.stringify(items));
+    this.cachedQueue = items;
     window.dispatchEvent(new Event('offline_queue_updated'));
+    writeStore(QUEUE_STORE, items).catch((err) => console.error('[Offline Engine] Failed to persist queue to IndexedDB:', err));
   }
 
   updateItem(id: string, updates: Partial<OfflineQueueItem>) {
@@ -200,14 +354,10 @@ class OfflineFirstEngine {
     this.saveQueue(filtered);
   }
 
-  // Audit Logging Methods
+  // Audit Logging Methods -- same in-memory-cache-mirrors-IndexedDB
+  // pattern as the queue above.
   getAuditLogs(): OfflineAuditLogEntry[] {
-    try {
-      const raw = localStorage.getItem(this.AUDIT_KEY);
-      return raw ? JSON.parse(raw) : [];
-    } catch {
-      return [];
-    }
+    return this.cachedAuditLogs;
   }
 
   addAuditEntry(entry: Omit<OfflineAuditLogEntry, 'id'>) {
@@ -217,30 +367,65 @@ class OfflineFirstEngine {
       ...entry
     };
     logs.unshift(newEntry);
-    // Keep last 100 audit entries
-    const trimmed = logs.slice(0, 100);
-    localStorage.setItem(this.AUDIT_KEY, JSON.stringify(trimmed));
+    // The 100-entry cap used to exist because of localStorage's size
+    // limit; IndexedDB has real capacity, so this is now just a sane
+    // bound for list-rendering, raised accordingly.
+    const trimmed = logs.slice(0, 500);
+    this.cachedAuditLogs = trimmed;
     window.dispatchEvent(new Event('offline_audit_updated'));
+    writeStore(AUDIT_STORE, trimmed).catch((err) => console.error('[Offline Engine] Failed to persist audit log to IndexedDB:', err));
   }
 
   clearAuditLogs() {
-    localStorage.removeItem(this.AUDIT_KEY);
+    this.cachedAuditLogs = [];
     window.dispatchEvent(new Event('offline_audit_updated'));
+    writeStore(AUDIT_STORE, []).catch((err) => console.error('[Offline Engine] Failed to clear audit log in IndexedDB:', err));
   }
 
-  // Background Sync simulator with prioritized retry, exponential backoff, and granular per-item progress tracking
-  async syncNow(options: { 
-    force?: boolean; 
+  // Public entry point -- collapses concurrent calls into the one in-flight
+  // run (see syncInFlight above) instead of racing duplicate submissions.
+  // A caller whose own options differ from the in-flight run's (e.g. one
+  // site wants criticalOnly, another doesn't) gets that in-flight run's
+  // result rather than its own variant -- an acceptable trade-off since the
+  // alternative is actual duplicate network submissions, not just a
+  // slightly different result shape.
+  async syncNow(options: {
+    force?: boolean;
     criticalOnly?: boolean;
     failedOnly?: boolean;
     onItemProgress?: (event: SyncItemProgressEvent) => void;
-  } = { force: false }): Promise<{ 
-    syncedCount: number; 
-    failedCount: number; 
-    syncedItems: OfflineQueueItem[]; 
+  } = { force: false }): Promise<{
+    syncedCount: number;
+    failedCount: number;
+    syncedItems: OfflineQueueItem[];
     failedItems: OfflineQueueItem[];
     skippedItems?: OfflineQueueItem[];
   }> {
+    if (this.syncInFlight) {
+      console.log('[Offline Engine] syncNow() called while a sync is already in progress -- awaiting the in-flight run instead of starting a duplicate.');
+      return this.syncInFlight;
+    }
+    const run = this.syncNowInner(options).finally(() => {
+      this.syncInFlight = null;
+    });
+    this.syncInFlight = run;
+    return run;
+  }
+
+  // Background Sync simulator with prioritized retry, exponential backoff, and granular per-item progress tracking
+  private async syncNowInner(options: {
+    force?: boolean;
+    criticalOnly?: boolean;
+    failedOnly?: boolean;
+    onItemProgress?: (event: SyncItemProgressEvent) => void;
+  } = { force: false }): Promise<{
+    syncedCount: number;
+    failedCount: number;
+    syncedItems: OfflineQueueItem[];
+    failedItems: OfflineQueueItem[];
+    skippedItems?: OfflineQueueItem[];
+  }> {
+    await this.ready;
     const queue = this.getQueue();
     let pending = queue.filter(item => !item.synced);
 
@@ -779,19 +964,16 @@ class OfflineFirstEngine {
     }
   }
 
-  // Get active conflicts
+  // Get active conflicts -- same in-memory-cache-mirrors-IndexedDB
+  // pattern as the queue above.
   getConflicts(): OfflineConflict[] {
-    try {
-      const raw = localStorage.getItem(this.CONFLICTS_KEY);
-      return raw ? JSON.parse(raw) : [];
-    } catch {
-      return [];
-    }
+    return this.cachedConflicts;
   }
 
   saveConflicts(items: OfflineConflict[]) {
-    localStorage.setItem(this.CONFLICTS_KEY, JSON.stringify(items));
+    this.cachedConflicts = items;
     window.dispatchEvent(new Event('offline_conflicts_updated'));
+    writeStore(CONFLICTS_STORE, items).catch((err) => console.error('[Offline Engine] Failed to persist conflicts to IndexedDB:', err));
   }
 
   resolveConflict(id: string, resolution: 'local' | 'server' | 'merge', mergedData?: any) {
@@ -857,6 +1039,18 @@ class OfflineFirstEngine {
 }
 
 export const offlineFirstEngine = new OfflineFirstEngine();
+
+// public/sw.js's 'sync' handler relays a Background Sync wake-up to this
+// page via postMessage (it has no safe way to call these auth-aware
+// endpoints itself) -- this is the receiving end, triggering the same
+// flush the 'online' event listener elsewhere in the app already does.
+if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.addEventListener('message', (event: MessageEvent) => {
+    if (event.data?.type === 'TRIGGER_OFFLINE_SYNC') {
+      offlineFirstEngine.syncNow({ force: false });
+    }
+  });
+}
 
 export const SuperAppOffline = {
   syncNow: (options?: { force?: boolean; criticalOnly?: boolean }) => offlineFirstEngine.syncNow(options),

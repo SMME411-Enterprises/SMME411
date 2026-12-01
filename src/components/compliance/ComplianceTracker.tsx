@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { ShieldCheck, FileCheck, Landmark, Clipboard, CheckCircle2, AlertTriangle, Printer, Trash2, Plus, ArrowRight, Sparkles, RefreshCw, Award, Lock, Unlock, Check, CheckCircle, HelpCircle, Eye, ShieldAlert, Users } from 'lucide-react';
+import { ShieldCheck, FileCheck, Landmark, Clipboard, CheckCircle2, AlertTriangle, Printer, Trash2, Plus, ArrowRight, Sparkles, RefreshCw, Award, Lock, Unlock, Check, CheckCircle, HelpCircle, Eye, ShieldAlert, Users, ExternalLink } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import QRCode from 'qrcode';
 import { BusinessInfo, SLAContract } from '../../types';
@@ -14,6 +14,7 @@ import { BeneficialOwnership } from './BeneficialOwnership';
 import { DataSovereignty, RegionStatus } from '../../lib/compliance/data-sovereignty';
 import EffortlessCompliance from './EffortlessCompliance';
 import { Card } from '../ui/Card';
+import { RealMunicipalLicenceApplication } from './RealMunicipalLicenceApplication';
 
 interface ComplianceTrackerProps {
   businessInfo: BusinessInfo;
@@ -21,7 +22,10 @@ interface ComplianceTrackerProps {
   // newTrustScore, when present, is the real post-verification score
   // returned by the backend (trustService.verifyElement's pointsResult.
   // newScore) -- callers should prefer it over guessing their own delta.
-  onCIPCRegister: (cipcNumber: string, sarsNum?: string, uifNum?: string, coidaNum?: string, newTrustScore?: number) => void;
+  // simulated is true when the backend's own response indicates no live
+  // CIPC/SARS registry is connected on this deployment (format-check only)
+  // -- callers must not show an unconditional "Verified" claim when true.
+  onCIPCRegister: (cipcNumber: string, sarsNum?: string, uifNum?: string, coidaNum?: string, newTrustScore?: number, simulated?: boolean) => void;
   onBankAccountOpen: (bankName: string, accountNum: string, newTrustScore?: number) => void;
   onApplyPermit: () => void;
   onSaveSLA: (contract: any) => void;
@@ -39,7 +43,13 @@ export default function ComplianceTracker({
   onDeleteSLA,
   businessTier = 'tier1'
 }: ComplianceTrackerProps) {
-  const [activeSubTab, setActiveSubTab] = useState<'effortless' | 'cipc' | 'banking' | 'permit' | 'sla' | 'certification' | 'beneficial_ownership'>('effortless');
+  // Defaults to 'cipc' instead of 'effortless' -- the AI-chat/filing-calendar
+  // tab accepts an onCIPCRegister prop it never actually calls, so a user
+  // landing on this screen to register their CIPC number (the single most
+  // common reason to open Compliance at all) used to need an extra click
+  // just to reach the one sub-tab that can actually do that. All sub-tabs,
+  // including 'effortless', stay equally one click away either way.
+  const [activeSubTab, setActiveSubTab] = useState<'effortless' | 'cipc' | 'banking' | 'permit' | 'sla' | 'certification' | 'beneficial_ownership'>('cipc');
 
   const [readiness, setReadiness] = useState<CertificationReadiness[]>([]);
   const [loadingReadiness, setLoadingReadiness] = useState(false);
@@ -582,7 +592,8 @@ export default function ComplianceTracker({
           sarsRes?.success ? cipcForm.sarsTaxNumber.trim() : undefined,
           undefined,
           undefined,
-          typeof realNewScore === 'number' ? realNewScore : undefined
+          typeof realNewScore === 'number' ? realNewScore : undefined,
+          simulated
         );
         setCipcVerifyResult({
           success: true,
@@ -761,8 +772,8 @@ export default function ComplianceTracker({
           <div className="space-y-6">
             <div className="flex flex-col md:flex-row justify-between border-b border-slate-800 pb-4 gap-4 items-start md:items-center">
               <div>
-                <h3 className="font-extrabold text-slate-100 text-base">CIPC Auto-Incorporator Pipeline</h3>
-                <p className="text-xxs text-slate-400">Establish standard B-BBEE Level 1 verified companies</p>
+                <h3 className="font-extrabold text-slate-100 text-base">CIPC Company Registration</h3>
+                <p className="text-xxs text-slate-400">Register manually at BizPortal, then record your real numbers here</p>
               </div>
 
               {businessInfo.registered ? (
@@ -834,56 +845,83 @@ export default function ComplianceTracker({
                 </div>
               </div>
             ) : (
-              <form onSubmit={handleCIPCSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-950 p-5 rounded-xl border border-slate-800">
-                <div className="md:col-span-2 border-b border-slate-800 pb-2 space-y-1">
-                  <span className="text-xs font-bold text-slate-300">Record Your Real CIPC / SARS Numbers</span>
-                  <p className="text-[10px] text-slate-500">
-                    SMME411 doesn't file company registrations with CIPC or SARS directly -- register for free at{' '}
-                    <a href="https://www.bizportal.gov.za" target="_blank" rel="noreferrer" className="text-blue-400 underline">bizportal.gov.za</a>{' '}
-                    (and SARS eFiling for your tax number), then enter your real numbers below. We verify the format and add them to your profile.
-                  </p>
-                </div>
-
-                <div>
-                  <label className="block text-xxs text-slate-400 mb-1">CIPC Registration Number</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. K2026/194828/07"
-                    value={cipcForm.registrationNumber}
-                    onChange={e => setCipcForm({...cipcForm, registrationNumber: e.target.value})}
-                    className="w-full bg-slate-900 border border-slate-800 rounded-md p-2 text-xs text-slate-100 placeholder-slate-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xxs text-slate-400 mb-1">SARS Tax Reference Number (optional)</label>
-                  <input
-                    type="text"
-                    placeholder="10-digit tax reference number"
-                    value={cipcForm.sarsTaxNumber}
-                    onChange={e => setCipcForm({...cipcForm, sarsTaxNumber: e.target.value})}
-                    className="w-full bg-slate-900 border border-slate-800 rounded-md p-2 text-xs text-slate-100 placeholder-slate-500"
-                  />
-                </div>
-
-                {cipcVerifyResult && (
-                  <div className={`md:col-span-2 rounded-lg px-3 py-2 text-[11px] ${cipcVerifyResult.success ? 'bg-emerald-500/10 border border-emerald-500/30 text-emerald-300' : 'bg-red-500/10 border border-red-500/30 text-red-300'}`}>
-                    {cipcVerifyResult.message}
+              <div className="space-y-4">
+                <div className="bg-slate-950 rounded-xl p-5 border border-slate-800 space-y-3">
+                  <div className="flex items-center justify-between flex-wrap gap-2">
+                    <span className="text-xs font-bold text-slate-200">How To Register: Do It Yourself At BizPortal (Free)</span>
+                    <a
+                      href="https://www.bizportal.gov.za"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-400 border border-blue-900/50 bg-blue-950/20 rounded-lg px-2.5 py-1 hover:text-blue-300"
+                    >
+                      Open bizportal.gov.za <ExternalLink className="w-3 h-3" />
+                    </a>
                   </div>
-                )}
-
-                <div className="md:col-span-2 pt-2 border-t border-slate-900 flex justify-between items-center">
-                  <span className="text-[10px] text-slate-500">Format validation only -- no live CIPC/SARS registry is connected on this deployment.</span>
-                  <button
-                    type="submit"
-                    disabled={isSubmitCipc}
-                    className="bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs py-2 px-4 rounded-xl flex items-center gap-1 shadow-md shadow-blue-500/10 active:scale-95 disabled:bg-slate-800"
-                  >
-                    {isSubmitCipc ? 'Verifying...' : 'Verify & Save'} <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
+                  <p className="text-[10px] text-slate-500">
+                    SMME411 has no live connection to CIPC or SARS -- it can't file your registration for you. BizPortal is the real, official, free government portal for registering a company. Complete these steps there yourself, then come back and enter your numbers below.
+                  </p>
+                  <ol className="space-y-2 text-[11px] text-slate-300">
+                    <li className="flex gap-2"><span className="font-mono text-blue-400 font-bold">1.</span> Create a free BizPortal account using your RSA ID number and a valid email/cellphone.</li>
+                    <li className="flex gap-2"><span className="font-mono text-blue-400 font-bold">2.</span> Choose "Register a Company" and reserve a company name (or register with your ID number as the name, which is free and instant).</li>
+                    <li className="flex gap-2"><span className="font-mono text-blue-400 font-bold">3.</span> Complete the CoR14.1 incorporation form and pay the CIPC fee (card or EFT, paid directly to CIPC via BizPortal -- SMME411 never handles this payment).</li>
+                    <li className="flex gap-2"><span className="font-mono text-blue-400 font-bold">4.</span> Download your CoR14.3 registration certificate once CIPC issues it -- this has your real registration number (e.g. K2026/194828/07).</li>
+                    <li className="flex gap-2"><span className="font-mono text-blue-400 font-bold">5.</span> Optional but recommended: register for SARS eFiling at efiling.sars.gov.za to get your 10-digit income tax reference number.</li>
+                    <li className="flex gap-2"><span className="font-mono text-blue-400 font-bold">6.</span> Enter your real CIPC number (and SARS number, if you have one) in the form below. We check the format and save them to your profile.</li>
+                  </ol>
                 </div>
-              </form>
+
+                <form onSubmit={handleCIPCSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-950 p-5 rounded-xl border border-slate-800">
+                  <div className="md:col-span-2 border-b border-slate-800 pb-2 space-y-1">
+                    <span className="text-xs font-bold text-slate-300">Record Your Real CIPC / SARS Numbers</span>
+                    <p className="text-[10px] text-slate-500">
+                      Already registered at{' '}
+                      <a href="https://www.bizportal.gov.za" target="_blank" rel="noreferrer" className="text-blue-400 underline">bizportal.gov.za</a>?{' '}
+                      Enter your real numbers below -- we verify the format and add them to your profile.
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="block text-xxs text-slate-400 mb-1">CIPC Registration Number</label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. K2026/194828/07"
+                      value={cipcForm.registrationNumber}
+                      onChange={e => setCipcForm({...cipcForm, registrationNumber: e.target.value})}
+                      className="w-full bg-slate-900 border border-slate-800 rounded-md p-2 text-xs text-slate-100 placeholder-slate-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xxs text-slate-400 mb-1">SARS Tax Reference Number (optional)</label>
+                    <input
+                      type="text"
+                      placeholder="10-digit tax reference number"
+                      value={cipcForm.sarsTaxNumber}
+                      onChange={e => setCipcForm({...cipcForm, sarsTaxNumber: e.target.value})}
+                      className="w-full bg-slate-900 border border-slate-800 rounded-md p-2 text-xs text-slate-100 placeholder-slate-500"
+                    />
+                  </div>
+
+                  {cipcVerifyResult && (
+                    <div className={`md:col-span-2 rounded-lg px-3 py-2 text-[11px] ${cipcVerifyResult.success ? 'bg-emerald-500/10 border border-emerald-500/30 text-emerald-300' : 'bg-red-500/10 border border-red-500/30 text-red-300'}`}>
+                      {cipcVerifyResult.message}
+                    </div>
+                  )}
+
+                  <div className="md:col-span-2 pt-2 border-t border-slate-900 flex justify-between items-center">
+                    <span className="text-[10px] text-slate-500">Format validation only -- no live CIPC/SARS registry is connected on this deployment.</span>
+                    <button
+                      type="submit"
+                      disabled={isSubmitCipc}
+                      className="bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs py-2 px-4 rounded-xl flex items-center gap-1 shadow-md shadow-blue-500/10 active:scale-95 disabled:bg-slate-800"
+                    >
+                      {isSubmitCipc ? 'Verifying...' : 'Verify & Save'} <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </form>
+              </div>
             )}
 
             {/* POPIA Data Sovereignty Check */}
@@ -1062,6 +1100,8 @@ export default function ComplianceTracker({
             rather than 'approved'. */}
         {activeSubTab === 'permit' && (
           <div className="space-y-6">
+            <RealMunicipalLicenceApplication businessId={businessInfo.id} />
+
             <div className="flex flex-col md:flex-row justify-between border-b border-slate-800 pb-4 gap-4 items-start md:items-center">
               <div>
                 <h3 className="font-extrabold text-slate-100 text-base">Informal Trading Readiness Checklist</h3>
@@ -1854,7 +1894,7 @@ export default function ComplianceTracker({
               {/* Left Column: Live Verifiable Certificate Card */}
               <div className="lg:col-span-5 space-y-4">
                 <div>
-                  <h4 className="text-sm font-semibold text-slate-100">Verifiable Ledger Passport Card</h4>
+                  <h4 className="text-sm font-semibold text-slate-100">Business Passport</h4>
                   <p className="text-xxs text-slate-400">Your portable compliance identity containing certified trust anchors, downloadable as a PDF record or shareable via a secure link.</p>
                 </div>
                 <div className="flex justify-center">

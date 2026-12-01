@@ -169,8 +169,8 @@ export class MunicipalIntegration {
     applicationData: any
   ): Promise<{ success: boolean; applicationId: string; message: string }> {
     const applicationId = `LIC-${Date.now()}-${municipalityId.toUpperCase()}`;
-    
-    await this.supabase
+
+    const { error } = await this.supabase
       .from('licence_applications')
       .insert({
         business_id: businessId,
@@ -182,10 +182,14 @@ export class MunicipalIntegration {
         created_at: new Date()
       });
 
+    if (error) {
+      throw new Error(`Failed to submit licence application: ${error.message}`);
+    }
+
     return {
       success: true,
       applicationId,
-      message: 'Licence application submitted. Processing time: 5-10 business days.'
+      message: 'Licence application submitted. A municipal reviewer will approve or reject it -- there is no automatic approval.'
     };
   }
 
@@ -201,6 +205,82 @@ export class MunicipalIntegration {
     }
 
     return data || [];
+  }
+
+  // Admin-side review queue -- there is no real per-municipality staff
+  // identity/tenant mapping yet (see MunicipalityOS.tsx's own disclosure
+  // that municipality-to-business linkage isn't built out), so this lists
+  // across all municipalities rather than pretending to scope to "your"
+  // municipality. Gated by requireAdminRole in backend/routes/municipal.js,
+  // same as the funder/disbursement admin actions elsewhere in this app.
+  // This used to run with no .limit()/.range() at all -- fine for a demo
+  // with a handful of seeded applications, but a municipality's admin
+  // review queue would degrade badly (and eventually hit PostgREST's own
+  // 1000-row cap) once real permit applications number in the hundreds.
+  // Paginated by default; a caller that genuinely needs everything (there
+  // is none today) can still pass a large limit explicitly.
+  async listLicenceApplications(filter?: { status?: string; limit?: number; offset?: number }): Promise<any[]> {
+    const limit = Math.min(Math.max(Number(filter?.limit) || 50, 1), 200);
+    const offset = Math.max(Number(filter?.offset) || 0, 0);
+
+    let query = this.supabase
+      .from('licence_applications')
+      .select('*, businesses(business_name, location)')
+      .order('created_at', { ascending: false })
+      .range(offset, offset + limit - 1);
+
+    if (filter?.status) {
+      query = query.eq('status', filter.status);
+    }
+
+    const { data, error } = await query;
+    if (error) {
+      throw new Error(`Failed to list licence applications: ${error.message}`);
+    }
+    return data || [];
+  }
+
+  // The only place any licence_applications.status row ever actually
+  // changes out of 'pending' -- previously nothing did, so every real
+  // application submitted through applyForLicence() above was stuck
+  // pending forever regardless of what a municipality decided in the real
+  // world. Admin-gated for now (see listLicenceApplications comment).
+  async decideLicenceApplication(
+    applicationId: string,
+    decision: 'approved' | 'rejected',
+    decidedBy: string,
+    notes?: string
+  ): Promise<{ success: boolean; application: any }> {
+    const { data: existing } = await this.supabase
+      .from('licence_applications')
+      .select('*')
+      .eq('application_id', applicationId)
+      .maybeSingle();
+
+    if (!existing) {
+      throw new Error(`Licence application "${applicationId}" was not found.`);
+    }
+    if (existing.status !== 'pending') {
+      throw new Error(`Licence application "${applicationId}" has already been ${existing.status}.`);
+    }
+
+    const { data, error } = await this.supabase
+      .from('licence_applications')
+      .update({
+        status: decision,
+        decision_notes: notes || null,
+        decided_by: decidedBy,
+        decided_at: new Date()
+      })
+      .eq('application_id', applicationId)
+      .select()
+      .single();
+
+    if (error) {
+      throw new Error(`Failed to record decision: ${error.message}`);
+    }
+
+    return { success: true, application: data };
   }
 
   async getMunicipalCompliance(businessId: string): Promise<{

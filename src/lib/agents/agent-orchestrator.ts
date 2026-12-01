@@ -11,12 +11,8 @@ import { MorningOperations } from './morning-operations';
 import { AfternoonOperations } from './afternoon-operations';
 import { WeeklyOperations } from './weekly-operations';
 import { ContentPipeline } from '../marketing/content-pipeline';
-import { AdvertisingAutomation } from '../marketing/advertising-automation';
 import { PartnershipPipeline } from '../sales/partnership-pipeline';
-import { OnboardingFlow } from '../customer-success/onboarding-flow';
-import { SupportAutomation } from '../customer-success/support-automation';
 import { MONTHLY_TARGETS, REVENUE_STREAMS } from '../kpis/monthly-targets';
-import { DailyKPIDashboard } from '../kpis/daily-dashboard';
 import { createServerSupabaseClient } from '../supabase/serverClient';
 import { AlertSystem } from '../alerts';
 
@@ -107,11 +103,15 @@ export class AgentOrchestrator {
   private afternoonOps = new AfternoonOperations();
   private weeklyOps = new WeeklyOperations();
   private contentPipeline = new ContentPipeline();
-  private advertisingAutomation = new AdvertisingAutomation();
   private partnershipPipeline = new PartnershipPipeline();
-  private onboardingFlow = new OnboardingFlow();
-  private supportAutomation = new SupportAutomation();
-  private dailyKPIDashboard = new DailyKPIDashboard();
+  // AdvertisingAutomation and SupportAutomation used to be instantiated
+  // here with no real caller anywhere (no scheduled task, route, or UI ever
+  // invoked them) -- AdvertisingAutomation had no real ad-platform API to
+  // back it (confirmed no Facebook/Google Ads integration exists anywhere
+  // in this app), and SupportAutomation duplicated the real, actually-wired
+  // classifier in ../ai/intent-classifier.ts with its own disconnected
+  // keyword matcher. Deleted both rather than leaving dead weight that
+  // looked, from the class names alone, like real running automation.
 
   constructor() {
     this.successAgent = new EntrepreneurSuccessAgent();
@@ -507,11 +507,7 @@ export class AgentOrchestrator {
   getAfternoonOps() { return this.afternoonOps; }
   getWeeklyOps() { return this.weeklyOps; }
   getContentPipeline() { return this.contentPipeline; }
-  getAdvertisingAutomation() { return this.advertisingAutomation; }
   getPartnershipPipeline() { return this.partnershipPipeline; }
-  getOnboardingFlow() { return this.onboardingFlow; }
-  getSupportAutomation() { return this.supportAutomation; }
-  getDailyKPIDashboard() { return this.dailyKPIDashboard; }
   getMonthlyTargets() { return MONTHLY_TARGETS; }
   getRevenueStreams() { return REVENUE_STREAMS; }
 }

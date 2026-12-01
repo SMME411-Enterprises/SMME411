@@ -150,12 +150,42 @@ router.post('/payfast-itn', async (req, res) => {
       return res.status(400).send('Amount mismatch');
     }
 
-    await supabase.from('pos_gateway_payments').update({
+    // Same atomic-claim fix as certificates.js's Payfast ITN handler: the
+    // read-based idempotency check above only guards against a redelivered
+    // ITN, not a genuinely concurrent delivery landing within the same
+    // instant. Conditioning the update on status still being 'pending'
+    // means only one concurrent delivery can ever claim this payment.
+    const { data: claimedRows, error: claimErr } = await supabase.from('pos_gateway_payments').update({
       status: 'completed',
       gateway_reference: payload.pf_payment_id || null,
       completed_at: new Date().toISOString(),
       updated_at: new Date().toISOString()
-    }).eq('id', m_payment_id);
+    }).eq('id', m_payment_id).eq('status', 'pending').select('id');
+
+    if (claimErr) {
+      logError(`[POS Gateway ITN] Could not claim payment ${m_payment_id}:`, claimErr.message);
+      return res.status(500).send('Could not record payment');
+    }
+    if (!claimedRows || claimedRows.length === 0) {
+      logInfo(`[POS Gateway ITN] Payment ${m_payment_id} already claimed by a concurrent ITN delivery.`);
+      return res.status(200).send('OK');
+    }
+
+    // Marks the real pos_transactions row (468_wallet_and_pos_sync.sql)
+    // completed server-side the moment Payfast confirms -- this used to
+    // rely entirely on the trader's own device polling GET /status and
+    // patching its local-only copy, so closing the tab (or the request
+    // simply never firing) left a real, paid sale permanently stuck
+    // 'pending' with nothing else to ever reconcile it.
+    const { error: txUpdateErr } = await supabase
+      .from('pos_transactions')
+      .update({ payment_status: 'completed', completed_at: new Date().toISOString() })
+      .eq('id', payment.local_transaction_id)
+      .eq('business_id', payment.business_id)
+      .eq('payment_status', 'pending');
+    if (txUpdateErr) {
+      logWarn(`[POS Gateway ITN] Could not sync pos_transactions ${payment.local_transaction_id}:`, txUpdateErr.message);
+    }
 
     logInfo(`[POS Gateway ITN] Confirmed real payment for local POS transaction ${payment.local_transaction_id} (${m_payment_id}, R${payment.amount})`);
     res.status(200).send('OK');

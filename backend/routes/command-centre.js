@@ -25,19 +25,29 @@ router.use(requireAdminRole);
 // allowlisted rather than accepting an arbitrary table name from the client).
 const RESTORABLE_TABLES = new Set(['businesses', 'certificates', 'partnerships']);
 
-// In-memory system state for Command Centre telemetry & micro-agents
+// In-memory DEMO state for the /agents, /agent/toggle, /logs, /deploy, and
+// /action routes below. None of these name a real background process --
+// there is no CIPC sync worker, SEFA matcher, or scheduled WhatsApp/trust
+// batch job anywhere in this codebase (real automation lives in
+// src/lib/agents/agent-orchestrator.ts, surfaced via AgentOrchestratorPanel,
+// a separate component). No live frontend calls these routes (confirmed via
+// repo-wide search; the only references are an illustrative curl example in
+// OpsConsole.tsx's docs tab and an auth-gating test) -- they exist to
+// demonstrate the shape of a future admin automation panel. Every response
+// below is explicitly flagged `simulated: true` so a direct API caller
+// can't mistake this seed data for real telemetry.
 let agentsState = [
-  { id: 'bot-1', name: 'CIPC Sync Agent', type: 'compliance', status: 'running', uptime: 99.8, throughput: '42 ops/m', lastError: null },
-  { id: 'bot-2', name: 'SEFA Funder Matcher', type: 'funding', status: 'running', uptime: 100, throughput: '18 ops/m', lastError: null },
-  { id: 'bot-3', name: 'WhatsApp Bot Router', type: 'whatsapp', status: 'running', uptime: 99.9, throughput: '114 ops/m', lastError: null },
-  { id: 'bot-4', name: 'Trust Score Engine', type: 'trust', status: 'running', uptime: 100, throughput: '65 ops/m', lastError: null }
+  { id: 'bot-1', name: 'CIPC Sync Agent [DEMO]', type: 'compliance', status: 'running', uptime: 99.8, throughput: '42 ops/m', lastError: null },
+  { id: 'bot-2', name: 'SEFA Funder Matcher [DEMO]', type: 'funding', status: 'running', uptime: 100, throughput: '18 ops/m', lastError: null },
+  { id: 'bot-3', name: 'WhatsApp Bot Router [DEMO]', type: 'whatsapp', status: 'running', uptime: 99.9, throughput: '114 ops/m', lastError: null },
+  { id: 'bot-4', name: 'Trust Score Engine [DEMO]', type: 'trust', status: 'running', uptime: 100, throughput: '65 ops/m', lastError: null }
 ];
 
 let systemLogs = [
-  { id: 'log-1', timestamp: new Date().toISOString(), level: 'info', source: 'CIPC Worker', message: 'Automated 24 business compliance status re-checks' },
-  { id: 'log-2', timestamp: new Date().toISOString(), level: 'info', source: 'WhatsApp Gateway', message: 'Inbound message webhook handshake OK' },
-  { id: 'log-3', timestamp: new Date().toISOString(), level: 'warn', source: 'SEFA Matcher', message: 'Rate-limit threshold reached; backing off for 30s' },
-  { id: 'log-4', timestamp: new Date().toISOString(), level: 'info', source: 'Trust Engine', message: 'Batch recalculated trust scores for 412 registered SMMEs' }
+  { id: 'log-1', timestamp: new Date().toISOString(), level: 'info', source: 'CIPC Worker [DEMO]', message: '[SIMULATED] No real CIPC sync worker exists -- this is seed demo data.' },
+  { id: 'log-2', timestamp: new Date().toISOString(), level: 'info', source: 'WhatsApp Gateway [DEMO]', message: '[SIMULATED] No real scheduled handshake job exists -- this is seed demo data.' },
+  { id: 'log-3', timestamp: new Date().toISOString(), level: 'warn', source: 'SEFA Matcher [DEMO]', message: '[SIMULATED] No real SEFA matcher exists -- this is seed demo data.' },
+  { id: 'log-4', timestamp: new Date().toISOString(), level: 'info', source: 'Trust Engine [DEMO]', message: '[SIMULATED] No real scheduled trust-score batch job exists -- this is seed demo data.' }
 ];
 
 // GET /api/command-centre/health -- cpu/memory are real host-level readings
@@ -156,6 +166,8 @@ router.get('/integrations/status', (req, res) => {
 router.get('/agents', (req, res) => {
   res.json({
     success: true,
+    simulated: true,
+    note: 'No real background agent process is behind any of these -- demo seed data only.',
     agents: agentsState
   });
 });
@@ -174,6 +186,8 @@ router.post('/agent/toggle', (req, res) => {
 
   res.json({
     success: true,
+    simulated: true,
+    note: 'No real process was started or stopped -- this only flips the demo seed state.',
     agent
   });
 });
@@ -185,14 +199,15 @@ router.post('/deploy', (req, res) => {
     id: `log-${Date.now()}`,
     timestamp: new Date().toISOString(),
     level: 'info',
-    source: 'Deployment Pipeline',
-    message: 'One-click build pipeline completed successfully'
+    source: 'Deployment Pipeline [DEMO]',
+    message: '[SIMULATED] No real build/deploy pipeline is connected -- no code was actually built or deployed.'
   };
   systemLogs.unshift(newLog);
 
   res.json({
     success: true,
-    message: 'One-click deployment pipeline completed',
+    simulated: true,
+    message: '[SIMULATED] No real build/deploy pipeline is connected -- nothing was actually deployed.',
     version: `1.2.${Math.floor(Date.now() / 100000)}`,
     timestamp: new Date().toISOString()
   });
@@ -205,8 +220,9 @@ router.post('/action', (req, res) => {
 
   res.json({
     success: true,
+    simulated: true,
     action,
-    message: `System quick action [${action}] executed cleanly`,
+    message: `[SIMULATED] Quick action [${action}] acknowledged -- no real system action was performed.`,
     executedAt: new Date().toISOString()
   });
 });
@@ -215,6 +231,8 @@ router.post('/action', (req, res) => {
 router.get('/logs', (req, res) => {
   res.json({
     success: true,
+    simulated: true,
+    note: 'These are demo seed log lines, not a real system log stream.',
     logs: systemLogs
   });
 });

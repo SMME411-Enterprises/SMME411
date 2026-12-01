@@ -12,7 +12,7 @@ export function Announcements() {
     },
     {
       id: 2,
-      title: 'Kazang VAS Integration Live on WhatsApp OS',
+      title: 'Lesaka VAS Integration Live on WhatsApp OS',
       date: '2026-08-22',
       author: 'Sipho Ndlovu',
       body: 'Merchants can now sell prepaid electricity and airtime directly via WhatsApp Bot commands.'

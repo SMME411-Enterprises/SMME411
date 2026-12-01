@@ -28,6 +28,7 @@ import { supabase } from '../shared.js';
 import { requireAdminRole } from '../middleware/adminAuth.js';
 import { impactWarehouse } from '../../src/lib/warehouse/ImpactWarehouse.ts';
 import { logInfo, logWarn, logError } from '../../src/lib/logger.js';
+import { publicRateLimit } from '../../src/middleware/rate-limit.ts';
 
 const router = Router();
 
@@ -49,7 +50,7 @@ function toCommitmentJson(row) {
   };
 }
 
-router.post('/', async (req, res) => {
+router.post('/', publicRateLimit('/api/investor-commitments'), async (req, res) => {
   try {
     const body = req.body || {};
     const { investorName, investorEmail, investorCompany, amount } = body;

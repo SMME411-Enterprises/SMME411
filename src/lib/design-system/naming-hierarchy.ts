@@ -22,14 +22,16 @@ export const NAMING_HIERARCHY = {
   },
 };
 
-// Single source of truth for all user-facing names
+// Single source of truth for all user-facing names.
+// "Business DNA", "Trust Stack", and "Investor Intelligence" used to map to
+// renamed alternatives here, but all three are real, actively-used names
+// across multiple live files -- removed from this map so getUnifiedName()
+// doesn't rewrite a term the product actually uses. See terminology-guide.ts
+// for the fuller explanation.
 export const UNIFIED_NAMES: Record<string, string> = {
-  'Business DNA': 'Business Profile',
   'Verified DNA': 'Verification',
   'Impact Warehouse': 'Impact Reports',
-  'Investor Intelligence': 'Funding Insights',
   'Business Health Engine': 'Business Health',
-  'Trust Stack': 'Trust System',
   'Success Story Engine': 'Success Stories',
   'Business Discovery Engine': 'Find Businesses',
   'Agency Distribution': 'Partner Network',

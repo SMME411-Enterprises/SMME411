@@ -32,6 +32,11 @@ export interface InvestorEvidence {
   jobs_created: number;
   compliance_achieved: number;
   snapshot_date: string;
+  // jobs_created is a real count, but nothing in this app yet records an
+  // individual job-creation event, so it is currently always 0 regardless
+  // of real activity -- this distinguishes "no jobs created" from "not
+  // tracked yet" (see src/lib/warehouse/ImpactWarehouse.ts).
+  jobsCreatedTrackingExists: boolean;
 }
 
 export async function submitInvestorCommitment(input: {

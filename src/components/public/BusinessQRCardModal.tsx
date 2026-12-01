@@ -192,7 +192,7 @@ export function BusinessQRCardModal({
                 
                 <div className="pt-2 space-y-1">
                   <h4 className="text-xs font-black text-slate-100 uppercase tracking-wider font-mono">SMME411 TRUSTED ENTERPRISE</h4>
-                  <p className="text-[9px] text-indigo-300 font-mono">Official South African SMME Ecosystem Passport</p>
+                  <p className="text-[9px] text-indigo-300 font-mono">Official South African SMME Business Passport</p>
                 </div>
 
                 <div className="space-y-1 text-[9px] font-mono text-slate-300">

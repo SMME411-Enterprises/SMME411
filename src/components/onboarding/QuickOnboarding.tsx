@@ -12,12 +12,17 @@ interface QuickOnboardingProps {
 export function QuickOnboarding({ onNavigateToTab, triggerNotification, businessInfo }: QuickOnboardingProps) {
   // Only 'register' had a real signal before (you can't see this screen
   // without an account) -- every other step was permanently false with no
-  // way to ever become true. Derived from real BusinessInfo fields where a
-  // clean signal exists; steps with no such signal (identity verification,
-  // trust score) are left uncompleted rather than guessed at.
+  // way to ever become true, so a fully-verified trader with a real,
+  // non-zero Trust Score still saw "Get Trust Score" marked incomplete on
+  // this screen forever. Derived from real BusinessInfo fields where a
+  // clean signal exists; identity verification has no such field on this
+  // type (no DHA/biometric status is passed in here) and is left
+  // uncompleted rather than guessed at from an unrelated field like
+  // cipc_verified.
   const hasProfile = !!businessInfo?.name && !!businessInfo?.location;
   const pastInformalStage = !!businessInfo?.stage && businessInfo.stage !== 'idea' && businessInfo.stage !== 'informal';
   const isFundable = businessInfo?.stage === 'fundable' || businessInfo?.stage === 'employing' || businessInfo?.stage === 'scaling';
+  const hasRealTrustScore = (businessInfo?.trustScore || 0) > 0;
 
   const steps = [
     {
@@ -58,7 +63,7 @@ export function QuickOnboarding({ onNavigateToTab, triggerNotification, business
       description: 'Instant • Real-time rating algorithm',
       action: 'Check Score',
       targetTab: 'trust_centre',
-      completed: false,
+      completed: hasRealTrustScore,
     },
     {
       id: 'funding',

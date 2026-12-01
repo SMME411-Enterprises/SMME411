@@ -32,6 +32,13 @@ const KNOWN_ORPHANS = new Set([
   'src/lib/design-system/naming-hierarchy.ts',
   'src/lib/design-system/terminology-guide.ts',
   'src/lib/design-system/unified-naming.ts',
+  // A dashboard-consolidation backlog item (which dashboards/widgets should
+  // eventually merge into MasterDashboard) -- MasterDashboard.tsx used to
+  // import this and never reference it, which looked like tracked/enforced
+  // config when nothing had actually been merged. The import was removed
+  // (so it no longer pretends to be wired in) and this file kept as the
+  // documented backlog note it actually is.
+  'src/lib/ux/deduplication.ts',
   // A clean, unused error-response-envelope helper (withErrorHandler) paired with its own
   // unused GlobalErrorHandler.ts -- needs a decision on whether to adopt it across existing
   // route/service try/catch blocks, or drop the pair.

@@ -9,11 +9,38 @@
 # own cron schedule, so e.g. the daily win summary doesn't fire every 4
 # hours just because the follow-up engine needs to.
 #
-# Usage: activate-cron-jobs.sh [all|daily|followup|advisor-daily|advisor-weekly]
+# Usage: activate-cron-jobs.sh [all|daily|followup|advisor-daily|advisor-weekly|certificate-expiry|monthly-performance|benchmark-snapshots|agent-operations]
 
-set -euo pipefail
+set -uo pipefail
 
 TASK="${1:-all}"
+ANY_TASK_FAILED=0
+
+# Every curl call below used to be `curl -s ... || echo "⚠️ ... failed"`.
+# curl without -f treats any HTTP response, including a 500 or 401, as
+# success -- only a network-level failure (DNS, connection refused,
+# timeout) would ever trip that `|| echo`. Combined with this script's
+# own exit code always being 0 (every command was individually guarded),
+# a real failure -- Gemini quota exhausted, Supabase down, a bad
+# CRON_SECRET -- surfaced only as one swallowed stdout line in a GitHub
+# Actions log nobody was watching; the workflow run itself always showed
+# green. run_task below makes curl itself fail on a non-2xx response
+# (--fail-with-body, which still prints the error body for diagnosis)
+# and records the failure so the script's own exit code goes non-zero at
+# the end -- the one signal GitHub Actions actually surfaces (a red run
+# in the Actions tab, and an email to the repo's configured watchers).
+# Every task still runs even if an earlier one failed, matching the
+# existing "run everything, note what broke" behaviour.
+run_task() {
+  local label="$1"
+  shift
+  if curl -sS --fail-with-body "$@"; then
+    return 0
+  fi
+  echo "⚠️ ${label} failed"
+  ANY_TASK_FAILED=1
+  return 0
+}
 
 echo "🚀 [$(date -u +'%Y-%m-%dT%H:%M:%SZ')] Bootstrapping SMME411 Cron Tasks (task: ${TASK})..."
 
@@ -29,11 +56,11 @@ fi
 if [ "$TASK" = "all" ] || [ "$TASK" = "daily" ]; then
   echo "📊 Triggering Daily Win Summary..."
 
-  curl -s -X POST "${SUPABASE_URL}/functions/v1/daily-win-summary" \
+  run_task "Daily Win Summary" -X POST "${SUPABASE_URL}/functions/v1/daily-win-summary" \
     -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" \
     -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" \
     -H "Content-Type: application/json" \
-    -d '{"trigger": "cron"}' || echo "⚠️ Daily Win Summary failed"
+    -d '{"trigger": "cron"}'
 
   # ====================================================================
   # ACTION FEED MAINTENANCE (Cleanup old resolved actions) -- runs
@@ -42,19 +69,27 @@ if [ "$TASK" = "all" ] || [ "$TASK" = "daily" ]; then
   # ====================================================================
   echo "🧹 Running action feed maintenance..."
 
-  CLEANUP_SQL="
-UPDATE public.daily_action_feeds
-SET deleted_at = clock_timestamp()
-WHERE is_resolved = true
-  AND resolved_at < (clock_timestamp() - INTERVAL '7 days')
-  AND deleted_at IS NULL;
-"
+  # Used to POST this cleanup as a raw SQL string to a
+  # rest/v1/rpc/execute_sql_maintenance function -- which was never
+  # defined anywhere in supabase/migrations/, so this task 404'd on every
+  # single run (silently before run_task's --fail-with-body change, loudly
+  # after). It's also the wrong shape for a fix: a Postgres function that
+  # just EXECUTEs whatever SQL string it's handed is a generic
+  # SQL-injection-as-a-service RPC gated only by the service-role key in
+  # this workflow's secrets -- far more dangerous than the problem it
+  # would solve. A plain parameterized PostgREST PATCH against the table
+  # needs no RPC function at all: PostgREST's filter query params
+  # (is_resolved=eq.true, resolved_at=lt.<cutoff>) are bound values, not
+  # string-concatenated SQL.
+  NOW_TS=$(date -u +'%Y-%m-%dT%H:%M:%SZ')
+  CUTOFF_TS=$(date -u -d '7 days ago' +'%Y-%m-%dT%H:%M:%SZ' 2>/dev/null || date -u -v-7d +'%Y-%m-%dT%H:%M:%SZ')
 
-  curl -s -X POST "${SUPABASE_URL}/rest/v1/rpc/execute_sql_maintenance" \
+  run_task "Action feed cleanup" -X PATCH "${SUPABASE_URL}/rest/v1/daily_action_feeds?is_resolved=eq.true&resolved_at=lt.${CUTOFF_TS}&deleted_at=is.null" \
     -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" \
     -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" \
     -H "Content-Type: application/json" \
-    -d "{\"query\": \"${CLEANUP_SQL}\"}" || echo "⚠️ Cleanup failed"
+    -H "Prefer: return=minimal" \
+    -d "{\"deleted_at\": \"${NOW_TS}\"}"
 fi
 
 # ====================================================================
@@ -70,11 +105,11 @@ fi
 if [ "$TASK" = "all" ] || [ "$TASK" = "followup" ]; then
   echo "📱 Triggering Follow-Up Engine..."
 
-  curl -s -X POST "${SUPABASE_URL}/functions/v1/followup-engine" \
+  run_task "Follow-up Engine" -X POST "${SUPABASE_URL}/functions/v1/followup-engine" \
     -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" \
     -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" \
     -H "Content-Type: application/json" \
-    -d '{"trigger": "cron"}' || echo "⚠️ Follow-up Engine failed"
+    -d '{"trigger": "cron"}'
 fi
 
 # ====================================================================
@@ -91,7 +126,7 @@ fi
 if [ "$TASK" = "all" ]; then
   if [ -n "${APP_BASE_URL:-}" ]; then
     echo "🔍 Triggering Production Monitor System Health check..."
-    curl -s -X POST "${APP_BASE_URL}/api/monitor" || echo "⚠️ Production Monitor check failed"
+    run_task "Production Monitor check" -X POST "${APP_BASE_URL}/api/monitor"
   else
     echo "ℹ️  Skipping Production Monitor health check -- APP_BASE_URL is not set (no deployed app URL yet)."
   fi
@@ -114,11 +149,19 @@ fi
 if [ "$TASK" = "all" ] || [ "$TASK" = "advisor-daily" ]; then
   if [ -n "${APP_BASE_URL:-}" ] && [ -n "${CRON_SECRET:-}" ]; then
     echo "🧭 Triggering Business Advisor (daily)..."
-    curl -s -X POST "${APP_BASE_URL}/api/advisor/business/run-daily" \
+    run_task "Business Advisor (daily)" -X POST "${APP_BASE_URL}/api/advisor/business/run-daily" \
       -H "x-cron-secret: ${CRON_SECRET}" \
-      -H "Content-Type: application/json" || echo "⚠️ Business Advisor (daily) failed"
+      -H "Content-Type: application/json"
   else
     echo "ℹ️  Skipping Business Advisor (daily) -- APP_BASE_URL and/or CRON_SECRET is not set."
+    # scheduled-jobs.yml's advisor-daily-task cron entry exists for exactly
+    # this one task -- if it's skipped, that scheduled run did nothing, and
+    # that must surface as a failed (red) Actions run, not a false green,
+    # or nobody would ever notice the secrets were never configured. An
+    # "all" run (manual workflow_dispatch testing every task at once) stays
+    # a plain informational skip, since whoever ran it already sees this
+    # line directly.
+    if [ "$TASK" != "all" ]; then ANY_TASK_FAILED=1; fi
   fi
 fi
 
@@ -134,12 +177,118 @@ fi
 if [ "$TASK" = "all" ] || [ "$TASK" = "advisor-weekly" ]; then
   if [ -n "${APP_BASE_URL:-}" ] && [ -n "${CRON_SECRET:-}" ]; then
     echo "🧭 Triggering Business Advisor (weekly)..."
-    curl -s -X POST "${APP_BASE_URL}/api/advisor/business/run-weekly" \
+    run_task "Business Advisor (weekly)" -X POST "${APP_BASE_URL}/api/advisor/business/run-weekly" \
       -H "x-cron-secret: ${CRON_SECRET}" \
-      -H "Content-Type: application/json" || echo "⚠️ Business Advisor (weekly) failed"
+      -H "Content-Type: application/json"
   else
     echo "ℹ️  Skipping Business Advisor (weekly) -- APP_BASE_URL and/or CRON_SECRET is not set."
+    # See the advisor-daily task above -- a skipped single-task run must
+    # not report green.
+    if [ "$TASK" != "all" ]; then ANY_TASK_FAILED=1; fi
+  fi
+fi
+
+# ====================================================================
+# TASK: CERTIFICATE EXPIRY REMINDERS (intended cadence: once daily, 07:00 UTC)
+#
+# Checks every active row in the real `certifications` table (backend/
+# routes/certificates.js's Payfast-integrated certification system) for
+# one at exactly 30, 14 or 7 days from its real expiry_date, and sends
+# complianceAlert (backend/config/email-templates.js) for each -- against
+# POST /api/scheduled-emails/certificate-expiry-reminders. Same
+# APP_BASE_URL/CRON_SECRET gate as the Business Advisor tasks above.
+# ====================================================================
+if [ "$TASK" = "all" ] || [ "$TASK" = "certificate-expiry" ]; then
+  if [ -n "${APP_BASE_URL:-}" ] && [ -n "${CRON_SECRET:-}" ]; then
+    echo "📜 Triggering Certificate Expiry Reminders..."
+    run_task "Certificate Expiry Reminders" -X POST "${APP_BASE_URL}/api/scheduled-emails/certificate-expiry-reminders" \
+      -H "x-cron-secret: ${CRON_SECRET}" \
+      -H "Content-Type: application/json"
+  else
+    echo "ℹ️  Skipping Certificate Expiry Reminders -- APP_BASE_URL and/or CRON_SECRET is not set."
+    # See the advisor-daily task above -- a skipped single-task run must
+    # not report green.
+    if [ "$TASK" != "all" ]; then ANY_TASK_FAILED=1; fi
+  fi
+fi
+
+# ====================================================================
+# TASK: MONTHLY PERFORMANCE REPORTS (intended cadence: once monthly, 1st
+# at 07:30 UTC)
+#
+# Sends monthlyPerformance (backend/config/email-templates.js) to every
+# business with a resolvable email, covering the month that just ended,
+# against POST /api/scheduled-emails/monthly-performance-reports. Same
+# gating as above.
+# ====================================================================
+if [ "$TASK" = "all" ] || [ "$TASK" = "monthly-performance" ]; then
+  if [ -n "${APP_BASE_URL:-}" ] && [ -n "${CRON_SECRET:-}" ]; then
+    echo "📈 Triggering Monthly Performance Reports..."
+    run_task "Monthly Performance Reports" -X POST "${APP_BASE_URL}/api/scheduled-emails/monthly-performance-reports" \
+      -H "x-cron-secret: ${CRON_SECRET}" \
+      -H "Content-Type: application/json"
+  else
+    echo "ℹ️  Skipping Monthly Performance Reports -- APP_BASE_URL and/or CRON_SECRET is not set."
+    # See the advisor-daily task above -- a skipped single-task run must
+    # not report green.
+    if [ "$TASK" != "all" ]; then ANY_TASK_FAILED=1; fi
+  fi
+fi
+
+# ====================================================================
+# TASK: BENCHMARK SNAPSHOTS (intended cadence: once monthly, 1st at
+# 08:00 UTC)
+#
+# Captures one benchmark_snapshots row per active business via the real,
+# set-based capture_benchmark_snapshots() RPC (supabase/migrations/457_
+# benchmark_snapshots_and_region_scoping.sql), against
+# POST /api/benchmark-snapshots/run-monthly, so IndustryBenchmarks.ts can
+# show a real percentile trend over time. Same gating as above.
+# ====================================================================
+if [ "$TASK" = "all" ] || [ "$TASK" = "benchmark-snapshots" ]; then
+  if [ -n "${APP_BASE_URL:-}" ] && [ -n "${CRON_SECRET:-}" ]; then
+    echo "📊 Triggering Benchmark Snapshots..."
+    run_task "Benchmark Snapshots" -X POST "${APP_BASE_URL}/api/benchmark-snapshots/run-monthly" \
+      -H "x-cron-secret: ${CRON_SECRET}" \
+      -H "Content-Type: application/json"
+  else
+    echo "ℹ️  Skipping Benchmark Snapshots -- APP_BASE_URL and/or CRON_SECRET is not set."
+    # See the advisor-daily task above -- a skipped single-task run must
+    # not report green.
+    if [ "$TASK" != "all" ]; then ANY_TASK_FAILED=1; fi
+  fi
+fi
+
+# ====================================================================
+# TASK: AI AGENT WORKFORCE DAILY/WEEKLY OPERATIONS (intended cadence:
+# once daily, 09:00 UTC)
+#
+# Runs the platform-wide daily operations report and that day's themed
+# weekly-workforce report (backend/routes/scheduled-agent-operations.js)
+# against POST /api/scheduled-agent-operations/run. This used to run from
+# an in-process setTimeout/setInterval inside backend/server.js instead --
+# the one scheduled task in this codebase not driven by this same GitHub
+# Actions cron, and the one that would silently stop firing on any
+# restart-heavy host. Same APP_BASE_URL/CRON_SECRET gate as the Business
+# Advisor tasks above.
+# ====================================================================
+if [ "$TASK" = "all" ] || [ "$TASK" = "agent-operations" ]; then
+  if [ -n "${APP_BASE_URL:-}" ] && [ -n "${CRON_SECRET:-}" ]; then
+    echo "🤖 Triggering AI Agent Workforce (daily + weekly)..."
+    run_task "AI Agent Workforce Operations" -X POST "${APP_BASE_URL}/api/scheduled-agent-operations/run" \
+      -H "x-cron-secret: ${CRON_SECRET}" \
+      -H "Content-Type: application/json"
+  else
+    echo "ℹ️  Skipping AI Agent Workforce Operations -- APP_BASE_URL and/or CRON_SECRET is not set."
+    # See the advisor-daily task above -- a skipped single-task run must
+    # not report green.
+    if [ "$TASK" != "all" ]; then ANY_TASK_FAILED=1; fi
   fi
 fi
 
 echo "🏁 [$(date -u +'%Y-%m-%dT%H:%M:%SZ')] Maintenance session concluded."
+
+if [ "$ANY_TASK_FAILED" -eq 1 ]; then
+  echo "❌ At least one task above failed -- exiting non-zero so this run shows red, not a false-green." >&2
+  exit 1
+fi

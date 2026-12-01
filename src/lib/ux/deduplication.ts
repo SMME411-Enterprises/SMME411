@@ -1,5 +1,20 @@
 // src/lib/ux/deduplication.ts
-
+//
+// STATUS: this was a plan for reducing dashboard fatigue by merging several
+// standalone dashboards into MasterDashboard. MasterDashboard.tsx used to
+// import this object but never once referenced it in the file body -- a
+// checked-in plan presented as if it were tracked/enforced config, while
+// nothing had actually been merged. The real current state:
+// - PARTIALLY done: BusinessDashboard, BookkeepingModule, BusinessPlanBuilder
+//   and DistributionChannelsDashboard are already reachable as modes inside
+//   MasterDashboard's own mode switcher -- not literally merged into one
+//   unified view, but not fully separate either.
+// - NOT done: TrustCentre, FinancialTrustCentre, FundingReadinessDashboard,
+//   ValueDashboard, and RevenueDashboard remain genuinely separate pages.
+//   Force-merging them is a real redesign (shared layout, resolving
+//   overlapping widgets, re-testing each) that needs its own dedicated pass,
+//   not something to do unreviewed as a drive-by fix -- left here as the
+//   actual backlog item it is, not wired into any component.
 export const DEDUPLICATION = {
   // Merge these dashboards
   merges: [

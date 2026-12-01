@@ -36,7 +36,7 @@ Submit CIPC registration documents or SARS tax clearance proofs for manual Zone 
   ```
 
 ### 1.2 Digital Certificate Validator
-Validate any digital SMME411 compliance certificate or trust rating seal.
+Validate any digital SMME411 compliance certificate or Trust Score badge.
 - **Endpoint:** `POST /api/verify`
 - **Request Body:**
   ```json
@@ -135,8 +135,8 @@ Dispatches SMS via Africa's Talking API. If no API credentials are configured, f
 
 ### 3.2 Email Campaigns
 There is no `POST /api/email/scheduled` endpoint. The real routes in `backend/routes/email.js` are:
-- `GET /api/email/stats` (auth required) — delivery/engagement stats for sent campaigns.
-- `GET /api/email/preview-template/:templateName` (auth required) — render a stored template for preview.
+- `GET /api/email/stats` (**admin role required**) — delivery/engagement stats for sent campaigns.
+- `GET /api/email/preview-template/:templateName` (public, no auth — renders static template markup with no real recipient data) — render a stored template for preview.
 - `POST /api/email/send-test` (**admin role required**) — send a single test email immediately.
 - `POST /api/email/enqueue` (**admin role required**) — queue a campaign for the background email worker to send.
 - `POST /api/email/clear-logs` (**admin role required**) — clear stored send logs.
@@ -151,6 +151,16 @@ Example — queueing a campaign:
     "message": "Please update your B-BBEE affidavit for Q3."
   }
   ```
+
+### 3.3 Scheduled Jobs (cron-secret only, no user session)
+These routes carry no Supabase session at all — they're called only by `backend/cron/activate-cron-jobs.sh` with the shared `CRON_SECRET` (`requireCronSecret`, `backend/middleware/cronAuth.js`), never from the browser.
+- `POST /api/scheduled-emails/certificate-expiry-reminders` — intended cadence: once daily. Sends the `complianceAlert` template at exactly 30/14/7 days before a certification's expiry; idempotency-guarded (`certificate_expiry_reminders_sent`, see `450_cron_email_idempotency.sql`) so a retried call never double-sends.
+- `POST /api/scheduled-emails/monthly-performance-reports` — intended cadence: once monthly (1st of the month). Sends the `monthlyPerformance` template to every business with a resolvable email, covering the month that just ended; idempotency-guarded (`monthly_performance_reports_sent`).
+- `POST /api/advisor/business/run-daily` and `POST /api/advisor/business/run-weekly` — trigger the Business Advisor's daily/weekly auto-generation pass across all businesses (`backend/routes/advisor-business.js`).
+
+Related session-gated (non-cron) routes on the same files:
+- `GET /api/advisor/business/latest` and `POST /api/advisor/business/:type/generate` (**admin role required**) — view or manually trigger a Business Advisor report.
+- `POST /api/business/welcome-email` (auth required) — called by the frontend on sign-in to send the one-time trader welcome email; idempotency-guarded (`profiles.welcome_email_sent_at`) so repeat logins never re-send it.
 
 ---
 
@@ -199,3 +209,49 @@ Generates a simulated Paystack checkout authorization for the same non-productio
     }
   }
   ```
+
+## 5. Agency Partner Self-Service API (API Key)
+
+The only externally-consumable (non-session) API in this app. The "SLA Access Token (API Key)" an admin generates for a referral/agency partner (`sk_partner_...`, PartnerPortal.tsx's Integrations tab) authenticates these two read-only routes directly, in place of a signed-in session. No other endpoint accepts this key.
+
+### 5.1 Get Own Referrals
+- **Endpoint:** `GET /api/partners/me-by-key/referrals`
+- **Headers:** `Authorization: Bearer sk_partner_...`
+- **Response:**
+  ```json
+  { "success": true, "referrals": [ { "id": "ref-...", "status": "onboarded", "commission": 350, "...": "..." } ] }
+  ```
+
+### 5.2 Get Own Commission Summary
+- **Endpoint:** `GET /api/partners/me-by-key/commission`
+- **Headers:** `Authorization: Bearer sk_partner_...`
+- **Response:**
+  ```json
+  { "success": true, "partnerId": "partner-seda-001", "referralsCount": 4, "verifiedCount": 3, "lifetimeCommission": 1050, "unpaidCommission": 350 }
+  ```
+
+The key is resolved from the `Authorization` header itself, never from a URL parameter, so it can only ever read the partner it belongs to. Regenerating a key (admin-only, `POST /:partnerId/regenerate-key`) immediately invalidates the old one for both routes above.
+
+---
+
+## 6. Make.com Event Bridge (Admin)
+
+`backend/routes/automation.js` + `backend/routes/make.js`, backed by `supabase/migrations/462_make_integration.sql`. Lets an admin wire a real platform event to a Make.com scenario's webhook URL without a code deploy, and durably records what a verified inbound Make.com call actually sent. All `/api/automation/*` routes require `requireAdminRole`.
+
+**Dispatchable event types** (fired from `backend/lib/trust-score-notifications.js`, `backend/routes/trust/verification.js`, `backend/routes/funding.js` — the only three real moments this app currently dispatches):
+- `trust_tier_changed` — a business's trust tier actually crossed a boundary (`src/lib/trust/TrustScoreEngine.ts`'s `checkLevelUpgrade`).
+- `cipc_verified` — a CIPC registration lookup succeeded.
+- `funding_decision` — a SEFA micro-grant quick-application was auto-decided (`approved`/`referred`/`declined`).
+
+### 6.1 Manage Subscriptions
+- `GET /api/automation/list` — real subscriptions with their real recent delivery success/failure counts.
+- `POST /api/automation/subscriptions` — `{ event_type, webhook_url, description? }`. `event_type` must be one of the three above; `webhook_url` must be `https://`.
+- `POST /api/automation/toggle` — `{ id }`, flips `is_active`.
+- `DELETE /api/automation/subscriptions/:id`
+- `POST /api/automation/test` — `{ id }`, sends one real test POST to that subscription's `webhook_url` immediately, without waiting for a real event.
+
+Every outbound POST carries `X-SMME411-Signature: sha256=<hmac>` (keyed by `MAKE_WEBHOOK_SECRET`, the same shared secret the inbound webhook below verifies with) when that secret is configured, and every delivery attempt — success or failure — is recorded to `make_webhook_deliveries`.
+
+### 6.2 Inbound Webhook
+- `POST /api/make/webhook` (also mounted at `/api/webhooks/make/webhook`) — requires a valid `x-make-signature` HMAC (`MAKE_WEBHOOK_SECRET`); fails closed with `503` if that secret isn't configured. A verified call is persisted to `make_inbound_events`, not just logged.
+- `GET /api/make/inbound` (admin role required) — the real history of what's actually come in, most recent first.

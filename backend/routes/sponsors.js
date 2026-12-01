@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { supabase } from '../shared.js';
 import { logInfo, logWarn, logError } from '../../src/lib/logger.js';
 import { verifyPayfastSignature } from '../lib/webhookAuth.js';
+import { requireAdminRole } from '../middleware/adminAuth.js';
 
 const router = Router();
 
@@ -276,6 +277,95 @@ router.post('/payments/payfast-itn', async (req, res) => {
 
 router.get('/payments/health', (req, res) => {
   res.json({ status: 'healthy', payments: 'ready' });
+});
+
+// Admin review queue (onboarding/pipeline audit item #12). Before this,
+// the only way any sponsor listing ever became visible or invisible was
+// the Payfast ITN webhook above -- there was no screen anywhere for an
+// operator to see unpaid/stuck listings, or to pull a listing down once
+// it was live (abuse, a bad link, a refund). There is no real
+// sponsor-user identity/auth system (see 432_investors_and_sponsor_
+// listings.sql's own note), so this stays a platform-admin action, same
+// gating as every other admin-only surface in this app.
+router.get('/admin/listings', requireAdminRole, async (req, res) => {
+  try {
+    if (!isSupabaseConfigured) {
+      return res.json({ success: true, listings: localSponsorCache, source: 'memory-cache-only' });
+    }
+
+    const { data, error } = await supabase
+      .from('sponsor_listings')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      logError('[Sponsors Admin] Failed to list sponsor_listings.', error);
+      return res.status(500).json({ success: false, error: 'Could not load sponsor listings.' });
+    }
+
+    const listings = (data || []).map(item => ({
+      id: item.id,
+      name: item.name,
+      url: item.url,
+      feePaid: Number(item.fee_paid || 0),
+      durationDays: Number(item.duration_days || 0),
+      expiryDate: item.expiry_date,
+      paymentConfirmed: item.payment_confirmed === true,
+      createdAt: item.created_at
+    }));
+
+    res.json({ success: true, listings, source: 'database' });
+  } catch (err) {
+    logError('[Sponsors Admin] Unexpected error listing sponsor listings:', err);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// Lets an admin pull a live listing down (abuse, bad link, chargeback) or
+// restore one -- the only lever that previously existed was the Payfast
+// webhook itself, so a listing that needed manual intervention had no
+// real path other than editing the database by hand.
+router.post('/admin/listings/:id/set-status', requireAdminRole, async (req, res) => {
+  try {
+    const { confirmed } = req.body || {};
+    if (typeof confirmed !== 'boolean') {
+      return res.status(400).json({ success: false, error: '"confirmed" (boolean) is required' });
+    }
+    const { id } = req.params;
+
+    const cachedItem = localSponsorCache.find(s => s.id === id);
+    if (cachedItem) {
+      cachedItem.payment_confirmed = confirmed;
+    }
+
+    if (!isSupabaseConfigured) {
+      if (!cachedItem) {
+        return res.status(404).json({ success: false, error: `Sponsor listing "${id}" was not found.` });
+      }
+      return res.json({ success: true, listing: cachedItem });
+    }
+
+    const { data, error } = await supabase
+      .from('sponsor_listings')
+      .update({ payment_confirmed: confirmed })
+      .eq('id', id)
+      .select()
+      .maybeSingle();
+
+    if (error) {
+      logError(`[Sponsors Admin] Failed to update status for sponsor listing ${id}.`, error);
+      return res.status(500).json({ success: false, error: 'Could not update sponsor listing status.' });
+    }
+    if (!data && !cachedItem) {
+      return res.status(404).json({ success: false, error: `Sponsor listing "${id}" was not found.` });
+    }
+
+    logInfo(`[Sponsors Admin] Sponsor listing ${id} status set to payment_confirmed=${confirmed} by admin ${req.adminUser?.email || req.adminUser?.id}.`);
+    res.json({ success: true, listing: data || cachedItem });
+  } catch (err) {
+    logError('[Sponsors Admin] Unexpected error updating sponsor listing status:', err);
+    res.status(500).json({ success: false, error: err.message });
+  }
 });
 
 export { router as sponsorRoutes };

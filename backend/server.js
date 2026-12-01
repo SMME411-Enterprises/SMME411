@@ -7,6 +7,7 @@ import dotenv from 'dotenv';
 import cookieParser from 'cookie-parser';
 import rateLimit from 'express-rate-limit';
 import { csrfMiddleware, csrfTokenEndpoint } from './middleware/csrf.js';
+import { publicRateLimit } from '../src/middleware/rate-limit.ts';
 
 // dotenv.config() with no path loads a file literally named `.env`, which
 // this repo doesn't have -- local/dev credentials live in `.env.local`
@@ -100,6 +101,22 @@ const sensitiveLimiter = rateLimit({
   validate: { trustProxy: false, xForwardedForHeader: false }
 });
 
+// generate-blog has no auth (it backs the public, unauthenticated /blog
+// page -- see src/components/blog/BlogPage.tsx), and each request is a
+// real, billed Gemini call. sensitiveLimiter's 60-per-15-min ceiling is
+// sized for authenticated/admin-gated operations above and is far too
+// generous for an anonymous-reachable AI-generation endpoint.
+//
+// This used to be its own bare express-rate-limit instance with no shared
+// backing store -- it reset on every deploy/restart and wouldn't be shared
+// across horizontal replicas, which matters specifically here since this
+// is the one anonymous, money-costing AI endpoint in the app. Reuses
+// src/middleware/rate-limit.ts's publicRateLimit instead, which is backed
+// by Upstash Redis when UPSTASH_REDIS_REST_URL/TOKEN are configured (same
+// durability every other real rate limiter in this codebase gets), falling
+// back to the same in-memory behaviour only when Redis isn't configured.
+const aiGenerationLimiter = publicRateLimit('/api/agency/generate-blog');
+
 // Import modular route controllers
 import { healthRoutes } from './routes/health.js';
 import { whatsappRoutes } from './routes/whatsapp.js';
@@ -127,10 +144,15 @@ import { smmeRoutes } from './routes/smmes.js';
 import { automationRoutes } from './routes/automation.js';
 import { commandCentreRoutes } from './routes/command-centre.js';
 import { advisorBusinessRoutes } from './routes/advisor-business.js';
+import { scheduledEmailsRoutes } from './routes/scheduled-emails.js';
+import { scheduledAgentOperationsRoutes } from './routes/scheduled-agent-operations.js';
+import { benchmarkSnapshotsRoutes } from './routes/benchmark-snapshots.js';
 import { adminVerificationReviewRoutes } from './routes/admin/verification-review.js';
+import { adminBusinessGraphRoutes } from './routes/admin/business-graph.js';
+import { adminBusinessRulesRoutes } from './routes/admin/business-rules.js';
 import { crmRoutes } from './routes/crm.js';
 import coreLegacyRoutes from './routes/core-legacy.js';
-import { agentRoutes, orchestrator as agentOrchestrator } from './routes/agents.js';
+import { agentRoutes } from './routes/agents.js';
 import { municipalRoutes } from './routes/municipal.js';
 import { impactRoutes } from './routes/impact.js';
 import { analyticsRoutes } from './routes/analytics.js';
@@ -139,6 +161,8 @@ import { disbursementRoutes } from './routes/disbursements.js';
 import { fundersRoutes } from './routes/funders.js';
 import { partnerRoutes } from './routes/partners.js';
 import { posGatewayRoutes } from './routes/pos-gateway.js';
+import { posTransactionsRoutes } from './routes/pos-transactions.js';
+import { walletRoutes } from './routes/wallet.js';
 import { investorCommitmentRoutes } from './routes/investor-commitments.js';
 import { referralRoutes } from './routes/referrals.js';
 import { coachRoutes } from './routes/coach.js';
@@ -254,7 +278,7 @@ app.use('/api/whatsapp/send-compliance', sensitiveLimiter);
 app.use('/api/whatsapp/whatchimp/send', sensitiveLimiter);
 app.use('/api/whatsapp/whatchimp/broadcast', sensitiveLimiter);
 app.use('/api/crm/campaigns', sensitiveLimiter);
-app.use('/api/agency/generate-blog', sensitiveLimiter);
+app.use('/api/agency/generate-blog', aiGenerationLimiter);
 // Was '/api/ai/advisor/chat' -- aiRoutes (./routes/ai.js) is mounted at
 // '/api', not '/api/ai', so the real path is '/api/advisor/chat'. The old
 // path never matched a single incoming request, so this limiter never ran.
@@ -266,6 +290,16 @@ app.use('/api/advisor/business', sensitiveLimiter);
 // already, but that alone has no per-recipient/day throttle beyond the
 // generic apiLimiter ceiling above.
 app.use('/api/email', sensitiveLimiter);
+// Each call can enqueue a real email per business -- cron-secret-gated
+// already, same defense-in-depth as /api/advisor/business above.
+app.use('/api/scheduled-emails', sensitiveLimiter);
+// Triggers real, billed Gemini calls across every business -- cron-secret-gated
+// already, same defense-in-depth as the two routes above.
+app.use('/api/scheduled-agent-operations', sensitiveLimiter);
+// API-key-authenticated (not session-gated) -- the generic apiLimiter
+// ceiling alone would let a leaked/guessed key be hammered as fast as the
+// IP limit allows.
+app.use('/api/partners/me-by-key', sensitiveLimiter);
 
 // --- MOUNT MODULAR API ROUTERS ---
 app.use('/api/banking', bankingRoutes);
@@ -303,12 +337,19 @@ app.use('/api/funding/disbursements', disbursementRoutes);
 app.use('/api/funders', fundersRoutes);
 app.use('/api/partners', partnerRoutes);
 app.use('/api/pos-gateway', posGatewayRoutes);
+app.use('/api/pos-transactions', posTransactionsRoutes);
+app.use('/api/wallet', walletRoutes);
 app.use('/api/investor-commitments', investorCommitmentRoutes);
 app.use('/api/referrals', referralRoutes);
 app.use('/api/coach', coachRoutes);
 app.use('/api/command-centre', commandCentreRoutes);
 app.use('/api/advisor/business', advisorBusinessRoutes);
+app.use('/api/scheduled-emails', scheduledEmailsRoutes);
+app.use('/api/scheduled-agent-operations', scheduledAgentOperationsRoutes);
+app.use('/api/benchmark-snapshots', benchmarkSnapshotsRoutes);
 app.use('/api/admin/verification', adminVerificationReviewRoutes);
+app.use('/api/admin/business-graph', adminBusinessGraphRoutes);
+app.use('/api/admin/business-rules', adminBusinessRulesRoutes);
 app.use('/api/crm', crmRoutes);
 
 // Dedicated CSRF Token endpoint
@@ -443,20 +484,18 @@ async function startServer() {
     // when an admin clicked "Daily Operations" in Command Centre (POST
     // /api/agents/daily-operations) -- nothing invoked it automatically,
     // despite agent-workforce.ts labeling these agents' duties "Daily"/
-    // "Weekly". Real fix: run both the platform-wide daily operations
-    // report and that day's themed weekly-workforce report (Monday:
-    // Leadership, Tuesday: Product, ... -- see weekly-operations.ts) once
-    // a day, so all seven themes rotate through across a week. Each run
-    // persists to agent_operations_log (417_agent_operations_log.sql)
-    // regardless of restarts; exact time-of-day drifts across a restart,
-    // which is an acceptable trade-off for a background operational
-    // report rather than a time-critical job.
-    const runScheduledAgentOperations = () => {
-      agentOrchestrator.runDailyOperations('scheduler').catch((err) => console.error('[Scheduler] Daily agent operations failed:', err.message));
-      agentOrchestrator.runWeeklyOperations('scheduler').catch((err) => console.error('[Scheduler] Weekly agent operations failed:', err.message));
-    };
-    setTimeout(runScheduledAgentOperations, 30 * 1000);
-    setInterval(runScheduledAgentOperations, 24 * 60 * 60 * 1000);
+    // "Weekly". This used to be fixed with an in-process setTimeout/
+    // setInterval right here, making it the one scheduled task in this
+    // codebase not driven by the same GitHub Actions cron every other
+    // scheduled job uses (.github/workflows/scheduled-jobs.yml) -- an
+    // in-process timer only fires if this same Node process stays running
+    // continuously, so on any restart-heavy host it would silently stop
+    // firing with no failure signal, unlike a GitHub Actions run (which
+    // goes red and is visible in the Actions tab). Moved to
+    // POST /api/scheduled-agent-operations/run (backend/routes/
+    // scheduled-agent-operations.js), triggered by activate-cron-jobs.sh
+    // the same way the Business Advisor/certificate-expiry/monthly-report
+    // tasks already are.
   }
 }
 

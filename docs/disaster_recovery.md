@@ -21,6 +21,13 @@ real third-party setup.
 4. Verifies the upload actually landed (lists the object back and checks its
    size) before reporting success.
 5. Deletes the local temp file.
+6. Restore-tests the backup it just made: downloads that exact dump and
+   restores it into a disposable Postgres service container (spun up for
+   this one CI job, destroyed after), then runs a real query against the
+   restored database to confirm actual tables/data landed -- this proves
+   the backup is usable, not just that it was written and uploaded
+   successfully. A corrupted-but-plausibly-sized dump would have passed
+   every check above and still failed here.
 
 Run it manually with:
 

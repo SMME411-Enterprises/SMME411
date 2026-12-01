@@ -70,8 +70,12 @@ const ENV_SCHEMA = {
         required: true,
         type: 'string',
         description: 'Google Gemini API key',
-        example: 'AIzaSy...',
-        validate: (value) => value.startsWith('AIza')
+        // Google AI Studio switched to issuing "auth keys" (AQ. prefix) by
+        // default as of a 2026 policy change -- unrestricted legacy
+        // "standard keys" (AIza prefix) are being phased out, though
+        // restricted ones still work. Accept both.
+        example: 'AQ... (or legacy AIzaSy...)',
+        validate: (value) => value.startsWith('AQ.') || value.startsWith('AIza')
     },
 
     // Payments
@@ -304,7 +308,13 @@ const ENV_SCHEMA = {
     MAKE_WEBHOOK_SECRET: {
         required: false,
         type: 'string',
-        description: 'Make.com webhook verification secret',
+        // Dual role since the Make.com event bridge (backend/lib/
+        // make-dispatcher.js, docs/api.md section 6): verifies the
+        // x-make-signature header on the real inbound webhook AND signs
+        // the X-SMME411-Signature header this app sends on every real
+        // outbound dispatch (trust tier changes, CIPC verification,
+        // funding decisions).
+        description: 'Make.com webhook signing/verification secret (used both directions -- inbound verification and outbound signing)',
         example: 'your_make_secret_here',
         validate: (value) => value.length > 10
     },

@@ -14,7 +14,12 @@ jest.mock('@supabase/supabase-js', () => ({
       }),
       insert: jest.fn().mockResolvedValue({ error: null }),
       upsert: jest.fn().mockResolvedValue({ error: null })
-    }))
+    })),
+    // TrustScoreEngine.addPoints applies its delta via this RPC (see
+    // add_trust_score_component_points, 465_trust_score_atomic_update.sql)
+    // instead of a separate read-then-upsert -- just needs to resolve with
+    // some numeric new-score value for this test's purposes.
+    rpc: jest.fn().mockResolvedValue({ data: 40, error: null })
   }))
 }));
 

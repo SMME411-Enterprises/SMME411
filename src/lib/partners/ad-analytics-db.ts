@@ -1,7 +1,5 @@
 // src/lib/partners/ad-analytics-db.ts
 
-import { jsPDF } from 'jspdf';
-
 export interface AdAnalyticsRecord {
   adId: string;
   businessName: string;
@@ -191,11 +189,18 @@ class AdAnalyticsDB {
     return Array.from(this.records.values());
   }
 
-  public generateAutomatedReportPDF(adId: string): boolean {
+  // jspdf (vendor-pdf, ~158KB gzipped) is dynamically imported here instead
+  // of at module scope -- this file is a top-level static import of
+  // SlidingSponsorStrip.tsx, which HomePortal renders unconditionally on
+  // every "/" visit, so a module-scope `import { jsPDF } from 'jspdf'`
+  // here put the whole PDF library on the home route's critical path for
+  // a report nobody had asked to download yet.
+  public async generateAutomatedReportPDF(adId: string): Promise<boolean> {
     const record = this.records.get(adId);
     if (!record) return false;
 
     try {
+      const { jsPDF } = await import('jspdf');
       const doc = new jsPDF();
 
       // Header Banner
@@ -222,6 +227,16 @@ class AdAnalyticsDB {
       doc.text(`Target URL: ${record.url}`, 14, 58);
       doc.text(`Report Generated: ${new Date().toLocaleString()}`, 14, 63);
       doc.text(`Ad ID: ${record.adId}`, 14, 68);
+
+      // Scope disclosure -- these counts come from this browser's local
+      // storage only (see recordImpression/recordClick below); there is
+      // no server-side aggregation across visitors yet, so this is NOT a
+      // site-wide traffic count.
+      doc.setFontSize(7.5);
+      doc.setFont('helvetica', 'italic');
+      doc.setTextColor(217, 119, 6); // amber-600
+      doc.text('Scope: counts recorded in this browser only -- not an aggregated, site-wide visitor count.', 14, 72.5);
+      doc.setFont('helvetica', 'normal');
 
       // Metric Summary Boxes
       doc.setDrawColor(226, 232, 240);

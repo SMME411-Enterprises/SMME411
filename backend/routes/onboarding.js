@@ -7,9 +7,17 @@ import { ONBOARDING_PATHS } from '../../src/lib/onboarding/personalized-paths.js
 import { requireAuthenticatedUser } from '../middleware/adminAuth.js';
 import { getOrCreateOwnBusiness } from '../lib/business-ownership.js';
 import { TrustScoreEngine } from '../../src/lib/trust/TrustScoreEngine.js';
+import { WorkflowEngine } from '../../src/lib/workflow/workflow-engine.ts';
+import { createOnboardingWorkflowHandlers } from '../lib/workflow-handlers.js';
 
 const router = Router();
 const trustScoreEngine = new TrustScoreEngine();
+// Real, resumable workflow engine (supabase/migrations/456_workflow_engine.sql)
+// replacing AutomatedJourneyEngine.runJourney(), which was dead in
+// production (only called from a unit test). Fired once below, right when
+// onboarding genuinely completes -- the one real trigger point this
+// workflow needed and never had.
+const onboardingWorkflowEngine = new WorkflowEngine(supabase, createOnboardingWorkflowHandlers(supabase));
 
 // Every onboarding record a real signed-in user writes has to belong to
 // THEM specifically -- these routes used to accept a client-supplied
@@ -44,7 +52,25 @@ router.get('/business', async (req, res) => {
       logWarn('Could not calculate real trust score, falling back to stored column:', scoreErr.message);
     }
 
-    res.json({ success: true, business: { ...business, trust_score: trustScore } });
+    // Real certificates-table read for HomePortal's celebration-milestone
+    // check (src/components/HomePortal.tsx) -- 'certificate_earned' is one
+    // of CelebrationEngine's 9 real triggers but had no signal to check
+    // against until now, since nothing fetched this before.
+    let hasActiveCertificate = false;
+    try {
+      const { data: activeCert } = await supabase
+        .from('certificates')
+        .select('id')
+        .eq('business_id', business.id)
+        .eq('status', 'active')
+        .limit(1)
+        .maybeSingle();
+      hasActiveCertificate = !!activeCert;
+    } catch (certErr) {
+      logWarn('Could not check certificate status, defaulting to none:', certErr.message);
+    }
+
+    res.json({ success: true, business: { ...business, trust_score: trustScore, has_active_certificate: hasActiveCertificate } });
   } catch (err) {
     logError(err, { context: 'onboarding get-or-create business' });
     res.status(500).json({ success: false, message: err.message });
@@ -270,6 +296,16 @@ router.post('/complete', async (req, res) => {
       .update(bizUpdatePayload)
       .eq('id', businessId);
     if (bizUpdateErr) throw bizUpdateErr;
+
+    // Fire the real onboarding_completion workflow exactly once, the
+    // moment onboarding is genuinely done -- wrapped so a workflow failure
+    // can never break the real onboarding response this is attached to
+    // (same defensive pattern as backend/lib/business-graph.js).
+    if (isAllCompleted) {
+      onboardingWorkflowEngine.startRun('onboarding_completion', businessId).catch((err) => {
+        logWarn('[Onboarding] onboarding_completion workflow failed to start:', err.message);
+      });
+    }
 
     res.json({
       success: true,

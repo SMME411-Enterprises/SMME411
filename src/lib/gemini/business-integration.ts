@@ -1,6 +1,19 @@
 // src/lib/gemini/business-integration.ts
+//
+// Server-only, same as GeminiFileSearchService -- used by
+// backend/routes/ai.js's /gemini/admin/* routes, not constructed directly
+// in the browser.
 import { GeminiFileSearchService, SearchResult, QAResponse } from './file-search-service';
-import { supabase } from '../supabase/client';
+import { createServerSupabaseClient } from '../supabase/serverClient';
+
+const supabase = createServerSupabaseClient();
+
+export class BusinessNotFoundError extends Error {
+  constructor(businessId: string) {
+    super(`No business found with id ${businessId}`);
+    this.name = 'BusinessNotFoundError';
+  }
+}
 
 export class BusinessSearchIntegration {
   private searchService: GeminiFileSearchService;
@@ -49,10 +62,20 @@ export class BusinessSearchIntegration {
     const enriched = await Promise.all(
       results.map(async (result) => {
         const businessId = this.extractBusinessId(result.fileName);
-        const business = businessId ? await this.getBusinessData(businessId) : null;
+        let business = null;
+        if (businessId) {
+          try {
+            business = await this.getBusinessData(businessId);
+          } catch (e) {
+            // The indexed profile outlived the real business record (e.g.
+            // deleted account) -- drop the enrichment rather than attach
+            // a fabricated one; the search result itself is still real.
+            business = null;
+          }
+        }
         return {
           ...result,
-          business: business
+          business
         };
       })
     );
@@ -85,36 +108,20 @@ export class BusinessSearchIntegration {
     return match ? match[1] : '';
   }
 
+  // Throws BusinessNotFoundError (rather than returning a plausible-looking
+  // fake business) when the lookup fails or the business doesn't exist --
+  // a silent fallback here used to get fed to Gemini as real context and
+  // attached to real search results as if it were the real business.
   private async getBusinessData(businessId: string): Promise<any> {
-    try {
-      const { data, error } = await supabase
-        .from('businesses')
-        .select('*')
-        .eq('id', businessId)
-        .single();
+    const { data, error } = await supabase
+      .from('businesses')
+      .select('*')
+      .eq('id', businessId)
+      .single();
 
-      if (!error && data) {
-        return data;
-      }
-    } catch (e) {
-      console.warn('Supabase business data fetch notice:', e);
+    if (error || !data) {
+      throw new BusinessNotFoundError(businessId);
     }
-
-    // Fallback default business profile
-    return {
-      id: businessId,
-      business_name: 'Soweto Micro Retail (Pty) Ltd',
-      owner_name: 'Thokozani Nkwanyana',
-      sector: 'Spaza & Retail Grocery',
-      province: 'Gauteng',
-      city: 'Johannesburg',
-      description: 'Township grocery supplier and mobile inventory terminal merchant.',
-      products: ['Maize Meal', 'Cooking Oil', 'Airtime Topup', 'Electricity'],
-      trust_score: 840,
-      verification_status: 'Level 1 Certified',
-      employees: 3,
-      monthly_revenue: 45000,
-      created_at: new Date().toISOString()
-    };
+    return data;
   }
 }

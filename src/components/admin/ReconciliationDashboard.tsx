@@ -33,7 +33,7 @@ export const ReconciliationDashboard: React.FC<ReconciliationDashboardProps> = (
   const handleRunInstantAudit = () => {
     setIsRunningAudit(true);
     if (triggerNotification) {
-      triggerNotification("Simulating Audit ⚡", "This demo engine has no real POS/Kazang/card feed connection -- generating a sample batch.", "info");
+      triggerNotification("Simulating Audit ⚡", "This demo engine has no real POS/Lesaka/card feed connection -- generating a sample batch.", "info");
     }
 
     setTimeout(() => {
@@ -80,7 +80,7 @@ export const ReconciliationDashboard: React.FC<ReconciliationDashboardProps> = (
             </span>
           </div>
           <p className="text-xs text-slate-400">
-            Sample data only -- this panel has no real connection to Point-of-Sale receipts, PayFast/Ozow acquirers, Kazang VAS, bank feeds, or SEFA/IDC funder escrows. No real reconciliation runs and no real money moves here.
+            Sample data only -- this panel has no real connection to Point-of-Sale receipts, PayFast/Ozow acquirers, Lesaka VAS, bank feeds, or SEFA/IDC funder escrows. No real reconciliation runs and no real money moves here.
           </p>
         </div>
 
@@ -107,10 +107,10 @@ export const ReconciliationDashboard: React.FC<ReconciliationDashboardProps> = (
         </div>
 
         <div className="bg-slate-900/60 border border-slate-800 p-4 rounded-xl">
-          <span className="text-[11px] text-slate-400 font-mono uppercase block">Sample Kazang VAS Volume</span>
+          <span className="text-[11px] text-slate-400 font-mono uppercase block">Sample Lesaka VAS Volume</span>
           <span className="text-2xl font-black text-teal-300 mt-1 block">R{totalVasAllTime.toLocaleString('en-ZA', { minimumFractionDigits: 2 })}</span>
           <div className="flex items-center gap-1.5 text-[11px] text-slate-500 mt-2 font-mono">
-            <Zap className="w-3 h-3" /> Demo data, not real Kazang batches
+            <Zap className="w-3 h-3" /> Demo data, not real Lesaka batches
           </div>
         </div>
 
@@ -180,7 +180,7 @@ export const ReconciliationDashboard: React.FC<ReconciliationDashboardProps> = (
                   <th className="py-3 px-4">Date</th>
                   <th className="py-3 px-4">POS Volume</th>
                   <th className="py-3 px-4">Card / Cash Split</th>
-                  <th className="py-3 px-4">Kazang VAS</th>
+                  <th className="py-3 px-4">Lesaka VAS</th>
                   <th className="py-3 px-4">Expected vs Actual</th>
                   <th className="py-3 px-4">Status</th>
                   <th className="py-3 px-4">Audit Attestation</th>

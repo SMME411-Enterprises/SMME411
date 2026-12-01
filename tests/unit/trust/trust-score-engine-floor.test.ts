@@ -36,7 +36,17 @@ jest.mock('@supabase/supabase-js', () => ({
         insert: () => ({ then: (resolve: any) => resolve({ error: null }) }),
       };
       return chain;
-    })
+    }),
+    // Models add_trust_score_component_points (465_trust_score_atomic_
+    // update.sql) -- addPoints now applies the delta via this RPC instead
+    // of a separate read-then-upsert, so the floor/cap clamping this test
+    // is actually checking now happens here.
+    rpc: async (_fn: string, args: any) => {
+      const current = storedComponentScores?.[args.p_component] ?? 0;
+      const next = Math.min(Math.max(current + args.p_points, 0), args.p_max_score);
+      storedComponentScores = { ...storedComponentScores, [args.p_component]: next };
+      return { data: next, error: null };
+    }
   }))
 }));
 

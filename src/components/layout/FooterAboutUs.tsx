@@ -57,6 +57,7 @@ const FOOTER_COLUMNS: FooterColumn[] = [
     links: [
       { label: 'Directory Search', href: '/directory' },
       { label: 'Partners & Agencies', href: '/agency' },
+      { label: 'Become a Partner', href: '/partners/apply' },
       { label: 'Field Agent OS', href: '/agent' },
       { label: 'Municipality OS', href: '/municipality' },
       { label: 'Community Hub', href: '/community' },

@@ -52,7 +52,21 @@ function makeChain(tableName: string) {
       return chain;
     }),
     insert: jest.fn(async (payload: any) => {
-      if (tableName === 'loan_disbursements') disbursementStore.set(payload.id, { ...payload });
+      if (tableName === 'loan_disbursements') {
+        // Models idx_loan_disbursements_one_active_per_application
+        // (supabase/migrations/464_disbursement_idempotency.sql): at most
+        // one non-cancelled disbursement row per application_id. This is
+        // what actually closes the double-disbursement race, since the
+        // route's own pre-insert read checks are a TOCTOU check-then-act
+        // that two concurrent requests can both pass.
+        const activeExisting = [...disbursementStore.values()].find(
+          (d) => d.application_id === payload.application_id && d.status !== 'cancelled'
+        );
+        if (activeExisting) {
+          return { data: null, error: { code: '23505', message: 'duplicate key value violates unique constraint "idx_loan_disbursements_one_active_per_application"' } };
+        }
+        disbursementStore.set(payload.id, { ...payload });
+      }
       return { data: payload, error: null };
     }),
     maybeSingle: jest.fn(async () => {
@@ -230,6 +244,40 @@ describe('Real Loan Disbursement Rail (backend/routes/disbursements.js)', () => 
     expect(disbursementStore.get(disbursementId).bank_confirmation_reference).toBe('FNB-EFT-99887766');
   });
 
+  test('the repayment schedule sums exactly to totalRepay with no residual floating-point drift', async () => {
+    const genRes = await request(app)
+      .post(`/api/funding/disbursements/${approvedApplication.id}/generate-batch`)
+      .set('Authorization', 'Bearer valid_admin_token')
+      .expect(200);
+    const disbursementId = genRes.headers['x-disbursement-id'];
+
+    await request(app)
+      .post(`/api/funding/disbursements/${disbursementId}/confirm`)
+      .set('Authorization', 'Bearer valid_admin_token')
+      .send({ bankReference: 'FNB-EFT-55443322' })
+      .expect(200);
+
+    // approvedApplication: R20000 at 10% over 12 months -- simple interest
+    // of exactly R2000, totalRepay of exactly R22000.
+    const schedule = applicationStore.get(approvedApplication.id).repayment_schedule;
+    expect(schedule).toHaveLength(12);
+
+    const sumOfPayments = schedule.reduce((sum: number, m: any) => Math.round((sum + m.totalPayment) * 100) / 100, 0);
+    expect(sumOfPayments).toBe(22000);
+
+    // Every stored value is a real cent amount (at most 2 decimal
+    // places), not a raw unrounded float division result like
+    // 1833.3333333333333.
+    for (const month of schedule) {
+      expect(month.totalPayment).toBe(Number(month.totalPayment.toFixed(2)));
+      expect(month.remainingBalance).toBe(Number(month.remainingBalance.toFixed(2)));
+    }
+
+    // The final month must clear the balance to exactly 0, not something
+    // like -0.0000000003 or 0.01 left over from compounded float error.
+    expect(schedule[schedule.length - 1].remainingBalance).toBe(0);
+  });
+
   test('confirming an already-confirmed disbursement is idempotent', async () => {
     const genRes = await request(app)
       .post(`/api/funding/disbursements/${approvedApplication.id}/generate-batch`)
@@ -252,5 +300,32 @@ describe('Real Loan Disbursement Rail (backend/routes/disbursements.js)', () => 
     expect(secondRes.body.alreadyConfirmed).toBe(true);
     // Funding should not be double-credited by the repeated confirmation.
     expect(business.funding_received).toBe(20000);
+  });
+
+  test('a genuinely concurrent double generate-batch for the same application is blocked by the DB constraint, not just the app-level pre-check', async () => {
+    const raceApplication = { ...approvedApplication, id: 'fapp-race-1', business_id: 'biz-fund-test-1' };
+    applicationStore.set(raceApplication.id, raceApplication);
+
+    const [res1, res2] = await Promise.all([
+      request(app)
+        .post(`/api/funding/disbursements/${raceApplication.id}/generate-batch`)
+        .set('Authorization', 'Bearer valid_admin_token'),
+      request(app)
+        .post(`/api/funding/disbursements/${raceApplication.id}/generate-batch`)
+        .set('Authorization', 'Bearer valid_admin_token')
+    ]);
+
+    const statuses = [res1.status, res2.status].sort();
+    // Whichever of the two concurrent requests loses the race gets a 409,
+    // either from the app-level pre-check (if it ran after the winner's
+    // insert already landed) or from the DB unique-constraint error this
+    // test's mock models (if both pre-checks raced ahead of either
+    // insert) -- either way, never a second successful disbursement.
+    expect(statuses).toEqual([200, 409]);
+
+    const activeRows = [...disbursementStore.values()].filter(
+      (d) => d.application_id === raceApplication.id && d.status !== 'cancelled'
+    );
+    expect(activeRows).toHaveLength(1);
   });
 });

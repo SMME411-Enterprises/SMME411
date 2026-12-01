@@ -44,19 +44,25 @@ interface SponsorPaymentProps {
   triggerNotification?: (title: string, msg: string, type: 'success' | 'alert' | 'info') => void;
 }
 
-export function SlidingSponsorStrip({ 
-  triggerNotification 
+// Shown only while there are no real, paid sponsor listings to display
+// (API fetch failed, or returned none) -- these are open-slot CTAs, not
+// invented business identities. Clicking one opens the real sign-up
+// modal (handleSponsorClick treats url === '#' as a CTA, not a link-out).
+const OPEN_SLOT_CTAS: SponsorLink[] = [
+  { id: 'sp-cta-placeholder-1', name: 'Feature Your Business Here', url: '#', logoText: 'AD', logoBg: 'bg-indigo-600', expiryDate: '2099-12-31', durationDays: 0, feePaid: 0 },
+  { id: 'sp-cta-placeholder-2', name: 'Advertise To Township Traders', url: '#', logoText: 'AD', logoBg: 'bg-emerald-600', expiryDate: '2099-12-31', durationDays: 0, feePaid: 0 },
+];
+
+export function SlidingSponsorStrip({
+  triggerNotification
 }: SponsorPaymentProps) {
-  // Initial demo sponsors
-  const [sponsors, setSponsors] = useState<SponsorLink[]>([
-    { id: 'sp-demo', name: 'Kasi Bulk Traders Wholesale', url: 'https://kasibulktraders.co.za', logoText: 'KBT', logoBg: 'bg-indigo-600', expiryDate: '2030-12-31', durationDays: 365, feePaid: 299 },
-    { id: 'sp-credit', name: 'Mzansi SMME Credit Portal', url: 'https://mzansismmecredit.co.za', logoText: 'MSC', logoBg: 'bg-emerald-600', expiryDate: '2030-12-31', durationDays: 365, feePaid: 450 },
-  ]);
+  const [sponsors, setSponsors] = useState<SponsorLink[]>(OPEN_SLOT_CTAS);
+  const [usingOpenSlots, setUsingOpenSlots] = useState(true);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isDemoUpgrade, setIsDemoUpgrade] = useState(false);
   const [isAnalyticsOpen, setIsAnalyticsOpen] = useState(false);
-  const [selectedAdForReport, setSelectedAdForReport] = useState<string>('sp-demo');
+  const [selectedAdForReport, setSelectedAdForReport] = useState<string>('sp-cta-placeholder-1');
   const [analyticsRecord, setAnalyticsRecord] = useState<AdAnalyticsRecord | null>(null);
   const [reportEmailNoticeShown, setReportEmailNoticeShown] = useState(false);
 
@@ -83,21 +89,19 @@ export function SlidingSponsorStrip({
           const active = data.sponsors.filter((s: SponsorLink) => !s.expiryDate || new Date(s.expiryDate) > now);
           if (active.length > 0) {
             setSponsors(active);
+            setUsingOpenSlots(false);
             active.forEach((s: SponsorLink) => {
               adAnalyticsDB.recordImpression(s.id, s.name, s.url);
             });
             return;
           }
         }
-        // Fallback to initial demo sponsors
-        sponsors.forEach(s => {
-          adAnalyticsDB.recordImpression(s.id, s.name, s.url);
-        });
+        // No real sponsors yet -- keep showing open-slot CTAs. These
+        // aren't real ads, so they don't get counted as impressions.
+        setUsingOpenSlots(true);
       } catch (e) {
-        console.warn('[SponsorStrip] API sponsor fetch notice (using default sponsors):', e);
-        sponsors.forEach(s => {
-          adAnalyticsDB.recordImpression(s.id, s.name, s.url);
-        });
+        console.warn('[SponsorStrip] API sponsor fetch notice (showing open slots):', e);
+        setUsingOpenSlots(true);
       }
     }
     loadSponsors();
@@ -124,8 +128,8 @@ export function SlidingSponsorStrip({
     }
   };
 
-  const handleDownloadPDFReport = (adId: string) => {
-    const success = adAnalyticsDB.generateAutomatedReportPDF(adId);
+  const handleDownloadPDFReport = async (adId: string) => {
+    const success = await adAnalyticsDB.generateAutomatedReportPDF(adId);
     if (success && triggerNotification) {
       triggerNotification("Report Generated ✓", "Automated Ad Performance & Visit Report (PDF) downloaded.", "success");
     }
@@ -196,20 +200,7 @@ export function SlidingSponsorStrip({
         signature: response.signature
       });
 
-      // FIX: Real payment processing - redirect directly to secure payment portal immediately (no setTimeout simulation)
       if (response.success && response.paymentUrl) {
-        setSubmitting(false);
-        setPaid(true);
-
-        if (triggerNotification) {
-          triggerNotification(
-            "Redirecting to Secure Gateway... 💳",
-            `Processing listing via ${selectedGateway === 'payfast' ? 'Payfast Card' : 'Ozow InstantEFT'} payment page.`,
-            "success"
-          );
-        }
-
-        // Add to active sponsors immediately so user can see it in sandbox simulation
         const days = parseInt(duration, 10);
         const feeBase = calculateFee(duration);
         const expiry = new Date();
@@ -227,22 +218,47 @@ export function SlidingSponsorStrip({
           feePaid: feeBase
         };
 
-        const updatedList = [...sponsors, newSponsor];
-        setSponsors(updatedList);
-
-        // Save user sponsor links to real database table via API
-        fetch('/api/sponsor/sponsors', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(newSponsor)
-        }).then(res => res.json())
-          .then(data => {
-            if (data && data.success) {
-              console.log('Successfully saved sponsor to database');
-            }
-          }).catch(err => {
-            console.warn('Failed to save sponsor to database, using client-only state:', err);
+        // Must persist the (unpaid) listing row BEFORE sending anyone to pay --
+        // the ITN webhook can only confirm a row that already exists, matched
+        // on this same orderId. Fail closed on a persistence error instead of
+        // opening the payment tab anyway: that would let someone pay for a
+        // listing that can never be confirmed or go live.
+        let persisted = false;
+        try {
+          const saveRes = await fetch('/api/sponsor/sponsors', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(newSponsor)
           });
+          const saveData = await saveRes.json();
+          persisted = saveRes.ok && !!saveData?.success;
+        } catch (err) {
+          console.warn('Failed to save sponsor to database:', err);
+        }
+
+        setSubmitting(false);
+
+        if (!persisted) {
+          if (triggerNotification) {
+            triggerNotification(
+              "Could Not Create Listing",
+              "We couldn't save your sponsor listing, so we're not sending you to pay for it. Please try again.",
+              "alert"
+            );
+          }
+          return;
+        }
+
+        setPaid(true);
+        setSponsors(prev => [...prev, newSponsor]);
+
+        if (triggerNotification) {
+          triggerNotification(
+            "Redirecting to Secure Gateway... 💳",
+            `Processing listing via ${selectedGateway === 'payfast' ? 'Payfast Card' : 'Ozow InstantEFT'} payment page.`,
+            "success"
+          );
+        }
 
         // Open secure external payment portal tab (or redirect)
         setTimeout(() => {
@@ -268,9 +284,15 @@ export function SlidingSponsorStrip({
           <div>
             <div className="flex items-center gap-1.5">
               <h4 className="text-[10px] font-mono font-black uppercase tracking-wider text-slate-400">Featured Business Partners</h4>
-              <span className="bg-emerald-500/15 text-emerald-400 text-[8px] font-mono px-1.5 py-0.5 rounded border border-emerald-500/25">Live</span>
+              {usingOpenSlots ? (
+                <span className="bg-slate-800 text-slate-400 text-[8px] font-mono px-1.5 py-0.5 rounded border border-slate-700">Open Slots</span>
+              ) : (
+                <span className="bg-emerald-500/15 text-emerald-400 text-[8px] font-mono px-1.5 py-0.5 rounded border border-emerald-500/25">Live</span>
+              )}
             </div>
-            <p className="text-[10px] text-slate-500">External trade networks & validated retail suppliers.</p>
+            <p className="text-[10px] text-slate-500">
+              {usingOpenSlots ? 'No paid partners yet -- these slots are open.' : 'External trade networks & validated retail suppliers.'}
+            </p>
           </div>
         </div>
 
@@ -286,7 +308,7 @@ export function SlidingSponsorStrip({
                   key={sp.id}
                   onClick={() => handleSponsorClick(sp)}
                   className="inline-flex items-center gap-2 px-3 py-1.5 bg-slate-900 hover:bg-slate-800/80 border border-slate-800 hover:border-slate-700/60 rounded-xl transition-all shadow-sm shrink-0 hover:scale-102 group cursor-pointer"
-                  title={`Visit ${sp.name} (Valid till ${sp.expiryDate})`}
+                  title={sp.url === '#' ? `${sp.name} -- open slot, click to apply` : `Visit ${sp.name} (Valid till ${sp.expiryDate})`}
                 >
                   <div className={`w-6 h-6 rounded-lg ${sp.logoBg} flex items-center justify-center text-white text-[9px] font-black font-mono shadow-inner`}>
                     {sp.logoText}
@@ -296,7 +318,7 @@ export function SlidingSponsorStrip({
     {sp.name}
                       <ExternalLink size={8} className="text-slate-500 group-hover:text-sky-400 transition-colors" />
                     </span>
-                    <span className="text-[8px] text-slate-500 font-mono">Supplier Hub</span>
+                    <span className="text-[8px] text-slate-500 font-mono">{sp.url === '#' ? 'Open Slot -- Apply' : 'Supplier Hub'}</span>
                   </div>
                 </div>
               );
@@ -307,7 +329,7 @@ export function SlidingSponsorStrip({
                   key={`${sp.id}-dup`}
                   onClick={() => handleSponsorClick(sp)}
                   className="inline-flex items-center gap-2 px-3 py-1.5 bg-slate-900 hover:bg-slate-800/80 border border-slate-800 hover:border-slate-700/60 rounded-xl transition-all shadow-sm shrink-0 hover:scale-102 group cursor-pointer"
-                  title={`Visit ${sp.name} (Valid till ${sp.expiryDate})`}
+                  title={sp.url === '#' ? `${sp.name} -- open slot, click to apply` : `Visit ${sp.name} (Valid till ${sp.expiryDate})`}
                 >
                   <div className={`w-6 h-6 rounded-lg ${sp.logoBg} flex items-center justify-center text-white text-[9px] font-black font-mono shadow-inner`}>
                     {sp.logoText}
@@ -317,7 +339,7 @@ export function SlidingSponsorStrip({
     {sp.name}
                       <ExternalLink size={8} className="text-slate-500 group-hover:text-sky-400 transition-colors" />
                     </span>
-                    <span className="text-[8px] text-slate-500 font-mono">Supplier Hub</span>
+                    <span className="text-[8px] text-slate-500 font-mono">{sp.url === '#' ? 'Open Slot -- Apply' : 'Supplier Hub'}</span>
                   </div>
                 </div>
               );
@@ -708,9 +730,12 @@ export function SlidingSponsorStrip({
               <div>
                 <div className="flex items-center gap-2">
                   <h3 className="text-base font-black uppercase tracking-wider font-mono text-slate-100">Automated Partner Ad Reports</h3>
-                  <span className="bg-indigo-500/15 text-indigo-400 text-[9px] font-mono px-2 py-0.5 rounded-md border border-indigo-500/25">Live Views & Visits</span>
+                  <span className="bg-amber-500/15 text-amber-400 text-[9px] font-mono px-2 py-0.5 rounded-md border border-amber-500/25">This Device Only</span>
                 </div>
                 <p className="text-xs text-slate-400 font-sans">Automated traffic, impressions, and direct web link visit ledger for business advertisements.</p>
+                <p className="text-[10px] text-amber-300/80 font-mono mt-1">
+                  Counts are recorded in this browser only -- not an aggregated, site-wide visitor count across all devices.
+                </p>
               </div>
             </div>
 
@@ -772,8 +797,17 @@ export function SlidingSponsorStrip({
                     <div className="text-2xl font-black font-mono text-indigo-400">
                       {analyticsRecord.ctr.toFixed(1)}%
                     </div>
-                    <div className="text-[9px] text-emerald-400 font-mono">
-                      High Conversion Tier
+                    <div className={`text-[9px] font-mono ${
+                      analyticsRecord.views === 0 ? 'text-slate-500'
+                      : analyticsRecord.ctr >= 5 ? 'text-emerald-400'
+                      : analyticsRecord.ctr >= 2 ? 'text-amber-400'
+                      : 'text-slate-500'
+                    }`}>
+                      {analyticsRecord.views === 0
+                        ? 'No Views Yet'
+                        : analyticsRecord.ctr >= 5 ? 'High Conversion Tier'
+                        : analyticsRecord.ctr >= 2 ? 'Moderate Conversion Tier'
+                        : 'Low Conversion Tier'}
                     </div>
                   </div>
 

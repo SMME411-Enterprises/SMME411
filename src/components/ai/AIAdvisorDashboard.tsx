@@ -21,6 +21,7 @@ import {
 
 import { aiAdvisorHub, AdvisorType, AdvisorResponse } from '../../lib/ai/AIAdvisorHub';
 import { TRUST_SCORE_BASELINE } from '../../lib/score/trustScale';
+import { walletEngine } from '../../lib/wallet/WalletEngine';
 import { supabase } from '../../lib/db/supabase';
 import { Card } from '../ui/Card';
 import { api, APIError } from '../../lib/api/APIClient';
@@ -237,7 +238,20 @@ export function AIAdvisorDashboard({ businessInfo, triggerNotification, onNaviga
   const loadAdvice = async () => {
     setLoading(true);
     try {
-      const resp = await aiAdvisorHub.getAdvice(selectedType, trustScore);
+      // Real current wallet balance/cash drawer -- see AIAdvisorHub.getAdvice's
+      // own comment on why this is passed in rather than read from a
+      // (now removed) local-only shadow value.
+      let walletBalance = 0;
+      let cashInHand = 0;
+      try {
+        const [wallet, drawer] = await Promise.all([walletEngine.getWallet(), walletEngine.getCashDrawerBalance()]);
+        walletBalance = wallet.balance;
+        cashInHand = drawer;
+      } catch (walletErr) {
+        console.warn('Could not load wallet balance for AI advisor context:', walletErr);
+      }
+
+      const resp = await aiAdvisorHub.getAdvice(selectedType, trustScore, walletBalance, cashInHand);
       setAdvice(resp);
     } catch (err) {
       console.error(err);

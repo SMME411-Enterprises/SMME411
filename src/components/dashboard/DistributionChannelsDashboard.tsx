@@ -94,7 +94,7 @@ export default function DistributionChannelsDashboard() {
   const cards: ChannelCardData[] = [
     {
       key: 'kazang',
-      label: 'Kazang VAS (Airtime, Electricity, Bill Payments)',
+      label: 'Lesaka VAS (Airtime, Electricity, Bill Payments)',
       icon: <Smartphone className="w-4 h-4 text-indigo-400" />,
       count: kazangSummary?.completedTransactions || 0,
       volume: kazangSummary?.totalVolume || 0,
@@ -175,7 +175,7 @@ export default function DistributionChannelsDashboard() {
       </div>
 
       <p className="text-[9px] text-slate-500 leading-relaxed">
-        Figures reflect only completed transactions this business has actually recorded through Kazang VAS, the POS pay-by-link gateway, or the Bookkeeping ledger. Card/mobile POS sales recorded as settled on your own external card machine or mobile money app are counted under your ledger's payment method, not duplicated here.
+        Figures reflect only completed transactions this business has actually recorded through Lesaka VAS, the POS pay-by-link gateway, or the Bookkeeping ledger. Card/mobile POS sales recorded as settled on your own external card machine or mobile money app are counted under your ledger's payment method, not duplicated here.
       </p>
     </div>
   );

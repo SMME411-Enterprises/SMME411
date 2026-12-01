@@ -7,6 +7,7 @@ import { TrustStackService } from '../../../src/lib/trust/trust-stack-service.js
 import { logInfo, logWarn, logError } from '../../../src/lib/logger.js';
 import { requireAuthenticatedUser } from '../../middleware/adminAuth.js';
 import { getOrCreateOwnBusiness } from '../../lib/business-ownership.js';
+import { dispatchToMake } from '../../lib/make-dispatcher.js';
 
 const router = Router();
 const trustService = new TrustStackService();
@@ -468,7 +469,11 @@ router.post('/verify/manual', async (req, res) => {
                 id_type: 'NATIONAL_ID',
                 id_number: value,
                 timestamp: new Date().toISOString()
-              })
+              }),
+              // Without this, a slow/unresponsive Smile ID left the request
+              // (and the trader's onboarding "Validating ID..." spinner)
+              // hanging indefinitely with no way to cancel or retry.
+              signal: AbortSignal.timeout(15000)
             });
             
             if (!smileRes.ok) {
@@ -695,6 +700,7 @@ router.post('/verify/cipc', async (req, res) => {
 
     if (result.success) {
       await saveVerificationLog('CIPC_LOOKUP_SUCCESS', 'pending', 'verified', `CIPC verified successfully! Registration Number: ${registrationNumber}`, { businessId, registrationNumber, result, requestId });
+      dispatchToMake(supabase, 'cipc_verified', { registration_number: registrationNumber }, businessId).catch(() => {});
     } else {
       await saveVerificationLog('CIPC_LOOKUP_FAILED', 'pending', 'failed', `CIPC verification failed: ${result.message}`, { businessId, registrationNumber, result, requestId });
     }
@@ -945,7 +951,10 @@ router.post('/verify/smile-identity', async (req, res) => {
             id_number: idNumber,
             selfie_image: selfie,
             timestamp: new Date().toISOString()
-          })
+          }),
+          // Same reasoning as the format-check call above -- no live
+          // provider in this codebase had a timeout before this.
+          signal: AbortSignal.timeout(15000)
         });
 
         if (!smileRes.ok) {
@@ -983,7 +992,8 @@ router.post('/verify/smile-identity', async (req, res) => {
           body: JSON.stringify({
             nationalId: idNumber,
             selfieStream: selfie
-          })
+          }),
+          signal: AbortSignal.timeout(15000)
         });
 
         if (!iiRes.ok) {

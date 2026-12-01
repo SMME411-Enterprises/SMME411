@@ -253,12 +253,17 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
       { id: 'b-umla-shisa', amt: 18000 }
     ];
 
-    for (const sa of sampleApps) {
-      await automatedApplicationProcessor.submitApplication(sa.id, seedFunderId, sa.amt);
-    }
-
-    if (onTriggerNotification) {
-      onTriggerNotification('Township SMME funding pipeline refreshed with pre-vetted credit requests.', 'success');
+    try {
+      for (const sa of sampleApps) {
+        await automatedApplicationProcessor.submitApplication(sa.id, seedFunderId, sa.amt);
+      }
+      if (onTriggerNotification) {
+        onTriggerNotification('Township SMME funding pipeline refreshed with pre-vetted credit requests.', 'success');
+      }
+    } catch (err: any) {
+      if (onTriggerNotification) {
+        onTriggerNotification(`Failed to seed demo applications: ${err?.message || 'unknown error'}`, 'error');
+      }
     }
     loadDatabase();
   };
@@ -1189,6 +1194,8 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                                   }`}></span>
                                   <span className="font-mono text-slate-100 font-extrabold">{formatTrustScore(app.businessSnapshot?.trustScore || TRUST_SCORE_BASELINE)}</span>
                                 </div>
+                                {/* This is a snapshot frozen at submission time (ApplicationSnapshot.ts), not the business's current score -- it can drift from what the trader's own dashboard shows the longer this application sits in the queue. */}
+                                <div className="text-[9px] text-slate-600 mt-0.5">as of {new Date(app.createdAt).toLocaleDateString()}</div>
                               </td>
                               <td className="py-3.5 px-4 font-mono text-slate-200">
                                 R {(app.businessSnapshot?.monthlyRevenue || 15000).toLocaleString()}
@@ -1294,6 +1301,10 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                         
                         <div className="bg-slate-900 border border-slate-800 p-3.5 rounded-xl space-y-3">
                           <h5 className="font-bold text-slate-200 border-b border-slate-800 pb-1 text-center">Locked Telemetry Snapshot</h5>
+                          {/* This panel is frozen at the moment the trader submitted (ApplicationSnapshot.ts) -- it can drift from the business's current score the longer an application sits in the review queue, with nothing elsewhere in this panel saying so. */}
+                          <div className="text-center text-[9px] text-slate-500">
+                            Captured {new Date(reviewApplication.createdAt).toLocaleDateString()} -- not live
+                          </div>
                           <div className="space-y-2 font-mono text-xxs">
                             {(() => {
                               const nLower = reviewApplication.businessName.toLowerCase();
@@ -1310,9 +1321,23 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                               );
                             })()}
                             <div className="flex justify-between">
-                              <span className="text-slate-500">Trust Score:</span>
+                              <span className="text-slate-500">Trust Score (at submission):</span>
                               <strong className="text-slate-100">{formatTrustScore(reviewApplication.businessSnapshot?.trustScore || TRUST_SCORE_BASELINE)}</strong>
                             </div>
+                            {(() => {
+                              const currentScore = businesses.find((b: any) => b.id === reviewApplication.businessId)?.trust_score;
+                              const snapshotScore = reviewApplication.businessSnapshot?.trustScore || TRUST_SCORE_BASELINE;
+                              if (currentScore === undefined || currentScore === null) return null;
+                              const delta = Number(currentScore) - snapshotScore;
+                              return (
+                                <div className="flex justify-between">
+                                  <span className="text-slate-500">Trust Score (current):</span>
+                                  <strong className={delta === 0 ? 'text-slate-100' : delta > 0 ? 'text-emerald-400' : 'text-rose-400'}>
+                                    {formatTrustScore(Number(currentScore))} {delta !== 0 && `(${delta > 0 ? '+' : ''}${delta} since submission)`}
+                                  </strong>
+                                </div>
+                              );
+                            })()}
                             <div className="flex justify-between">
                               <span className="text-slate-500">Monthly Rev:</span>
                               <strong className="text-slate-100">R {(reviewApplication.businessSnapshot?.monthlyRevenue || 15000).toLocaleString()}</strong>
@@ -1606,7 +1631,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                                 </div>
 
                                 <p className="text-[10px] text-slate-400 leading-normal font-sans">
-                                  Trust scorecard decreased by -2 penalty points. Auto-alert dispatched to matching local Ward Captain to inspect G-Force shelf occupancy ratios.
+                                  Trust scorecard decreased by -2 penalty points. No field agent has been notified yet -- there is no automated dispatch pipeline for this.
                                 </p>
 
                                 <div className="border-t border-slate-900 pt-3 flex justify-between items-center text-xxs font-mono">
@@ -1615,14 +1640,18 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                                 </div>
 
                                 <button
+                                  type="button"
+                                  disabled={isProductionEnv}
+                                  title={isProductionEnv ? 'Not live yet -- there is no real field-agent dispatch pipeline behind this button' : undefined}
                                   onClick={() => {
+                                    if (isProductionEnv) return;
                                     if (onTriggerNotification) {
-                                      onTriggerNotification(`Ward Captain dispatched to ${node.businessName} for manual verification.`, 'info');
+                                      onTriggerNotification(`[Simulated] No real dispatch pipeline exists yet -- ${node.businessName} was not actually contacted.`, 'info');
                                     }
                                   }}
-                                  className="w-full bg-slate-900 border border-slate-800 hover:border-slate-700 text-rose-400 font-mono py-1.5 rounded-xl text-xxs text-center transition-all cursor-pointer"
+                                  className="w-full bg-slate-900 border border-slate-800 hover:border-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-rose-400 font-mono py-1.5 rounded-xl text-xxs text-center transition-all cursor-pointer"
                                 >
-                                  Dispatch Captain Mediation SLA
+                                  Dispatch Captain Mediation SLA {isProductionEnv ? '(Not Live Yet)' : '(Simulated)'}
                                 </button>
                               </div>
                             );

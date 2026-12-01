@@ -2,6 +2,7 @@
 
 import { certificationLevels, CertificationLevel } from './CertificationLevels';
 import { supabase } from '../db/supabase';
+import { getSafeEnv } from '../env/safeEnv';
 
 export interface Certificate {
   id: string;
@@ -415,7 +416,14 @@ export class CertificateEngine {
     }
     
     const verificationHash = this.generateVerificationHash(businessId, level);
-    const qrCodeUrl = this.generateQRCode(`https://ais-pre-u6kuxxhcmg4dvpuhqs6af6-768924482935.europe-west2.run.app/verify/${verificationHash}`);
+    // This used to point at an unrelated Cloud Run hostname this app
+    // doesn't control, using a path shape (/verify/:hash) that didn't match
+    // this app's real verify endpoint either -- every issued certificate's
+    // QR code 404'd or hit an unrelated service instead of verifying.
+    // public-site/app/verify/[id]/page.tsx is the real human-facing page
+    // (it calls GET /api/public/verify/:hash under the hood).
+    const siteBaseUrl = (getSafeEnv('PUBLIC_SITE_URL', 'https://www.smme411.co.za') || 'https://www.smme411.co.za').replace(/\/$/, '');
+    const qrCodeUrl = this.generateQRCode(`${siteBaseUrl}/verify/${verificationHash}`);
     const pdfUrl = this.generateCertificatePDF(business, level);
     
     const certificate: Certificate = {
@@ -476,6 +484,30 @@ export class CertificateEngine {
   private async finalizeCertificateIssuance(business: any, businessId: string, certificate: Certificate) {
     await this.updatePublicProfile(businessId, certificate.level);
     await this.sendCertificateNotification(business, certificate);
+
+    // Business Timeline (BusinessIntelligenceDashboard.tsx's "Ledger
+    // Activity History") reads business_events, but nothing in the live
+    // app ever wrote to it -- its only prior writer (AutomatedJourneyEngine.ts)
+    // has no real caller. Certificate issuance is a genuinely real,
+    // already-wired action, so it's recorded directly here rather than via
+    // EventTracker (which posts to our own HTTP API and only makes sense
+    // called from a browser) -- `this.db` runs this either through the
+    // service role (backend issuance route, which bypasses RLS) or the
+    // owner-scoped INSERT policy added for this table in
+    // 453_business_events_owner_insert.sql.
+    const { error: eventError } = await this.db.from('business_events').insert({
+      business_id: businessId,
+      event_name: 'Certificate Earned',
+      event_category: 'certification',
+      event_data: { level: certificate.level, certificateId: certificate.id },
+      source: typeof window !== 'undefined' ? 'web' : 'system',
+      importance_score: 15,
+      is_noteworthy: true,
+      occurred_at: certificate.issueDate
+    });
+    if (eventError) {
+      console.warn('CertificateEngine: failed to record certificate-earned event:', eventError);
+    }
 
     const badgePayload: Badge = {
       id: `badge-${Date.now()}`,

@@ -33,6 +33,19 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     chunkSizeWarningLimit: 1200,
+    modulePreload: {
+      // By default Vite preloads every chunk a dynamic import might need,
+      // including large vendor chunks (recharts/d3, jspdf/html2canvas,
+      // qrcode) that only a handful of lazy routes/features actually use.
+      // That inflated the root route's initial network payload by ~1.1MB
+      // of mostly-unused JS and was the main driver of its Lighthouse
+      // performance score failing the 0.5 floor. These chunks are still
+      // fetched the moment the feature that needs them is actually used
+      // (Vite injects the preload for that specific navigation then) --
+      // this only stops them being preloaded for every page regardless.
+      resolveDependencies: (_filename, deps) =>
+        deps.filter((dep) => !/\/vendor-(pdf|charts|qr|ai)-/.test(dep)),
+    },
     rollupOptions: {
       output: {
         manualChunks(id) {
@@ -57,6 +70,17 @@ export default defineConfig({
             }
             if (id.includes('@supabase') || id.includes('postgrest') || id.includes('realtime')) {
               return 'vendor-supabase';
+            }
+            // Server-side-only Gemini SDK -- the only src/ code that
+            // imports it (ai-copilot.ts, gemini-config.ts, the agent
+            // classes, etc.) is itself only reachable through already-lazy
+            // panels (AgentOrchestratorPanel, AIBusinessManager, ...).
+            // Without its own bucket this fell into the 'vendor-common'
+            // catch-all below, which gets modulepreloaded on every route --
+            // forcing the whole Gemini SDK onto "/"'s critical path for a
+            // feature "/" never renders.
+            if (id.includes('@google/genai')) {
+              return 'vendor-ai';
             }
             return 'vendor-common';
           }

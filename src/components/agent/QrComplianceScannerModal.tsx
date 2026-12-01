@@ -29,6 +29,7 @@ import {
   isVibrationSupported
 } from '../../lib/qr/haptic';
 import { ModalShell } from '../ui/ModalShell';
+import { api } from '../../lib/api/APIClient';
 
 export interface QrComplianceRecord {
   businessId: string;
@@ -131,47 +132,48 @@ const COMPLIANCE_LABELS = {
 // id (e.g. a CIPC number typed into the manual lookup box). Returns null
 // if nothing real matches -- the caller must show an honest "not found"
 // state rather than inventing a record.
+//
+// Uses the authenticated `api` client (not raw fetch) because these three
+// routes now require a signed-in session -- they used to be fully
+// unauthenticated, letting anyone on the internet enumerate every real
+// business's id/registration number/owner name/trust score with no login
+// at all.
 async function resolveBusinessRecord(payload: string): Promise<QrComplianceRecord | null> {
   const urlMatch = payload.match(/\/business\/([A-Za-z0-9_-]+)/);
   const directId = urlMatch ? urlMatch[1] : payload.trim();
 
   let businessId: string | null = null;
   try {
-    const directRes = await fetch(`/api/business/${encodeURIComponent(directId)}`);
-    if (directRes.ok) {
-      businessId = directId;
-    }
+    await api.get(`/business/${encodeURIComponent(directId)}`);
+    businessId = directId;
   } catch {
-    // network error -- fall through to search
+    // not found (or network error) -- fall through to search
   }
 
   if (!businessId) {
     try {
-      const searchRes = await fetch(`/api/business/search?q=${encodeURIComponent(payload)}`);
-      if (searchRes.ok) {
-        const searchJson = await searchRes.json();
-        const first = searchJson?.businesses?.[0];
-        if (first?.id) businessId = first.id;
-      }
+      const searchJson = await api.get<{ success: boolean; businesses?: any[] }>(`/business/search?q=${encodeURIComponent(payload)}`);
+      const first = searchJson?.businesses?.[0];
+      if (first?.id) businessId = first.id;
     } catch {
-      // network error -- treat as not found
+      // network/auth error -- treat as not found
     }
   }
 
   if (!businessId) return null;
 
-  const bizRes = await fetch(`/api/business/${encodeURIComponent(businessId)}`);
-  if (!bizRes.ok) return null;
-  const bizJson = await bizRes.json();
-  const biz = bizJson.business || bizJson;
+  let biz: any;
+  try {
+    const bizJson = await api.get<{ success: boolean; business?: any }>(`/business/${encodeURIComponent(businessId)}`);
+    biz = bizJson.business || bizJson;
+  } catch {
+    return null;
+  }
 
   let missingDocuments: string[] = [];
   try {
-    const healthRes = await fetch(`/api/business/health-check/${encodeURIComponent(businessId)}`);
-    if (healthRes.ok) {
-      const healthJson = await healthRes.json();
-      missingDocuments = healthJson?.health?.missingDocuments || [];
-    }
+    const healthJson = await api.get<{ success: boolean; health?: { missingDocuments?: string[] } }>(`/business/health-check/${encodeURIComponent(businessId)}`);
+    missingDocuments = healthJson?.health?.missingDocuments || [];
   } catch {
     // if the health check fails, conservatively treat all items as unverified
     missingDocuments = Object.values(COMPLIANCE_LABELS);

@@ -422,7 +422,7 @@ export function InvestorHub({ onTriggerNotification, onNavigateToTab }: Investor
                   <span className="text-slate-100 font-bold text-xs">{latestRegionalPoint.activeSmmes} Enterprises</span>
                 </div>
                 <div className="bg-slate-900/60 p-2.5 rounded-xl border border-slate-800">
-                  <span className="text-slate-500 block">Avg Trust Rating</span>
+                  <span className="text-slate-500 block">Avg Trust Score</span>
                   <span className="text-indigo-400 font-bold text-xs">{latestRegionalPoint.avgTrustScore} / 100</span>
                 </div>
               </div>
@@ -743,9 +743,9 @@ export function InvestorHub({ onTriggerNotification, onNavigateToTab }: Investor
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h3 className="text-xs text-slate-100 uppercase tracking-wider font-extrabold font-mono flex items-center gap-2">
-                📋 Verified Micro-Merchant Registry
+                📋 Sample Micro-Merchant Registry
               </h3>
-              <p className="text-xxs text-slate-400 font-mono">Search verified township traders with live compliance and trust ratings.</p>
+              <p className="text-xxs text-slate-400 font-mono">Illustrative sample rows showing the compliance and trust ratings this registry will carry once connected to a live feed -- not real traders.</p>
             </div>
 
             <div className="flex items-center gap-2 max-w-sm w-full">
@@ -781,7 +781,7 @@ export function InvestorHub({ onTriggerNotification, onNavigateToTab }: Investor
                   <th className="pb-3 font-bold">Business Name</th>
                   <th className="pb-3 font-bold">Founder / Owner</th>
                   <th className="pb-3 font-bold">Sector</th>
-                  <th className="pb-3 font-bold text-center">Trust Rating</th>
+                  <th className="pb-3 font-bold text-center">Trust Score</th>
                   <th className="pb-3 font-bold text-center">Staff</th>
                   <th className="pb-3 font-bold text-right">ZAR Revenue</th>
                   <th className="pb-3 font-bold text-right">Audit Status</th>
@@ -789,11 +789,11 @@ export function InvestorHub({ onTriggerNotification, onNavigateToTab }: Investor
               </thead>
               <tbody className="divide-y divide-slate-900/60 text-slate-300">
                 {[
-                  { name: 'Gugulethu Spaza Traders', founder: 'Thokozani Nkwanyana', sector: 'Retail', trustScore: 89, employees: 4, monthlyRevenue: 'R45,000', status: 'Compliant' },
-                  { name: 'Zola Tech Solutions', founder: 'Jabu More', sector: 'Technology', trustScore: 78, employees: 3, monthlyRevenue: 'R18,500', status: 'Compliant' },
-                  { name: 'Karoo Organic Farms', founder: 'Lizeka Botha', sector: 'Agriculture', trustScore: 65, employees: 12, monthlyRevenue: 'R120,000', status: 'Reviewing' },
-                  { name: 'Mitchells Plain Apparel', founder: 'Devon Smith', sector: 'Creative', trustScore: 82, employees: 5, monthlyRevenue: 'R38,000', status: 'Compliant' },
-                  { name: 'Soweto Fast Kiosk', founder: 'Kabelo Ndlovu', sector: 'Retail', trustScore: 54, employees: 2, monthlyRevenue: 'R12,000', status: 'Pending' }
+                  { name: 'Sample Retail Business A', founder: 'Sample Owner A', sector: 'Retail', trustScore: 89, employees: 4, monthlyRevenue: 'R45,000', status: 'Compliant' },
+                  { name: 'Sample Technology Business B', founder: 'Sample Owner B', sector: 'Technology', trustScore: 78, employees: 3, monthlyRevenue: 'R18,500', status: 'Compliant' },
+                  { name: 'Sample Agriculture Business C', founder: 'Sample Owner C', sector: 'Agriculture', trustScore: 65, employees: 12, monthlyRevenue: 'R120,000', status: 'Reviewing' },
+                  { name: 'Sample Creative Business D', founder: 'Sample Owner D', sector: 'Creative', trustScore: 82, employees: 5, monthlyRevenue: 'R38,000', status: 'Compliant' },
+                  { name: 'Sample Retail Business E', founder: 'Sample Owner E', sector: 'Retail', trustScore: 54, employees: 2, monthlyRevenue: 'R12,000', status: 'Pending' }
                 ]
                 .filter(m => 
                   (selectedSector === 'All' || m.sector === selectedSector) &&

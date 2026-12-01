@@ -91,7 +91,7 @@ export function WalletBalance({
       <div className="flex items-center justify-between">
         <h4 className="text-xs font-mono font-black uppercase text-indigo-400 tracking-wider flex items-center gap-1.5">
           <Wallet className="w-3.5 h-3.5" />
-          Kazang Smart Wallet
+          Lesaka Smart Wallet
         </h4>
         <button
           onClick={handleSync}
@@ -177,7 +177,7 @@ export function WalletBalance({
               <div className="space-y-1">
                 <span className="text-xs font-bold text-slate-200">Terminal Offline</span>
                 <p className="text-[10px] text-slate-400 leading-normal">
-                  Connect your physical Kazang machine to log real transaction volumes and earn automatic trust score points.
+                  Connect your physical Lesaka machine to log real transaction volumes and earn automatic trust score points.
                 </p>
               </div>
             </div>
@@ -187,7 +187,7 @@ export function WalletBalance({
               id="btn-open-terminal-link"
             >
               <Link className="w-3.5 h-3.5" />
-              Link Kazang Merchant Terminal
+              Link Lesaka Merchant Terminal
             </button>
           </div>
         )}
@@ -208,7 +208,7 @@ export function WalletBalance({
             
             <div className="space-y-2">
               <div>
-                <label className="text-[9px] font-mono text-slate-400 uppercase block mb-1">Kazang Merchant Code</label>
+                <label className="text-[9px] font-mono text-slate-400 uppercase block mb-1">Lesaka Merchant Code</label>
                 <input
                   type="text"
                   value={merchantCode}

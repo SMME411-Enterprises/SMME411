@@ -1,11 +1,12 @@
 // src/components/admin/AutomationDashboard.tsx
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import BackButton from '../ui/BackButton';
 import { Card } from '../ui/Card';
 import { AutomationRate } from '../scalability/AutomationRate';
 import { AgencyInABox } from '../../lib/agency';
 import { ContentPipeline } from '../../lib/marketing/content-pipeline';
+import { api } from '../../lib/api/APIClient';
 import { 
   Sparkles, 
   Settings, 
@@ -57,6 +58,21 @@ interface ActivityEvent {
   };
 }
 
+// Real rows from agent_operations_log (supabase/migrations/417_agent_operations_log.sql),
+// written only by backend/routes/agents.js when AgentOrchestrator.runDailyOperations()/
+// runWeeklyOperations() actually runs -- either the backend/server.js setInterval
+// scheduler (triggered_by: 'scheduler') or an admin clicking a run button elsewhere
+// (triggered_by: 'admin'). This is the one real, unattended automation in this app;
+// everything else on this page below is a local-only illustrative preview.
+interface OperationsLogEntry {
+  id: string;
+  run_type: 'daily' | 'weekly';
+  weekly_day: string | null;
+  issues_count: number;
+  triggered_by: 'scheduler' | 'admin';
+  created_at: string;
+}
+
 export function AutomationDashboard() {
   const navigate = useNavigate();
   const [subTab, setSubTab] = useState<'marketing' | 'operations'>('marketing');
@@ -87,6 +103,125 @@ export function AutomationDashboard() {
 
   const [isConfigEditing, setIsConfigEditing] = useState(false);
   const [editingEnv, setEditingEnv] = useState({ ...envVars });
+
+  // Real history of agent-orchestrator's scheduled daily/weekly runs --
+  // this is the one genuinely automatic process in this app (a setInterval
+  // in backend/server.js), but previously had no visibility anywhere on
+  // this "Automation" admin screen. Loads from the real, already-existing
+  // admin-only GET /api/agents/operations-log endpoint.
+  const [opsLog, setOpsLog] = useState<OperationsLogEntry[]>([]);
+  const [opsLogLoading, setOpsLogLoading] = useState(true);
+  const [opsLogError, setOpsLogError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const data = await api.get<{ success: boolean; log: OperationsLogEntry[] }>('/agents/operations-log?limit=5');
+        if (!cancelled) setOpsLog(data.log || []);
+      } catch (err: any) {
+        if (!cancelled) setOpsLogError(err?.message || 'Could not load real automation run history.');
+      } finally {
+        if (!cancelled) setOpsLogLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
+  // Real Make.com event bridge (backend/routes/automation.js +
+  // supabase/migrations/462_make_integration.sql) -- an admin wires a
+  // real platform event (trust tier change, CIPC verification, funding
+  // decision) to a Make.com scenario's webhook URL, no code deploy
+  // needed. Separate from, and not the same thing as, the illustrative
+  // scenario planner below.
+  const MAKE_EVENT_TYPES = ['trust_tier_changed', 'cipc_verified', 'funding_decision'] as const;
+  interface MakeSubscription {
+    id: string;
+    event_type: string;
+    webhook_url: string;
+    description: string | null;
+    is_active: boolean;
+    recentSuccessCount: number;
+    recentFailureCount: number;
+    lastDeliveryAt: string | null;
+  }
+  const [makeSubs, setMakeSubs] = useState<MakeSubscription[]>([]);
+  const [makeSubsLoading, setMakeSubsLoading] = useState(true);
+  const [makeSubsError, setMakeSubsError] = useState<string | null>(null);
+  const [newSubEventType, setNewSubEventType] = useState<string>(MAKE_EVENT_TYPES[0]);
+  const [newSubWebhookUrl, setNewSubWebhookUrl] = useState('');
+  const [newSubDescription, setNewSubDescription] = useState('');
+  const [isAddingSub, setIsAddingSub] = useState(false);
+  const [testingSubId, setTestingSubId] = useState<string | null>(null);
+  const [testSubResult, setTestSubResult] = useState<string | null>(null);
+
+  const loadMakeSubs = async () => {
+    try {
+      const data = await api.get<{ success: boolean; subscriptions: MakeSubscription[] }>('/automation/list');
+      setMakeSubs(data.subscriptions || []);
+      setMakeSubsError(null);
+    } catch (err: any) {
+      setMakeSubsError(err?.message || 'Could not load Make.com event subscriptions.');
+    } finally {
+      setMakeSubsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadMakeSubs();
+  }, []);
+
+  const handleAddMakeSubscription = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newSubWebhookUrl.trim()) return;
+    setIsAddingSub(true);
+    try {
+      await api.post('/automation/subscriptions', {
+        event_type: newSubEventType,
+        webhook_url: newSubWebhookUrl.trim(),
+        description: newSubDescription.trim() || undefined
+      });
+      setNewSubWebhookUrl('');
+      setNewSubDescription('');
+      await loadMakeSubs();
+    } catch (err: any) {
+      setMakeSubsError(err?.message || 'Could not create subscription.');
+    } finally {
+      setIsAddingSub(false);
+    }
+  };
+
+  const handleToggleMakeSubscription = async (id: string) => {
+    try {
+      await api.post('/automation/toggle', { id });
+      await loadMakeSubs();
+    } catch (err: any) {
+      setMakeSubsError(err?.message || 'Could not toggle subscription.');
+    }
+  };
+
+  const handleDeleteMakeSubscription = async (id: string) => {
+    try {
+      await api.delete(`/automation/subscriptions/${id}`);
+      await loadMakeSubs();
+    } catch (err: any) {
+      setMakeSubsError(err?.message || 'Could not delete subscription.');
+    }
+  };
+
+  const handleTestMakeSubscription = async (id: string) => {
+    setTestingSubId(id);
+    setTestSubResult(null);
+    try {
+      const data = await api.post<{ success: boolean; message?: string; error?: string }>('/automation/test', { id });
+      setTestSubResult(data.message || 'Test event sent.');
+    } catch (err: any) {
+      setTestSubResult(err?.message || 'Test event failed.');
+    } finally {
+      setTestingSubId(null);
+      await loadMakeSubs();
+    }
+  };
 
   // Webhook custom test parameters
   const [testPayloadText, setTestPayloadText] = useState('{\n  "client": "SMME411",\n  "test": true,\n  "location": "Western Cape",\n  "event": "manual_simulation"\n}');
@@ -508,6 +643,151 @@ export function AutomationDashboard() {
         </div>
       </Card>
 
+      {/* REAL SCHEDULED AUTOMATION -- the one genuinely unattended process
+          in this app (backend/server.js's setInterval -> AgentOrchestrator
+          daily/weekly ops), surfaced here so it isn't invisible next to the
+          illustrative scenario planner below. */}
+      <Card radius="2xl" className="border-emerald-900/40" id="real-automation-card">
+        <div className="flex items-center justify-between flex-wrap gap-2 border-b border-slate-800 pb-3 mb-3">
+          <div className="flex items-center gap-2">
+            <CheckCircle className="w-4.5 h-4.5 text-emerald-400" />
+            <h3 className="font-extrabold text-sm text-slate-100">Real Scheduled Automation</h3>
+          </div>
+          <span className="text-[9px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded font-mono font-bold uppercase">
+            Live, Unattended
+          </span>
+        </div>
+        <p className="text-[10px] text-slate-400 font-sans leading-relaxed mb-3">
+          Runs automatically on a server interval (no admin click, no cron secret needed) -- a daily operations report and a themed weekly report, both logged to <code className="text-slate-300">agent_operations_log</code>. This is separate from, and not configurable from, the illustrative scenario planner below.
+        </p>
+        {opsLogLoading ? (
+          <div className="text-[10px] text-slate-500 flex items-center gap-2"><Loader2 className="w-3.5 h-3.5 animate-spin" /> Loading real run history...</div>
+        ) : opsLogError ? (
+          <div className="text-[10px] text-rose-400">{opsLogError}</div>
+        ) : opsLog.length === 0 ? (
+          <div className="text-[10px] text-slate-500">No scheduler runs logged yet -- the interval fires once per day per process; check back after the next server tick.</div>
+        ) : (
+          <div className="space-y-1.5">
+            {opsLog.map((entry) => (
+              <div key={entry.id} className="flex items-center justify-between gap-2 text-[10px] font-mono bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5">
+                <span className="text-slate-300">
+                  {entry.run_type === 'daily' ? 'Daily Operations' : `Weekly (${entry.weekly_day})`}
+                  <span className="text-slate-500 ml-2">via {entry.triggered_by}</span>
+                </span>
+                <span className="flex items-center gap-2">
+                  {entry.issues_count > 0 && (
+                    <span className="text-amber-400">{entry.issues_count} issue{entry.issues_count === 1 ? '' : 's'}</span>
+                  )}
+                  <span className="text-slate-500">{new Date(entry.created_at).toLocaleString()}</span>
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+
+      {/* REAL MAKE.COM EVENT BRIDGE -- an admin wires a real platform
+          event to a Make.com scenario's webhook URL, no deploy needed.
+          Separate from the illustrative scenario planner below. */}
+      <Card radius="2xl" className="border-emerald-900/40" id="make-bridge-card">
+        <div className="flex items-center justify-between flex-wrap gap-2 border-b border-slate-800 pb-3 mb-3">
+          <div className="flex items-center gap-2">
+            <CheckCircle className="w-4.5 h-4.5 text-emerald-400" />
+            <h3 className="font-extrabold text-sm text-slate-100">Real Make.com Event Bridge</h3>
+          </div>
+          <span className="text-[9px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded font-mono font-bold uppercase">
+            Live
+          </span>
+        </div>
+        <p className="text-[10px] text-slate-400 font-sans leading-relaxed mb-3">
+          Subscribe a Make.com scenario's webhook URL to a real platform event below. When that event actually happens (a trust tier changes, a CIPC lookup verifies, a funding application is decided), this backend signs and POSTs it to every active subscription for that event type -- logged in <code className="text-slate-300">make_webhook_deliveries</code>, no local-only preview involved.
+        </p>
+
+        {testSubResult && (
+          <div className="text-[10px] text-emerald-400 mb-2">{testSubResult}</div>
+        )}
+
+        <form onSubmit={handleAddMakeSubscription} className="flex flex-col sm:flex-row gap-2 mb-3">
+          <select
+            value={newSubEventType}
+            onChange={(e) => setNewSubEventType(e.target.value)}
+            className="bg-slate-950 border border-slate-800 rounded-lg px-2 py-1.5 text-[10px] text-slate-200 font-mono"
+          >
+            {MAKE_EVENT_TYPES.map((et) => <option key={et} value={et}>{et}</option>)}
+          </select>
+          <input
+            type="url"
+            required
+            placeholder="https://hook.make.com/..."
+            value={newSubWebhookUrl}
+            onChange={(e) => setNewSubWebhookUrl(e.target.value)}
+            className="flex-1 bg-slate-950 border border-slate-800 rounded-lg px-2 py-1.5 text-[10px] text-slate-200 font-mono"
+          />
+          <input
+            type="text"
+            placeholder="Description (optional)"
+            value={newSubDescription}
+            onChange={(e) => setNewSubDescription(e.target.value)}
+            className="flex-1 bg-slate-950 border border-slate-800 rounded-lg px-2 py-1.5 text-[10px] text-slate-200"
+          />
+          <button
+            type="submit"
+            disabled={isAddingSub}
+            className="bg-indigo-600 hover:bg-indigo-700 text-white text-[9px] font-black uppercase px-3 py-1.5 rounded-lg transition-all disabled:opacity-50 whitespace-nowrap"
+          >
+            {isAddingSub ? 'Adding...' : 'Add Subscription'}
+          </button>
+        </form>
+
+        {makeSubsLoading ? (
+          <div className="text-[10px] text-slate-500 flex items-center gap-2"><Loader2 className="w-3.5 h-3.5 animate-spin" /> Loading real subscriptions...</div>
+        ) : makeSubsError ? (
+          <div className="text-[10px] text-rose-400">{makeSubsError}</div>
+        ) : makeSubs.length === 0 ? (
+          <div className="text-[10px] text-slate-500">No Make.com event subscriptions configured yet -- add one above.</div>
+        ) : (
+          <div className="space-y-1.5">
+            {makeSubs.map((sub) => (
+              <div key={sub.id} className="flex items-center justify-between gap-2 text-[10px] font-mono bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5">
+                <div className="flex items-center gap-2 overflow-hidden">
+                  <span className={`px-1.5 py-0.5 rounded text-[8px] font-black uppercase shrink-0 ${sub.is_active ? 'bg-emerald-500/10 text-emerald-400' : 'bg-slate-800 text-slate-500'}`}>
+                    {sub.is_active ? 'active' : 'paused'}
+                  </span>
+                  <span className="text-slate-300 shrink-0">{sub.event_type}</span>
+                  <span className="text-slate-600 truncate" title={sub.webhook_url}>{sub.webhook_url}</span>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <span className="text-emerald-500">{sub.recentSuccessCount}✓</span>
+                  {sub.recentFailureCount > 0 && <span className="text-rose-400">{sub.recentFailureCount}✗</span>}
+                  <button
+                    onClick={() => handleTestMakeSubscription(sub.id)}
+                    disabled={testingSubId === sub.id}
+                    className="p-1 text-slate-400 hover:text-indigo-400 disabled:opacity-40"
+                    title="Send test event"
+                  >
+                    <Send className="w-3 h-3" />
+                  </button>
+                  <button
+                    onClick={() => handleToggleMakeSubscription(sub.id)}
+                    className="p-1 text-slate-400 hover:text-amber-400"
+                    title={sub.is_active ? 'Pause' : 'Resume'}
+                  >
+                    {sub.is_active ? <Lock className="w-3 h-3" /> : <CheckCircle className="w-3 h-3" />}
+                  </button>
+                  <button
+                    onClick={() => handleDeleteMakeSubscription(sub.id)}
+                    className="p-1 text-slate-400 hover:text-rose-400"
+                    title="Delete"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+
       {/* AUTOMATION MODE SELECTION */}
       <div className="flex bg-slate-950 p-1.5 rounded-2xl border border-slate-800 shrink-0 gap-2 w-max text-xxs font-mono">
         <button
@@ -840,14 +1120,18 @@ export function AutomationDashboard() {
             )}
           </div>
 
-          {/* MAKE.COM ACTIVE SCENARIOS LISTING PANEL */}
+          {/* MAKE.COM SCENARIO TEMPLATE PLANNER -- illustrative only, see the
+              "Local preview only" banner above; none of these run on any
+              real schedule, so status labels below read "Planned"/
+              "Disabled" rather than "Active"/"Inactive" to avoid implying a
+              live automation state. */}
           <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
               <div className="flex items-center gap-2">
                 <Radio className="w-5 h-5 text-indigo-400 animate-pulse" />
-                <h3 className="font-extrabold text-sm text-slate-100">Make.com Scenario Registries ({scenarios.length})</h3>
+                <h3 className="font-extrabold text-sm text-slate-100">Example Scenario Templates ({scenarios.length}) <span className="text-slate-500 font-normal">-- Not Live</span></h3>
               </div>
-              
+
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => setIsCreatingScenario(!isCreatingScenario)}
@@ -857,10 +1141,13 @@ export function AutomationDashboard() {
                   {isCreatingScenario ? 'Cancel Form' : 'Register Custom Job'}
                 </button>
                 <span className="text-[9px] bg-slate-950 px-2 py-1 rounded text-slate-400 font-mono">
-                  {scenarios.filter(s => s.status === 'active').length} of {scenarios.length} Active
+                  {scenarios.filter(s => s.status === 'active').length} of {scenarios.length} Marked Planned
                 </span>
               </div>
             </div>
+            <p className="text-[9px] text-slate-500 font-sans leading-relaxed -mt-1">
+              None of these are connected to a real scheduler -- marking one "Planned" or "Disabled" below only changes this local list, it does not start, stop, or configure anything.
+            </p>
 
             {/* Custom Scenario Creation Form Inline */}
             {isCreatingScenario && (
@@ -971,7 +1258,7 @@ export function AutomationDashboard() {
                               ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' 
                               : 'bg-slate-800 text-slate-500 border border-slate-700'
                           }`}>
-                            {sc.status}
+                            {sc.status === 'active' ? 'planned' : 'disabled'}
                           </span>
                         </div>
                         <p className="text-[10px] text-slate-400 font-sans leading-relaxed">
@@ -1002,7 +1289,7 @@ export function AutomationDashboard() {
                             : 'border-emerald-500/20 text-emerald-400 hover:bg-emerald-400/10'
                         }`}
                       >
-                        {sc.status === 'active' ? 'Disable' : 'Enable'}
+                        {sc.status === 'active' ? 'Mark Disabled' : 'Mark Planned'}
                       </button>
                       
                       <button 

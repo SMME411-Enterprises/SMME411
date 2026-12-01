@@ -97,9 +97,12 @@ class AutomatedApplicationProcessor {
   async submitApplication(businessId: string, funderId: string, amount: number): Promise<FunderApplication> {
     // Fetch business snapshot details safely
     const { data: business } = await supabase.from('businesses').select('*').eq('id', businessId).single();
+    if (!business) {
+      throw new Error(`Cannot submit a funding application: business "${businessId}" was not found.`);
+    }
     const funder = await this.getFunder(funderId);
 
-    const bName = business?.name || 'Gugulethu Spaza Traders';
+    const bName = business.name;
     const established = Number(business?.established || '2021');
     const age = new Date().getFullYear() - established;
     const isReg = business?.registered || false;

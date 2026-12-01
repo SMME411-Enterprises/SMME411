@@ -561,7 +561,7 @@ export function RevenueDashboard({ ownerSession, triggerNotification, onNavigate
                       <span className="w-2 h-2 rounded-full bg-emerald-400 block shrink-0"></span>
                       Trust Certification Badge
                     </td>
-                    <td className="py-3.5 px-4 text-slate-400">B2C Trust Passport</td>
+                    <td className="py-3.5 px-4 text-slate-400">Business Passport</td>
                     <td className="py-3.5 px-4">R 499 / yr flatfee</td>
                     <td className="py-3.5 px-4 text-emerald-400 font-bold">90%</td>
                     <td className="py-3.5 px-4">

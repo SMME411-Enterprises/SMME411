@@ -194,7 +194,7 @@ export default function BusinessDashboard({
                 <div>
                   <span className="text-xxs text-slate-400 uppercase font-black tracking-wider block">Logged Transactions</span>
                   <span className="text-2xl font-black text-slate-100 block mt-1">{salesList.length} Sales</span>
-                  <span className="text-[10px] text-blue-400 block mt-1">Syncs to Digital DNA Passport</span>
+                  <span className="text-[10px] text-blue-400 block mt-1">Syncs to Business Passport</span>
                 </div>
                 <div className="p-3 bg-purple-500/10 text-purple-400 rounded-xl">
                   <CheckCircle className="w-6 h-6" />

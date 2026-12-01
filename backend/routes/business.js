@@ -9,9 +9,55 @@ import { businessHealthEngine } from '../../src/lib/health/BusinessHealthEngine.
 import { requireAuthenticatedUser, requireFieldAgentRole } from '../middleware/adminAuth.js';
 import { getOrCreateOwnBusiness } from '../lib/business-ownership.js';
 import { TrustScoreEngine } from '../../src/lib/trust/TrustScoreEngine.js';
+import { RulesEngine } from '../../src/lib/rules/rules-engine.ts';
+import { emailQueue, defaultFrom } from '../config/email.js';
+import { emailTemplates } from '../config/email-templates.js';
+import { maybeSendTrustScoreUpdateEmail } from '../lib/trust-score-notifications.js';
+import { logWarn as logWarnRules } from '../../src/lib/logger.js';
 
 const router = Router();
 const trustScoreEngine = new TrustScoreEngine();
+const rulesEngine = new RulesEngine(supabase);
+
+// Strips fields that have no business being handed back from the
+// directory/list/search/lookup routes below -- these routes used to
+// return the full Supabase row (full_record = { ...global.businessStore[id] })
+// verbatim to ANY caller, which included every business's tax_number,
+// vat_number, sars_number, id_number, bbbee_level, monthly_turnover, raw
+// bank fields, and the internal user_id/phone/email -- a full compliance
+// and financial record for any business on the platform, not just the
+// caller's own. These routes genuinely need to stay broadly readable by
+// any signed-in user (investors browsing opportunities, field agents
+// listing businesses to visit, the public trade directory, the QR
+// compliance scanner), so the fix is a field whitelist, not full
+// ownership-gating.
+const SENSITIVE_BUSINESS_FIELDS = [
+  'user_id', 'tax_number', 'vat_number', 'sars_number', 'id_number',
+  'owner_id_number', 'bbbee_level', 'monthly_turnover', 'revenue_monthly',
+  'phone', 'email', 'bank_account_number', 'bank_name', 'account_number',
+  'bank_account_opened', 'bankAccountOpened'
+];
+function sanitizeBusinessRecord(biz) {
+  if (!biz || typeof biz !== 'object') return biz;
+  const clean = { ...biz };
+  for (const field of SENSITIVE_BUSINESS_FIELDS) delete clean[field];
+  return clean;
+}
+
+// The real trigger point for src/lib/rules/rules-engine.ts: whenever a
+// real trust-score update lands (this route and the void route below),
+// evaluate the 'trust_score_updates' ruleset against the business's
+// current real record. Wrapped so a rules-engine failure can never break
+// the real ledger action it's attached to (same defensive pattern as
+// backend/lib/business-graph.js).
+async function runTrustScoreRules(businessId) {
+  try {
+    const { data: biz } = await supabase.from('businesses').select('*').eq('id', businessId).single();
+    if (biz) await rulesEngine.evaluateRules(biz, 'trust_score_updates');
+  } catch (err) {
+    logWarnRules('[RulesEngine] evaluateRules failed:', err.message);
+  }
+}
 
 // File persistence paths
 const DATA_DIR = path.join(process.cwd(), 'data');
@@ -183,17 +229,25 @@ syncFromSupabase().catch(() => {});
 // the in-memory cache -- any caller querying a mistyped, deleted, or not-
 // yet-synced business id silently got a fictitious business back with no
 // indication it wasn't real. Now honestly 404s instead.
-router.get('/public/:id', async (req, res) => {
+//
+// Requires a signed-in caller -- this route, /search, /:id and / (list)
+// used to have no auth at all, so anyone on the internet could enumerate
+// every business's full Supabase row (see SENSITIVE_BUSINESS_FIELDS above
+// for exactly what that leaked). Real callers (InvestorDashboard,
+// FieldAgentApp, the onboarding duplicate-name check, the field-agent QR
+// compliance scanner) are all already-authenticated screens.
+router.get('/public/:id', requireAuthenticatedUser, async (req, res) => {
   await syncFromSupabase().catch(() => {});
   const { id } = req.params;
   const biz = global.businessStore[id];
   if (!biz) {
     return res.status(404).json({ success: false, error: `No business found with id "${id}"` });
   }
-  res.json(biz);
+  res.json(sanitizeBusinessRecord(biz));
 });
 
-// GET /search & POST /search
+// GET /search & POST /search -- see the auth/sanitization comment on
+// GET /public/:id above; same reasoning applies here.
 const handleSearch = async (req, res) => {
   await syncFromSupabase().catch(() => {});
   const query = (req.query?.q || req.query?.query || req.body?.query || '').toLowerCase();
@@ -238,12 +292,12 @@ const handleSearch = async (req, res) => {
   res.json({
     success: true,
     count: results.length,
-    businesses: results
+    businesses: results.map(sanitizeBusinessRecord)
   });
 };
 
-router.get('/search', handleSearch);
-router.post('/search', handleSearch);
+router.get('/search', requireAuthenticatedUser, handleSearch);
+router.post('/search', requireAuthenticatedUser, handleSearch);
 
 // GET /api/business/cashflow/today -- real cash-in/cash-out for the
 // caller's own business today, read from financial_transactions (the
@@ -345,20 +399,33 @@ router.post('/ledger', requireAuthenticatedUser, async (req, res) => {
     trust_points_gained: Math.min(10, Math.ceil(Math.abs(Number(amount)) / 500))
   };
 
+  // Supabase is the durable store of record for the ledger -- a trader's
+  // real sales/expense history, and the trust-score points it grants, must
+  // never be lost on a restart or diverge between instances just because
+  // the in-memory/local-file cache below accepted the write. This used to
+  // insert into Supabase as a best-effort secondary (swallowed try/catch)
+  // AFTER already committing to the in-memory store and responding
+  // success -- a genuine DB failure (permissions, network, outage) was
+  // invisible to the trader, who saw "recorded" for an entry that could
+  // vanish on the next restart (ephemeral filesystem) or never appear on a
+  // second instance (global.ledgerEntries is per-process). Writing to
+  // Supabase first, and failing the request honestly if it errors, makes
+  // the in-memory/file cache a pure read-performance layer rather than a
+  // second, unreconciled source of truth.
+  const { error: ledgerInsertErr } = await supabase.from('ledger_entries').insert(newEntry);
+  if (ledgerInsertErr) {
+    logWarn('Supabase ledger insert failed:', ledgerInsertErr.message);
+    return res.status(503).json({
+      success: false,
+      error: 'Could not record this ledger entry -- the database is temporarily unavailable. Nothing was saved; please try again.'
+    });
+  }
+
   if (!global.ledgerEntries[businessId]) {
     global.ledgerEntries[businessId] = [];
   }
   global.ledgerEntries[businessId].unshift(newEntry);
-
-  // Save to disk persistence
   savePersistedData();
-
-  // Async save to Supabase DB
-  try {
-    await supabase.from('ledger_entries').insert(newEntry);
-  } catch (dbErr) {
-    logWarn('Supabase ledger insert notice:', dbErr.message);
-  }
 
   // Award real trust-score points via the same TrustScoreEngine every
   // other real verification route uses (platformActivity component --
@@ -383,6 +450,8 @@ router.post('/ledger', requireAuthenticatedUser, async (req, res) => {
       { entryId: newEntry.id, amount: newEntry.amount }
     );
     newTrustScore = result.overall;
+    maybeSendTrustScoreUpdateEmail(businessId, result).catch((err) => logWarn('Trust score email notice:', err.message));
+    runTrustScoreRules(businessId);
   } catch (trustErr) {
     logWarn('Could not award trust points for ledger entry:', trustErr.message);
   }
@@ -409,15 +478,18 @@ router.delete('/ledger/:id', requireAuthenticatedUser, async (req, res) => {
     return res.status(404).json({ success: false, error: 'Ledger entry not found' });
   }
 
-  const [removed] = entries.splice(idx, 1);
-
-  savePersistedData();
-
-  try {
-    await supabase.from('ledger_entries').delete().eq('id', removed.id);
-  } catch (dbErr) {
-    logWarn('Supabase ledger delete notice:', dbErr.message);
+  // Same durable-store-first fix as POST /ledger above -- a void must
+  // actually remove the entry from Supabase, not just from this process's
+  // in-memory cache, or the entry reappears on the next syncFromSupabase()
+  // pull or on a second instance.
+  const { error: ledgerDeleteErr } = await supabase.from('ledger_entries').delete().eq('id', req.params.id);
+  if (ledgerDeleteErr) {
+    logWarn('Supabase ledger delete failed:', ledgerDeleteErr.message);
+    return res.status(503).json({ success: false, error: 'Could not void this ledger entry -- the database is temporarily unavailable. Please try again.' });
   }
+
+  const [removed] = entries.splice(idx, 1);
+  savePersistedData();
 
   // Reverse the real trust-score points POST /ledger awarded above (same
   // TrustScoreEngine, negative delta) instead of the dead
@@ -433,6 +505,7 @@ router.delete('/ledger/:id', requireAuthenticatedUser, async (req, res) => {
         { entryId: removed.id }
       );
       newTrustScore = result.overall;
+      maybeSendTrustScoreUpdateEmail(businessId, result).catch((err) => logWarn('Trust score email notice:', err.message));
     } catch (trustErr) {
       logWarn('Could not reverse trust points for voided ledger entry:', trustErr.message);
     }
@@ -489,6 +562,21 @@ router.post('/register', requireFieldAgentRole, async (req, res) => {
     await supabase.from('businesses').insert(newBiz);
   } catch (dbErr) {
     logWarn('Supabase business register insert notice:', dbErr.message);
+  }
+
+  // welcomeBusiness was built (backend/config/email-templates.js) but never
+  // called by a real trigger -- see docs/email_plan.md Phase 5.1. This is
+  // that trigger: only fires when the field agent captured a real email,
+  // never the 'contact@smme.co.za' placeholder above. Queued rather than
+  // awaited so a slow/failed send never blocks or fails the registration
+  // response -- EmailQueue already owns retry/rate-limit/logging.
+  if (email && email !== 'contact@smme.co.za') {
+    emailQueue.enqueue({
+      to: email,
+      subject: `Welcome to SMME411, ${name}!`,
+      html: emailTemplates.welcomeBusiness(name),
+      from: defaultFrom
+    }).catch((err) => logWarn('Welcome email enqueue notice:', err.message));
   }
 
   res.json({
@@ -682,6 +770,79 @@ router.get('/me', requireAuthenticatedUser, async (req, res) => {
   }
 });
 
+// POST /welcome-email -- the self-service trader sign-up counterpart to
+// POST /register's welcome email above. Supabase Auth's signUp() happens
+// straight from the browser (src/lib/AuthContext.tsx), with no backend
+// route in that request path to hook into directly, so this is instead
+// called from AuthContext's onAuthStateChange listener on every SIGNED_IN
+// event -- the only client-side signal that reliably covers both
+// "confirmations disabled, session appears right after signUp()" and
+// "confirmations enabled, session only appears once the user clicks the
+// email link". welcome_email_sent_at (449_profile_welcome_email_tracking.sql)
+// makes every call after the first a no-op rather than a resend on every
+// future login, and the UPDATE ... WHERE welcome_email_sent_at IS NULL
+// below claims it atomically so two concurrent calls (e.g. two open tabs)
+// can never both send.
+router.post('/welcome-email', requireAuthenticatedUser, async (req, res) => {
+  try {
+    const { data: profile, error: profileError } = await supabase
+      .from('profiles')
+      .select('role, full_name, business_name, welcome_email_sent_at')
+      .eq('id', req.user.id)
+      .maybeSingle();
+
+    if (profileError || !profile) {
+      return res.status(404).json({ success: false, error: 'Profile not found' });
+    }
+
+    // welcomeBusiness's copy ("your business profile has been initialized")
+    // is trader-facing; an account later promoted to investor/municipal/
+    // admin (role elevation is always out-of-band, see
+    // 007_auth_profiles.sql) never wants it.
+    if (profile.role !== 'trader') {
+      return res.json({ success: true, sent: false, reason: 'not a trader account' });
+    }
+
+    if (profile.welcome_email_sent_at || !req.user.email) {
+      return res.json({
+        success: true,
+        sent: false,
+        reason: profile.welcome_email_sent_at ? 'already sent' : 'no email on file'
+      });
+    }
+
+    const { data: claimed, error: claimError } = await supabase
+      .from('profiles')
+      .update({ welcome_email_sent_at: new Date().toISOString() })
+      .eq('id', req.user.id)
+      .is('welcome_email_sent_at', null)
+      .select('id');
+
+    if (claimError) {
+      logWarn('[Business] welcome-email claim failed:', claimError.message);
+      return res.status(500).json({ success: false, error: 'Could not record welcome email state' });
+    }
+
+    if (!claimed || claimed.length === 0) {
+      // Lost the race to another concurrent request -- already sent.
+      return res.json({ success: true, sent: false, reason: 'already sent' });
+    }
+
+    const displayName = profile.business_name || profile.full_name || 'your SMME411 account';
+    emailQueue.enqueue({
+      to: req.user.email,
+      subject: `Welcome to SMME411, ${displayName}!`,
+      html: emailTemplates.welcomeBusiness(displayName),
+      from: defaultFrom
+    }).catch((err) => logWarn('Welcome email enqueue notice:', err.message));
+
+    res.json({ success: true, sent: true });
+  } catch (err) {
+    logWarn('[Business] welcome-email failed:', err.message);
+    res.status(500).json({ success: false, error: 'Could not send welcome email' });
+  }
+});
+
 // GET /:id
 //
 // Used to silently fall back to global.businessStore['b-gugulethu-trader']
@@ -689,26 +850,31 @@ router.get('/me', requireAuthenticatedUser, async (req, res) => {
 // unmatched id. A caller looking up a mistyped, deleted, or not-yet-synced
 // business id got back someone else's real name, owner, revenue and trust
 // score with no indication it wasn't the business they asked for. This is
-// reachable from live code (super-app-offline.ts, beautiful-reports.ts,
-// discovery-engine.ts, ai/forecasting.ts all call GET /api/business/:id).
-// Now honestly 404s instead.
-router.get('/:id', async (req, res) => {
+// reachable from live code (src/lib/reports/beautiful-reports.ts,
+// src/lib/ai/forecasting.ts, src/components/agent/QrComplianceScannerModal.tsx
+// call GET /api/business/:id). Now honestly 404s instead, and -- per the
+// auth/sanitization comment on GET /public/:id above -- requires a signed-in
+// caller and strips the sensitive fields before responding.
+router.get('/:id', requireAuthenticatedUser, async (req, res) => {
   await syncFromSupabase().catch(() => {});
   const { id } = req.params;
   const biz = global.businessStore[id];
   if (!biz) {
     return res.status(404).json({ success: false, error: `No business found with id "${id}"` });
   }
-  res.json({ success: true, business: biz });
+  res.json({ success: true, business: sanitizeBusinessRecord(biz) });
 });
 
-// GET / (list all)
-router.get('/', async (req, res) => {
+// GET / (list all) -- see the auth/sanitization comment on GET /public/:id
+// above; same reasoning applies here (real callers: InvestorDashboard.tsx,
+// FieldAgentApp.tsx, both already-authenticated screens using the `api`
+// client, which attaches the caller's real bearer token).
+router.get('/', requireAuthenticatedUser, async (req, res) => {
   await syncFromSupabase().catch(() => {});
   res.json({
     success: true,
     count: Object.keys(global.businessStore).length,
-    businesses: Object.values(global.businessStore)
+    businesses: Object.values(global.businessStore).map(sanitizeBusinessRecord)
   });
 });
 

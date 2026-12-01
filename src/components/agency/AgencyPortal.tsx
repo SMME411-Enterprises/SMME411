@@ -39,6 +39,8 @@ import {
   Award,
   Search,
   Loader2,
+  KeyRound,
+  RefreshCw,
 } from 'lucide-react';
 import { agencyDistributionNetwork, AgencyPartner, PartnerReferral, CommissionSummary } from '../../lib/partners/AgencyDistribution';
 
@@ -58,6 +60,10 @@ export function AgencyPortal({ agencyId: agencyIdProp, onTriggerNotification }: 
   const [commissionSummary, setCommissionSummary] = useState<CommissionSummary | null>(null);
   const [copied, setCopied] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [keyCopied, setKeyCopied] = useState(false);
+  const [confirmingRotate, setConfirmingRotate] = useState(false);
+  const [rotatingKey, setRotatingKey] = useState(false);
+  const [rotateError, setRotateError] = useState<string | null>(null);
 
   useEffect(() => {
     async function loadRealAgencyData() {
@@ -138,6 +144,39 @@ export function AgencyPortal({ agencyId: agencyIdProp, onTriggerNotification }: 
     r.businessName.toLowerCase().includes(searchTerm.toLowerCase()) ||
     r.status.toLowerCase().includes(searchTerm.toLowerCase())
   );
+
+  const handleCopyKey = () => {
+    if (!partner?.apiKey) return;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(partner.apiKey).catch(() => fallbackCopyText(partner.apiKey!));
+      } else {
+        fallbackCopyText(partner.apiKey);
+      }
+    } catch (e) {
+      console.warn('Failed to copy API key:', e);
+    }
+    setKeyCopied(true);
+    setTimeout(() => setKeyCopied(false), 2000);
+  };
+
+  const handleRotateKey = async () => {
+    if (agencyId) return; // Rotation is self-service only, not available when admin is inspecting another partner.
+    setRotatingKey(true);
+    setRotateError(null);
+    try {
+      const newKey = await agencyDistributionNetwork.regenerateMyApiKey();
+      setPartner((prev) => (prev ? { ...prev, apiKey: newKey } : prev));
+      setConfirmingRotate(false);
+      if (onTriggerNotification) {
+        onTriggerNotification('API key rotated. Update any integrations using the old key.', 'success');
+      }
+    } catch (err: any) {
+      setRotateError(err?.message || 'Could not rotate API key.');
+    } finally {
+      setRotatingKey(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -307,6 +346,86 @@ export function AgencyPortal({ agencyId: agencyIdProp, onTriggerNotification }: 
           </div>
         </div>
       </div>
+
+      {!agencyId && (
+        <div className="bg-slate-950/60 border border-slate-800 rounded-2xl p-5 space-y-4 agency-api-key">
+          <div className="space-y-0.5">
+            <h2 className="text-sm font-bold text-slate-200 flex items-center gap-2">
+              <KeyRound className="w-4 h-4 text-amber-400" /> API &amp; Integration
+            </h2>
+            <p className="text-xs text-slate-400">Used to authenticate your own systems against the SMME411 partner API.</p>
+          </div>
+
+          <div className="space-y-1.5">
+            <span className="text-[10px] font-mono text-slate-500 uppercase">API Key</span>
+            {partner.apiKey ? (
+              <div className="flex bg-slate-950 border border-slate-800 rounded-xl overflow-hidden p-2 justify-between items-center">
+                <code className="text-[10px] text-amber-300 font-mono tracking-tight font-semibold overflow-x-auto scrollbar-none whitespace-nowrap pl-1 pr-2">
+                  {partner.apiKey}
+                </code>
+                <button
+                  onClick={handleCopyKey}
+                  className="py-1.5 px-3 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[10px] font-mono rounded-lg transition-colors cursor-pointer flex items-center gap-1 min-w-[70px] justify-center shrink-0"
+                >
+                  {keyCopied ? (
+                    <><Check className="w-3 h-3 text-emerald-400" /><span className="text-emerald-400 font-bold">Copied</span></>
+                  ) : (
+                    <><Copy className="w-3 h-3 text-slate-400" /><span>Copy</span></>
+                  )}
+                </button>
+              </div>
+            ) : (
+              <p className="text-xs text-slate-500 font-mono">No API key issued yet.</p>
+            )}
+          </div>
+
+          {partner.webhookUrl && (
+            <div className="space-y-1.5">
+              <span className="text-[10px] font-mono text-slate-500 uppercase">Webhook URL</span>
+              <code className="block text-[10px] text-slate-300 font-mono bg-slate-950 border border-slate-800 rounded-xl p-2.5 break-all">
+                {partner.webhookUrl}
+              </code>
+            </div>
+          )}
+
+          <div className="pt-1 border-t border-slate-800/80 space-y-2">
+            {!confirmingRotate ? (
+              <button
+                onClick={() => setConfirmingRotate(true)}
+                className="text-[10px] font-mono text-slate-400 hover:text-amber-300 flex items-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <RefreshCw className="w-3 h-3" /> Rotate API key
+              </button>
+            ) : (
+              <div className="bg-amber-950/30 border border-amber-900/50 rounded-xl p-3 space-y-2">
+                <p className="text-[11px] text-amber-300 font-semibold">
+                  Rotating immediately invalidates your current key. Any integration using it will stop working until updated.
+                </p>
+                <div className="flex gap-2">
+                  <button
+                    onClick={handleRotateKey}
+                    disabled={rotatingKey}
+                    className="py-1.5 px-3 bg-amber-900/60 hover:bg-amber-900 border border-amber-800 text-[10px] font-mono rounded-lg transition-colors cursor-pointer text-amber-100 font-bold disabled:opacity-50 flex items-center gap-1.5"
+                  >
+                    {rotatingKey && <Loader2 className="w-3 h-3 animate-spin" />}
+                    {rotatingKey ? 'Rotating...' : 'Confirm rotate'}
+                  </button>
+                  <button
+                    onClick={() => { setConfirmingRotate(false); setRotateError(null); }}
+                    disabled={rotatingKey}
+                    className="py-1.5 px-3 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[10px] font-mono rounded-lg transition-colors cursor-pointer text-slate-300 disabled:opacity-50"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
+            {rotateError && (
+              <p className="text-[10px] text-rose-400 font-mono">{rotateError}</p>
+            )}
+          </div>
+        </div>
+      )}
 
       <div className="bg-slate-950 border border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 agency-billing">
         <div className="space-y-1">

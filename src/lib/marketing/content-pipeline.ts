@@ -150,7 +150,10 @@ export class ContentPipeline {
   private async generateDigitalIdentityCampaign(): Promise<CampaignContent> {
     return {
       headline: 'Secure Your Official Business Digital Identity',
-      keyMessage: 'Tamper-proof credentials verified by blockchain and national databases.',
+      // No blockchain integration exists anywhere in this codebase -- real
+      // verification is a server-side certificate-number lookup against
+      // Supabase (see VerifyPage.tsx / /api/verify), not a blockchain claim.
+      keyMessage: 'Tamper-proof credentials, instantly verifiable online.',
       targetAudience: 'Established SMMEs & Contractors',
       channels: ['LinkedIn', 'Email'],
       ctaText: 'Get Verified ID',

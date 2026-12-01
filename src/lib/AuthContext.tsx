@@ -1,6 +1,20 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { supabase } from './db/supabase';
+import { api } from './api/APIClient';
 import { User } from '../types';
+
+// Fire-and-forget: the backend endpoint is idempotent (profiles.
+// welcome_email_sent_at, see supabase/migrations/449_profile_welcome_email_
+// tracking.sql) and no-ops for a non-trader role or an already-sent
+// account, so calling it on every SIGNED_IN event (not just the very first
+// one) is the simplest way to also cover sign-up with email confirmation
+// enabled -- the first real session for that account only appears once the
+// confirmation link is clicked, which surfaces here, not in register().
+function triggerWelcomeEmail() {
+  api.post('/business/welcome-email', {}).catch((err) => {
+    console.warn('Welcome email trigger failed', err);
+  });
+}
 
 interface AuthContextType {
   user: User | null;
@@ -72,7 +86,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // magic-link/email-confirmation link, or another tab signing in --
       // was silently ignored, so the app's own `user` state never reflected
       // those real, successful sign-ins.
-      const { data: listener } = supabase.auth.onAuthStateChange((_event: string, session: any) => {
+      const { data: listener } = supabase.auth.onAuthStateChange((event: string, session: any) => {
         const authUser = session?.user;
         if (!authUser) {
           setUser(null);
@@ -81,6 +95,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         resolveUser(authUser)
           .then((resolved) => {
             if (!cancelled) setUser(resolved);
+            // Only a real sign-in action (password/OAuth login, a fresh
+            // signUp() with confirmations off, or clicking the email
+            // confirmation link) -- not 'INITIAL_SESSION' (fires on every
+            // page load/refresh for an already-signed-in user) or
+            // 'TOKEN_REFRESHED', which would otherwise hit this endpoint
+            // far more often than needed even though it's a no-op either way.
+            if (event === 'SIGNED_IN') {
+              triggerWelcomeEmail();
+            }
           })
           .catch((err) => {
             console.warn('Failed to resolve user after auth state change', err);

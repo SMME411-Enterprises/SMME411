@@ -77,7 +77,7 @@ const SA_INVESTORS: InvestorMatch[] = [
     stages: ['registered', 'banked', 'compliant'],
     stageLabels: ['Township SMME', 'Micro-Franchise'],
     industryFocus: ['services', 'manufacturing', 'retail', 'tech'],
-    requirements: ['CIPC Incorporation', 'Valid Tax PIN / Exemption', 'SMME411 Verified Passport'],
+    requirements: ['CIPC Incorporation', 'Valid Tax PIN / Exemption', 'SMME411 Business Passport'],
     applicationUrl: 'http://www.seda.org.za',
     requiresCipc: true,
     status: 'open'

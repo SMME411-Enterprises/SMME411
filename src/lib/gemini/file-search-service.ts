@@ -1,6 +1,24 @@
 // src/lib/gemini/file-search-service.ts
-import { generateGeminiResponse } from '../ai/gemini-config';
-import { supabase } from '../supabase/client';
+//
+// Server-only: GEMINI_API_KEY and the Supabase service-role key are secrets
+// and must never be constructible in the browser. Every browser-facing
+// caller goes through backend/routes/ai.js's /gemini/* (or /gemini/admin/*)
+// endpoints instead of constructing this class directly -- see
+// src/lib/api-gateway.ts, which calls those endpoints over HTTP rather than
+// importing this file.
+//
+// Uses the real Google Gemini File Search Tool (ai.fileSearchStores +
+// the `fileSearch` tool, via generateFileSearchGroundedResponse in
+// gemini-config.ts) for actual managed semantic retrieval, rather than
+// asking a chat model to invent JSON "search results" from pasted
+// snippets. gemini_indexed_files in Supabase stays the system of record
+// for business ownership, listing, and admin management; each row's
+// file_search_store_name/file_search_document_name columns point at the
+// matching real Google resource once indexing succeeds.
+import { createServerSupabaseClient } from '../supabase/serverClient';
+import { getAI, generateFileSearchGroundedResponse, FileSearchRetrievedChunk } from '../ai/gemini-config';
+
+const supabase = createServerSupabaseClient();
 
 export type FileType =
   | 'business_profile'
@@ -28,13 +46,13 @@ export interface QAResponse {
   answer: string;
   sources: SearchResult[];
   confidence: number;
-  // false when `answer` is the static fallback below (Gemini unavailable
-  // or the live call threw) rather than a real model response -- the
-  // answer text itself also carries the same disclosure visibly, matching
-  // the "⚠️ [Template -- live AI generation unavailable]" pattern used
-  // elsewhere in this codebase, so a caller that ignores this flag still
-  // shows the user an honest answer rather than passing off static text
-  // as a live AI response.
+  // false when `answer` is the static fallback below (Gemini unavailable,
+  // no documents indexed yet, or the live call threw) rather than a real
+  // grounded model response -- the answer text itself also carries the
+  // same disclosure visibly, matching the "⚠️ [Template -- live AI
+  // generation unavailable]" pattern used elsewhere in this codebase, so a
+  // caller that ignores this flag still shows the user an honest answer
+  // rather than passing off static text as a live AI response.
   aiGenerated: boolean;
 }
 
@@ -55,6 +73,8 @@ export interface IndexedFile {
   token_count: number;
   created_at: string;
   business_id?: string | null;
+  file_search_store_name?: string | null;
+  file_search_document_name?: string | null;
 }
 
 export interface FileStats {
@@ -63,22 +83,101 @@ export interface FileStats {
   byType: Record<string, number>;
 }
 
-// In-memory cache fallback when database table is unavailable or offline
+// In-memory cache fallback when Supabase is unreachable (dev/offline only --
+// a normally-configured deployment always has a real service-role key, so
+// writes go to gemini_indexed_files and this map stays empty in production).
 const localIndexedFilesMemory: Map<string, IndexedFile> = new Map();
 
+const FILE_SEARCH_STORE_DISPLAY_NAME = 'smme411-documents';
+let cachedFileSearchStoreName: string | null = null;
+let fileSearchStorePromise: Promise<string | null> | null = null;
+
+/**
+ * Finds (or creates, once) the single shared FileSearchStore this platform
+ * uploads every indexed document into. Cached for the lifetime of the
+ * process -- resolved again only after a restart. Returns null rather than
+ * throwing when GEMINI_API_KEY is missing, since callers already have an
+ * honest offline fallback path.
+ */
+async function ensureFileSearchStore(): Promise<string | null> {
+  if (cachedFileSearchStoreName) return cachedFileSearchStoreName;
+  if (!process.env.GEMINI_API_KEY) return null;
+  if (fileSearchStorePromise) return fileSearchStorePromise;
+
+  fileSearchStorePromise = (async () => {
+    try {
+      const ai = getAI();
+      const existing = await ai.fileSearchStores.list({ config: { pageSize: 20 } });
+      for await (const store of existing) {
+        if (store.displayName === FILE_SEARCH_STORE_DISPLAY_NAME && store.name) {
+          cachedFileSearchStoreName = store.name;
+          return cachedFileSearchStoreName;
+        }
+      }
+      const created = await ai.fileSearchStores.create({
+        config: { displayName: FILE_SEARCH_STORE_DISPLAY_NAME }
+      });
+      cachedFileSearchStoreName = created.name || null;
+      return cachedFileSearchStoreName;
+    } catch (err) {
+      console.error('Failed to resolve/create Gemini FileSearchStore:', err);
+      return null;
+    } finally {
+      fileSearchStorePromise = null;
+    }
+  })();
+
+  return fileSearchStorePromise;
+}
+
+/** Polls a long-running FileSearchStore upload operation until it completes. */
+async function waitForUploadOperation(operation: any, timeoutMs = 30000): Promise<any> {
+  const ai = getAI();
+  const start = Date.now();
+  let current = operation;
+  while (!current.done) {
+    if (Date.now() - start > timeoutMs) {
+      throw new Error('Timed out waiting for Gemini FileSearchStore upload to finish processing');
+    }
+    await new Promise(resolve => setTimeout(resolve, 1500));
+    current = await ai.operations.get({ operation: current });
+  }
+  if (current.error) {
+    throw new Error(`Gemini FileSearchStore upload failed: ${JSON.stringify(current.error)}`);
+  }
+  return current.response;
+}
+
+/** Builds the AIP-160-style metadata filter the `fileSearch` tool accepts, scoping retrieval to the requested file types / business. */
+function buildMetadataFilter(fileTypes?: string[], businessId?: string): string | undefined {
+  const clauses: string[] = [];
+  if (fileTypes && fileTypes.length > 0) {
+    const typeClause = fileTypes.map(t => `fileType = "${t}"`).join(' OR ');
+    clauses.push(fileTypes.length > 1 ? `(${typeClause})` : typeClause);
+  }
+  if (businessId) {
+    clauses.push(`businessId = "${businessId}"`);
+  }
+  return clauses.length > 0 ? clauses.join(' AND ') : undefined;
+}
+
+/** Maps a real retrieved grounding chunk into our SearchResult shape -- every field below is genuine retrieval data, not LLM-invented. */
+function chunkToSearchResult(chunk: FileSearchRetrievedChunk): SearchResult {
+  return {
+    fileId: chunk.customMetadata.fileId || chunk.documentName || chunk.title,
+    fileName: chunk.title,
+    fileType: chunk.customMetadata.fileType || 'generic',
+    // Real per-claim confidence the model reported for this chunk, scaled
+    // to our 1-100 convention; 70 (disclosed as a flat default, not a
+    // measured score) when the model retrieved but never explicitly cited it.
+    relevance: typeof chunk.confidence === 'number' ? Math.round(chunk.confidence * 100) : 70,
+    snippet: chunk.text,
+    reason: 'Retrieved via Gemini File Search semantic retrieval'
+  };
+}
+
 export class GeminiFileSearchService {
-  // Server-only: GEMINI_API_KEY is a secret and must never be constructible
-  // in the browser. There is no VITE_GEMINI_API_KEY fallback -- Vite inlines
-  // any VITE_-prefixed var verbatim into the shipped JS bundle, which would
-  // ship a real Gemini key to every visitor. Every browser-facing caller of
-  // this class goes through backend/routes/ai.js's /gemini/* endpoints
-  // instead of constructing GeminiFileSearchService directly.
-  //
-  // Calls go through generateGeminiResponse() (src/lib/ai/gemini-config.ts,
-  // the @google/genai SDK) -- the same shared client every other AI call
-  // site in this codebase uses -- rather than this class's own, separate
-  // @google/generative-ai (the deprecated legacy SDK) client instance.
-  private hasApiKey = typeof process !== 'undefined' && !!process.env.GEMINI_API_KEY;
+  private hasApiKey = !!process.env.GEMINI_API_KEY;
 
   // ==========================================
   // 1. INDEX FILES (Pay once per file)
@@ -110,7 +209,6 @@ export class GeminiFileSearchService {
       business_id: businessId || null,
     };
 
-    // Always keep in local memory fallback
     localIndexedFilesMemory.set(fileId, newRecord);
 
     try {
@@ -134,6 +232,17 @@ export class GeminiFileSearchService {
       console.warn('Supabase connection skipped (using in-memory store):', e);
     }
 
+    // Best-effort real semantic indexing -- a failure here (no API key,
+    // transient Gemini error) never fails indexFile itself, since the
+    // Supabase row above is still searchable via the honest algorithmic
+    // fallback in searchFiles(); it's just not retrievable through the
+    // real File Search Tool until a later retry re-indexes it.
+    try {
+      await this.uploadToRealFileSearchStore(fileId, fileContent, fileName, fileType, businessId || null);
+    } catch (err) {
+      console.warn(`Gemini File Search Store upload skipped for ${fileId}:`, err);
+    }
+
     return {
       success: true,
       fileId,
@@ -141,8 +250,57 @@ export class GeminiFileSearchService {
     };
   }
 
+  private async uploadToRealFileSearchStore(
+    fileId: string,
+    content: string,
+    fileName: string,
+    fileType: string,
+    businessId: string | null
+  ): Promise<void> {
+    if (!this.hasApiKey) return;
+    const storeName = await ensureFileSearchStore();
+    if (!storeName) return;
+
+    const ai = getAI();
+    const blob = new Blob([content], { type: 'text/plain' });
+    const operation = await ai.fileSearchStores.uploadToFileSearchStore({
+      fileSearchStoreName: storeName,
+      file: blob,
+      config: {
+        mimeType: 'text/plain',
+        displayName: fileName,
+        customMetadata: [
+          { key: 'fileType', stringValue: fileType },
+          { key: 'businessId', stringValue: businessId || 'none' },
+          { key: 'fileId', stringValue: fileId }
+        ]
+      }
+    });
+    const response = await waitForUploadOperation(operation);
+    const documentName: string | undefined = response?.documentName;
+    if (!documentName) return;
+
+    try {
+      await supabase
+        .from('gemini_indexed_files')
+        .update({
+          file_search_store_name: storeName,
+          file_search_document_name: documentName
+        })
+        .eq('id', fileId);
+    } catch (e) {
+      console.warn(`Failed to record Gemini document reference for ${fileId}:`, e);
+    }
+
+    const cached = localIndexedFilesMemory.get(fileId);
+    if (cached) {
+      cached.file_search_store_name = storeName;
+      cached.file_search_document_name = documentName;
+    }
+  }
+
   // ==========================================
-  // 2. SEARCH FILES (Query across indexed files)
+  // 2. SEARCH FILES (real semantic retrieval via the Gemini File Search Tool)
   // ==========================================
   async searchFiles(
     query: string,
@@ -154,70 +312,55 @@ export class GeminiFileSearchService {
     } = {}
   ): Promise<SearchResult[]> {
     const { fileTypes, businessId, limit = 10, filterBusinessSpecific = false } = options;
+    const filterBusinessId = filterBusinessSpecific ? businessId : undefined;
 
+    if (this.hasApiKey) {
+      const storeName = await ensureFileSearchStore();
+      if (storeName) {
+        try {
+          const metadataFilter = buildMetadataFilter(fileTypes, filterBusinessId);
+          const { chunks } = await generateFileSearchGroundedResponse(
+            query,
+            'You are a document search assistant for SMME411. Retrieve the documents most relevant to the query.',
+            [storeName],
+            { metadataFilter, topK: limit }
+          );
+          if (chunks.length > 0) {
+            return chunks.slice(0, limit).map(chunkToSearchResult);
+          }
+        } catch (err) {
+          console.warn('Gemini File Search execution failed, using heuristic fallback:', err);
+        }
+      }
+    }
+
+    // Honest algorithmic fallback: a plain substring match over the rows
+    // we have locally, used when there's no API key, nothing has been
+    // indexed into the real FileSearchStore yet, or the live call threw.
     let searchFilesList: IndexedFile[] = Array.from(localIndexedFilesMemory.values());
-
     try {
       let queryBuilder = supabase.from('gemini_indexed_files').select('*');
       if (fileTypes && fileTypes.length > 0) {
         queryBuilder = queryBuilder.in('file_type', fileTypes);
       }
-      if (filterBusinessSpecific && businessId) {
-        queryBuilder = queryBuilder.eq('business_id', businessId);
+      if (filterBusinessId) {
+        queryBuilder = queryBuilder.eq('business_id', filterBusinessId);
       }
       const { data, error } = await queryBuilder;
       if (!error && data && data.length > 0) {
         searchFilesList = data as IndexedFile[];
       }
     } catch (e) {
-      // Fallback to local memory list
+      // Fall through to the in-memory list already assigned above.
     }
 
-    // Filter memory list if needed
     if (fileTypes && fileTypes.length > 0) {
       searchFilesList = searchFilesList.filter(f => fileTypes.includes(f.file_type));
     }
-    if (filterBusinessSpecific && businessId) {
-      searchFilesList = searchFilesList.filter(f => f.business_id === businessId);
+    if (filterBusinessId) {
+      searchFilesList = searchFilesList.filter(f => f.business_id === filterBusinessId);
     }
 
-    if (this.hasApiKey) {
-      try {
-        const fileContextSnippet = searchFilesList.slice(0, 15).map(f => `ID: ${f.id} | Name: ${f.file_name} | Type: ${f.file_type} | Content: ${f.content.substring(0, 300)}`).join('\n---\n');
-
-        const prompt = `
-Given this user query: "${query}"
-
-Available Indexed Business Documents:
-${fileContextSnippet || 'No indexed documents available yet.'}
-
-Return up to ${limit} relevant results as a valid JSON array of objects with the following schema:
-[
-  {
-    "fileId": "file_id_string",
-    "fileName": "name_string",
-    "fileType": "type_string",
-    "relevance": number_between_1_and_100,
-    "snippet": "relevant_excerpt",
-    "reason": "explanation_of_relevance"
-  }
-]
-`;
-        const textResponse = await generateGeminiResponse(
-          prompt,
-          'You are a document search assistant. Return only valid JSON matching the requested schema, no other text.',
-          0.2
-        );
-        const parsed = this.parseSearchResults(textResponse);
-        if (parsed.length > 0) {
-          return parsed.slice(0, limit);
-        }
-      } catch (err) {
-        console.warn('Gemini search execution failed, executing heuristic search fallback:', err);
-      }
-    }
-
-    // Algorithmic Fallback search over loaded indexed documents
     const queryLower = query.toLowerCase();
     const matches: SearchResult[] = searchFilesList.map(f => {
       const contentLower = f.content.toLowerCase();
@@ -228,28 +371,15 @@ Return up to ${limit} relevant results as a valid JSON array of objects with the
         fileType: f.file_type,
         relevance: score,
         snippet: f.content.substring(0, 200) + '...',
-        reason: `Matched terms for type ${f.file_type}`
+        reason: `Matched terms for type ${f.file_type} (offline heuristic -- Gemini File Search unavailable)`
       };
     }).sort((a, b) => b.relevance - a.relevance);
 
     return matches.slice(0, limit);
   }
 
-  private parseSearchResults(text: string): SearchResult[] {
-    try {
-      const jsonMatch = text.match(/\[[\s\S]*\]/);
-      if (jsonMatch) {
-        return JSON.parse(jsonMatch[0]);
-      }
-      return [];
-    } catch (error) {
-      console.error('Failed to parse search results:', error);
-      return [];
-    }
-  }
-
   // ==========================================
-  // 3. ASK QUESTIONS (RAG - Retrieval Augmented Generation)
+  // 3. ASK QUESTIONS (RAG via the real Gemini File Search Tool)
   // ==========================================
   async askQuestion(
     question: string,
@@ -262,58 +392,45 @@ Return up to ${limit} relevant results as a valid JSON array of objects with the
   ): Promise<QAResponse> {
     const { fileTypes, businessId, includeSources = true, context = '' } = options;
 
-    const searchResults = await this.searchFiles(question, {
-      fileTypes,
-      businessId,
-      limit: 5
-    });
-
-    const contextText = searchResults
-      .map(r => `[${r.fileName}]: ${r.snippet}`)
-      .join('\n\n');
-
-    const prompt = `
-Context from indexed documents:
-${contextText || 'General SMME Operating Context'}
-
-${context ? `Additional context: ${context}` : ''}
-
-Question: ${question}
-
-Provide a clear, helpful answer based on the provided context.
-${includeSources ? 'Include references to the sources used.' : ''}
-
-Answer:
-`;
-
     if (this.hasApiKey) {
-      try {
-        const answerText = await generateGeminiResponse(
-          prompt,
-          "You are an AI assistant for SMME411, South Africa's Small Business Operating System.",
-          0.6
-        );
-        return {
-          answer: answerText,
-          sources: includeSources ? searchResults : [],
-          confidence: searchResults.length > 0 ? (searchResults[0].relevance / 100) : 0.85,
-          aiGenerated: true,
-        };
-      } catch (err) {
-        console.error('Failed to call Gemini model for Q&A:', err);
+      const storeName = await ensureFileSearchStore();
+      if (storeName) {
+        try {
+          const metadataFilter = buildMetadataFilter(fileTypes, businessId);
+          const systemPrompt = `You are an AI assistant for SMME411, South Africa's Small Business Operating System. Answer using the retrieved documents. ${context ? `Additional context: ${context}` : ''}`.trim();
+          const { text, chunks } = await generateFileSearchGroundedResponse(
+            question,
+            systemPrompt,
+            [storeName],
+            { metadataFilter, topK: 5 }
+          );
+          const sources = chunks.map(chunkToSearchResult);
+          const avgConfidence = sources.length > 0
+            ? sources.reduce((sum, s) => sum + s.relevance, 0) / sources.length / 100
+            : 0.85;
+          return {
+            answer: text,
+            sources: includeSources ? sources : [],
+            confidence: avgConfidence,
+            aiGenerated: true,
+          };
+        } catch (err) {
+          console.error('Failed to call Gemini File Search for Q&A:', err);
+        }
       }
     }
 
-    // Reached when there's no API key, or the live call above threw --
-    // this used to return the same shape as a real answer (success:true,
-    // a plausible confidence score, no disclosure anywhere), making a
-    // canned response indistinguishable from live Gemini output to
-    // POST /api/gemini/ask callers. Both the flag above and the visible
-    // prefix here now make that honest.
+    // Reached when there's no API key, nothing is indexed yet, or the
+    // live call above threw -- this used to return the same shape as a
+    // real answer (no disclosure anywhere), making a canned response
+    // indistinguishable from live Gemini output. Both the flag above and
+    // the visible prefix here make that honest.
+    const fallbackResults = await this.searchFiles(question, { fileTypes, businessId, limit: 5 });
+    const contextText = fallbackResults.map(r => `[${r.fileName}]: ${r.snippet}`).join('\n\n');
     return {
       answer: `⚠️ [Template -- live AI generation unavailable] Based on SMME411 records and South African enterprise compliance guidelines: ${contextText || 'Your query relates to business registration, SARS tax clearances, and local micro-trading grants.'}`,
-      sources: includeSources ? searchResults : [],
-      confidence: searchResults.length > 0 ? (searchResults[0].relevance / 100) : 0.75,
+      sources: includeSources ? fallbackResults : [],
+      confidence: fallbackResults.length > 0 ? (fallbackResults[0].relevance / 100) : 0.75,
       aiGenerated: false,
     };
   }
@@ -356,9 +473,26 @@ Answer:
   // 5. FILE MANAGEMENT
   // ==========================================
   async deleteFile(fileId: string): Promise<boolean> {
+    const cached = localIndexedFilesMemory.get(fileId);
     localIndexedFilesMemory.delete(fileId);
 
     try {
+      const { data } = await supabase
+        .from('gemini_indexed_files')
+        .select('file_search_document_name')
+        .eq('id', fileId)
+        .maybeSingle();
+
+      const documentName = data?.file_search_document_name || cached?.file_search_document_name;
+      if (documentName && this.hasApiKey) {
+        try {
+          const ai = getAI();
+          await ai.fileSearchStores.documents.delete({ name: documentName });
+        } catch (err) {
+          console.warn(`Failed to delete Gemini File Search document ${documentName}:`, err);
+        }
+      }
+
       const { error } = await supabase
         .from('gemini_indexed_files')
         .delete()

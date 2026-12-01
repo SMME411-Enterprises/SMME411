@@ -1,4 +1,5 @@
 // src/lib/ai/forecasting.ts
+import { api } from '../api/APIClient';
 
 export interface PredictionFactor {
   factor: string;
@@ -52,12 +53,16 @@ export class BusinessForecasting {
     };
   }
 
+  // GET /api/business/:id now requires a signed-in session -- see
+  // src/lib/reports/beautiful-reports.ts's getBusinessData for why this
+  // uses the authenticated `api` client instead of a raw fetch().
   private async getBusinessData(businessId: string): Promise<any> {
-    const res = await fetch(`/api/business/${businessId}`);
-    if (!res.ok) {
-      throw new Error(`Could not load business record for forecasting (HTTP ${res.status})`);
+    let json: any;
+    try {
+      json = await api.get(`/business/${businessId}`);
+    } catch (err: any) {
+      throw new Error(`Could not load business record for forecasting: ${err?.message || 'request failed'}`);
     }
-    const json = await res.json();
     return json.business || json;
   }
 }

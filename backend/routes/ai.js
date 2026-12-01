@@ -6,8 +6,9 @@ import {
   generateComplexGeminiResponse,
   generateGroundedGeminiResponse
 } from '../../src/lib/ai/gemini-config.js';
-import { aiCopilot } from '../../src/lib/ai/ai-copilot.ts';
-import { requireAuthenticatedUser } from '../middleware/adminAuth.js';
+import { aiCopilot, COACH_THOKOZANI_FAST_PERSONA } from '../../src/lib/ai/ai-copilot.ts';
+import { classifyIntent } from '../../src/lib/ai/intent-classifier.ts';
+import { requireAuthenticatedUser, requireAdminRole } from '../middleware/adminAuth.js';
 import { getOrCreateOwnBusiness } from '../lib/business-ownership.js';
 // Real, previously-unused per-user Redis-backed (with in-memory fallback)
 // rate limiter -- every route below calls out to Gemini, so this is what
@@ -46,9 +47,9 @@ router.get('/chat/health', (req, res) => {
 
 // Low-latency Fast Response endpoint (using gemini-3.1-flash-lite)
 router.post('/chat/fast', requireAuthenticatedUser, rateLimitMiddleware('/api/chat/fast'), async (req, res) => {
-  const { message, prompt, systemPrompt, score, name } = req.body;
+  const { message, prompt, systemPrompt } = req.body;
   const inputMessage = message || prompt || 'Quick recommendation request';
-  const customSystemPrompt = systemPrompt || `You are Coach Thokozani providing lightning-fast, ultra-concise micro-advice for township merchants. Respond in under 60 words using bullet points.`;
+  const customSystemPrompt = systemPrompt || COACH_THOKOZANI_FAST_PERSONA;
 
   try {
     const result = await generateFastGeminiResponse(inputMessage, customSystemPrompt, 0.6);
@@ -70,10 +71,10 @@ router.post('/chat/complex', requireAuthenticatedUser, rateLimitMiddleware('/api
   const { message, prompt, ideaDetails, score, name } = req.body;
   let queryMessage = message || prompt || 'Perform deep business analysis';
 
-  let systemPrompt = `You are a Lead Venture Architect and Senior Financial Analyst on SMME411. Provide deep, multi-dimensional reasoning, risk modeling, and strategic playbooks.`;
+  let systemPrompt = `You are Coach Thokozani, acting here as Lead Venture Architect and Senior Financial Analyst on SMME411. Provide deep, multi-dimensional reasoning, risk modeling, and strategic playbooks.`;
 
   if (ideaDetails) {
-    systemPrompt = `You are a Lead Strategic Architect for SMME411. Perform a deep, comprehensive analysis using advanced reasoning for this township enterprise:
+    systemPrompt = `You are Coach Thokozani, acting here as Lead Strategic Architect for SMME411. Perform a deep, comprehensive analysis using advanced reasoning for this township enterprise:
 - Name: "${ideaDetails.name}"
 - Sector: "${ideaDetails.sector}"
 - Description: "${ideaDetails.desc}"
@@ -121,7 +122,7 @@ router.post('/chat', requireAuthenticatedUser, rateLimitMiddleware('/api/chat'),
     if (mode === 'fast') {
       const fastResult = await generateFastGeminiResponse(
         message, 
-        `You are Coach Thokozani providing sub-second low-latency advice for ${name || 'Merchant'}. Keep response short, bulleted, under 70 words.`,
+        COACH_THOKOZANI_FAST_PERSONA,
         0.6
       );
       return res.json({ success: true, reply: fastResult.text, model: fastResult.model, latencyMs: fastResult.latencyMs });
@@ -138,7 +139,7 @@ router.post('/chat', requireAuthenticatedUser, rateLimitMiddleware('/api/chat'),
         focusText = 'Focus on community cooperative models, supplier bulk buying pools, and joint logistics collaboration.';
       }
 
-      const complexPrompt = `You are a Senior Township Economic Advisor and Lead Venture Architect for SMME411. 
+      const complexPrompt = `You are Coach Thokozani, acting here as Senior Township Economic Advisor and Lead Venture Architect for SMME411.
 Analyze this South African township business idea using deep reasoning in structured scannable markdown:
 - Name: "${ideaDetails?.name || name || 'Township Venture'}"
 - Sector: "${ideaDetails?.sector || 'General Trade'}"
@@ -158,10 +159,16 @@ Provide an expert economic analysis in three distinct sections:
       return res.json({ success: true, reply: complexResult.text, model: complexResult.model, latencyMs: complexResult.latencyMs });
     }
 
-    const systemPrompt = `You are Coach Thokozani, a friendly, practical township growth advisor for South African SMME Hub. Guideline: Respond in under 120 words using simple, scannable bullet points. Business: "${name || 'Gugulethu Trader'}", Score: ${score || 'unknown'}.`;
-
-    const response = await generateGeminiResponse(message, systemPrompt, 0.7);
-    res.json({ success: true, reply: response, model: 'gemini-3.6-flash' });
+    // Default (non-fast, non-complex) chat: routed through the same
+    // AICopilot class /copilot's default branch already uses, instead of
+    // a third hand-rolled "Coach Thokozani" string with less business
+    // context (just name + score) than AICopilot's real persona (sector,
+    // municipality, SARS/CIPC status too) -- this is the one real,
+    // frontend-reachable caller that makes that class's work matter.
+    const classifiedIntent = classifyIntent(message);
+    console.log(`[AI /chat] classified intent: ${classifiedIntent}`);
+    const reply = await aiCopilot.generateChatResponse(message, [], { businessName: name, trustScore: score, classifiedIntent });
+    res.json({ success: true, reply, model: 'gemini-3.6-flash' });
   } catch (err) {
     console.error('AI chat failed:', err);
     res.status(500).json({ error: 'AI chat failed', details: err.message });
@@ -471,125 +478,13 @@ Always invite the user to check their parameters, and mention that you can fact-
   }
 });
 
-// Endpoint for Day-1 Pre-generated AI Assets (Welcome Kits, Tips, FAQs, Broadcasts, Campaigns)
-router.get('/pregenerated-content', (req, res) => {
-  const { sector } = req.query;
-  const content = {
-    welcomePacks: [
-      {
-        id: 'welcome-spaza',
-        sector: 'Spaza & Retail Grocery',
-        title: 'Welcome Soweto & Township Grocery Merchants! 🏪',
-        message: 'Welcome to your zero-data digital command hub. As a Spaza merchant, your daily inventory and cash ledger automatically build your Trust Score. Start logging sales on WhatsApp to unlock bulk procurement discounts up to 18% with zero delivery fees.',
-        actionLabel: 'Activate Spaza Cash Ledger',
-        actionTarget: 'spaza'
-      },
-      {
-        id: 'welcome-services',
-        sector: 'Hair Salon & Personal Care',
-        title: 'Welcome Township Beauty & Service Entrepreneurs! 💇‍♀️',
-        message: 'Your service appointment book and client trust ratings are your strongest collateral. Secure your CIPC tax clearance and official certificate today to attract corporate sponsorship and municipal trading grants.',
-        actionLabel: 'Generate Service Certificate',
-        actionTarget: 'certificate'
-      },
-      {
-        id: 'welcome-manufacturing',
-        sector: 'Local Manufacturing & Textiles',
-        title: 'Welcome South African Makers & Artisans! 🧵',
-        message: 'Get your products listed on the verified business directory. Municipal buyers and corporate supply chain leads search our directory daily for local BEE Level 1 verified manufacturers.',
-        actionLabel: 'List on Business Directory',
-        actionTarget: 'directory'
-      }
-    ],
-    onboardingTips: [
-      {
-        id: 'tip-1',
-        category: 'trust',
-        title: 'Instant Trust Score Boost',
-        tip: 'Link your business phone number and upload your CIPC document to gain an instant +150 Trust Score points.',
-        impactPts: 150,
-        timeToComplete: '2 mins',
-        actionTarget: 'verification'
-      },
-      {
-        id: 'tip-2',
-        category: 'compliance',
-        title: 'SARS Tax Clearance Pin',
-        tip: 'Having a valid SARS Tax Pin unlocks formal government tenders and enterprise supply chain procurement.',
-        impactPts: 100,
-        timeToComplete: '3 mins',
-        actionTarget: 'compliance'
-      },
-      {
-        id: 'tip-3',
-        category: 'finance',
-        title: 'Zero-Fee Bank Ledger',
-        tip: 'Connect your business bank account to generate automated cash flow statements for instant grant matching.',
-        impactPts: 120,
-        timeToComplete: '4 mins',
-        actionTarget: 'banking'
-      }
-    ],
-    faqs: [
-      {
-        id: 'faq-1',
-        category: 'Trust Score',
-        question: 'How is my SMME Trust Score calculated?',
-        answer: 'Your Trust Score (0 - 1000) is dynamically calculated using 4 core pillars: CIPC Registration (15%), Bank Ledger Verification (25%), Compliance & POPIA (30%), and Geographic Zone Captain Validation (30%).',
-        nextActionLabel: 'View Trust Score Breakdown',
-        nextActionTarget: 'trust'
-      },
-      {
-        id: 'faq-2',
-        category: 'Verification & Certificates',
-        question: 'How do I download my Official Verification Certificate?',
-        answer: 'Once your identity and CIPC/Tax details are verified, click "Get Certified" in the navigation. Your certificate includes a tamper-proof QR code that lenders and buyers can scan instantly.',
-        nextActionLabel: 'Get Official Certificate',
-        nextActionTarget: 'certificate'
-      },
-      {
-        id: 'faq-3',
-        category: 'Directory & Marketplace',
-        question: 'How do customers find my business on the directory?',
-        answer: 'Verified businesses appear at the top of local ward and provincial searches. You can customize your public profile, showcase products, and accept WhatsApp orders directly.',
-        nextActionLabel: 'Manage Directory Listing',
-        nextActionTarget: 'directory'
-      }
-    ],
-    launchCampaigns: [
-      {
-        id: 'camp-1',
-        name: 'Township Wholesale Joint Procurement',
-        tagline: 'Pool Buying Power, Cut Stock Costs by 18%',
-        headline: 'Save Big on Bulk Wholesale Stock in Soweto & Gugulethu!',
-        whatsappBroadcast: '🚨 *JOINT WHOLESALE ALERT!* We are pooling orders for Maize Meal (10kg), Cooking Oil (5L), and Sugar (5kg). Current co-op discount: *18% OFF* with FREE local delivery. Reply "*1*" to join the order pool today!',
-        socialMediaBlurb: 'Attention local entrepreneurs! Stop paying high transport costs alone. Join the SMME411 bulk procurement pool and save up to 18% on weekly stock. #TownshipEconomy #SMME411 #SupportLocal',
-        radioScript: '[VOICE OVER: Energetic local voice] Spaza and shop owners in Soweto and Khayelitsha! Buy wholesale stock together and save 18%. Dial *120*411# on your phone for free zero-data ordering today!',
-        targetAudience: 'Spaza Shops, Fast Food Outlets & Tuckshops'
-      }
-    ],
-    whatsappBroadcasts: [
-      {
-        id: 'wa-1',
-        title: 'Daily Micro-Ledger Reminder',
-        triggerEvent: 'Daily at 17:00 SAST',
-        messageBody: '📊 *SMME411 EVENING LEDGER CHECK:* Did you make sales today? Reply with your total cash sales (e.g. "*sales 850*") to keep your Trust Score streak active and earn +10 bonus points!',
-        quickReplyOptions: ['sales 500', 'sales 1200', 'sales 2500', 'No sales today'],
-        estimatedConversionRate: '78% response rate'
-      },
-      {
-        id: 'wa-2',
-        title: 'Grant Opportunity Alert',
-        triggerEvent: 'On new grant funding match',
-        messageBody: '🎉 *NEW GRANT MATCH!* Your business qualifies for the R50,000 Township Equipment Grant. Your Trust Score meets all criteria. Reply "*APPLY*" to submit your verified application instantly!',
-        quickReplyOptions: ['APPLY NOW', 'View Details', 'Remind Me Later'],
-        estimatedConversionRate: '92% conversion'
-      }
-    ]
-  };
-
-  res.json({ success: true, content });
-});
+// The GET /pregenerated-content endpoint that used to live here (Day-1
+// welcome packs/tips/FAQs/campaigns/broadcasts, hardcoded, no auth gate
+// unlike every other route in this file) had zero real callers -- the
+// actual UI (PregeneratedContentHub.tsx) imports the equivalent content
+// directly from src/lib/ai/pregenerated-content.ts, a client-side
+// module, not this backend route. Removed as dead, duplicate code
+// rather than patched with an auth gate nothing would ever exercise.
 
 // AI Copilot conversation endpoint
 router.post('/copilot', requireAuthenticatedUser, rateLimitMiddleware('/api/copilot'), async (req, res) => {
@@ -598,7 +493,7 @@ router.post('/copilot', requireAuthenticatedUser, rateLimitMiddleware('/api/copi
     if (mode === 'fast') {
       const fastResult = await generateFastGeminiResponse(
         message, 
-        `You are Coach Thokozani, the premier AI Copilot on SMME411. Provide a sub-second, lightning fast answer under 60 words.`, 
+        COACH_THOKOZANI_FAST_PERSONA,
         0.6
       );
       return res.json({ success: true, reply: fastResult.text, model: fastResult.model, latencyMs: fastResult.latencyMs });
@@ -611,7 +506,9 @@ router.post('/copilot', requireAuthenticatedUser, rateLimitMiddleware('/api/copi
       return res.json({ success: true, reply: complexResult.text, model: complexResult.model, latencyMs: complexResult.latencyMs });
     }
 
-    const reply = await aiCopilot.generateChatResponse(message, history || [], context || {});
+    const classifiedIntent = classifyIntent(message);
+    console.log(`[AI /copilot] classified intent: ${classifiedIntent}`);
+    const reply = await aiCopilot.generateChatResponse(message, history || [], { ...(context || {}), classifiedIntent });
     res.json({ success: true, reply, model: 'gemini-3.6-flash' });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -726,6 +623,99 @@ router.post('/gemini/index', requireAuthenticatedUser, rateLimitMiddleware('/api
       success: false,
       error: error.message || 'Indexing failed'
     });
+  }
+});
+
+// Admin-only Gemini File Search endpoints (src/components/dashboard/
+// CentralAPIGateway.tsx, mounted at /gateway behind BackendAccessGuard).
+// Distinct from the owner-scoped routes above: admins index/search
+// platform-wide knowledge (compliance docs, FAQs) with no businessId, and
+// can search or ask across ANY business, not just their own -- the
+// assertOwnsBusiness check above doesn't apply here.
+import { BusinessSearchIntegration, BusinessNotFoundError } from '../../src/lib/gemini/business-integration.ts';
+
+const businessSearchIntegration = new BusinessSearchIntegration();
+
+router.post('/gemini/admin/search', requireAdminRole, rateLimitMiddleware('/api/gemini/admin/search'), async (req, res) => {
+  try {
+    const { query, limit } = req.body;
+    if (!query) {
+      return res.status(400).json({ success: false, error: 'Query is required' });
+    }
+    const results = await fileSearchService.searchFiles(query, { limit: limit || 10 });
+    return res.json({ success: true, results });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message || 'Gemini file search failed' });
+  }
+});
+
+router.post('/gemini/admin/search-businesses', requireAdminRole, rateLimitMiddleware('/api/gemini/admin/search-businesses'), async (req, res) => {
+  try {
+    const { query } = req.body;
+    if (!query) {
+      return res.status(400).json({ success: false, error: 'Query is required' });
+    }
+    const results = await businessSearchIntegration.searchBusinesses(query);
+    return res.json({ success: true, results });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message || 'Business search failed' });
+  }
+});
+
+router.post('/gemini/admin/ask', requireAdminRole, rateLimitMiddleware('/api/gemini/admin/ask'), async (req, res) => {
+  try {
+    const { question, businessId } = req.body;
+    if (!question || !businessId) {
+      return res.status(400).json({ success: false, error: 'question and businessId are required' });
+    }
+    const response = await businessSearchIntegration.askBusinessQuestion(businessId, question);
+    return res.json({ success: true, ...response });
+  } catch (error) {
+    if (error instanceof BusinessNotFoundError) {
+      return res.status(404).json({ success: false, error: error.message });
+    }
+    return res.status(500).json({ success: false, error: error.message || 'Gemini question answering failed' });
+  }
+});
+
+router.post('/gemini/admin/index', requireAdminRole, rateLimitMiddleware('/api/gemini/admin/index'), async (req, res) => {
+  try {
+    const { content, fileName, fileType, businessId } = req.body;
+    if (!content || !fileName) {
+      return res.status(400).json({ success: false, error: 'content and fileName are required' });
+    }
+    const result = await fileSearchService.indexFile(content, fileName, fileType || 'generic', businessId || null);
+    return res.json(result);
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message || 'Indexing failed' });
+  }
+});
+
+router.get('/gemini/admin/files', requireAdminRole, async (req, res) => {
+  try {
+    const { fileType, businessId } = req.query;
+    const files = await fileSearchService.listFiles({ fileType, businessId });
+    return res.json({ success: true, files });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message || 'Failed to list files' });
+  }
+});
+
+router.get('/gemini/admin/stats', requireAdminRole, async (req, res) => {
+  try {
+    const stats = await fileSearchService.getFileStats();
+    return res.json({ success: true, stats });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message || 'Failed to get stats' });
+  }
+});
+
+router.delete('/gemini/admin/files/:id', requireAdminRole, async (req, res) => {
+  try {
+    await fileSearchService.deleteFile(req.params.id);
+    return res.json({ success: true });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message || 'Failed to delete file' });
   }
 });
 

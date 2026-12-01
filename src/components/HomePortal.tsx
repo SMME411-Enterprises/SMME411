@@ -32,15 +32,20 @@ import {
   Coins,
   Handshake
 } from 'lucide-react';
-import { BusinessInfo, BusinessStage } from '../types';
+import { BusinessInfo, BusinessStage, BookkeepingEntry } from '../types';
 import { useAuth } from '../lib/AuthContext';
 import { CelebrationEngine } from './ui/CelebrationEngine';
 import { api } from '../lib/api/APIClient';
 
 import { SEOHead } from './seo/SEOHead';
 import { UpgradePrompt } from './tiers/UpgradePrompt';
-import { TierComparison } from './tiers/TierComparison';
-import SMMECommandNode from './dashboard/SMMECommandNode';
+// Lazy: only rendered for localActiveTab === 'tiers', already inside the
+// existing <main> Suspense boundary below.
+const TierComparison = React.lazy(() => import('./tiers/TierComparison').then(m => ({ default: m.TierComparison })));
+// Lazy: 797 lines, only rendered when businessPath === 'small_business'
+// (see its usage below) -- was still being eagerly parsed/executed on
+// every "/" load regardless of that condition.
+const SMMECommandNode = React.lazy(() => import('./dashboard/SMMECommandNode'));
 
 // Subsystems to render (lazily loaded for optimized bundle splitting)
 const FranchiseePortal = React.lazy(() => import('./dashboard/FranchiseePortal'));
@@ -70,16 +75,28 @@ const EcosystemPortsHub = React.lazy(() => import('./ecosystem/EcosystemPortsHub
 const PlatformModulesHub = React.lazy(() => import('./modules/PlatformModulesHub').then(m => ({ default: m.PlatformModulesHub })));
 const CRMPage = React.lazy(() => import('./crm/CRMPage').then(m => ({ default: m.CRMPage })));
 
-import { GrowthMetrics } from './dashboard/GrowthMetrics';
+// Lazy: recharts (vendor-charts, ~536KB) has no reason to sit on the root
+// route's critical path -- this was the single biggest contributor to the
+// Lighthouse performance floor failure (score 0.32 on /).
+const GrowthMetrics = React.lazy(() => import('./dashboard/GrowthMetrics').then(m => ({ default: m.GrowthMetrics })));
 
 // Revised Homepage Messaging components
 import { HeroSection } from './home/HeroSection';
 import { BusinessTypes } from './home/BusinessTypes';
 import { RegionalCoverage } from './home/RegionalCoverage';
 import { FAQSection } from './home/FAQSection';
-import { SlidingSponsorStrip } from './sponsors/SlidingSponsorStrip';
+// Lazy: 909 lines, rendered unconditionally but outside <main> after all
+// tab content -- not part of the critical above-the-fold render path, so
+// there's no reason for its code to block "/"'s initial JS parse. (Its
+// only other importer, VerifyCertificatePage, is itself inside an
+// already-lazy route chunk, so this doesn't hit the same
+// INEFFECTIVE_DYNAMIC_IMPORT trap OwnerGovernanceHub did above.)
+const SlidingSponsorStrip = React.lazy(() => import('./sponsors/SlidingSponsorStrip').then(m => ({ default: m.SlidingSponsorStrip })));
 import { QuickActionGrid } from './home/QuickActionGrid';
-import { BusinessQRCardModal } from './public/BusinessQRCardModal';
+// Lazy: this modal's own BusinessQRCardGenerator import pulls in jspdf
+// (vendor-pdf, ~608KB) -- another large, rarely-needed-on-first-paint
+// dependency that had no business being on the root route's critical path.
+const BusinessQRCardModal = React.lazy(() => import('./public/BusinessQRCardModal').then(m => ({ default: m.BusinessQRCardModal })));
 
 // Navigation additions
 import { NAVIGATION, getVisibleFeatures } from './navigation/SimplifiedNavigation';
@@ -92,12 +109,17 @@ import { Header } from './layout/Header';
 import { First15Minutes } from './onboarding/First15Minutes';
 import { ContextualOnboarding } from './onboarding/ContextualOnboarding';
 const MasterDashboard = React.lazy(() => import('./dashboard/MasterDashboard'));
-import { QuickOnboarding } from './onboarding/QuickOnboarding';
+// Lazy: only rendered for localActiveTab === 'onboarding', already inside
+// the existing <main> Suspense boundary below.
+const QuickOnboarding = React.lazy(() => import('./onboarding/QuickOnboarding').then(m => ({ default: m.QuickOnboarding })));
 import { UI_LABELS } from '../lib/design-system/language';
 import { ContextualMessage } from './ui/ContextualMessage';
 import { Celebration } from './ui/Celebration';
 import { BusinessLevelDisplay } from './levels/BusinessLevels';
-import { BusinessHealthCheck } from './onboarding/BusinessHealthCheck';
+// Lazy: only rendered for localActiveTab === 'health', already inside the
+// existing <main> Suspense boundary below.
+const BusinessHealthCheck = React.lazy(() => import('./onboarding/BusinessHealthCheck').then(m => ({ default: m.BusinessHealthCheck })));
+const BusinessCoachPanel = React.lazy(() => import('./dashboard/BusinessCoachPanel').then(m => ({ default: m.BusinessCoachPanel })));
 const EmailDashboard = React.lazy(() => import('./email/EmailDashboard').then(m => ({ default: m.EmailDashboard })));
 import BlogModal from './BlogModal';
 
@@ -106,7 +128,6 @@ import { WelcomeMoment } from './onboarding/WelcomeMoment';
 import { BusinessJourney } from './journey/BusinessJourney';
 import { BusinessJourneyProgress } from './journey/BusinessJourneyProgress';
 import { TrustTimeline } from './trust/TrustTimeline';
-import { AchievementCelebration } from './ui/AchievementCelebration';
 import { useHapticFeedback } from './ui/DelightfulAnimations';
 
 // Interactive Central Command Sub-Tabs (Lazily loaded for performance)
@@ -124,11 +145,14 @@ const FreeBenefitsHub = React.lazy(() => import('./dashboard/FreeBenefitsHub').t
 import { JourneyNavigation } from './navigation/JourneyNavigation';
 const EnhancedMunicipalityOS = React.lazy(() => import('./municipality/EnhancedMunicipalityOS').then(m => ({ default: m.EnhancedMunicipalityOS })));
 const BankConnectWorkspace = React.lazy(() => import('./banking/BankConnectWorkspace').then(m => ({ default: m.BankConnectWorkspace })));
-import { OwnerGovernanceHub } from './admin/OwnerGovernanceHub';
+// Lazy: 1710 lines, only rendered for the 'governance'/'stakeholders' tabs
+// (see its usage below, already inside an existing Suspense boundary) --
+// was still being eagerly parsed/executed on every "/" load regardless.
+const OwnerGovernanceHub = React.lazy(() => import('./admin/OwnerGovernanceHub').then(m => ({ default: m.OwnerGovernanceHub })));
 import { SaleItem, InventoryItem, SLAContract, Supplier, WholesaleItem } from '../types';
-import { getMissionsForStage } from '../lib/onboarding/OnboardingEngine';
+import { getMissionsForStage, STAGES } from '../lib/onboarding/OnboardingEngine';
 import { getCurrentBusinessLevel } from '../lib/journey/business-levels';
-import { TRUST_SCORE_BASELINE } from '../lib/score/trustScale';
+import { TRUST_SCORE_BASELINE, isFundingReady } from '../lib/score/trustScale';
 
 interface HomePortalProps {
   businessInfo: BusinessInfo;
@@ -168,16 +192,19 @@ interface HomePortalProps {
   activeTabOverride?: string;
 }
 
-const EVOLUTION_STAGES: { stage: BusinessStage; label: string; desc: string; pointBoost: string }[] = [
-  { stage: 'idea', label: 'Idea', desc: 'Validating market slot', pointBoost: '+10 Trust' },
-  { stage: 'informal', label: 'Informal', desc: 'Active Cash Ledger matching', pointBoost: '+20 Trust' },
-  { stage: 'registered', label: 'Registered', desc: 'Official CIPC matching', pointBoost: '+35 Trust' },
-  { stage: 'banked', label: 'Banked', desc: 'No-Fee Commerce Account', pointBoost: '+50 Trust' },
-  { stage: 'compliant', label: 'Compliant', desc: 'City Permits & active SLAs', pointBoost: '+65 Trust' },
-  { stage: 'fundable', label: 'Fundable', desc: 'Verified Ledger history', pointBoost: '+80 Trust' },
-  { stage: 'employing', label: 'Employing', desc: 'Registered staff ledger', pointBoost: '+90 Trust' },
-  { stage: 'scaling', label: 'Scaling', desc: 'Ecosystem wholesale host', pointBoost: '100% Verified' }
-];
+// Derived from OnboardingEngine.ts's STAGES (the same source TransformationDashboard
+// renders) instead of a separate hardcoded copy -- this used to have its own
+// labels/descriptions/invented "pointBoost" flavor text ("+10 Trust", "+20
+// Trust"...) that didn't match STAGES' real labels or thresholds, so the
+// same business.stage value showed different wording depending on which
+// screen a user was looking at.
+const EVOLUTION_STAGES: { stage: BusinessStage; label: string; desc: string; pointBoost: string }[] =
+  STAGES.map((s) => ({
+    stage: s.id,
+    label: s.label,
+    desc: s.subLabel,
+    pointBoost: `Unlocks at ${s.unlockedAtTrustScore} pts`
+  }));
 
 export default function HomePortal({
   businessInfo: propBusinessInfo,
@@ -213,6 +240,25 @@ export default function HomePortal({
 
   const { user } = useAuth();
   const navigate = useNavigate();
+
+  // Role-specific home: investor/municipal/agency accounts already have a
+  // real, dedicated portal (/funder, /municipality, /agency) -- but landing
+  // on '/' always showed them this same ~25-tab entrepreneur dashboard
+  // first, none of which is relevant to their role, with no redirect
+  // anywhere sending them to the portal that actually is. Scoped to the
+  // bare landing route only (activeTabOverride unset) so an explicit deep
+  // link like /onboarding is never hijacked by this redirect.
+  useEffect(() => {
+    if (activeTabOverride || !user?.role) return;
+    const ROLE_HOME: Partial<Record<typeof user.role, string>> = {
+      investor: '/funder',
+      municipal: '/municipality',
+      agency: '/agency',
+      agent: '/agent',
+    };
+    const home = ROLE_HOME[user.role];
+    if (home) navigate(home, { replace: true });
+  }, [user?.role, activeTabOverride, navigate]);
 
   // Local state fallbacks
   const [localBusinessInfo, setLocalBusinessInfo] = useState<BusinessInfo>({
@@ -268,6 +314,20 @@ export default function HomePortal({
     { id: 'c-2', partnerName: 'Township Wholesale Ltd', type: 'Bulk Supply', slaParameters: 'Pallet pricing locked for 6 months. Minimum 98% fulfillment rate.', status: 'active', lastAuditTime: '2026-06-26' }
   ]);
 
+  // Real bookkeeping entries (GET /business/ledger, the same endpoint
+  // BookkeepingModule.tsx itself reads/writes) so getMissionsForStage's
+  // 'm-fund-1' ("Create Pitch Dataroom") can actually complete -- this used
+  // to always pass [] here regardless of real ledger data, making that
+  // mission structurally unreachable no matter how much real bookkeeping a
+  // business logged. Not imported from BookkeepingModule.tsx directly: that
+  // module is only ever reached via MasterDashboard's React.lazy() chunk,
+  // and a static import here would drag its whole component code (and
+  // MasterDashboard's bundle) onto this root route's eager critical path --
+  // the same INEFFECTIVE_DYNAMIC_IMPORT class of bug fixed elsewhere this
+  // session -- so the tiny response-shape mapping is duplicated locally
+  // instead.
+  const [bookkeepingList, setBookkeepingList] = useState<BookkeepingEntry[]>([]);
+
   const initialSuppliers: Supplier[] = [
     { id: 'su-1', name: 'Kasi Bulk Traders', distance: '1.5km', minOrder: 500, deliveryTime: 'Same Day', rating: 4.8 },
     { id: 'su-2', name: 'Township Wholesale Ltd', distance: '2.8km', minOrder: 1000, deliveryTime: '1-2 Days', rating: 4.6 },
@@ -287,12 +347,26 @@ export default function HomePortal({
   // Real milestones this specific business has actually reached, derived
   // from its real data -- CelebrationEngine never invents which ones are
   // done, and this list only applies to a real signed-in user's business.
+  // CELEBRATIONS.milestones (src/lib/ux/celebration-engine.ts) defines 9
+  // real celebrations; all 9 are now checked, including 'certificate_earned'
+  // via businessInfo.hasActiveCertificate, a real certificates-table read
+  // added to GET /api/onboarding/business for exactly this purpose.
   const completedMilestoneIds: string[] = [];
   if (businessInfo.id) {
     if (businessInfo.stage !== 'idea') completedMilestoneIds.push('onboarding_complete');
     if (businessInfo.trustScore >= 500) completedMilestoneIds.push('trust_500');
     if (businessInfo.trustScore >= 700) completedMilestoneIds.push('trust_700');
     if (businessInfo.cipc_verified && businessInfo.sars_active) completedMilestoneIds.push('verified');
+    if (isFundingReady(businessInfo.trustScore)) completedMilestoneIds.push('funding_ready');
+    if (businessInfo.hasActiveCertificate) completedMilestoneIds.push('certificate_earned');
+    if (contracts.length > 0) completedMilestoneIds.push('first_supplier');
+    if (businessInfo.employees >= 2) completedMilestoneIds.push('first_employee');
+    if (businessInfo.established) {
+      const establishedMs = new Date(businessInfo.established).getTime();
+      if (!Number.isNaN(establishedMs) && (Date.now() - establishedMs) >= 100 * 24 * 60 * 60 * 1000) {
+        completedMilestoneIds.push('100_days');
+      }
+    }
   }
 
   // localBusinessInfo/salesList/inventoryList/contracts above are demo
@@ -307,7 +381,51 @@ export default function HomePortal({
   // business (GET /onboarding/business, the same real getOrCreateOwnBusiness
   // every other real route uses) and replaces the demo state with it.
   useEffect(() => {
-    if (!user) return;
+    if (!user) {
+      // Logging out only ever called supabase.auth.signOut() -- it never
+      // reset the real data this same effect loaded in on sign-in, so on a
+      // shared/kiosk device the previous user's real name, CIPC number,
+      // trust score, sales and ledger entries stayed fully rendered on
+      // screen after "Log Out" until a hard refresh. Resets back to the
+      // same anonymous-visitor demo state this component mounts with.
+      setLocalBusinessInfo({
+        owner: 'Sipho Zulu',
+        name: 'Zulu Kasi Spaza',
+        employees: 2,
+        cipcNumber: 'K2023912831',
+        industry: 'Retail & FMCG',
+        businessType: 'Spaza Shop',
+        location: 'Soweto, Johannesburg',
+        registered: false,
+        beeLevel: 'Level 1 B-BBEE',
+        vatRegistered: false,
+        established: '2022-04-15',
+        trustScore: 750,
+        stage: 'informal',
+        bankAccountOpened: false,
+        monthlyRevenue: 15000,
+        hasSLA: false,
+        permitStatus: 'none',
+        coursesFinished: 0
+      });
+      setSalesList([
+        { id: 's-1', item: 'White Bread', quantity: 4, price: 15, cost: 13.5, time: 'Just now', type: 'Cash', date: '2026-06-26' },
+        { id: 's-2', item: 'Maize Meal 10kg', quantity: 1, price: 160, cost: 142, time: '1 hour ago', type: 'Card', date: '2026-06-26' },
+        { id: 's-3', item: 'Cooking Oil 2L', quantity: 2, price: 65, cost: 58, time: '2 hours ago', type: 'WhatsApp Pay', date: '2026-06-26' }
+      ]);
+      setInventoryList([
+        { id: 'i-1', item: 'White Bread', stock: 12, minStock: 5, unit: 'Crates', cost: 13.5, price: 15, category: 'Bakery' },
+        { id: 'i-2', item: 'Maize Meal 10kg', stock: 8, minStock: 3, unit: 'Pallets', cost: 142, price: 160, category: 'Dry Goods' },
+        { id: 'i-3', item: 'Cooking Oil 2L', stock: 15, minStock: 4, unit: 'Boxes', cost: 58, price: 65, category: 'Groceries' },
+        { id: 'i-4', item: 'Paraffin 1L', stock: 4, minStock: 5, unit: 'Liters', cost: 18, price: 25, category: 'Fuel' }
+      ]);
+      setContracts([
+        { id: 'c-1', partnerName: 'Kasi Bulk Traders', type: 'Delivery', slaParameters: 'Delivery within 24 hours of payment. Penalty of 5% per hour delay.', status: 'active', lastAuditTime: '2026-06-25' },
+        { id: 'c-2', partnerName: 'Township Wholesale Ltd', type: 'Bulk Supply', slaParameters: 'Pallet pricing locked for 6 months. Minimum 98% fulfillment rate.', status: 'active', lastAuditTime: '2026-06-26' }
+      ]);
+      setBookkeepingList([]);
+      return;
+    }
     let cancelled = false;
     api.get<{ success: boolean; business: any }>('/onboarding/business')
       .then((res) => {
@@ -333,6 +451,7 @@ export default function HomePortal({
           hasSLA: false,
           permitStatus: 'none',
           coursesFinished: 0,
+          hasActiveCertificate: !!b.has_active_certificate,
         });
         // A real, freshly-onboarded business has no real sales/inventory/
         // SLA history yet -- honestly empty rather than the demo seed data.
@@ -343,6 +462,21 @@ export default function HomePortal({
       .catch(() => {
         // No real business yet (still mid-onboarding) or the request
         // failed -- leave the demo fallback in place rather than crash.
+      });
+    api.get<{ success: boolean; ledger: Array<{ id: string; amount: number; type: string; description: string; category: string; date: string }> }>('/business/ledger')
+      .then((res) => {
+        if (cancelled) return;
+        setBookkeepingList((res?.ledger || []).map((e) => ({
+          id: e.id,
+          date: new Date(e.date).toLocaleDateString(),
+          type: e.type === 'EXPENSE' ? 'expense' : 'income',
+          category: e.category,
+          amount: Math.abs(e.amount),
+          description: e.description
+        })));
+      })
+      .catch(() => {
+        // No real ledger yet or the request failed -- stays honestly empty.
       });
     return () => { cancelled = true; };
   }, [user]);
@@ -465,7 +599,22 @@ export default function HomePortal({
   useEffect(() => {
     setEditedPhone(user?.phone || '');
   }, [user?.phone]);
-  const [forceUnlockAll, setForceUnlockAll] = useState(true); // Default true for frictionless reviewer evaluation
+  // Was defaulted to true "for frictionless reviewer evaluation" -- that
+  // meant every real user, not just reviewers, saw every nav tab unlocked
+  // on day one regardless of trust score, bypassing the real progressive-
+  // disclosure gating below entirely. Defaults to real Strict Mode now;
+  // the "Unlock All (Evaluation)" button still lets anyone opt into the
+  // unlocked view manually.
+  const [forceUnlockAll, setForceUnlockAll] = useState(false);
+
+  // Simplify navigation (pre-launch refinement): the full 7-category +
+  // sub-tab navigation below stays fully reachable -- nothing is removed --
+  // but on the home landing it's collapsed behind a "More sections" toggle
+  // by default, with a small always-visible Quick Access row surfacing the
+  // handful of destinations traders reach for every day instead. Once a
+  // trader is inside any non-home section this expands automatically so
+  // switching between its sub-tabs never requires re-discovering the toggle.
+  const [showMoreNav, setShowMoreNav] = useState(false);
 
   const INDUSTRIES_LIST = [
     "Retail & FMCG",
@@ -759,8 +908,51 @@ export default function HomePortal({
           const score = businessInfo.trustScore ?? 685;
           const visibleFeatures = getVisibleFeatures(score);
 
+          const QUICK_ACCESS: Array<{ id: string; label: string; icon: string }> = [
+            { id: 'ledger', label: 'Ledger', icon: '📖' },
+            { id: 'inventory', label: 'Inventory', icon: '📦' },
+            { id: 'trust_centre', label: 'Trust Centre', icon: '🛡️' },
+            { id: 'compliance', label: 'Compliance', icon: '⚖️' },
+            { id: 'funder_matches', label: 'Funding', icon: '💰' },
+          ];
+          const navExpanded = showMoreNav || currentMainTab !== 'home';
+
           return (
             <div className="space-y-4 mb-6" id="central-command-pills">
+              {/* Quick Access: the handful of destinations traders reach
+                  for every day, always visible regardless of the toggle
+                  below -- everything else stays one click away, not removed. */}
+              <Card radius="2xl" padding="sm" className="shadow-lg flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap gap-2">
+                  {QUICK_ACCESS.map((item) => {
+                    const isActive = localActiveTab === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        onClick={() => setActiveTab(item.id)}
+                        className={`px-3.5 py-2 text-xs font-mono font-bold rounded-lg border transition-all cursor-pointer flex items-center gap-1.5 ${
+                          isActive
+                            ? 'bg-gradient-to-r from-indigo-600 to-violet-600 border-indigo-500 text-white shadow-md shadow-indigo-600/10'
+                            : 'bg-slate-900/60 border-slate-800 text-slate-300 hover:text-white hover:bg-slate-800'
+                        }`}
+                      >
+                        <span className="select-none">{item.icon}</span>
+                        <span>{item.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowMoreNav(!showMoreNav)}
+                  className="px-3 py-1.5 text-[10px] font-mono font-bold uppercase text-slate-400 hover:text-slate-200 rounded-lg transition-colors cursor-pointer"
+                >
+                  {navExpanded ? '▲ Fewer sections' : '▾ More sections'}
+                </button>
+              </Card>
+
+              {navExpanded && (
+              <>
               {/* Primary Navigation Row */}
               <div className="bg-slate-950/85 border border-slate-800 p-4.5 rounded-2xl shadow-2xl flex flex-wrap items-center justify-between gap-4">
                 <div className="flex flex-wrap gap-2">
@@ -859,7 +1051,7 @@ export default function HomePortal({
                           localActiveTab === 'kazang' ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
                         }`}
                       >
-                        ⚡ Kazang Terminal
+                        ⚡ Lesaka Terminal
                       </button>
                       <button
                         onClick={() => setActiveTab('procure')}
@@ -1074,6 +1266,8 @@ export default function HomePortal({
                   )}
                 </div>
               )}
+              </>
+              )}
             </div>
           );
         })()}
@@ -1097,7 +1291,7 @@ export default function HomePortal({
                       funder_matches: 'Funding Readiness Assessment',
                       my_passport: 'Verified Business Profile',
                       ledger: 'Transactional Bookkeeping Ledger',
-                      kazang: 'Kazang VAS Operating Terminal',
+                      kazang: 'Lesaka VAS Operating Terminal',
                       procure: 'Supply Chain Impact Reports',
                       compliance: 'Regulatory Compliance Status',
                       bizstore: 'Cryptographic Certificates Locker',
@@ -1539,22 +1733,26 @@ export default function HomePortal({
       {/* SMME DEDICATED OPERATIONS DESK */}
       {businessPath === 'small_business' && (
         <div className="animate-fade-in" id="smme-growth-nodes-dashboard">
-          <SMMECommandNode 
-            businessInfo={businessInfo}
-            triggerNotification={triggerNotification}
-            onNavigateToTab={setActiveTab}
-          />
+          <React.Suspense fallback={<div className="p-8 text-center text-slate-400 font-mono text-xs animate-pulse">Loading operations desk...</div>}>
+            <SMMECommandNode
+              businessInfo={businessInfo}
+              triggerNotification={triggerNotification}
+              onNavigateToTab={setActiveTab}
+            />
+          </React.Suspense>
         </div>
       )}
 
       {/* GROWTH METRICS & RECHARTS TREND VISUALIZER */}
       <div className="animate-fade-in" id="homeportal-growth-metrics-section">
-        <GrowthMetrics
-          businessName={businessInfo.name}
-          currentTrustScore={businessInfo.trustScore || TRUST_SCORE_BASELINE}
-          onNavigateToTab={setActiveTab}
-          onTriggerNotification={triggerNotification}
-        />
+        <React.Suspense fallback={<div className="p-8 text-center text-slate-400 font-mono text-xs animate-pulse">Loading growth metrics...</div>}>
+          <GrowthMetrics
+            businessName={businessInfo.name}
+            currentTrustScore={businessInfo.trustScore || TRUST_SCORE_BASELINE}
+            onNavigateToTab={setActiveTab}
+            onTriggerNotification={triggerNotification}
+          />
+        </React.Suspense>
       </div>
 
       {/* 2. THE FOUR PILLARS */}
@@ -1657,7 +1855,7 @@ export default function HomePortal({
               <div className="w-10 h-10 bg-sky-600/10 border border-sky-500/20 text-sky-500 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform">
                 <Sparkles className="w-5 h-5 text-sky-400" />
               </div>
-              <h4 className="font-extrabold text-sm text-white group-hover:text-sky-300 transition-colors">4. Trust DNA Passport</h4>
+              <h4 className="font-extrabold text-sm text-white group-hover:text-sky-300 transition-colors">4. Business Passport</h4>
               <p className="text-xxs text-slate-400 leading-relaxed font-sans">
                 Generates a digital loan-matching prospectus. Showcases trade consistency directly to verified local microfinance panels.
               </p>
@@ -1982,6 +2180,9 @@ export default function HomePortal({
           businessType={businessInfo.businessType} 
         />
         <div className="mt-6 animate-fade-in">
+          <h2 className="text-sm font-mono font-black uppercase text-indigo-400 tracking-wide mb-4 flex items-center gap-2">
+            <span>🧩</span> Custom Widget Grid
+          </h2>
           <React.Suspense fallback={<div className="p-8 text-center text-slate-400 font-mono text-xs animate-pulse">Loading dashboard...</div>}>
             <MasterDashboard
               businessInfo={businessInfo}
@@ -1990,9 +2191,6 @@ export default function HomePortal({
               onLogSale={handleLogSale}
               onDeleteSale={handleDeleteSale}
               onAction={setActiveTab}
-              onRefresh={() => {
-                triggerNotification("Dashboard Refreshed", "Workspace operational telemetry and stats verified successfully.", "success");
-              }}
             />
           </React.Suspense>
         </div>
@@ -2008,9 +2206,9 @@ export default function HomePortal({
           <OperationalGrowthJourney
             businessInfo={businessInfo}
             triggerNotification={triggerNotification}
-            activeMissions={getMissionsForStage(businessInfo.stage, businessInfo, salesList, [])}
+            activeMissions={getMissionsForStage(businessInfo.stage, businessInfo, salesList, bookkeepingList)}
             onTriggerMissionAction={(missionId) => {
-              const mission = getMissionsForStage(businessInfo.stage, businessInfo, salesList, []).find(m => m.id === missionId);
+              const mission = getMissionsForStage(businessInfo.stage, businessInfo, salesList, bookkeepingList).find(m => m.id === missionId);
               setActiveTab(mission?.type === 'compliance' ? 'compliance' : 'ledger');
             }}
             onUpdateBusinessFields={(fields) => {
@@ -2238,7 +2436,7 @@ export default function HomePortal({
             businessInfo={businessInfo}
             contracts={contracts}
             businessTier={businessTier}
-            onCIPCRegister={(cipcNumber, sars, uif, coida, newTrustScore) => {
+            onCIPCRegister={(cipcNumber, sars, uif, coida, newTrustScore, simulated) => {
               // Prefer the real post-verification score the backend
               // returned (ComplianceTracker's handleCIPCSubmit now makes a
               // real /verification/verify/manual call) over guessing a
@@ -2252,7 +2450,16 @@ export default function HomePortal({
                 stage: 'registered',
                 trustScore: typeof newTrustScore === 'number' ? newTrustScore : Math.min(990, prev.trustScore + 35)
               }));
-              triggerNotification("CIPC Verified ✓", `CIPC Reg Pty ${cipcNumber} added. SAR TAX record matching active.`, "success");
+              // The backend's own response tells us when no live CIPC/SARS
+              // registry is connected on this deployment -- this toast used
+              // to unconditionally say "Verified"/"active" even then,
+              // overriding ComplianceTracker's own honest inline
+              // "format only, not live registration status" message.
+              if (simulated) {
+                triggerNotification("CIPC Number Recorded", `CIPC Reg Pty ${cipcNumber} saved. No live CIPC/SARS registry is connected on this deployment -- this confirms format only, not real registration status.`, "info");
+              } else {
+                triggerNotification("CIPC Verified ✓", `CIPC Reg Pty ${cipcNumber} added. SARS tax record matching active.`, "success");
+              }
             }}
             onBankAccountOpen={(bankName, accountNum, newTrustScore) => {
               setBusinessInfo(prev => ({
@@ -2293,6 +2500,12 @@ export default function HomePortal({
                 lastAuditTime: new Date().toISOString().split('T')[0]
               };
               setContracts(prev => [...prev, contract]);
+              // hasSLA is read by getMissionsForStage's 'm-comp-2'/'m-employ-1'
+              // missions as the real completion signal -- it used to never be
+              // set true anywhere real (only in mock seed data), making both
+              // missions structurally unreachable regardless of how many real
+              // contracts a business saved here.
+              setBusinessInfo(prev => ({ ...prev, hasSLA: true }));
               triggerNotification("SLA Executed ✓", `SLA with ${contract.partnerName} has been recorded.`, "success");
             }}
             onDeleteSLA={(id) => {
@@ -2418,11 +2631,23 @@ export default function HomePortal({
 
       {(localActiveTab === 'agent_orchestrator' || localActiveTab === 'agents') && (
         <div className="animate-slide-up w-full space-y-6">
-          <AgentOrchestratorPanel
-            businessId={businessInfo.id || 'biz-soweto-001'}
-            userId={user?.id || 'usr-soweto-001'}
-            triggerNotification={triggerNotification}
-          />
+          {businessInfo.id && user?.id ? (
+            <AgentOrchestratorPanel
+              businessId={businessInfo.id}
+              userId={user.id}
+              triggerNotification={triggerNotification}
+            />
+          ) : (
+            // Used to fall back to the fixed demo ids 'biz-soweto-001'/
+            // 'usr-soweto-001' here -- every real agent request those ids
+            // produced would 403 against the backend's real ownership
+            // check (assertOwnsBusiness), so the panel silently broke for
+            // any user whose own business/user id hadn't loaded yet
+            // instead of honestly saying so.
+            <Card radius="3xl" padding="lg" className="text-xs text-slate-400 font-mono">
+              Loading your business profile...
+            </Card>
+          )}
         </div>
       )}
 
@@ -2515,8 +2740,9 @@ export default function HomePortal({
       )}
 
       {localActiveTab === 'health' && (
-        <div className="animate-slide-up w-full">
+        <div className="animate-slide-up w-full space-y-6">
           <BusinessHealthCheck businessId={businessInfo.id} />
+          <BusinessCoachPanel businessId={businessInfo.id} />
         </div>
       )}
 
@@ -2542,7 +2768,9 @@ export default function HomePortal({
       </main>
 
       {/* DYNAMIC SPONSORS & LOGOS ADVERTISING SLIDING STRIP */}
-      <SlidingSponsorStrip triggerNotification={triggerNotification} />
+      <React.Suspense fallback={null}>
+        <SlidingSponsorStrip triggerNotification={triggerNotification} />
+      </React.Suspense>
 
       {/* PORTABLE INTERACTIVE ONBOARDING ENGINE WIZARD */}
       {isOnboardingOpen && (
@@ -2592,20 +2820,24 @@ export default function HomePortal({
       )}
 
       {/* CONTEXTUAL BUSINESS QR CARD EXPORT MODAL */}
-      <BusinessQRCardModal
-        isOpen={showHomeQRCardModal}
-        onClose={() => setShowHomeQRCardModal(false)}
-        businessData={{
-          businessId: businessInfo.id || 'b-gugulethu-trader',
-          businessName: businessInfo.name,
-          ownerName: businessInfo.owner,
-          sector: businessInfo.industry || businessInfo.businessType,
-          location: businessInfo.location,
-          cipcNumber: businessInfo.cipcNumber,
-          trustScore: businessInfo.trustScore
-        }}
-        triggerNotification={triggerNotification}
-      />
+      {showHomeQRCardModal && (
+        <React.Suspense fallback={null}>
+          <BusinessQRCardModal
+            isOpen={showHomeQRCardModal}
+            onClose={() => setShowHomeQRCardModal(false)}
+            businessData={{
+              businessId: businessInfo.id || 'b-gugulethu-trader',
+              businessName: businessInfo.name,
+              ownerName: businessInfo.owner,
+              sector: businessInfo.industry || businessInfo.businessType,
+              location: businessInfo.location,
+              cipcNumber: businessInfo.cipcNumber,
+              trustScore: businessInfo.trustScore
+            }}
+            triggerNotification={triggerNotification}
+          />
+        </React.Suspense>
+      )}
 
       {/* MOBILE BOTTOM NAVIGATION BAR & ACCESSIBLE DRAWER */}
       <MobileNav onNavigate={setActiveTab} activeTab={localActiveTab} trustScore={businessInfo.id ? businessInfo.trustScore : undefined} />

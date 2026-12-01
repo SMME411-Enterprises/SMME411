@@ -369,9 +369,9 @@ export function SyncConflictResolver({
         ownerName: 'Thabo S. Ndlovu',
         phone: testPhone,
         area: 'Soweto Zone 4 Hub',
-        businessDescription: 'Wholesale maize, baked goods and Kazang merchant voucher terminal',
+        businessDescription: 'Wholesale maize, baked goods and Lesaka merchant voucher terminal',
         gpsCoordinates: '-26.249110, 27.853900',
-        category: 'Spaza & Kazang Hub'
+        category: 'Spaza & Lesaka Hub'
       });
       detectConflicts();
       if (onTriggerNotification) {

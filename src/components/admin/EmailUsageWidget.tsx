@@ -1,6 +1,7 @@
 // src/components/admin/EmailUsageWidget.tsx
 import React, { useState, useEffect } from 'react';
 import { Mail, RefreshCw, ShieldCheck, Send } from 'lucide-react';
+import { api, parseApiErrorMessage } from '../../lib/api/APIClient';
 
 export function EmailUsageWidget() {
   const [stats, setStats] = useState({ daily: 0, remaining: 500, limit: 500, hourly: 0, mode: 'simulated' });
@@ -10,17 +11,19 @@ export function EmailUsageWidget() {
   const fetchEmailStats = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/health/email');
-      if (res.ok) {
-        const data = await res.json();
-        setStats({
-          daily: data.dailyUsed ?? 0,
-          remaining: data.remaining ?? 500,
-          limit: data.dailyLimit ?? 500,
-          hourly: data.hourlyUsed ?? 0,
-          mode: data.mode ?? 'simulated'
-        });
-      }
+      // The real health check is GET /api/email, not /api/health/email --
+      // backend/routes/email.js and backend/routes/health.js both mount
+      // under overlapping /api prefixes, and health.js's GET /email
+      // handler is the one that actually answers this path. Public (no
+      // admin gate), so a plain api.get() is fine here.
+      const data = await api.get<{ dailyUsed?: number; remaining?: number; dailyLimit?: number; hourlyUsed?: number; hourlyLimit?: number; mode?: string }>('/email');
+      setStats({
+        daily: data.dailyUsed ?? 0,
+        remaining: data.remaining ?? 500,
+        limit: data.dailyLimit ?? 500,
+        hourly: data.hourlyUsed ?? 0,
+        mode: data.mode ?? 'simulated'
+      });
     } catch (err) {
       console.warn('Failed to fetch email health stats:', err);
     } finally {
@@ -35,16 +38,11 @@ export function EmailUsageWidget() {
   const handleSendTest = async () => {
     setTestStatus('Sending test email via GoDaddy Pro Plus SMTP...');
     try {
-      const res = await fetch('/api/email/send-test', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          to: 'admin@smme411.biz',
-          subject: 'GoDaddy Pro Plus Email Test',
-          templateName: 'otpVerification'
-        })
+      const data = await api.post<{ success: boolean; simulated?: boolean; message: string }>('/email/send-test', {
+        to: 'admin@smme411.biz',
+        subject: 'GoDaddy Pro Plus Email Test',
+        templateName: 'otpVerification'
       });
-      const data = await res.json();
       if (data.success && !data.simulated) {
         setTestStatus('✅ Test email successfully dispatched!');
         fetchEmailStats();
@@ -52,10 +50,10 @@ export function EmailUsageWidget() {
         setTestStatus(`⚠️ Simulated only -- not actually delivered: ${data.message}`);
         fetchEmailStats();
       } else {
-        setTestStatus(`❌ Dispatch failed: ${data.error || data.message}`);
+        setTestStatus(`❌ Dispatch failed: ${data.message}`);
       }
     } catch (e: any) {
-      setTestStatus(`❌ Network error: ${e.message}`);
+      setTestStatus(`❌ ${parseApiErrorMessage(e, 'Network error')}`);
     }
     setTimeout(() => setTestStatus(null), 5000);
   };

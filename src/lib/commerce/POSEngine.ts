@@ -1,8 +1,14 @@
-import { safeStorage as localStorage } from '../safeStorage';
-
 /**
  * POS Engine - Integrates product basket pricing calculations (15% ZAR VAT),
  * handles smart payment routing, and constructs real-time daily reports.
+ *
+ * This used to keep every transaction in browser localStorage only, with
+ * no backend table backing POS sales history at all -- a trader using the
+ * POS from a phone and a tablet got two entirely separate sales
+ * histories, and clearing site data (or switching devices) permanently
+ * wiped the trader's whole sales history with no server-side recovery
+ * path. Every transaction now lives in the real pos_transactions table
+ * (backend/routes/pos-transactions.js, 468_wallet_and_pos_sync.sql).
  */
 
 import { inventoryEngine } from './InventoryEngine';
@@ -42,27 +48,9 @@ export interface DailySalesReport {
 }
 
 export class POSEngine {
-  private TRANSACTIONS_KEY = 'smme411_local_txs_v1';
-
-  // This used to seed 3 fabricated historical sales (TX-49219/49220/49221
-  // -- "Tastic Rice", "Albany Bread", "Lucky Star Pilchards" with specific
-  // June-2026 timestamps) into every fresh browser, which then fed the
-  // Daily Sales Report / top-products analytics as if they were the
-  // trader's own real history. A trader who has never made a sale has
-  // genuinely made zero sales.
-  constructor() {
-    if (!localStorage.getItem(this.TRANSACTIONS_KEY)) {
-      localStorage.setItem(this.TRANSACTIONS_KEY, JSON.stringify([]));
-    }
-  }
-
   public async getTransactions(): Promise<Transaction[]> {
-    const data = localStorage.getItem(this.TRANSACTIONS_KEY);
-    return data ? JSON.parse(data) : [];
-  }
-
-  public async saveTransactions(txs: Transaction[]): Promise<void> {
-    localStorage.setItem(this.TRANSACTIONS_KEY, JSON.stringify(txs));
+    const res = await api.get<{ success: boolean; transactions: Transaction[] }>('/pos-transactions');
+    return res.transactions;
   }
 
   /**
@@ -75,52 +63,31 @@ export class POSEngine {
   ): Promise<Transaction> {
     if (items.length === 0) throw new Error('Transaction basket cannot be empty.');
 
-    const subtotal = items.reduce((sum, item) => sum + item.totalPrice, 0);
-    const tax = Math.round(subtotal * 0.15 * 100) / 100; // 15% South African VAT
-    const total = subtotal + tax;
-
-    // Build the transaction structure
-    const transaction: Transaction = {
-      id: `TX-${Math.floor(10000 + Math.random() * 90000)}`,
-      items,
-      subtotal,
-      tax,
-      total,
-      paymentMethod,
-      paymentStatus: 'pending',
-      customerName: customerName || 'Walk-In Customer',
-      createdAt: new Date().toISOString()
-    };
-
     // 1. Double check and decrement inventory first to prevent double-selling
     for (const item of items) {
       await inventoryEngine.recordSale(item.productId, item.quantity);
     }
 
-    // 2. Settlement status depends on the method. Cash, wallet (balance
-    // already checked by the caller), card and mobile/EFT all settle on a
-    // channel outside this app (the trader's hand, their own physical
-    // Speedpoint terminal, or an external EFT/QR app) at the moment the
-    // trader records the sale here, so 'completed' reflects something that
+    // 2. Record the real transaction server-side. Settlement status
+    // depends on the method -- cash, wallet (balance already checked by
+    // the caller), card and mobile/EFT all settle on a channel outside
+    // this app (the trader's hand, their own physical Speedpoint
+    // terminal, or an external EFT/QR app) at the moment the trader
+    // records the sale here, so 'completed' reflects something that
     // genuinely already happened. Informal supplier credit is the one
-    // exception: no payment has actually been received yet -- it's an IOU --
-    // so marking it 'completed' would fabricate revenue that hasn't come in.
-    // 'gateway_link' is the other exception, for the opposite reason: THIS
-    // app is the payment channel (a real Payfast pay-by-link/QR checkout,
-    // see initiateGatewayPayment below), so there is no external channel to
-    // defer to -- it stays 'pending' until Payfast's own signed webhook
-    // confirms the money actually arrived.
-    if (paymentMethod === 'credit' || paymentMethod === 'gateway_link') {
-      transaction.paymentStatus = 'pending';
-    } else {
-      transaction.paymentStatus = 'completed';
-      transaction.completedAt = new Date().toISOString();
-    }
-
-    // 3. Save inside local transactions array
-    const txs = await this.getTransactions();
-    txs.unshift(transaction);
-    await this.saveTransactions(txs);
+    // exception: no payment has actually been received yet -- it's an
+    // IOU -- so marking it 'completed' would fabricate revenue that
+    // hasn't come in. 'gateway_link' is the other exception, for the
+    // opposite reason: THIS app is the payment channel (a real Payfast
+    // pay-by-link/QR checkout, see initiateGatewayPayment below), so
+    // there is no external channel to defer to -- it stays 'pending'
+    // until Payfast's own signed webhook confirms the money actually
+    // arrived. The backend applies this same rule server-side.
+    const res = await api.post<{ success: boolean; transaction: Transaction }>('/pos-transactions', {
+      items,
+      paymentMethod,
+      customerName
+    });
 
     // This used to bump a 'smme411_trust_score' localStorage shadow value
     // on every completed sale -- a second, local-only trust score that
@@ -132,7 +99,7 @@ export class POSEngine {
     // server-side trustScoreBonus) -- so this intentionally does not
     // fabricate a local substitute.
 
-    return transaction;
+    return res.transaction;
   }
 
   /**
@@ -150,22 +117,18 @@ export class POSEngine {
       throw new Error(res.error || 'Could not initiate gateway payment');
     }
 
-    const txs = await this.getTransactions();
-    const tx = txs.find(t => t.id === localTransactionId);
-    if (tx) {
-      tx.gatewayPaymentId = res.paymentId;
-      await this.saveTransactions(txs);
-    }
+    await api.post(`/pos-transactions/${localTransactionId}/gateway-payment-id`, { gatewayPaymentId: res.paymentId });
 
     return { redirectUrl: res.redirectUrl, paymentId: res.paymentId };
   }
 
   /**
    * Polls the real, webhook-confirmed status of a 'gateway_link'
-   * transaction and reconciles the local ledger once Payfast actually
-   * confirms the payment -- only then does the completed timestamp get set
-   * and the trust index nudged, mirroring createTransaction's own rule that
-   * only a genuinely completed sale may do that.
+   * transaction. backend/routes/pos-gateway.js's ITN handler already
+   * marks the real pos_transactions row completed server-side the moment
+   * Payfast confirms -- this just reports that status back; the caller
+   * re-fetches getTransactions()/getDailySales() afterward to see the
+   * now-completed transaction, rather than this patching a local copy.
    */
   public async refreshGatewayPaymentStatus(localTransactionId: string): Promise<Transaction['paymentStatus']> {
     const res = await api.get<{ success: boolean; status: 'pending' | 'completed' | 'failed' | 'cancelled'; error?: string }>(
@@ -174,31 +137,10 @@ export class POSEngine {
     if (!res.success) {
       return 'pending';
     }
-
-    if (res.status === 'completed') {
-      const txs = await this.getTransactions();
-      const tx = txs.find(t => t.id === localTransactionId);
-      if (tx && tx.paymentStatus !== 'completed') {
-        tx.paymentStatus = 'completed';
-        tx.completedAt = new Date().toISOString();
-        await this.saveTransactions(txs);
-        // See createTransaction's comment above -- no local trust score
-        // shadow is fabricated here either.
-      }
-      return 'completed';
-    }
-
-    if (res.status === 'failed' || res.status === 'cancelled') {
-      const txs = await this.getTransactions();
-      const tx = txs.find(t => t.id === localTransactionId);
-      if (tx && tx.paymentStatus === 'pending') {
-        tx.paymentStatus = 'failed';
-        await this.saveTransactions(txs);
-      }
+    if (res.status === 'cancelled') {
       return 'failed';
     }
-
-    return 'pending';
+    return res.status;
   }
 
   /**
@@ -209,7 +151,7 @@ export class POSEngine {
     const todayStr = new Date().toISOString().split('T')[0];
 
     // Filter to transactions completed on current calendar date
-    const todayTxs = all.filter(t => 
+    const todayTxs = all.filter(t =>
       t.createdAt.startsWith(todayStr) && t.paymentStatus === 'completed'
     );
 
@@ -248,7 +190,7 @@ export class POSEngine {
       const dateObj = new Date(tx.createdAt);
       const hourVal = dateObj.getHours();
       const bucketStr = hourVal < 10 ? `0${hourVal}:00` : `${hourVal}:00`;
-      
+
       if (!hourlyMap[bucketStr]) {
         hourlyMap[bucketStr] = { total: 0, count: 0 };
       }
@@ -271,10 +213,6 @@ export class POSEngine {
       paymentBreakdown: methodCounters,
       hourlyBreakdown
     };
-  }
-
-  public async clearTransactions(): Promise<void> {
-    await this.saveTransactions([]);
   }
 }
 

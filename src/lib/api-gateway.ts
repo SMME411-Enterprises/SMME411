@@ -1,20 +1,23 @@
 // src/lib/api-gateway.ts
 /**
- * Central API Gateway & AI Service Orchestrator
- * Connects GeminiFileSearchService, BusinessSearchIntegration, and system endpoints.
+ * Central API Gateway for the browser-side admin panel
+ * (src/components/dashboard/CentralAPIGateway.tsx).
+ *
+ * Calls the real backend/routes/ai.js /gemini/admin/* endpoints over HTTP
+ * via the authenticated api client, rather than constructing
+ * GeminiFileSearchService/BusinessSearchIntegration directly -- those two
+ * classes are server-only (real Gemini + Supabase service-role credentials),
+ * and constructing them in a browser bundle silently degraded every call
+ * here to the offline heuristic fallback instead of the real File Search
+ * Tool, since GEMINI_API_KEY is never actually available client-side.
  */
-import { GeminiFileSearchService, SearchResult, QAResponse, IndexedFile, FileStats } from './gemini/file-search-service';
-import { BusinessSearchIntegration } from './gemini/business-integration';
+import { api } from './api/APIClient';
+import type { SearchResult, QAResponse, IndexedFile, FileStats } from './gemini/file-search-service';
 
 export class APIGatewayController {
   private static instance: APIGatewayController;
-  public fileSearchService: GeminiFileSearchService;
-  public businessSearchIntegration: BusinessSearchIntegration;
 
-  private constructor() {
-    this.fileSearchService = new GeminiFileSearchService();
-    this.businessSearchIntegration = new BusinessSearchIntegration();
-  }
+  private constructor() {}
 
   public static getInstance(): APIGatewayController {
     if (!APIGatewayController.instance) {
@@ -23,29 +26,32 @@ export class APIGatewayController {
     return APIGatewayController.instance;
   }
 
-  // Orchestrated Business Search
   public async searchBusinesses(query: string): Promise<SearchResult[]> {
-    return this.businessSearchIntegration.searchBusinesses(query);
+    const res = await api.post<{ success: boolean; results: SearchResult[] }>('/gemini/admin/search-businesses', { query });
+    return res.results;
   }
 
-  // Orchestrated AI Advisor Q&A
   public async askBusinessQuestion(businessId: string, question: string): Promise<QAResponse> {
-    return this.businessSearchIntegration.askBusinessQuestion(businessId, question);
+    const res = await api.post<{ success: boolean } & QAResponse>('/gemini/admin/ask', { businessId, question });
+    return res;
   }
 
-  // Index document into search engine
-  public async indexFile(content: string, fileName: string, fileType: any) {
-    return this.fileSearchService.indexFile(content, fileName, fileType);
+  public async indexFile(content: string, fileName: string, fileType: string): Promise<{ success: boolean; fileId: string; tokenCount: number }> {
+    return api.post('/gemini/admin/index', { content, fileName, fileType });
   }
 
-  // List indexed files
   public async listFiles(): Promise<IndexedFile[]> {
-    return this.fileSearchService.listFiles();
+    const res = await api.get<{ success: boolean; files: IndexedFile[] }>('/gemini/admin/files');
+    return res.files;
   }
 
-  // Get indexing statistics
   public async getFileStats(): Promise<FileStats> {
-    return this.fileSearchService.getFileStats();
+    const res = await api.get<{ success: boolean; stats: FileStats }>('/gemini/admin/stats');
+    return res.stats;
+  }
+
+  public async deleteFile(fileId: string): Promise<void> {
+    await api.delete(`/gemini/admin/files/${encodeURIComponent(fileId)}`);
   }
 }
 

@@ -38,9 +38,11 @@ import { getOrCreateOwnBusiness } from '../lib/business-ownership.js';
 import { CertificateEngine } from '../../src/lib/certificates/CertificateEngine.ts';
 import { certificationLevels } from '../../src/lib/certificates/CertificationLevels.ts';
 import { PaymentGatewayService } from '../../src/lib/revenue/PaymentGateways.ts';
+import { upsertBusinessNode, upsertNode, upsertEdge } from '../lib/business-graph.js';
 import { logInfo, logWarn, logError } from '../../src/lib/logger.js';
 import { getCertificateSigner, hasRealSigningKey } from '../lib/certificate-signing.js';
 import { verifyPayfastSignature } from '../lib/webhookAuth.js';
+import { maybeSendCertificateIssuedEmail } from '../lib/certificate-notifications.js';
 
 const router = Router();
 const engine = new CertificateEngine(supabase, getCertificateSigner() || undefined);
@@ -66,6 +68,22 @@ function findLevel(level) {
   return certificationLevels.find((l) => l.level === level);
 }
 
+// Best-effort: a graph-write failure should never block a real issuance
+// that already succeeded, so this swallows its own errors.
+async function recordCertificateInGraph(businessId, certificate) {
+  try {
+    const businessNodeId = await upsertBusinessNode(businessId);
+    const certNodeId = await upsertNode('certificate', certificate.id, businessId, {
+      level: certificate.level,
+      issueDate: certificate.issueDate,
+      expiryDate: certificate.expiryDate
+    });
+    await upsertEdge('certified_by', businessNodeId, certNodeId, { level: certificate.level });
+  } catch (err) {
+    logWarn('[Certificates] Failed to record certificate in business graph:', err.message);
+  }
+}
+
 // POST /api/certificates/issue -- free (price === 0) tiers only.
 router.post('/issue', requireAuthenticatedUser, async (req, res) => {
   try {
@@ -86,6 +104,8 @@ router.post('/issue', requireAuthenticatedUser, async (req, res) => {
     const business = await getOrCreateOwnBusiness(req.user.id);
     const certificate = await engine.issueCertificate(business.id, level);
     logInfo(`[Certificates] Issued free ${level} certificate for business ${business.id}`);
+    maybeSendCertificateIssuedEmail(business.id, levelDef.name).catch((err) => logWarn('Certificate email notice:', err.message));
+    recordCertificateInGraph(business.id, certificate);
     res.json({ success: true, certificate });
   } catch (err) {
     logWarn('[Certificates] /issue failed:', err.message);
@@ -117,6 +137,8 @@ router.post('/purchase/initiate', requireAuthenticatedUser, async (req, res) => 
       // issue directly instead of building a R0 Payfast charge.
       if (refuseIfSigningNotConfiguredInProduction(res)) return;
       const certificate = await engine.issueCertificate(business.id, level);
+      maybeSendCertificateIssuedEmail(business.id, levelDef.name).catch((err) => logWarn('Certificate email notice:', err.message));
+      recordCertificateInGraph(business.id, certificate);
       return res.json({ success: true, free: true, certificate });
     }
 
@@ -267,15 +289,38 @@ router.post('/payfast-itn', async (req, res) => {
       return res.status(503).send('Certificate signing not configured');
     }
 
-    await supabase.from('certificate_purchases').update({
+    // The read-based idempotency check above (purchase.status === 'completed')
+    // guards against a REDELIVERED ITN (same payload, arriving minutes
+    // apart, as Payfast's own retry behavior works), but is not atomic
+    // against a genuinely concurrent delivery landing within the same
+    // instant -- two such deliveries could both read status: 'pending'
+    // before either writes 'completed', and both would then issue a
+    // certificate below. Conditioning the update on status still being
+    // 'pending' and checking it actually affected a row closes that gap:
+    // whichever request's UPDATE commits first wins the claim, and the
+    // loser's UPDATE affects zero rows since the status has already moved.
+    const { data: claimedRows, error: claimErr } = await supabase.from('certificate_purchases').update({
       status: 'completed',
       gateway_reference: payload.pf_payment_id || null,
       completed_at: new Date().toISOString(),
       updated_at: new Date().toISOString()
-    }).eq('id', m_payment_id);
+    }).eq('id', m_payment_id).eq('status', 'pending').select('id');
+
+    if (claimErr) {
+      logError(`[Certificates ITN] Could not claim purchase ${m_payment_id}:`, claimErr.message);
+      return res.status(500).send('Could not record payment');
+    }
+    if (!claimedRows || claimedRows.length === 0) {
+      logInfo(`[Certificates ITN] Purchase ${m_payment_id} already claimed by a concurrent ITN delivery; skipping duplicate certificate issuance.`);
+      return res.status(200).send('OK');
+    }
 
     const certificate = await engine.issueCertificate(purchase.business_id, purchase.level);
     logInfo(`[Certificates ITN] Issued ${purchase.level} certificate for business ${purchase.business_id} after confirmed Payfast payment (${m_payment_id}).`);
+    maybeSendCertificateIssuedEmail(purchase.business_id, findLevel(purchase.level)?.name || purchase.level).catch((err) =>
+      logWarn('Certificate email notice:', err.message)
+    );
+    recordCertificateInGraph(purchase.business_id, certificate);
 
     // Record the debit and, only now that payment is genuinely confirmed,
     // credit any referring agency's commission.

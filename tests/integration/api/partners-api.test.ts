@@ -10,6 +10,7 @@ const businessStore = new Map<string, any>([
 const partnerStore = new Map<string, any>();
 const referralStore = new Map<string, any>();
 const payoutStore = new Map<string, any>();
+const applicationStore = new Map<string, any>();
 
 function applyFilters(row: any, filters: Record<string, any>) {
   for (const [field, cond] of Object.entries(filters)) {
@@ -42,8 +43,9 @@ function makeChain(tableName: string, store: Map<string, any>) {
       return chain;
     }),
     insert: jest.fn((payload: any) => {
-      store.set(payload.id, { ...payload });
-      chain.__insertedId = payload.id;
+      const id = payload.id || `${tableName}-generated-${store.size}-${Math.random().toString(36).slice(2)}`;
+      store.set(id, { id, ...payload });
+      chain.__insertedId = id;
       return chain;
     }),
     update: jest.fn((payload: any) => {
@@ -51,32 +53,49 @@ function makeChain(tableName: string, store: Map<string, any>) {
       return chain;
     }),
     maybeSingle: jest.fn(async () => {
-      applyPendingUpdate();
-      const rows = [...store.values()].filter((r) => applyFilters(r, chain.__filters));
+      const matchedIds = applyPendingUpdate();
+      const rows = matchedIds
+        ? matchedIds.map((id: string) => store.get(id))
+        : [...store.values()].filter((r) => applyFilters(r, chain.__filters));
       return { data: rows[0] || null, error: null };
     }),
     single: jest.fn(async () => {
-      applyPendingUpdate();
+      const matchedIds = applyPendingUpdate();
       if (chain.__insertedId) {
         return { data: store.get(chain.__insertedId) || null, error: null };
       }
-      const rows = [...store.values()].filter((r) => applyFilters(r, chain.__filters));
+      const rows = matchedIds
+        ? matchedIds.map((id: string) => store.get(id))
+        : [...store.values()].filter((r) => applyFilters(r, chain.__filters));
       return { data: rows[0] || null, error: null };
     }),
     then: (resolve: any) => {
-      applyPendingUpdate();
-      const rows = [...store.values()].filter((r) => applyFilters(r, chain.__filters));
+      const matchedIds = applyPendingUpdate();
+      const rows = matchedIds
+        ? matchedIds.map((id: string) => store.get(id))
+        : [...store.values()].filter((r) => applyFilters(r, chain.__filters));
       return resolve({ data: rows, error: null });
     }
   };
 
-  function applyPendingUpdate() {
-    if (!chain.__updatePayload) return;
+  // Returns the ids that matched the chain's filters at the moment the
+  // update ran (BEFORE the mutation), or null if there was no pending
+  // update -- mirrors Postgres UPDATE ... RETURNING semantics, where the
+  // WHERE clause is evaluated once against the pre-update row state, not
+  // re-evaluated afterward. Re-filtering post-mutation (the previous
+  // behaviour here) silently returns zero rows for any update whose own
+  // WHERE clause references the column it just changed (e.g.
+  // .update({ commission_payout_id: x }).is('commission_payout_id', null)),
+  // even though the update itself succeeded.
+  function applyPendingUpdate(): string[] | null {
+    if (!chain.__updatePayload) return null;
     const rows = [...store.values()].filter((r) => applyFilters(r, chain.__filters));
+    const matchedIds = rows.map((r) => r.id);
     for (const row of rows) {
       store.set(row.id, { ...row, ...chain.__updatePayload });
     }
     chain.__updatePayload = null;
+    return matchedIds;
   }
 
   return chain;
@@ -93,6 +112,9 @@ jest.mock('../../../backend/shared.js', () => ({
         if (token === 'valid_trader_token') {
           return { data: { user: { id: 'trader-user-1', email: 'trader@smme411.co.za' } }, error: null };
         }
+        if (token === 'valid_agency_token') {
+          return { data: { user: { id: 'agency-user-1', email: 'agency@smme411.co.za' } }, error: null };
+        }
         return { data: { user: null }, error: { message: 'Invalid or expired session JWT' } };
       })
     },
@@ -102,13 +124,14 @@ jest.mock('../../../backend/shared.js', () => ({
           select: () => ({
             eq: (_field: string, value: string) => ({
               maybeSingle: async () => ({
-                data: value === 'admin-user-1' ? { role: 'admin' } : value === 'trader-user-1' ? { role: 'trader' } : null,
+                data: value === 'admin-user-1' ? { role: 'admin' } : value === 'trader-user-1' ? { role: 'trader' } : value === 'agency-user-1' ? { role: 'agency' } : null,
                 error: null
               })
             })
           })
         };
       }
+      if (tableName === 'partner_applications') return makeChain(tableName, applicationStore);
       if (tableName === 'agency_partners') return makeChain(tableName, partnerStore);
       if (tableName === 'partner_referrals') return makeChain(tableName, referralStore);
       if (tableName === 'agency_commission_payouts') return makeChain(tableName, payoutStore);
@@ -125,6 +148,7 @@ describe('Real Agency Partner Referral & Commission Rail (backend/routes/partner
     partnerStore.clear();
     referralStore.clear();
     payoutStore.clear();
+    applicationStore.clear();
     businessStore.set('biz-real-owned-1', { id: 'biz-real-owned-1', business_name: 'Gugulethu Spaza Traders', user_id: 'trader-user-1', funding_received: 5000 });
   });
 
@@ -332,7 +356,13 @@ describe('Real Agency Partner Referral & Commission Rail (backend/routes/partner
         .get(`/api/partners/${partnerId}/commission`)
         .set('Authorization', 'Bearer valid_admin_token')
         .expect(200);
-      expect(beforeConfirm.body.unpaidCommission).toBe(350);
+      // Referrals are now claimed (commission_payout_id stamped) atomically
+      // at generate-batch time, not at confirm time -- see the comment in
+      // partners.js's generate-batch handler. "Unpaid" correctly means
+      // "not yet claimed by any pending-or-confirmed batch", so it drops
+      // to 0 as soon as the batch is generated, not only once confirmed.
+      expect(beforeConfirm.body.unpaidCommission).toBe(0);
+      expect(beforeConfirm.body.lifetimeCommission).toBe(350);
 
       await request(app)
         .post(`/api/partners/commission-payouts/${payoutId}/confirm`)
@@ -353,6 +383,108 @@ describe('Real Agency Partner Referral & Commission Rail (backend/routes/partner
         .expect(200);
       expect(afterConfirm.body.lifetimeCommission).toBe(350);
       expect(afterConfirm.body.unpaidCommission).toBe(0);
+    });
+
+    test('a genuinely concurrent double generate-batch for the same partner never claims the same referral twice', async () => {
+      await request(app)
+        .patch(`/api/partners/${partnerId}`)
+        .set('Authorization', 'Bearer valid_admin_token')
+        .send({ bankAccountNumber: '62012345678', bankName: 'FNB', bankBranchCode: '250655' })
+        .expect(200);
+
+      const [res1, res2] = await Promise.all([
+        request(app)
+          .post(`/api/partners/${partnerId}/commission/generate-batch`)
+          .set('Authorization', 'Bearer valid_admin_token'),
+        request(app)
+          .post(`/api/partners/${partnerId}/commission/generate-batch`)
+          .set('Authorization', 'Bearer valid_admin_token')
+      ]);
+
+      const statuses = [res1.status, res2.status].sort((a, b) => a - b);
+      // Exactly one request should win the only unpaid referral (200);
+      // the other must find nothing left to claim (400/409), never a
+      // second payout batch covering the same referral.
+      expect(statuses[0]).toBe(200);
+      expect([400, 409]).toContain(statuses[1]);
+
+      const summary = await request(app)
+        .get(`/api/partners/${partnerId}/commission`)
+        .set('Authorization', 'Bearer valid_admin_token')
+        .expect(200);
+      // The one real referral's commission was claimed by exactly one of
+      // the two concurrent requests, never counted as unpaid-and-claimable
+      // by both.
+      expect(summary.body.unpaidCommission).toBe(0);
+      expect(summary.body.lifetimeCommission).toBe(350);
+    });
+  });
+
+  describe('API key self-service (Authorization: Bearer <api_key>)', () => {
+    let apiKey: string;
+    let referralId: string;
+
+    beforeEach(async () => {
+      const partnerRes = await request(app)
+        .post('/api/partners')
+        .set('Authorization', 'Bearer valid_admin_token')
+        .send({ name: 'SEDA Test Branch', type: 'seda', contactPerson: 'Test Contact', commission: 350 });
+      partnerId = partnerRes.body.partner.id;
+      apiKey = partnerRes.body.partner.apiKey;
+
+      const subRes = await request(app)
+        .post(`/api/partners/${partnerId}/referrals`)
+        .set('Authorization', 'Bearer valid_trader_token')
+        .send({ name: 'Langa Fruit Wholesale' });
+      referralId = subRes.body.referral.id;
+
+      await request(app)
+        .post(`/api/partners/referrals/${referralId}/verify`)
+        .set('Authorization', 'Bearer valid_admin_token')
+        .send({ businessId: 'biz-real-owned-1' })
+        .expect(200);
+    });
+
+    test('rejects a missing or garbage API key', async () => {
+      await request(app).get('/api/partners/me-by-key/referrals').expect(401);
+      await request(app)
+        .get('/api/partners/me-by-key/referrals')
+        .set('Authorization', 'Bearer sk_partner_not_a_real_key')
+        .expect(401);
+    });
+
+    test('a valid API key reads only that partner\'s own referrals and commission', async () => {
+      const refRes = await request(app)
+        .get('/api/partners/me-by-key/referrals')
+        .set('Authorization', `Bearer ${apiKey}`)
+        .expect(200);
+      expect(refRes.body.referrals).toHaveLength(1);
+      expect(refRes.body.referrals[0].id).toBe(referralId);
+
+      const commRes = await request(app)
+        .get('/api/partners/me-by-key/commission')
+        .set('Authorization', `Bearer ${apiKey}`)
+        .expect(200);
+      expect(commRes.body.lifetimeCommission).toBe(350);
+    });
+
+    test('regenerating the key invalidates the old one', async () => {
+      const regenRes = await request(app)
+        .post(`/api/partners/${partnerId}/regenerate-key`)
+        .set('Authorization', 'Bearer valid_admin_token')
+        .expect(200);
+      const newKey = regenRes.body.apiKey;
+      expect(newKey).not.toBe(apiKey);
+
+      await request(app)
+        .get('/api/partners/me-by-key/referrals')
+        .set('Authorization', `Bearer ${apiKey}`)
+        .expect(401);
+
+      await request(app)
+        .get('/api/partners/me-by-key/referrals')
+        .set('Authorization', `Bearer ${newKey}`)
+        .expect(200);
     });
   });
 
@@ -385,6 +517,180 @@ describe('Real Agency Partner Referral & Commission Rail (backend/routes/partner
         .set('Authorization', 'Bearer valid_admin_token')
         .expect(400);
       expect(res.body.error).toContain('not a valid public');
+    });
+  });
+
+  describe('public partner applications (unauthenticated apply -> admin review)', () => {
+    test('rejects a submission missing required fields', async () => {
+      const res = await request(app)
+        .post('/api/partners/applications')
+        .send({ businessName: 'City of Cape Town Economic Development' })
+        .expect(400);
+      expect(res.body.success).toBe(false);
+    });
+
+    test('an unauthenticated applicant can submit an application, and it is not usable as a partner until approved', async () => {
+      const res = await request(app)
+        .post('/api/partners/applications')
+        .send({
+          businessName: 'City of Cape Town Economic Development',
+          contactName: 'Thandeka Mokoena',
+          contactEmail: 'thandeka@capetown.gov.za',
+          partnerType: 'municipality'
+        })
+        .expect(200);
+
+      expect(res.body.success).toBe(true);
+      expect(res.body.applicationId).toBeTruthy();
+
+      // Not admin-readable by anyone but an admin.
+      await request(app).get('/api/partners/applications').expect(401);
+      await request(app)
+        .get('/api/partners/applications')
+        .set('Authorization', 'Bearer valid_trader_token')
+        .expect(403);
+
+      const listRes = await request(app)
+        .get('/api/partners/applications?status=pending')
+        .set('Authorization', 'Bearer valid_admin_token')
+        .expect(200);
+      expect(listRes.body.applications.find((a: any) => a.id === res.body.applicationId)).toBeTruthy();
+    });
+
+    test('admin approval creates a real agency_partners row, and the application cannot be approved twice', async () => {
+      const subRes = await request(app)
+        .post('/api/partners/applications')
+        .send({
+          businessName: 'City of Cape Town Economic Development',
+          contactName: 'Thandeka Mokoena',
+          contactEmail: 'thandeka@capetown.gov.za',
+          partnerType: 'municipality'
+        })
+        .expect(200);
+      const applicationId = subRes.body.applicationId;
+
+      const approveRes = await request(app)
+        .post(`/api/partners/applications/${applicationId}/approve`)
+        .set('Authorization', 'Bearer valid_admin_token')
+        .send({})
+        .expect(200);
+
+      expect(approveRes.body.success).toBe(true);
+      expect(approveRes.body.partner.name).toBe('City of Cape Town Economic Development');
+      expect(approveRes.body.partner.apiKey).toMatch(/^sk_partner_/);
+      const createdPartnerId = approveRes.body.partner.id;
+
+      // The approved partner is a genuine, independently readable agency_partners row.
+      const getRes = await request(app)
+        .get(`/api/partners/${createdPartnerId}`)
+        .set('Authorization', 'Bearer valid_admin_token')
+        .expect(200);
+      expect(getRes.body.partner.id).toBe(createdPartnerId);
+
+      // Cannot approve the same (already-approved) application again.
+      await request(app)
+        .post(`/api/partners/applications/${applicationId}/approve`)
+        .set('Authorization', 'Bearer valid_admin_token')
+        .send({})
+        .expect(400);
+    });
+
+    test('admin rejection records the reason and a non-admin cannot reject', async () => {
+      const subRes = await request(app)
+        .post('/api/partners/applications')
+        .send({
+          businessName: 'Suspicious Shell Entity',
+          contactName: 'Unknown',
+          contactEmail: 'nobody@example.com'
+        })
+        .expect(200);
+      const applicationId = subRes.body.applicationId;
+
+      await request(app)
+        .post(`/api/partners/applications/${applicationId}/reject`)
+        .set('Authorization', 'Bearer valid_trader_token')
+        .send({ reason: 'test' })
+        .expect(403);
+
+      await request(app)
+        .post(`/api/partners/applications/${applicationId}/reject`)
+        .set('Authorization', 'Bearer valid_admin_token')
+        .send({ reason: 'Could not verify this organisation' })
+        .expect(200);
+
+      const listRes = await request(app)
+        .get('/api/partners/applications?status=rejected')
+        .set('Authorization', 'Bearer valid_admin_token')
+        .expect(200);
+      const rejected = listRes.body.applications.find((a: any) => a.id === applicationId);
+      expect(rejected.status).toBe('rejected');
+      expect(rejected.rejectionReason).toBe('Could not verify this organisation');
+    });
+  });
+
+  describe('self-service API key rotation via signed-in agency session (/me/regenerate-key)', () => {
+    let apiKey: string;
+
+    beforeEach(() => {
+      partnerStore.set('partner-agency-self-1', {
+        id: 'partner-agency-self-1',
+        name: 'SEDA Khayelitsha Branch',
+        type: 'seda',
+        contact_person: 'Agency Contact',
+        commission: 350,
+        monthly_minimum: 0,
+        can_onboard: true,
+        can_view_reports: true,
+        can_refer: true,
+        status: 'active',
+        api_key: 'sk_partner_original_self_service_key',
+        user_id: 'agency-user-1',
+        joined_at: new Date().toISOString(),
+        last_active: new Date().toISOString()
+      });
+      apiKey = 'sk_partner_original_self_service_key';
+    });
+
+    test('rejects a trader (non-agency, non-admin) session', async () => {
+      await request(app)
+        .post('/api/partners/me/regenerate-key')
+        .set('Authorization', 'Bearer valid_trader_token')
+        .expect(403);
+    });
+
+    test('the signed-in agency user can rotate their own key, invalidating the old one', async () => {
+      const meBefore = await request(app)
+        .get('/api/partners/me')
+        .set('Authorization', 'Bearer valid_agency_token')
+        .expect(200);
+      expect(meBefore.body.partner.apiKey).toBe(apiKey);
+
+      const regenRes = await request(app)
+        .post('/api/partners/me/regenerate-key')
+        .set('Authorization', 'Bearer valid_agency_token')
+        .expect(200);
+      const newKey = regenRes.body.apiKey;
+      expect(newKey).toBeTruthy();
+      expect(newKey).not.toBe(apiKey);
+
+      // Old key now authenticates nothing.
+      await request(app)
+        .get('/api/partners/me-by-key/referrals')
+        .set('Authorization', `Bearer ${apiKey}`)
+        .expect(401);
+
+      // New key works immediately.
+      await request(app)
+        .get('/api/partners/me-by-key/referrals')
+        .set('Authorization', `Bearer ${newKey}`)
+        .expect(200);
+
+      // And the session-based /me view reflects the new key too.
+      const meAfter = await request(app)
+        .get('/api/partners/me')
+        .set('Authorization', 'Bearer valid_agency_token')
+        .expect(200);
+      expect(meAfter.body.partner.apiKey).toBe(newKey);
     });
   });
 });

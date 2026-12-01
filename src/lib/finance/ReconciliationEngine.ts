@@ -60,7 +60,7 @@ export class ReconciliationEngine {
       actualBankFeedBalance: 43117.60,
       discrepancyAmount: 0.00,
       status: 'balanced',
-      discrepancyDetails: ['All POS transaction hashes match PayFast & Kazang settlement batches perfectly.'],
+      discrepancyDetails: ['All POS transaction hashes match PayFast & Lesaka settlement batches perfectly.'],
       auditedBy: 'Simulated Dual-Entry Reconciler (Demo)',
       timestamp: '2026-08-31T20:00:00Z'
     },
@@ -196,7 +196,7 @@ export class ReconciliationEngine {
       actualBankFeedBalance: 47945.20,
       discrepancyAmount: 0.00,
       status: 'balanced',
-      discrepancyDetails: ['Simulated EOD cycle ran -- no real POS, Kazang, or bank feed data was fetched.'],
+      discrepancyDetails: ['Simulated EOD cycle ran -- no real POS, Lesaka, or bank feed data was fetched.'],
       auditedBy: 'Simulated Dual-Entry Reconciler (Demo)',
       timestamp: new Date().toISOString()
     };

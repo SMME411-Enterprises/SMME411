@@ -12,7 +12,7 @@ export function StrategyTab({ project }: { project: string }) {
   const [strategy, setStrategy] = useState<StrategyData>({
     goals: ['Launch SMME411 v78', 'Reach 500 businesses', 'Secure R500k funding'],
     challenges: ['Limited marketing budget', 'Competitor activity', 'Regulatory changes'],
-    opportunities: ['Kazang partnership', 'Municipality contracts', 'Academy expansion'],
+    opportunities: ['Lesaka partnership', 'Municipality contracts', 'Academy expansion'],
     notes: 'Strategic objective: Consolidate verified township directory listings and accelerate digital payments via WhatsApp POS gateway in Soweto and Umlazi regions.'
   });
 

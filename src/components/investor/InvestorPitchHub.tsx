@@ -609,9 +609,9 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
                 onGenerateTermSheet={(trackName, amount) => {
                   if (onTriggerNotification) {
                     onTriggerNotification(
-                      "Term Sheet Generated!", 
-                      `Created custom term sheet model for ${trackName} for R ${amount.toLocaleString('en-ZA')}`, 
-                      "success"
+                      "Illustrative Model Generated",
+                      `Previewed an illustrative (not legally binding) term sheet model for ${trackName} at R ${amount.toLocaleString('en-ZA')}. Nothing was saved -- have a qualified advisor draft the real term sheet.`,
+                      "info"
                     );
                   }
                 }}

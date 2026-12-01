@@ -12,6 +12,7 @@ import {
   Zap,
   ArrowRight
 } from 'lucide-react';
+import { getTrustTier, type TrustTierId } from '@/lib/score/trustScale';
 
 export interface QuickActionTask {
   id: string;
@@ -38,11 +39,18 @@ export function TrustScoreQuickActions({
   layout = 'inline',
   className = ''
 }: TrustScoreQuickActionsProps) {
-  // Determine Trust Tier
-  let tier: 'member' | 'verified' | 'trusted' | 'elite' = 'member';
-  if (trustScore >= 750) tier = 'elite';
-  else if (trustScore >= 650) tier = 'trusted';
-  else if (trustScore >= 500) tier = 'verified';
+  // Determine this component's 4 action-buckets from the canonical trust scale
+  // (src/lib/score/trustScale.ts) instead of a separate hardcoded 500/650/750
+  // cutoff set, so the task list a business sees always matches the tier
+  // badge shown everywhere else at the same score.
+  const BUCKET_BY_TIER: Record<TrustTierId, 'member' | 'verified' | 'trusted' | 'elite'> = {
+    bronze: 'member',
+    silver: 'verified',
+    gold: 'trusted',
+    platinum: 'elite',
+    diamond: 'elite',
+  };
+  const tier = BUCKET_BY_TIER[getTrustTier(trustScore).id];
 
   // Define tasks dynamically based on Trust Level
   const actionsByTier: Record<string, { tierName: string; badge: string; tasks: QuickActionTask[] }> = {

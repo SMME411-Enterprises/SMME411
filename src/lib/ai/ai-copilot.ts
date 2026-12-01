@@ -1,11 +1,20 @@
 // src/lib/ai/ai-copilot.ts
 import { GoogleGenAI, Modality } from '@google/genai';
 import { getAI } from './gemini-config';
+import type { ChatIntent } from './intent-classifier';
 
 export interface ChatSessionMessage {
   role: 'user' | 'model';
   parts: Array<{ text: string }>;
 }
+
+// Shared by backend/routes/ai.js's /chat/fast, /chat (fast mode), and
+// /copilot (fast mode) -- these three routes each hardcoded their own
+// near-identical copy of this exact persona line with no shared source,
+// so a wording tweak to one silently drifted from the other two. This is
+// the one canonical copy; the routes import it instead of inlining their
+// own.
+export const COACH_THOKOZANI_FAST_PERSONA = 'You are Coach Thokozani providing lightning-fast, ultra-concise micro-advice for township merchants. Respond in under 60 words using bullet points.';
 
 export class AICopilot {
   private _ai: GoogleGenAI | null = null;
@@ -40,6 +49,18 @@ Style guidelines:
 - Respond in under 150 words.
 - Format with highly scannable Markdown bullet points where appropriate.`;
 
+    // Real, auditable routing: backend/routes/ai.js classifies the raw
+    // message server-side (src/lib/ai/intent-classifier.ts) and passes the
+    // result here -- a genuine routing signal, not just whichever tab the
+    // user clicked. 'general' adds nothing extra to the prompt.
+    const intent: ChatIntent | undefined = context.classifiedIntent;
+    const intentFocus: Record<Exclude<ChatIntent, 'general'>, string> = {
+      compliance: 'This message looks like a CIPC/SARS/compliance question -- lead with concrete compliance steps and deadlines before anything else.',
+      funding: 'This message looks like a funding/grant/Trust Score question -- lead with what actually moves their funding readiness before anything else.',
+      sales: 'This message looks like a sales/stock/customer question -- lead with practical sales or inventory guidance before anything else.'
+    };
+    const intentInstruction = intent && intent !== 'general' ? `\n\n${intentFocus[intent]}` : '';
+
     try {
       const contents = [
         ...history.map(h => ({
@@ -53,7 +74,7 @@ Style guidelines:
         model: 'gemini-3.5-flash',
         contents,
         config: {
-          systemInstruction: systemPrompt,
+          systemInstruction: `${systemPrompt}${intentInstruction}`,
           temperature: 0.7
         }
       });

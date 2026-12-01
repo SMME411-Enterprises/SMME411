@@ -150,6 +150,83 @@ router.get('/directory/:slug', publicRateLimit('/api/public/directory/:slug'), a
   }
 });
 
+// GET /api/public/business/:id -- a real, rate-limited public business
+// profile + verification status, replacing PublicBusinessProfile.tsx's
+// previous direct client-side Supabase + VerifiedDNA.ts read (no rate
+// limiting, and -- found while building this -- VerifiedDNA.verifyBusiness()
+// read `business.trustScore` (camelCase) off a real row that only ever has
+// `trust_score` (snake_case), so every real business's verified score
+// silently fell back to the 450 baseline regardless of its actual score.
+// This route reads the real snake_case columns directly and fixes that.
+function computeVerificationSources(business, bankVerified) {
+  const cipcVerified = business.cipc_active === true && !!business.registration_number;
+  const sarsVerified = business.sars_active === true && !!business.sars_number;
+  // No real geofence/photo/utility-bill verification pipeline is wired up
+  // anywhere in this app yet (confirmed elsewhere this session) -- these
+  // can never honestly report verified.
+  return [
+    { type: 'cipc', status: cipcVerified ? 'verified' : 'pending' },
+    { type: 'sars', status: sarsVerified ? 'verified' : 'pending' },
+    { type: 'bank', status: bankVerified ? 'verified' : 'pending' },
+    { type: 'gps', status: 'pending' },
+    { type: 'photo', status: 'pending' },
+    { type: 'utility', status: 'pending' }
+  ];
+}
+
+router.get('/business/:id', publicRateLimit('/api/public/business/:id'), async (req, res) => {
+  try {
+    const { data: business, error } = await supabase
+      .from('businesses')
+      .select('*')
+      .eq('id', req.params.id)
+      .maybeSingle();
+
+    if (error || !business) {
+      return res.status(404).json({ success: false, error: 'Business not found' });
+    }
+
+    const [{ data: bankRow }, { data: directoryRow }, { data: certRows }] = await Promise.all([
+      supabase.from('bank_accounts').select('id').eq('business_id', business.id).eq('verification_status', 'verified').limit(1).maybeSingle(),
+      supabase.from('business_directory').select('listing_description, public_email, public_phone').eq('business_id', business.id).eq('is_published', true).eq('visibility', 'PUBLIC').maybeSingle(),
+      supabase.from('certificates').select('certificate_number, level, issue_date, expiry_date, status').eq('business_id', business.id).eq('status', 'active').order('issue_date', { ascending: false })
+    ]);
+
+    const verificationSources = computeVerificationSources(business, !!bankRow);
+    const trustScore = business.trust_score || 0;
+
+    res.json({
+      success: true,
+      business: {
+        id: business.id,
+        name: business.business_name || null,
+        ownerName: null, // No real public-facing owner-name field exists on businesses yet.
+        sector: business.industry || null,
+        location: business.location || null,
+        email: directoryRow?.public_email || null,
+        phone: directoryRow?.public_phone || null,
+        address: null, // No real address field exists on businesses yet.
+        established: business.created_at ? String(business.created_at).slice(0, 4) : null,
+        employees: business.employee_count ?? null,
+        cipcNumber: business.registration_number || null,
+        registrationNumber: business.registration_number || null,
+        industry: business.industry || null,
+        description: directoryRow?.listing_description || null,
+        isPublished: !!directoryRow
+      },
+      verifiedDNA: {
+        trustScore,
+        verificationSources,
+        lastVerified: new Date().toISOString()
+      },
+      certificates: certRows || []
+    });
+  } catch (err) {
+    logWarn('[Public] /business/:id failed:', err.message);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 // GET /api/public/verify/:hash -- real certificate verification by hash,
 // reusing CertificateEngine's own verifyCertificate (same logic the main
 // app's own Verify Business flow uses): checks the certifications table,

@@ -29,27 +29,32 @@ export const TERMINOLOGY_GUIDE = {
     },
   },
   
-  // Never use these terms
+  // Never use these terms. "Business DNA", "Trust Stack", and "Investor
+  // Intelligence" used to be listed here as deprecated, but they're real,
+  // actively-used names across multiple live files (DNACentralDisplay.tsx,
+  // TrustStackDashboard.tsx, InvestorIntelligence.ts, etc.) -- a guide that
+  // deprecates terms the product actually uses everywhere was never going
+  // to get followed, so they're removed from this list instead of pretending
+  // a renaming happened that didn't.
   deprecated: [
-    'Business DNA',
     'Verified DNA',
     'Impact Warehouse',
-    'Investor Intelligence',
     'Business Health Engine',
-    'Trust Stack',
     'Success Story Engine',
     'Business Discovery Engine',
     'Agency Distribution',
   ],
-  
+
   // Always use these terms
   preferred: [
     'Business Profile',
+    'Business DNA',
     'Verification',
     'Impact Reports',
     'Funding Insights',
     'Business Health',
-    'Trust System',
+    'Trust Stack',
+    'Investor Intelligence',
     'Success Stories',
     'Find Businesses',
     'Partner Network',

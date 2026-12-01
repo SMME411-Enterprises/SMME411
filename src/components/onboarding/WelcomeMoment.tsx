@@ -1,6 +1,7 @@
 // src/components/onboarding/WelcomeMoment.tsx
 import React, { useEffect, useState } from 'react';
 import { ShieldCheck, ArrowRight, CheckCircle2, Sparkles, Building2, PhoneCall, CreditCard } from 'lucide-react';
+import { api } from '../../lib/api/APIClient';
 
 export interface WelcomeMomentProps {
   user?: {
@@ -16,6 +17,10 @@ export function WelcomeMoment({ user, onNavigate }: WelcomeMomentProps) {
   // /api/business/search with no filters returns every registered business
   // in global.businessStore -- a real, if small, platform-wide count. Null
   // until it loads rather than showing a fabricated number in the meantime.
+  // This route now requires a signed-in session (it used to be fully
+  // unauthenticated), so it's read via the `api` client, which attaches
+  // the caller's real bearer token -- a raw fetch() would 401 here since
+  // WelcomeMoment only ever renders inside HomePortal, already behind auth.
   const [totalEntrepreneurs, setTotalEntrepreneurs] = useState<number | null>(null);
 
   const firstName = user?.firstName || 'there';
@@ -23,8 +28,7 @@ export function WelcomeMoment({ user, onNavigate }: WelcomeMomentProps) {
   const trustScore = user?.trustScore ?? 0;
 
   useEffect(() => {
-    fetch('/api/business/search')
-      .then((res) => res.json())
+    api.get<{ success: boolean; count?: number }>('/business/search')
       .then((data) => {
         if (typeof data.count === 'number') {
           setTotalEntrepreneurs(data.count);

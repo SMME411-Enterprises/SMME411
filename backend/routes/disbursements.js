@@ -61,25 +61,47 @@ function buildBatchCsv(rows) {
   return lines.join('\r\n') + '\r\n';
 }
 
+// Rounds to the nearest cent -- every value actually stored in the
+// schedule or shown to the trader/funder goes through this, rather than
+// carrying raw floating-point division results (e.g. R833.333333333333)
+// through the loop below unrounded.
+function round2(n) {
+  return Math.round(n * 100) / 100;
+}
+
 // Simple interest amortization schedule, ported from the previous
 // client-side ApplicationProcessor.disburseLoan so it can run server-side
 // against the service-role client.
+//
+// This used to accumulate `remainingBalance -= monthlyPayment` (both
+// unrounded floats) across up to `approvedTerm` loop iterations with no
+// rounding at any step -- real floating-point error compounds with each
+// iteration, so a 60-month schedule could end with a remaining balance
+// of something like -0.0000000003 instead of exactly 0, and every stored
+// payment/fraction carried many more decimal digits than a real cent
+// amount ever has. Rounding each per-month fraction once up front bounds
+// any residual drift to at most a cent or two across the whole schedule
+// (the same reason a real loan's amortization table rounds its final
+// instalment) -- the last month then clears the exact rounded remaining
+// balance instead of letting that residual compound invisibly.
 function buildRepaymentSchedule(approvedAmount, approvedRate, approvedTerm) {
-  const totalInterest = approvedAmount * (approvedRate / 100) * (approvedTerm / 12);
-  const totalRepay = approvedAmount + totalInterest;
-  const monthlyPayment = totalRepay / approvedTerm;
+  const totalInterest = round2(approvedAmount * (approvedRate / 100) * (approvedTerm / 12));
+  const totalRepay = round2(approvedAmount + totalInterest);
+  const monthlyPayment = round2(totalRepay / approvedTerm);
+  const interestFraction = round2(totalInterest / approvedTerm);
+  const principalFraction = round2(approvedAmount / approvedTerm);
 
   const schedule = [];
   let remainingBalance = totalRepay;
   for (let i = 1; i <= approvedTerm; i++) {
-    const interestFraction = totalInterest / approvedTerm;
-    const principalFraction = approvedAmount / approvedTerm;
-    remainingBalance -= monthlyPayment;
+    const isLastMonth = i === approvedTerm;
+    const thisPayment = isLastMonth ? round2(remainingBalance) : monthlyPayment;
+    remainingBalance = round2(remainingBalance - thisPayment);
     schedule.push({
       month: i,
       dueDate: new Date(Date.now() + i * 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-      totalPayment: monthlyPayment,
-      principalPayment: principalFraction,
+      totalPayment: thisPayment,
+      principalPayment: isLastMonth ? round2(thisPayment - interestFraction) : principalFraction,
       interestPayment: interestFraction,
       remainingBalance: Math.max(0, remainingBalance)
     });
@@ -183,6 +205,13 @@ router.post('/:applicationId/generate-batch', async (req, res) => {
       status: 'pending_confirmation'
     });
     if (insertErr) {
+      // 23505 (unique_violation) means idx_loan_disbursements_one_active_per_application
+      // (464_disbursement_idempotency.sql) caught a concurrent request that
+      // raced past the application-level checks above -- this is the real
+      // guard against double-disbursement, not just a redundant error path.
+      if (insertErr.code === '23505') {
+        return res.status(409).json({ success: false, error: 'A disbursement batch was just generated for this application by a concurrent request' });
+      }
       logError('[Disbursements] Failed to record pending disbursement:', insertErr.message);
       return res.status(500).json({ success: false, error: 'Could not create disbursement record' });
     }

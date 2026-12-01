@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { BusinessCard } from './BusinessCard';
+import { PendingApplicationsPanel } from './PendingApplicationsPanel';
 import { Card } from '../ui/Card';
 import { supabase } from '../../lib/db/supabase';
 import {
@@ -328,7 +329,7 @@ export function PartnerPortal() {
             <div className="bg-indigo-600/15 p-2 rounded-xl text-indigo-400 border border-indigo-500/20">
               <Handshake className="w-5 h-5 animate-pulse" />
             </div>
-            <h2 className="text-lg font-black text-slate-100 tracking-tight">Agency Distribution Network</h2>
+            <h2 className="text-lg font-black text-slate-100 tracking-tight">Partner Network</h2>
           </div>
           <p className="text-xs text-slate-400">
             Link and audit referrals from public-private partnerships (sefa, NYDA, SEDA & Municipalities)
@@ -361,6 +362,8 @@ export function PartnerPortal() {
           </button>
         </div>
       </div>
+
+      <PendingApplicationsPanel />
 
       {/* DETAILED AGENCY CONFIG / ADD PARTNER MODAL IN-PLACE */}
       {isAddingPartner && (
@@ -975,7 +978,7 @@ export function PartnerPortal() {
                 <div className="bg-slate-900/40 border border-slate-800 p-4.5 rounded-2xl space-y-3 mt-4 animate-fade-in text-left" id="passport-preview-pane">
                   <div className="flex items-center gap-1.5 text-xs text-indigo-400 font-extrabold uppercase">
                     <span className="w-2 h-2 rounded-full bg-indigo-500 animate-pulse" />
-                    <span>Trade Passport Identity Preview</span>
+                    <span>Business Passport Preview</span>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
                     <div className="space-y-2">
@@ -1006,6 +1009,7 @@ export function PartnerPortal() {
                         revenue={cardRevenue}
                         status={selectedRefObj.status}
                         trustScore={cardTrust}
+                        verified={cardTrust !== undefined && cardTrust !== null}
                         businessId={selectedRefObj.businessId ?? undefined}
                       />
                     </div>
@@ -1094,7 +1098,7 @@ export function PartnerPortal() {
                   </button>
                 </div>
                 <p className="text-[10px] text-slate-400 font-mono leading-relaxed">
-                  Use this token as Bearer authorization for bulk SMME list matching endpoints.
+                  Real Bearer auth for your own read-only data: <code className="text-indigo-300">GET /api/partners/me-by-key/referrals</code> and <code className="text-indigo-300">GET /api/partners/me-by-key/commission</code>. No other endpoint accepts this key -- there is no "bulk SMME list matching" API.
                 </p>
               </div>
 

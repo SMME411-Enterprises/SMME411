@@ -8,7 +8,13 @@ export type BusinessStage =
   | 'employing' // Employing Enterprise
   | 'scaling'; // Scaling Champion
 
-export type UserRole = 'trader' | 'smme_owner' | 'small_business' | 'investor' | 'municipal' | 'agency' | 'admin';
+// The real values profiles.role can hold (414_field_agent_role.sql,
+// 461_agency_role.sql) -- 'smme_owner' and 'small_business' used to be
+// listed here too, but neither is ever actually assigned to a user's role:
+// 'smme_owner' is a StakeholderCategory (src/lib/stakeholder-management.ts)
+// and 'small_business' is a businessType/businessPath choice in onboarding,
+// both unrelated fields that had drifted into this type by mistake.
+export type UserRole = 'trader' | 'investor' | 'municipal' | 'agency' | 'agent' | 'admin';
 
 export interface User {
   id: string;
@@ -49,6 +55,7 @@ export interface BusinessInfo {
   sarsStatus?: 'compliant' | 'active' | 'pending' | 'non_compliant' | 'expired' | 'unregistered' | string;
   cipc_verified?: boolean;
   sars_active?: boolean;
+  hasActiveCertificate?: boolean;
 }
 
 export interface SaleItem {

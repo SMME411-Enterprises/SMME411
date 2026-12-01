@@ -25,6 +25,14 @@ export interface TrustScoreResult {
     weightedScore: number;
   }>;
   calculatedAt: Date;
+  // Only set when this call actually crossed a tier boundary (checked
+  // against the two most recent trust_score_history rows, see
+  // checkLevelUpgrade) -- lets a caller with its own email/notification
+  // access (e.g. backend/routes/business.js, kazang.js, trust/scoring.js)
+  // decide whether to send trustScoreUpdate (docs/email_plan.md Phase 5.1)
+  // without this engine needing to know how to send email itself.
+  levelChanged?: boolean;
+  previousScore?: number;
 }
 
 export class TrustScoreEngine {
@@ -55,23 +63,26 @@ export class TrustScoreEngine {
 
   // Main entry point for adding points
   async addPoints(
-    businessId: string, 
-    component: keyof TrustScoreComponents, 
+    businessId: string,
+    component: keyof TrustScoreComponents,
     points: number,
     reason: string,
     metadata?: Record<string, any>
   ): Promise<TrustScoreResult> {
-    // Get current component scores
-    const currentScores = await this.getComponentScores(businessId);
-    
     // Add points to the specific component (capped at max, floored at 0 --
-    // `points` can be negative when reversing a prior award)
+    // `points` can be negative when reversing a prior award). This used to
+    // read the current score, compute the new value in application code,
+    // then upsert the whole component_scores blob back -- a read-then-write
+    // with no lock between the two, so two concurrent addPoints() calls
+    // (e.g. two verification steps completing close together) could race:
+    // whichever upsert landed second would silently overwrite the first
+    // call's just-earned points with its own stale snapshot of every other
+    // component. add_trust_score_component_points (465_trust_score_atomic_
+    // update.sql) does the whole read-add-clamp-write as one atomic,
+    // row-locked database operation instead.
     const maxScore = this.COMPONENT_MAX_SCORES[component];
-    const newScore = Math.max(0, Math.min((currentScores[component] || 0) + points, maxScore));
-    
-    // Update component score
-    await this.updateComponentScore(businessId, component, newScore);
-    
+    const newScore = await this.addComponentPointsAtomic(businessId, component, points, maxScore);
+
     // Log the points addition
     await this.logPointsAddition(businessId, component, points, newScore, reason, metadata);
     
@@ -82,9 +93,11 @@ export class TrustScoreEngine {
     await this.updateTrustScoreHistory(businessId, result);
     
     // Check for level upgrades
-    await this.checkLevelUpgrade(businessId, result);
-    
-    return result;
+    const levelChange = await this.checkLevelUpgrade(businessId, result);
+
+    return levelChange.changed
+      ? { ...result, levelChanged: true, previousScore: levelChange.previousScore }
+      : result;
   }
 
   // Get current component scores
@@ -133,7 +146,31 @@ export class TrustScoreEngine {
     }
   }
 
-  // Update a single component score
+  // Atomically applies a points delta to one component via the
+  // add_trust_score_component_points Postgres function -- see
+  // 465_trust_score_atomic_update.sql for why this needs to happen inside
+  // the database rather than as a JS read-then-write.
+  private async addComponentPointsAtomic(
+    businessId: string,
+    component: keyof TrustScoreComponents,
+    points: number,
+    maxScore: number
+  ): Promise<number> {
+    const { data, error } = await this.supabase.rpc('add_trust_score_component_points', {
+      p_business_id: businessId,
+      p_component: component,
+      p_points: points,
+      p_max_score: maxScore
+    });
+    if (error) {
+      throw new Error(`Failed to update component score: ${error.message}`);
+    }
+    return Number(data);
+  }
+
+  // Update a single component score. No longer called by addPoints (see
+  // addComponentPointsAtomic above) -- kept for any direct caller that
+  // needs to set an absolute score rather than apply a delta.
   async updateComponentScore(
     businessId: string,
     component: keyof TrustScoreComponents,
@@ -313,11 +350,18 @@ export class TrustScoreEngine {
     } catch (e) {}
   }
 
-  // Check and handle level upgrades
+  // Check and handle level upgrades. Returns whether this call actually
+  // crossed a tier boundary (and the previous score, if so) -- addPoints()
+  // surfaces this on its result so a caller with its own email access
+  // (backend/routes/business.js, kazang.js, trust/scoring.js) can decide
+  // whether to send trustScoreUpdate (docs/email_plan.md Phase 5.1), since
+  // this engine lives under src/lib/ with no clean way to reach
+  // backend/config/email.js without crossing the tsc project boundary
+  // tsconfig.json's `include` deliberately draws between the two.
   private async checkLevelUpgrade(
     businessId: string,
     result: TrustScoreResult
-  ): Promise<void> {
+  ): Promise<{ changed: boolean; previousScore?: number }> {
     try {
       // Get the two most recent history rows and compare them -- the
       // Supabase JS query builder has no .offset(), so the previous form of
@@ -325,7 +369,7 @@ export class TrustScoreEngine {
       // ever reached the server, meaning no level-up was ever detected.
       const { data: recent } = await this.supabase
         .from('trust_score_history')
-        .select('level')
+        .select('level, overall_score')
         .eq('business_id', businessId)
         .order('calculated_at', { ascending: false })
         .limit(2);
@@ -349,21 +393,24 @@ export class TrustScoreEngine {
 
         // Trigger any level-up benefits
         await this.triggerLevelBenefits(businessId, result.level);
+
+        return { changed: true, previousScore: previous.overall_score };
       }
-    } catch (e) {}
+
+      return { changed: false };
+    } catch (e) {
+      return { changed: false };
+    }
   }
 
-  // Trigger level-up benefits (notifications, certificates, etc.)
+  // Trigger level-up benefits (certificates, passport, etc.)
   private async triggerLevelBenefits(
     businessId: string,
     level: string
   ): Promise<void> {
     // Generate new certificate for the level
     await this.generateCertificate(businessId, level);
-    
-    // Send notification
-    await this.sendLevelUpNotification(businessId, level);
-    
+
     // Update business passport
     await this.updatePassport(businessId, level);
   }
@@ -383,24 +430,6 @@ export class TrustScoreEngine {
 
       if (error) {
         console.error('Failed to generate certificate:', error);
-      }
-    } catch (e) {}
-  }
-
-  // Send level-up notification
-  private async sendLevelUpNotification(businessId: string, level: string): Promise<void> {
-    try {
-      // Get business contact info
-      const { data: business } = await this.supabase
-        .from('businesses')
-        .select('email, phone')
-        .eq('id', businessId)
-        .single();
-
-      if (business) {
-        // Send email notification
-        // Send WhatsApp notification
-        // Send SMS notification
       }
     } catch (e) {}
   }

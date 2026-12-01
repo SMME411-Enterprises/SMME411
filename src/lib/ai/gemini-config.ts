@@ -3,6 +3,14 @@ import { GoogleGenAI } from '@google/genai';
 
 let aiClient: GoogleGenAI | null = null;
 
+// Every other outbound call in this codebase (SendGrid, Meta WhatsApp,
+// Smile ID/iiDENTIFii, the Make.com dispatcher) sets a fetch timeout --
+// these Gemini calls were the one exception, so a stalled/unresponsive
+// Gemini API left the triggering HTTP request (the AI Coach chat
+// endpoints, report generation, etc.) hanging indefinitely with the
+// frontend just spinning and no honest error ever surfacing.
+const GEMINI_TIMEOUT_MS = 30000;
+
 export function getAI(): GoogleGenAI {
   if (!aiClient) {
     const key = process.env.GEMINI_API_KEY;
@@ -61,7 +69,8 @@ export async function generateFastGeminiResponse(
       contents: message,
       config: {
         systemInstruction: systemPrompt,
-        temperature: temperature
+        temperature: temperature,
+        httpOptions: { timeout: GEMINI_TIMEOUT_MS }
       }
     });
 
@@ -77,7 +86,7 @@ export async function generateFastGeminiResponse(
     const fallback = await ai.models.generateContent({
       model: 'gemini-3.5-flash',
       contents: message,
-      config: { systemInstruction: systemPrompt, temperature }
+      config: { systemInstruction: systemPrompt, temperature, httpOptions: { timeout: GEMINI_TIMEOUT_MS } }
     });
     return {
       text: fallback.text || '',
@@ -109,7 +118,8 @@ export async function generateComplexGeminiResponse(
       contents: message,
       config: {
         systemInstruction: systemPrompt,
-        temperature: temperature
+        temperature: temperature,
+        httpOptions: { timeout: GEMINI_TIMEOUT_MS }
       }
     });
 
@@ -125,7 +135,7 @@ export async function generateComplexGeminiResponse(
     const fallback = await ai.models.generateContent({
       model: 'gemini-3.5-flash',
       contents: message,
-      config: { systemInstruction: systemPrompt, temperature }
+      config: { systemInstruction: systemPrompt, temperature, httpOptions: { timeout: GEMINI_TIMEOUT_MS } }
     });
     return {
       text: fallback.text || '',
@@ -155,7 +165,8 @@ export async function generateGeminiResponse(
       contents: message,
       config: {
         systemInstruction: systemPrompt,
-        temperature: temperature
+        temperature: temperature,
+        httpOptions: { timeout: GEMINI_TIMEOUT_MS }
       }
     });
 
@@ -167,7 +178,7 @@ export async function generateGeminiResponse(
     const fallback = await ai.models.generateContent({
       model: 'gemini-3.1-flash-lite',
       contents: message,
-      config: { systemInstruction: systemPrompt, temperature }
+      config: { systemInstruction: systemPrompt, temperature, httpOptions: { timeout: GEMINI_TIMEOUT_MS } }
     });
     return fallback.text || '';
   }
@@ -192,7 +203,8 @@ export async function generateGroundedGeminiResponse(
       config: {
         systemInstruction: systemPrompt,
         temperature: temperature,
-        tools: [{ googleSearch: {} }]
+        tools: [{ googleSearch: {} }],
+        httpOptions: { timeout: GEMINI_TIMEOUT_MS }
       }
     });
 
@@ -223,6 +235,112 @@ export async function generateGroundedGeminiResponse(
     console.error('❌ Grounded Gemini API Error:', error);
     throw error;
   }
+}
+
+export interface FileSearchRetrievedChunk {
+  /** The retrieved document's display name (what we uploaded it as). */
+  title: string;
+  /** The real text of the retrieved chunk -- a genuine excerpt, not an LLM paraphrase. */
+  text: string;
+  /** The real Document resource name, e.g. fileSearchStores/x/documents/y. */
+  documentName?: string;
+  /** Custom metadata we attached at upload time (fileType, businessId, fileId). */
+  customMetadata: Record<string, string>;
+  /** Average confidence (0-1) of the groundingSupports that cited this chunk, when the model attributed any claim to it. */
+  confidence?: number;
+}
+
+/**
+ * Grounded Q&A/search helper using the real Gemini File Search Tool
+ * (ai.fileSearchStores + the `fileSearch` tool), mirroring
+ * generateGroundedGeminiResponse's googleSearch-tool pattern above but
+ * retrieving from our own uploaded FileSearchStore documents instead of
+ * the public web. Returns the model's grounded answer plus the real
+ * retrieved chunks (not LLM-invented search results) so callers can show
+ * genuine citations.
+ */
+export async function generateFileSearchGroundedResponse(
+  message: string | any[],
+  systemPrompt: string,
+  fileSearchStoreNames: string[],
+  options: { metadataFilter?: string; topK?: number; temperature?: number } = {}
+): Promise<{ text: string; chunks: FileSearchRetrievedChunk[] }> {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) {
+    throw new Error('GEMINI_API_KEY is not configured');
+  }
+  if (fileSearchStoreNames.length === 0) {
+    throw new Error('generateFileSearchGroundedResponse requires at least one fileSearchStoreName');
+  }
+
+  const { metadataFilter, topK = 10, temperature = 0.4 } = options;
+
+  const ai = getAI();
+  const response = await ai.models.generateContent({
+    model: 'gemini-3.6-flash',
+    contents: message,
+    config: {
+      systemInstruction: systemPrompt,
+      temperature,
+      tools: [
+        {
+          fileSearch: {
+            fileSearchStoreNames,
+            ...(metadataFilter ? { metadataFilter } : {}),
+            topK
+          }
+        }
+      ],
+      httpOptions: { timeout: GEMINI_TIMEOUT_MS }
+    }
+  });
+
+  const text = response.text || '';
+  const groundingMetadata = response.candidates?.[0]?.groundingMetadata;
+  const groundingChunks = groundingMetadata?.groundingChunks || [];
+  const groundingSupports = groundingMetadata?.groundingSupports || [];
+
+  // Average the real per-claim confidence scores the model reported for
+  // each chunk index, rather than inventing a relevance number -- a chunk
+  // the model never cited in groundingSupports gets no confidence value.
+  const confidenceByChunkIndex = new Map<number, number[]>();
+  for (const support of groundingSupports) {
+    const indices = support.groundingChunkIndices || [];
+    const scores = support.confidenceScores || [];
+    indices.forEach((chunkIndex, i) => {
+      const score = scores[i];
+      if (typeof score !== 'number') return;
+      const existing = confidenceByChunkIndex.get(chunkIndex) || [];
+      existing.push(score);
+      confidenceByChunkIndex.set(chunkIndex, existing);
+    });
+  }
+
+  const chunks: FileSearchRetrievedChunk[] = groundingChunks
+    .map((chunk, index): FileSearchRetrievedChunk | null => {
+      const retrieved = chunk.retrievedContext;
+      if (!retrieved) return null;
+      const customMetadata: Record<string, string> = {};
+      for (const entry of retrieved.customMetadata || []) {
+        if (entry.key && entry.stringValue !== undefined) {
+          customMetadata[entry.key] = entry.stringValue;
+        }
+      }
+      const scores = confidenceByChunkIndex.get(index);
+      const confidence = scores && scores.length > 0
+        ? scores.reduce((sum, s) => sum + s, 0) / scores.length
+        : undefined;
+      return {
+        title: retrieved.title || 'Indexed document',
+        text: retrieved.text || '',
+        documentName: retrieved.documentName,
+        customMetadata,
+        confidence
+      };
+    })
+    .filter((c): c is FileSearchRetrievedChunk => c !== null);
+
+  return { text, chunks };
 }
 
 

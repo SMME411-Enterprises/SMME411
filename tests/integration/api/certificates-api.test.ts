@@ -30,8 +30,10 @@ const purchaseStore = new Map<string, any>();
 
 function makeChain(tableName: string) {
   const chain: any = {
+    __filters: {} as Record<string, any>,
     select: jest.fn(() => chain),
     eq: jest.fn((field: string, value: any) => {
+      chain.__filters[field] = value;
       chain.__lastEq = { field, value };
       return chain;
     }),
@@ -52,8 +54,8 @@ function makeChain(tableName: string) {
       if (tableName === 'businesses') {
         return { data: eligibleBusiness, error: null };
       }
-      if (tableName === 'certificate_purchases' && chain.__lastEq?.field === 'id') {
-        const row = purchaseStore.get(chain.__lastEq.value) || null;
+      if (tableName === 'certificate_purchases' && chain.__filters.id) {
+        const row = purchaseStore.get(chain.__filters.id) || null;
         return { data: row, error: null };
       }
       if (tableName === 'agency_partners') {
@@ -68,12 +70,26 @@ function makeChain(tableName: string) {
       return { data: null, error: null };
     }),
     then: (resolve: any) => {
-      // A bare `await supabase.from(x).update(...).eq(...)` (no maybeSingle/
-      // single) resolves here -- used for certificate_purchases status
-      // updates in the ITN handler.
-      if (tableName === 'certificate_purchases' && chain.__updatePayload && chain.__lastEq?.field === 'id') {
-        const existing = purchaseStore.get(chain.__lastEq.value);
-        if (existing) purchaseStore.set(chain.__lastEq.value, { ...existing, ...chain.__updatePayload });
+      // A bare `await supabase.from(x).update(...).eq(...).eq(...).select(...)`
+      // resolves here -- used for certificate_purchases status updates in
+      // the ITN handler, which conditions the update on id AND status
+      // ('pending') together to atomically claim the purchase. Every
+      // accumulated .eq() filter must match the row's state BEFORE the
+      // update is applied (mirrors Postgres UPDATE ... RETURNING semantics
+      // -- the WHERE clause is evaluated once against the pre-update row,
+      // not re-evaluated afterward against the field the update just
+      // changed).
+      if (tableName === 'certificate_purchases' && chain.__updatePayload && chain.__filters.id) {
+        const existing = purchaseStore.get(chain.__filters.id);
+        const matches = !!existing && Object.entries(chain.__filters).every(
+          ([field, value]) => existing[field] === value
+        );
+        if (matches) {
+          const updated = { ...existing, ...chain.__updatePayload };
+          purchaseStore.set(chain.__filters.id, updated);
+          return resolve({ data: [updated], error: null });
+        }
+        return resolve({ data: [], error: null });
       }
       return resolve({ data: null, error: null });
     }
@@ -205,6 +221,30 @@ describe('Certificate Issuance & Payfast Integration', () => {
         .expect(200);
 
       expect(res.text).toBe('OK');
+      expect(purchaseStore.get(purchaseId)?.status).toBe('completed');
+    });
+
+    test('a genuinely concurrent duplicate delivery only claims the purchase once', async () => {
+      const purchaseId = await initiatePurchase();
+      const params = {
+        merchant_id: '10000100',
+        m_payment_id: purchaseId,
+        payment_status: 'COMPLETE',
+        amount_gross: '149.00'
+      };
+      const signature = signPayfastParams(params);
+
+      const [res1, res2] = await Promise.all([
+        request(app).post('/api/certificates/payfast-itn').send({ ...params, signature }),
+        request(app).post('/api/certificates/payfast-itn').send({ ...params, signature })
+      ]);
+
+      // Payfast's own retry contract requires 200 either way, so both
+      // responses are 200 regardless of which one won the claim -- the
+      // real assertion is that the purchase ends up completed exactly
+      // once (one certificate issuance), not double-processed.
+      expect(res1.status).toBe(200);
+      expect(res2.status).toBe(200);
       expect(purchaseStore.get(purchaseId)?.status).toBe('completed');
     });
 

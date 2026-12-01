@@ -5,25 +5,28 @@
 // no real score, plus two always-green "Identity Verified +150 pts" /
 // "CIPC Verified +200 pts" checks that were hardcoded true regardless of
 // the business's real verification state. These tests guard the honest
-// replacement: a zero/unscored business reads as Unverified, and each
-// checklist item reflects the business's real cipc_verified/sars_active/
-// bankAccountOpened flags.
+// replacement: a zero/unscored business reads as its real canonical tier
+// (Bronze, per src/lib/score/trustScale.ts -- the widget used to have its
+// own separate "Excellent/Good/Fair/Unverified" vocabulary with cutoffs
+// that didn't line up with the canonical tier scale shown everywhere else
+// in the app), and each checklist item reflects the business's real
+// cipc_verified/sars_active/bankAccountOpened flags.
 import { render, screen } from '@testing-library/react';
 import { TrustScoreWidget } from '../../../src/components/dashboard/widgets/TrustScoreWidget';
 import { BusinessInfo } from '../../../src/types';
 
 describe('TrustScoreWidget', () => {
-  it('shows an honest Unverified/0 state for a business with no real score, not a fabricated 650', () => {
+  it('shows an honest Bronze/0 state for a business with no real score, not a fabricated 650', () => {
     render(<TrustScoreWidget businessInfo={{ trustScore: 0 } as BusinessInfo} />);
     expect(screen.getByText('0')).toBeInTheDocument();
-    expect(screen.getByText('Unverified')).toBeInTheDocument();
+    expect(screen.getByText('Bronze')).toBeInTheDocument();
     expect(screen.queryByText('650')).not.toBeInTheDocument();
   });
 
-  it('shows an honest Unverified/0 state when businessInfo is entirely missing', () => {
+  it('shows an honest Bronze/0 state when businessInfo is entirely missing', () => {
     render(<TrustScoreWidget />);
     expect(screen.getByText('0')).toBeInTheDocument();
-    expect(screen.getByText('Unverified')).toBeInTheDocument();
+    expect(screen.getByText('Bronze')).toBeInTheDocument();
   });
 
   it('marks each checklist item Pending, not Verified, when the real flags are false', () => {

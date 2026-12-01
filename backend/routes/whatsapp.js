@@ -35,6 +35,44 @@ async function tryMarkMessageProcessed(provider, messageId) {
   return true;
 }
 
+// Sends a real outbound WhatsApp message via the Meta Graph API. Shared by
+// the inbound webhook below (auto-reply to a real message) and
+// POST /send-compliance. WHATSAPP_TOKEN / WHATSAPP_PHONE_ID match the names
+// used everywhere else in this project (.env.example, validate-env.js).
+// Throws on any non-2xx response or network failure; callers decide how to
+// surface that (the inbound webhook logs and continues, /send-compliance
+// returns it as the HTTP error).
+async function sendMetaWhatsAppMessage(to, body) {
+  const apiToken = process.env.WHATSAPP_TOKEN;
+  const phoneNumberId = process.env.WHATSAPP_PHONE_ID;
+  if (!apiToken || !phoneNumberId) {
+    return { sent: false, simulated: true, reason: 'WhatsApp Business API is not configured for this deployment' };
+  }
+
+  const response = await fetch(`https://graph.facebook.com/v17.0/${phoneNumberId}/messages`, {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${apiToken}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      messaging_product: 'whatsapp',
+      to,
+      type: 'text',
+      text: { body }
+    }),
+    signal: AbortSignal.timeout(15000)
+  });
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const err = new Error('WhatsApp Business API rejected the message; it was not delivered.');
+    err.apiError = data;
+    throw err;
+  }
+  return { sent: true, simulated: false, data };
+}
+
 /**
  * Middleware to verify WhatsApp HMAC signature (x-hub-signature-256)
  */
@@ -126,15 +164,22 @@ router.get('/webhook', (req, res) => {
 // real businesses row, claimed "Account created!" with a hardcoded
 // trust_score of 600, and let anyone farm +20 trust points per message by
 // texting "sale 1" repeatedly -- a number that was never real to begin
-// with. It also never actually dispatched its reply back to a real
-// WhatsApp user: returning `reply` in this endpoint's own JSON response is
-// correct for the in-app chat simulator (WhatsAppFirstDashboard.tsx, which
-// reads that field to render the bot's bubble), but Meta's real webhook
-// infrastructure never relays an HTTP response body to the sender's phone.
-// Both callers now go through the same real pipeline the WhatChimp webhook
+// with. It now goes through the same real pipeline the WhatChimp webhook
 // already uses (processWhatsAppMessage -- real business lookup via
 // profiles.phone -> businesses.user_id, real trust score, real
 // certificates/funding data).
+//
+// Returning `reply` in this endpoint's own JSON response is correct for the
+// in-app chat simulator (WhatsAppFirstDashboard.tsx, which reads that field
+// to render the bot's bubble), but Meta's real webhook infrastructure never
+// relays an HTTP response body to the sender's phone -- a deployment on
+// Meta's native webhook (as opposed to WhatChimp) was processing real
+// messages (logging ledger entries, awarding trust-score points) while the
+// sender received total silence on WhatsApp. This now actually dispatches
+// the reply via the Meta Graph API, mirroring the WhatChimp handler below
+// (await the send, log a warning and continue on failure rather than
+// failing the whole webhook -- Meta still needs a 200 so it doesn't retry
+// and reprocess the same message).
 router.post('/webhook', verifyWhatsAppSignature, async (req, res) => {
   try {
     const payload = req.body;
@@ -161,11 +206,20 @@ router.post('/webhook', verifyWhatsAppSignature, async (req, res) => {
 
     const result = await processWhatsAppMessage(from, text);
 
+    let outgoingDispatch = null;
+    try {
+      outgoingDispatch = await sendMetaWhatsAppMessage(from, result.response);
+    } catch (sendErr) {
+      logWarn('⚠️ [Meta Webhook Outgoing Dispatch Warning]:', sendErr.message);
+      outgoingDispatch = { sent: false, reason: 'send_failed' };
+    }
+
     res.json({
       status: 'success',
       reply: result.response,
       intent: result.intent,
-      handoffAlert: result.handoffAlert || false
+      handoffAlert: result.handoffAlert || false,
+      outgoingDispatch
     });
   } catch (error) {
     logError('Webhook error:', error);
@@ -348,42 +402,26 @@ router.post('/send-compliance', requireWhatsAppAdminOrAuth, async (req, res) => 
 
   if (apiToken && phoneNumberId) {
     try {
-      const response = await fetch(`https://graph.facebook.com/v17.0/${phoneNumberId}/messages`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${apiToken}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          messaging_product: 'whatsapp',
-          to: phoneNumber,
-          type: 'text',
-          text: { body: messageText }
-        }),
-        signal: AbortSignal.timeout(15000)
+      await sendMetaWhatsAppMessage(phoneNumber, messageText);
+      await logAuditEntry(`Compliance certificate shared via WhatsApp Business API to ${phoneNumber}.`);
+      return res.json({
+        success: true,
+        message: 'Compliance confirmation sent via WhatsApp Business API successfully!',
+        messageText,
+        simulated: false
       });
-
-      const data = await response.json();
-      if (response.ok) {
-        await logAuditEntry(`Compliance certificate shared via WhatsApp Business API to ${phoneNumber}.`);
-        return res.json({
-          success: true,
-          message: 'Compliance confirmation sent via WhatsApp Business API successfully!',
-          messageText,
-          simulated: false
-        });
-      } else {
-        logError('WhatsApp Business API response error:', data);
+    } catch (err) {
+      if (err.apiError) {
+        logError('WhatsApp Business API response error:', err.apiError);
         await logAuditEntry(`Compliance certificate WhatsApp send to ${phoneNumber} was attempted but rejected by the WhatsApp Business API.`);
         return res.status(502).json({
           success: false,
           error: 'WhatsApp Business API rejected the message; it was not delivered.',
           messageText,
           simulated: true,
-          apiError: data
+          apiError: err.apiError
         });
       }
-    } catch (err) {
       logError('WhatsApp Business API connection error:', err);
       await logAuditEntry(`Compliance certificate WhatsApp send to ${phoneNumber} was attempted but failed (connection error).`);
       return res.status(502).json({

@@ -77,8 +77,8 @@ export function KazangServices({
         // (backend/routes/kazang.js POST /webhook).
         if (triggerNotification) {
           triggerNotification(
-            "Awaiting Kazang Confirmation",
-            `Sale of R${parsedAmount} ${selectedService?.label} was sent to the Kazang network. Commission will post automatically once Kazang confirms the transaction.`,
+            "Awaiting Lesaka Confirmation",
+            `Sale of R${parsedAmount} ${selectedService?.label} was sent to the Lesaka network. Commission will post automatically once Lesaka confirms the transaction.`,
             "info"
           );
         }
@@ -105,7 +105,7 @@ export function KazangServices({
         if (triggerNotification) {
           triggerNotification(
             "Transaction Successful",
-            `(Simulated demo) Sold R${parsedAmount} ${selectedService?.label}. Earned +R${commissionEarned.toFixed(2)} Kazang commission and +5 Trust Score Points! No real Kazang network was contacted.`,
+            `(Simulated demo) Sold R${parsedAmount} ${selectedService?.label}. Earned +R${commissionEarned.toFixed(2)} Lesaka commission and +5 Trust Score Points! No real Lesaka network was contacted.`,
             "success"
           );
         }
@@ -180,11 +180,11 @@ export function KazangServices({
             </div>
             <div>
               <span className="text-xs font-black uppercase font-mono">
-                {successSlip.simulated ? 'Simulated Kazang Receipt' : 'Kazang Receipt Generated'}
+                {successSlip.simulated ? 'Simulated Lesaka Receipt' : 'Lesaka Receipt Generated'}
               </span>
               <p className="text-[9px] text-slate-400">
                 {successSlip.simulated
-                  ? 'Demo transaction -- no real Kazang network was contacted (KAZANG_API_KEY not configured)'
+                  ? 'Demo transaction -- no real Lesaka network was contacted (KAZANG_API_KEY not configured)'
                   : 'Transaction registered & approved on network'}
               </p>
             </div>
@@ -193,7 +193,7 @@ export function KazangServices({
           {/* PRINTABLE SLIP PREVIEW */}
           <div className={`bg-white text-slate-900 p-4 rounded-xl font-mono text-xs space-y-3 shadow-md max-w-md mx-auto border-l-4 ${successSlip.simulated ? 'border-amber-500' : 'border-emerald-500'}`}>
             <div className="text-center border-b border-dashed border-slate-300 pb-2">
-              <h6 className="font-extrabold text-sm tracking-wide">KAZANG SMART SLIP{successSlip.simulated ? ' (SIMULATED)' : ''}</h6>
+              <h6 className="font-extrabold text-sm tracking-wide">LESAKA SMART SLIP{successSlip.simulated ? ' (SIMULATED)' : ''}</h6>
               <p className="text-[9.5px] text-slate-500">SMME411 OPERATING SYSTEM</p>
               <p className="text-[9px] text-slate-400 mt-0.5">{successSlip.date}</p>
             </div>
@@ -403,7 +403,7 @@ export function KazangServices({
               id="btn-submit-vas-sale"
             >
               {isLoading && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
-              {isLoading ? 'Authorizing Kazang Terminal...' : `Authorize VAS Sale • R${amount}`}
+              {isLoading ? 'Authorizing Lesaka Terminal...' : `Authorize VAS Sale • R${amount}`}
             </button>
           </div>
         </form>

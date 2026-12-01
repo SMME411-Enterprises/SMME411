@@ -7,7 +7,7 @@ interface BookkeepingModuleProps {
   triggerNotification?: (title: string, desc: string, type: 'success' | 'alert' | 'info') => void;
 }
 
-interface LedgerApiEntry {
+export interface LedgerApiEntry {
   id: string;
   amount: number;
   type: string;
@@ -17,7 +17,7 @@ interface LedgerApiEntry {
   trust_points_gained?: number;
 }
 
-function mapLedgerEntry(e: LedgerApiEntry): BookkeepingEntry {
+export function mapLedgerEntry(e: LedgerApiEntry): BookkeepingEntry {
   return {
     id: e.id,
     date: new Date(e.date).toLocaleDateString(),

@@ -5,9 +5,6 @@ import { apiGateway } from '@/lib/api-gateway';
 import { Search, FileText, Bot, Database, Server, RefreshCw, CheckCircle2, ShieldCheck, Cpu } from 'lucide-react';
 
 export const CentralAPIGateway: React.FC = () => {
-  const [fileService] = useState(() => apiGateway.fileSearchService);
-  const [businessIntegration] = useState(() => apiGateway.businessSearchIntegration);
-
   const [query, setQuery] = useState('');
   const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
   const [qaQuestion, setQaQuestion] = useState('');
@@ -31,9 +28,9 @@ export const CentralAPIGateway: React.FC = () => {
   const loadGatewayData = async () => {
     setLoading(true);
     try {
-      const files = await fileService.listFiles();
+      const files = await apiGateway.listFiles();
       setIndexedFiles(files);
-      const stats = await fileService.getFileStats();
+      const stats = await apiGateway.getFileStats();
       setFileStats(stats);
     } catch (err) {
       console.error('Failed loading gateway data:', err);
@@ -47,7 +44,7 @@ export const CentralAPIGateway: React.FC = () => {
     if (!query.trim()) return;
     setLoading(true);
     try {
-      const results = await businessIntegration.searchBusinesses(query);
+      const results = await apiGateway.searchBusinesses(query);
       setSearchResults(results);
     } catch (err) {
       console.error('Search error:', err);
@@ -61,7 +58,7 @@ export const CentralAPIGateway: React.FC = () => {
     if (!qaQuestion.trim() || !qaBusinessId.trim()) return;
     setLoading(true);
     try {
-      const resp = await businessIntegration.askBusinessQuestion(qaBusinessId.trim(), qaQuestion);
+      const resp = await apiGateway.askBusinessQuestion(qaBusinessId.trim(), qaQuestion);
       setQaResponse(resp);
     } catch (err) {
       console.error('Q&A error:', err);
@@ -75,7 +72,7 @@ export const CentralAPIGateway: React.FC = () => {
     if (!newFileName || !newFileContent) return;
     setLoading(true);
     try {
-      const res = await fileService.indexFile(newFileContent, newFileName, newFileType as any);
+      const res = await apiGateway.indexFile(newFileContent, newFileName, newFileType);
       if (res.success) {
         setStatusMessage(`Indexed file ${newFileName} successfully (${res.tokenCount} tokens)`);
         setNewFileName('');

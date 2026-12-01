@@ -15,10 +15,29 @@ vi.mock('../../backend/shared.js', () => ({
         if (token === 'valid_test_token') {
           return { data: { user: { id: 'refinements-test-user-1', email: 'trader@smme411.co.za' } }, error: null };
         }
+        if (token === 'admin_test_token') {
+          return { data: { user: { id: 'refinements-admin-user-1', email: 'admin@smme411.co.za' } }, error: null };
+        }
         return { data: { user: null }, error: { message: 'Invalid or expired session JWT' } };
       })
     },
-    from: vi.fn().mockImplementation(() => {
+    from: vi.fn().mockImplementation((tableName: string) => {
+      // requireAdminRole (backend/middleware/adminAuth.js) looks up
+      // profiles.role for every admin-gated route below -- give it a real
+      // admin row for refinements-admin-user-1 rather than the generic
+      // always-erroring chain the rest of this suite relies on.
+      if (tableName === 'profiles') {
+        return {
+          select: vi.fn(() => ({
+            eq: vi.fn((_field: string, value: string) => ({
+              maybeSingle: vi.fn().mockResolvedValue({
+                data: value === 'refinements-admin-user-1' ? { role: 'admin' } : null,
+                error: null
+              })
+            }))
+          }))
+        };
+      }
       const chain: any = {
         select: vi.fn(() => chain),
         eq: vi.fn(() => chain),
@@ -129,6 +148,96 @@ describe('Refinements & Hardening Test Suite', () => {
 
       expect(res.status).toBe(503);
     });
+
+    // The three tests above lock in signature verification itself; these
+    // two cover the webhook's actual real-world side effect -- flipping a
+    // real bank account's verification_status -- and that replaying the
+    // exact same signed notification (Ozow retries on timeout or any
+    // non-2xx response) never corrupts that state.
+    function signOzowBankVerification(payload: Record<string, string>): string {
+      const privateKey = process.env.OZOW_PRIVATE_KEY;
+      const rawString = (
+        payload.TransactionId +
+        payload.SiteCode +
+        payload.TransactionReference +
+        payload.Amount +
+        payload.Status +
+        payload.SubStatus +
+        payload.NetAmount +
+        payload.BankName +
+        payload.AccountName +
+        payload.AccountNumber +
+        privateKey
+      ).toLowerCase();
+      return crypto.createHash('sha512').update(rawString).digest('hex');
+    }
+
+    test('a verified Ozow bank-account-verification notification flips the real bank_accounts row to verified', async () => {
+      const { runSql, getSql } = await import('../../backend/db/sqlite.js');
+      const accountId = `acc-ozow-webhook-${Date.now()}`;
+      await runSql(
+        `INSERT INTO bank_accounts (id, business_id, bank_name, account_number, account_type, branch_code, verification_status, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, 'processing', ?)`,
+        [accountId, 'biz-ozow-webhook-test', 'FNB', '6283920192', 'business', '', new Date().toISOString()]
+      );
+
+      const payload = {
+        SiteCode: 'TEST-SITE-001',
+        TransactionId: 'OZ-TXN-999',
+        TransactionReference: `OZOW-VERIFY-${accountId}-${Date.now()}`,
+        Amount: '10.00',
+        Status: 'Complete',
+        SubStatus: 'None',
+        NetAmount: '10.00',
+        BankName: 'FNB',
+        AccountName: 'SMME Trader',
+        AccountNumber: '6283920192'
+      };
+
+      const res = await request(app)
+        .post('/api/payments/ozow/notify')
+        .send({ ...payload, Hash: signOzowBankVerification(payload) });
+
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+
+      const row: any = await getSql('SELECT verification_status FROM bank_accounts WHERE id = ?', [accountId]);
+      expect(row.verification_status).toBe('verified');
+    });
+
+    test('replaying the identical signed notification is harmless -- the account stays verified, no error', async () => {
+      const { runSql, getSql } = await import('../../backend/db/sqlite.js');
+      const accountId = `acc-ozow-webhook-replay-${Date.now()}`;
+      await runSql(
+        `INSERT INTO bank_accounts (id, business_id, bank_name, account_number, account_type, branch_code, verification_status, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, 'processing', ?)`,
+        [accountId, 'biz-ozow-webhook-replay-test', 'FNB', '6283920192', 'business', '', new Date().toISOString()]
+      );
+
+      const payload = {
+        SiteCode: 'TEST-SITE-001',
+        TransactionId: 'OZ-TXN-1000',
+        TransactionReference: `OZOW-VERIFY-${accountId}-${Date.now()}`,
+        Amount: '10.00',
+        Status: 'Complete',
+        SubStatus: 'None',
+        NetAmount: '10.00',
+        BankName: 'FNB',
+        AccountName: 'SMME Trader',
+        AccountNumber: '6283920192'
+      };
+      const body = { ...payload, Hash: signOzowBankVerification(payload) };
+
+      const first = await request(app).post('/api/payments/ozow/notify').send(body);
+      const second = await request(app).post('/api/payments/ozow/notify').send(body);
+
+      expect(first.status).toBe(200);
+      expect(second.status).toBe(200);
+      expect(second.body.success).toBe(true);
+
+      const row: any = await getSql('SELECT verification_status FROM bank_accounts WHERE id = ?', [accountId]);
+      expect(row.verification_status).toBe('verified');
+    });
   });
 
   describe('2. Smile Identity Fail-Closed Security Enforcement', () => {
@@ -185,15 +294,20 @@ describe('Refinements & Hardening Test Suite', () => {
         beeAffidavit: true
       };
 
+      // GET/POST /api/smmes are admin-gated (this file has no self-service
+      // ownership model) -- see tests/integration/api/smmes-api.test.ts for
+      // the auth-gating cases themselves; this test only locks in the
+      // SQLite-fallback persistence behaviour for an authorized admin.
       const res = await request(app)
         .post('/api/smmes')
+        .set('Authorization', 'Bearer admin_test_token')
         .send(newSMME);
 
       expect(res.status).toBe(200);
       expect(res.body.success).toBe(true);
       expect(res.body.smme.businessName).toBe(newSMME.businessName);
 
-      const fetchRes = await request(app).get('/api/smmes');
+      const fetchRes = await request(app).get('/api/smmes').set('Authorization', 'Bearer admin_test_token');
       expect(fetchRes.status).toBe(200);
       expect(fetchRes.body.success).toBe(true);
       const smmeFound = fetchRes.body.smmes.find((s: any) => s.businessName === newSMME.businessName);

@@ -46,6 +46,18 @@ const KNOWN_RLS_RISK = new Set([
   // opting out a number that isn't theirs (blocking THEIR OWN delivery),
   // not a funds or account-integrity risk.
   'whatsapp_opt_outs',
+
+  // system_alerts (467_system_alerts.sql): AlertSystem.sendAlert
+  // (src/lib/alerts.ts) runs from both server-side code (agent-
+  // orchestrator, the observability pipeline's Express-middleware path)
+  // and, via the same isomorphic src/lib/db/supabase client
+  // CertificateEngine.ts already uses this way, potentially from a
+  // browser session with only an anon key -- so INSERT must work for any
+  // caller, not just service_role. The worst case of a forged/spammed row
+  // is noise in an admin-only alert feed (no money, PII, or other table's
+  // integrity is touched by this table at all), and reading the feed back
+  // is still service_role/admin-only.
+  'system_alerts',
 ]);
 
 // The first real run of this script (2026, against this repo's existing

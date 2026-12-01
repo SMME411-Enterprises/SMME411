@@ -272,7 +272,7 @@ export function AddEditDealModal({
                 className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none cursor-pointer"
               >
                 <option value="cod">Cash on Delivery (COD)</option>
-                <option value="immediate">Immediate EFT / Kazang</option>
+                <option value="immediate">Immediate EFT / Lesaka</option>
                 <option value="net7">7-Day Net Trade Credit</option>
                 <option value="net15">15-Day Net Trade Credit</option>
                 <option value="net30">30-Day Commercial Account</option>

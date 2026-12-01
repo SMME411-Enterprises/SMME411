@@ -50,7 +50,7 @@ export function CRMQuoteModal({
   const [paymentBank, setPaymentBank] = useState('Standard Bank South Africa');
   const [bankAccountNumber, setBankAccountNumber] = useState('1019 4482 910');
   const [terms, setTerms] = useState(
-    'Payment due within 7 days of quote acceptance. Free delivery within local township cluster for orders exceeding R1,500. EFT or Kazang reference: Quote Number.'
+    'Payment due within 7 days of quote acceptance. Free delivery within local township cluster for orders exceeding R1,500. EFT or Lesaka reference: Quote Number.'
   );
 
   // Line items

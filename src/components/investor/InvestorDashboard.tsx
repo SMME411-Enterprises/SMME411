@@ -37,6 +37,7 @@ import {
 } from 'lucide-react';
 import { InvestorHub } from './InvestorHub';
 import { submitInvestorCommitment, getInvestorEvidence, listInvestorCommitments, confirmInvestorCommitment, declineInvestorCommitment, InvestorEvidence, InvestorCommitment } from '../../lib/investor/InvestorCommitments';
+import { formatTrustScore, TRUST_TIERS } from '../../lib/score/trustScale';
 import { api } from '../../lib/api/APIClient';
 import { useNdaGate } from '../../lib/investor/useNdaGate';
 import { ModalShell } from '../ui/ModalShell';
@@ -195,24 +196,23 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
   const tractionSummary = [
     { label: 'Real Capital Unlocked', amt: `R ${(evidence?.total_funding_unlocked || 0).toLocaleString()}`, change: 'Confirmed loan disbursements + investor commitments', trend: 'up', icon: DollarSign, color: 'text-emerald-400 bg-emerald-500/10' },
     { label: 'Registered Businesses', amt: `${evidence?.total_businesses ?? realBusinesses.length}`, change: `${evidence?.new_businesses_30d || 0} new in last 30 days`, trend: 'up', icon: Users, color: 'text-[#006A4E] bg-[#006A4E]/10' },
-    { label: 'Avg Trust Score (Real)', amt: `${avgTrustScore} / 100`, change: `Across ${realBusinesses.length} real businesses`, trend: 'stable', icon: Award, color: 'text-indigo-400 bg-indigo-500/10' },
+    { label: 'Avg Trust Score (Real)', amt: formatTrustScore(avgTrustScore), change: `Across ${realBusinesses.length} real businesses`, trend: 'stable', icon: Award, color: 'text-indigo-400 bg-indigo-500/10' },
     { label: 'Businesses Funded', amt: `${evidence?.businesses_funded ?? 0}`, change: `${evidence?.jobs_created ?? 0} real jobs created`, trend: 'up', icon: TrendingUp, color: 'text-amber-400 bg-amber-500/10' }
   ];
 
   // Real trust-score distribution across actual businesses -- replaces the
   // previous fake weekly revenue ticker with something genuinely derivable
-  // from real data.
-  const trustScoreBuckets = [
-    { label: '0-25', min: 0, max: 25 },
-    { label: '25-50', min: 25, max: 50 },
-    { label: '50-75', min: 50, max: 75 },
-    { label: '75-100', min: 75, max: 101 }
-  ];
-  const trustDistributionData = trustScoreBuckets.map(bucket => ({
-    date: bucket.label,
+  // from real data. Bucket boundaries were a 0-100 scale left over from
+  // before the real trust score moved to 0-1000 (trustScale.ts) -- every
+  // real business (baseline 450, see TRUST_SCORE_BASELINE) fell above the
+  // top "75-100" bucket, so this chart showed real businesses as having no
+  // trust score at all. Buckets now use the same tiers (bronze/silver/
+  // gold/platinum/diamond) shown everywhere else in the app.
+  const trustDistributionData = TRUST_TIERS.map(tier => ({
+    date: tier.name,
     revenue: realBusinesses.filter(b => {
       const s = Number(b.trust_score || 0);
-      return s >= bucket.min && s < bucket.max;
+      return s >= tier.min && s <= tier.max;
     }).length
   }));
 
@@ -624,7 +624,7 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
               <tr className="border-b border-slate-900 text-slate-500 py-2">
                 <th className="pb-2.5 font-bold">Business Name</th>
                 <th className="pb-2.5 font-bold">Sector</th>
-                <th className="pb-2.5 font-bold text-center">Trust Rating</th>
+                <th className="pb-2.5 font-bold text-center">Trust Score</th>
                 <th className="pb-2.5 font-bold text-center">Staff</th>
                 <th className="pb-2.5 font-bold text-right">Funding Received</th>
                 <th className="pb-2.5 font-bold text-right">Verification</th>

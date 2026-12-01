@@ -8,6 +8,11 @@ import { Router } from 'express';
 import { fundingApplicationService } from '../../src/lib/funding/ApplicationSnapshot.js';
 import { requireAuthenticatedUser } from '../middleware/adminAuth.js';
 import { getOrCreateOwnBusiness } from '../lib/business-ownership.js';
+import { emailQueue, defaultFrom } from '../config/email.js';
+import { emailTemplates } from '../config/email-templates.js';
+import { logWarn } from '../../src/lib/logger.js';
+import { supabase } from '../shared.js';
+import { dispatchToMake } from '../lib/make-dispatcher.js';
 
 const router = Router();
 
@@ -37,6 +42,24 @@ router.post('/apply', async (req, res) => {
     }
     const own = await getOrCreateOwnBusiness(req.user.id);
     const application = await fundingApplicationService.submitApplication(own.id, amount);
+
+    // fundingReceived (backend/config/email-templates.js) was built but
+    // never called -- its actual copy is a "funding request received /
+    // matching requested" acknowledgment (not a "money disbursed"
+    // notice, despite the function's name), which is exactly what just
+    // happened here. The real "money disbursed" event is
+    // backend/routes/disbursements.js's POST /:id/confirm -- a separate,
+    // differently-worded moment with no template of its own yet.
+    if (req.user.email) {
+      const displayName = own.name || own.business_name || 'your business';
+      emailQueue.enqueue({
+        to: req.user.email,
+        subject: `Funding Request Received -- R${amount.toLocaleString('en-ZA')}`,
+        html: emailTemplates.fundingReceived(displayName, amount),
+        from: defaultFrom
+      }).catch((err) => logWarn('Funding request email notice:', err.message));
+    }
+
     res.json({ success: true, application });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -47,6 +70,14 @@ router.post('/:applicationId/review', async (req, res) => {
   try {
     const own = await getOrCreateOwnBusiness(req.user.id);
     const result = await fundingApplicationService.reviewApplication(req.params.applicationId, own.id);
+
+    dispatchToMake(supabase, 'funding_decision', {
+      application_id: req.params.applicationId,
+      decision: result.decision,
+      reason: result.reason,
+      underwritten_rate: result.underwrittenRate
+    }, own.id).catch(() => {});
+
     res.json({ success: true, ...result });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });

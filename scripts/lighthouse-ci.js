@@ -231,6 +231,17 @@ async function main() {
   } else {
     console.log(`✔ All checked routes scored at or above their floor on every category.${overridesNote}`);
   }
+
+  // chrome.kill()/preview.kill() above don't always let this process exit
+  // on its own -- confirmed locally: all 20 audits complete and this
+  // script prints its final success line, then the node process hangs
+  // indefinitely instead of returning control to the caller (a lingering
+  // handle from one of the two killed child processes keeps the event
+  // loop alive). That left the "Run Lighthouse" CI step stuck
+  // in_progress for 30+ minutes despite the audit itself having finished
+  // and passed. Exit explicitly rather than relying on the event loop
+  // draining naturally.
+  process.exit(anyBelowThreshold ? 1 : 0);
 }
 
 main().catch((err) => fail(err?.message || String(err)));

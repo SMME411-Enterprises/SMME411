@@ -68,8 +68,13 @@ CREATE TABLE IF NOT EXISTS funder_profiles (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-DROP POLICY IF EXISTS rls_tenant_funding_applications ON public.funding_applications;
-
+-- No DROP POLICY for rls_tenant_funding_applications here: on a genuinely
+-- fresh database funding_applications doesn't exist yet at this point
+-- (004_tenant_isolation.sql and 010_enforce_rls.sql both deliberately skip
+-- creating it, since the table itself is never created until right below)
+-- -- DROP POLICY ... ON <nonexistent table> fails outright, unlike
+-- ALTER TABLE IF EXISTS. Confirmed live against a fresh project. Nothing to
+-- drop: this table has never had that policy applied anywhere real.
 CREATE TABLE IF NOT EXISTS funding_applications (
   id TEXT PRIMARY KEY,
   business_id UUID NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,

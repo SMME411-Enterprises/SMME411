@@ -14,6 +14,22 @@ const trustScoreEngine = new TrustScoreEngine();
 
 const isProductionEnv = process.env.NODE_ENV === 'production';
 
+// renderKazangReceipt() interpolates cell/network/kazangRef -- which, on
+// the pending-confirmation branch of GET /success, come straight from
+// req.query with no DB round-trip to override them -- directly into an
+// HTML response with no escaping. A crafted
+// ?cell=<script>...</script> query string was reflected verbatim into
+// the page, a real XSS vector. Same escaping convention already used in
+// backend/config/email-templates.js.
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 // Same default used client-side (src/lib/kazang/kazang.service.ts) -- kept
 // here too because the real-gateway call below now happens server-side,
 // where KAZANG_API_KEY actually lives. A browser can never read that
@@ -85,10 +101,19 @@ async function completeKazangTransaction(id, { customerCell, customerNetwork, ka
     .maybeSingle();
 
   if (!tx && !txError) {
+    // `id` is embedded directly into a raw PostgREST filter string here --
+    // supabase-js's .or() takes that string as-is, with no parameterization
+    // of its own. A comma/dot/paren in `id` (e.g. from a crafted
+    // ?id=x,status.eq.completed callback) could widen or rewrite the
+    // filter instead of just matching this one row. Real ids/refs are
+    // always simple tokens (our own UUIDs, or "KZG-123456"-style refs),
+    // so stripping anything outside that shape removes the injection
+    // surface without rejecting any legitimate value.
+    const safeId = String(id).replace(/[^A-Za-z0-9_-]/g, '');
     ({ data: tx, error: txError } = await supabase
       .from('kazang_transactions')
       .select('*')
-      .or(`client_reference.eq.${id},kazang_ref.eq.${id}`)
+      .or(`client_reference.eq.${safeId},kazang_ref.eq.${safeId}`)
       .maybeSingle());
   }
 
@@ -310,11 +335,11 @@ router.get('/pay', (req, res) => {
       <div class="bg-slate-950/60 border border-slate-800/80 rounded-2xl p-4 space-y-3">
         <div class="flex justify-between items-center pb-2.5 border-b border-slate-900">
           <span class="text-xs text-slate-400">Transaction ID</span>
-          <span class="text-xs font-mono text-slate-300 font-bold">${id || 'PENDING'}</span>
+          <span class="text-xs font-mono text-slate-300 font-bold">${escapeHtml(id || 'PENDING')}</span>
         </div>
         <div class="flex justify-between items-center pb-2.5 border-b border-slate-900">
           <span class="text-xs text-slate-400">Service Request</span>
-          <span class="text-xs text-slate-200 font-semibold text-right">${desc || 'Value Added Service'}</span>
+          <span class="text-xs text-slate-200 font-semibold text-right">${escapeHtml(desc || 'Value Added Service')}</span>
         </div>
         <div class="flex justify-between items-center">
           <span class="text-xs text-slate-400">Amount</span>
@@ -432,9 +457,9 @@ router.get('/pay', (req, res) => {
       
       // Simulate terminal communication delay
       setTimeout(() => {
-        const successBase = "${success || '/api/kazang/success'}";
+        const successBase = ${JSON.stringify(success || '/api/kazang/success')};
         const successUrl = new URL(successBase, window.location.origin);
-        successUrl.searchParams.set('id', "${id}");
+        successUrl.searchParams.set('id', ${JSON.stringify(id || '')});
         successUrl.searchParams.set('cell', cell);
         successUrl.searchParams.set('network', network);
         successUrl.searchParams.set('kazang_ref', 'KZG-' + Math.floor(100000 + Math.random() * 900000));
@@ -444,9 +469,9 @@ router.get('/pay', (req, res) => {
     }
 
     function declineTx() {
-      const cancelBase = "${cancel || '/api/kazang/cancel'}";
+      const cancelBase = ${JSON.stringify(cancel || '/api/kazang/cancel')};
       const cancelUrl = new URL(cancelBase, window.location.origin);
-      cancelUrl.searchParams.set('id', "${id}");
+      cancelUrl.searchParams.set('id', ${JSON.stringify(id || '')});
       window.location.href = cancelUrl.toString();
     }
   </script>
@@ -490,7 +515,7 @@ router.get('/success', async (req, res) => {
       return res.send(renderKazangReceipt({ kazangRef: kazang_ref, cell, network, pending: true }));
     } catch (error) {
       console.error('Success handler internal error:', error);
-      return res.status(500).send(`Success handler error: ${error.message}`);
+      return res.type('text/plain').status(500).send(`Success handler error: ${error.message}`);
     }
   }
 
@@ -516,7 +541,7 @@ router.get('/success', async (req, res) => {
     res.send(renderKazangReceipt({ kazangRef, cell, network, amount, commission, newBalance, nextScore, pending: false }));
   } catch (error) {
     console.error('Success handler internal error:', error);
-    res.status(500).send(`Success handler error: ${error.message}`);
+    res.type('text/plain').status(500).send(`Success handler error: ${error.message}`);
   }
 });
 
@@ -535,11 +560,11 @@ function renderKazangReceipt({ kazangRef, cell, network, amount, commission, new
     <div class="bg-slate-950 border border-slate-850 p-4 rounded-2xl text-left space-y-3 font-mono text-xs">
       <div class="flex justify-between">
         <span class="text-slate-450">TERMINAL REF:</span>
-        <span class="text-slate-200 font-bold">${kazangRef || 'PENDING'}</span>
+        <span class="text-slate-200 font-bold">${escapeHtml(kazangRef || 'PENDING')}</span>
       </div>
       <div class="flex justify-between">
         <span class="text-slate-450">RECIPIENT:</span>
-        <span class="text-slate-200">${cell || 'N/A'} (${network || 'N/A'})</span>
+        <span class="text-slate-200">${escapeHtml(cell || 'N/A')} (${escapeHtml(network || 'N/A')})</span>
       </div>
     </div>`
     : `
@@ -553,11 +578,11 @@ function renderKazangReceipt({ kazangRef, cell, network, amount, commission, new
     <div class="bg-slate-950 border border-slate-850 p-4 rounded-2xl text-left space-y-3 font-mono text-xs">
       <div class="flex justify-between">
         <span class="text-slate-450">TERMINAL REF:</span>
-        <span class="text-slate-200 font-bold">${kazangRef || 'KZG-99238'}</span>
+        <span class="text-slate-200 font-bold">${escapeHtml(kazangRef || 'KZG-99238')}</span>
       </div>
       <div class="flex justify-between">
         <span class="text-slate-450">RECIPIENT:</span>
-        <span class="text-slate-200">${cell || '0825550192'} (${network || 'MTN'})</span>
+        <span class="text-slate-200">${escapeHtml(cell || '0825550192')} (${escapeHtml(network || 'MTN')})</span>
       </div>
       <div class="flex justify-between border-t border-slate-900 pt-2 text-slate-300">
         <span>TRANSACTION VALUE:</span>

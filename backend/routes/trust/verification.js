@@ -599,7 +599,17 @@ router.post('/verify', async (req, res) => {
       if (uuidRegex.test(value)) {
         query = query.eq('id', value);
       } else {
-        query = query.or(`registration_number.eq.${value},id.eq.${value}`);
+        // `value` is embedded directly into a raw PostgREST filter string
+        // here -- supabase-js's .or() takes it as-is, with no
+        // parameterization of its own. This route is unauthenticated, so
+        // a comma/dot/paren in a crafted `value` (e.g.
+        // "x,status.eq.active") could widen or rewrite the filter rather
+        // than just matching this one lookup. Real registration numbers
+        // are always simple alphanumeric tokens, so stripping anything
+        // outside that shape removes the injection surface without
+        // rejecting any legitimate value.
+        const safeValue = String(value).replace(/[^A-Za-z0-9_-]/g, '');
+        query = query.or(`registration_number.eq.${safeValue},id.eq.${safeValue}`);
       }
     } else {
       query = query.ilike('business_name', `%${value}%`);

@@ -75,10 +75,19 @@ export async function verifyScannedCertificate(rawPayload: string): Promise<Scan
   }
 
   try {
+    // `id` comes from a scanned QR code's raw payload -- anyone can print
+    // a QR code with arbitrary text, and supabase-js's .or() takes this
+    // filter string as-is, with no parameterization of its own. A
+    // comma/dot/paren in a crafted payload could widen or rewrite the
+    // filter instead of just matching one row. Real ids/certificate
+    // numbers/verification hashes are always simple alphanumeric tokens,
+    // so stripping anything outside that shape removes the injection
+    // surface without rejecting any legitimate value.
+    const safeId = id.replace(/[^A-Za-z0-9_-]/g, '');
     const { data } = await supabase
       .from('certificates')
       .select('*, businesses(name, business_name)')
-      .or(`id.eq.${id},certificate_number.eq.${id},verification_hash.eq.${id}`)
+      .or(`id.eq.${safeId},certificate_number.eq.${safeId},verification_hash.eq.${safeId}`)
       .maybeSingle();
 
     if (data) {
@@ -106,7 +115,7 @@ export async function verifyScannedCertificate(rawPayload: string): Promise<Scan
     const { data: altData } = await supabase
       .from('certifications')
       .select('*, businesses(name, business_name)')
-      .or(`id.eq.${id},verification_hash.eq.${id}`)
+      .or(`id.eq.${safeId},verification_hash.eq.${safeId}`)
       .maybeSingle();
 
     if (altData) {

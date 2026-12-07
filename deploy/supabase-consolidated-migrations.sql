@@ -1,6 +1,6 @@
 -- deploy/supabase-consolidated-migrations.sql
 --
--- GENERATED FILE -- all 136 files under supabase/migrations/,
+-- GENERATED FILE -- all 139 files under supabase/migrations/,
 -- concatenated in filename order, for one-time manual application via the
 -- Supabase Dashboard's SQL Editor (Project -> SQL Editor -> New query).
 -- This is a fallback for when `supabase db push` (the normal path -- see
@@ -25,8 +25,8 @@
 -- later RLS-hardening migrations from the "fresh project" path entirely.
 --
 -- Regenerated 2026-12-07 by scripts/generate-consolidated-migrations.js
--- to cover all 136 files currently in supabase/migrations/ (up
--- through 482_fix_business_id_fk_on_delete_consistency.sql). This regeneration is a straight,
+-- to cover all 139 files currently in supabase/migrations/ (up
+-- through 485_create_investor_report_subscriptions.sql). This regeneration is a straight,
 -- mechanical concatenation -- it has NOT been re-run end-to-end against a
 -- fresh Postgres instance the way the original 001-429 run was, so the
 -- "hand-verified against a throwaway database" claim above covers only
@@ -50,7 +50,7 @@
 -- (supabase_migrations.schema_migrations). If you later also want to use
 -- `supabase db push` from a machine with real network access -- e.g. to
 -- apply NEW migrations added after this file was generated -- the CLI
--- will think none of these 136 have been applied yet and try
+-- will think none of these 139 have been applied yet and try
 -- to rerun them, which will fail (tables/columns already exist).
 -- Regenerate this file (same script, just re-run it) to pick up anything
 -- added since, or ask for help reconciling the CLI's tracking table first.
@@ -192,6 +192,9 @@
 --   480_fix_auth_rls_initplan_current_setting.sql
 --   481_consolidate_multiple_permissive_policies.sql
 --   482_fix_business_id_fk_on_delete_consistency.sql
+--   483_create_feature_flags_table.sql
+--   484_create_governance_tables.sql
+--   485_create_investor_report_subscriptions.sql
 
 BEGIN;
 
@@ -10845,6 +10848,202 @@ ALTER TABLE public.whatsapp_sessions ADD CONSTRAINT whatsapp_sessions_business_i
 
 ALTER TABLE public.workflow_instances DROP CONSTRAINT workflow_instances_business_id_fkey;
 ALTER TABLE public.workflow_instances ADD CONSTRAINT workflow_instances_business_id_fkey FOREIGN KEY (business_id) REFERENCES public.businesses(id) ON DELETE CASCADE;
+
+-- ===================================================================
+-- FILE: 483_create_feature_flags_table.sql
+-- ===================================================================
+
+-- Backs src/lib/features/FeatureFlags.ts, the real runtime flag system
+-- MunicipalityOS.tsx (and others) actually gate rendering on via
+-- isEnabled(). Previously in-memory only -- every flag reset to its
+-- hardcoded default on every page load/server restart, and setFlag()
+-- only console.log'd, never persisted anywhere. This table gives it
+-- real, durable, cross-session persistence.
+CREATE TABLE public.feature_flags (
+  flag_key text PRIMARY KEY,
+  enabled boolean NOT NULL DEFAULT true,
+  percentage integer CHECK (percentage IS NULL OR (percentage >= 0 AND percentage <= 100)),
+  allowed_users uuid[],
+  allowed_businesses uuid[],
+  updated_by uuid REFERENCES auth.users(id),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+ALTER TABLE public.feature_flags ENABLE ROW LEVEL SECURITY;
+
+-- Flags gate rendering before any auth check in some callers
+-- (MunicipalityOS.tsx checks the flag before any login state), so reads
+-- must be open to anon too -- a flag's enabled/disabled state is not
+-- sensitive.
+CREATE POLICY feature_flags_select_all ON public.feature_flags
+  FOR SELECT TO public
+  USING (true);
+
+CREATE POLICY feature_flags_admin_write ON public.feature_flags
+  FOR ALL TO authenticated
+  USING (EXISTS (SELECT 1 FROM profiles WHERE profiles.id = (select auth.uid()) AND profiles.role = 'admin'))
+  WITH CHECK (EXISTS (SELECT 1 FROM profiles WHERE profiles.id = (select auth.uid()) AND profiles.role = 'admin'));
+
+CREATE POLICY feature_flags_service_role_all ON public.feature_flags
+  FOR ALL TO service_role
+  USING (true)
+  WITH CHECK (true);
+
+INSERT INTO public.feature_flags (flag_key, enabled) VALUES
+  ('municipality_dashboard', true),
+  ('agency_portal', true),
+  ('public_directory', true),
+  ('funding_marketplace', true),
+  ('ai_coach', true),
+  ('offline_mode', true),
+  ('benchmarking', true),
+  ('success_stories', true);
+
+-- ===================================================================
+-- FILE: 484_create_governance_tables.sql
+-- ===================================================================
+
+-- Backs src/lib/stakeholder-management.ts and src/lib/system-governance.ts,
+-- both previously pure localStorage (safeStorage) -- explicitly disclosed
+-- in OwnerGovernanceHub.tsx as "saved to this browser only... design
+-- preview, not a live control plane." All admin-only: this is internal
+-- platform governance data (stakeholder PII including SA tax pins/CIPC
+-- numbers, system-wide operating config, audit trail), never customer
+-- business data.
+
+CREATE TABLE public.governance_stakeholders (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  name text NOT NULL,
+  category text NOT NULL,
+  organization text NOT NULL,
+  email text NOT NULL,
+  phone text,
+  region text,
+  role_title text,
+  status text NOT NULL DEFAULT 'active',
+  trust_score integer NOT NULL DEFAULT 750,
+  kyc_tier text NOT NULL DEFAULT 'tier2',
+  cipc_number text,
+  sars_tax_pin text,
+  assigned_district text,
+  credit_allocation_zar numeric,
+  api_quota_monthly integer,
+  permissions text[] NOT NULL DEFAULT '{}',
+  notes text,
+  onboarded_at timestamptz NOT NULL DEFAULT now(),
+  last_active_at timestamptz NOT NULL DEFAULT now(),
+  removed_at timestamptz,
+  removal_reason text
+);
+
+CREATE TABLE public.governance_audit_logs (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  action text NOT NULL,
+  target_type text NOT NULL,
+  target_id text NOT NULL,
+  target_name text NOT NULL,
+  details text NOT NULL,
+  executed_by text NOT NULL,
+  severity text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- Singleton row (id always 1) -- there is exactly one platform-wide config.
+CREATE TABLE public.governance_system_config (
+  id int PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+  system_mode text NOT NULL DEFAULT 'production',
+  system_name text NOT NULL DEFAULT 'SMME411 National Operating System & Trust Stack',
+  system_version text NOT NULL DEFAULT 'v4.2.0-Enterprise',
+  maintenance_message text NOT NULL DEFAULT 'System undergoing scheduled optimization. Trading operations resume shortly.',
+  platform_commission_rate_pct numeric NOT NULL DEFAULT 0.0,
+  micro_loan_interest_rate_pct numeric NOT NULL DEFAULT 4.5,
+  minimum_trust_score_for_grants integer NOT NULL DEFAULT 750,
+  minimum_trust_score_for_micro_loans integer NOT NULL DEFAULT 650,
+  max_wholesale_credit_zar numeric NOT NULL DEFAULT 50000,
+  max_offline_queue_batch_size integer NOT NULL DEFAULT 50,
+  agent_geofence_radius_meters integer NOT NULL DEFAULT 500,
+  nfc_audit_enforcement boolean NOT NULL DEFAULT true,
+  bulk_qr_continuous_scanning boolean NOT NULL DEFAULT true,
+  auto_kyc_verification_enabled boolean NOT NULL DEFAULT true,
+  auto_kyc_threshold_score integer NOT NULL DEFAULT 780,
+  cipc_sars_live_gateway_enabled boolean NOT NULL DEFAULT true,
+  popia_encryption_level text NOT NULL DEFAULT 'military_grade',
+  require_bee_verification_for_funding boolean NOT NULL DEFAULT true,
+  sms_gateway_enabled boolean NOT NULL DEFAULT true,
+  whatsapp_bot_auto_responder boolean NOT NULL DEFAULT true,
+  email_alerts_to_stakeholders boolean NOT NULL DEFAULT true,
+  funder_auto_matching_webhooks boolean NOT NULL DEFAULT true,
+  feature_flags jsonb NOT NULL DEFAULT '{"pointOfSaleLedger":true,"collectiveWholesalePooling":true,"investorPitchCohortHub":true,"municipalityPermitsOS":true,"fieldAgentPttComms":true,"digitalCertificatesLocker":true,"kazangVasTerminals":true,"aiBusinessCoach":true}'::jsonb,
+  last_updated_by text NOT NULL DEFAULT 'Executive Owner',
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+INSERT INTO public.governance_system_config (id) VALUES (1);
+
+-- Seed the one real stakeholder record (the platform owner) -- matches
+-- stakeholder-management.ts's own existing comment about not seeding
+-- fabricated additional records.
+INSERT INTO public.governance_stakeholders (
+  name, category, organization, email, phone, region, role_title, status,
+  trust_score, kyc_tier, cipc_number, permissions, notes, onboarded_at
+) VALUES (
+  'Thokozani Nkwanyana', 'system_admin', 'SMME411 National Core',
+  'thokozaninkwanyana113@gmail.com', '+27 82 555 0199', 'National / All Provinces',
+  'Master System Owner & Executive Director', 'active', 1000, 'tier4',
+  'K2023/910244/07', ARRAY['*'],
+  'Platform Owner & Executive Authority. Unrestricted system-wide governance access.',
+  '2026-01-01T08:00:00.000Z'
+);
+
+ALTER TABLE public.governance_stakeholders ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.governance_audit_logs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.governance_system_config ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY governance_stakeholders_admin_all ON public.governance_stakeholders
+  FOR ALL TO authenticated
+  USING (EXISTS (SELECT 1 FROM profiles WHERE profiles.id = (select auth.uid()) AND profiles.role = 'admin'))
+  WITH CHECK (EXISTS (SELECT 1 FROM profiles WHERE profiles.id = (select auth.uid()) AND profiles.role = 'admin'));
+CREATE POLICY governance_stakeholders_service_role_all ON public.governance_stakeholders
+  FOR ALL TO service_role USING (true) WITH CHECK (true);
+
+CREATE POLICY governance_audit_logs_admin_all ON public.governance_audit_logs
+  FOR ALL TO authenticated
+  USING (EXISTS (SELECT 1 FROM profiles WHERE profiles.id = (select auth.uid()) AND profiles.role = 'admin'))
+  WITH CHECK (EXISTS (SELECT 1 FROM profiles WHERE profiles.id = (select auth.uid()) AND profiles.role = 'admin'));
+CREATE POLICY governance_audit_logs_service_role_all ON public.governance_audit_logs
+  FOR ALL TO service_role USING (true) WITH CHECK (true);
+
+CREATE POLICY governance_system_config_admin_all ON public.governance_system_config
+  FOR ALL TO authenticated
+  USING (EXISTS (SELECT 1 FROM profiles WHERE profiles.id = (select auth.uid()) AND profiles.role = 'admin'))
+  WITH CHECK (EXISTS (SELECT 1 FROM profiles WHERE profiles.id = (select auth.uid()) AND profiles.role = 'admin'));
+CREATE POLICY governance_system_config_service_role_all ON public.governance_system_config
+  FOR ALL TO service_role USING (true) WITH CHECK (true);
+
+CREATE INDEX idx_governance_audit_logs_created_at ON public.governance_audit_logs (created_at DESC);
+
+-- ===================================================================
+-- FILE: 485_create_investor_report_subscriptions.sql
+-- ===================================================================
+
+-- Backs the real "Schedule Weekly Report" flow in InvestorPitchHub.tsx
+-- (previously a disabled "Coming Soon" button with no backend at all).
+-- Same posture as the existing investors table: service-role only, no
+-- client-side Supabase access -- an investor's email/name/firm is PII,
+-- so all reads/writes go through backend routes using the service-role
+-- key, never a direct browser Supabase call.
+CREATE TABLE public.investor_report_subscriptions (
+  email text PRIMARY KEY,
+  name text,
+  firm text,
+  active boolean NOT NULL DEFAULT true,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+ALTER TABLE public.investor_report_subscriptions ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY investor_report_subscriptions_service_role_all ON public.investor_report_subscriptions
+  FOR ALL TO service_role USING (true) WITH CHECK (true);
 
 
 COMMIT;

@@ -149,8 +149,18 @@ router.get('/webhook', (req, res) => {
   const mode = req.query['hub.mode'];
   const token = req.query['hub.verify_token'];
   const challenge = req.query['hub.challenge'];
-  const verifyToken = process.env.WHATSAPP_WEBHOOK_SECRET || process.env.WHATSAPP_VERIFY_TOKEN || 'smme411_whatsapp_token';
+  // Used to fall back to a hardcoded default ('smme411_whatsapp_token')
+  // whenever neither env var was set, unconditionally (not just outside
+  // production) -- a publicly-known default here lets anyone complete
+  // Meta's webhook subscription handshake against this app's webhook URL.
+  // verifyWhatsAppSignature below already established this codebase's
+  // fail-closed convention for WhatsApp webhook auth: always require a
+  // configured secret, with no default to fall back to.
+  const verifyToken = process.env.WHATSAPP_WEBHOOK_SECRET || process.env.WHATSAPP_VERIFY_TOKEN;
 
+  if (!verifyToken) {
+    return res.status(503).json({ error: 'WhatsApp webhook verification is not configured' });
+  }
   if (mode === 'subscribe' && token === verifyToken) {
     logInfo('WhatsApp Webhook verification challenge succeeded');
     return res.status(200).send(challenge);

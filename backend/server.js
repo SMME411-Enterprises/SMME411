@@ -221,16 +221,32 @@ const envAllowedOrigins = process.env.ALLOWED_ORIGINS
   : [];
 const allowedOrigins = [...new Set([...defaultAllowedOrigins, ...envAllowedOrigins])];
 
+// Was also trusting *.google.com unconditionally -- Google sign-in here
+// goes through supabase.auth.signInWithOAuth (GoogleOAuthButton.tsx),
+// which redirects through Supabase's own auth endpoint and back to this
+// app's own origin; no google.com page ever makes a direct cross-origin
+// request to this backend, so that wildcard had no legitimate purpose
+// and, combined with credentials: true, let any Google-hosted page send
+// this backend credentialed requests. Removed outright. *.run.app
+// (a Cloud Run preview/sandbox convenience, same as localhost/127.0.0.1)
+// is kept but now gated to non-production, matching this codebase's
+// established pattern of dev-only fallbacks that never apply in prod --
+// previously it applied unconditionally, so a production deployment
+// still trusted every Cloud Run app on the platform, not just its own.
+// Read fresh per-request (not hoisted to a module-level const) since
+// NODE_ENV is only fixed for the lifetime of a real deployed process --
+// tests mutate it per-case and expect this check to follow.
 app.use(cors({
   origin: (origin, callback) => {
     if (!origin) return callback(null, true);
 
     const isAllowed =
       allowedOrigins.includes(origin) ||
-      origin.endsWith('.run.app') ||
-      origin.endsWith('.google.com') ||
-      /^https?:\/\/localhost(:\d+)?$/.test(origin) ||
-      /^https?:\/\/127\.0\.0\.1(:\d+)?$/.test(origin);
+      (process.env.NODE_ENV !== 'production' && (
+        origin.endsWith('.run.app') ||
+        /^https?:\/\/localhost(:\d+)?$/.test(origin) ||
+        /^https?:\/\/127\.0\.0\.1(:\d+)?$/.test(origin)
+      ));
 
     if (isAllowed) {
       return callback(null, origin);

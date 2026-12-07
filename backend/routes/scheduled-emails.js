@@ -15,44 +15,35 @@ import { logError } from '../../src/lib/logger.js';
 
 const router = Router();
 
+// All three routes below shared the same try/{run, respond}/catch/logError
+// shape, differing only in which function they ran and the context label
+// on a failure -- one small wrapper instead of three copies of it.
+function cronRoute(label, fn) {
+  return async (req, res) => {
+    try {
+      const result = await fn();
+      res.json({ success: true, ...result });
+    } catch (err) {
+      logError(err, { context: `scheduled-emails ${label}` });
+      res.status(500).json({ success: false, error: err.message });
+    }
+  };
+}
+
 // POST /api/scheduled-emails/certificate-expiry-reminders -- intended
 // cadence: once daily. Checks every active certification for one at
 // exactly 30/14/7 days from expiry and sends complianceAlert.
-router.post('/certificate-expiry-reminders', requireCronSecret, async (req, res) => {
-  try {
-    const result = await sendCertificateExpiryReminders();
-    res.json({ success: true, ...result });
-  } catch (err) {
-    logError(err, { context: 'scheduled-emails certificate-expiry-reminders' });
-    res.status(500).json({ success: false, error: err.message });
-  }
-});
+router.post('/certificate-expiry-reminders', requireCronSecret, cronRoute('certificate-expiry-reminders', sendCertificateExpiryReminders));
 
 // POST /api/scheduled-emails/monthly-performance-reports -- intended
 // cadence: once monthly (1st of the month). Sends monthlyPerformance to
 // every business with a resolvable email, covering the month that just
 // ended.
-router.post('/monthly-performance-reports', requireCronSecret, async (req, res) => {
-  try {
-    const result = await sendMonthlyPerformanceReports();
-    res.json({ success: true, ...result });
-  } catch (err) {
-    logError(err, { context: 'scheduled-emails monthly-performance-reports' });
-    res.status(500).json({ success: false, error: err.message });
-  }
-});
+router.post('/monthly-performance-reports', requireCronSecret, cronRoute('monthly-performance-reports', sendMonthlyPerformanceReports));
 
 // POST /api/scheduled-emails/investor-weekly-report -- intended cadence:
 // once weekly. Sends investorWeeklyReport to every active row in
 // investor_report_subscriptions, covering the 7 days that just ended.
-router.post('/investor-weekly-report', requireCronSecret, async (req, res) => {
-  try {
-    const result = await sendInvestorWeeklyReports();
-    res.json({ success: true, ...result });
-  } catch (err) {
-    logError(err, { context: 'scheduled-emails investor-weekly-report' });
-    res.status(500).json({ success: false, error: err.message });
-  }
-});
+router.post('/investor-weekly-report', requireCronSecret, cronRoute('investor-weekly-report', sendInvestorWeeklyReports));
 
 export { router as scheduledEmailsRoutes };

@@ -278,9 +278,21 @@ app.use(express.json({
   // proved the verified bytes were the same bytes that got processed.
   verify: (req, res, buf) => {
     req.rawBody = buf;
-  }
+  },
+  // Was left at Express's 100kb default, which a real base64-encoded
+  // selfie photo (POST /verify/smile-identity's `selfie` field -- a
+  // compressed phone-camera JPEG is typically 200KB-1.5MB raw, ~33%
+  // larger again once base64-encoded) would exceed, getting rejected
+  // with a 413 before ever reaching that route's own handler. Every
+  // other "upload" route in this codebase (bank-statement/upload, etc.)
+  // only ever takes a documentUrl reference string, not raw image bytes,
+  // so this is the one real case that needs a larger body; raising it
+  // globally (rather than fragmenting body-parser configuration per
+  // route) keeps this single, already-shared parser the one place that
+  // decides it.
+  limit: '5mb'
 }));
-app.use(express.urlencoded({ extended: true }));
+app.use(express.urlencoded({ extended: true, limit: '5mb' }));
 app.use(cookieParser());
 app.use(csrfMiddleware);
 
@@ -290,6 +302,15 @@ app.use('/api', apiLimiter);
 // Apply tighter rate limits to sensitive operations
 app.use('/api/banking', sensitiveLimiter);
 app.use('/api/verification', sensitiveLimiter);
+// verificationRoutes is also mounted bare at /api below (see that mount's
+// own comment -- /api/verify, /api/verify/manual and /api/verify/smile-identity
+// are the real, documented/tested public paths), which only matches the
+// /api/verification prefix above when accessed via that longer path. The
+// bare /api/verify/* path -- the one actually used/tested, and the one
+// that can trigger a real, billed third-party biometric API call on
+// sensitive ID/biometric data -- was falling through to only the generic
+// apiLimiter (300/15min) instead of this tighter limit.
+app.use('/api/verify', sensitiveLimiter);
 app.use('/api/whatsapp/send-compliance', sensitiveLimiter);
 app.use('/api/whatsapp/whatchimp/send', sensitiveLimiter);
 app.use('/api/whatsapp/whatchimp/broadcast', sensitiveLimiter);

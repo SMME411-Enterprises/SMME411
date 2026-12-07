@@ -8,6 +8,7 @@ import { processWhatsAppMessage, getHandoffQueue, triggerAgentHandoff } from '..
 import { sendWhatsAppMessage, sendBroadcastCampaign, getOptOutList } from '../../src/lib/whatsapp/whatchimp-client.js';
 import { WHATCHIMP_TEMPLATES } from '../../src/lib/whatsapp/templates.js';
 import { safeCompareHmac, getRawBody } from '../lib/webhookAuth.js';
+import { publicRateLimit } from '../../src/middleware/rate-limit.ts';
 
 
 const router = Router();
@@ -610,6 +611,40 @@ router.get('/whatchimp/templates', (req, res) => {
 router.get('/whatchimp/handoff-queue', requireWhatsAppAdminOrAuth, async (req, res) => {
   const queue = await getHandoffQueue();
   res.json({ success: true, count: queue.length, queue });
+});
+
+/**
+ * Web support-form entry point into the same real handoff queue the
+ * WhatsApp bot escalates into (triggerAgentHandoff -> whatsapp_handoff_tickets,
+ * reviewed by an admin via GET /whatchimp/handoff-queue above). Used by
+ * BusinessSupportPage.tsx's Help Ticket / Municipal Dispute / Contact Us
+ * forms, which previously only saved to component state -- no backend
+ * call at all, so nothing ever reached a real admin. Public (the support
+ * page itself is not behind an auth guard -- someone having trouble
+ * logging in still needs to reach support) but rate-limited, same
+ * convention as the other anonymous-reachable write endpoints in this
+ * codebase.
+ */
+router.post('/support-ticket', publicRateLimit('/api/whatsapp/support-ticket'), async (req, res) => {
+  const { phone, businessName, reason } = req.body;
+  if (!phone || typeof phone !== 'string' || !phone.trim()) {
+    return res.status(400).json({ success: false, error: 'Missing required field: phone' });
+  }
+  if (!reason || typeof reason !== 'string' || !reason.trim()) {
+    return res.status(400).json({ success: false, error: 'Missing required field: reason' });
+  }
+
+  try {
+    const ticket = await triggerAgentHandoff(
+      phone.trim(),
+      reason.trim(),
+      businessName ? { name: businessName.trim() } : undefined
+    );
+    res.json({ success: true, ticket });
+  } catch (error) {
+    logError('[Support Ticket] Failed to create handoff ticket:', error);
+    res.status(500).json({ success: false, error: 'Failed to submit support request' });
+  }
 });
 
 /**

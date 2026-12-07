@@ -253,6 +253,63 @@ router.get('/nda/:envelopeId/status', async (req, res) => {
   }
 });
 
+// POST /api/investor/subscribe-weekly-report
+//
+// Backs InvestorPitchHub.tsx's "Schedule Weekly Report" button (previously
+// a disabled "Coming Soon" button with no backend). Only reachable in the
+// UI once the NDA is actually signed (ndaForm.email/.name come from that
+// same real signing flow), so this is intentionally public here, same
+// trust boundary as POST /nda above -- the frontend gate, not this route,
+// is what the real backend-side protection relies on; the NDA backend
+// itself gates the data this email can later summarize. Upserts rather
+// than inserts so re-clicking "subscribe" (e.g. after unsubscribing) just
+// re-activates the same row instead of erroring on a duplicate email.
+router.post('/subscribe-weekly-report', async (req, res) => {
+  const { email, name, firm } = req.body;
+  if (!email || typeof email !== 'string' || !email.trim()) {
+    return res.status(400).json({ success: false, error: 'Missing required field: email' });
+  }
+
+  try {
+    const { error } = await supabase.from('investor_report_subscriptions').upsert({
+      email: email.trim().toLowerCase(),
+      name: name?.trim() || null,
+      firm: firm?.trim() || null,
+      active: true,
+      updated_at: new Date().toISOString()
+    });
+    if (error) throw error;
+
+    logInfo(`[Investor Weekly Report] Subscribed ${email.trim().toLowerCase()}`);
+    res.json({ success: true, message: 'Subscribed to the weekly platform report.' });
+  } catch (err) {
+    logError('[Investor Weekly Report] Failed to subscribe:', err);
+    res.status(500).json({ success: false, error: 'Could not save this subscription. Please try again.' });
+  }
+});
+
+// POST /api/investor/unsubscribe-weekly-report -- companion to the
+// subscribe route above, same public trust boundary.
+router.post('/unsubscribe-weekly-report', async (req, res) => {
+  const { email } = req.body;
+  if (!email || typeof email !== 'string' || !email.trim()) {
+    return res.status(400).json({ success: false, error: 'Missing required field: email' });
+  }
+
+  try {
+    const { error } = await supabase
+      .from('investor_report_subscriptions')
+      .update({ active: false, updated_at: new Date().toISOString() })
+      .eq('email', email.trim().toLowerCase());
+    if (error) throw error;
+
+    res.json({ success: true, message: 'Unsubscribed from the weekly platform report.' });
+  } catch (err) {
+    logError('[Investor Weekly Report] Failed to unsubscribe:', err);
+    res.status(500).json({ success: false, error: 'Could not update this subscription. Please try again.' });
+  }
+});
+
 // GET /api/investor/cohorts
 //
 // No real cohort-retention analytics pipeline exists (no data model tracks

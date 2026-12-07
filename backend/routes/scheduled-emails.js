@@ -10,6 +10,7 @@ import { Router } from 'express';
 import { requireCronSecret } from '../middleware/cronAuth.js';
 import { sendCertificateExpiryReminders } from '../lib/certificate-expiry-reminders.js';
 import { sendMonthlyPerformanceReports } from '../lib/monthly-performance-reports.js';
+import { sendInvestorWeeklyReports } from '../lib/investor-weekly-report.js';
 import { logError } from '../../src/lib/logger.js';
 
 const router = Router();
@@ -37,6 +38,19 @@ router.post('/monthly-performance-reports', requireCronSecret, async (req, res) 
     res.json({ success: true, ...result });
   } catch (err) {
     logError(err, { context: 'scheduled-emails monthly-performance-reports' });
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// POST /api/scheduled-emails/investor-weekly-report -- intended cadence:
+// once weekly. Sends investorWeeklyReport to every active row in
+// investor_report_subscriptions, covering the 7 days that just ended.
+router.post('/investor-weekly-report', requireCronSecret, async (req, res) => {
+  try {
+    const result = await sendInvestorWeeklyReports();
+    res.json({ success: true, ...result });
+  } catch (err) {
+    logError(err, { context: 'scheduled-emails investor-weekly-report' });
     res.status(500).json({ success: false, error: err.message });
   }
 });

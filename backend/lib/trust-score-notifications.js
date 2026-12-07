@@ -40,8 +40,14 @@ export async function maybeSendTrustScoreUpdateEmail(businessId, result) {
 
     // `businesses` has no `name` or `email` column anywhere in
     // supabase/migrations/*.sql (only `business_name` and `user_id` are
-    // real) -- selecting either of the first two made PostgREST reject this
-    // whole query against a real Supabase project, so `business` came back
+    // real, confirmed live against the actual Supabase schema -- even
+    // backend/routes/business.js's field-agent POST /register, which
+    // does accept an `email` in its request body, never persists it to
+    // the real `businesses` row; it only ever lived in that route's
+    // legacy in-memory/disk-cache object, so there is no path by which a
+    // business row actually carries a real email column) -- selecting
+    // either of the first two made PostgREST reject this whole query
+    // against a real Supabase project, so `business` came back
     // null/undefined and this function silently no-opped on every single
     // call, never sending a real trust-tier-change email. Select only
     // columns that actually exist, and check `error` explicitly (a real

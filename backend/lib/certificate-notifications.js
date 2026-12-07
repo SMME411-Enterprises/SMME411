@@ -21,13 +21,16 @@ export async function maybeSendCertificateIssuedEmail(businessId, levelName) {
   try {
     // `businesses` has no `name` or `email` column anywhere in
     // supabase/migrations/*.sql (only `business_name` and `user_id` are
-    // real) -- selecting either of the first two made PostgREST reject
-    // this whole query against a real Supabase project, so `business`
-    // came back null/undefined and this function silently no-opped on
-    // every single call, never sending a real certificate-issued email.
-    // Select only columns that actually exist, and check `error`
-    // explicitly (a real PostgREST error must be visible, not just
-    // swallowed by a falsy `business`).
+    // real, confirmed live against the actual Supabase schema) --
+    // selecting either of the first two made PostgREST reject this whole
+    // query against a real Supabase project, so `business` came back
+    // null/undefined and this function silently no-opped on every single
+    // call, never sending a real certificate-issued email. Select only
+    // columns that actually exist, and check `error` explicitly (a real
+    // PostgREST error must be visible, not just swallowed by a falsy
+    // `business`). The same fix applies to every sibling file that used
+    // to repeat this exact bug (trust-score-notifications.js,
+    // certificate-expiry-reminders.js, monthly-performance-reports.js).
     const { data: business, error: businessErr } = await supabase
       .from('businesses')
       .select('business_name, user_id')

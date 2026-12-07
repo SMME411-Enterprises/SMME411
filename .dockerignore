@@ -1,0 +1,24 @@
+# Never let real secrets anywhere near a Docker build context or image --
+# real credentials belong in `fly secrets set`, not baked into a layer.
+.env
+.env.local
+.env.production
+.env.*.local
+
+# Safe to exclude: reinstalled/regenerated inside the build, or never
+# read by `npm run build` (including its prebuild lint/integrity checks,
+# which do scan most of the rest of the repo -- so this list stays
+# conservative rather than also excluding tests/docs/.github for a
+# marginal build-context size win).
+node_modules
+dist
+build
+coverage
+.git
+
+*.log
+npm-debug.log*
+
+cypress/videos
+cypress/screenshots
+.DS_Store

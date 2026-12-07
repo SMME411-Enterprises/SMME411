@@ -69,32 +69,42 @@ const rolePermissions: Record<UserRole, Permission[]> = {
 };
 
 export class RBAC {
-  
-  async getUser(userId: string): Promise<{ id: string; role: UserRole; tenant_id?: string }> {
+
+  // Returns null -- never a synthesized identity -- when the lookup fails
+  // (network/DB error) or simply finds no row for userId. This used to fall
+  // back to a hardcoded mock user (role: BUSINESS_OWNER, tenant_id:
+  // 't-ct-muni') on EITHER case, which meant any userId -- including one
+  // that doesn't exist at all -- was silently treated as an authorized
+  // BUSINESS_OWNER rather than denied. Callers (hasPermission/getUserRole
+  // below) must treat null as "deny", not "default to some role".
+  async getUser(userId: string): Promise<{ id: string; role: UserRole; tenant_id?: string } | null> {
     try {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('users')
         .select('*')
         .eq('id', userId)
         .single();
-      
-      if (data) return data;
+
+      if (error) {
+        console.warn('RBAC.getUser: lookup failed, denying access:', error.message);
+        return null;
+      }
+      if (!data) {
+        console.warn('RBAC.getUser: no user row found for id, denying access:', userId);
+        return null;
+      }
+      return data;
     } catch (e) {
-      console.warn('Error fetching user for RBAC:', e);
+      console.warn('RBAC.getUser: lookup threw, denying access:', e);
+      return null;
     }
-    
-    // Default fallback mock user matching standard administrator/owner setup
-    return {
-      id: userId,
-      role: UserRole.BUSINESS_OWNER,
-      tenant_id: 't-ct-muni'
-    };
   }
 
   async hasPermission(userId: string, resource: string, action: string): Promise<boolean> {
     const user = await this.getUser(userId);
+    if (!user) return false;
+
     const permissions = rolePermissions[user.role];
-    
     if (!permissions) return false;
 
     // Check for wildcard permission
@@ -102,17 +112,21 @@ export class RBAC {
     if (wildcard && wildcard.actions.includes(action as any)) {
       return true;
     }
-    
+
     // Check specific resource
     const resourcePerm = permissions.find(p => p.resource === resource);
     if (!resourcePerm) return false;
-    
+
     return resourcePerm.actions.includes(action as any);
   }
-  
-  async getUserRole(userId: string): Promise<UserRole> {
+
+  // Returns null (deny) rather than a role when the user can't be resolved
+  // -- see getUser's comment above. Previously this returned
+  // getUser()'s role unconditionally, which meant it inherited the same
+  // fail-open mock-user bug for any unresolvable userId.
+  async getUserRole(userId: string): Promise<UserRole | null> {
     const user = await this.getUser(userId);
-    return user.role;
+    return user ? user.role : null;
   }
 }
 

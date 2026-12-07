@@ -38,19 +38,30 @@ export async function maybeSendTrustScoreUpdateEmail(businessId, result) {
       overall_score: result.overall
     }, businessId).catch(() => {});
 
-    const { data: business } = await supabase
+    // `businesses` has no `name` or `email` column anywhere in
+    // supabase/migrations/*.sql (only `business_name` and `user_id` are
+    // real) -- selecting either of the first two made PostgREST reject this
+    // whole query against a real Supabase project, so `business` came back
+    // null/undefined and this function silently no-opped on every single
+    // call, never sending a real trust-tier-change email. Select only
+    // columns that actually exist, and check `error` explicitly (a real
+    // PostgREST error must be visible, not just swallowed by a falsy
+    // `business`).
+    const { data: business, error: businessErr } = await supabase
       .from('businesses')
-      .select('name, business_name, email, user_id')
+      .select('business_name, user_id')
       .eq('id', businessId)
       .maybeSingle();
 
+    if (businessErr) {
+      logWarn('[TrustScoreNotify] Could not look up business for trust-score email:', businessErr.message);
+      return;
+    }
     if (!business) return;
 
-    // Field-agent-onboarded businesses (backend/routes/business.js
-    // POST /register) carry a real email on the row itself; self-service
-    // accounts (backend/lib/business-ownership.js's getOrCreateOwnBusiness)
-    // never set one -- fall back to the owning Supabase Auth user's own
-    // account email.
+    // No real email column exists on `businesses` (see above) -- the only
+    // real source of a recipient address is the owning Supabase Auth
+    // user's own account email.
     let recipientEmail = business.email;
     if (!recipientEmail && business.user_id && typeof supabase?.auth?.admin?.getUserById === 'function') {
       try {

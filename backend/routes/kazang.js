@@ -144,37 +144,24 @@ async function completeKazangTransaction(id, { customerCell, customerNetwork, ka
     console.error('Failed to update Kazang transaction status:', updateError);
   }
 
-  const { data: wallet } = await supabase
-    .from('kazang_wallets')
-    .select('*')
-    .eq('business_id', businessId)
-    .maybeSingle();
-
-  let newBalance;
-  if (wallet) {
-    newBalance = Number((Number(wallet.balance) + commission).toFixed(2));
-    await supabase
-      .from('kazang_wallets')
-      .update({
-        balance: newBalance,
-        last_sync_at: new Date().toISOString(),
-        updated_at: new Date().toISOString()
-      })
-      .eq('business_id', businessId);
-  } else {
-    // A missing wallet starts at 0, not a fake pre-loaded demo balance.
-    newBalance = commission;
-    await supabase
-      .from('kazang_wallets')
-      .insert({
-        business_id: businessId,
-        balance: newBalance,
-        pending_balance: 0.00,
-        last_sync_at: new Date().toISOString(),
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString()
-      });
+  // Atomic, row-locked credit (apply_kazang_wallet_balance_delta,
+  // 471_kazang_wallet_atomic_balance.sql) -- the previous read-then-write
+  // (SELECT balance, add commission in JS, separate UPDATE/INSERT) let two
+  // near-simultaneous distinct Kazang completions for the same business
+  // race and silently lose one commission credit. p_allow_negative=true
+  // because a commission credit is always a positive delta and must never
+  // be blocked by the function's own insufficient-funds floor -- it also
+  // creates the wallet row on first touch, starting at 0, same as the
+  // replaced insert-if-missing branch.
+  const { data: newBalanceRaw, error: creditErr } = await supabase.rpc('apply_kazang_wallet_balance_delta', {
+    p_business_id: businessId,
+    p_amount: commission,
+    p_allow_negative: true
+  });
+  if (creditErr) {
+    console.error('Failed to credit Kazang wallet commission:', creditErr.message);
   }
+  const newBalance = Number(Number(newBalanceRaw ?? commission).toFixed(2));
 
   let nextScore = null;
   try {
@@ -833,39 +820,38 @@ router.post('/vas/sell', requireAuthenticatedUser, async (req, res) => {
 
     const business = await getOrCreateOwnBusiness(req.user.id);
 
-    const { data: wallet } = await supabase
-      .from('kazang_wallets')
-      .select('*')
-      .eq('business_id', business.id)
-      .maybeSingle();
-
-    const currentBalance = Number(wallet?.balance || 0);
-    if (currentBalance < amountNum) {
-      return res.status(400).json({
-        success: false,
-        error: `Insufficient wallet balance. Available: R${currentBalance.toFixed(2)}, Required: R${amountNum.toFixed(2)}`
-      });
-    }
-
     const localId = `TXN-${Date.now().toString().slice(-6)}`;
     const clientRef = `REF-${localId}`;
-    const debitedBalance = Number((currentBalance - amountNum).toFixed(2));
     const apiKey = process.env.KAZANG_API_KEY;
 
-    if (wallet) {
-      await supabase.from('kazang_wallets').update({
-        balance: debitedBalance,
-        last_sync_at: new Date().toISOString(),
-        updated_at: new Date().toISOString()
-      }).eq('business_id', business.id);
-    } else {
-      await supabase.from('kazang_wallets').insert({
-        business_id: business.id,
-        balance: debitedBalance,
-        pending_balance: 0.00,
-        last_sync_at: new Date().toISOString()
-      });
+    // Atomic, row-locked debit (apply_kazang_wallet_balance_delta,
+    // 471_kazang_wallet_atomic_balance.sql) -- the previous
+    // read-balance-then-separately-write pattern let two concurrent
+    // /vas/sell calls for the same business both read the same stale
+    // balance, both pass the "enough funds" check against it, and both
+    // then overwrite the balance (a lost update that could debit a
+    // wallet for more than it actually held, with nothing stopping the
+    // stored balance from going negative). This locks the row, checks
+    // and applies the debit in one statement, and creates the wallet row
+    // on first touch (starting at 0) if it doesn't exist yet.
+    const { data: debitedBalanceRaw, error: debitErr } = await supabase.rpc('apply_kazang_wallet_balance_delta', {
+      p_business_id: business.id,
+      p_amount: -amountNum,
+      p_allow_negative: false
+    });
+    if (debitErr) {
+      if (String(debitErr.message || '').includes('insufficient_funds')) {
+        const { data: wallet } = await supabase.from('kazang_wallets').select('balance').eq('business_id', business.id).maybeSingle();
+        const currentBalance = Number(wallet?.balance || 0);
+        return res.status(400).json({
+          success: false,
+          error: `Insufficient wallet balance. Available: R${currentBalance.toFixed(2)}, Required: R${amountNum.toFixed(2)}`
+        });
+      }
+      console.error('[Kazang] Failed to debit wallet for VAS sale:', debitErr.message);
+      return res.status(500).json({ success: false, error: 'Failed to debit wallet' });
     }
+    const debitedBalance = Number(Number(debitedBalanceRaw).toFixed(2));
 
     const serviceDescription = `${serviceType.toUpperCase()} Sale for ${customerCell}`;
     const { data: txRow, error: txInsertError } = await supabase
@@ -886,11 +872,16 @@ router.post('/vas/sell', requireAuthenticatedUser, async (req, res) => {
 
     if (txInsertError || !txRow) {
       // Roll back the debit -- there's no transaction record to reconcile
-      // it against otherwise.
-      await supabase.from('kazang_wallets').update({
-        balance: currentBalance,
-        updated_at: new Date().toISOString()
-      }).eq('business_id', business.id);
+      // it against otherwise. Credits the amount back atomically rather
+      // than resetting to the pre-debit snapshot, which could otherwise
+      // stomp over a concurrent, unrelated balance change that landed in
+      // between.
+      const { error: rollbackErr } = await supabase.rpc('apply_kazang_wallet_balance_delta', {
+        p_business_id: business.id,
+        p_amount: amountNum,
+        p_allow_negative: true
+      });
+      if (rollbackErr) console.error('[Kazang] Failed to roll back debit after transaction record failure:', rollbackErr.message);
       console.error('[Kazang] Failed to record VAS transaction:', txInsertError?.message);
       return res.status(500).json({ success: false, error: 'Failed to record transaction' });
     }
@@ -939,11 +930,15 @@ router.post('/vas/sell', requireAuthenticatedUser, async (req, res) => {
       } catch (gatewayErr) {
         // A configured API key means this business expects a real
         // transaction -- restore the debit and surface the failure instead
-        // of silently completing as if a sale happened.
-        await supabase.from('kazang_wallets').update({
-          balance: currentBalance,
-          updated_at: new Date().toISOString()
-        }).eq('business_id', business.id);
+        // of silently completing as if a sale happened. Same atomic
+        // credit-back as the rollback above, not a reset to a stale
+        // snapshot.
+        const { error: rollbackErr } = await supabase.rpc('apply_kazang_wallet_balance_delta', {
+          p_business_id: business.id,
+          p_amount: amountNum,
+          p_allow_negative: true
+        });
+        if (rollbackErr) console.error('[Kazang] Failed to roll back debit after gateway failure:', rollbackErr.message);
         await supabase.from('kazang_transactions').update({
           status: 'failed',
           updated_at: new Date().toISOString()
@@ -960,7 +955,6 @@ router.post('/vas/sell', requireAuthenticatedUser, async (req, res) => {
     // bump).
     const kazangRef = `KZG-${Math.floor(100000 + Math.random() * 900000)}`;
     const commission = Number((amountNum * 0.05).toFixed(2));
-    const creditedBalance = Number((debitedBalance + commission).toFixed(2));
     const networks = ['MTN', 'Vodacom', 'Cell C', 'Telkom', 'Eskom', 'Multichoice'];
     const network = details?.network || networks[Math.floor(Math.random() * networks.length)];
 
@@ -973,11 +967,17 @@ router.post('/vas/sell', requireAuthenticatedUser, async (req, res) => {
       updated_at: new Date().toISOString()
     }).eq('id', txRow.id);
 
-    await supabase.from('kazang_wallets').update({
-      balance: creditedBalance,
-      last_sync_at: new Date().toISOString(),
-      updated_at: new Date().toISOString()
-    }).eq('business_id', business.id);
+    // Atomic credit of the 5% commission on top of the already-debited
+    // balance -- same RPC as the debit above, rather than a plain
+    // read-then-write that could race against another concurrent
+    // operation on this wallet.
+    const { data: creditedBalanceRaw, error: creditErr } = await supabase.rpc('apply_kazang_wallet_balance_delta', {
+      p_business_id: business.id,
+      p_amount: commission,
+      p_allow_negative: true
+    });
+    if (creditErr) console.error('[Kazang] Failed to credit simulated VAS commission:', creditErr.message);
+    const creditedBalance = Number(Number(creditedBalanceRaw ?? (debitedBalance + commission)).toFixed(2));
 
     try {
       const trustResult = await trustScoreEngine.addPoints(

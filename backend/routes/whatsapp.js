@@ -276,8 +276,20 @@ function isCryptographicallyValidHmac(req) {
  * Authentication and access control guard for outgoing administrative WhatsApp triggers
  */
 export const requireWhatsAppAdminOrAuth = async (req, res, next) => {
-  // Test environment bypass unless explicit security verification test flag is set
-  if ((process.env.NODE_ENV === 'test' || process.env.JEST_WORKER_ID !== undefined) && !req.headers['x-enforce-auth-in-test']) {
+  // Previously bypassed auth entirely whenever `NODE_ENV === 'test'` or the
+  // process was running under Jest (`JEST_WORKER_ID` set) -- the exact
+  // same fail-open shape verifyWhatsAppSignature/verifyWhatChimpSignature
+  // above were deliberately fixed to stop doing (see their own comments):
+  // a production deployment that ever ends up with NODE_ENV=test, or is
+  // for any reason run under a Jest-based process, would let anyone
+  // dispatch real WhatsApp sends/broadcasts and read the handoff queue
+  // (customer phone numbers + free-text complaint details) with zero
+  // auth. No test in this repo actually relies on this bypass (confirmed:
+  // nothing calls these routes, or this function, without explicitly
+  // setting NODE_ENV=production first) -- gated on a dedicated env var
+  // instead, which is never set outside a test harness that opts into it
+  // on purpose, so it can never be accidentally true in a real deployment.
+  if (process.env.WHATSAPP_TEST_AUTH_BYPASS === 'true') {
     return next();
   }
 

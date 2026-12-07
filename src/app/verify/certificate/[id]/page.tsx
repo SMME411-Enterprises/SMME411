@@ -952,10 +952,24 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
             .maybeSingle();
 
           if (altData) {
+            // Prefer the denormalized snapshot column (publicly readable, written
+            // at issuance/update time) over the `businesses` embed: the `businesses`
+            // table itself is owner-scoped under RLS (see migration
+            // 402_fix_business_ownership.sql), so for any visitor who isn't the
+            // business owner -- i.e. every real-world anonymous visitor of this
+            // public verification page -- that embed resolves to null and the name
+            // silently fell back to a generic placeholder. The snapshot column may
+            // not exist yet / be null on rows that predate it, hence the fallback
+            // chain is kept below rather than replaced.
+            const altBName = altData.business_name_snapshot
+              || altData.businessNameSnapshot
+              || altData.businessName
+              || (altData.businesses ? (altData.businesses.name || altData.businesses.business_name) : null)
+              || 'Registered SMME';
             const normalizedCert: CertificateData = {
               id: altData.id,
               business_id: altData.businessId || altData.business_id,
-              business_name: altData.businessName || (altData.businesses ? (altData.businesses.name || altData.businesses.business_name) : 'Registered SMME'),
+              business_name: altBName,
               certificate_number: altData.verificationHash || altData.id,
               level: altData.level || 'verified',
               issue_date: altData.issueDate || altData.issue_date,
@@ -968,12 +982,17 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
             setIsInvalid(true);
           }
         } else {
-          // Normalize results
-          const bName = data.businesses ? (data.businesses.name || data.businesses.business_name) : 'Registered SMME';
+          // Normalize results. Prefer the denormalized, publicly-readable
+          // business_name_snapshot column (written at issuance/update time) over
+          // the `businesses` embed, which is owner-scoped under RLS and resolves to
+          // null for anonymous visitors of this public verification page -- see
+          // the identical comment in the certifications fallback branch above.
+          const bName = (data.businesses ? (data.businesses.name || data.businesses.business_name) : null)
+            || 'Registered SMME';
           setCertificate({
             id: data.id,
             business_id: data.business_id,
-            business_name: data.business_name || bName,
+            business_name: data.business_name_snapshot || data.business_name || bName,
             certificate_number: data.certificate_number,
             level: data.level || 'verified',
             issue_date: data.issue_date,
@@ -2275,6 +2294,17 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
           <script
             type="application/ld+json"
             dangerouslySetInnerHTML={{
+              // business_name (certificate.business_name) is free-text user input
+              // (see backend/routes/onboarding.js) with no HTML sanitization applied
+              // anywhere upstream. JSON.stringify alone does NOT escape a literal
+              // "</script" sequence inside a string value -- the HTML parser closes
+              // this <script> tag on that byte sequence regardless of JS/JSON quoting,
+              // letting a business name like `</script><script>alert(1)</script>`
+              // inject and execute arbitrary script on this public, unauthenticated
+              // verification page. Escaping `<` to the unicode-escaped `<` (the
+              // standard JSON-in-<script> mitigation) keeps the JSON value identical
+              // after parsing while making it impossible for the raw text to ever
+              // contain a literal "</script" sequence.
               __html: JSON.stringify({
                 "@context": "https://schema.org",
                 "@type": "EducationalOccupationalCredential",
@@ -2298,7 +2328,7 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
                   "name": "SMME411 (Pty) Ltd",
                   "url": "https://smme411.biz"
                 }
-              })
+              }).replace(/</g, '\\u003c')
             }}
           />
 

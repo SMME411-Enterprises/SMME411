@@ -19,18 +19,30 @@ import { logWarn } from '../../src/lib/logger.js';
 // Fire-and-forget: never throws, never blocks the caller's response.
 export async function maybeSendCertificateIssuedEmail(businessId, levelName) {
   try {
-    const { data: business } = await supabase
+    // `businesses` has no `name` or `email` column anywhere in
+    // supabase/migrations/*.sql (only `business_name` and `user_id` are
+    // real) -- selecting either of the first two made PostgREST reject
+    // this whole query against a real Supabase project, so `business`
+    // came back null/undefined and this function silently no-opped on
+    // every single call, never sending a real certificate-issued email.
+    // Select only columns that actually exist, and check `error`
+    // explicitly (a real PostgREST error must be visible, not just
+    // swallowed by a falsy `business`).
+    const { data: business, error: businessErr } = await supabase
       .from('businesses')
-      .select('name, business_name, email, user_id')
+      .select('business_name, user_id')
       .eq('id', businessId)
       .maybeSingle();
 
+    if (businessErr) {
+      logWarn('[CertificateNotify] Could not look up business for certificate email:', businessErr.message);
+      return;
+    }
     if (!business) return;
 
-    // Field-agent-onboarded businesses carry a real email on the row
-    // itself; self-service accounts never set one -- fall back to the
-    // owning Supabase Auth user's own account email (same pattern as
-    // backend/lib/trust-score-notifications.js).
+    // No real email column exists on `businesses` (see above) -- the only
+    // real source of a recipient address is the owning Supabase Auth
+    // user's own account email.
     let recipientEmail = business.email;
     if (!recipientEmail && business.user_id && typeof supabase?.auth?.admin?.getUserById === 'function') {
       try {

@@ -791,26 +791,69 @@ router.post('/verify/sars', async (req, res) => {
   }
 });
 
+// Basic South African bank account number shape check (digits only,
+// 6-11 characters -- the real range used by SA retail/business bank
+// accounts). There is no live bank-account verification API integrated
+// anywhere in this codebase (confirmed: no provider key for it exists in
+// .env.example, unlike SMILE_ID_API_KEY/IIDENTIFII_API_KEY for identity),
+// so this can only ever confirm the submitted value is shaped like a real
+// account number -- never that it's a real, open account at that bank.
+function validateBankAccountNumber(value) {
+  const trimmed = (value || '').trim();
+  if (!/^\d{6,11}$/.test(trimmed)) {
+    return { valid: false, error: 'Bank account number must be 6-11 digits' };
+  }
+  return { valid: true, normalized: trimmed };
+}
+
 // Verify Bank Account - CRITICAL: Award points
+//
+// No live bank-account verification registry/API is configured for this
+// deployment (unlike the ID branch, which has real Smile ID/iiDENTIFii
+// production paths) -- this can only ever format-validate the submitted
+// bank details, never confirm the account is real and open. Blocked in
+// production rather than silently awarding real trust-score points for an
+// unverified claim, the same fail-closed posture already enforced for
+// /verify/cipc and /verify/sars in this file.
 router.post('/verify/bank', async (req, res) => {
+  const { bankName, accountNumber } = req.body;
+  const requestId = Math.random().toString(36).substring(2, 11);
+
+  // Resolved server-side, never taken from the request body -- see the
+  // same fix on /verify/manual above.
+  const own = await getOrCreateOwnBusiness(req.user.id);
+  const businessId = own.id;
+
+  if (!bankName || !accountNumber) {
+    await saveVerificationLog('BANK_VERIFICATION_FAILED', 'pending', 'failed', 'Bank verification aborted: Missing fields', { businessId, requestId });
+    return res.status(400).json({
+      success: false,
+      error: 'Missing required fields'
+    });
+  }
+
+  if (process.env.NODE_ENV === 'production') {
+    await saveVerificationLog('BANK_VERIFICATION_FAILED', 'pending', 'failed', 'Bank account registry verification is not configured for production', { businessId, requestId });
+    return res.status(503).json({
+      success: false,
+      error: 'Bank account registry verification is not configured for production'
+    });
+  }
+
+  const accountAnalysis = validateBankAccountNumber(accountNumber);
+  if (!accountAnalysis.valid) {
+    await saveVerificationLog('BANK_VERIFICATION_INVALID', 'pending', 'failed', `Bank verification failed: ${accountAnalysis.error}`, { businessId, requestId });
+    return res.status(400).json({
+      success: false,
+      error: accountAnalysis.error
+    });
+  }
+
   try {
-    const { bankName, accountNumber } = req.body;
-
-    // Resolved server-side, never taken from the request body -- see the
-    // same fix on /verify/manual above.
-    const own = await getOrCreateOwnBusiness(req.user.id);
-    const businessId = own.id;
-
-    if (!bankName || !accountNumber) {
-      return res.status(400).json({
-        success: false,
-        error: 'Missing required fields'
-      });
-    }
-
     const verificationData = {
       bankName,
-      accountNumber,
+      accountNumber: accountAnalysis.normalized,
+      source: 'Format Validation Only (No Live Registry Configured)',
       verifiedAt: new Date()
     };
 
@@ -820,11 +863,14 @@ router.post('/verify/bank', async (req, res) => {
       verificationData
     );
 
+    await saveVerificationLog('BANK_VERIFICATION_SUCCESS', 'pending', 'verified', `Bank details format-verified for ${bankName}`, { businessId, requestId });
+
     res.json({
       success: true,
       ...result
     });
   } catch (error) {
+    await saveVerificationLog('BANK_VERIFICATION_ERROR', 'pending', 'failed', `Bank verification exception: ${error.message}`, { businessId, requestId, error: error.message });
     res.status(500).json({
       success: false,
       error: error.message
@@ -833,32 +879,54 @@ router.post('/verify/bank', async (req, res) => {
 });
 
 // Verify Identity - CRITICAL: Award points
+//
+// This route only ever runs validateSouthAfricanID's offline Luhn/format
+// check -- unlike /verify/smile-identity (and /verify/manual's ID branch),
+// it has no live DHA/Smile ID/iiDENTIFii biometric call at all. Blocked in
+// production for the same reason /verify/cipc, /verify/sars and
+// /verify/bank are: a format-only pass must never award real trust-score
+// points in production.
 router.post('/verify/identity', async (req, res) => {
+  const { idNumber } = req.body;
+  const requestId = Math.random().toString(36).substring(2, 11);
+
+  // Resolved server-side, never taken from the request body -- see the
+  // same fix on /verify/manual above.
+  const own = await getOrCreateOwnBusiness(req.user.id);
+  const businessId = own.id;
+
+  if (!idNumber) {
+    await saveVerificationLog('ID_VERIFICATION_FAILED', 'pending', 'failed', 'Identity verification aborted: Missing fields', { businessId, requestId });
+    return res.status(400).json({
+      success: false,
+      error: 'Missing required fields'
+    });
+  }
+
+  if (process.env.NODE_ENV === 'production') {
+    await saveVerificationLog('ID_VERIFICATION_FAILED', 'pending', 'failed', 'Live identity registry verification is not configured for production on this route (use /verify/smile-identity)', { businessId, requestId });
+    return res.status(503).json({
+      success: false,
+      error: 'Live identity verification is not configured for production on this route'
+    });
+  }
+
+  const idAnalysis = validateSouthAfricanID(idNumber);
+  if (!idAnalysis.valid) {
+    await saveVerificationLog('ID_VERIFICATION_INVALID', 'pending', 'failed', `Identity verification failed: ${idAnalysis.error}`, { businessId, requestId });
+    return res.status(400).json({
+      success: false,
+      error: idAnalysis.error
+    });
+  }
+
   try {
-    const { idNumber } = req.body;
-
-    // Resolved server-side, never taken from the request body -- see the
-    // same fix on /verify/manual above.
-    const own = await getOrCreateOwnBusiness(req.user.id);
-    const businessId = own.id;
-
-    if (!idNumber) {
-      return res.status(400).json({
-        success: false,
-        error: 'Missing required fields'
-      });
-    }
-
-    const idAnalysis = validateSouthAfricanID(idNumber);
-    if (!idAnalysis.valid) {
-      return res.status(400).json({
-        success: false,
-        error: idAnalysis.error
-      });
-    }
-
     const verificationData = {
       idNumber,
+      gender: idAnalysis.gender,
+      citizenship: idAnalysis.citizenship,
+      dob: idAnalysis.dob,
+      source: 'Format Validation Only (No Live Registry Configured)',
       verifiedAt: new Date()
     };
 
@@ -868,11 +936,14 @@ router.post('/verify/identity', async (req, res) => {
       verificationData
     );
 
+    await saveVerificationLog('ID_VERIFICATION_SUCCESS', 'pending', 'verified', 'Identity format-verified (Luhn/DOB check)', { businessId, requestId });
+
     res.json({
       success: true,
       ...result
     });
   } catch (error) {
+    await saveVerificationLog('ID_VERIFICATION_ERROR', 'pending', 'failed', `Identity verification exception: ${error.message}`, { businessId, requestId, error: error.message });
     res.status(500).json({
       success: false,
       error: error.message
@@ -891,13 +962,13 @@ router.post('/verify/smile-identity', async (req, res) => {
     const hasSmileIdKey = isValidProviderKey(smileApiKey);
     const hasIiDENTIFiiKey = isValidProviderKey(iidentifiiApiKey);
 
-    const { businessId, idNumber, selfie, signature } = req.body;
+    const { idNumber, selfie, signature } = req.body;
     const requestId = `smile-req-${Math.random().toString(36).substring(2, 11)}`;
 
-    if (!businessId || !idNumber || !selfie) {
+    if (!idNumber || !selfie) {
       return res.status(400).json({
         success: false,
-        error: 'Missing required fields: businessId, idNumber, or selfie'
+        error: 'Missing required fields: idNumber or selfie'
       });
     }
 
@@ -912,13 +983,16 @@ router.post('/verify/smile-identity', async (req, res) => {
 
     // STRICT FAIL-CLOSED ENFORCEMENT:
     // If no valid live provider key is configured, fail closed immediately with 503!
+    // Checked before resolving/creating a business record below -- there's
+    // no reason to touch the businesses table at all for a request that's
+    // about to be rejected regardless of whose business it is.
     if (!hasSmileIdKey && !hasIiDENTIFiiKey) {
       await saveVerificationLog(
         'BIOMETRIC_MATCH_BLOCKED_UNCONFIGURED',
         'processing',
         'failed',
         'Live biometric selfie matching stream fail-closed: missing or invalid provider credentials (SMILE_ID_API_KEY or IIDENTIFII_API_KEY).',
-        { businessId, idNumber, requestId }
+        { idNumber, requestId }
       );
       return res.status(503).json({
         success: false,
@@ -927,6 +1001,15 @@ router.post('/verify/smile-identity', async (req, res) => {
         requestId
       });
     }
+
+    // Resolved server-side, never taken from the request body -- see the
+    // same fix on /verify/manual above. This route previously trusted a
+    // client-supplied businessId with no ownership check, so any
+    // authenticated caller could verify their OWN real identity/selfie but
+    // award the resulting biometric trust points to a business they don't
+    // own.
+    const own = await getOrCreateOwnBusiness(req.user.id);
+    const businessId = own.id;
 
     // Perform REAL API call using live provider key!
     let verificationSuccess = false;

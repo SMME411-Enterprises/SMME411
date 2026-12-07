@@ -1,6 +1,6 @@
 -- deploy/supabase-consolidated-migrations.sql
 --
--- GENERATED FILE -- all 75 files under supabase/migrations/,
+-- GENERATED FILE -- all 132 files under supabase/migrations/,
 -- concatenated in filename order, for one-time manual application via the
 -- Supabase Dashboard's SQL Editor (Project -> SQL Editor -> New query).
 -- This is a fallback for when `supabase db push` (the normal path -- see
@@ -14,39 +14,46 @@
 -- whole thing cleanly rather than leaving a half-applied schema; fix the
 -- reported error and rerun the whole file from the top.
 --
--- Verified: applied successfully, start to finish, against a throwaway
--- local Postgres 16 instance seeded with minimal Supabase-compatible
--- primitives (auth schema/roles) -- not a substitute for a real Supabase
--- project (storage, realtime, and the real auth.* implementation aren't
--- replicated), but it proves every statement in all 75 files actually
--- runs in the order given. This was apparently never tried before: doing
--- so surfaced and fixed real bugs in the migration history itself -- all
--- the kind that only show up on a genuinely fresh database, invisible to
--- static review -- across 004_tenant_isolation.sql, 005_impact_warehouse.sql,
--- 006_certifications.sql, 013_add_missing_indexes.sql,
--- 016_popia_compliance.sql, 017_multi_tenant.sql,
--- 024_certificate_security.sql, 028_business_directory.sql,
--- 032_trust_centre.sql, and 301_optimize_certificates_certifications_
--- integrity.sql. See each file's own comments for specifics; in short:
--- several early migrations referenced tables/columns that no migration
--- ever created (sales, notifications, audit_logs, business_verifications,
--- businesses.trust_score referenced before 404_protect_trust_score.sql
--- adds it) or that only got created much later (funder_profiles-era
--- funding_applications); a few were accidental near-duplicates of a later,
--- real migration under incompatible schemas (two separate
--- certificate_security.sql / popia_compliance.sql files, two separate
--- tenants tables); and one was a plain operator-precedence bug
--- (`col = auth.jwt()->>'x'::uuid` parses as `->> ('x'::uuid)`, not
--- `(...)::uuid`).
+-- History: an earlier version of this file was hand-verified (applied
+-- successfully, start to finish, against a throwaway local Postgres 16
+-- instance seeded with minimal Supabase-compatible primitives) through
+-- migration 429_kazang_merchant_writes.sql, which surfaced and fixed real
+-- bugs in several early migrations (004, 005, 006, 013, 016, 017, 024,
+-- 028, 032, 301 -- see each file's own comments). That file then silently
+-- drifted out of sync with supabase/migrations/ for an extended period
+-- (stopped at 429 while the real directory grew past it), missing several
+-- later RLS-hardening migrations from the "fresh project" path entirely.
+--
+-- Regenerated 2026-12-07 by scripts/generate-consolidated-migrations.js
+-- to cover all 132 files currently in supabase/migrations/ (up
+-- through 478_pin_search_path_kazang_rpc.sql). This regeneration is a straight,
+-- mechanical concatenation -- it has NOT been re-run end-to-end against a
+-- fresh Postgres instance the way the original 001-429 run was, so the
+-- "hand-verified against a throwaway database" claim above covers only
+-- migrations through 429; everything after that is untested as a fresh-db
+-- replay (each migration file is presumably already tested in the normal
+-- `supabase db push` path against a real project, just not through this
+-- flat-concatenation path). There is also still no CI check that fails
+-- when this file and supabase/migrations/ drift apart again -- regenerate
+-- by hand (or script) whenever a migration is added, until one exists.
+--
+-- A small number of individual migration files (422, 427 as of this
+-- regeneration) wrap their own body in BEGIN;/COMMIT;, which is harmless
+-- applied on its own via `supabase db push` but would commit this whole
+-- consolidated script early if left in place here, breaking the
+-- single-transaction/all-or-nothing guarantee above. This generator
+-- strips just that redundant, standalone BEGIN;/COMMIT; pair from each
+-- such file's copy below (never touching the real source file) so the
+-- outer BEGIN/COMMIT stays the only transaction boundary.
 --
 -- Caveat: this bypasses the Supabase CLI's own migration-tracking table
 -- (supabase_migrations.schema_migrations). If you later also want to use
 -- `supabase db push` from a machine with real network access -- e.g. to
 -- apply NEW migrations added after this file was generated -- the CLI
--- will think none of these 75 have been applied yet and try to
--- rerun them, which will fail (tables/columns already exist). Regenerate
--- this file (same script, just re-run it) to pick up anything added since,
--- or ask for help reconciling the CLI's tracking table first.
+-- will think none of these 132 have been applied yet and try
+-- to rerun them, which will fail (tables/columns already exist).
+-- Regenerate this file (same script, just re-run it) to pick up anything
+-- added since, or ask for help reconciling the CLI's tracking table first.
 --
 -- Source files (in the order applied below):
 --   001_initial_schema.sql
@@ -124,6 +131,63 @@
 --   419_fix_verification_pipeline_rls.sql
 --   420_real_peer_benchmarks.sql
 --   421_bank_accounts.sql
+--   422_fix_overpermissive_rls_policies.sql
+--   423_mentorship.sql
+--   424_stokvel_pools.sql
+--   425_business_referrals.sql
+--   426_forum_posts.sql
+--   427_trust_score_scale_1000.sql
+--   428_certificate_signing.sql
+--   429_kazang_merchant_writes.sql
+--   430_whatsapp_handoff_tickets.sql
+--   431_field_visit_logs.sql
+--   432_investors_and_sponsor_listings.sql
+--   433_trust_score_engine_tables.sql
+--   434_coach_alerts.sql
+--   435_agency_partner_accounts.sql
+--   436_webhook_message_dedup.sql
+--   437_whatsapp_unknown_counts.sql
+--   438_fix_trust_certificate_rls_gaps.sql
+--   439_triage_unreviewed_legacy_rls_baseline.sql
+--   440_fix_critical_rls_gaps.sql
+--   441_fix_field_visit_logs_business_id_type.sql
+--   442_fix_awards_category_ids.sql
+--   443_fix_beneficial_declarations_rls_and_status.sql
+--   444_payment_webhook_idempotency.sql
+--   445_drop_dead_certificate_renewal_system.sql
+--   446_fix_popia_consent_rls.sql
+--   447_business_advisory_reports.sql
+--   448_licence_applications.sql
+--   449_profile_welcome_email_tracking.sql
+--   450_cron_email_idempotency.sql
+--   451_fix_investor_impact_summary_zero_bug.sql
+--   452_business_passports.sql
+--   453_business_events_owner_insert.sql
+--   454_product_intelligence_category_grain.sql
+--   455_event_store_owner_rls.sql
+--   456_workflow_engine.sql
+--   457_benchmark_snapshots_and_region_scoping.sql
+--   458_partner_applications.sql
+--   459_seed_trust_score_rule.sql
+--   460_gemini_file_search_store_refs.sql
+--   461_agency_role.sql
+--   462_make_integration.sql
+--   463_make_inbound_idempotency.sql
+--   464_disbursement_idempotency.sql
+--   465_trust_score_atomic_update.sql
+--   466_email_queue_persistence.sql
+--   467_system_alerts.sql
+--   468_wallet_and_pos_sync.sql
+--   469_fix_user_metadata_rls_and_unguarded_rpc.sql
+--   470_fix_business_conversations_and_fact_tables_rls.sql
+--   471_fix_certificates_duplicate_fk_and_indexes.sql
+--   472_drop_dead_security_definer_view_and_pin_search_paths.sql
+--   473_kazang_wallet_atomic_balance.sql
+--   474_fix_calculate_trust_progress_vocabulary.sql
+--   475_tighten_whatsapp_opt_outs_and_system_alerts.sql
+--   476_notnull_certificate_status_columns.sql
+--   477_add_missing_fk_indexes.sql
+--   478_pin_search_path_kazang_rpc.sql
 
 BEGIN;
 
@@ -5499,11 +5563,25 @@ CREATE POLICY "ledger_entries_service_role_all" ON ledger_entries
 -- 4. `certificate_purchases` tracks the Payfast payment lifecycle for a
 --    paid certification tier so the ITN webhook has something durable and
 --    idempotent to confirm against.
--- 5. `wallet_transactions` -- read/written by several revenue features
---    (WalletEngine, the old client-side CertificationRevenue) -- has never
---    existed as a real table either, so the certification fee debit record
---    the ITN handler writes on a confirmed payment has never actually
---    persisted anywhere real. Creating a real table for it.
+-- 5. `certificate_fee_ledger` (originally named `wallet_transactions` here)
+--    -- the certification fee debit record the ITN handler writes on a
+--    confirmed payment has never actually persisted anywhere real.
+--    Creating a real table for it, named for what it actually is: a
+--    write-only audit record of the Payfast fee charge, not a mutation of
+--    any real wallet balance (the fee was already collected externally via
+--    Payfast, so there's no wallet balance to debit here). Named
+--    `wallet_transactions` originally, which collided with
+--    468_wallet_and_pos_sync.sql's real, later-added `wallet_transactions`
+--    table (the actual backend-synced wallet ledger balance.js reads and
+--    writes) -- same table name, two incompatible schemas and two
+--    unrelated live callers (this file's ITN handler vs.
+--    backend/routes/wallet.js). Since `CREATE TABLE IF NOT EXISTS` runs in
+--    file order, this one (407) would always win on a fresh database,
+--    silently breaking every real wallet.js insert (unknown wallet_id/
+--    payment_method columns, and a type CHECK that rejects 'deposit'/
+--    'withdrawal'/...). Renamed here before this ever ran against a real
+--    project (confirmed via a fresh project's empty migration history) --
+--    no data migration needed.
 --
 -- NOTE (historical): this migration originally left a note here that
 -- agency_partners/agency_commissions didn't exist yet, and that the ITN
@@ -5586,7 +5664,7 @@ DROP POLICY IF EXISTS "certificate_purchases_service_role_all" ON certificate_pu
 CREATE POLICY "certificate_purchases_service_role_all" ON certificate_purchases
   FOR ALL TO service_role USING (true) WITH CHECK (true);
 
-CREATE TABLE IF NOT EXISTS wallet_transactions (
+CREATE TABLE IF NOT EXISTS certificate_fee_ledger (
   id TEXT PRIMARY KEY,
   business_id UUID NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
   amount NUMERIC(12,2) NOT NULL,
@@ -5599,17 +5677,17 @@ CREATE TABLE IF NOT EXISTS wallet_transactions (
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
-CREATE INDEX IF NOT EXISTS idx_wallet_transactions_business ON wallet_transactions(business_id);
+CREATE INDEX IF NOT EXISTS idx_certificate_fee_ledger_business ON certificate_fee_ledger(business_id);
 
-ALTER TABLE wallet_transactions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE certificate_fee_ledger ENABLE ROW LEVEL SECURITY;
 
-DROP POLICY IF EXISTS "wallet_transactions_owner_select" ON wallet_transactions;
-CREATE POLICY "wallet_transactions_owner_select" ON wallet_transactions
+DROP POLICY IF EXISTS "certificate_fee_ledger_owner_select" ON certificate_fee_ledger;
+CREATE POLICY "certificate_fee_ledger_owner_select" ON certificate_fee_ledger
   FOR SELECT TO authenticated
   USING (business_id IN (SELECT id FROM businesses WHERE user_id = auth.uid()));
 
-DROP POLICY IF EXISTS "wallet_transactions_service_role_all" ON wallet_transactions;
-CREATE POLICY "wallet_transactions_service_role_all" ON wallet_transactions
+DROP POLICY IF EXISTS "certificate_fee_ledger_service_role_all" ON certificate_fee_ledger;
+CREATE POLICY "certificate_fee_ledger_service_role_all" ON certificate_fee_ledger
   FOR ALL TO service_role USING (true) WITH CHECK (true);
 
 -- ===================================================================
@@ -5686,8 +5764,13 @@ CREATE TABLE IF NOT EXISTS funder_profiles (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-DROP POLICY IF EXISTS rls_tenant_funding_applications ON public.funding_applications;
-
+-- No DROP POLICY for rls_tenant_funding_applications here: on a genuinely
+-- fresh database funding_applications doesn't exist yet at this point
+-- (004_tenant_isolation.sql and 010_enforce_rls.sql both deliberately skip
+-- creating it, since the table itself is never created until right below)
+-- -- DROP POLICY ... ON <nonexistent table> fails outright, unlike
+-- ALTER TABLE IF EXISTS. Confirmed live against a fresh project. Nothing to
+-- drop: this table has never had that policy applied anywhere real.
 CREATE TABLE IF NOT EXISTS funding_applications (
   id TEXT PRIMARY KEY,
   business_id UUID NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
@@ -6696,9 +6779,45 @@ CREATE POLICY "bank_accounts_service_role_all" ON bank_accounts
 -- ===================================================================
 
 -- supabase/migrations/422_fix_overpermissive_rls_policies.sql
--- Closes three RLS policies that granted unrestricted write access to any
--- caller holding the public anon key, not just the app's own authenticated
--- flows. See the migration file itself for the full rationale per table.
+-- Closes three RLS policies discovered during a fresh security sweep that
+-- granted unrestricted write access to any caller holding the public anon
+-- key (shipped in every browser bundle), not just the app's own
+-- authenticated flows:
+--
+-- 1. business_trust_stack: "Allow write access to business trust stack"
+--    (FOR ALL TO public USING (true) WITH CHECK (true)) let anyone directly
+--    rewrite any business's Trust Score composition via PostgREST, with no
+--    scoping to the owning business or any real role check. The one
+--    client-side writer (src/lib/trust/trust-stack.ts's
+--    addTrustVerification) is unreferenced anywhere in the app today, but
+--    the policy itself was the actual exposure regardless of whether any
+--    current UI calls it -- PostgREST honors it for any direct REST
+--    request. Dropped entirely; writes to this table should go through a
+--    real server-side verification path when that's built, using the
+--    service-role key.
+--
+-- 2. business_rules / workflow_instances: each already had a correct
+--    "Service role can manage ..." policy. A prior pass of this
+--    comment claimed both tables "are only ever written by
+--    src/lib/rules/rules-engine.ts" -- that file has never existed in
+--    this repo; a later audit found zero real code anywhere that reads or
+--    writes either table, client-side or server-side. The real fact,
+--    unchanged by that error: no client-side code touches either table
+--    today, so the "Public insert/update/delete" policies alongside them,
+--    added "to prevent client-side failures" per their own comment, were
+--    unrestricted CRUD for every unauthenticated caller with nothing in
+--    the app actually relying on it. Dropped.
+--
+-- 3. certificate_audit_logs: "Allow insert access to certificate audit
+--    logs" (FOR INSERT TO public WITH CHECK (true)) let anyone forge an
+--    audit-log row for any certificate_id, including action_type
+--    'generate'/'revoke' entries that never happened -- undermining the
+--    one property an audit log needs (that its entries can be trusted).
+--    No code anywhere currently inserts into this table (verified by
+--    search), so nothing depends on public insert access either. Dropped;
+--    public SELECT is kept since the audit trail itself isn't sensitive
+--    to read.
+
 
 DROP POLICY IF EXISTS "Allow write access to business trust stack" ON public.business_trust_stack;
 
@@ -6718,8 +6837,13 @@ DROP POLICY IF EXISTS "Allow insert access to certificate audit logs" ON certifi
 
 -- supabase/migrations/423_mentorship.sql
 -- Real peer-mentorship network, replacing src/lib/network/mentorship.ts's
--- hardcoded 2-mentor list and fake requestMentorship() success. See the
--- migration file itself for the full rationale.
+-- hardcoded 2-mentor list (returned identically for every business) and
+-- requestMentorship()'s always-succeeds fake "you will receive a WhatsApp
+-- invitation shortly" response with no real backend call behind it.
+--
+-- A mentor is a business on the platform that has opted in -- mentors.
+-- business_id gives real identity/trust_score/industry via a join to
+-- businesses, rather than inventing a name and a trust score.
 
 CREATE TABLE IF NOT EXISTS public.mentors (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -6752,9 +6876,12 @@ CREATE INDEX IF NOT EXISTS idx_mentorship_requests_requester ON public.mentorshi
 ALTER TABLE public.mentors ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.mentorship_requests ENABLE ROW LEVEL SECURITY;
 
+-- Mentor directory is public read (same pattern as business_directory) so
+-- any business can browse who's available before requesting.
 CREATE POLICY "mentors_public_read" ON public.mentors
     FOR SELECT USING (is_active = true);
 
+-- A business can only ever manage its own mentor profile.
 CREATE POLICY "mentors_owner_manage" ON public.mentors
     FOR ALL TO authenticated
     USING (business_id IN (SELECT id FROM public.businesses WHERE user_id = auth.uid()))
@@ -6763,6 +6890,8 @@ CREATE POLICY "mentors_owner_manage" ON public.mentors
 CREATE POLICY "mentors_service_role_all" ON public.mentors
     FOR ALL TO service_role USING (true) WITH CHECK (true);
 
+-- A mentorship request is visible to its requester and to the mentor being
+-- requested (both sides of the connection) -- not the general public.
 CREATE POLICY "mentorship_requests_participant_read" ON public.mentorship_requests
     FOR SELECT TO authenticated
     USING (
@@ -6774,6 +6903,7 @@ CREATE POLICY "mentorship_requests_requester_insert" ON public.mentorship_reques
     FOR INSERT TO authenticated
     WITH CHECK (requester_business_id IN (SELECT id FROM public.businesses WHERE user_id = auth.uid()));
 
+-- Only the mentor side can update a request's status (accept/decline/complete).
 CREATE POLICY "mentorship_requests_mentor_update" ON public.mentorship_requests
     FOR UPDATE TO authenticated
     USING (mentor_id IN (SELECT id FROM public.mentors WHERE business_id IN (SELECT id FROM public.businesses WHERE user_id = auth.uid())));
@@ -6787,8 +6917,19 @@ CREATE POLICY "mentorship_requests_service_role_all" ON public.mentorship_reques
 
 -- supabase/migrations/424_stokvel_pools.sql
 -- Real cooperative bulk-buying pools, replacing StokvelsTab.tsx's 3
--- hardcoded pools and its fake handleCreatePool(). See the migration file
--- itself for the full rationale.
+-- hardcoded pools (fake member counts, fake "estimated savings" figures,
+-- a fake lead captain name, and a fake "joined" toggle that lived only in
+-- component state) and its handleCreatePool(), which fabricated a whole
+-- new pool record -- captain name, savings estimate, next order date --
+-- with nothing ever persisted anywhere.
+--
+-- A pool's captain is a real business on the platform (captain_business_id
+-- joins to businesses for a real name, same pattern as mentors.business_id
+-- in 423_mentorship.sql). Membership and member counts are real rows in
+-- stokvel_pool_members, not a number invented at render time. There is no
+-- real "estimated monthly savings" signal available anywhere in this
+-- schema, so savings_estimate is captured as the captain's own optional,
+-- clearly-labeled estimate rather than presented as a calculated figure.
 
 CREATE TABLE IF NOT EXISTS public.stokvel_pools (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -6821,9 +6962,12 @@ CREATE INDEX IF NOT EXISTS idx_stokvel_pool_members_business ON public.stokvel_p
 ALTER TABLE public.stokvel_pools ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.stokvel_pool_members ENABLE ROW LEVEL SECURITY;
 
+-- Pool directory is public read (same pattern as business_directory and
+-- mentors) so any business can browse active pools before joining.
 CREATE POLICY "stokvel_pools_public_read" ON public.stokvel_pools
     FOR SELECT USING (is_active = true);
 
+-- Only the captain's own business can manage the pool it created.
 CREATE POLICY "stokvel_pools_captain_manage" ON public.stokvel_pools
     FOR ALL TO authenticated
     USING (captain_business_id IN (SELECT id FROM public.businesses WHERE user_id = auth.uid()))
@@ -6832,9 +6976,13 @@ CREATE POLICY "stokvel_pools_captain_manage" ON public.stokvel_pools
 CREATE POLICY "stokvel_pools_service_role_all" ON public.stokvel_pools
     FOR ALL TO service_role USING (true) WITH CHECK (true);
 
+-- Membership rows are public read so a pool's member count is a real
+-- count, not an invented number -- the same public-directory posture as
+-- the pools themselves.
 CREATE POLICY "stokvel_pool_members_public_read" ON public.stokvel_pool_members
     FOR SELECT USING (true);
 
+-- A business can only ever join/leave on its own behalf.
 CREATE POLICY "stokvel_pool_members_self_insert" ON public.stokvel_pool_members
     FOR INSERT TO authenticated
     WITH CHECK (business_id IN (SELECT id FROM public.businesses WHERE user_id = auth.uid()));
@@ -6852,10 +7000,23 @@ CREATE POLICY "stokvel_pool_members_service_role_all" ON public.stokvel_pool_mem
 
 -- supabase/migrations/425_business_referrals.sql
 -- Real SMME-to-SMME peer referrals, replacing ReferralTab.tsx's hardcoded
--- stats and referrals.ts's trackReferral(), which never persisted
--- anywhere. Distinct from partner_referrals (agency/field-agent commission
--- pipeline) -- this is peer-to-peer, no agent involved. See the migration
--- file itself for the full rationale.
+-- stats (given: 12, received: 8, conversionRate: 0.75, rewards: 1200) and
+-- src/lib/network/referrals.ts's trackReferral(), which pushed into an
+-- in-memory array that getReferralStats() never read -- every visitor saw
+-- the same fake numbers no matter how many (zero) referrals they'd
+-- actually sent, and the UI claimed "R100 airtime credit pending
+-- registration" with no real reward tracking behind it anywhere.
+--
+-- This is a distinct domain from partner_referrals (409_agency_partners_
+-- and_referrals.sql), which is the agency/field-agent commission pipeline
+-- (external partners earning payouts for referring businesses, admin-
+-- operated). business_referrals is peer-to-peer: any trader on the
+-- platform referring a neighbouring business, with no agent involved.
+--
+-- referred_phone_normalized (digits only) lets conversion detection match
+-- a newly-registered business's real profiles.phone against a pending
+-- referral without depending on how the phone number was formatted when
+-- the referral was created.
 
 CREATE TABLE IF NOT EXISTS public.business_referrals (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -6877,6 +7038,9 @@ CREATE INDEX IF NOT EXISTS idx_business_referrals_status ON public.business_refe
 
 ALTER TABLE public.business_referrals ENABLE ROW LEVEL SECURITY;
 
+-- Referral records are private to the referrer -- not a public directory
+-- like mentors/stokvel_pools, since they contain a third party's name and
+-- phone number before that business has ever signed up.
 CREATE POLICY "business_referrals_referrer_read" ON public.business_referrals
     FOR SELECT TO authenticated
     USING (referrer_business_id IN (SELECT id FROM public.businesses WHERE user_id = auth.uid()));
@@ -6893,9 +7057,21 @@ CREATE POLICY "business_referrals_service_role_all" ON public.business_referrals
 -- ===================================================================
 
 -- supabase/migrations/426_forum_posts.sql
--- Real peer discussion forum, replacing ForumTab.tsx's hardcoded posts and
--- fake voice-note player. See the migration file itself for the full
--- rationale.
+-- Real peer discussion forum, replacing ForumTab.tsx's 3 hardcoded posts
+-- (fake authors, businesses, townships, trust scores, upvote/comment
+-- counts, and a fake "voice note" player that never played real audio)
+-- and its handleCreatePost(), which hardcoded the poster as "Thokozani
+-- Nkwanyana" / "Gugulethu Spaza Traders" for every single caller and never
+-- persisted anywhere -- every visitor saw the same 3 posts regardless of
+-- who had actually posted what.
+--
+-- A post's author is a real business on the platform (business_id joins
+-- to businesses for a real name/industry/trust score, same pattern as
+-- mentors.business_id). Upvotes and comments are real rows, not invented
+-- numbers -- forum_post_votes lets a count be computed honestly and also
+-- lets a business toggle their own vote. The fake voice-note attachment
+-- had no real audio pipeline behind it anywhere in this codebase, so it
+-- is dropped rather than carried forward as another fake button.
 
 CREATE TABLE IF NOT EXISTS public.forum_posts (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -6934,6 +7110,9 @@ ALTER TABLE public.forum_posts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.forum_post_votes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.forum_post_comments ENABLE ROW LEVEL SECURITY;
 
+-- The forum is a public town hall -- same public-read posture as
+-- mentors/stokvel_pools -- but only the poster's own business can create
+-- or manage its own posts.
 CREATE POLICY "forum_posts_public_read" ON public.forum_posts
     FOR SELECT USING (true);
 
@@ -6944,6 +7123,9 @@ CREATE POLICY "forum_posts_author_insert" ON public.forum_posts
 CREATE POLICY "forum_posts_service_role_all" ON public.forum_posts
     FOR ALL TO service_role USING (true) WITH CHECK (true);
 
+-- Votes are public read (so a real upvote count can be computed, same
+-- pattern as stokvel_pool_members) but a business can only ever cast or
+-- remove its own vote.
 CREATE POLICY "forum_post_votes_public_read" ON public.forum_post_votes
     FOR SELECT USING (true);
 
@@ -6969,20 +7151,96 @@ CREATE POLICY "forum_post_comments_service_role_all" ON public.forum_post_commen
     FOR ALL TO service_role USING (true) WITH CHECK (true);
 
 -- ===================================================================
+-- FILE: 427_trust_score_scale_1000.sql
+-- ===================================================================
+
+-- 427: Move Trust Scores from the legacy 0-100 scale to 0-1000
+-- Tiers: Bronze 0-599, Silver 600-749, Gold 750-849, Platinum 850-949, Diamond 950-1000.
+-- Matches src/lib/score/trustScale.ts and src/lib/trust/TrustScoreEngine.ts.
+-- Runs after 404_protect_trust_score.sql, which added both score columns with a
+-- 0-100 CHECK and a trigger that reverts trust-score writes not made as
+-- service_role. Migrations don't run as service_role, so the trigger is
+-- disabled for the conversion only. Only values <= 100 (the legacy scale) are converted.
+
+
+DO $$
+DECLARE
+  c RECORD;
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'businesses'
+      AND column_name IN ('trust_score', 'trustScore')
+  ) THEN
+    -- Drop every CHECK on businesses that limits either score column
+    FOR c IN
+      SELECT conname FROM pg_constraint
+      WHERE conrelid = 'public.businesses'::regclass AND contype = 'c'
+        AND (pg_get_constraintdef(oid) ILIKE '%trust_score%' OR pg_get_constraintdef(oid) LIKE '%"trustScore"%')
+    LOOP
+      EXECUTE format('ALTER TABLE public.businesses DROP CONSTRAINT %I', c.conname);
+    END LOOP;
+
+    IF EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'trg_protect_trust_score' AND tgrelid = 'public.businesses'::regclass) THEN
+      ALTER TABLE public.businesses DISABLE TRIGGER trg_protect_trust_score;
+    END IF;
+
+    IF EXISTS (SELECT 1 FROM information_schema.columns
+               WHERE table_schema = 'public' AND table_name = 'businesses' AND column_name = 'trust_score') THEN
+      UPDATE public.businesses SET trust_score = trust_score * 10 WHERE trust_score <= 100;
+      ALTER TABLE public.businesses ADD CONSTRAINT businesses_trust_score_check CHECK (trust_score BETWEEN 0 AND 1000);
+    END IF;
+
+    IF EXISTS (SELECT 1 FROM information_schema.columns
+               WHERE table_schema = 'public' AND table_name = 'businesses' AND column_name = 'trustScore') THEN
+      UPDATE public.businesses SET "trustScore" = "trustScore" * 10 WHERE "trustScore" <= 100;
+      ALTER TABLE public.businesses ADD CONSTRAINT "businesses_trustScore_check" CHECK ("trustScore" BETWEEN 0 AND 1000);
+    END IF;
+
+    IF EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'trg_protect_trust_score' AND tgrelid = 'public.businesses'::regclass) THEN
+      ALTER TABLE public.businesses ENABLE TRIGGER trg_protect_trust_score;
+    END IF;
+  END IF;
+END $$;
+
+-- Trust Score history
+DO $$
+BEGIN
+  IF to_regclass('public.trust_score_timeline') IS NOT NULL THEN
+    UPDATE public.trust_score_timeline SET score = score * 10 WHERE score <= 100;
+    ALTER TABLE public.trust_score_timeline DROP CONSTRAINT IF EXISTS trust_score_timeline_score_check;
+    ALTER TABLE public.trust_score_timeline ADD CONSTRAINT trust_score_timeline_score_check CHECK (score BETWEEN 0 AND 1000);
+  END IF;
+END $$;
+
+-- ===================================================================
 -- FILE: 428_certificate_signing.sql
 -- ===================================================================
 
 -- supabase/migrations/428_certificate_signing.sql
--- Real RSA-SHA256 certificate signing. Nullable columns: a certificate
--- issued before this migration has no signature at all (treated as "not
--- cryptographically verifiable", still valid by status/expiry); one that
--- carries a signature but fails to verify is treated as tampered. See the
--- migration file itself for the full rationale.
+-- Real RSA-SHA256 certificate signing, replacing the honestly-documented
+-- gap noted in 006_certifications.sql/CertificateEngine.ts: verification_
+-- hash was always a random, unguessable lookup token, never a signature
+-- over the certificate's own fields -- nothing detected a certifications
+-- row whose level/business_id/dates were altered after issuance.
+--
+-- These three columns are nullable: a certificate issued before this
+-- migration has no signature at all, which CertificateEngine.
+-- verifyCertificate() treats as "not cryptographically verifiable" (still
+-- valid by status/expiry) rather than invalid. A certificate that DOES
+-- carry a signature but fails to verify is treated as tampered and
+-- rejected outright. See src/lib/certificates/CertificateEngine.ts and
+-- backend/lib/certificate-signing.js for the signing/verification logic.
 
 ALTER TABLE certifications
     ADD COLUMN IF NOT EXISTS signature TEXT,
     ADD COLUMN IF NOT EXISTS signature_algorithm TEXT,
     ADD COLUMN IF NOT EXISTS signing_key_version TEXT;
+
+-- No RLS changes needed: certifications is already public-SELECT (so
+-- anyone verifying a certificate can read its signature) and service-
+-- role-only INSERT/UPDATE (407_certificate_issuance_hardening.sql) --
+-- these new columns inherit that same policy automatically.
 
 -- ===================================================================
 -- FILE: 429_kazang_merchant_writes.sql
@@ -6998,6 +7256,3157 @@ ALTER TABLE certifications
 -- Kazang) -- but the column itself was never relaxed, so every real call
 -- hit a NOT NULL constraint violation and the feature could never work.
 ALTER TABLE kazang_merchants ALTER COLUMN api_key_hash DROP NOT NULL;
+
+-- ===================================================================
+-- FILE: 430_whatsapp_handoff_tickets.sql
+-- ===================================================================
+
+-- supabase/migrations/430_whatsapp_handoff_tickets.sql
+--
+-- message-processor.ts's triggerAgentHandoff/getHandoffQueue used to keep
+-- the entire human-advisor handoff queue in a single in-process array
+-- (HANDOFF_TICKETS). A backend restart or redeploy -- routine in any
+-- container/serverless deployment -- silently wiped every pending ticket,
+-- including ones raised by a billing dispute or a user stuck for two
+-- consecutive messages, with no record anywhere that they ever existed.
+-- It also never worked across more than one server instance.
+
+CREATE TABLE IF NOT EXISTS whatsapp_handoff_tickets (
+  id TEXT PRIMARY KEY,
+  phone_number TEXT NOT NULL,
+  business_name TEXT,
+  reason TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'PENDING_AGENT' CHECK (status IN ('PENDING_AGENT', 'IN_PROGRESS', 'RESOLVED')),
+  priority TEXT NOT NULL DEFAULT 'HIGH' CHECK (priority IN ('HIGH', 'MEDIUM', 'URGENT')),
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_whatsapp_handoff_tickets_status ON whatsapp_handoff_tickets(status);
+CREATE INDEX IF NOT EXISTS idx_whatsapp_handoff_tickets_created_at ON whatsapp_handoff_tickets(created_at);
+
+ALTER TABLE whatsapp_handoff_tickets ENABLE ROW LEVEL SECURITY;
+
+-- Written and read only by the backend (service role) -- the inbound
+-- WhatChimp webhook creates tickets, and the admin-gated
+-- GET /api/whatsapp/whatchimp/handoff-queue route (requireWhatsAppAdminOrAuth)
+-- reads them. No end-user client reads or writes this table directly.
+DROP POLICY IF EXISTS "whatsapp_handoff_tickets_service_role_all" ON whatsapp_handoff_tickets;
+CREATE POLICY "whatsapp_handoff_tickets_service_role_all" ON whatsapp_handoff_tickets
+  FOR ALL TO service_role USING (true) WITH CHECK (true);
+
+-- ===================================================================
+-- FILE: 431_field_visit_logs.sql
+-- ===================================================================
+
+-- supabase/migrations/431_field_visit_logs.sql
+--
+-- FieldAgentApp.tsx's "Field Visits" tab used to show a hardcoded, static
+-- list of four invented businesses (names, addresses, and a fabricated
+-- "recommended stock" line that was never wired to any real inventory
+-- signal) with a toggle that only flipped local React state -- nothing
+-- was ever persisted, so a visit "logged" by an agent was gone the moment
+-- the tab unmounted or the page reloaded, and the weekly progress chart
+-- was reduced to counting that same in-memory array.
+--
+-- This table gives a field agent's visit check-ins a real, durable record,
+-- attributable to the real signed-in agent (profiles.role = 'agent', see
+-- 414_field_agent_role.sql) rather than the "Officer Gugulethu" placeholder
+-- name the UI used to hardcode regardless of who was actually signed in.
+
+CREATE TABLE IF NOT EXISTS field_visit_logs (
+  id TEXT PRIMARY KEY,
+  business_id TEXT NOT NULL REFERENCES businesses(id),
+  agent_id UUID NOT NULL REFERENCES auth.users(id),
+  visited BOOLEAN NOT NULL DEFAULT true,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_field_visit_logs_agent_created ON field_visit_logs(agent_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_field_visit_logs_business ON field_visit_logs(business_id);
+
+ALTER TABLE field_visit_logs ENABLE ROW LEVEL SECURITY;
+
+-- Agents may read their own check-in history. All writes go through the
+-- backend's requireFieldAgentRole-gated route (service role), matching
+-- businesses' own insert policy, which a field agent checking in on
+-- someone else's business record could never satisfy directly from the
+-- client (auth.uid() = user_id does not hold for the business being
+-- visited).
+DROP POLICY IF EXISTS "field_visit_logs_agent_own_select" ON field_visit_logs;
+CREATE POLICY "field_visit_logs_agent_own_select" ON field_visit_logs
+  FOR SELECT TO authenticated
+  USING (agent_id = auth.uid());
+
+DROP POLICY IF EXISTS "field_visit_logs_service_role_all" ON field_visit_logs;
+CREATE POLICY "field_visit_logs_service_role_all" ON field_visit_logs
+  FOR ALL TO service_role USING (true) WITH CHECK (true);
+
+-- ===================================================================
+-- FILE: 432_investors_and_sponsor_listings.sql
+-- ===================================================================
+
+-- supabase/migrations/432_investors_and_sponsor_listings.sql
+--
+-- `investors` and `sponsor_listings` never actually existed as tables:
+-- backend/routes/investors.js's GET/POST /api/investors and
+-- backend/routes/sponsors.js's GET/POST /api/sponsors and the
+-- /payments/payfast-itn webhook already read/write them via Supabase, with
+-- every call silently failing (caught and logged, or in sponsors.js's POST
+-- case now correctly surfaced as a 500 per the fix in backend/routes/
+-- sponsors.js) and falling back to a non-durable store instead -- an
+-- in-memory Map in backend/db/sqlite.js (despite its filename, not actual
+-- SQLite -- it resets to empty on every server restart) for investors.js,
+-- and a plain in-process array for sponsors.js. Neither registered
+-- investor nor paid sponsor listing has ever actually survived a restart
+-- or been visible across multiple server instances. Creating the tables
+-- the code already assumes exist, matching their columns exactly, rather
+-- than building a new feature.
+--
+-- Same known gap already documented for agency_partners/investor_commitments:
+-- no real investor-user or sponsor-user identity/auth system exists, so
+-- these self-service forms (POST /api/investors, POST /api/sponsors) stay
+-- public, and reading/updating is service-role only via the already
+-- admin-gated (investors.js) or webhook-only (sponsors.js) backend routes.
+
+CREATE TABLE IF NOT EXISTS investors (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  phone TEXT DEFAULT '',
+  fund_type TEXT DEFAULT 'Venture & Growth',
+  ticket_size TEXT DEFAULT 'R100,000 - R1,000,000',
+  asset_allocation TEXT DEFAULT 'R10,000,000',
+  active_deals INTEGER DEFAULT 1,
+  min_ticket TEXT DEFAULT 'R50,000',
+  status TEXT NOT NULL DEFAULT 'active',
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+ALTER TABLE investors ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "investors_service_role_all" ON investors;
+CREATE POLICY "investors_service_role_all" ON investors
+  FOR ALL TO service_role USING (true) WITH CHECK (true);
+
+CREATE TABLE IF NOT EXISTS sponsor_listings (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  url TEXT NOT NULL,
+  logo_text TEXT DEFAULT 'SMME',
+  logo_bg TEXT DEFAULT 'bg-indigo-600',
+  expiry_date TEXT,
+  duration_days INTEGER DEFAULT 30,
+  fee_paid NUMERIC(10,2) DEFAULT 299,
+  payment_confirmed BOOLEAN NOT NULL DEFAULT false,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_sponsor_listings_payment_confirmed ON sponsor_listings(payment_confirmed);
+
+ALTER TABLE sponsor_listings ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "sponsor_listings_service_role_all" ON sponsor_listings;
+CREATE POLICY "sponsor_listings_service_role_all" ON sponsor_listings
+  FOR ALL TO service_role USING (true) WITH CHECK (true);
+
+-- ===================================================================
+-- FILE: 433_trust_score_engine_tables.sql
+-- ===================================================================
+
+-- supabase/migrations/433_trust_score_engine_tables.sql
+--
+-- src/lib/trust/TrustScoreEngine.ts (the component-based 0-1000 trust score
+-- used for the "Transparent Trust Breakdown" view) reads/writes four tables
+-- that never actually existed in any prior migration: business_trust_scores,
+-- trust_score_history, trust_score_audit, trust_level_changes. Every single
+-- addPoints() call across the app (Kazang VAS sales, onboarding steps, event
+-- tracking, trust-stack-service.ts) has therefore always failed silently --
+-- caught and swallowed by empty `catch {}` blocks -- so no component score
+-- has ever actually persisted, regardless of real business activity.
+-- Downstream, src/lib/trust/trust-centre-service.ts's getTrustScoreSummary()
+-- then always hit its "Score not found" catch branch and fabricated a fixed
+-- fake "overall: 785, level: 'SILVER'" result for every business, which is
+-- fixed separately in this same change. Creating the tables the engine
+-- already assumes exist, matching the exact columns it reads/writes,
+-- rather than building a new feature (same pattern as migration 432).
+--
+-- This does NOT touch businesses.trust_score, the separate authoritative
+-- score already read everywhere else in the app (AIAdvisorHub, dashboards,
+-- ledger bumps) -- that field is deliberately left alone to avoid creating
+-- a second, divergent trust score; this component system is supplementary
+-- transparency detail for the Trust Centre breakdown view only.
+
+CREATE TABLE IF NOT EXISTS business_trust_scores (
+  business_id UUID PRIMARY KEY REFERENCES businesses(id) ON DELETE CASCADE,
+  component_scores JSONB NOT NULL DEFAULT '{}'::jsonb,
+  calculated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS trust_score_history (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  business_id UUID NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+  overall_score INTEGER NOT NULL,
+  level TEXT NOT NULL,
+  component_scores JSONB NOT NULL DEFAULT '{}'::jsonb,
+  calculated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_trust_score_history_business ON trust_score_history(business_id, calculated_at DESC);
+
+CREATE TABLE IF NOT EXISTS trust_score_audit (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  business_id UUID NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+  component TEXT NOT NULL,
+  points_added NUMERIC NOT NULL,
+  new_score NUMERIC NOT NULL,
+  reason TEXT,
+  metadata JSONB DEFAULT '{}'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_trust_score_audit_business ON trust_score_audit(business_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS trust_level_changes (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  business_id UUID NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+  previous_level TEXT NOT NULL,
+  new_level TEXT NOT NULL,
+  changed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  metadata JSONB DEFAULT '{}'::jsonb
+);
+
+CREATE INDEX IF NOT EXISTS idx_trust_level_changes_business ON trust_level_changes(business_id, changed_at DESC);
+
+ALTER TABLE business_trust_scores ENABLE ROW LEVEL SECURITY;
+ALTER TABLE trust_score_history ENABLE ROW LEVEL SECURITY;
+ALTER TABLE trust_score_audit ENABLE ROW LEVEL SECURITY;
+ALTER TABLE trust_level_changes ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "business_trust_scores_owner_select" ON business_trust_scores;
+CREATE POLICY "business_trust_scores_owner_select" ON business_trust_scores
+  FOR SELECT TO authenticated
+  USING (business_id IN (SELECT id FROM businesses WHERE user_id = auth.uid()));
+DROP POLICY IF EXISTS "business_trust_scores_service_role_all" ON business_trust_scores;
+CREATE POLICY "business_trust_scores_service_role_all" ON business_trust_scores
+  FOR ALL TO service_role USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS "trust_score_history_owner_select" ON trust_score_history;
+CREATE POLICY "trust_score_history_owner_select" ON trust_score_history
+  FOR SELECT TO authenticated
+  USING (business_id IN (SELECT id FROM businesses WHERE user_id = auth.uid()));
+DROP POLICY IF EXISTS "trust_score_history_service_role_all" ON trust_score_history;
+CREATE POLICY "trust_score_history_service_role_all" ON trust_score_history
+  FOR ALL TO service_role USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS "trust_score_audit_owner_select" ON trust_score_audit;
+CREATE POLICY "trust_score_audit_owner_select" ON trust_score_audit
+  FOR SELECT TO authenticated
+  USING (business_id IN (SELECT id FROM businesses WHERE user_id = auth.uid()));
+DROP POLICY IF EXISTS "trust_score_audit_service_role_all" ON trust_score_audit;
+CREATE POLICY "trust_score_audit_service_role_all" ON trust_score_audit
+  FOR ALL TO service_role USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS "trust_level_changes_owner_select" ON trust_level_changes;
+CREATE POLICY "trust_level_changes_owner_select" ON trust_level_changes
+  FOR SELECT TO authenticated
+  USING (business_id IN (SELECT id FROM businesses WHERE user_id = auth.uid()));
+DROP POLICY IF EXISTS "trust_level_changes_service_role_all" ON trust_level_changes;
+CREATE POLICY "trust_level_changes_service_role_all" ON trust_level_changes
+  FOR ALL TO service_role USING (true) WITH CHECK (true);
+
+-- ===================================================================
+-- FILE: 434_coach_alerts.sql
+-- ===================================================================
+
+-- supabase/migrations/434_coach_alerts.sql
+--
+-- src/lib/coach/automatic-business-coach.ts's storeAlerts() has always
+-- upserted into a coach_alerts table that never existed in any prior
+-- migration -- every call threw and was swallowed by a catch block logging
+-- "Skipping db upsert for coach alert in sandbox environment," mischaracterizing
+-- a structurally broken write (missing table, not an environment/sandbox
+-- condition) as expected behavior. The alerts themselves are computed
+-- honestly from real data and returned to the caller for the current
+-- request, but no alert history has ever actually persisted. Creating the
+-- table the code already assumes exists, matching its columns exactly
+-- (same pattern as migrations 432/433).
+
+CREATE TABLE IF NOT EXISTS coach_alerts (
+  id TEXT PRIMARY KEY,
+  business_id UUID NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+  type TEXT NOT NULL CHECK (type IN ('warning', 'opportunity', 'achievement', 'recommendation')),
+  severity TEXT NOT NULL CHECK (severity IN ('low', 'medium', 'high', 'critical')),
+  title TEXT NOT NULL,
+  description TEXT NOT NULL,
+  action TEXT,
+  metadata JSONB DEFAULT '{}'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  is_resolved BOOLEAN NOT NULL DEFAULT FALSE
+);
+
+CREATE INDEX IF NOT EXISTS idx_coach_alerts_business ON coach_alerts(business_id, created_at DESC);
+
+ALTER TABLE coach_alerts ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "coach_alerts_owner_select" ON coach_alerts;
+CREATE POLICY "coach_alerts_owner_select" ON coach_alerts
+  FOR SELECT TO authenticated
+  USING (business_id IN (SELECT id FROM businesses WHERE user_id = auth.uid()));
+
+DROP POLICY IF EXISTS "coach_alerts_service_role_all" ON coach_alerts;
+CREATE POLICY "coach_alerts_service_role_all" ON coach_alerts
+  FOR ALL TO service_role USING (true) WITH CHECK (true);
+
+-- ===================================================================
+-- FILE: 435_agency_partner_accounts.sql
+-- ===================================================================
+
+-- supabase/migrations/435_agency_partner_accounts.sql
+--
+-- Real distribution infrastructure for agency partners (SEDA/SEFA/NYDA/dti/
+-- municipalities) to refer businesses to SMME411 once an actual partnership
+-- is onboarded by an admin -- this does NOT seed or imply any such
+-- partnership exists; agency_partners still has zero rows unless an admin
+-- explicitly creates one via PartnerPortal.tsx / POST /api/partners.
+--
+-- 409_agency_partners_and_referrals.sql's own comment already flagged the
+-- gap this closes: "there is no real partner-user identity mapping yet (no
+-- user_id column on this table)". Adding it lets a real agency contact sign
+-- into their own scoped dashboard instead of agency_partners data being
+-- readable by any signed-in user via direct client/RLS access (previously
+-- true for agency_partners and partner_referrals alike -- including the
+-- agency_partners bank_account_number/api_key/webhook_url columns). All
+-- real reads now go through backend/routes/partners.js (admin-gated, or
+-- self-scoped via the new /me routes using the service-role key), so the
+-- broad "any authenticated user" SELECT policies are no longer needed and
+-- are removed.
+
+ALTER TABLE agency_partners ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES auth.users(id);
+
+DROP INDEX IF EXISTS idx_agency_partners_user;
+CREATE UNIQUE INDEX idx_agency_partners_user ON agency_partners(user_id) WHERE user_id IS NOT NULL;
+
+DROP POLICY IF EXISTS "agency_partners_authenticated_select" ON agency_partners;
+DROP POLICY IF EXISTS "agency_partners_own_select" ON agency_partners;
+CREATE POLICY "agency_partners_own_select" ON agency_partners
+  FOR SELECT TO authenticated USING (user_id = auth.uid());
+
+DROP POLICY IF EXISTS "partner_referrals_authenticated_select" ON partner_referrals;
+DROP POLICY IF EXISTS "partner_referrals_own_select" ON partner_referrals;
+CREATE POLICY "partner_referrals_own_select" ON partner_referrals
+  FOR SELECT TO authenticated
+  USING (partner_id IN (SELECT id FROM agency_partners WHERE user_id = auth.uid()));
+
+-- ===================================================================
+-- FILE: 436_webhook_message_dedup.sql
+-- ===================================================================
+
+-- supabase/migrations/436_webhook_message_dedup.sql
+--
+-- backend/routes/whatsapp.js's POST /webhook (Meta) and POST /webhook/
+-- whatchimp/incoming never recorded the inbound message id anywhere, so a
+-- redelivered webhook (a real retry from Meta/WhatChimp on a slow
+-- response, or a replay of a captured payload -- the HMAC signature is
+-- identical on every redelivery of the same payload) was fully
+-- reprocessed: the auto-reply got sent to the customer a second time,
+-- message-processor.ts's unknown-intent counter was double-incremented,
+-- and duplicate handoff tickets could be created. This table lets those
+-- routes record "already handled this message id" and skip exact
+-- repeats, namespaced by provider (`id` is "<provider>:<their message
+-- id>") so Meta's and WhatChimp's own id spaces can never collide.
+
+CREATE TABLE IF NOT EXISTS webhook_processed_messages (
+  id TEXT PRIMARY KEY,
+  provider TEXT NOT NULL,
+  received_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_webhook_processed_messages_received_at ON webhook_processed_messages(received_at);
+
+-- Service-role only (the backend always talks to Supabase with the
+-- service-role key here) -- no public RLS policy is needed or added.
+ALTER TABLE webhook_processed_messages ENABLE ROW LEVEL SECURITY;
+
+-- ===================================================================
+-- FILE: 437_whatsapp_unknown_counts.sql
+-- ===================================================================
+
+-- supabase/migrations/437_whatsapp_unknown_counts.sql
+--
+-- src/lib/whatsapp/message-processor.ts's "2 consecutive unrecognized
+-- messages -> auto human handoff" rule used to track the count in a
+-- plain in-memory module-level object (UNKNOWN_COUNT_MAP), so it reset
+-- on every restart/redeploy and wasn't shared across horizontally-scaled
+-- instances -- the rule silently degraded under real deployment
+-- conditions. A dedicated table (rather than overloading
+-- whatsapp_sessions, which has no uniqueness guarantee per phone and
+-- serves the onboarding bot flow, not a live mutable counter).
+
+CREATE TABLE IF NOT EXISTS whatsapp_unknown_message_counts (
+  phone TEXT PRIMARY KEY,
+  count INTEGER NOT NULL DEFAULT 0,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE whatsapp_unknown_message_counts ENABLE ROW LEVEL SECURITY;
+
+-- ===================================================================
+-- FILE: 438_fix_trust_certificate_rls_gaps.sql
+-- ===================================================================
+
+-- supabase/migrations/438_fix_trust_certificate_rls_gaps.sql
+--
+-- scripts/check-rls-policies.js (a new CI gate that statically audits every
+-- migration for RLS coverage) surfaced that these 9 tables -- the same
+-- trust-score/certification subsystem already hardened once before
+-- (business_dna's fabricated scoring engine fixed in an earlier pass,
+-- certificate_audit_logs' own RLS gap fixed in 133) -- have NEVER had Row
+-- Level Security enabled at all, in any migration, since the day each was
+-- created (003_business_dna.sql, 006_certifications.sql,
+-- 014_trust_score_algorithm.sql, 019_certificate_security.sql). Without
+-- RLS, any anon/authenticated Supabase client (the anon key is, by design,
+-- shipped to the browser) can read AND write every row directly via the
+-- PostgREST API, completely bypassing backend/routes/certificates.js's own
+-- authorization logic -- certificates, certifications, and badges are
+-- confirmed live client-side query targets (src/lib/certificates/*,
+-- src/app/verify/certificate/[id]/page.tsx), making this an actively
+-- reachable gap, not just a theoretical one.
+--
+-- certificates/certifications/badges/certification_requirements/
+-- certificate_verification_logs are intentionally public-readable (the
+-- whole point of a certificate is that anyone can verify it -- see 407's
+-- own "certificates are meant to be publicly verifiable" comment), so they
+-- get a public SELECT policy. business_dna/score_events/
+-- trust_score_timeline/trust_score_snapshots hold more granular internal
+-- breakdowns (exact score deltas, revenue-growth-derived components) tied
+-- to one business, so those get an owner-scoped SELECT instead, matching
+-- the auth.uid() = businesses.user_id pattern 402_fix_business_ownership.sql
+-- already established. All writes stay service-role-only in every case --
+-- every one of these tables is only ever written by backend/routes code
+-- today.
+
+ALTER TABLE certificates ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "certificates_public_select" ON certificates;
+CREATE POLICY "certificates_public_select" ON certificates FOR SELECT USING (true);
+DROP POLICY IF EXISTS "certificates_service_role_all" ON certificates;
+CREATE POLICY "certificates_service_role_all" ON certificates FOR ALL TO service_role USING (true) WITH CHECK (true);
+
+ALTER TABLE certificate_verification_logs ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "certificate_verification_logs_service_role_all" ON certificate_verification_logs;
+CREATE POLICY "certificate_verification_logs_service_role_all" ON certificate_verification_logs FOR ALL TO service_role USING (true) WITH CHECK (true);
+
+ALTER TABLE certifications ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "certifications_public_select" ON certifications;
+CREATE POLICY "certifications_public_select" ON certifications FOR SELECT USING (true);
+DROP POLICY IF EXISTS "certifications_service_role_all" ON certifications;
+CREATE POLICY "certifications_service_role_all" ON certifications FOR ALL TO service_role USING (true) WITH CHECK (true);
+
+ALTER TABLE badges ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "badges_public_select" ON badges;
+CREATE POLICY "badges_public_select" ON badges FOR SELECT USING (true);
+DROP POLICY IF EXISTS "badges_service_role_all" ON badges;
+CREATE POLICY "badges_service_role_all" ON badges FOR ALL TO service_role USING (true) WITH CHECK (true);
+
+ALTER TABLE certification_requirements ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "certification_requirements_public_select" ON certification_requirements;
+CREATE POLICY "certification_requirements_public_select" ON certification_requirements FOR SELECT USING (true);
+DROP POLICY IF EXISTS "certification_requirements_service_role_all" ON certification_requirements;
+CREATE POLICY "certification_requirements_service_role_all" ON certification_requirements FOR ALL TO service_role USING (true) WITH CHECK (true);
+
+ALTER TABLE business_dna ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "business_dna_owner_select" ON business_dna;
+CREATE POLICY "business_dna_owner_select" ON business_dna FOR SELECT
+  USING (EXISTS (SELECT 1 FROM businesses b WHERE b.id = business_dna.business_id AND b.user_id = auth.uid()));
+DROP POLICY IF EXISTS "business_dna_service_role_all" ON business_dna;
+CREATE POLICY "business_dna_service_role_all" ON business_dna FOR ALL TO service_role USING (true) WITH CHECK (true);
+
+ALTER TABLE score_events ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "score_events_owner_select" ON score_events;
+CREATE POLICY "score_events_owner_select" ON score_events FOR SELECT
+  USING (EXISTS (SELECT 1 FROM businesses b WHERE b.id = score_events.business_id AND b.user_id = auth.uid()));
+DROP POLICY IF EXISTS "score_events_service_role_all" ON score_events;
+CREATE POLICY "score_events_service_role_all" ON score_events FOR ALL TO service_role USING (true) WITH CHECK (true);
+
+ALTER TABLE trust_score_timeline ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "trust_score_timeline_owner_select" ON trust_score_timeline;
+CREATE POLICY "trust_score_timeline_owner_select" ON trust_score_timeline FOR SELECT
+  USING (EXISTS (SELECT 1 FROM businesses b WHERE b.id = trust_score_timeline.business_id AND b.user_id = auth.uid()));
+DROP POLICY IF EXISTS "trust_score_timeline_service_role_all" ON trust_score_timeline;
+CREATE POLICY "trust_score_timeline_service_role_all" ON trust_score_timeline FOR ALL TO service_role USING (true) WITH CHECK (true);
+
+ALTER TABLE trust_score_snapshots ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "trust_score_snapshots_owner_select" ON trust_score_snapshots;
+CREATE POLICY "trust_score_snapshots_owner_select" ON trust_score_snapshots FOR SELECT
+  USING (EXISTS (SELECT 1 FROM businesses b WHERE b.id = trust_score_snapshots.business_id AND b.user_id = auth.uid()));
+DROP POLICY IF EXISTS "trust_score_snapshots_service_role_all" ON trust_score_snapshots;
+CREATE POLICY "trust_score_snapshots_service_role_all" ON trust_score_snapshots FOR ALL TO service_role USING (true) WITH CHECK (true);
+
+-- ===================================================================
+-- FILE: 439_triage_unreviewed_legacy_rls_baseline.sql
+-- ===================================================================
+
+-- supabase/migrations/439_triage_unreviewed_legacy_rls_baseline.sql
+--
+-- Individual triage of the 49 tables scripts/check-rls-policies.js flagged
+-- as UNREVIEWED_LEGACY_BASELINE (never had RLS enabled). Each one was
+-- checked against the actual application code -- not assumed -- to find
+-- every real reader/writer (src/**, backend/**) before deciding its policy:
+--
+-- GROUP 1 (43 tables): LOCK DOWN, no client policy at all.
+--   Of these, 28 have ZERO code anywhere (src/ or backend/) that reads or
+--   writes them -- they are dead schema from abandoned/duplicated engines
+--   (the lowercase event-bus.ts cluster's event sourcing tables, the
+--   recommendation-engine.ts/renewal-system.ts/EventStore.ts modules that
+--   nothing imports, orphaned CRM/supplier/verification/timeline tables).
+--   14 more ARE read/written, but only from backend/routes/*.js via
+--   backend/shared.js or src/lib/supabase/serverClient.ts, which both
+--   prefer SUPABASE_SERVICE_ROLE_KEY -- a real service-role connection
+--   bypasses RLS entirely, so enabling RLS with zero policies does not
+--   break that backend code; it only closes the anon/authenticated gap.
+--   `sessions` joins this group too: it's a leftover table from the
+--   pre-Supabase-Auth custom scheme in 002_auth.sql (user_id references
+--   a legacy `users` table, not Supabase auth.users/auth.uid()), nothing
+--   ever INSERTs into it, and gdpr-popia.ts's one DELETE call passes a
+--   *business* id where this table expects that legacy user id -- so it
+--   already never matches a real row. A policy keyed on auth.uid() would
+--   assert a correspondence to that legacy user-id space that cannot be
+--   verified from here; locking it down like the rest of this group is
+--   the honest, strictly-safer choice without asserting an unverified
+--   ownership model.
+--
+-- GROUP 2 (5 tables): fact_business_registrations, fact_jobs_created,
+--   fact_sales_transactions, fact_compliance_completed, fact_business_funding.
+--   Confirmed read with the anon-key client directly from the PUBLIC home
+--   page (src/components/home/HeroSection.tsx) and the municipality
+--   dashboards (src/components/municipality/*.tsx) -- these are read-only
+--   aggregate warehouse facts, genuinely meant to be publicly readable.
+--   Writes stay service-role only (src/lib/warehouse/ImpactWarehouse.ts,
+--   backend-side).
+--
+-- GROUP 3 (1 table): business_insights. Confirmed read with the anon-key
+--   client, scoped by business_id, from src/lib/intelligence/insightsService.ts
+--   (imported by src/components/ai/AIBusinessManager.tsx). Owner-scoped
+--   SELECT only, matching the same businesses.user_id = auth.uid() pattern
+--   migration 438 already used for certificates/trust_score_timeline etc.
+--   No client code writes this table, so no write policy is added.
+--
+-- After this migration, scripts/check-rls-policies.js's
+-- UNREVIEWED_LEGACY_BASELINE list is emptied in the same commit -- every
+-- one of these 49 either now has a real policy (Groups 2-3) or RLS enabled
+-- with a reviewed, deliberate zero-policy deny-all posture (Group 1), which
+-- is itself a real, intentional review outcome, not a gap left unexamined.
+
+-- ============================================================
+-- GROUP 1: lock down. ENABLE RLS, intentionally no policy for
+-- anon/authenticated. service_role continues to bypass RLS.
+-- ============================================================
+
+-- Dead: zero readers/writers anywhere in src/ or backend/.
+ALTER TABLE password_resets ENABLE ROW LEVEL SECURITY;
+ALTER TABLE migration_history ENABLE ROW LEVEL SECURITY;
+ALTER TABLE directory_search_logs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE verification_templates ENABLE ROW LEVEL SECURITY;
+ALTER TABLE domain_events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE event_queue ENABLE ROW LEVEL SECURITY;
+ALTER TABLE workflow_step_status ENABLE ROW LEVEL SECURITY;
+ALTER TABLE rule_audit_log ENABLE ROW LEVEL SECURITY;
+ALTER TABLE automation_logs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE intelligence_reports ENABLE ROW LEVEL SECURITY;
+ALTER TABLE intelligence_warehouse ENABLE ROW LEVEL SECURITY;
+ALTER TABLE graph_nodes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE graph_edges ENABLE ROW LEVEL SECURITY;
+ALTER TABLE event_projections ENABLE ROW LEVEL SECURITY;
+ALTER TABLE predictive_recommendations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE municipality_dashboards ENABLE ROW LEVEL SECURITY;
+ALTER TABLE supplier_network ENABLE ROW LEVEL SECURITY;
+ALTER TABLE supplier_bids ENABLE ROW LEVEL SECURITY;
+ALTER TABLE supplier_promotions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE business_timeline_events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE timeline_templates ENABLE ROW LEVEL SECURITY;
+ALTER TABLE verification_dimensions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE verification_instances ENABLE ROW LEVEL SECURITY;
+ALTER TABLE agent_interactions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE agent_performance ENABLE ROW LEVEL SECURITY;
+ALTER TABLE opportunities ENABLE ROW LEVEL SECURITY;
+ALTER TABLE event_store ENABLE ROW LEVEL SECURITY;
+ALTER TABLE certificate_renewals ENABLE ROW LEVEL SECURITY;
+
+-- Backend/service-role-only: real readers/writers exist, but only in
+-- backend/routes/*.js via the service-role client.
+ALTER TABLE financial_trust_levels ENABLE ROW LEVEL SECURITY;
+ALTER TABLE bank_adapters ENABLE ROW LEVEL SECURITY;
+ALTER TABLE event_types ENABLE ROW LEVEL SECURITY;
+ALTER TABLE business_events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE event_aggregates ENABLE ROW LEVEL SECURITY;
+ALTER TABLE business_milestones ENABLE ROW LEVEL SECURITY;
+ALTER TABLE product_intelligence ENABLE ROW LEVEL SECURITY;
+ALTER TABLE agent_knowledge ENABLE ROW LEVEL SECURITY;
+ALTER TABLE agent_knowledge_cache ENABLE ROW LEVEL SECURITY;
+ALTER TABLE crm_contacts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE crm_deals ENABLE ROW LEVEL SECURITY;
+ALTER TABLE crm_interactions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE crm_campaigns ENABLE ROW LEVEL SECURITY;
+ALTER TABLE crm_quotes ENABLE ROW LEVEL SECURITY;
+
+-- Legacy pre-Supabase-Auth table, dead for writes, its one reader is a
+-- no-op against real data (see header comment).
+ALTER TABLE sessions ENABLE ROW LEVEL SECURITY;
+
+-- ============================================================
+-- GROUP 2: public read-only warehouse facts.
+-- ============================================================
+ALTER TABLE fact_business_registrations ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Public can read fact_business_registrations" ON fact_business_registrations;
+CREATE POLICY "Public can read fact_business_registrations" ON fact_business_registrations
+  FOR SELECT TO anon, authenticated USING (true);
+
+ALTER TABLE fact_jobs_created ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Public can read fact_jobs_created" ON fact_jobs_created;
+CREATE POLICY "Public can read fact_jobs_created" ON fact_jobs_created
+  FOR SELECT TO anon, authenticated USING (true);
+
+ALTER TABLE fact_sales_transactions ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Public can read fact_sales_transactions" ON fact_sales_transactions;
+CREATE POLICY "Public can read fact_sales_transactions" ON fact_sales_transactions
+  FOR SELECT TO anon, authenticated USING (true);
+
+ALTER TABLE fact_compliance_completed ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Public can read fact_compliance_completed" ON fact_compliance_completed;
+CREATE POLICY "Public can read fact_compliance_completed" ON fact_compliance_completed
+  FOR SELECT TO anon, authenticated USING (true);
+
+ALTER TABLE fact_business_funding ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Public can read fact_business_funding" ON fact_business_funding;
+CREATE POLICY "Public can read fact_business_funding" ON fact_business_funding
+  FOR SELECT TO anon, authenticated USING (true);
+
+-- ============================================================
+-- GROUP 3: business_insights -- owner-scoped SELECT only.
+-- ============================================================
+ALTER TABLE business_insights ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Owners can read their own business insights" ON business_insights;
+CREATE POLICY "Owners can read their own business insights"
+ON business_insights
+FOR SELECT
+TO authenticated
+USING (
+  EXISTS (
+    SELECT 1 FROM businesses b
+    WHERE b.id = business_insights.business_id
+    AND b.user_id = auth.uid()
+  )
+);
+
+-- ===================================================================
+-- FILE: 440_fix_critical_rls_gaps.sql
+-- ===================================================================
+
+-- supabase/migrations/440_fix_critical_rls_gaps.sql
+--
+-- Fresh full-system audit (2026-10-21) found four real, exploitable RLS
+-- gaps that survived the earlier triage passes (402/404/407/408/422/438/439).
+-- All four fail the same way: a business (or anyone signed in, or anyone
+-- at all) can read or write data this app's own trust/compliance/funding
+-- decisions depend on, bypassing the real verification flow entirely via
+-- the anon/authenticated Supabase client directly. Read-only recon that
+-- found these is recorded in this session; this migration is the fix.
+
+-- ============================================================
+-- 1. businesses: trust_level/verification_state/cipc_active/sars_active/
+--    id_verified/bbbee_level are compliance attestations, not "my own
+--    data" a business should be able to self-certify. 404_protect_trust_score.sql
+--    and 407_certificate_issuance_hardening.sql already established this
+--    exact pattern for trust_score/trustScore/certification_level --
+--    extending it to the remaining columns that 402/404's own migrations
+--    added but never protected. `status` (001_initial_schema.sql, plain
+--    active/inactive listing visibility) is deliberately left out here --
+--    that's an operational toggle a business legitimately self-manages,
+--    not a compliance claim.
+-- ============================================================
+CREATE OR REPLACE FUNCTION protect_business_compliance_columns()
+RETURNS TRIGGER AS $$
+BEGIN
+  IF current_setting('role', true) IS DISTINCT FROM 'service_role' THEN
+    NEW.trust_level := OLD.trust_level;
+    NEW.verification_state := OLD.verification_state;
+    NEW.cipc_active := OLD.cipc_active;
+    NEW.sars_active := OLD.sars_active;
+    NEW.id_verified := OLD.id_verified;
+    NEW.bbbee_level := OLD.bbbee_level;
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS trg_protect_business_compliance_columns ON businesses;
+CREATE TRIGGER trg_protect_business_compliance_columns
+  BEFORE UPDATE ON businesses
+  FOR EACH ROW
+  EXECUTE FUNCTION protect_business_compliance_columns();
+
+-- ============================================================
+-- 2. business_verifications: owner had FOR ALL (032_trust_centre.sql),
+--    meaning any business owner could directly upsert their own row
+--    setting bank_verified/cipc_verified/tax_verified/id_verified to
+--    true, bypassing TrustStackService.verifyElement() entirely and
+--    firing trigger_update_trust_progress() straight to "Funding Ready".
+--    The real write path (src/lib/trust/trust-stack-service.ts) already
+--    only ever runs through createServerSupabaseClient() from backend
+--    routes (trust/verification.js, trust/scoring.js,
+--    admin/verification-review.js) -- service_role, which bypasses RLS
+--    regardless -- so owners never needed direct write access at all.
+-- ============================================================
+DROP POLICY IF EXISTS "business_verifications_owner_all" ON business_verifications;
+CREATE POLICY "business_verifications_owner_select" ON business_verifications
+  FOR SELECT TO authenticated
+  USING (business_id IN (SELECT id FROM businesses WHERE user_id = auth.uid()));
+
+-- business_verifications_service_role_all already exists (032) and is left
+-- as-is.
+
+-- ============================================================
+-- 3. agency_partners: the "browsable by any signed-in user" SELECT
+--    (409_agency_partners_and_referrals.sql) exposes bank_account_number,
+--    bank_branch_code, bank_name, and api_key/webhook_url columns on the
+--    same row to any authenticated user. Confirmed by grep that the only
+--    real reader of this table anywhere in src/ or backend/ is
+--    backend/routes/partners.js, which already uses the service-role
+--    client (bypasses RLS) and already exposes a safe, column-filtered
+--    public endpoint (GET /:partnerId/public, selecting only id/name/type/
+--    status) for the partner directory the frontend actually uses -- so
+--    this broad policy had no legitimate caller to begin with.
+-- ============================================================
+DROP POLICY IF EXISTS "agency_partners_authenticated_select" ON agency_partners;
+-- agency_partners_service_role_all (409) already covers every real need.
+
+-- ============================================================
+-- 4. fact_business_registrations / fact_business_funding /
+--    fact_jobs_created / fact_sales_transactions /
+--    fact_compliance_completed (439_triage_unreviewed_legacy_rls_baseline.sql):
+--    granted "Public can read" TO anon, authenticated USING (true). 439's
+--    own comment calls these "aggregate warehouse facts, genuinely meant
+--    to be publicly readable" -- but per their real schema
+--    (412_investor_commitments_and_impact_warehouse_fix.sql), every one of
+--    these is a raw per-business row (business_id + an individual
+--    amount/date), not an aggregate. The sibling impact_warehouse_logs
+--    table (005) deliberately required a FUNDER/MUNICIPALITY_ADMIN
+--    platform_role and real aggregation instead -- apply the same
+--    platform_role gate here, scoped to either your own business or that
+--    role, and stop granting anon anything beyond a real aggregate.
+-- ============================================================
+CREATE OR REPLACE FUNCTION is_own_business_or_funder_municipality(target_business_id UUID)
+RETURNS BOOLEAN AS $$
+  SELECT (
+    target_business_id IN (SELECT id FROM businesses WHERE user_id = auth.uid())
+    OR (auth.jwt() -> 'user_metadata' ->> 'platform_role') IN ('FUNDER', 'MUNICIPALITY_ADMIN')
+  );
+$$ LANGUAGE sql STABLE;
+
+DROP POLICY IF EXISTS "Public can read fact_business_registrations" ON fact_business_registrations;
+CREATE POLICY "fact_business_registrations_scoped_select" ON fact_business_registrations
+  FOR SELECT TO authenticated
+  USING (is_own_business_or_funder_municipality(business_id));
+DROP POLICY IF EXISTS "fact_business_registrations_service_role_all" ON fact_business_registrations;
+CREATE POLICY "fact_business_registrations_service_role_all" ON fact_business_registrations
+  FOR ALL TO service_role USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS "Public can read fact_jobs_created" ON fact_jobs_created;
+CREATE POLICY "fact_jobs_created_scoped_select" ON fact_jobs_created
+  FOR SELECT TO authenticated
+  USING (is_own_business_or_funder_municipality(business_id));
+DROP POLICY IF EXISTS "fact_jobs_created_service_role_all" ON fact_jobs_created;
+CREATE POLICY "fact_jobs_created_service_role_all" ON fact_jobs_created
+  FOR ALL TO service_role USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS "Public can read fact_sales_transactions" ON fact_sales_transactions;
+CREATE POLICY "fact_sales_transactions_scoped_select" ON fact_sales_transactions
+  FOR SELECT TO authenticated
+  USING (is_own_business_or_funder_municipality(business_id));
+DROP POLICY IF EXISTS "fact_sales_transactions_service_role_all" ON fact_sales_transactions;
+CREATE POLICY "fact_sales_transactions_service_role_all" ON fact_sales_transactions
+  FOR ALL TO service_role USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS "Public can read fact_compliance_completed" ON fact_compliance_completed;
+CREATE POLICY "fact_compliance_completed_scoped_select" ON fact_compliance_completed
+  FOR SELECT TO authenticated
+  USING (is_own_business_or_funder_municipality(business_id));
+DROP POLICY IF EXISTS "fact_compliance_completed_service_role_all" ON fact_compliance_completed;
+CREATE POLICY "fact_compliance_completed_service_role_all" ON fact_compliance_completed
+  FOR ALL TO service_role USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS "Public can read fact_business_funding" ON fact_business_funding;
+CREATE POLICY "fact_business_funding_scoped_select" ON fact_business_funding
+  FOR SELECT TO authenticated
+  USING (is_own_business_or_funder_municipality(business_id));
+DROP POLICY IF EXISTS "fact_business_funding_service_role_all" ON fact_business_funding;
+CREATE POLICY "fact_business_funding_service_role_all" ON fact_business_funding
+  FOR ALL TO service_role USING (true) WITH CHECK (true);
+
+-- src/components/home/HeroSection.tsx is the one genuine anon (public
+-- homepage, no sign-in) consumer, and it only ever needs a single total
+-- (sum of approved funding) -- never per-business rows. A plain view
+-- (owned by the migration role, not security_invoker) runs with the
+-- view owner's privileges rather than the querying role's RLS, so this
+-- exposes exactly that one aggregate number without reopening row-level
+-- access to anon.
+CREATE OR REPLACE VIEW public_funding_summary AS
+SELECT COALESCE(SUM(amount), 0)::NUMERIC AS total_approved_funding
+FROM fact_business_funding
+WHERE status = 'approved';
+
+GRANT SELECT ON public_funding_summary TO anon, authenticated;
+
+-- ===================================================================
+-- FILE: 441_fix_field_visit_logs_business_id_type.sql
+-- ===================================================================
+
+-- supabase/migrations/441_fix_field_visit_logs_business_id_type.sql
+--
+-- Replaying every migration from 001 through 440 in order against a fresh
+-- Postgres database (to validate 440's new SQL) surfaced a real,
+-- independent bug: 431_field_visit_logs.sql declares
+-- `business_id TEXT NOT NULL REFERENCES businesses(id)`, but
+-- businesses.id has been UUID since 001_initial_schema.sql and has never
+-- been anything else. Postgres rejects a text->uuid foreign key outright
+-- ("foreign key constraint cannot be implemented ... incompatible
+-- types"), so this table could never actually have been created by
+-- running the migrations in order against a real fresh project -- the
+-- exact same failure reproduced here. If the real production project
+-- has this table at all, it was created some other way (e.g. a manual
+-- fix applied directly, diverging from this migration history); if not,
+-- backend/routes/business.js's POST /field-visits has been inserting
+-- into a table that was never actually created, and -- before this
+-- session's separate fix to backend/shared.js's mock-fallback proxy --
+-- that failure would have been silently swallowed and reported back to
+-- the field agent as a fake success.
+--
+-- Fixing forward with an idempotent ALTER rather than editing 431 in
+-- place, matching the pattern already used in
+-- 412_investor_commitments_and_impact_warehouse_fix.sql for the same
+-- class of type-mismatch bug on fact_business_funding.funder_id.
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_name = 'field_visit_logs' AND column_name = 'business_id' AND data_type = 'text'
+  ) THEN
+    ALTER TABLE field_visit_logs DROP CONSTRAINT IF EXISTS field_visit_logs_business_id_fkey;
+    ALTER TABLE field_visit_logs ALTER COLUMN business_id TYPE UUID USING business_id::UUID;
+    ALTER TABLE field_visit_logs
+      ADD CONSTRAINT field_visit_logs_business_id_fkey
+      FOREIGN KEY (business_id) REFERENCES businesses(id);
+  END IF;
+END $$;
+
+-- If no real project ever got far enough to create the table at all
+-- (the likelier case, per the reasoning above), create it now with the
+-- correct type from the start.
+CREATE TABLE IF NOT EXISTS field_visit_logs (
+  id TEXT PRIMARY KEY,
+  business_id UUID NOT NULL REFERENCES businesses(id),
+  agent_id UUID NOT NULL REFERENCES auth.users(id),
+  visited BOOLEAN NOT NULL DEFAULT true,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_field_visit_logs_agent_created ON field_visit_logs(agent_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_field_visit_logs_business ON field_visit_logs(business_id);
+
+ALTER TABLE field_visit_logs ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "field_visit_logs_agent_own_select" ON field_visit_logs;
+CREATE POLICY "field_visit_logs_agent_own_select" ON field_visit_logs
+  FOR SELECT TO authenticated
+  USING (agent_id = auth.uid());
+
+DROP POLICY IF EXISTS "field_visit_logs_service_role_all" ON field_visit_logs;
+CREATE POLICY "field_visit_logs_service_role_all" ON field_visit_logs
+  FOR ALL TO service_role USING (true) WITH CHECK (true);
+
+-- ===================================================================
+-- FILE: 442_fix_awards_category_ids.sql
+-- ===================================================================
+
+-- supabase/migrations/442_fix_awards_category_ids.sql
+--
+-- 300_awards_system.sql's award_categories/award_nominations/award_winners
+-- all use UUID category_id/id columns, but the app's only source of truth
+-- for categories (src/lib/awards/categories.ts's AWARD_CATEGORIES) uses
+-- plain string ids ('business-of-the-year', etc.) with no seeded
+-- award_categories rows connecting the two at all. Every insert from
+-- src/lib/awards/{selection-process,prize-delivery,nomination-system}.ts
+-- passed that string straight into a UUID column, which Postgres rejects
+-- outright -- those inserts have never actually succeeded against a real
+-- project, which is exactly why those files fell back to permanently
+-- fabricated in-memory seed data (fixed in a separate pass).
+--
+-- Also: this same client-side code runs under the anon/authenticated
+-- Supabase key (src/lib/db/supabase.ts -> src/lib/supabase/client.ts),
+-- not a backend service-role route -- but only award_categories ever got
+-- a service_role policy here; award_nominations/award_winners/
+-- prize_deliveries/award_sponsors/award_years had RLS enabled with ZERO
+-- policies, meaning even a correctly-typed insert would have been
+-- flat-denied. Real winner-selection and prize delivery are now real,
+-- admin-gated backend routes (backend/routes/awards.js) using the
+-- service-role client, matching the architecture already used for every
+-- other feature that writes trust/money-adjacent records (Kazang, loan
+-- disbursements, certificate issuance, etc.) -- not something any visitor
+-- to the Community > Awards tab should be able to trigger directly.
+-- Self/third-party nominations remain a real user-facing action, scoped
+-- to the caller's own business.
+
+ALTER TABLE award_categories ADD COLUMN IF NOT EXISTS slug TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_award_categories_slug ON award_categories(slug);
+
+-- Seed real rows for every category in AWARD_CATEGORIES, giving each a
+-- real UUID the app can look up by its stable slug. Criteria/prize
+-- values copied verbatim from src/lib/awards/categories.ts so the DB and
+-- the TS source of truth agree; `DO NOTHING` so this is safe to re-run
+-- and never clobbers a row an admin may have since customized.
+INSERT INTO award_categories (slug, name, description, icon, color, criteria, frequency, prize, is_active)
+VALUES
+  ('business-of-the-year', 'Business of the Year', 'The most outstanding business on SMME411 across all township regions', '🏆', 'gold',
+    '{"trustScore":900,"growth":50,"revenue":100000,"engagement":"active","impact":"significant"}'::jsonb, 'annual',
+    '{"value":25000,"description":"R25,000 cash + PR package + Year of free premium membership"}'::jsonb, true),
+  ('young-entrepreneur', 'Young Entrepreneur of the Year', 'Outstanding township entrepreneur under 35 years old', '🌟', 'blue',
+    '{"age":35,"trustScore":800,"growth":40,"revenue":50000,"innovation":"high"}'::jsonb, 'annual',
+    '{"value":15000,"description":"R15,000 cash + Mentorship program + Free membership"}'::jsonb, true),
+  ('women-owned', 'Women-Owned Business of the Year', 'Outstanding women-owned township enterprise driving economic empowerment', '👩‍💼', 'purple',
+    '{"womenOwned":true,"trustScore":800,"growth":40,"revenue":50000,"impact":"high"}'::jsonb, 'annual',
+    '{"value":15000,"description":"R15,000 cash + Business coaching + Free membership"}'::jsonb, true),
+  ('township-innovation', 'Township Innovation Award', 'Most innovative technology, digital payment, or logistics solution in local trade', '💡', 'orange',
+    '{"location":"township","innovation":"high","trustScore":750,"growth":30,"impact":"high"}'::jsonb, 'annual',
+    '{"value":10000,"description":"R10,000 cash + Innovation support + Free membership"}'::jsonb, true),
+  ('growth-champion', 'Growth Champion of the Year', 'Fastest growing township business measured by verified ledger expansion', '📈', 'green',
+    '{"growth":100,"trustScore":750,"revenue":30000,"employees":5}'::jsonb, 'annual',
+    '{"value":10000,"description":"R10,000 cash + Growth coaching + Free membership"}'::jsonb, true),
+  ('community-impact', 'Community Impact Award', 'Business making the biggest local employment and social upliftment impact', '🤝', 'teal',
+    '{"impact":"significant","trustScore":750,"employees":5,"engagement":"active"}'::jsonb, 'annual',
+    '{"value":10000,"description":"R10,000 cash + Community project support + Free membership"}'::jsonb, true),
+  ('quarterly-growth', 'Quarterly Growth Leader', 'Best quarter-on-quarter growth performance', '🚀', 'emerald',
+    '{"growth":30,"trustScore":700,"revenue":20000}'::jsonb, 'quarterly',
+    '{"value":5000,"description":"R5,000 cash + Free membership for 3 months"}'::jsonb, true),
+  ('quarterly-innovation', 'Quarterly Innovation Award', 'Most innovative operational improvement this quarter', '🔬', 'indigo',
+    '{"innovation":"high","trustScore":700,"engagement":"active"}'::jsonb, 'quarterly',
+    '{"value":5000,"description":"R5,000 cash + Innovation spotlight"}'::jsonb, true),
+  ('monthly-featured', 'Business of the Month', 'Featured business of the month on SMME411 national portal', '⭐', 'gold',
+    '{"trustScore":750,"engagement":"active","story":"inspiring"}'::jsonb, 'monthly',
+    '{"value":2500,"description":"R2,500 cash + Featured profile + Social media promotion"}'::jsonb, true),
+  ('monthly-stories', 'Growth Story of the Month', 'Most inspiring township resilience and growth story', '📖', 'amber',
+    '{"story":"inspiring","growth":20,"trustScore":700}'::jsonb, 'monthly',
+    '{"value":2500,"description":"R2,500 cash + Featured story + Media coverage"}'::jsonb, true)
+ON CONFLICT (slug) DO NOTHING;
+
+-- award_winners/prize_deliveries/award_sponsors/award_years had RLS
+-- enabled with zero policies at all (only award_categories had a
+-- service_role policy) -- harmless by accident so far since nothing
+-- client-side could successfully write to a UUID column with a string
+-- anyway, but real now that backend/routes/awards.js uses the real
+-- service-role client.
+DROP POLICY IF EXISTS "award_winners_service_role_all" ON award_winners;
+CREATE POLICY "award_winners_service_role_all" ON award_winners
+  FOR ALL TO service_role USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS "prize_deliveries_public_select" ON prize_deliveries;
+CREATE POLICY "prize_deliveries_public_select" ON prize_deliveries
+  FOR SELECT TO public USING (true);
+DROP POLICY IF EXISTS "prize_deliveries_service_role_all" ON prize_deliveries;
+CREATE POLICY "prize_deliveries_service_role_all" ON prize_deliveries
+  FOR ALL TO service_role USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS "award_sponsors_public_select" ON award_sponsors;
+CREATE POLICY "award_sponsors_public_select" ON award_sponsors
+  FOR SELECT TO public USING (is_active = true);
+DROP POLICY IF EXISTS "award_sponsors_service_role_all" ON award_sponsors;
+CREATE POLICY "award_sponsors_service_role_all" ON award_sponsors
+  FOR ALL TO service_role USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS "award_years_service_role_all" ON award_years;
+CREATE POLICY "award_years_service_role_all" ON award_years
+  FOR ALL TO service_role USING (true) WITH CHECK (true);
+
+-- award_nominations: previously had RLS enabled with zero policies (total
+-- lockout). Nominations are a real user-facing action (AwardsTab.tsx's
+-- "Submit Nomination"), scoped to the caller's own business for self-
+-- nominations; third-party nominations are recorded with the real
+-- nominator_id (auth.uid()) rather than a client-supplied one. Shown
+-- publicly in the UI alongside winners, so readable by anyone.
+DROP POLICY IF EXISTS "award_nominations_public_select" ON award_nominations;
+CREATE POLICY "award_nominations_public_select" ON award_nominations
+  FOR SELECT TO public USING (true);
+
+DROP POLICY IF EXISTS "award_nominations_owner_insert" ON award_nominations;
+CREATE POLICY "award_nominations_owner_insert" ON award_nominations
+  FOR INSERT TO authenticated
+  WITH CHECK (
+    -- Self-nomination: the business being nominated is the caller's own.
+    business_id IN (SELECT id FROM businesses WHERE user_id = auth.uid())
+    -- Third-party nomination: the caller is recorded as the real nominator.
+    OR nominator_id = auth.uid()
+  );
+
+DROP POLICY IF EXISTS "award_nominations_service_role_all" ON award_nominations;
+CREATE POLICY "award_nominations_service_role_all" ON award_nominations
+  FOR ALL TO service_role USING (true) WITH CHECK (true);
+
+-- ===================================================================
+-- FILE: 443_fix_beneficial_declarations_rls_and_status.sql
+-- ===================================================================
+
+-- supabase/migrations/443_fix_beneficial_declarations_rls_and_status.sql
+--
+-- 015_beneficial_ownership.sql enabled RLS on beneficial_declarations but
+-- never created a policy for it -- unlike beneficial_owners and
+-- securities_register two lines below it, which both got owner-scoped
+-- policies. With RLS enabled and zero policies, Postgres denies ALL
+-- access to authenticated/anon roles, so every real-Supabase read/write
+-- against this table from BeneficialOwnership.tsx (which talks to
+-- Supabase directly, there is no backend route for it) has been silently
+-- failing: fetchData()'s select swallows the error and just shows
+-- "Not Declared" forever, and submitDeclaration()'s insert/update never
+-- actually persists. check-rls-policies.js's own audit only flags tables
+-- where RLS was never enabled, not RLS-enabled-with-zero-policies, so
+-- this gap went undetected.
+DROP POLICY IF EXISTS beneficial_declarations_business ON beneficial_declarations;
+
+CREATE POLICY beneficial_declarations_business ON beneficial_declarations
+  FOR ALL
+  USING (business_id IN (SELECT id FROM businesses WHERE user_id = auth.uid()))
+  WITH CHECK (business_id IN (SELECT id FROM businesses WHERE user_id = auth.uid()));
+
+-- Service role needs unrestricted access for admin/CIPC-filing review
+-- workflows, same pattern used for every other RLS-protected table in
+-- this schema.
+DROP POLICY IF EXISTS beneficial_declarations_service_role_all ON beneficial_declarations;
+
+CREATE POLICY beneficial_declarations_service_role_all ON beneficial_declarations
+  FOR ALL TO service_role
+  USING (true)
+  WITH CHECK (true);
+
+-- src/components/compliance/BeneficialOwnership.tsx's submitDeclaration()
+-- sets beneficial_declarations.status to 'declared', and its own inline
+-- comment claimed that's a real value in this table's check constraint --
+-- it is not: 'declared' is only valid for beneficial_owners.status.
+-- beneficial_declarations.status only ever allowed
+-- ('draft', 'submitted', 'filed', 'rejected'), so that update has always
+-- failed a DB constraint violation even once RLS stopped blocking it.
+-- Adding 'declared' here (rather than changing the application code to
+-- use 'submitted') keeps the column's own value self-descriptive for a
+-- declaration that has been completed by the business but not yet filed
+-- with CIPC, mirroring beneficial_owners.status's existing use of the
+-- same word for the same real-world state.
+ALTER TABLE beneficial_declarations DROP CONSTRAINT IF EXISTS beneficial_declarations_status_check;
+ALTER TABLE beneficial_declarations ADD CONSTRAINT beneficial_declarations_status_check
+  CHECK (status IN ('draft', 'declared', 'submitted', 'filed', 'rejected'));
+
+-- beneficial_owners.declared_by and beneficial_declarations.declared_by both
+-- still reference the legacy `users` table from 001_initial_schema.sql.
+-- 402_fix_business_ownership.sql already repointed businesses.user_id's FK
+-- from that same legacy table to auth.users (the real one Supabase Auth
+-- populates) because nothing ever inserts into public.users any more --
+-- these two columns were missed at the time. Left as-is, setting
+-- declared_by = auth.uid() (the obvious real value to populate it with)
+-- would fail an FK violation on every insert, since the signed-in user's
+-- id almost never exists in the empty legacy table.
+ALTER TABLE beneficial_owners DROP CONSTRAINT IF EXISTS beneficial_owners_declared_by_fkey;
+ALTER TABLE beneficial_owners ADD CONSTRAINT beneficial_owners_declared_by_fkey
+  FOREIGN KEY (declared_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+
+ALTER TABLE beneficial_declarations DROP CONSTRAINT IF EXISTS beneficial_declarations_declared_by_fkey;
+ALTER TABLE beneficial_declarations ADD CONSTRAINT beneficial_declarations_declared_by_fkey
+  FOREIGN KEY (declared_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+
+-- ===================================================================
+-- FILE: 444_payment_webhook_idempotency.sql
+-- ===================================================================
+
+-- supabase/migrations/444_payment_webhook_idempotency.sql
+--
+-- supabase/functions/payment-webhook/index.ts (Paystack charge.success
+-- handler) had no idempotency check: a retried webhook delivery for the
+-- exact same Paystack transaction (Paystack retries on timeout or any
+-- non-2xx response) re-inserted a duplicate `badges` row and re-sent the
+-- "certification issued" WhatsApp notification every time. This table
+-- gives it (and any future webhook handler needing the same guard) a
+-- durable place to record "this exact upstream event id was already
+-- processed" before doing the real work, keyed on the gateway's own
+-- unique transaction reference so a replay is detected by a unique-
+-- constraint violation rather than a time-based guess.
+CREATE TABLE IF NOT EXISTS processed_webhook_events (
+  id TEXT PRIMARY KEY,
+  source TEXT NOT NULL,
+  processed_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+ALTER TABLE processed_webhook_events ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "processed_webhook_events_service_role_all" ON processed_webhook_events;
+CREATE POLICY "processed_webhook_events_service_role_all" ON processed_webhook_events
+  FOR ALL TO service_role USING (true) WITH CHECK (true);
+
+-- ===================================================================
+-- FILE: 445_drop_dead_certificate_renewal_system.sql
+-- ===================================================================
+
+-- 201_certificate_expiry.sql's renewal-tracking feature (certificate_renewals
+-- table, check_expiring_certificates() function, and the renewal_status/
+-- renewal_reminder_sent/last_renewal_reminder_at columns on certificates) was
+-- only ever read/written by src/lib/certificates/renewal-system.ts
+-- (CertificateRenewalSystem), which no route, cron, or UI component anywhere
+-- in the app imports or instantiates -- confirmed via a repo-wide grep before
+-- this migration was written. certificate_renewals itself has RLS enabled
+-- with zero policies (Postgres denies all access), so it was already
+-- unreachable even if something had tried to use it. Deleting the dead
+-- source file and dropping its unused schema together rather than leaving
+-- half a dead feature behind.
+DROP FUNCTION IF EXISTS check_expiring_certificates();
+DROP TABLE IF EXISTS certificate_renewals;
+
+ALTER TABLE certificates
+  DROP COLUMN IF EXISTS renewal_status,
+  DROP COLUMN IF EXISTS renewal_reminder_sent,
+  DROP COLUMN IF EXISTS last_renewal_reminder_at;
+
+-- ===================================================================
+-- FILE: 446_fix_popia_consent_rls.sql
+-- ===================================================================
+
+-- supabase/migrations/446_fix_popia_consent_rls.sql
+--
+-- 012_popia_compliance.sql's RLS policy compares
+-- tenant_id = current_setting('app.current_tenant', true)::UUID, but
+-- nothing in this codebase ever calls set_config('app.current_tenant', ...)
+-- and tenant_id is never backfilled on any row either -- both sides are
+-- always NULL, and `NULL = NULL` is NULL (not true) in Postgres, so this
+-- policy silently denies every read and write from the browser's
+-- authenticated/anon Supabase client. src/components/legal/
+-- POPIADashboard.tsx and DataSubjectRights.tsx (the real-looking "Save
+-- consent" UI on /legal/popia) were falling into their own catch-block
+-- fallbacks on every single call, showing a successful save that never
+-- actually reached the database. Replaced with the same owner-based
+-- policy 402_fix_business_ownership.sql already established for
+-- `businesses` itself: a consent/audit row is reachable only through the
+-- business that owns it, scoped to that business's real auth.uid() owner.
+
+-- One consent row per (business, consent type) -- needed so the frontend
+-- can upsert a toggle by (business_id, consent_type) instead of inventing
+-- a non-UUID string as the UUID primary key (which DataSubjectRights.tsx
+-- used to do against a different, nonexistent table, and would otherwise
+-- fail outright against this real uuid-typed `id` column).
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint WHERE conname = 'popia_consent_business_type_unique'
+  ) THEN
+    ALTER TABLE public.popia_consent
+      ADD CONSTRAINT popia_consent_business_type_unique UNIQUE (business_id, consent_type);
+  END IF;
+END $$;
+
+DROP POLICY IF EXISTS rls_tenant_popia_consent ON public.popia_consent;
+CREATE POLICY "popia_consent_owner_all" ON public.popia_consent
+  FOR ALL
+  USING (business_id IN (SELECT id FROM businesses WHERE user_id = auth.uid()))
+  WITH CHECK (business_id IN (SELECT id FROM businesses WHERE user_id = auth.uid()));
+
+DROP POLICY IF EXISTS "popia_consent_service_role_all" ON public.popia_consent;
+CREATE POLICY "popia_consent_service_role_all" ON public.popia_consent
+  FOR ALL
+  TO service_role
+  USING (true)
+  WITH CHECK (true);
+
+-- popia_audit_trail.business_id has no FK to businesses (it's a plain
+-- UUID column), but the same ownership subquery still applies correctly.
+DROP POLICY IF EXISTS rls_tenant_popia_audit_trail ON public.popia_audit_trail;
+CREATE POLICY "popia_audit_trail_owner_all" ON public.popia_audit_trail
+  FOR ALL
+  USING (business_id IN (SELECT id FROM businesses WHERE user_id = auth.uid()))
+  WITH CHECK (business_id IN (SELECT id FROM businesses WHERE user_id = auth.uid()));
+
+DROP POLICY IF EXISTS "popia_audit_trail_service_role_all" ON public.popia_audit_trail;
+CREATE POLICY "popia_audit_trail_service_role_all" ON public.popia_audit_trail
+  FOR ALL
+  TO service_role
+  USING (true)
+  WITH CHECK (true);
+
+-- ===================================================================
+-- FILE: 447_business_advisory_reports.sql
+-- ===================================================================
+
+-- supabase/migrations/447_business_advisory_reports.sql
+--
+-- Persists each Business Advisor report generated by
+-- backend/lib/business-advisor.js (six standing daily/weekly instructions
+-- the founder asked to run as part of Command Centre operations), so the
+-- frontend can read the latest result instantly instead of waiting on a
+-- live Gemini call on every page load, and so there is a real history of
+-- what was recommended and when.
+
+CREATE TABLE IF NOT EXISTS public.business_advisory_reports (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  report_type TEXT NOT NULL CHECK (report_type IN (
+    'strategist', 'market_opportunities', 'marketing_strategy',
+    'bottleneck_diagnosis', 'revenue_growth_plan', 'weekly_advisor'
+  )),
+  label TEXT NOT NULL,
+  cadence TEXT NOT NULL CHECK (cadence IN ('daily', 'weekly')),
+  content TEXT NOT NULL,
+  model TEXT,
+  metrics_snapshot JSONB,
+  triggered_by TEXT NOT NULL DEFAULT 'manual' CHECK (triggered_by IN ('manual', 'cron')),
+  generated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_business_advisory_reports_type_generated
+  ON public.business_advisory_reports (report_type, generated_at DESC);
+
+ALTER TABLE public.business_advisory_reports ENABLE ROW LEVEL SECURITY;
+
+-- The real access gate is backend/middleware/adminAuth.js's
+-- requireAdminRole (profiles.role = 'admin'), enforced server-side before
+-- any of these rows are ever read or written -- the backend's Supabase
+-- client runs as service_role, which bypasses RLS entirely. This policy
+-- is defense-in-depth for the same condition, in case this table is ever
+-- queried directly from a signed-in client instead of through the
+-- backend.
+DROP POLICY IF EXISTS "business_advisory_reports_admin_select" ON public.business_advisory_reports;
+CREATE POLICY "business_advisory_reports_admin_select" ON public.business_advisory_reports
+  FOR SELECT
+  USING (EXISTS (
+    SELECT 1 FROM public.profiles WHERE profiles.id = auth.uid() AND profiles.role = 'admin'
+  ));
+
+DROP POLICY IF EXISTS "business_advisory_reports_service_role_all" ON public.business_advisory_reports;
+CREATE POLICY "business_advisory_reports_service_role_all" ON public.business_advisory_reports
+  FOR ALL
+  TO service_role
+  USING (true)
+  WITH CHECK (true);
+
+-- ===================================================================
+-- FILE: 448_licence_applications.sql
+-- ===================================================================
+
+-- supabase/migrations/448_licence_applications.sql
+--
+-- src/lib/integrations/municipal/municipal-integration.ts (backed by
+-- backend/routes/municipal.js's POST /municipal/licence/apply,
+-- GET /municipal/licence/status/:businessId and
+-- GET /municipal/compliance/:businessId) has always read/written a
+-- `licence_applications` table that no prior migration ever created --
+-- grep across supabase/migrations/*.sql for "CREATE TABLE licence_applications"
+-- confirms it. Against a real Supabase project, applyForLicence's insert
+-- fails outright (relation does not exist) and getLicenceStatus/
+-- getMunicipalCompliance silently swallow that same error and return an
+-- empty list, so a business's permit application has never actually been
+-- able to persist: the real municipality permit pipeline (onboarding/
+-- pipeline audit item #11) was missing its own table.
+--
+-- There was also no way for anyone to ever move an application out of
+-- 'pending' -- no decision/review endpoint existed anywhere in this
+-- codebase. This migration only creates the table; the decide step is
+-- added in municipal-integration.ts + backend/routes/municipal.js in the
+-- same change.
+CREATE TABLE IF NOT EXISTS public.licence_applications (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  application_id TEXT UNIQUE NOT NULL,
+  business_id UUID NOT NULL REFERENCES public.businesses(id) ON DELETE CASCADE,
+  municipality_id TEXT NOT NULL,
+  licence_type TEXT NOT NULL CHECK (licence_type IN ('informal', 'food', 'liquor', 'zoning', 'general')),
+  application_data JSONB DEFAULT '{}'::jsonb,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+  decision_notes TEXT,
+  decided_by UUID REFERENCES auth.users(id),
+  decided_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_licence_applications_business ON public.licence_applications (business_id);
+CREATE INDEX IF NOT EXISTS idx_licence_applications_status ON public.licence_applications (status);
+
+ALTER TABLE public.licence_applications ENABLE ROW LEVEL SECURITY;
+
+-- The real access gates are backend/middleware/adminAuth.js's
+-- requireAuthenticatedUser (apply/status, ownership-checked in
+-- backend/routes/municipal.js) and requireAdminRole (the new decide/list
+-- endpoints) -- the backend's Supabase client runs as service_role, which
+-- bypasses RLS entirely. These policies are defense-in-depth for the same
+-- conditions, in case this table is ever queried directly from a signed-in
+-- client instead of through the backend.
+DROP POLICY IF EXISTS "licence_applications_owner_select" ON public.licence_applications;
+CREATE POLICY "licence_applications_owner_select" ON public.licence_applications
+  FOR SELECT
+  USING (EXISTS (
+    SELECT 1 FROM public.businesses
+    WHERE businesses.id = licence_applications.business_id AND businesses.user_id = auth.uid()
+  ));
+
+DROP POLICY IF EXISTS "licence_applications_owner_insert" ON public.licence_applications;
+CREATE POLICY "licence_applications_owner_insert" ON public.licence_applications
+  FOR INSERT
+  WITH CHECK (EXISTS (
+    SELECT 1 FROM public.businesses
+    WHERE businesses.id = licence_applications.business_id AND businesses.user_id = auth.uid()
+  ));
+
+DROP POLICY IF EXISTS "licence_applications_admin_select" ON public.licence_applications;
+CREATE POLICY "licence_applications_admin_select" ON public.licence_applications
+  FOR SELECT
+  USING (EXISTS (
+    SELECT 1 FROM public.profiles WHERE profiles.id = auth.uid() AND profiles.role = 'admin'
+  ));
+
+DROP POLICY IF EXISTS "licence_applications_admin_update" ON public.licence_applications;
+CREATE POLICY "licence_applications_admin_update" ON public.licence_applications
+  FOR UPDATE
+  USING (EXISTS (
+    SELECT 1 FROM public.profiles WHERE profiles.id = auth.uid() AND profiles.role = 'admin'
+  ));
+
+DROP POLICY IF EXISTS "licence_applications_service_role_all" ON public.licence_applications;
+CREATE POLICY "licence_applications_service_role_all" ON public.licence_applications
+  FOR ALL
+  TO service_role
+  USING (true)
+  WITH CHECK (true);
+
+-- ===================================================================
+-- FILE: 449_profile_welcome_email_tracking.sql
+-- ===================================================================
+
+-- Idempotency guard for the self-service trader welcome email
+-- (backend/routes/business.js POST /business/welcome-email,
+-- docs/email_plan.md Phase 5.1). That endpoint is called from
+-- src/lib/AuthContext.tsx's onAuthStateChange listener on every SIGNED_IN
+-- event, not just the first one -- that's the only client-side signal
+-- that reliably covers both "email confirmations disabled, session
+-- appears right after signUp()" and "confirmations enabled, session only
+-- appears once the user clicks the email link". Without this column,
+-- every future login would re-send the welcome email.
+--
+-- NULL until the first successful send; the backend claims it with an
+-- UPDATE ... WHERE welcome_email_sent_at IS NULL so two concurrent
+-- requests (e.g. two open tabs signing in at once) can never both send.
+-- Not included in 007_auth_profiles.sql's per-column UPDATE grant to
+-- `authenticated`, so only the service-role backend can ever set it.
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS welcome_email_sent_at TIMESTAMPTZ;
+
+-- ===================================================================
+-- FILE: 450_cron_email_idempotency.sql
+-- ===================================================================
+
+-- Idempotency guards for two real, billed cron email jobs
+-- (backend/lib/monthly-performance-reports.js and
+-- backend/lib/certificate-expiry-reminders.js, both run by
+-- backend/routes/scheduled-emails.js). Neither job tracked what it had
+-- already sent, so a retried HTTP call (the cron script has no --max-time
+-- on these curl invocations) or a manual re-trigger of the same endpoint
+-- would re-send real emails to every recipient.
+--
+-- Each table is claimed with an INSERT before the matching email is
+-- enqueued (same claim-then-send order as 449_profile_welcome_email_
+-- tracking.sql's welcome_email_sent_at column). The primary key makes a
+-- duplicate claim attempt fail with a unique-violation (23505) instead of
+-- silently re-sending, and two concurrent runs can never both win the
+-- claim for the same (business, period) / (certification, reminder day).
+
+CREATE TABLE IF NOT EXISTS monthly_performance_reports_sent (
+  business_id UUID NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+  period TEXT NOT NULL,
+  sent_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (business_id, period)
+);
+
+CREATE TABLE IF NOT EXISTS certificate_expiry_reminders_sent (
+  certification_id UUID NOT NULL REFERENCES certifications(id) ON DELETE CASCADE,
+  reminder_days INTEGER NOT NULL,
+  sent_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (certification_id, reminder_days)
+);
+
+ALTER TABLE monthly_performance_reports_sent ENABLE ROW LEVEL SECURITY;
+ALTER TABLE certificate_expiry_reminders_sent ENABLE ROW LEVEL SECURITY;
+
+-- Both tables are written only by the service-role backend cron jobs above;
+-- no client-facing role has any grant on them, so no policy admits anyone.
+
+-- ===================================================================
+-- FILE: 451_fix_investor_impact_summary_zero_bug.sql
+-- ===================================================================
+
+-- supabase/migrations/451_fix_investor_impact_summary_zero_bug.sql
+--
+-- investor_impact_summary (412_investor_commitments_and_impact_warehouse_
+-- fix.sql) computed total_businesses/new_businesses_30d/jobs_created/
+-- compliance_achieved entirely from fact_business_registrations,
+-- fact_jobs_created and fact_compliance_completed -- but
+-- ImpactWarehouse.recordBusinessRegistration()/recordJobCreated()/
+-- recordComplianceCompleted() (the only writers of those three tables)
+-- have no real caller anywhere in the app (confirmed by a full-repo
+-- grep): their only callers are their own admin-only, otherwise-unused
+-- POST routes in backend/routes/impact.js. Result: every real signup
+-- left those tables empty, so GET /api/impact/investor-evidence --
+-- consumed by the real, public InvestorDashboard.tsx -- always showed
+-- total_businesses/new_businesses_30d/jobs_created/compliance_achieved
+-- as 0, no matter how many real businesses actually signed up, while
+-- backend/lib/business-metrics.js computes the exact same "how many
+-- businesses" concept correctly a few files away, straight from the
+-- real `businesses` table.
+--
+-- Fixed here:
+-- - total_businesses / new_businesses_30d: now read directly from the
+--   real `businesses` table (same source business-metrics.js already
+--   uses correctly), not the unwritten fact table.
+-- - compliance_achieved: now counts real, non-revoked rows in the real
+--   `certificates` table (019_certificate_security.sql) -- a business
+--   that holds an active certificate has demonstrably completed a real
+--   compliance track; no new instrumentation needed, the data already
+--   exists and is live.
+-- - jobs_created: left as a genuine COUNT from fact_jobs_created.
+--   Nothing in this app tracks individual job-creation events anywhere
+--   else, so there's no other real number to substitute -- this stays
+--   an honest 0 until a real job-creation event is wired in somewhere
+--   (e.g. a business self-reporting new hires), rather than a second
+--   fabricated substitute. src/lib/warehouse/ImpactWarehouse.ts is
+--   updated in the same change to flag this explicitly
+--   (jobsCreatedTrackingExists: false) rather than let the caller
+--   mistake the real 0 for "zero jobs created" vs. "not tracked yet".
+CREATE OR REPLACE VIEW investor_impact_summary AS
+SELECT
+  (SELECT COUNT(*) FROM businesses) AS total_businesses,
+  (SELECT COUNT(*) FROM businesses WHERE created_at >= NOW() - INTERVAL '30 days') AS new_businesses_30d,
+  COALESCE((SELECT SUM(amount) FROM fact_business_funding WHERE status = 'approved'), 0) AS total_funding_unlocked,
+  COALESCE((SELECT COUNT(DISTINCT business_id) FROM fact_business_funding WHERE status = 'approved'), 0) AS businesses_funded,
+  (SELECT COUNT(*) FROM fact_jobs_created) AS jobs_created,
+  (SELECT COUNT(DISTINCT business_id) FROM certificates WHERE status != 'revoked') AS compliance_achieved,
+  NOW() AS snapshot_date;
+
+-- ===================================================================
+-- FILE: 452_business_passports.sql
+-- ===================================================================
+
+-- supabase/migrations/452_business_passports.sql
+--
+-- src/lib/passport/BusinessPassport.ts has queried/inserted into this table
+-- since it was written, but no migration ever created it -- every
+-- getPassport()/getNextVersion()/getVersionHistoryList() query silently
+-- returned no data, so every "versioned snapshot" was regenerated from
+-- scratch (version always 1, versionHistory always empty) instead of ever
+-- accumulating real history, and the one insert() was never error-checked
+-- so the failure was invisible. This creates the real table so the
+-- versioning that code already assumes actually works.
+
+CREATE TABLE IF NOT EXISTS public.business_passports (
+  version INTEGER NOT NULL,
+  business_id UUID NOT NULL REFERENCES public.businesses(id) ON DELETE CASCADE,
+  business_name TEXT NOT NULL,
+  registration_number TEXT,
+  tax_number TEXT,
+  trust_score INTEGER NOT NULL,
+  compliance_score INTEGER NOT NULL,
+  funding_readiness INTEGER NOT NULL,
+  supplier_rating NUMERIC NOT NULL,
+  registration_status TEXT NOT NULL CHECK (registration_status IN ('unregistered', 'pending', 'registered', 'verified')),
+  compliance_status JSONB NOT NULL,
+  sales_history JSONB NOT NULL,
+  bookkeeping_status JSONB NOT NULL,
+  funding_readiness_details JSONB,
+  version_history JSONB,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (business_id, version)
+);
+
+CREATE INDEX IF NOT EXISTS idx_business_passports_business_version
+  ON public.business_passports (business_id, version DESC);
+
+ALTER TABLE public.business_passports ENABLE ROW LEVEL SECURITY;
+
+-- Unlike most tables this session has added migrations for, this one is
+-- queried directly from client code (src/lib/passport/BusinessPassport.ts
+-- imports the browser-facing `supabase` client, not the service-role
+-- server client) -- so RLS is the real and only access gate here, not
+-- defense-in-depth for a backend check.
+DROP POLICY IF EXISTS "business_passports_owner_select" ON public.business_passports;
+CREATE POLICY "business_passports_owner_select" ON public.business_passports
+  FOR SELECT
+  USING (EXISTS (
+    SELECT 1 FROM public.businesses
+    WHERE businesses.id = business_passports.business_id AND businesses.user_id = auth.uid()
+  ));
+
+DROP POLICY IF EXISTS "business_passports_owner_insert" ON public.business_passports;
+CREATE POLICY "business_passports_owner_insert" ON public.business_passports
+  FOR INSERT
+  WITH CHECK (EXISTS (
+    SELECT 1 FROM public.businesses
+    WHERE businesses.id = business_passports.business_id AND businesses.user_id = auth.uid()
+  ));
+
+DROP POLICY IF EXISTS "business_passports_admin_select" ON public.business_passports;
+CREATE POLICY "business_passports_admin_select" ON public.business_passports
+  FOR SELECT
+  USING (EXISTS (
+    SELECT 1 FROM public.profiles WHERE profiles.id = auth.uid() AND profiles.role = 'admin'
+  ));
+
+-- ===================================================================
+-- FILE: 453_business_events_owner_insert.sql
+-- ===================================================================
+
+-- supabase/migrations/453_business_events_owner_insert.sql
+--
+-- business_events (034_business_intelligence_engine.sql) has RLS enabled
+-- (439_triage_unreviewed_legacy_rls_baseline.sql) but no policy at all --
+-- a default-deny table that only the service role could ever write to.
+-- Its only writer so far (BusinessIntelligenceEngine.trackEvent(), always
+-- called server-side) never needed more than that. CertificateEngine.ts's
+-- finalizeCertificateIssuance() now also writes a real event here, and
+-- while its only confirmed live caller today is already server-side, this
+-- adds the owner-scoped policy a browser-context caller would need too,
+-- consistent with every other per-business table in this schema.
+DROP POLICY IF EXISTS "business_events_owner_select" ON public.business_events;
+CREATE POLICY "business_events_owner_select" ON public.business_events
+  FOR SELECT
+  USING (EXISTS (
+    SELECT 1 FROM public.businesses
+    WHERE businesses.id = business_events.business_id AND businesses.user_id = auth.uid()
+  ));
+
+DROP POLICY IF EXISTS "business_events_owner_insert" ON public.business_events;
+CREATE POLICY "business_events_owner_insert" ON public.business_events
+  FOR INSERT
+  WITH CHECK (EXISTS (
+    SELECT 1 FROM public.businesses
+    WHERE businesses.id = business_events.business_id AND businesses.user_id = auth.uid()
+  ));
+
+-- ===================================================================
+-- FILE: 454_product_intelligence_category_grain.sql
+-- ===================================================================
+
+-- supabase/migrations/454_product_intelligence_category_grain.sql
+--
+-- src/lib/intelligence/marketplace-intelligence.ts queried a table,
+-- `sales_transactions`, that has never existed in this schema -- only
+-- `fact_sales_transactions` does (005_impact_warehouse.sql), so every real
+-- call fell into the catch block and returned an honest empty result, but
+-- never the real computation this session already fixed elsewhere in the
+-- same file (real pattern/trend/elasticity math). Pointing it at the real
+-- table surfaces a second problem: fact_sales_transactions has no
+-- `product_id`, no `quantity`, no `price` -- it's a business-level sales
+-- fact at (business_id, transaction_date, amount, product_category), not a
+-- per-product, per-unit ledger. There is no product catalog anywhere in
+-- this codebase with real UUIDs for marketplace-intelligence.ts's
+-- `product_id` to reference.
+--
+-- Rather than build a product catalog that doesn't exist to feed a UUID
+-- column that was never reachable (this table has zero real rows -- every
+-- prior write attempt failed upstream), this re-grains product_intelligence
+-- from (business_id, product_id) to (business_id, product_category),
+-- matching what fact_sales_transactions actually records.
+ALTER TABLE product_intelligence RENAME COLUMN product_id TO product_category;
+ALTER TABLE product_intelligence ALTER COLUMN product_category TYPE TEXT;
+ALTER TABLE product_intelligence DROP COLUMN IF EXISTS product_name;
+
+-- ===================================================================
+-- FILE: 455_event_store_owner_rls.sql
+-- ===================================================================
+
+-- supabase/migrations/455_event_store_owner_rls.sql
+--
+-- event_store had RLS enabled with zero policies (439_triage_unreviewed_
+-- legacy_rls_baseline.sql), correctly locked down at the time because it
+-- was confirmed dead -- zero readers/writers anywhere in src/ or backend/.
+-- src/lib/events/EventBus.ts's emit() now runs for real (wired from
+-- src/lib/intelligence/event-tracker.ts, a browser-side caller), so a
+-- real owner-scoped policy is needed for that client-side write to land.
+DROP POLICY IF EXISTS "event_store_owner_select" ON event_store;
+CREATE POLICY "event_store_owner_select" ON event_store
+  FOR SELECT
+  USING (
+    aggregate_type = 'business'
+    AND EXISTS (
+      SELECT 1 FROM public.businesses
+      WHERE businesses.id::text = event_store.aggregate_id AND businesses.user_id = auth.uid()
+    )
+  );
+
+DROP POLICY IF EXISTS "event_store_owner_insert" ON event_store;
+CREATE POLICY "event_store_owner_insert" ON event_store
+  FOR INSERT
+  WITH CHECK (
+    aggregate_type = 'business'
+    AND EXISTS (
+      SELECT 1 FROM public.businesses
+      WHERE businesses.id::text = event_store.aggregate_id AND businesses.user_id = auth.uid()
+    )
+  );
+
+DROP POLICY IF EXISTS "event_store_admin_select" ON event_store;
+CREATE POLICY "event_store_admin_select" ON event_store
+  FOR SELECT
+  USING (EXISTS (
+    SELECT 1 FROM public.profiles WHERE profiles.id = auth.uid() AND profiles.role = 'admin'
+  ));
+
+-- ===================================================================
+-- FILE: 456_workflow_engine.sql
+-- ===================================================================
+
+-- supabase/migrations/456_workflow_engine.sql
+--
+-- No WorkflowEngine/WorkflowDefinition/workflow_definitions existed
+-- anywhere in this codebase -- the only candidate,
+-- AutomatedJourneyEngine.runJourney(), is one hardcoded method with 10
+-- fixed steps baked directly into control flow, no declarative step
+-- format, and dead in production (its only caller outside its own file is
+-- a unit test). This gives the app a real, resumable workflow engine:
+-- definitions as data, runs and per-step state persisted so a run survives
+-- a server restart instead of living only in an in-memory array.
+
+CREATE TABLE IF NOT EXISTS workflow_definitions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name TEXT UNIQUE NOT NULL,
+  description TEXT,
+  -- Each step: { "id": "trust_score_synced", "handler_key": "syncTrustScore", "retry_policy": { "maxAttempts": 1 } }
+  steps JSONB NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS workflow_runs (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  definition_id UUID NOT NULL REFERENCES workflow_definitions(id),
+  business_id UUID NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+  status TEXT NOT NULL DEFAULT 'running' CHECK (status IN ('running', 'completed', 'failed')),
+  current_step TEXT,
+  started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  completed_at TIMESTAMPTZ
+);
+
+CREATE INDEX IF NOT EXISTS idx_workflow_runs_business ON workflow_runs(business_id);
+
+CREATE TABLE IF NOT EXISTS workflow_run_steps (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  run_id UUID NOT NULL REFERENCES workflow_runs(id) ON DELETE CASCADE,
+  step_id TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'running', 'completed', 'failed', 'skipped')),
+  attempt INTEGER NOT NULL DEFAULT 0,
+  result JSONB,
+  error TEXT,
+  started_at TIMESTAMPTZ,
+  completed_at TIMESTAMPTZ,
+  UNIQUE(run_id, step_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_workflow_run_steps_run ON workflow_run_steps(run_id);
+
+ALTER TABLE workflow_definitions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE workflow_runs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE workflow_run_steps ENABLE ROW LEVEL SECURITY;
+
+-- Written only by backend/routes/onboarding.js and src/lib/workflow/workflow-engine.ts
+-- through the service-role client -- no client-side writer. Owner-scoped
+-- SELECT is still useful if a future dashboard wants to show a business
+-- owner their own run history.
+CREATE POLICY "workflow_definitions_service_role_all" ON workflow_definitions
+  FOR ALL TO service_role USING (true) WITH CHECK (true);
+
+CREATE POLICY "workflow_runs_service_role_all" ON workflow_runs
+  FOR ALL TO service_role USING (true) WITH CHECK (true);
+CREATE POLICY "workflow_runs_owner_select" ON workflow_runs
+  FOR SELECT USING (EXISTS (
+    SELECT 1 FROM businesses WHERE businesses.id = workflow_runs.business_id AND businesses.user_id = auth.uid()
+  ));
+
+CREATE POLICY "workflow_run_steps_service_role_all" ON workflow_run_steps
+  FOR ALL TO service_role USING (true) WITH CHECK (true);
+CREATE POLICY "workflow_run_steps_owner_select" ON workflow_run_steps
+  FOR SELECT USING (EXISTS (
+    SELECT 1 FROM workflow_runs
+    JOIN businesses ON businesses.id = workflow_runs.business_id
+    WHERE workflow_runs.id = workflow_run_steps.run_id AND businesses.user_id = auth.uid()
+  ));
+
+-- The real onboarding-completion workflow, migrated from
+-- AutomatedJourneyEngine.runJourney()'s 10 hardcoded steps as data. Three
+-- of the original 10 (DNA calculation, passport snapshot, directory
+-- publish) are intentionally not included here: their underlying modules
+-- (BusinessDNA.ts, BusinessPassport.ts, directory-service.ts) import
+-- src/lib/db/supabase's browser/localStorage-fallback client, which is not
+-- verified safe to run under the backend's Node process the way
+-- TrustScoreEngine and CertificateEngine already are (both already used
+-- server-side in backend/routes/*.js with the service-role client) -- so
+-- this workflow only re-triggers steps that are proven backend-safe.
+-- Passport/directory already have their own real on-demand triggers
+-- elsewhere in the app; this isn't a capability loss.
+INSERT INTO workflow_definitions (name, description, steps)
+VALUES (
+  'onboarding_completion',
+  'Runs once a business finishes onboarding (backend/routes/onboarding.js POST /complete): syncs the real trust score, attempts a real MEMBER certificate, and records the real downstream state (supplier pool slot, funding eligibility, investor visibility, renewal reminder).',
+  '[
+    {"id": "business_registered", "handler_key": "recordBusinessRegistered", "retry_policy": {"maxAttempts": 1}},
+    {"id": "trust_score_synced", "handler_key": "syncTrustScore", "retry_policy": {"maxAttempts": 2}},
+    {"id": "certificate_earned", "handler_key": "issueMemberCertificate", "retry_policy": {"maxAttempts": 1}},
+    {"id": "supplier_pool_reserved", "handler_key": "reserveSupplierPoolSlot", "retry_policy": {"maxAttempts": 1}},
+    {"id": "funding_eligibility_evaluated", "handler_key": "evaluateFundingEligibility", "retry_policy": {"maxAttempts": 1}},
+    {"id": "investor_visibility_granted", "handler_key": "grantInvestorVisibility", "retry_policy": {"maxAttempts": 1}},
+    {"id": "renewal_reminder_scheduled", "handler_key": "scheduleRenewalReminder", "retry_policy": {"maxAttempts": 1}}
+  ]'::jsonb
+)
+ON CONFLICT (name) DO NOTHING;
+
+-- ===================================================================
+-- FILE: 457_benchmark_snapshots_and_region_scoping.sql
+-- ===================================================================
+
+-- supabase/migrations/457_benchmark_snapshots_and_region_scoping.sql
+--
+-- IndustryBenchmarks.ts's get_peer_benchmarks() (420_real_peer_benchmarks.sql)
+-- is real and honest, but two real gaps: (1) it's point-in-time only --
+-- there is no history, so a business can't see whether its percentile is
+-- improving; (2) `region` is read on the business type but never used to
+-- scope the peer group, so "peers" always means every business nationwide
+-- in the same industry, never the same area.
+
+-- 1. A real history table, one row per business per month, captured by a
+-- scheduled job (see backend/routes/benchmark-snapshots.js /
+-- backend/cron/activate-cron-jobs.sh), not fabricated trend data.
+CREATE TABLE IF NOT EXISTS benchmark_snapshots (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  business_id UUID NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+  industry TEXT,
+  region TEXT,
+  trust_score_percentile NUMERIC(5,1),
+  revenue_percentile NUMERIC(5,1),
+  compliance_percentile NUMERIC(5,1),
+  snapshot_date DATE NOT NULL DEFAULT CURRENT_DATE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE(business_id, snapshot_date)
+);
+
+CREATE INDEX IF NOT EXISTS idx_benchmark_snapshots_business_date
+  ON benchmark_snapshots (business_id, snapshot_date DESC);
+
+ALTER TABLE benchmark_snapshots ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "benchmark_snapshots_owner_select" ON benchmark_snapshots;
+CREATE POLICY "benchmark_snapshots_owner_select" ON benchmark_snapshots
+  FOR SELECT
+  USING (EXISTS (
+    SELECT 1 FROM businesses WHERE businesses.id = benchmark_snapshots.business_id AND businesses.user_id = auth.uid()
+  ));
+
+DROP POLICY IF EXISTS "benchmark_snapshots_service_role_all" ON benchmark_snapshots;
+CREATE POLICY "benchmark_snapshots_service_role_all" ON benchmark_snapshots
+  FOR ALL
+  TO service_role
+  USING (true)
+  WITH CHECK (true);
+
+-- Set-based capture for every active business in one pass, using the same
+-- real percentile math as get_peer_benchmarks() below -- PERCENT_RANK()
+-- windowed by industry gives each business its real standing (0-100)
+-- against every other real business in the same industry, computed once
+-- for the whole table rather than business-by-business. Idempotent per
+-- (business_id, snapshot_date): re-running the same day's capture updates
+-- the row instead of erroring or duplicating.
+CREATE OR REPLACE FUNCTION capture_benchmark_snapshots()
+RETURNS INTEGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_count INTEGER;
+BEGIN
+  INSERT INTO benchmark_snapshots (business_id, industry, region, trust_score_percentile, revenue_percentile, compliance_percentile, snapshot_date)
+  SELECT
+    id,
+    industry,
+    location,
+    ROUND((PERCENT_RANK() OVER (PARTITION BY industry ORDER BY trust_score))::numeric * 100, 1),
+    ROUND((PERCENT_RANK() OVER (PARTITION BY industry ORDER BY monthly_turnover))::numeric * 100, 1),
+    ROUND((PERCENT_RANK() OVER (PARTITION BY industry ORDER BY (CASE WHEN cipc_active THEN 1 ELSE 0 END)))::numeric * 100, 1),
+    CURRENT_DATE
+  FROM businesses
+  WHERE status = 'active' AND deleted_at IS NULL AND industry IS NOT NULL
+  ON CONFLICT (business_id, snapshot_date) DO UPDATE SET
+    industry = EXCLUDED.industry,
+    region = EXCLUDED.region,
+    trust_score_percentile = EXCLUDED.trust_score_percentile,
+    revenue_percentile = EXCLUDED.revenue_percentile,
+    compliance_percentile = EXCLUDED.compliance_percentile;
+
+  GET DIAGNOSTICS v_count = ROW_COUNT;
+  RETURN v_count;
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION capture_benchmark_snapshots() TO service_role;
+
+-- 2. Region-scoped peer matching, with an honest fallback. A business's
+-- free-text `location` column (there is no structured region field) is
+-- matched with ILIKE against the caller-supplied region -- the same
+-- best-effort matching style already used elsewhere in this codebase for
+-- ward/area scoping. If fewer than 3 real peers match that region (the
+-- same minimum-sample-size threshold IndustryBenchmarks.ts already
+-- applies for `insufficientData`), this falls back to the original
+-- nationwide industry-only peer group rather than returning a
+-- near-empty, misleading comparison -- and says which it did via
+-- `regionScoped` in the response, so the caller can disclose it honestly
+-- instead of silently narrowing.
+CREATE OR REPLACE FUNCTION get_peer_benchmarks(p_business_id UUID, p_region TEXT DEFAULT NULL)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_industry TEXT;
+  v_trust_score INT;
+  v_monthly_turnover NUMERIC;
+  v_cipc_active BOOLEAN;
+  v_result JSONB;
+  v_region_count INTEGER;
+  v_use_region BOOLEAN := false;
+BEGIN
+  -- Only the business's own owner may pull its benchmarks.
+  SELECT industry, trust_score, monthly_turnover, cipc_active
+  INTO v_industry, v_trust_score, v_monthly_turnover, v_cipc_active
+  FROM businesses
+  WHERE id = p_business_id
+    AND user_id = auth.uid();
+
+  IF v_industry IS NULL THEN
+    RAISE EXCEPTION 'Business not found or not owned by caller';
+  END IF;
+
+  IF p_region IS NOT NULL AND p_region <> '' THEN
+    SELECT COUNT(*) INTO v_region_count
+    FROM businesses
+    WHERE industry = v_industry
+      AND id <> p_business_id
+      AND status = 'active'
+      AND deleted_at IS NULL
+      AND location ILIKE ('%' || p_region || '%');
+    IF v_region_count >= 3 THEN
+      v_use_region := true;
+    END IF;
+  END IF;
+
+  SELECT jsonb_build_object(
+    'peerGroupSize', COUNT(*),
+    'regionScoped', v_use_region,
+    'trustScore', jsonb_build_object(
+      'peerAverage', ROUND(COALESCE(AVG(trust_score), 0)::numeric, 1),
+      'top10Percent', ROUND(COALESCE(PERCENTILE_CONT(0.9) WITHIN GROUP (ORDER BY trust_score), 0)::numeric, 1),
+      'top25Percent', ROUND(COALESCE(PERCENTILE_CONT(0.75) WITHIN GROUP (ORDER BY trust_score), 0)::numeric, 1),
+      'percentile', ROUND(100.0 * COUNT(*) FILTER (WHERE trust_score < COALESCE(v_trust_score, 0)) / NULLIF(COUNT(*), 0), 1)
+    ),
+    'monthlyRevenue', jsonb_build_object(
+      'peerAverage', ROUND(COALESCE(AVG(monthly_turnover), 0)::numeric, 2),
+      'top10Percent', ROUND(COALESCE(PERCENTILE_CONT(0.9) WITHIN GROUP (ORDER BY monthly_turnover), 0)::numeric, 2),
+      'top25Percent', ROUND(COALESCE(PERCENTILE_CONT(0.75) WITHIN GROUP (ORDER BY monthly_turnover), 0)::numeric, 2),
+      'percentile', ROUND(100.0 * COUNT(*) FILTER (WHERE monthly_turnover < COALESCE(v_monthly_turnover, 0)) / NULLIF(COUNT(*), 0), 1)
+    ),
+    'complianceScore', jsonb_build_object(
+      'peerAverage', ROUND(COALESCE(AVG(CASE WHEN cipc_active THEN 100 ELSE 0 END), 0)::numeric, 1),
+      'top10Percent', ROUND(COALESCE(PERCENTILE_CONT(0.9) WITHIN GROUP (ORDER BY (CASE WHEN cipc_active THEN 100 ELSE 0 END)), 0)::numeric, 1),
+      'top25Percent', ROUND(COALESCE(PERCENTILE_CONT(0.75) WITHIN GROUP (ORDER BY (CASE WHEN cipc_active THEN 100 ELSE 0 END)), 0)::numeric, 1),
+      'percentile', ROUND(100.0 * COUNT(*) FILTER (WHERE (CASE WHEN cipc_active THEN 100 ELSE 0 END) < (CASE WHEN COALESCE(v_cipc_active, false) THEN 100 ELSE 0 END)) / NULLIF(COUNT(*), 0), 1)
+    )
+  )
+  INTO v_result
+  FROM businesses
+  WHERE industry = v_industry
+    AND id <> p_business_id
+    AND status = 'active'
+    AND deleted_at IS NULL
+    AND (NOT v_use_region OR location ILIKE ('%' || p_region || '%'));
+
+  RETURN v_result;
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION get_peer_benchmarks(UUID, TEXT) TO authenticated;
+
+-- ===================================================================
+-- FILE: 458_partner_applications.sql
+-- ===================================================================
+
+-- supabase/migrations/458_partner_applications.sql
+--
+-- "National Partner Platform" (15-item enterprise feature audit) found a
+-- real referral/commission system (agency_partners, partner_referrals)
+-- but no public self-service way to become a partner in the first place --
+-- POST /api/partners (onboarding) is admin-only, with no public
+-- application form anywhere. This table is the one genuinely public-write
+-- surface in that flow: a pending application an admin reviews and either
+-- approves (which creates the real agency_partners row via the existing
+-- admin onboarding logic) or rejects. Rate-limited at the route level
+-- (backend/routes/partners.js), not here.
+CREATE TABLE IF NOT EXISTS public.partner_applications (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  business_name TEXT NOT NULL,
+  contact_name TEXT NOT NULL,
+  contact_email TEXT NOT NULL,
+  contact_phone TEXT,
+  partner_type TEXT CHECK (partner_type IN ('sefa', 'nyda', 'seda', 'dti', 'municipality')),
+  message TEXT,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+  rejection_reason TEXT,
+  created_partner_id TEXT REFERENCES public.agency_partners(id),
+  reviewed_by UUID REFERENCES auth.users(id),
+  reviewed_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_partner_applications_status ON public.partner_applications (status, created_at DESC);
+
+ALTER TABLE public.partner_applications ENABLE ROW LEVEL SECURITY;
+
+-- The real access gate is backend/middleware/adminAuth.js's
+-- requireAdminRole (list/approve/reject) -- the backend's Supabase client
+-- runs as service_role, which bypasses RLS entirely, same as every other
+-- admin-only table in this schema. No anon/authenticated SELECT policy:
+-- an applicant has no way to read back other applications, only the
+-- admin-gated routes can list them.
+DROP POLICY IF EXISTS "partner_applications_admin_select" ON public.partner_applications;
+CREATE POLICY "partner_applications_admin_select" ON public.partner_applications
+  FOR SELECT
+  USING (EXISTS (
+    SELECT 1 FROM public.profiles WHERE profiles.id = auth.uid() AND profiles.role = 'admin'
+  ));
+
+DROP POLICY IF EXISTS "partner_applications_service_role_all" ON public.partner_applications;
+CREATE POLICY "partner_applications_service_role_all" ON public.partner_applications
+  FOR ALL
+  TO service_role
+  USING (true)
+  WITH CHECK (true);
+
+-- ===================================================================
+-- FILE: 459_seed_trust_score_rule.sql
+-- ===================================================================
+
+-- supabase/migrations/459_seed_trust_score_rule.sql
+--
+-- One real seed rule for src/lib/rules/rules-engine.ts's first real
+-- trigger point (backend/routes/business.js's POST /ledger, right after a
+-- real trust-score update): flags when a business's trust score crosses
+-- the real FUNDING_READY_SCORE threshold (src/lib/score/trustScale.ts)
+-- and records a real business_events row for it.
+INSERT INTO business_rules (id, ruleset_id, name, conditions, actions, priority)
+VALUES (
+  'rule-funding-ready-reached',
+  'trust_score_updates',
+  'Funding-ready threshold reached',
+  '{"logic": "AND", "conditions": [{"field": "trust_score", "operator": "gte", "value": 700}]}'::jsonb,
+  '[{"type": "record_event", "event_name": "Funding-Ready Threshold Reached", "event_category": "trust_score"}]'::jsonb,
+  10
+)
+ON CONFLICT (id) DO NOTHING;
+
+-- ===================================================================
+-- FILE: 460_gemini_file_search_store_refs.sql
+-- ===================================================================
+
+-- supabase/migrations/460_gemini_file_search_store_refs.sql
+--
+-- GeminiFileSearchService was refined to use the real Gemini File Search
+-- Tool (ai.fileSearchStores) for semantic retrieval instead of asking a
+-- chat model to invent JSON search results. Each gemini_indexed_files row
+-- now needs to carry the matching real Google resource names so deleteFile
+-- can clean up the live FileSearchStore document, not just our own row.
+
+ALTER TABLE gemini_indexed_files
+  ADD COLUMN IF NOT EXISTS file_search_store_name TEXT,
+  ADD COLUMN IF NOT EXISTS file_search_document_name TEXT;
+
+CREATE INDEX IF NOT EXISTS idx_gemini_files_document_name
+  ON gemini_indexed_files(file_search_document_name)
+  WHERE file_search_document_name IS NOT NULL;
+
+-- ===================================================================
+-- FILE: 461_agency_role.sql
+-- ===================================================================
+
+-- supabase/migrations/461_agency_role.sql
+--
+-- profiles.role's CHECK constraint (007_auth_profiles.sql, then
+-- 414_field_agent_role.sql) only ever allowed 'trader', 'investor',
+-- 'municipal', 'admin', 'agent' -- but real, already-shipped functional
+-- code assumes a real 'agency' role exists and has for a while:
+-- src/App.tsx gates /agency and /agency/apply behind
+-- `allowedRoles={['agency']}`, and backend/middleware/adminAuth.js:119
+-- checks `profile.role !== 'agency'`. Since the constraint never actually
+-- allowed that value, no real signup could ever be granted it -- the
+-- entire partner/agency self-service portal was reachable only by an
+-- admin account (RequireSignedIn's `|| user.role === 'admin'` fallback),
+-- never by a real partner. Adding it now, alongside the existing roles.
+
+ALTER TABLE profiles DROP CONSTRAINT IF EXISTS profiles_role_check;
+ALTER TABLE profiles ADD CONSTRAINT profiles_role_check
+  CHECK (role IN ('trader', 'investor', 'municipal', 'admin', 'agent', 'agency'));
+
+-- ===================================================================
+-- FILE: 462_make_integration.sql
+-- ===================================================================
+
+-- supabase/migrations/462_make_integration.sql
+--
+-- Real Make.com event bridge. Before this, the only Make.com-related
+-- surfaces were: backend/routes/make.js's inbound webhook (correctly
+-- HMAC-verified, but its handler only logged the payload and discarded
+-- it -- nothing was ever done with a verified call) and
+-- backend/routes/automation.js's GET/POST endpoints, which were a
+-- fully in-memory simulation with zero frontend callers anywhere in the
+-- app (confirmed via grep) -- dead, fake weight pretending to be a real
+-- automation engine. These three tables make both directions real:
+-- make_event_subscriptions lets an admin wire a real platform event
+-- (trust tier change, CIPC verification, funding decision) to a Make.com
+-- scenario's webhook URL without a code deploy; make_webhook_deliveries
+-- is the real send-attempt audit trail; make_inbound_events durably
+-- records what a verified inbound call actually contained, replacing
+-- "verified then discarded."
+
+CREATE TABLE IF NOT EXISTS public.make_event_subscriptions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  event_type TEXT NOT NULL,
+  webhook_url TEXT NOT NULL,
+  description TEXT,
+  is_active BOOLEAN NOT NULL DEFAULT true,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_make_event_subscriptions_event_type
+  ON public.make_event_subscriptions (event_type) WHERE is_active = true;
+
+CREATE TABLE IF NOT EXISTS public.make_webhook_deliveries (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  subscription_id UUID REFERENCES public.make_event_subscriptions(id) ON DELETE SET NULL,
+  event_type TEXT NOT NULL,
+  business_id TEXT,
+  payload JSONB NOT NULL,
+  success BOOLEAN NOT NULL,
+  http_status INTEGER,
+  error TEXT,
+  attempted_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_make_webhook_deliveries_subscription
+  ON public.make_webhook_deliveries (subscription_id, attempted_at DESC);
+
+CREATE TABLE IF NOT EXISTS public.make_inbound_events (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  payload JSONB NOT NULL,
+  source TEXT NOT NULL DEFAULT 'make.com',
+  received_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_make_inbound_events_received_at
+  ON public.make_inbound_events (received_at DESC);
+
+ALTER TABLE public.make_event_subscriptions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.make_webhook_deliveries ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.make_inbound_events ENABLE ROW LEVEL SECURITY;
+
+-- Same pattern as partner_applications (458): the real access gate is
+-- backend/middleware/adminAuth.js's requireAdminRole, and the backend's
+-- Supabase client runs as service_role, which bypasses RLS entirely. A
+-- Make.com webhook_url and its delivery history/inbound payloads are
+-- internal operational config and event data -- no anon/authenticated
+-- policy of any kind, admin-only via the backend routes.
+DROP POLICY IF EXISTS "make_event_subscriptions_service_role" ON public.make_event_subscriptions;
+CREATE POLICY "make_event_subscriptions_service_role" ON public.make_event_subscriptions
+  FOR ALL TO service_role USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS "make_webhook_deliveries_service_role" ON public.make_webhook_deliveries;
+CREATE POLICY "make_webhook_deliveries_service_role" ON public.make_webhook_deliveries
+  FOR ALL TO service_role USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS "make_inbound_events_service_role" ON public.make_inbound_events;
+CREATE POLICY "make_inbound_events_service_role" ON public.make_inbound_events
+  FOR ALL TO service_role USING (true) WITH CHECK (true);
+
+-- ===================================================================
+-- FILE: 463_make_inbound_idempotency.sql
+-- ===================================================================
+
+-- supabase/migrations/463_make_inbound_idempotency.sql
+--
+-- scripts/check-webhook-security.js's KNOWN_EXEMPT comment for
+-- backend/routes/make.js's POST /webhook explicitly said: "the handler
+-- itself only logs the payload and acknowledges... If this handler is
+-- ever extended to act on the payload, it needs a real idempotency
+-- guard at that point." It was then extended (462_make_integration.sql)
+-- to insert every verified call into make_inbound_events -- unconditionally,
+-- with no guard, exactly the condition that comment warned about. A
+-- retried delivery (standard webhook-sender behavior on a timeout) would
+-- insert a duplicate row every time.
+--
+-- payload_hash is a content hash of the exact raw body, checked within a
+-- short window (backend/routes/make.js) rather than a permanent unique
+-- constraint -- a permanent constraint would incorrectly reject two
+-- genuinely separate events that happen to share an identical payload
+-- (e.g. two different test pings) sent far apart in time; a short window
+-- matches real retry behavior (seconds to a few minutes) without that
+-- false-rejection risk.
+
+ALTER TABLE public.make_inbound_events
+  ADD COLUMN IF NOT EXISTS payload_hash TEXT;
+
+CREATE INDEX IF NOT EXISTS idx_make_inbound_events_payload_hash
+  ON public.make_inbound_events (payload_hash, received_at DESC);
+
+-- ===================================================================
+-- FILE: 464_disbursement_idempotency.sql
+-- ===================================================================
+
+-- supabase/migrations/464_disbursement_idempotency.sql
+--
+-- backend/routes/disbursements.js's POST /:applicationId/generate-batch
+-- guards against a duplicate batch with a check-then-insert: it SELECTs for
+-- an existing 'pending_confirmation'/'confirmed' row, then INSERTs a new one
+-- if none is found. That's a classic TOCTOU race -- two concurrent calls for
+-- the same application (an admin double-click, two admin tabs, or a client
+-- retry after a timeout) can both pass the read check before either INSERT
+-- lands, producing two distinct loan_disbursements rows for one application.
+-- Each can then be /confirm'd independently with its own bank reference,
+-- crediting businesses.funding_received and funder_profiles.total_disbursed
+-- twice for a single real loan. 408_funding_real_tables_and_disbursement.sql
+-- only created plain (non-unique) indexes, so nothing in the database
+-- actually prevented this -- the application-level check was the only
+-- guard, and an application-level check can never close a true race.
+--
+-- A partial unique index on application_id, excluding only 'cancelled' rows
+-- (the sole non-terminal-active status besides 'pending_confirmation' and
+-- 'confirmed' per the CHECK constraint in 408), makes "at most one active
+-- disbursement per application" a real database invariant: the loser of a
+-- concurrent insert race now gets a 23505 unique_violation instead of a
+-- second row, which backend/routes/disbursements.js maps to the same 409
+-- response it already returns for the (still useful, since it avoids
+-- building a CSV batch unnecessarily) application-level pre-check.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_loan_disbursements_one_active_per_application
+  ON loan_disbursements (application_id)
+  WHERE status <> 'cancelled';
+
+-- ===================================================================
+-- FILE: 465_trust_score_atomic_update.sql
+-- ===================================================================
+
+-- supabase/migrations/465_trust_score_atomic_update.sql
+--
+-- TrustScoreEngine.addPoints() -> updateComponentScore() reads the
+-- business's single business_trust_scores row (SELECT ... LIMIT 1), merges
+-- in just the one component being updated in application code, then
+-- upserts the WHOLE component_scores blob back -- with no transaction and
+-- no row lock between the read and the write. Nothing prevents a trader
+-- from triggering two verification completions (e.g. CIPC then ID) in close
+-- succession -- the onboarding wizard lets them jump between step pills
+-- mid-flight -- so two concurrent addPoints() calls for different
+-- components can both read the same snapshot, and whichever upsert lands
+-- second silently overwrites the first caller's just-earned points with
+-- its own stale copy of every OTHER component. The upsert succeeds with no
+-- error, so the trader sees "verified, +N points" in the UI while the
+-- score silently reverts underneath them.
+--
+-- A Postgres function with SELECT ... FOR UPDATE does the whole
+-- read-add-clamp-write as one atomic operation under a row lock: two
+-- concurrent calls for the same business_id (any component) now serialize
+-- against each other instead of racing, and neither can ever stomp a
+-- component it didn't touch.
+CREATE OR REPLACE FUNCTION add_trust_score_component_points(
+  p_business_id UUID,
+  p_component TEXT,
+  p_points NUMERIC,
+  p_max_score NUMERIC
+) RETURNS NUMERIC AS $$
+DECLARE
+  v_current NUMERIC;
+  v_new NUMERIC;
+BEGIN
+  -- Ensure a row exists before locking it -- ON CONFLICT DO NOTHING so a
+  -- concurrent first-touch insert from another call can't error this one
+  -- out; whichever insert wins, the SELECT ... FOR UPDATE below sees it.
+  INSERT INTO business_trust_scores (business_id, component_scores, calculated_at, updated_at)
+  VALUES (p_business_id, '{}'::jsonb, NOW(), NOW())
+  ON CONFLICT (business_id) DO NOTHING;
+
+  SELECT COALESCE((component_scores ->> p_component)::NUMERIC, 0)
+  INTO v_current
+  FROM business_trust_scores
+  WHERE business_id = p_business_id
+  FOR UPDATE;
+
+  v_new := LEAST(GREATEST(COALESCE(v_current, 0) + p_points, 0), p_max_score);
+
+  UPDATE business_trust_scores
+  SET component_scores = jsonb_set(COALESCE(component_scores, '{}'::jsonb), ARRAY[p_component], to_jsonb(v_new)),
+      calculated_at = NOW(),
+      updated_at = NOW()
+  WHERE business_id = p_business_id;
+
+  RETURN v_new;
+END;
+$$ LANGUAGE plpgsql;
+
+-- ===================================================================
+-- FILE: 466_email_queue_persistence.sql
+-- ===================================================================
+
+-- supabase/migrations/466_email_queue_persistence.sql
+--
+-- backend/config/email.js's EmailQueue kept its entire queue (and retry
+-- state) in a module-level in-memory array (emailState.queue) with no
+-- durable backing. A server restart or redeploy while any email was
+-- queued or mid-retry silently dropped it -- no DB row, no retry on next
+-- boot, and nothing surfacing that a certificate-expiry reminder or
+-- monthly performance report never actually went out. This table makes
+-- Supabase the durable store of record; the in-memory array becomes a
+-- working cache that's rehydrated from here on boot.
+CREATE TABLE IF NOT EXISTS email_queue (
+  id TEXT PRIMARY KEY,
+  to_address TEXT NOT NULL,
+  subject TEXT NOT NULL,
+  html TEXT NOT NULL,
+  from_address TEXT NOT NULL,
+  is_marketing BOOLEAN NOT NULL DEFAULT false,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'queued' CHECK (status IN ('queued', 'processing', 'retry_pending', 'sent', 'failed')),
+  last_error TEXT,
+  next_attempt_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- The queue processor's only real query at boot/runtime is "every row not
+-- yet finished", so index on exactly that.
+CREATE INDEX IF NOT EXISTS idx_email_queue_pending ON email_queue (next_attempt_at)
+  WHERE status IN ('queued', 'retry_pending');
+
+ALTER TABLE email_queue ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "email_queue_service_role_all" ON email_queue;
+CREATE POLICY "email_queue_service_role_all" ON email_queue
+  FOR ALL TO service_role USING (true) WITH CHECK (true);
+
+-- ===================================================================
+-- FILE: 467_system_alerts.sql
+-- ===================================================================
+
+-- supabase/migrations/467_system_alerts.sql
+--
+-- src/lib/alerts.ts's createSupportTicket() was just a console.log --
+-- never a real ticketing system, and no ticketing integration exists
+-- anywhere in this codebase to call instead. If SLACK_WEBHOOK_URL/Twilio
+-- env vars weren't configured, a 'critical' or 'high' alert's only trace
+-- was a console log line nobody was watching -- it never reached a human
+-- or even a durable record. This table makes every alert a real, durable
+-- row an admin can actually see (CommandCentre/an admin alerts view),
+-- regardless of whether Slack/SMS are configured.
+CREATE TABLE IF NOT EXISTS system_alerts (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  level TEXT NOT NULL CHECK (level IN ('critical', 'high', 'medium', 'low')),
+  title TEXT NOT NULL,
+  data JSONB DEFAULT '{}'::jsonb,
+  acknowledged BOOLEAN NOT NULL DEFAULT false,
+  acknowledged_by UUID REFERENCES auth.users(id),
+  acknowledged_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_system_alerts_unacknowledged ON system_alerts (created_at DESC) WHERE acknowledged = false;
+
+ALTER TABLE system_alerts ENABLE ROW LEVEL SECURITY;
+
+-- AlertSystem.sendAlert runs from both server-side code (agent-orchestrator,
+-- the observability pipeline's Express-middleware path) and, via the same
+-- isomorphic src/lib/db/supabase client CertificateEngine.ts already uses
+-- this way, potentially from a signed-in user's own session -- so INSERT
+-- needs to work for any authenticated caller, not just service_role.
+-- Reading the alert feed back is admin-only.
+DROP POLICY IF EXISTS "system_alerts_authenticated_insert" ON system_alerts;
+CREATE POLICY "system_alerts_authenticated_insert" ON system_alerts
+  FOR INSERT TO authenticated, anon WITH CHECK (true);
+
+DROP POLICY IF EXISTS "system_alerts_service_role_all" ON system_alerts;
+CREATE POLICY "system_alerts_service_role_all" ON system_alerts
+  FOR ALL TO service_role USING (true) WITH CHECK (true);
+
+-- ===================================================================
+-- FILE: 468_wallet_and_pos_sync.sql
+-- ===================================================================
+
+-- supabase/migrations/468_wallet_and_pos_sync.sql
+--
+-- src/lib/wallet/WalletEngine.ts and src/lib/commerce/POSEngine.ts ran
+-- entirely on browser localStorage, with no backend table backing wallet
+-- balance, wallet transaction history, or POS sales history at all. A
+-- trader using the POS/wallet from a phone and a tablet got two entirely
+-- separate, never-reconciled sales ledgers and wallet balances; clearing
+-- site data, reinstalling the browser, or switching devices permanently
+-- wiped the trader's whole sales history and wallet balance with no
+-- server-side recovery path. This creates the real tables and an atomic
+-- balance-mutation function; backend/routes/wallet.js and backend/routes/
+-- pos-transactions.js are the real endpoints the engines now call.
+
+CREATE TABLE IF NOT EXISTS wallets (
+  id TEXT PRIMARY KEY,
+  business_id UUID NOT NULL UNIQUE REFERENCES businesses(id) ON DELETE CASCADE,
+  balance NUMERIC(14,2) NOT NULL DEFAULT 0,
+  currency TEXT NOT NULL DEFAULT 'ZAR',
+  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'frozen', 'closed')),
+  cash_drawer_balance NUMERIC(12,2) NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS wallet_transactions (
+  id TEXT PRIMARY KEY,
+  wallet_id TEXT NOT NULL REFERENCES wallets(id) ON DELETE CASCADE,
+  business_id UUID NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+  type TEXT NOT NULL CHECK (type IN ('deposit', 'withdrawal', 'payment', 'refund', 'fee')),
+  amount NUMERIC(12,2) NOT NULL,
+  status TEXT NOT NULL DEFAULT 'completed' CHECK (status IN ('pending', 'completed', 'failed', 'reversed')),
+  description TEXT,
+  reference TEXT,
+  payment_method TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  completed_at TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS idx_wallet_transactions_wallet ON wallet_transactions (wallet_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS pos_transactions (
+  id TEXT PRIMARY KEY,
+  business_id UUID NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+  items JSONB NOT NULL DEFAULT '[]'::jsonb,
+  subtotal NUMERIC(12,2) NOT NULL,
+  tax NUMERIC(12,2) NOT NULL,
+  total NUMERIC(12,2) NOT NULL,
+  payment_method TEXT NOT NULL,
+  payment_status TEXT NOT NULL DEFAULT 'pending' CHECK (payment_status IN ('pending', 'completed', 'failed', 'refunded')),
+  gateway_payment_id TEXT,
+  customer_name TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  completed_at TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS idx_pos_transactions_business ON pos_transactions (business_id, created_at DESC);
+
+ALTER TABLE wallets ENABLE ROW LEVEL SECURITY;
+ALTER TABLE wallet_transactions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE pos_transactions ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "wallets_owner_select" ON wallets;
+CREATE POLICY "wallets_owner_select" ON wallets
+  FOR SELECT TO authenticated
+  USING (business_id IN (SELECT id FROM businesses WHERE user_id = auth.uid()));
+
+DROP POLICY IF EXISTS "wallets_service_role_all" ON wallets;
+CREATE POLICY "wallets_service_role_all" ON wallets
+  FOR ALL TO service_role USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS "wallet_transactions_owner_select" ON wallet_transactions;
+CREATE POLICY "wallet_transactions_owner_select" ON wallet_transactions
+  FOR SELECT TO authenticated
+  USING (business_id IN (SELECT id FROM businesses WHERE user_id = auth.uid()));
+
+DROP POLICY IF EXISTS "wallet_transactions_service_role_all" ON wallet_transactions;
+CREATE POLICY "wallet_transactions_service_role_all" ON wallet_transactions
+  FOR ALL TO service_role USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS "pos_transactions_owner_select" ON pos_transactions;
+CREATE POLICY "pos_transactions_owner_select" ON pos_transactions
+  FOR SELECT TO authenticated
+  USING (business_id IN (SELECT id FROM businesses WHERE user_id = auth.uid()));
+
+DROP POLICY IF EXISTS "pos_transactions_service_role_all" ON pos_transactions;
+CREATE POLICY "pos_transactions_service_role_all" ON pos_transactions
+  FOR ALL TO service_role USING (true) WITH CHECK (true);
+
+-- All real writes go through backend/routes/wallet.js (service-role
+-- connection), never a direct client-side insert/update -- same owner-
+-- select-only / service-role-all shape already used for loan_disbursements
+-- and funding_applications (408_funding_real_tables_and_disbursement.sql).
+
+-- Atomically applies a balance delta under a row lock (SELECT ... FOR
+-- UPDATE), the same pattern as add_trust_score_component_points
+-- (465_trust_score_atomic_update.sql) -- without this, two concurrent
+-- deposit/debit requests for the same wallet (two devices open at once)
+-- could both read the same starting balance before either write landed,
+-- silently losing one of the two changes. Raises insufficient_funds
+-- rather than returning a negative balance when p_allow_negative is false.
+CREATE OR REPLACE FUNCTION apply_wallet_balance_delta(
+  p_wallet_id TEXT,
+  p_delta NUMERIC,
+  p_allow_negative BOOLEAN DEFAULT false
+) RETURNS NUMERIC AS $$
+DECLARE
+  v_balance NUMERIC;
+  v_new_balance NUMERIC;
+BEGIN
+  SELECT balance INTO v_balance FROM wallets WHERE id = p_wallet_id FOR UPDATE;
+  IF v_balance IS NULL THEN
+    RAISE EXCEPTION 'wallet_not_found';
+  END IF;
+
+  v_new_balance := v_balance + p_delta;
+  IF NOT p_allow_negative AND v_new_balance < 0 THEN
+    RAISE EXCEPTION 'insufficient_funds';
+  END IF;
+
+  UPDATE wallets SET balance = v_new_balance, updated_at = NOW() WHERE id = p_wallet_id;
+  RETURN v_new_balance;
+END;
+$$ LANGUAGE plpgsql;
+
+-- ===================================================================
+-- FILE: 469_fix_user_metadata_rls_and_unguarded_rpc.sql
+-- ===================================================================
+
+-- supabase/migrations/469_fix_user_metadata_rls_and_unguarded_rpc.sql
+--
+-- Two real, live gaps surfaced by Supabase's own security advisor
+-- (get_advisors) after bootstrapping all prior migrations against a real
+-- project for the first time:
+--
+-- 1. Four RLS policies gate access on
+--    `auth.jwt() -> 'user_metadata' ->> ...` (daily_action_feeds x2,
+--    tenants, impact_warehouse_logs -- 021/023/005). `user_metadata` is
+--    directly editable by the signed-in user themselves via
+--    supabase.auth.updateUser({ data: {...} }) -- a user could set their
+--    own user_metadata.platform_role to 'FUNDER' or
+--    user_metadata.tenant_id to any UUID and pass these policies outright.
+--    Confirmed via a full repo grep that nothing anywhere currently reads
+--    or writes `tenant_id`/`platform_role` on user_metadata OR
+--    app_metadata -- no admin flow grants either today, so this was never
+--    actually exploited, but the policy itself is the real exposure
+--    regardless of whether anything currently populates the claim.
+--    Fixed by switching to `app_metadata`, which only a service-role call
+--    (supabase.auth.admin.updateUserById) can ever set -- never the user
+--    themselves. This is the same no-op-today-but-closes-the-real-hole
+--    posture already used for several RLS fixes in this migration history
+--    (e.g. 440's agency_partners/fact_* gaps).
+--
+-- 2. 11 SECURITY DEFINER functions had no ownership check AND were still
+--    reachable via PostgREST's /rest/v1/rpc/<name> by anon/authenticated
+--    -- not because any migration explicitly granted that, but because
+--    Postgres grants EXECUTE on a new function to PUBLIC by default
+--    unless the creating migration explicitly revokes it, and none of
+--    these ever did. A repo-wide grep of every real `.rpc(...)` call site
+--    (src/**, backend/**) confirms:
+--      - calculate_financial_health, calculate_trust_progress,
+--        query_business_graph, capture_benchmark_snapshots: real callers
+--        exist, but every one of them already uses
+--        createServerSupabaseClient()/the service-role backend client
+--        (financial-trust-centre.ts, trust-centre-service.ts,
+--        backend/lib/business-graph.js, backend/routes/
+--        benchmark-snapshots.js) -- never the browser/anon-key client.
+--      - calculate_bank_trust_score, calculate_db_trust_score,
+--        calculate_trust_score_v2, calculate_kazang_daily_summary,
+--        generate_financial_recommendations,
+--        generate_municipality_dashboard, handle_new_user(): zero callers
+--        anywhere in src/ or backend/ today (several of these write real
+--        rows -- business/trust-score/wallet-adjacent state -- for a
+--        caller-supplied business_id/municipality_id with no ownership
+--        check of any kind, so this was a live, unauthenticated write
+--        path despite having no legitimate caller yet).
+--    get_peer_benchmarks (both overloads, 420/457) is deliberately left
+--    reachable: it already has a real internal ownership check
+--    (`AND user_id = auth.uid()`), so a non-owner call already fails with
+--    a raised exception regardless of grants -- that's the one function
+--    in this flagged set actually designed for direct client/RPC use.
+--    Revoking the default PUBLIC grant closes the gap for the rest
+--    without touching any real caller, all of which already go through
+--    service_role (which this REVOKE does not affect -- service_role
+--    bypasses grant checks the same way it bypasses RLS).
+
+-- ============================================================
+-- 1. user_metadata -> app_metadata
+-- ============================================================
+
+DROP POLICY IF EXISTS "Users can view actions belonging to their tenant company" ON public.daily_action_feeds;
+CREATE POLICY "Users can view actions belonging to their tenant company"
+ON public.daily_action_feeds
+FOR SELECT
+USING (
+    tenant_id = ((auth.jwt() -> 'app_metadata' ->> 'tenant_id')::uuid)
+    AND deleted_at IS NULL
+);
+
+DROP POLICY IF EXISTS "Authorized systems can append actions into tenant workspace" ON public.daily_action_feeds;
+CREATE POLICY "Authorized systems can append actions into tenant workspace"
+ON public.daily_action_feeds
+FOR INSERT
+WITH CHECK (
+    tenant_id = ((auth.jwt() -> 'app_metadata' ->> 'tenant_id')::uuid)
+    OR auth.role() = 'service_role'
+);
+
+DROP POLICY IF EXISTS "Users can view tenants they belong to" ON public.tenants;
+CREATE POLICY "Users can view tenants they belong to"
+ON public.tenants
+FOR SELECT
+USING (
+    id = ((auth.jwt() -> 'app_metadata' ->> 'tenant_id')::uuid)
+    OR auth.role() = 'service_role'
+);
+
+DROP POLICY IF EXISTS "Institutions can view fully anonymized economic trends" ON public.impact_warehouse_logs;
+CREATE POLICY "Institutions can view fully anonymized economic trends"
+ON public.impact_warehouse_logs
+FOR SELECT
+USING (
+    auth.role() = 'authenticated' AND
+    ((auth.jwt() -> 'app_metadata' ->> 'platform_role') IN ('FUNDER', 'MUNICIPALITY_ADMIN'))
+);
+
+-- ============================================================
+-- 2. Revoke EXECUTE on backend-only/dead SECURITY DEFINER functions.
+--    Supabase grants EXECUTE on every new `public`-schema function to
+--    `anon` and `authenticated` directly (its own PostgREST-exposure
+--    default), *separate* from the implicit PUBLIC grant Postgres itself
+--    adds -- revoking only FROM PUBLIC leaves anon/authenticated's own
+--    direct grant in place (confirmed live: pg_proc.proacl still showed
+--    anon=X/postgres, authenticated=X/postgres after a PUBLIC-only
+--    revoke). Both must be revoked explicitly. service_role is
+--    unaffected either way (it bypasses grant checks entirely);
+--    re-granting it explicitly anyway, matching this repo's existing
+--    convention (e.g. 457_...sql's capture_benchmark_snapshots) of being
+--    explicit rather than relying on that bypass alone.
+-- ============================================================
+
+REVOKE EXECUTE ON FUNCTION public.calculate_bank_trust_score(UUID) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.calculate_bank_trust_score(UUID) TO service_role;
+
+REVOKE EXECUTE ON FUNCTION public.calculate_db_trust_score(UUID) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.calculate_db_trust_score(UUID) TO service_role;
+
+REVOKE EXECUTE ON FUNCTION public.calculate_financial_health(UUID) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.calculate_financial_health(UUID) TO service_role;
+
+REVOKE EXECUTE ON FUNCTION public.calculate_kazang_daily_summary(UUID, DATE) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.calculate_kazang_daily_summary(UUID, DATE) TO service_role;
+
+REVOKE EXECUTE ON FUNCTION public.calculate_trust_progress(UUID) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.calculate_trust_progress(UUID) TO service_role;
+
+REVOKE EXECUTE ON FUNCTION public.calculate_trust_score_v2(UUID) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.calculate_trust_score_v2(UUID) TO service_role;
+
+REVOKE EXECUTE ON FUNCTION public.capture_benchmark_snapshots() FROM PUBLIC, anon, authenticated;
+-- Already explicitly granted TO service_role in 457_benchmark_snapshots_and_region_scoping.sql.
+
+REVOKE EXECUTE ON FUNCTION public.generate_financial_recommendations(UUID) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.generate_financial_recommendations(UUID) TO service_role;
+
+REVOKE EXECUTE ON FUNCTION public.generate_municipality_dashboard(UUID, DATE, DATE) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.generate_municipality_dashboard(UUID, DATE, DATE) TO service_role;
+
+REVOKE EXECUTE ON FUNCTION public.query_business_graph(UUID, INTEGER) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.query_business_graph(UUID, INTEGER) TO service_role;
+
+-- handle_new_user() is an AFTER INSERT trigger on auth.users
+-- (007_auth_profiles.sql) -- trigger invocation never checks the
+-- invoking role's EXECUTE privilege on the function, so revoking here
+-- does not affect the trigger and needs no replacement grant.
+REVOKE EXECUTE ON FUNCTION public.handle_new_user() FROM PUBLIC, anon, authenticated;
+
+-- ===================================================================
+-- FILE: 470_fix_business_conversations_and_fact_tables_rls.sql
+-- ===================================================================
+
+-- supabase/migrations/470_fix_business_conversations_and_fact_tables_rls.sql
+--
+-- Two CRITICAL RLS gaps surfaced by a full-codebase audit (2026-12-06),
+-- both missed by 469's own fix pass:
+--
+-- 1. `business_conversations` (036_business_conversations.sql) ORs in
+--    `current_setting('app.current_tenant', true) IS NULL` as an escape
+--    hatch. Nothing in the live app ever calls set_tenant_context(), so
+--    that setting is always NULL on every real request -- the OR branch
+--    is always true, degenerating `FOR ALL TO authenticated, anon` to
+--    `USING (true) WITH CHECK (true)`. Directly reachable from the
+--    browser via src/components/ai/AIBusinessManager.tsx's plain
+--    supabase.from('business_conversations') calls: any signed-in (or
+--    anonymous) caller can read or corrupt every business's AI-advisor
+--    conversation history platform-wide. Fixed by replacing the
+--    tenant-setting check with real ownership.
+--
+-- 2. `is_own_business_or_funder_municipality()` (440_fix_critical_rls_gaps.sql)
+--    still reads `auth.jwt() -> 'user_metadata' ->> 'platform_role'`
+--    instead of `app_metadata` -- the exact bug class 469 fixed for four
+--    *other* policies, missed here because the vulnerable check lives
+--    inside a SQL helper function rather than inline policy text, so
+--    469's own text-based review never surfaced it. This function gates
+--    SELECT on fact_business_registrations, fact_jobs_created,
+--    fact_sales_transactions, fact_compliance_completed, and
+--    fact_business_funding -- raw per-business rows. Any authenticated
+--    user can call `supabase.auth.updateUser({ data: { platform_role:
+--    'FUNDER' } })` (an ordinary, un-privileged client SDK call) and
+--    immediately read every other business's raw registration/funding/
+--    jobs/compliance data platform-wide. Fixed the same way 469 fixed
+--    the other four: user_metadata -> app_metadata (only a service-role
+--    admin.updateUserById call can ever set app_metadata).
+
+-- ============================================================
+-- 1. business_conversations: real ownership, not a tenant-setting
+--    escape hatch that's always true in practice.
+-- ============================================================
+
+DROP POLICY IF EXISTS rls_tenant_business_conversations ON public.business_conversations;
+
+CREATE POLICY business_conversations_owner_all ON public.business_conversations
+  FOR ALL
+  TO authenticated
+  USING (business_id IN (SELECT id FROM public.businesses WHERE user_id = auth.uid()))
+  WITH CHECK (business_id IN (SELECT id FROM public.businesses WHERE user_id = auth.uid()));
+
+DROP POLICY IF EXISTS business_conversations_service_role_all ON public.business_conversations;
+CREATE POLICY business_conversations_service_role_all ON public.business_conversations
+  FOR ALL TO service_role USING (true) WITH CHECK (true);
+
+-- ============================================================
+-- 2. is_own_business_or_funder_municipality: user_metadata -> app_metadata
+-- ============================================================
+
+CREATE OR REPLACE FUNCTION public.is_own_business_or_funder_municipality(target_business_id UUID)
+RETURNS BOOLEAN AS $$
+  SELECT (
+    target_business_id IN (SELECT id FROM public.businesses WHERE user_id = auth.uid())
+    OR (auth.jwt() -> 'app_metadata' ->> 'platform_role') IN ('FUNDER', 'MUNICIPALITY_ADMIN')
+  );
+$$ LANGUAGE sql STABLE;
+
+-- ===================================================================
+-- FILE: 471_fix_certificates_duplicate_fk_and_indexes.sql
+-- ===================================================================
+
+-- supabase/migrations/471_fix_certificates_duplicate_fk_and_indexes.sql
+--
+-- CRITICAL: `certificates.business_id` carries two live, CONFLICTING
+-- foreign keys simultaneously -- confirmed via information_schema/
+-- pg_constraint: `certificates_business_id_fkey` (auto-named, from
+-- 019_certificate_security.sql, ON DELETE NO ACTION) and
+-- `fk_certificates_business` (deliberately named, from
+-- 303_certificates_foreign_keys.sql, ON DELETE CASCADE). Deleting a
+-- business with existing certificates has non-deterministic behavior
+-- depending on which identically-scoped RI trigger fires first --
+-- Postgres gives no ordering guarantee between them. Fixing by dropping
+-- the older, auto-named NO ACTION one and keeping the deliberately-named
+-- CASCADE one, which matches every other certificate-adjacent table's
+-- cascade-on-business-delete behavior.
+--
+-- Same double-FK pattern exists on `certificates.certification_id`
+-- (certificates_certification_id_fkey vs fk_certificates_certification)
+-- and `certifications.business_id` (certifications_business_id_fkey vs
+-- fk_certifications_business) -- both pairs happen to agree on delete
+-- behavior (SET NULL / CASCADE respectively), so they're redundant
+-- rather than contradictory, but still worth cleaning up (each pair also
+-- produces a literal duplicate index, flagged separately by Supabase's
+-- own performance advisor as `duplicate_index`).
+
+ALTER TABLE public.certificates DROP CONSTRAINT IF EXISTS certificates_business_id_fkey;
+ALTER TABLE public.certificates DROP CONSTRAINT IF EXISTS certificates_certification_id_fkey;
+ALTER TABLE public.certifications DROP CONSTRAINT IF EXISTS certifications_business_id_fkey;
+
+-- Duplicate indexes (advisor: duplicate_index) -- keep one of each pair.
+DROP INDEX IF EXISTS public.idx_certificates_fk_business;
+DROP INDEX IF EXISTS public.idx_certifications_fk_business;
+-- This one backs a UNIQUE constraint (not a plain index), so the
+-- constraint itself must be dropped rather than the index directly.
+ALTER TABLE public.kazang_wallets DROP CONSTRAINT IF EXISTS kazang_wallets_business_id_key;
+
+-- ===================================================================
+-- FILE: 472_drop_dead_security_definer_view_and_pin_search_paths.sql
+-- ===================================================================
+
+-- supabase/migrations/472_drop_dead_security_definer_view_and_pin_search_paths.sql
+--
+-- Supabase's own security advisor flags 3 SECURITY DEFINER views
+-- (bypass the caller's RLS) and 25 functions with a mutable search_path
+-- (search-path-confusion risk, especially for SECURITY DEFINER ones).
+--
+-- Views:
+-- - v_unified_verification: confirmed via a full-repo grep to have ZERO
+--   real callers anywhere in src/ or backend/ (only referenced by its own
+--   defining migration, 301, and the stale consolidated-migrations
+--   file). Dead code carrying a real advisor ERROR for no benefit --
+--   dropped outright.
+-- - investor_impact_summary / public_funding_summary: confirmed real,
+--   live callers (src/lib/warehouse/ImpactWarehouse.ts,
+--   backend/routes/{public,impact}.js, src/components/home/HeroSection.tsx).
+--   Both are PURE AGGREGATES (counts/sums across all businesses/
+--   fact_business_funding, no raw per-business rows, no PII) --
+--   backend/routes/impact.js's own comment already documents this as a
+--   deliberate design: "investor_impact_summary is aggregate counts/sums
+--   only". SECURITY DEFINER is *required* here, not a bypass to close --
+--   an anonymous investor-landing-page visitor needs the real
+--   platform-wide total, which their own (owner-scoped) RLS view of
+--   `businesses`/`fact_business_funding` would never produce. Flipping
+--   to security_invoker would silently break this for every caller
+--   except service_role. Left as-is; documented here as a reviewed,
+--   intentional exception (same posture as this repo's other reasoned
+--   RLS/security exceptions, e.g. whatsapp_opt_outs, system_alerts).
+--
+-- Functions: pin search_path on every PL/pgSQL/SQL function the advisor
+-- flagged, so an attacker-controlled session-level search_path can't
+-- redirect an unqualified table/function reference inside them
+-- (particularly important for the SECURITY DEFINER ones in this list,
+-- which run with elevated privilege). Signatures below were read
+-- directly from pg_proc on the live project, not guessed.
+
+DROP VIEW IF EXISTS public.v_unified_verification;
+
+ALTER FUNCTION public.set_tenant_context(uuid) SET search_path = public, pg_temp;
+ALTER FUNCTION public.calculate_db_trust_score(uuid) SET search_path = public, pg_temp;
+ALTER FUNCTION public.calculate_trust_score_v2(uuid) SET search_path = public, pg_temp;
+ALTER FUNCTION public.refresh_all_trust_scores() SET search_path = public, pg_temp;
+ALTER FUNCTION public.generate_certificate_number() SET search_path = public, pg_temp;
+ALTER FUNCTION public.log_migration(text) SET search_path = public, pg_temp;
+ALTER FUNCTION public.update_bank_verification_timestamp() SET search_path = public, pg_temp;
+ALTER FUNCTION public.calculate_bank_trust_score(uuid) SET search_path = public, pg_temp;
+ALTER FUNCTION public.calculate_trust_progress(uuid) SET search_path = public, pg_temp;
+ALTER FUNCTION public.trigger_update_trust_progress() SET search_path = public, pg_temp;
+ALTER FUNCTION public.calculate_financial_health(uuid) SET search_path = public, pg_temp;
+ALTER FUNCTION public.generate_financial_recommendations(uuid) SET search_path = public, pg_temp;
+ALTER FUNCTION public.extract_last4(text) SET search_path = public, pg_temp;
+ALTER FUNCTION public.generate_smme411_id() SET search_path = public, pg_temp;
+ALTER FUNCTION public.query_business_graph(uuid, integer) SET search_path = public, pg_temp;
+ALTER FUNCTION public.generate_municipality_dashboard(uuid, date, date) SET search_path = public, pg_temp;
+ALTER FUNCTION public.calculate_kazang_daily_summary(uuid, date) SET search_path = public, pg_temp;
+ALTER FUNCTION public.sync_certificate_status_from_certification() SET search_path = public, pg_temp;
+ALTER FUNCTION public.protect_trust_score_columns() SET search_path = public, pg_temp;
+ALTER FUNCTION public.protect_certification_level_column() SET search_path = public, pg_temp;
+ALTER FUNCTION public.protect_funding_received_column() SET search_path = public, pg_temp;
+ALTER FUNCTION public.protect_business_compliance_columns() SET search_path = public, pg_temp;
+ALTER FUNCTION public.is_own_business_or_funder_municipality(uuid) SET search_path = public, pg_temp;
+ALTER FUNCTION public.add_trust_score_component_points(uuid, text, numeric, numeric) SET search_path = public, pg_temp;
+ALTER FUNCTION public.apply_wallet_balance_delta(text, numeric, boolean) SET search_path = public, pg_temp;
+
+-- ===================================================================
+-- FILE: 473_kazang_wallet_atomic_balance.sql
+-- ===================================================================
+
+-- supabase/migrations/473_kazang_wallet_atomic_balance.sql
+--
+-- backend/routes/kazang.js's POST /vas/sell and completeKazangTransaction()
+-- both mutate kazang_wallets.balance with a plain read-then-write (SELECT,
+-- compute in JS, then a separate UPDATE/INSERT) -- no row lock, no atomic
+-- SQL delta, unlike wallets.balance, which already has exactly this
+-- problem solved by apply_wallet_balance_delta (468_wallet_and_pos_sync.sql).
+--
+-- Two concurrent POST /vas/sell calls for the same business (double-tap,
+-- two open tabs) can both read the same starting kazang_wallets.balance
+-- before either write lands, both pass the "currentBalance >= amount"
+-- check against that same stale balance, and both then overwrite the
+-- balance -- a lost update that lets the wallet be debited for more than
+-- it actually held, with no DB-level floor stopping it from going
+-- negative (kazang_wallets.balance had no CHECK constraint at all).
+-- completeKazangTransaction's commission credit has the same read-then-
+-- write shape, so two near-simultaneous distinct Kazang completions for
+-- the same business can silently lose one commission credit.
+--
+-- This adds the same atomic, row-locked delta function for kazang_wallets
+-- that 468 already added for wallets, plus a CHECK constraint as defense
+-- in depth against the balance ever actually going negative. It also
+-- creates the wallet row on first touch (starting at 0, never a
+-- fabricated non-zero balance) inside the same locked transaction,
+-- replacing the separate "insert if missing" branches currently
+-- duplicated in both kazang.js call sites.
+
+ALTER TABLE kazang_wallets
+  ADD CONSTRAINT kazang_wallets_balance_nonnegative CHECK (balance >= 0);
+
+CREATE OR REPLACE FUNCTION apply_kazang_wallet_balance_delta(
+  p_business_id UUID,
+  p_amount NUMERIC,
+  p_allow_negative BOOLEAN DEFAULT false
+) RETURNS NUMERIC AS $$
+DECLARE
+  v_balance NUMERIC;
+  v_new_balance NUMERIC;
+BEGIN
+  SELECT balance INTO v_balance FROM kazang_wallets WHERE business_id = p_business_id FOR UPDATE;
+
+  IF v_balance IS NULL THEN
+    -- No kazang_wallets row yet for this business -- create one starting
+    -- at 0 inside this same transaction, then re-select-for-update it, so
+    -- the balance check and the eventual UPDATE below both still happen
+    -- under the row lock. A concurrent first-touch from another request
+    -- can race this insert; if it loses, fall through and lock the
+    -- winner's row instead of erroring out (same race-tolerant shape as
+    -- backend/routes/wallet.js's getOrCreateOwnWallet).
+    BEGIN
+      INSERT INTO kazang_wallets (business_id, balance, pending_balance, last_sync_at, created_at, updated_at)
+      VALUES (p_business_id, 0, 0, NOW(), NOW(), NOW());
+    EXCEPTION WHEN unique_violation THEN
+      NULL;
+    END;
+    SELECT balance INTO v_balance FROM kazang_wallets WHERE business_id = p_business_id FOR UPDATE;
+  END IF;
+
+  v_new_balance := v_balance + p_amount;
+  IF NOT p_allow_negative AND v_new_balance < 0 THEN
+    RAISE EXCEPTION 'insufficient_funds';
+  END IF;
+
+  UPDATE kazang_wallets
+    SET balance = v_new_balance, last_sync_at = NOW(), updated_at = NOW()
+    WHERE business_id = p_business_id;
+
+  RETURN v_new_balance;
+END;
+$$ LANGUAGE plpgsql;
+
+-- Supabase grants EXECUTE on every new public-schema function to anon and
+-- authenticated directly by default (separate from Postgres's own implicit
+-- PUBLIC grant) -- this is exactly the gap 469_fix_user_metadata_rls_and_
+-- unguarded_rpc.sql closed for 11 pre-existing functions. This function
+-- takes a caller-supplied business_id with no ownership check of its own
+-- (backend/routes/kazang.js resolves "own business" before calling it), so
+-- it must only ever be reachable via the service-role backend, never
+-- directly from anon/authenticated over PostgREST.
+REVOKE EXECUTE ON FUNCTION public.apply_kazang_wallet_balance_delta(UUID, NUMERIC, BOOLEAN) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.apply_kazang_wallet_balance_delta(UUID, NUMERIC, BOOLEAN) TO service_role;
+
+-- ===================================================================
+-- FILE: 474_fix_calculate_trust_progress_vocabulary.sql
+-- ===================================================================
+
+-- supabase/migrations/474_fix_calculate_trust_progress_vocabulary.sql
+--
+-- calculate_trust_progress()'s "level 6" branch (032_trust_centre.sql)
+-- checks `certificates.status = 'ACTIVE' AND level IN ('GOLD',
+-- 'PLATINUM', 'DIAMOND')` -- vocabulary that appears nowhere else in any
+-- of the 123+ migrations or in CertificateEngine.ts. The real, live
+-- schema only ever uses lowercase status ('active'/'expired'/'revoked')
+-- and level ('member'/'verified'/'trusted'/'elite'). This condition can
+-- never be true for any real row, so "level 6" progress has been
+-- permanently unreachable for every business, regardless of actual
+-- certificate status -- and this isn't dead code nobody calls: it's a
+-- trigger (trigger_update_trust_progress) that fires on every real
+-- INSERT/UPDATE to business_verifications and certificates, so it's a
+-- continuously-running no-op, not an inert bug.
+--
+-- Fixed to the real vocabulary: status = 'active' AND level IN
+-- ('trusted', 'elite') -- the top two real certification tiers.
+
+CREATE OR REPLACE FUNCTION public.calculate_trust_progress(p_business_id uuid)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE
+    v_progress_id UUID;
+    v_current_level INTEGER;
+    v_next_level INTEGER;
+    v_progress_percentage INTEGER;
+    v_completed_steps JSONB;
+    v_pending_steps JSONB;
+    v_verification_timeline JSONB;
+    v_verification_status RECORD;
+BEGIN
+    SELECT
+        COALESCE(id_verified, false) as identity_verified,
+        COALESCE(cipc_verified, false) as business_verified,
+        COALESCE(bank_verified, false) as bank_verified,
+        COALESCE(tax_verified, false) as sars_verified,
+        COALESCE(address_verified, false) as address_verified,
+        COALESCE(phone_verified, false) as phone_verified,
+        COALESCE(email_verified, false) as email_verified
+    INTO v_verification_status
+    FROM business_verifications
+    WHERE business_id = p_business_id;
+
+    v_current_level := 0;
+    IF v_verification_status.email_verified THEN v_current_level := 1; END IF;
+    IF v_verification_status.identity_verified THEN v_current_level := 1; END IF;
+    IF v_verification_status.business_verified THEN v_current_level := 2; END IF;
+    IF v_verification_status.bank_verified THEN v_current_level := 3; END IF;
+    IF v_verification_status.sars_verified THEN v_current_level := 4; END IF;
+
+    IF v_current_level >= 4 AND EXISTS (
+        SELECT 1 FROM business_trust_scores
+        WHERE business_id = p_business_id
+        AND overall_score >= 600
+    ) THEN
+        v_current_level := 5;
+    END IF;
+
+    -- Fixed: real schema uses lowercase 'active' status and
+    -- 'trusted'/'elite' as the top two certification levels, not
+    -- 'ACTIVE'/'GOLD'/'PLATINUM'/'DIAMOND' (which never occur).
+    IF v_current_level >= 5 AND EXISTS (
+        SELECT 1 FROM certificates
+        WHERE business_id = p_business_id
+        AND status = 'active'
+        AND level IN ('trusted', 'elite')
+    ) THEN
+        v_current_level := 6;
+    END IF;
+
+    v_next_level := LEAST(v_current_level + 1, 7);
+
+    v_progress_percentage := 0;
+    CASE v_current_level
+        WHEN 0 THEN v_progress_percentage := 0;
+        WHEN 1 THEN v_progress_percentage := 20;
+        WHEN 2 THEN v_progress_percentage := 40;
+        WHEN 3 THEN v_progress_percentage := 60;
+        WHEN 4 THEN v_progress_percentage := 80;
+        WHEN 5 THEN v_progress_percentage := 90;
+        WHEN 6 THEN v_progress_percentage := 95;
+        WHEN 7 THEN v_progress_percentage := 100;
+    END CASE;
+
+    v_completed_steps := '[]'::jsonb;
+    IF v_verification_status.identity_verified THEN
+        v_completed_steps := v_completed_steps || '{"step": "identity", "label": "Identity Verified", "completed": true}'::jsonb;
+    END IF;
+    IF v_verification_status.business_verified THEN
+        v_completed_steps := v_completed_steps || '{"step": "business", "label": "Business Verified", "completed": true}'::jsonb;
+    END IF;
+    IF v_verification_status.bank_verified THEN
+        v_completed_steps := v_completed_steps || '{"step": "bank", "label": "Bank Verified", "completed": true}'::jsonb;
+    END IF;
+    IF v_verification_status.sars_verified THEN
+        v_completed_steps := v_completed_steps || '{"step": "sars", "label": "SARS Verified", "completed": true}'::jsonb;
+    END IF;
+    IF v_verification_status.address_verified THEN
+        v_completed_steps := v_completed_steps || '{"step": "address", "label": "Address Verified", "completed": true}'::jsonb;
+    END IF;
+    IF v_verification_status.phone_verified THEN
+        v_completed_steps := v_completed_steps || '{"step": "phone", "label": "Phone Verified", "completed": true}'::jsonb;
+    END IF;
+    IF v_verification_status.email_verified THEN
+        v_completed_steps := v_completed_steps || '{"step": "email", "label": "Email Verified", "completed": true}'::jsonb;
+    END IF;
+
+    v_pending_steps := '[]'::jsonb;
+    IF NOT v_verification_status.identity_verified THEN
+        v_pending_steps := v_pending_steps || '{"step": "identity", "label": "Identity Verification", "action": "Verify Now"}'::jsonb;
+    END IF;
+    IF NOT v_verification_status.business_verified THEN
+        v_pending_steps := v_pending_steps || '{"step": "business", "label": "Business Verification", "action": "Verify Now"}'::jsonb;
+    END IF;
+    IF NOT v_verification_status.bank_verified THEN
+        v_pending_steps := v_pending_steps || '{"step": "bank", "label": "Bank Verification", "action": "Verify Now"}'::jsonb;
+    END IF;
+    IF NOT v_verification_status.sars_verified THEN
+        v_pending_steps := v_pending_steps || '{"step": "sars", "label": "SARS Verification", "action": "Verify Now"}'::jsonb;
+    END IF;
+
+    INSERT INTO business_trust_progress (
+        business_id, current_level, next_level, progress_percentage,
+        completed_steps, pending_steps, last_updated
+    ) VALUES (
+        p_business_id, v_current_level, v_next_level, v_progress_percentage,
+        v_completed_steps, v_pending_steps, NOW()
+    ) ON CONFLICT (business_id) DO UPDATE SET
+        current_level = EXCLUDED.current_level,
+        next_level = EXCLUDED.next_level,
+        progress_percentage = EXCLUDED.progress_percentage,
+        completed_steps = EXCLUDED.completed_steps,
+        pending_steps = EXCLUDED.pending_steps,
+        last_updated = EXCLUDED.last_updated
+    RETURNING id INTO v_progress_id;
+
+    RETURN v_progress_id;
+END;
+$function$
+
+-- ===================================================================
+-- FILE: 475_tighten_whatsapp_opt_outs_and_system_alerts.sql
+-- ===================================================================
+
+-- supabase/migrations/475_tighten_whatsapp_opt_outs_and_system_alerts.sql
+--
+-- Two RLS exemptions scripts/check-rls-policies.js already treats as
+-- "known, reviewed, intentional" turned out to understate their real
+-- risk on closer, independent review:
+--
+-- 1. whatsapp_opt_outs (401_whatsapp_opt_outs.sql): all three policies
+--    (INSERT/DELETE/SELECT) are `true` with NO role restriction at all
+--    (PUBLIC, not even scoped to anon+authenticated) -- confirmed live
+--    via pg_policy.polroles. The original "worst case: blocks your own
+--    delivery" justification missed that DELETE also lets anyone
+--    silently re-subscribe ("START") a number that genuinely opted out
+--    via STOP (a real POPIA/Meta consent violation), that INSERT lets
+--    anyone opt out a third party's number (a business-disruption vector
+--    against a competitor's WhatsApp campaigns), and that the public
+--    SELECT exposes the entire opted-out-number list to any anonymous
+--    caller (PII enumeration) -- none of which were in scope of the
+--    original INSERT/DELETE-only review.
+--    The one real caller of this table from the browser
+--    (src/lib/whatsapp/whatchimp-client.ts, used only by
+--    src/components/admin/WhatChimpIntegrationDashboard.tsx, an
+--    admin-only tool) always goes through a signed-in session; the real
+--    server-side webhook path (backend/routes/whatsapp.js, via
+--    backend/shared.js's service-role client) bypasses RLS entirely
+--    regardless of these policies. So restricting all three operations
+--    to `authenticated` (removing the current unauthenticated-anon
+--    access) closes the real exposure above without breaking either
+--    real caller.
+--
+-- 2. system_alerts (467_system_alerts.sql): INSERT policy is
+--    `TO authenticated, anon WITH CHECK (true)` -- justified as "no
+--    money/PII touched, worst case is noise," which held at the time
+--    (nothing read this table back into any UI). Tightening to
+--    `authenticated` only as defense-in-depth now, ahead of the
+--    designed-but-not-yet-built admin alert feed this table exists for
+--    -- an anonymous, unauthenticated caller has no legitimate reason to
+--    write a system alert row at all.
+
+DROP POLICY IF EXISTS whatsapp_opt_outs_write ON public.whatsapp_opt_outs;
+CREATE POLICY whatsapp_opt_outs_write ON public.whatsapp_opt_outs
+  FOR INSERT TO authenticated WITH CHECK (true);
+
+DROP POLICY IF EXISTS whatsapp_opt_outs_delete ON public.whatsapp_opt_outs;
+CREATE POLICY whatsapp_opt_outs_delete ON public.whatsapp_opt_outs
+  FOR DELETE TO authenticated USING (true);
+
+DROP POLICY IF EXISTS whatsapp_opt_outs_read ON public.whatsapp_opt_outs;
+CREATE POLICY whatsapp_opt_outs_read ON public.whatsapp_opt_outs
+  FOR SELECT TO authenticated USING (true);
+
+DROP POLICY IF EXISTS system_alerts_authenticated_insert ON public.system_alerts;
+CREATE POLICY system_alerts_authenticated_insert ON public.system_alerts
+  FOR INSERT TO authenticated WITH CHECK (true);
+
+-- ===================================================================
+-- FILE: 476_notnull_certificate_status_columns.sql
+-- ===================================================================
+
+-- supabase/migrations/476_notnull_certificate_status_columns.sql
+--
+-- Both certificates.status and certifications.status allow NULL despite
+-- looking like closed enums (CHECK status IN (...)) -- a CHECK against
+-- an IN-list passes silently on NULL (NULL IN (...) is NULL, not FALSE),
+-- so sync_certificate_status_from_certification()'s cascade trigger
+-- (`IF NEW.status IN ('expired','revoked') THEN ...`) silently no-ops if
+-- status is ever nulled out, desyncing child/parent status with no
+-- error. Confirmed 0 existing NULL rows on both tables before applying.
+
+ALTER TABLE public.certificates ALTER COLUMN status SET NOT NULL;
+ALTER TABLE public.certifications ALTER COLUMN status SET NOT NULL;
+
+-- ===================================================================
+-- FILE: 477_add_missing_fk_indexes.sql
+-- ===================================================================
+
+-- supabase/migrations/477_add_missing_fk_indexes.sql
+--
+-- Supabase's performance advisor (unindexed_foreign_keys) flagged 77
+-- foreign keys with no covering index -- generated directly from a live
+-- pg_constraint/pg_index query against the project, not guessed from
+-- migration text. No correctness impact, but a real latency/lock-
+-- contention risk on cascading deletes and joins once there's real
+-- traffic volume. Plain (non-CONCURRENTLY) indexes are fine here: the
+-- project has zero production traffic yet (confirmed by the advisor's
+-- own unused_index finding showing 194 indexes with zero scans).
+
+CREATE INDEX IF NOT EXISTS idx_agency_commission_payouts_confirmed_by ON public.agency_commission_payouts (confirmed_by);
+CREATE INDEX IF NOT EXISTS idx_audit_logs_business_id ON public.audit_logs (business_id);
+CREATE INDEX IF NOT EXISTS idx_automation_logs_business_id ON public.automation_logs (business_id);
+CREATE INDEX IF NOT EXISTS idx_automation_logs_automation_id ON public.automation_logs (automation_id);
+CREATE INDEX IF NOT EXISTS idx_bank_statement_verifications_verification_request_id ON public.bank_statement_verifications (verification_request_id);
+CREATE INDEX IF NOT EXISTS idx_bank_transactions_verification_request_id ON public.bank_transactions (verification_request_id);
+CREATE INDEX IF NOT EXISTS idx_bank_verification_requests_tenant_id ON public.bank_verification_requests (tenant_id);
+CREATE INDEX IF NOT EXISTS idx_bank_verification_requests_verified_by ON public.bank_verification_requests (verified_by);
+CREATE INDEX IF NOT EXISTS idx_beneficial_declarations_declared_by ON public.beneficial_declarations (declared_by);
+CREATE INDEX IF NOT EXISTS idx_beneficial_owners_declared_by ON public.beneficial_owners (declared_by);
+CREATE INDEX IF NOT EXISTS idx_business_conversations_business_id ON public.business_conversations (business_id);
+CREATE INDEX IF NOT EXISTS idx_business_directory_updated_by ON public.business_directory (updated_by);
+CREATE INDEX IF NOT EXISTS idx_business_directory_created_by ON public.business_directory (created_by);
+CREATE INDEX IF NOT EXISTS idx_business_events_tenant_id ON public.business_events (tenant_id);
+CREATE INDEX IF NOT EXISTS idx_business_identities_identity_verified_by ON public.business_identities (identity_verified_by);
+CREATE INDEX IF NOT EXISTS idx_business_referrals_referred_business_id ON public.business_referrals (referred_business_id);
+CREATE INDEX IF NOT EXISTS idx_business_timeline_events_business_id ON public.business_timeline_events (business_id);
+CREATE INDEX IF NOT EXISTS idx_businesses_onboarded_by_agent_id ON public.businesses (onboarded_by_agent_id);
+CREATE INDEX IF NOT EXISTS idx_cc_activity_project_id ON public.cc_activity (project_id);
+CREATE INDEX IF NOT EXISTS idx_cc_activity_user_id ON public.cc_activity (user_id);
+CREATE INDEX IF NOT EXISTS idx_cc_files_uploaded_by ON public.cc_files (uploaded_by);
+CREATE INDEX IF NOT EXISTS idx_cc_files_project_id ON public.cc_files (project_id);
+CREATE INDEX IF NOT EXISTS idx_cc_predictions_project_id ON public.cc_predictions (project_id);
+CREATE INDEX IF NOT EXISTS idx_cc_strategy_project_id ON public.cc_strategy (project_id);
+CREATE INDEX IF NOT EXISTS idx_cc_tasks_project_id ON public.cc_tasks (project_id);
+CREATE INDEX IF NOT EXISTS idx_cc_tasks_assignee_id ON public.cc_tasks (assignee_id);
+CREATE INDEX IF NOT EXISTS idx_cc_team_members_user_id ON public.cc_team_members (user_id);
+CREATE INDEX IF NOT EXISTS idx_certificate_verification_logs_certificate_id ON public.certificate_verification_logs (certificate_id);
+CREATE INDEX IF NOT EXISTS idx_certification_requirements_business_id ON public.certification_requirements (business_id);
+CREATE INDEX IF NOT EXISTS idx_compliance_records_business_id ON public.compliance_records (business_id);
+CREATE INDEX IF NOT EXISTS idx_crm_quotes_contact_id ON public.crm_quotes (contact_id);
+CREATE INDEX IF NOT EXISTS idx_daily_action_feeds_tenant_id ON public.daily_action_feeds (tenant_id);
+CREATE INDEX IF NOT EXISTS idx_data_breaches_user_id ON public.data_breaches (user_id);
+CREATE INDEX IF NOT EXISTS idx_directory_categories_parent_id ON public.directory_categories (parent_id);
+CREATE INDEX IF NOT EXISTS idx_directory_search_logs_user_id ON public.directory_search_logs (user_id);
+CREATE INDEX IF NOT EXISTS idx_event_queue_event_id ON public.event_queue (event_id);
+CREATE INDEX IF NOT EXISTS idx_fact_business_funding_funder_id ON public.fact_business_funding (funder_id);
+CREATE INDEX IF NOT EXISTS idx_fact_business_funding_business_id ON public.fact_business_funding (business_id);
+CREATE INDEX IF NOT EXISTS idx_fact_business_registrations_business_id ON public.fact_business_registrations (business_id);
+CREATE INDEX IF NOT EXISTS idx_fact_compliance_completed_business_id ON public.fact_compliance_completed (business_id);
+CREATE INDEX IF NOT EXISTS idx_fact_jobs_created_business_id ON public.fact_jobs_created (business_id);
+CREATE INDEX IF NOT EXISTS idx_fact_sales_transactions_business_id ON public.fact_sales_transactions (business_id);
+CREATE INDEX IF NOT EXISTS idx_forum_post_comments_business_id ON public.forum_post_comments (business_id);
+CREATE INDEX IF NOT EXISTS idx_forum_post_votes_business_id ON public.forum_post_votes (business_id);
+CREATE INDEX IF NOT EXISTS idx_intelligence_warehouse_business_id ON public.intelligence_warehouse (business_id);
+CREATE INDEX IF NOT EXISTS idx_investor_commitments_confirmed_by ON public.investor_commitments (confirmed_by);
+CREATE INDEX IF NOT EXISTS idx_licence_applications_decided_by ON public.licence_applications (decided_by);
+CREATE INDEX IF NOT EXISTS idx_loan_disbursements_confirmed_by ON public.loan_disbursements (confirmed_by);
+CREATE INDEX IF NOT EXISTS idx_loan_disbursements_funder_id ON public.loan_disbursements (funder_id);
+CREATE INDEX IF NOT EXISTS idx_notifications_business_id ON public.notifications (business_id);
+CREATE INDEX IF NOT EXISTS idx_partner_applications_reviewed_by ON public.partner_applications (reviewed_by);
+CREATE INDEX IF NOT EXISTS idx_partner_applications_created_partner_id ON public.partner_applications (created_partner_id);
+CREATE INDEX IF NOT EXISTS idx_partner_referrals_submitted_by ON public.partner_referrals (submitted_by);
+CREATE INDEX IF NOT EXISTS idx_partner_referrals_commission_payout_id ON public.partner_referrals (commission_payout_id);
+CREATE INDEX IF NOT EXISTS idx_partner_referrals_verified_by ON public.partner_referrals (verified_by);
+CREATE INDEX IF NOT EXISTS idx_predictive_recommendations_business_id ON public.predictive_recommendations (business_id);
+CREATE INDEX IF NOT EXISTS idx_rule_audit_log_business_id ON public.rule_audit_log (business_id);
+CREATE INDEX IF NOT EXISTS idx_sales_business_id ON public.sales (business_id);
+CREATE INDEX IF NOT EXISTS idx_success_stories_business_id ON public.success_stories (business_id);
+CREATE INDEX IF NOT EXISTS idx_supplier_bids_supplier_network_id ON public.supplier_bids (supplier_network_id);
+CREATE INDEX IF NOT EXISTS idx_supplier_bids_business_id ON public.supplier_bids (business_id);
+CREATE INDEX IF NOT EXISTS idx_supplier_network_supplier_id ON public.supplier_network (supplier_id);
+CREATE INDEX IF NOT EXISTS idx_supplier_promotions_supplier_id ON public.supplier_promotions (supplier_id);
+CREATE INDEX IF NOT EXISTS idx_system_alerts_acknowledged_by ON public.system_alerts (acknowledged_by);
+CREATE INDEX IF NOT EXISTS idx_trust_score_snapshots_business_id ON public.trust_score_snapshots (business_id);
+CREATE INDEX IF NOT EXISTS idx_trust_stack_elements_category_id ON public.trust_stack_elements (category_id);
+CREATE INDEX IF NOT EXISTS idx_verification_instances_dimension_id ON public.verification_instances (dimension_id);
+CREATE INDEX IF NOT EXISTS idx_verification_instances_verified_by ON public.verification_instances (verified_by);
+CREATE INDEX IF NOT EXISTS idx_verification_logs_request_id ON public.verification_logs (request_id);
+CREATE INDEX IF NOT EXISTS idx_verification_requests_reviewed_by ON public.verification_requests (reviewed_by);
+CREATE INDEX IF NOT EXISTS idx_verification_requests_business_id ON public.verification_requests (business_id);
+CREATE INDEX IF NOT EXISTS idx_verified_documents_business_id ON public.verified_documents (business_id);
+CREATE INDEX IF NOT EXISTS idx_verified_documents_verification_request_id ON public.verified_documents (verification_request_id);
+CREATE INDEX IF NOT EXISTS idx_wallet_transactions_business_id ON public.wallet_transactions (business_id);
+CREATE INDEX IF NOT EXISTS idx_whatsapp_sessions_business_id ON public.whatsapp_sessions (business_id);
+CREATE INDEX IF NOT EXISTS idx_white_label_instances_created_by ON public.white_label_instances (created_by);
+CREATE INDEX IF NOT EXISTS idx_workflow_runs_definition_id ON public.workflow_runs (definition_id);
+
+-- ===================================================================
+-- FILE: 478_pin_search_path_kazang_rpc.sql
+-- ===================================================================
+
+-- supabase/migrations/478_pin_search_path_kazang_rpc.sql
+--
+-- The Kazang atomic-balance RPC (473_kazang_wallet_atomic_balance.sql)
+-- was added after 472's search_path-pinning sweep across the then-25
+-- advisor-flagged functions, so it was never covered and still showed
+-- up as a fresh function_search_path_mutable finding.
+
+ALTER FUNCTION public.apply_kazang_wallet_balance_delta(uuid, numeric, boolean) SET search_path = public, pg_temp;
 
 
 COMMIT;

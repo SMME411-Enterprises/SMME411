@@ -1,5 +1,6 @@
 // src/lib/analytics/predictive-analytics.ts
 import { supabase } from '../db/supabase';
+import { getTrustTier } from '../score/trustScale';
 
 export interface GrowthPrediction {
   projectedRevenue: number;
@@ -42,18 +43,27 @@ export class PredictiveAnalytics {
       // Calculate factors
       const currentScore = biz.trust_score || 55;
       const baseRev = biz.monthly_revenue || biz.monthly_sales || 12000;
-      
-      // Compute projected growth coefficient based on trust rating level
+
+      // Compute projected growth coefficient based on trust rating level.
+      // Tier boundaries used to be a second, hardcoded copy (>850, >650)
+      // that had drifted from the canonical 0-1000 scale in
+      // src/lib/score/trustScale.ts (silver starts at 600, platinum at
+      // 850, not 650/850 read loosely against this file's own numbers) --
+      // the same "hardcoded tier copy drifts from trustScale.ts" bug
+      // TrustScoreEngine.ts's own comments say was already found once in
+      // TrustBadge.tsx. Reading the real tier here instead keeps this in
+      // sync automatically if the canonical boundaries ever change.
+      const tier = getTrustTier(currentScore).id;
       let factor = 1.05; // 5% base growth
       const risks: string[] = [];
       const opps: string[] = [];
       const actions: string[] = [];
 
-      if (currentScore > 850) {
+      if (tier === 'platinum' || tier === 'diamond') {
         factor = 1.35; // 35% growth multiplier
         opps.push('Eligible for premium commercial lines of credit from SEDA/NEF', 'Supplier Bridge priority listing');
         actions.push('Apply for the R500k merchant expansion fund', 'Publish verified profile to the public SMME directory');
-      } else if (currentScore > 650) {
+      } else if (tier === 'gold' || tier === 'silver') {
         factor = 1.18;
         opps.push('Qualifies for interest-reduced township cooperative grants', 'Bulk group purchasing discounts');
         actions.push('Complete the digital tax registration step to boost score +80 points', 'Log weekly cash transactions via WhatsApp sale command');
@@ -88,11 +98,17 @@ export class PredictiveAnalytics {
       const { data: businesses } = await supabase.from('businesses').select('*');
       const list = businesses || [];
 
-      // Classify levels
+      // Classify levels using the canonical tier boundaries from
+      // trustScale.ts (0-599 bronze / 600-749 silver / 750-849 gold /
+      // 850-949 platinum / 950-1000 diamond) instead of a second,
+      // hardcoded copy that had drifted from them (was >850/>750/>650/
+      // >500) -- a score of 860 used to show as DIAMOND here while being
+      // PLATINUM everywhere else in the app, and a score of 700 showed as
+      // GOLD here while being SILVER everywhere else.
       const levelMap: Record<string, number> = { DIAMOND: 0, PLATINUM: 0, GOLD: 0, SILVER: 0, BRONZE: 0 };
       list.forEach((b: any) => {
         const s = b.trust_score || 450;
-        const lvl = s > 850 ? 'DIAMOND' : s > 750 ? 'PLATINUM' : s > 650 ? 'GOLD' : s > 500 ? 'SILVER' : 'BRONZE';
+        const lvl = getTrustTier(s).id.toUpperCase();
         levelMap[lvl] = (levelMap[lvl] || 0) + 1;
       });
 

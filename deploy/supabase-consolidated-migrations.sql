@@ -1,6 +1,6 @@
 -- deploy/supabase-consolidated-migrations.sql
 --
--- GENERATED FILE -- all 132 files under supabase/migrations/,
+-- GENERATED FILE -- all 136 files under supabase/migrations/,
 -- concatenated in filename order, for one-time manual application via the
 -- Supabase Dashboard's SQL Editor (Project -> SQL Editor -> New query).
 -- This is a fallback for when `supabase db push` (the normal path -- see
@@ -25,8 +25,8 @@
 -- later RLS-hardening migrations from the "fresh project" path entirely.
 --
 -- Regenerated 2026-12-07 by scripts/generate-consolidated-migrations.js
--- to cover all 132 files currently in supabase/migrations/ (up
--- through 478_pin_search_path_kazang_rpc.sql). This regeneration is a straight,
+-- to cover all 136 files currently in supabase/migrations/ (up
+-- through 482_fix_business_id_fk_on_delete_consistency.sql). This regeneration is a straight,
 -- mechanical concatenation -- it has NOT been re-run end-to-end against a
 -- fresh Postgres instance the way the original 001-429 run was, so the
 -- "hand-verified against a throwaway database" claim above covers only
@@ -50,7 +50,7 @@
 -- (supabase_migrations.schema_migrations). If you later also want to use
 -- `supabase db push` from a machine with real network access -- e.g. to
 -- apply NEW migrations added after this file was generated -- the CLI
--- will think none of these 132 have been applied yet and try
+-- will think none of these 136 have been applied yet and try
 -- to rerun them, which will fail (tables/columns already exist).
 -- Regenerate this file (same script, just re-run it) to pick up anything
 -- added since, or ask for help reconciling the CLI's tracking table first.
@@ -188,6 +188,10 @@
 --   476_notnull_certificate_status_columns.sql
 --   477_add_missing_fk_indexes.sql
 --   478_pin_search_path_kazang_rpc.sql
+--   479_fix_auth_rls_initplan.sql
+--   480_fix_auth_rls_initplan_current_setting.sql
+--   481_consolidate_multiple_permissive_policies.sql
+--   482_fix_business_id_fk_on_delete_consistency.sql
 
 BEGIN;
 
@@ -10407,6 +10411,440 @@ CREATE INDEX IF NOT EXISTS idx_workflow_runs_definition_id ON public.workflow_ru
 -- up as a fresh function_search_path_mutable finding.
 
 ALTER FUNCTION public.apply_kazang_wallet_balance_delta(uuid, numeric, boolean) SET search_path = public, pg_temp;
+
+-- ===================================================================
+-- FILE: 479_fix_auth_rls_initplan.sql
+-- ===================================================================
+
+-- Fixes the Supabase "auth_rls_initplan" performance advisor: RLS policies
+-- calling auth.uid()/auth.jwt()/auth.role() directly in their USING/WITH
+-- CHECK clauses cause Postgres to re-evaluate that call once per row
+-- instead of once per query. Wrapping each call as (select auth.uid())
+-- etc. is Postgres/Supabase's documented fix -- it makes the call an
+-- InitPlan the planner evaluates once, with zero change in behavior since
+-- auth.uid()/jwt()/role() are STABLE within a statement.
+--
+-- Rather than hand-transcribing ~95 distinct policy definitions (risky in
+-- a security-sensitive area), this generates and executes the exact
+-- DROP POLICY/CREATE POLICY pair for every affected policy directly from
+-- the live pg_policies catalog, using regexp_replace to perform the
+-- mechanical substitution and format() to safely quote identifiers.
+DO $$
+DECLARE
+  r RECORD;
+  new_qual text;
+  new_with_check text;
+  sql_stmt text;
+  n int := 0;
+BEGIN
+  FOR r IN
+    SELECT schemaname, tablename, policyname, roles, cmd, qual, with_check
+    FROM pg_policies
+    WHERE schemaname='public'
+    AND (
+      (qual IS NOT NULL AND qual ~ 'auth\.(uid|jwt|role)\s*\(\s*\)' AND qual !~ '\(select\s+auth\.(uid|jwt|role)\s*\(\s*\)\)')
+      OR
+      (with_check IS NOT NULL AND with_check ~ 'auth\.(uid|jwt|role)\s*\(\s*\)' AND with_check !~ '\(select\s+auth\.(uid|jwt|role)\s*\(\s*\)\)')
+    )
+  LOOP
+    new_qual := CASE WHEN r.qual IS NULL THEN NULL ELSE
+      regexp_replace(
+        regexp_replace(
+          regexp_replace(r.qual, 'auth\.uid\s*\(\s*\)', '(select auth.uid())', 'g'),
+          'auth\.jwt\s*\(\s*\)', '(select auth.jwt())', 'g'),
+        'auth\.role\s*\(\s*\)', '(select auth.role())', 'g')
+    END;
+    new_with_check := CASE WHEN r.with_check IS NULL THEN NULL ELSE
+      regexp_replace(
+        regexp_replace(
+          regexp_replace(r.with_check, 'auth\.uid\s*\(\s*\)', '(select auth.uid())', 'g'),
+          'auth\.jwt\s*\(\s*\)', '(select auth.jwt())', 'g'),
+        'auth\.role\s*\(\s*\)', '(select auth.role())', 'g')
+    END;
+
+    EXECUTE format('DROP POLICY %I ON %I.%I', r.policyname, r.schemaname, r.tablename);
+
+    sql_stmt := format('CREATE POLICY %I ON %I.%I FOR %s TO %s',
+      r.policyname, r.schemaname, r.tablename, r.cmd, array_to_string(r.roles, ', '));
+    IF new_qual IS NOT NULL THEN
+      sql_stmt := sql_stmt || format(' USING (%s)', new_qual);
+    END IF;
+    IF new_with_check IS NOT NULL THEN
+      sql_stmt := sql_stmt || format(' WITH CHECK (%s)', new_with_check);
+    END IF;
+
+    EXECUTE sql_stmt;
+    n := n + 1;
+  END LOOP;
+
+  RAISE NOTICE 'Rewrote % RLS policies to wrap auth.*() calls in (select ...)', n;
+END $$;
+
+-- ===================================================================
+-- FILE: 480_fix_auth_rls_initplan_current_setting.sql
+-- ===================================================================
+
+-- Follow-up to 479: that migration only targeted auth.uid()/jwt()/role()
+-- calls. The advisor's auth_rls_initplan lint also flags current_setting()
+-- calls re-evaluated per row, which 7 older tenant-isolation policies
+-- (rls_tenant_users/sales/compliance_records/notifications/audit_logs/
+-- businesses, tenant_isolation_sales) use directly via
+-- current_setting('app.current_tenant', ...) instead of auth.uid(). Same
+-- fix, same mechanical generation approach: wrap each current_setting(...)
+-- call as (select current_setting(...)).
+DO $$
+DECLARE
+  r RECORD;
+  new_qual text;
+  new_with_check text;
+  sql_stmt text;
+  n int := 0;
+BEGIN
+  FOR r IN
+    SELECT schemaname, tablename, policyname, roles, cmd, qual, with_check
+    FROM pg_policies
+    WHERE schemaname='public'
+    AND (
+      (qual IS NOT NULL AND qual ~ 'current_setting\s*\(' AND qual !~ '\(select\s+current_setting\s*\(')
+      OR
+      (with_check IS NOT NULL AND with_check ~ 'current_setting\s*\(' AND with_check !~ '\(select\s+current_setting\s*\(')
+    )
+  LOOP
+    new_qual := CASE WHEN r.qual IS NULL THEN NULL ELSE
+      regexp_replace(r.qual, '(current_setting\s*\([^)]*\))', '(select \1)', 'g')
+    END;
+    new_with_check := CASE WHEN r.with_check IS NULL THEN NULL ELSE
+      regexp_replace(r.with_check, '(current_setting\s*\([^)]*\))', '(select \1)', 'g')
+    END;
+
+    EXECUTE format('DROP POLICY %I ON %I.%I', r.policyname, r.schemaname, r.tablename);
+
+    sql_stmt := format('CREATE POLICY %I ON %I.%I FOR %s TO %s',
+      r.policyname, r.schemaname, r.tablename, r.cmd, array_to_string(r.roles, ', '));
+    IF new_qual IS NOT NULL THEN
+      sql_stmt := sql_stmt || format(' USING (%s)', new_qual);
+    END IF;
+    IF new_with_check IS NOT NULL THEN
+      sql_stmt := sql_stmt || format(' WITH CHECK (%s)', new_with_check);
+    END IF;
+
+    EXECUTE sql_stmt;
+    n := n + 1;
+  END LOOP;
+
+  RAISE NOTICE 'Rewrote % RLS policies to wrap current_setting() calls in (select ...)', n;
+END $$;
+
+-- ===================================================================
+-- FILE: 481_consolidate_multiple_permissive_policies.sql
+-- ===================================================================
+
+-- Fixes all 39 "multiple_permissive_policies" advisor findings across 11
+-- tables. Each finding is a case where 2+ PERMISSIVE policies apply to the
+-- same role+action, which Postgres ORs together but evaluates separately
+-- (extra planner work with no semantic benefit over one policy with an
+-- explicit OR). Resolution per group, chosen by actual logical relationship:
+--   - sales: tenant_isolation_sales is a dead duplicate from migration 004,
+--     superseded by rls_tenant_sales (migration 010's safer NULLIF guard)
+--     but never dropped. Just drop it.
+--   - business_passports/event_store/licence_applications/tenants: the two
+--     policies' conditions are independent, same role scope -> merge into
+--     one policy with an OR'd USING clause, zero role/behavior change.
+--   - cc_projects: owner-role condition is a strict subset of the
+--     member-view condition -> the ALL policy's SELECT grant is redundant;
+--     split ALL into INSERT/UPDATE/DELETE only, leave the view policy as
+--     the sole SELECT grant.
+--   - mentors/stokvel_pools/success_stories/business_directory: owner
+--     condition and public-read condition are independent AND scoped to
+--     different roles (authenticated vs public). Split the owner ALL
+--     policy into INSERT/UPDATE/DELETE (unchanged) + a SELECT policy
+--     scoped to authenticated merging both conditions; narrow the
+--     standalone public-read policy from `public` to `anon` (authenticated
+--     is now covered by the merged policy; the roles this drops --
+--     authenticator/dashboard_user/supabase_privileged_role -- are
+--     Supabase-internal connection roles with no real session auth.uid()
+--     context, so this condition was never meaningfully reachable by them).
+--   - businesses: owner-based and tenant-based access are two independent
+--     models on the same table; merge into one OR'd policy per action,
+--     scoped to the tenant policy's actual role set (anon, authenticated).
+--
+-- Verified after applying: Supabase's performance advisor no longer lists
+-- multiple_permissive_policies at all (0 remaining findings).
+
+-- sales: drop the dead duplicate
+DROP POLICY tenant_isolation_sales ON public.sales;
+
+-- business_passports: merge admin + owner SELECT (same role: public)
+DROP POLICY business_passports_admin_select ON public.business_passports;
+DROP POLICY business_passports_owner_select ON public.business_passports;
+CREATE POLICY business_passports_select ON public.business_passports
+  FOR SELECT TO public
+  USING (
+    EXISTS (SELECT 1 FROM profiles WHERE profiles.id = (select auth.uid()) AND profiles.role = 'admin')
+    OR EXISTS (SELECT 1 FROM businesses WHERE businesses.id = business_passports.business_id AND businesses.user_id = (select auth.uid()))
+  );
+
+-- event_store: merge admin + owner SELECT (same role: public)
+DROP POLICY event_store_admin_select ON public.event_store;
+DROP POLICY event_store_owner_select ON public.event_store;
+CREATE POLICY event_store_select ON public.event_store
+  FOR SELECT TO public
+  USING (
+    EXISTS (SELECT 1 FROM profiles WHERE profiles.id = (select auth.uid()) AND profiles.role = 'admin')
+    OR (aggregate_type = 'business' AND EXISTS (SELECT 1 FROM businesses WHERE businesses.id::text = event_store.aggregate_id AND businesses.user_id = (select auth.uid())))
+  );
+
+-- licence_applications: merge admin + owner SELECT (same role: public)
+DROP POLICY licence_applications_admin_select ON public.licence_applications;
+DROP POLICY licence_applications_owner_select ON public.licence_applications;
+CREATE POLICY licence_applications_select ON public.licence_applications
+  FOR SELECT TO public
+  USING (
+    EXISTS (SELECT 1 FROM profiles WHERE profiles.id = (select auth.uid()) AND profiles.role = 'admin')
+    OR EXISTS (SELECT 1 FROM businesses WHERE businesses.id = licence_applications.business_id AND businesses.user_id = (select auth.uid()))
+  );
+
+-- tenants: "Users can view tenants they belong to" already grants
+-- service_role SELECT via its own OR clause, so split "System can manage
+-- tenants" to stop contributing a redundant SELECT grant.
+DROP POLICY "System can manage tenants" ON public.tenants;
+CREATE POLICY tenants_service_role_insert ON public.tenants
+  FOR INSERT TO public
+  WITH CHECK ((select auth.role()) = 'service_role');
+CREATE POLICY tenants_service_role_update ON public.tenants
+  FOR UPDATE TO public
+  USING ((select auth.role()) = 'service_role')
+  WITH CHECK ((select auth.role()) = 'service_role');
+CREATE POLICY tenants_service_role_delete ON public.tenants
+  FOR DELETE TO public
+  USING ((select auth.role()) = 'service_role');
+
+-- cc_projects: owner-role rows are a subset of member rows for SELECT
+DROP POLICY "Project owners can manage" ON public.cc_projects;
+CREATE POLICY "Project owners can insert" ON public.cc_projects
+  FOR INSERT TO authenticated
+  WITH CHECK (id IN (SELECT cc_team_members.project_id FROM cc_team_members WHERE cc_team_members.user_id = (select auth.uid()) AND cc_team_members.role = 'owner'));
+CREATE POLICY "Project owners can update" ON public.cc_projects
+  FOR UPDATE TO authenticated
+  USING (id IN (SELECT cc_team_members.project_id FROM cc_team_members WHERE cc_team_members.user_id = (select auth.uid()) AND cc_team_members.role = 'owner'))
+  WITH CHECK (id IN (SELECT cc_team_members.project_id FROM cc_team_members WHERE cc_team_members.user_id = (select auth.uid()) AND cc_team_members.role = 'owner'));
+CREATE POLICY "Project owners can delete" ON public.cc_projects
+  FOR DELETE TO authenticated
+  USING (id IN (SELECT cc_team_members.project_id FROM cc_team_members WHERE cc_team_members.user_id = (select auth.uid()) AND cc_team_members.role = 'owner'));
+
+-- mentors: owner ALL + public-read SELECT, independent conditions, split roles
+DROP POLICY mentors_owner_manage ON public.mentors;
+DROP POLICY mentors_public_read ON public.mentors;
+CREATE POLICY mentors_owner_insert ON public.mentors
+  FOR INSERT TO authenticated
+  WITH CHECK (business_id IN (SELECT businesses.id FROM businesses WHERE businesses.user_id = (select auth.uid())));
+CREATE POLICY mentors_owner_update ON public.mentors
+  FOR UPDATE TO authenticated
+  USING (business_id IN (SELECT businesses.id FROM businesses WHERE businesses.user_id = (select auth.uid())))
+  WITH CHECK (business_id IN (SELECT businesses.id FROM businesses WHERE businesses.user_id = (select auth.uid())));
+CREATE POLICY mentors_owner_delete ON public.mentors
+  FOR DELETE TO authenticated
+  USING (business_id IN (SELECT businesses.id FROM businesses WHERE businesses.user_id = (select auth.uid())));
+CREATE POLICY mentors_select_authenticated ON public.mentors
+  FOR SELECT TO authenticated
+  USING (
+    business_id IN (SELECT businesses.id FROM businesses WHERE businesses.user_id = (select auth.uid()))
+    OR is_active = true
+  );
+CREATE POLICY mentors_select_anon ON public.mentors
+  FOR SELECT TO anon
+  USING (is_active = true);
+
+-- stokvel_pools: same pattern as mentors
+DROP POLICY stokvel_pools_captain_manage ON public.stokvel_pools;
+DROP POLICY stokvel_pools_public_read ON public.stokvel_pools;
+CREATE POLICY stokvel_pools_captain_insert ON public.stokvel_pools
+  FOR INSERT TO authenticated
+  WITH CHECK (captain_business_id IN (SELECT businesses.id FROM businesses WHERE businesses.user_id = (select auth.uid())));
+CREATE POLICY stokvel_pools_captain_update ON public.stokvel_pools
+  FOR UPDATE TO authenticated
+  USING (captain_business_id IN (SELECT businesses.id FROM businesses WHERE businesses.user_id = (select auth.uid())))
+  WITH CHECK (captain_business_id IN (SELECT businesses.id FROM businesses WHERE businesses.user_id = (select auth.uid())));
+CREATE POLICY stokvel_pools_captain_delete ON public.stokvel_pools
+  FOR DELETE TO authenticated
+  USING (captain_business_id IN (SELECT businesses.id FROM businesses WHERE businesses.user_id = (select auth.uid())));
+CREATE POLICY stokvel_pools_select_authenticated ON public.stokvel_pools
+  FOR SELECT TO authenticated
+  USING (
+    captain_business_id IN (SELECT businesses.id FROM businesses WHERE businesses.user_id = (select auth.uid()))
+    OR is_active = true
+  );
+CREATE POLICY stokvel_pools_select_anon ON public.stokvel_pools
+  FOR SELECT TO anon
+  USING (is_active = true);
+
+-- success_stories: same pattern
+DROP POLICY "Business owners can manage their own success stories" ON public.success_stories;
+DROP POLICY "Public can view published success stories" ON public.success_stories;
+CREATE POLICY success_stories_owner_insert ON public.success_stories
+  FOR INSERT TO authenticated
+  WITH CHECK (business_id IN (SELECT businesses.id FROM businesses WHERE businesses.user_id = (select auth.uid())));
+CREATE POLICY success_stories_owner_update ON public.success_stories
+  FOR UPDATE TO authenticated
+  USING (business_id IN (SELECT businesses.id FROM businesses WHERE businesses.user_id = (select auth.uid())))
+  WITH CHECK (business_id IN (SELECT businesses.id FROM businesses WHERE businesses.user_id = (select auth.uid())));
+CREATE POLICY success_stories_owner_delete ON public.success_stories
+  FOR DELETE TO authenticated
+  USING (business_id IN (SELECT businesses.id FROM businesses WHERE businesses.user_id = (select auth.uid())));
+CREATE POLICY success_stories_select_authenticated ON public.success_stories
+  FOR SELECT TO authenticated
+  USING (
+    business_id IN (SELECT businesses.id FROM businesses WHERE businesses.user_id = (select auth.uid()))
+    OR is_published = true
+  );
+CREATE POLICY success_stories_select_anon ON public.success_stories
+  FOR SELECT TO anon
+  USING (is_published = true);
+
+-- business_directory: owner ALL + two SELECT-only (authenticated, public);
+-- the public-visibility condition is already a subset of the
+-- authenticated-registered condition, so authenticated only needs the merge.
+DROP POLICY "Business owners can manage their listing" ON public.business_directory;
+DROP POLICY "Authenticated can view registered listings" ON public.business_directory;
+DROP POLICY "Public can view published listings" ON public.business_directory;
+CREATE POLICY business_directory_owner_insert ON public.business_directory
+  FOR INSERT TO authenticated
+  WITH CHECK (business_id IN (SELECT businesses.id FROM businesses WHERE businesses.user_id = (select auth.uid())));
+CREATE POLICY business_directory_owner_update ON public.business_directory
+  FOR UPDATE TO authenticated
+  USING (business_id IN (SELECT businesses.id FROM businesses WHERE businesses.user_id = (select auth.uid())))
+  WITH CHECK (business_id IN (SELECT businesses.id FROM businesses WHERE businesses.user_id = (select auth.uid())));
+CREATE POLICY business_directory_owner_delete ON public.business_directory
+  FOR DELETE TO authenticated
+  USING (business_id IN (SELECT businesses.id FROM businesses WHERE businesses.user_id = (select auth.uid())));
+CREATE POLICY business_directory_select_authenticated ON public.business_directory
+  FOR SELECT TO authenticated
+  USING (
+    business_id IN (SELECT businesses.id FROM businesses WHERE businesses.user_id = (select auth.uid()))
+    OR (is_published = true AND visibility = ANY (ARRAY['PUBLIC','REGISTERED_ONLY']))
+  );
+CREATE POLICY business_directory_select_anon ON public.business_directory
+  FOR SELECT TO anon
+  USING (is_published = true AND visibility = 'PUBLIC');
+
+-- businesses: owner-based and tenant-based access are independent models;
+-- merge into the tenant policy's actual role set (anon, authenticated).
+DROP POLICY businesses_owner_insert ON public.businesses;
+DROP POLICY businesses_owner_select ON public.businesses;
+DROP POLICY businesses_owner_update ON public.businesses;
+DROP POLICY rls_tenant_businesses ON public.businesses;
+CREATE POLICY businesses_owner_or_tenant_insert ON public.businesses
+  FOR INSERT TO anon, authenticated
+  WITH CHECK (
+    (select auth.uid()) = user_id
+    OR tenant_id = (NULLIF((select current_setting('app.current_tenant', true)), ''))::uuid
+  );
+CREATE POLICY businesses_owner_or_tenant_select ON public.businesses
+  FOR SELECT TO anon, authenticated
+  USING (
+    (select auth.uid()) = user_id
+    OR tenant_id = (NULLIF((select current_setting('app.current_tenant', true)), ''))::uuid
+  );
+CREATE POLICY businesses_owner_or_tenant_update ON public.businesses
+  FOR UPDATE TO anon, authenticated
+  USING (
+    (select auth.uid()) = user_id
+    OR tenant_id = (NULLIF((select current_setting('app.current_tenant', true)), ''))::uuid
+  )
+  WITH CHECK (
+    (select auth.uid()) = user_id
+    OR tenant_id = (NULLIF((select current_setting('app.current_tenant', true)), ''))::uuid
+  );
+
+-- ===================================================================
+-- FILE: 482_fix_business_id_fk_on_delete_consistency.sql
+-- ===================================================================
+
+-- 76 of the 99 business_id -> businesses(id) foreign keys already use
+-- ON DELETE CASCADE (the intended, documented pattern: these are all
+-- business-owned child rows -- logs, analytics facts, session state --
+-- that have no reason to survive their owning business's deletion). 23
+-- were left on Postgres's implicit default, ON DELETE NO ACTION, with no
+-- comment or migration note explaining a deliberate exception -- meaning
+-- deleting a business would unpredictably fail with a FK violation
+-- depending on which of these 23 incidental tables happened to have a row.
+-- 2 further business_id FKs (investor_commitments, partner_referrals) use
+-- ON DELETE SET NULL, which is a deliberate, different design (a
+-- referral/commitment that can exist before or after its business
+-- resolves) and is left untouched here.
+--
+-- All 23 are plain `FOREIGN KEY (business_id) REFERENCES businesses(id)`
+-- with no other modifiers, so this is a uniform, mechanical change.
+--
+-- Verified after applying: 97 CASCADE + 2 SET NULL = 99, no NO ACTION left.
+ALTER TABLE public.automation_logs DROP CONSTRAINT automation_logs_business_id_fkey;
+ALTER TABLE public.automation_logs ADD CONSTRAINT automation_logs_business_id_fkey FOREIGN KEY (business_id) REFERENCES public.businesses(id) ON DELETE CASCADE;
+
+ALTER TABLE public.business_directory DROP CONSTRAINT business_directory_business_id_fkey;
+ALTER TABLE public.business_directory ADD CONSTRAINT business_directory_business_id_fkey FOREIGN KEY (business_id) REFERENCES public.businesses(id) ON DELETE CASCADE;
+
+ALTER TABLE public.copilot_interactions DROP CONSTRAINT copilot_interactions_business_id_fkey;
+ALTER TABLE public.copilot_interactions ADD CONSTRAINT copilot_interactions_business_id_fkey FOREIGN KEY (business_id) REFERENCES public.businesses(id) ON DELETE CASCADE;
+
+ALTER TABLE public.fact_business_funding DROP CONSTRAINT fact_business_funding_business_id_fkey;
+ALTER TABLE public.fact_business_funding ADD CONSTRAINT fact_business_funding_business_id_fkey FOREIGN KEY (business_id) REFERENCES public.businesses(id) ON DELETE CASCADE;
+
+ALTER TABLE public.fact_business_registrations DROP CONSTRAINT fact_business_registrations_business_id_fkey;
+ALTER TABLE public.fact_business_registrations ADD CONSTRAINT fact_business_registrations_business_id_fkey FOREIGN KEY (business_id) REFERENCES public.businesses(id) ON DELETE CASCADE;
+
+ALTER TABLE public.fact_compliance_completed DROP CONSTRAINT fact_compliance_completed_business_id_fkey;
+ALTER TABLE public.fact_compliance_completed ADD CONSTRAINT fact_compliance_completed_business_id_fkey FOREIGN KEY (business_id) REFERENCES public.businesses(id) ON DELETE CASCADE;
+
+ALTER TABLE public.fact_jobs_created DROP CONSTRAINT fact_jobs_created_business_id_fkey;
+ALTER TABLE public.fact_jobs_created ADD CONSTRAINT fact_jobs_created_business_id_fkey FOREIGN KEY (business_id) REFERENCES public.businesses(id) ON DELETE CASCADE;
+
+ALTER TABLE public.fact_sales_transactions DROP CONSTRAINT fact_sales_transactions_business_id_fkey;
+ALTER TABLE public.fact_sales_transactions ADD CONSTRAINT fact_sales_transactions_business_id_fkey FOREIGN KEY (business_id) REFERENCES public.businesses(id) ON DELETE CASCADE;
+
+ALTER TABLE public.field_visit_logs DROP CONSTRAINT field_visit_logs_business_id_fkey;
+ALTER TABLE public.field_visit_logs ADD CONSTRAINT field_visit_logs_business_id_fkey FOREIGN KEY (business_id) REFERENCES public.businesses(id) ON DELETE CASCADE;
+
+ALTER TABLE public.gemini_indexed_files DROP CONSTRAINT gemini_indexed_files_business_id_fkey;
+ALTER TABLE public.gemini_indexed_files ADD CONSTRAINT gemini_indexed_files_business_id_fkey FOREIGN KEY (business_id) REFERENCES public.businesses(id) ON DELETE CASCADE;
+
+ALTER TABLE public.gemini_qa DROP CONSTRAINT gemini_qa_business_id_fkey;
+ALTER TABLE public.gemini_qa ADD CONSTRAINT gemini_qa_business_id_fkey FOREIGN KEY (business_id) REFERENCES public.businesses(id) ON DELETE CASCADE;
+
+ALTER TABLE public.gemini_searches DROP CONSTRAINT gemini_searches_business_id_fkey;
+ALTER TABLE public.gemini_searches ADD CONSTRAINT gemini_searches_business_id_fkey FOREIGN KEY (business_id) REFERENCES public.businesses(id) ON DELETE CASCADE;
+
+ALTER TABLE public.graph_nodes DROP CONSTRAINT graph_nodes_business_id_fkey;
+ALTER TABLE public.graph_nodes ADD CONSTRAINT graph_nodes_business_id_fkey FOREIGN KEY (business_id) REFERENCES public.businesses(id) ON DELETE CASCADE;
+
+ALTER TABLE public.intelligence_warehouse DROP CONSTRAINT intelligence_warehouse_business_id_fkey;
+ALTER TABLE public.intelligence_warehouse ADD CONSTRAINT intelligence_warehouse_business_id_fkey FOREIGN KEY (business_id) REFERENCES public.businesses(id) ON DELETE CASCADE;
+
+ALTER TABLE public.predictive_recommendations DROP CONSTRAINT predictive_recommendations_business_id_fkey;
+ALTER TABLE public.predictive_recommendations ADD CONSTRAINT predictive_recommendations_business_id_fkey FOREIGN KEY (business_id) REFERENCES public.businesses(id) ON DELETE CASCADE;
+
+ALTER TABLE public.product_intelligence DROP CONSTRAINT product_intelligence_business_id_fkey;
+ALTER TABLE public.product_intelligence ADD CONSTRAINT product_intelligence_business_id_fkey FOREIGN KEY (business_id) REFERENCES public.businesses(id) ON DELETE CASCADE;
+
+ALTER TABLE public.rule_audit_log DROP CONSTRAINT rule_audit_log_business_id_fkey;
+ALTER TABLE public.rule_audit_log ADD CONSTRAINT rule_audit_log_business_id_fkey FOREIGN KEY (business_id) REFERENCES public.businesses(id) ON DELETE CASCADE;
+
+ALTER TABLE public.success_stories DROP CONSTRAINT success_stories_business_id_fkey;
+ALTER TABLE public.success_stories ADD CONSTRAINT success_stories_business_id_fkey FOREIGN KEY (business_id) REFERENCES public.businesses(id) ON DELETE CASCADE;
+
+ALTER TABLE public.supplier_bids DROP CONSTRAINT supplier_bids_business_id_fkey;
+ALTER TABLE public.supplier_bids ADD CONSTRAINT supplier_bids_business_id_fkey FOREIGN KEY (business_id) REFERENCES public.businesses(id) ON DELETE CASCADE;
+
+ALTER TABLE public.trust_score_snapshots DROP CONSTRAINT trust_score_snapshots_business_id_fkey;
+ALTER TABLE public.trust_score_snapshots ADD CONSTRAINT trust_score_snapshots_business_id_fkey FOREIGN KEY (business_id) REFERENCES public.businesses(id) ON DELETE CASCADE;
+
+ALTER TABLE public.verification_instances DROP CONSTRAINT verification_instances_business_id_fkey;
+ALTER TABLE public.verification_instances ADD CONSTRAINT verification_instances_business_id_fkey FOREIGN KEY (business_id) REFERENCES public.businesses(id) ON DELETE CASCADE;
+
+ALTER TABLE public.whatsapp_sessions DROP CONSTRAINT whatsapp_sessions_business_id_fkey;
+ALTER TABLE public.whatsapp_sessions ADD CONSTRAINT whatsapp_sessions_business_id_fkey FOREIGN KEY (business_id) REFERENCES public.businesses(id) ON DELETE CASCADE;
+
+ALTER TABLE public.workflow_instances DROP CONSTRAINT workflow_instances_business_id_fkey;
+ALTER TABLE public.workflow_instances ADD CONSTRAINT workflow_instances_business_id_fkey FOREIGN KEY (business_id) REFERENCES public.businesses(id) ON DELETE CASCADE;
 
 
 COMMIT;

@@ -9,7 +9,9 @@
       "Bash(git status)",
       "Bash(git diff *)",
       "Bash(git add *)",
-      "Bash(git commit *)"
+      "Bash(git commit *)",
+      "Bash(fly *)",
+      "Bash(flyctl *)"
     ],
     "ask": [
       "Bash(git push *)",

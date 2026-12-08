@@ -1,0 +1,40 @@
+node_modules/
+dist/
+.next/
+*.tsbuildinfo
+.env
+.env.local
+.env.production
+.env.development
+*.env
+.DS_Store
+stats.json
+db.json
+smme_registry.json
+data/*.json
+
+# Environment variables - NEVER commit these
+.env
+.env.local
+.env.production
+.env.*.local
+!.env.example
+
+# Build, coverage, logs and test artifacts
+build/
+coverage/
+*.log
+npm-debug.log*
+Thumbs.db
+cypress/videos/
+cypress/screenshots/
+
+# scripts/backup-database.js and scripts/restore-database.js only ever write
+# dump files to os.tmpdir(), never here -- this just guards against someone
+# running an old/manual dump into a local ./backups folder by habit.
+backups/
+
+# Real, freshly-generated scripts/lighthouse-ci.js output -- a report file,
+# not something to commit (it's regenerated every run and would just be
+# stale/misleading diff noise otherwise).
+lighthouse-report.json

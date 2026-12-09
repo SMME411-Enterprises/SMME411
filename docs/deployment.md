@@ -55,6 +55,10 @@ but enforced in code -- requests are rejected if missing):
 |---|---|
 | `PAYFAST_PASSPHRASE` | PayFast ITN webhook signature passphrase. Payfast treats this as optional, but without it the webhook signature is just a hash of attacker-controlled data -- `backend/routes/pos-gateway.js`, `certificates.js`, and `sponsors.js` all reject their Payfast webhooks in production if this is unset. |
 | `CERT_SIGNING_PRIVATE_KEY` / `CERT_SIGNING_PUBLIC_KEY` | Base64-encoded PEM RSA keypair real certificates are signed with (`src/lib/certificates/CertificateEngine.ts`, `backend/lib/certificate-signing.js`). Generate with `node scripts/generate-cert-signing-key.js`. Without these, `backend/routes/certificates.js` refuses to issue certificates in production rather than silently signing with a throwaway per-process key nobody could ever verify against. |
+| `INTERNAL_SIGNING_KEY` | Signs CSRF tokens (`backend/middleware/csrf.js`). The one secret here that halts startup entirely if unset in production (`backend/server.js`'s `checkFailFastWebhookSecrets`) -- unlike the others below, there's no per-route "secret missing" check it can fail closed through, since every request needs *some* signing key. Generate with e.g. `openssl rand -hex 32`. |
+| `WHATSAPP_WEBHOOK_SECRET` | Verifies Meta's WhatsApp webhook calls (`backend/routes/whatsapp.js`). Doesn't halt startup, but every WhatsApp webhook route rejects all calls until this is set. Generate with `openssl rand -hex 32`. |
+| `MAKE_WEBHOOK_SECRET` | Verifies inbound Make.com automation webhook calls (`backend/routes/automation.js`). Same non-halting, reject-until-configured behavior as `WHATSAPP_WEBHOOK_SECRET`. Generate with `openssl rand -hex 32`. |
+| `ADMIN_API_KEY` | Admin-only API key accepted by several admin-gated routes as an alternative to a signed-in admin session (`backend/routes/whatsapp.js` and others). Same non-halting, reject-until-configured behavior. Generate with `openssl rand -hex 32`. |
 
 Also set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` to the same
 values as `SUPABASE_URL`/`SUPABASE_ANON_KEY`, and `VITE_CERT_SIGNING_PUBLIC_KEY`
@@ -222,11 +226,26 @@ once configured as below.
      PAYFAST_MERCHANT_KEY=... \
      PAYFAST_PASSPHRASE=... \
      CERT_SIGNING_PRIVATE_KEY=... \
-     CERT_SIGNING_PUBLIC_KEY=...
+     CERT_SIGNING_PUBLIC_KEY=... \
+     INTERNAL_SIGNING_KEY=$(openssl rand -hex 32) \
+     WHATSAPP_WEBHOOK_SECRET=$(openssl rand -hex 32) \
+     MAKE_WEBHOOK_SECRET=$(openssl rand -hex 32) \
+     ADMIN_API_KEY=$(openssl rand -hex 32)
    ```
 
+   The last four generate their own random value inline -- see the
+   "Required in production specifically" table above for what each does.
+   `INTERNAL_SIGNING_KEY` in particular is non-negotiable: the server
+   refuses to boot in production without it (it signs CSRF tokens, and
+   there's no safe degraded fallback).
+
    `fly secrets set` only injects these into the *running* container --
-   they're read at request time, same as any other host.
+   they're read at request time, same as any other host. Double-check
+   each value has no trailing newline or space before setting it (easy to
+   introduce via copy-paste) -- a stray character in `SUPABASE_URL`
+   specifically produces a cryptic "Invalid path specified in request
+   URL" error from Supabase's edge layer rather than an obviously
+   related one.
 
 4. **Apply database migrations** (see above) before the first deploy.
 

@@ -2,6 +2,7 @@
 import { Router } from 'express';
 import path from 'path';
 import fs from 'fs';
+import crypto from 'crypto';
 import { createSupabaseClient } from '../../src/lib/supabase/safeCreateClient';
 import { requireAdminRole, requireAuthenticatedUser } from '../middleware/adminAuth.js';
 
@@ -77,23 +78,31 @@ router.post('/register', requireAuthenticatedUser, async (req, res) => {
     }
 
     const supabase = getSupabase();
+    // `businesses` has no `name`, `owner_name`, `owner`, `phone`, `email`,
+    // `sector` or `employees` column anywhere in supabase/migrations/*.sql
+    // -- a payload containing any of them made PostgREST reject this
+    // whole insert, and `industry` (the real, NOT NULL column `sector`
+    // was meant to map to) was never set at all, so this always failed
+    // even after dropping the others. `error` was already checked and
+    // returned honestly here (not silently swallowed), but the insert
+    // itself could never succeed -- mapped onto the real columns instead,
+    // and `user_id` set from the real signed-in caller (this route
+    // requires requireAuthenticatedUser, unlike business.js's /register,
+    // which registers a business on behalf of someone else with no
+    // account yet).
     const { data, error } = await supabase
       .from('businesses')
       .insert({
-        name: businessName,
+        id: crypto.randomUUID(),
+        user_id: req.user.id,
         business_name: businessName,
-        owner_name: ownerName,
-        owner: ownerName,
-        phone,
-        email,
-        location: location || '',
+        location: location || 'South Africa',
+        industry: sector || 'Retail',
         business_type: businessType || 'spaza',
-        sector: sector || 'Retail',
-        province: province || 'Gauteng',
-        employees: Number(employees) || 1,
+        employee_count: Number(employees) || 1,
         status: 'pending',
-        created_at: new Date(),
-        updated_at: new Date()
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
       })
       .select()
       .single();
@@ -109,7 +118,17 @@ router.post('/register', requireAuthenticatedUser, async (req, res) => {
 });
 
 // GET /api/businesses - List businesses
-router.get('/businesses', async (req, res) => {
+//
+// Previously reachable with no auth at all -- unlike every sibling route
+// in backend/routes/business.js (GET /, GET /:id, GET /search, GET
+// /public/:id), which were deliberately gated to a signed-in caller this
+// same session after confirming they leaked every business's full row.
+// RLS on the anon-key client this file uses (businesses_owner_select:
+// `auth.uid() = user_id`) already meant an unauthenticated caller got
+// back no real rows rather than another business's data, but gating this
+// explicitly removes the stray inconsistency rather than relying on RLS
+// alone as the only defense.
+router.get('/businesses', requireAuthenticatedUser, async (req, res) => {
   try {
     const supabase = getSupabase();
     const { data, error } = await supabase.from('businesses').select('*').limit(50);
@@ -123,7 +142,14 @@ router.get('/businesses', async (req, res) => {
 });
 
 // GET /api/business/:id - Get single business
-router.get('/business/:id', async (req, res) => {
+//
+// Same auth gap as GET /businesses above (see its comment) -- also
+// shadowed in practice by backend/routes/business.js's own GET /:id,
+// which server.js mounts at the `/api/business` prefix before this bare
+// `/api` router, so this specific route is unreachable dead code today.
+// Gated for consistency regardless, rather than leaving a stray
+// unauthenticated handler on the books.
+router.get('/business/:id', requireAuthenticatedUser, async (req, res) => {
   try {
     const { id } = req.params;
     const supabase = getSupabase();

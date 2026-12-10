@@ -1,10 +1,40 @@
 import React, { useState } from 'react';
 import { BusinessInfo, SaleItem } from '../../types';
-import { 
+import {
   HelpCircle, Calculator, TrendingUp, Sparkles, DollarSign,
   Wallet, Percent, PieChart, CheckCircle2, Award, Clock, ArrowUpRight, HelpCircle as Info, ExternalLink, ShieldCheck, Landmark
 } from 'lucide-react';
 import { Card } from '../ui/Card';
+import { EventTracker } from '../../lib/intelligence/event-tracker';
+
+// Vite only reliably inlines VITE_-prefixed vars via import.meta.env (see
+// src/lib/supabase/client.ts's getEnvVar) -- safeEnv.ts's getSafeEnv() keys
+// off a hardcoded per-name switch and isn't guaranteed to pick up a new
+// name added there without also extending that switch, so a small local
+// copy of the proven pattern is used here instead of either.
+const getViteEnvVar = (key: string): string => {
+  try {
+    const metaEnv = new Function('return typeof import.meta !== "undefined" ? import.meta.env : null')();
+    if (metaEnv && metaEnv[key]) return metaEnv[key] as string;
+  } catch (err) {
+    // Ignore error in environments without import.meta
+  }
+  return '';
+};
+
+// Neither Lula nor GoTyme has a real, signed affiliate/referral agreement
+// with SMME411 yet -- this returns the plain real application URL
+// unchanged until one exists. Once it does, set the matching VITE_ env var
+// below to the real referral id that program issues, and fix `ref` to
+// whatever query-parameter name that program's own affiliate docs
+// specify (a guess here now would misrepresent an integration that
+// doesn't exist).
+function withAffiliateRef(baseUrl: string, affiliateEnvKey: string): string {
+  const affiliateId = getViteEnvVar(affiliateEnvKey);
+  if (!affiliateId) return baseUrl;
+  const separator = baseUrl.includes('?') ? '&' : '?';
+  return `${baseUrl}${separator}ref=${encodeURIComponent(affiliateId)}`;
+}
 
 interface FundingReadinessDashboardProps {
   businessInfo: BusinessInfo;
@@ -32,6 +62,11 @@ interface InvestorMatch {
   requiresCipc?: boolean;
   requiresBank?: boolean;
   applicationUrl?: string;
+  // Set only on entries that support a real affiliate/referral id once
+  // one exists (see withAffiliateRef above) -- applicationUrl above is
+  // the real product page either way; this just names which VITE_ env
+  // var, if any, should be appended to it as a referral parameter.
+  affiliateEnvKey?: string;
   isFeatured?: boolean;
   status: 'open' | 'applied';
   // Computed per-business at mount time (see computeMatchScore below),
@@ -106,6 +141,56 @@ const SA_INVESTORS: InvestorMatch[] = [
     industryFocus: ['manufacturing', 'agriculture', 'technology'],
     requirements: ['Trust Score > 750', 'B-BBEE Level 1-4 Certificate', 'Black-owned status proof'],
     status: 'open'
+  },
+  {
+    // Figures below are from lula.co.za's own homepage and its Fixed-Term
+    // Funding calculator (read 2026-12-08): "Apply for up to R5 million",
+    // calculator input range R10,000-R5,000,000, and the stated "Do you
+    // qualify?" eligibility (1+ year registered trading, R40K+ monthly
+    // revenue, "in good health" credit). No bank-account requirement or
+    // trust-score gate is stated anywhere on their site, so neither is
+    // invented here. Their larger Secured Funding product (R5m-R20m,
+    // asset-backed) isn't included -- it targets a different, larger
+    // borrower than this directory's township-SMME audience.
+    id: 'lula_business_funding',
+    name: 'Lula Business Funding (formerly Lulalend)',
+    type: 'Online Fintech Lender',
+    minTrustScore: 0,
+    fundingRange: 'R 10,000 - R 5,000,000',
+    stages: ['registered', 'banked', 'compliant', 'fundable'],
+    stageLabels: ['Registered SMME', 'Growth SMME'],
+    industryFocus: ['retail', 'food', 'beverage', 'services', 'logistics', 'manufacturing', 'spaza', 'grocery', 'agriculture'],
+    requirements: ['Registered SA business, trading 1+ year', 'Monthly revenue of R40,000+', 'Good standing credit history'],
+    applicationUrl: 'https://lula.co.za',
+    affiliateEnvKey: 'VITE_LULA_AFFILIATE_ID',
+    requiresCipc: true,
+    status: 'open'
+  },
+  {
+    // TymeBank rebranded to GoTyme Bank (tymebank.co.za now redirects to
+    // gotyme.co.za) -- the current real name is used here rather than the
+    // old one so this doesn't send anyone to the wrong brand. Figures are
+    // from gotyme.co.za/business/funding/advance's own "What you'll
+    // need to qualify" list (read 2026-12-08): "up to R5 million in
+    // fixed-fee funding", R50,000+ monthly turnover, 3-6 months trading
+    // history, recent business bank statements, business registration
+    // details. No minimum Rand amount or trust-score gate is stated, so
+    // neither is invented here. The page itself notes final approval is
+    // "subject to underwriting and credit assessment".
+    id: 'gotyme_business_advance',
+    name: 'GoTyme Business Advance (formerly TymeBank Business)',
+    type: 'Digital Bank SME Funding',
+    minTrustScore: 0,
+    fundingRange: 'Up to R 5,000,000',
+    stages: ['registered', 'banked', 'compliant', 'fundable'],
+    stageLabels: ['Registered SMME', 'Growth SMME'],
+    industryFocus: ['retail', 'food', 'beverage', 'services', 'logistics', 'manufacturing', 'spaza', 'grocery', 'agriculture'],
+    requirements: ['Monthly turnover of R50,000+', '3-6 months trading history', 'Recent business bank statements', 'Business registration details'],
+    applicationUrl: 'https://gotyme.co.za/business/funding/advance',
+    affiliateEnvKey: 'VITE_GOTYME_AFFILIATE_ID',
+    requiresCipc: true,
+    requiresBank: true,
+    status: 'open'
   }
 ];
 
@@ -151,7 +236,13 @@ export default function FundingReadinessDashboard({ businessInfo, salesList }: F
   });
 
   const [investorMatches, setInvestorMatches] = useState<InvestorMatch[]>(() =>
-    SA_INVESTORS.map((inv) => ({ ...inv, matchScore: computeMatchScore(businessInfo, inv) }))
+    SA_INVESTORS.map((inv) => ({
+      ...inv,
+      matchScore: computeMatchScore(businessInfo, inv),
+      applicationUrl: inv.applicationUrl && inv.affiliateEnvKey
+        ? withAffiliateRef(inv.applicationUrl, inv.affiliateEnvKey)
+        : inv.applicationUrl
+    }))
   );
   const [notif, setNotif] = useState<{ message: string; type: 'success' | 'info' } | null>(null);
 
@@ -438,6 +529,19 @@ export default function FundingReadinessDashboard({ businessInfo, salesList }: F
                       href={investor.applicationUrl}
                       target="_blank"
                       rel="noopener noreferrer"
+                      onClick={() => {
+                        // Fire-and-forget: a real click-through record (see
+                        // EventTracker.trackFundingReferralClicked), not a
+                        // claim that SMME411 submitted anything or that an
+                        // affiliate commission was earned -- that only
+                        // happens once a real affiliate agreement exists
+                        // (see affiliateEnvKey above). Never blocks the
+                        // real navigation this link performs.
+                        EventTracker.trackFundingReferralClicked(businessInfo.id || '', {
+                          funderId: investor.id,
+                          funderName: investor.name
+                        }).catch(() => {});
+                      }}
                       className="w-full py-2 flex items-center justify-center gap-1 text-[9px] font-mono font-bold text-slate-300 bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-xl transition-all"
                     >
                       <span>Visit Portal ({investor.applicationUrl.replace('https://', '').replace('http://', '')})</span>

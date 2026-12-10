@@ -1,45 +1,63 @@
-# syntax = docker/dockerfile:1
-
-# Adjust NODE_VERSION as desired
-ARG NODE_VERSION=22.21.1
-FROM node:${NODE_VERSION}-slim AS base
-
-LABEL fly_launch_runtime="Node.js"
-
-# Node.js app lives here
+# syntax=docker/dockerfile:1.7
+#
+# SMME411 production image. `npm run build` (see package.json) bundles
+# the Express backend (backend/server.js) into dist/server.cjs with
+# esbuild (--packages=external, so real node_modules must still be
+# present at runtime, not fully bundled) and builds the Vite frontend
+# into dist/ as static files that same server serves. This is a single
+# persistent Node process -- there is no serverless entrypoint anywhere
+# in this repo -- which is exactly what a Fly Machine runs (see
+# docs/deployment.md's "Deploying to Fly.io" section for the full guide,
+# including the required `fly secrets set` / `--build-arg` values).
+FROM node:22-slim AS build
 WORKDIR /app
 
-# Set production environment
-ENV NODE_ENV="production"
+COPY package.json package-lock.json ./
+RUN npm ci
 
+# VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY / VITE_CERT_SIGNING_PUBLIC_KEY
+# are inlined into the frontend bundle by Vite at build time, not read at
+# runtime -- `fly secrets` only injects env vars into the running
+# container, so these three must be passed as Docker build args instead
+# (`fly deploy --build-arg VITE_SUPABASE_URL=... ...`). None of the three
+# are actually secret: the anon key relies on RLS, not secrecy, and the
+# cert key is a public key by design (see .env.example).
+ARG VITE_SUPABASE_URL
+ARG VITE_SUPABASE_ANON_KEY
+ARG VITE_CERT_SIGNING_PUBLIC_KEY
+ENV VITE_SUPABASE_URL=$VITE_SUPABASE_URL \
+    VITE_SUPABASE_ANON_KEY=$VITE_SUPABASE_ANON_KEY \
+    VITE_CERT_SIGNING_PUBLIC_KEY=$VITE_CERT_SIGNING_PUBLIC_KEY
 
-# Throw-away build stage to reduce size of final image
-FROM base AS build
-
-# Install packages needed to build node modules
-RUN apt-get update -qq && \
-    apt-get install --no-install-recommends -y build-essential node-gyp pkg-config python-is-python3
-
-# Install node modules
-COPY package-lock.json package.json ./
-RUN npm ci --include=dev
-
-# Copy application code
+# npm run build's own prebuild step (lint + the check-*.js integrity
+# scripts) needs the full source tree present, so this COPY comes after
+# npm ci rather than copying just package.json first the way a typical
+# dependency-caching Dockerfile would -- those scripts read source files
+# that don't exist yet at that point otherwise.
 COPY . .
-
-# Build application
 RUN npm run build
 
-# Remove development dependencies
+# Drop devDependencies (typescript, vite, esbuild, jest, ...) now that
+# the build that needed them is done, in-place rather than as a second
+# independent `npm ci --omit=dev` in the runtime stage below -- two
+# separate `npm ci` invocations are otherwise independent Dockerfile
+# stages, which BuildKit runs in parallel, and two concurrent npm
+# installs competing for the same registry connections intermittently
+# tripped a real npm bug (https://github.com/npm/cli/issues, "Exit
+# handler never called!") under constrained build-machine resources.
+# One `npm ci` total avoids that entirely.
 RUN npm prune --omit=dev
 
+# ---- runtime: no devDependencies, no source tree -- just what's needed
+# to run dist/server.cjs ----
+FROM node:22-slim AS runtime
+WORKDIR /app
+ENV NODE_ENV=production
 
-# Final stage for app image
-FROM base
+COPY --from=build /app/node_modules ./node_modules
+COPY --from=build /app/dist ./dist
+COPY --from=build /app/scripts/node-ws-polyfill.mjs ./scripts/node-ws-polyfill.mjs
+COPY package.json package-lock.json ./
 
-# Copy built application
-COPY --from=build /app /app
-
-# Start the server by default, this can be overwritten at runtime
 EXPOSE 3000
-CMD [ "npm", "run", "start" ]
+CMD ["node", "--import", "./scripts/node-ws-polyfill.mjs", "dist/server.cjs"]

@@ -18,9 +18,13 @@ export const emailConfig = {
     user: process.env.SMTP_USERNAME || process.env.GODADDY_SMTP_USER || '',
     pass: process.env.SMTP_PASSWORD || process.env.GODADDY_SMTP_PASS || '',
   },
-  tls: {
-    rejectUnauthorized: false,
-  },
+  // GoDaddy's SMTP host carries a standard, publicly-trusted certificate --
+  // disabling certificate validation here had no real reason to exist and
+  // left every real SMTP send vulnerable to a MITM swap of the TLS
+  // connection (an attacker in a position to intercept this traffic could
+  // present any certificate and have it silently accepted, exposing SMTP
+  // credentials and real customer email content). Removed; nodemailer's
+  // secure default (rejectUnauthorized: true) applies.
   // GoDaddy Pro Plus's real hard ceiling is 500/day, 100/hour -- this
   // enforces a safety buffer below that (480/90, per docs/email_plan.md),
   // not the raw limit itself. The comments here used to say "safety

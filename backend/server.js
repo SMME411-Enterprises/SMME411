@@ -210,11 +210,27 @@ app.use(helmet({
 }));
 
 // Strict CORS Allowlist Validation
+//
+// This repo's own production domain (smme411.biz / www.smme411.biz --
+// referenced throughout email templates, SEO meta tags, canonical links)
+// was missing from here entirely, relying solely on the ALLOWED_ORIGINS
+// env var being set -- which it never was on the real Fly.io deployment.
+// Every real browser visit sends an Origin/Referer header on asset
+// requests, which the cors() callback below rejects with an Error for any
+// origin not in this list; Express's default error handling then returns
+// a bare 500 for every single asset request, leaving the page blank for
+// every real visitor while curl (which sends no Origin header by default)
+// falsely looked healthy. Hardcoded here the same way localhost is for
+// dev, rather than depending on an easy-to-forget env var for the one
+// domain this app is actually deployed at.
 const defaultAllowedOrigins = [
   'http://localhost:3000',
   'http://127.0.0.1:3000',
   'http://localhost:5173',
-  'http://127.0.0.1:5173'
+  'http://127.0.0.1:5173',
+  'https://smme411.biz',
+  'https://www.smme411.biz',
+  'https://smme411.fly.dev'
 ];
 const envAllowedOrigins = process.env.ALLOWED_ORIGINS
   ? process.env.ALLOWED_ORIGINS.split(',').map(o => o.trim()).filter(Boolean)

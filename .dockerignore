@@ -4,6 +4,7 @@
 .env.local
 .env.production
 .env.*.local
+!.env.example
 
 # Safe to exclude: reinstalled/regenerated inside the build, or never
 # read by `npm run build` (including its prebuild lint/integrity checks,
@@ -22,3 +23,14 @@ npm-debug.log*
 cypress/videos
 cypress/screenshots
 .DS_Store
+Thumbs.db
+
+# scripts/backup-database.js and scripts/restore-database.js only ever write
+# dump files to os.tmpdir(), never here -- this just guards against someone
+# running an old/manual dump into a local ./backups folder by habit.
+backups/
+
+# Real, freshly-generated scripts/lighthouse-ci.js output -- a report file,
+# not something to commit (it's regenerated every run and would just be
+# stale/misleading diff noise otherwise).
+lighthouse-report.json

@@ -24,8 +24,9 @@
 #
 # Not wired up yet: the script's health-check task (against the running
 # app's own /api/monitor endpoint) needs APP_BASE_URL, the app's real
-# deployed URL. There's no deployment yet, so that task is skipped by the
-# script itself until APP_BASE_URL is set as a secret here.
+# deployed URL -- now https://smme411.biz (Fly.io, see docs/deployment.md's
+# "Deploying to Fly.io" section). That task is skipped by the script
+# itself until APP_BASE_URL is set as a secret here.
 #
 # Business Advisor (daily/weekly) -- the six standing Command Centre
 # instructions in backend/lib/business-advisor.js -- is wired up below,

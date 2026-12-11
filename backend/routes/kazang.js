@@ -213,7 +213,7 @@ async function completeKazangTransaction(id, { customerCell, customerNetwork, ka
         component: 'platformActivity',
         points_added: 5,
         new_score: nextScore,
-        reason: `Kazang sale completed! ${txType.toUpperCase()} of R${amount} processed (Ref: ${updatedTx.kazang_ref})`,
+        reason: `Lesaka sale completed! ${txType.toUpperCase()} of R${amount} processed (Ref: ${updatedTx.kazang_ref})`,
         created_at: new Date().toISOString()
       });
   } catch (trustErr) {
@@ -238,7 +238,7 @@ async function mirrorKazangTransactionToFinancials(businessId, amount, txType, r
     await financialTrustCentre.addTransaction(businessId, null, {
       amount,
       type: 'credit',
-      description: `Kazang ${txType} sale commission`,
+      description: `Lesaka ${txType} sale commission`,
       reference,
       category: 'kazang',
       transactionDate: new Date()
@@ -300,7 +300,7 @@ router.get('/pay', (req, res) => {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Kazang Secure Merchant Terminal</title>
+  <title>Lesaka Secure Merchant Terminal</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
   <style>
@@ -318,7 +318,7 @@ router.get('/pay', (req, res) => {
     <div class="bg-gradient-to-r from-emerald-600 to-indigo-600 px-6 py-5 flex items-center justify-between border-b border-slate-800">
       <div class="flex items-center gap-3">
         <div class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></div>
-        <span class="text-xs font-mono font-bold uppercase tracking-widest text-emerald-100">Kazang Online Gateway</span>
+        <span class="text-xs font-mono font-bold uppercase tracking-widest text-emerald-100">Lesaka Online Gateway</span>
       </div>
       <span class="text-[10px] font-mono bg-black/30 px-2 py-0.5 rounded text-indigo-200 border border-indigo-500/20">v3.8 Secure</span>
     </div>
@@ -532,7 +532,7 @@ router.get('/success', async (req, res) => {
         action: 'KAZANG_TRANSACTION_SUCCESS',
         status_before: 'pending',
         status_after: 'completed',
-        message: `Kazang terminal sale authorized! +5 Trust Score Points allocated. Recipient: ${cell || 'N/A'}.`,
+        message: `Lesaka terminal sale authorized! +5 Trust Score Points allocated. Recipient: ${cell || 'N/A'}.`,
         metadata: { businessId, amount, commission },
         created_at: new Date().toISOString()
       });
@@ -555,7 +555,7 @@ function renderKazangReceipt({ kazangRef, cell, network, amount, commission, new
     </div>
     <div class="space-y-1">
       <h2 class="text-xl font-extrabold text-white">Awaiting Confirmation</h2>
-      <p class="text-xs text-slate-450">We're waiting on Kazang's payment confirmation. Your commission and wallet balance will update automatically once it lands.</p>
+      <p class="text-xs text-slate-450">We're waiting on Lesaka's payment confirmation. Your commission and wallet balance will update automatically once it lands.</p>
     </div>
     <div class="bg-slate-950 border border-slate-850 p-4 rounded-2xl text-left space-y-3 font-mono text-xs">
       <div class="flex justify-between">
@@ -608,7 +608,7 @@ function renderKazangReceipt({ kazangRef, cell, network, amount, commission, new
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Kazang Receipt</title>
+  <title>Lesaka Receipt</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;850&family=JetBrains+Mono:wght@400;750&display=swap" rel="stylesheet">
 </head>
@@ -664,7 +664,7 @@ router.get('/cancel', async (req, res) => {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Kazang Transaction Aborted</title>
+  <title>Lesaka Transaction Aborted</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;750&display=swap" rel="stylesheet">
 </head>
@@ -1013,7 +1013,7 @@ router.post('/vas/sell', requireAuthenticatedUser, async (req, res) => {
         business.id,
         'platformActivity',
         5,
-        `Kazang ${serviceType.toUpperCase()} sales volume R${amountNum} validated`,
+        `Lesaka ${serviceType.toUpperCase()} sales volume R${amountNum} validated`,
         { transactionId: txRow.id, amount: amountNum }
       );
       maybeSendTrustScoreUpdateEmail(business.id, trustResult).catch((err) =>

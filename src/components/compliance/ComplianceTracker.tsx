@@ -507,6 +507,21 @@ export default function ComplianceTracker({
         // Paid tier: hand off to the real Payfast payment page. The
         // certificate is only actually issued once Payfast's signed ITN
         // webhook confirms payment -- nothing is granted here yet.
+        const ALLOWED_HOSTS = ['payfast.co.za'];
+        const isSafeExternalUrl = (url: string, allowedHosts: string[]): boolean => {
+          if (!url) return false;
+          try {
+            const parsed = new URL(String(url).replace(/[\t\n\r]/g, ''));
+            if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
+            return allowedHosts.some(function (h) {
+              return parsed.hostname === h || parsed.hostname.endsWith('.' + h);
+            });
+          } catch (e) { return false; }
+        };
+        if (!isSafeExternalUrl(res.redirectUrl, ALLOWED_HOSTS)) {
+          setErrorMessage('Received an invalid payment redirect address.');
+          return;
+        }
         window.location.href = res.redirectUrl;
         return;
       }

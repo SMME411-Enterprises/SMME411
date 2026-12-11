@@ -385,6 +385,42 @@ describe('Real Agency Partner Referral & Commission Rail (backend/routes/partner
       expect(afterConfirm.body.unpaidCommission).toBe(0);
     });
 
+    test('a genuinely concurrent double confirm for the same commission payout is claimed atomically', async () => {
+      await request(app)
+        .patch(`/api/partners/${partnerId}`)
+        .set('Authorization', 'Bearer valid_admin_token')
+        .send({ bankAccountNumber: '62012345678', bankName: 'FNB', bankBranchCode: '250655' })
+        .expect(200);
+
+      const genRes = await request(app)
+        .post(`/api/partners/${partnerId}/commission/generate-batch`)
+        .set('Authorization', 'Bearer valid_admin_token')
+        .expect(200);
+      const payoutId = genRes.headers['x-payout-id'];
+
+      const [res1, res2] = await Promise.all([
+        request(app)
+          .post(`/api/partners/commission-payouts/${payoutId}/confirm`)
+          .set('Authorization', 'Bearer valid_admin_token')
+          .send({ bankReference: 'FNB-EFT-RACE-1' }),
+        request(app)
+          .post(`/api/partners/commission-payouts/${payoutId}/confirm`)
+          .set('Authorization', 'Bearer valid_admin_token')
+          .send({ bankReference: 'FNB-EFT-RACE-2' })
+      ]);
+
+      // Same atomic-claim shape as disbursements.js's /:id/confirm: the
+      // status === 'pending_confirmation' guard on the UPDATE means only
+      // one of two genuinely concurrent confirms can ever affect a row --
+      // the other reports alreadyConfirmed rather than re-running the
+      // (here idempotent, but not guaranteed to stay that way) confirm
+      // side-effects a second time.
+      expect(res1.status).toBe(200);
+      expect(res2.status).toBe(200);
+      const alreadyConfirmedCount = [res1, res2].filter((r) => r.body.alreadyConfirmed).length;
+      expect(alreadyConfirmedCount).toBe(1);
+    });
+
     test('a genuinely concurrent double generate-batch for the same partner never claims the same referral twice', async () => {
       await request(app)
         .patch(`/api/partners/${partnerId}`)

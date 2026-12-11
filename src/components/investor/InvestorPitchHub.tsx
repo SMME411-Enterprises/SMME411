@@ -50,6 +50,7 @@ import { BusinessDNADisplay } from '../dna/BusinessDNADisplay';
 import { InvestorDashboard } from './InvestorDashboard';
 import { ILLUSTRATIVE_PORTFOLIO_TOTAL, ILLUSTRATIVE_TRUST_TIERS } from '../../lib/investor/illustrativePortfolioSample';
 import { useNdaGate } from '../../lib/investor/useNdaGate';
+import { api, parseApiErrorMessage } from '../../lib/api/APIClient';
 
 interface InvestorPitchHubProps {
   onTriggerNotification?: (title: string, desc: string, type: 'success' | 'alert' | 'info') => void;
@@ -78,6 +79,7 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
   const [selectedRegionFilter, setSelectedRegionFilter] = useState<string>('All');
   const [selectedRiskFilter, setSelectedRiskFilter] = useState<string>('All');
   const [exportLoading, setExportLoading] = useState<string | null>(null);
+  const [weeklyReportSubscribed, setWeeklyReportSubscribed] = useState(false);
 
   // Old mock dataset for the Dataroom dashboard (fully integrated).
   // portfolio.total and riskProfiles' counts are sourced from the same
@@ -198,14 +200,37 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
     doc.save(`smme411-investor-pitch-summary-${Date.now()}.pdf`);
   };
 
-  const handleExport = (type: 'PDF' | 'CSV' | 'WEEKLY') => {
+  const handleExport = async (type: 'PDF' | 'CSV' | 'WEEKLY') => {
     if (type === 'WEEKLY') {
-      if (onTriggerNotification) {
-        onTriggerNotification(
-          "Not Available Yet",
-          "Scheduled weekly report dispatch isn't wired up yet -- no recurring email is configured. Use the PDF/CSV export for a one-off copy in the meantime.",
-          "info"
-        );
+      setExportLoading('WEEKLY');
+      try {
+        if (weeklyReportSubscribed) {
+          await api.post('/investor/unsubscribe-weekly-report', { email: ndaForm.email });
+          setWeeklyReportSubscribed(false);
+          if (onTriggerNotification) {
+            onTriggerNotification("Unsubscribed", "You will no longer receive the weekly platform report.", "info");
+          }
+        } else {
+          await api.post('/investor/subscribe-weekly-report', {
+            email: ndaForm.email,
+            name: ndaForm.name,
+            firm: ndaForm.firm
+          });
+          setWeeklyReportSubscribed(true);
+          if (onTriggerNotification) {
+            onTriggerNotification(
+              "Subscribed ✓",
+              `A real weekly platform report (live business/certification counts, sent weekly) will be emailed to ${ndaForm.email}.`,
+              "success"
+            );
+          }
+        }
+      } catch (err) {
+        if (onTriggerNotification) {
+          onTriggerNotification("Request Failed", parseApiErrorMessage(err, 'Could not update your subscription. Please try again.'), "alert");
+        }
+      } finally {
+        setExportLoading(null);
       }
       return;
     }
@@ -894,11 +919,15 @@ export function InvestorPitchHub({ onTriggerNotification }: InvestorPitchHubProp
             <button
               onClick={() => handleExport('WEEKLY')}
               disabled={exportLoading !== null}
-              title="Not implemented yet -- no recurring email dispatch is connected"
+              title={weeklyReportSubscribed ? 'Stop receiving the real weekly platform report email' : 'Get a real weekly email with live business/certification counts'}
               className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-black tracking-wide uppercase text-[10px] rounded-xl flex items-center gap-1.5 shadow transition-all active:scale-[0.98]"
             >
               <Calendar className="w-3.5 h-3.5" />
-              Schedule Weekly Report (Coming Soon)
+              {exportLoading === 'WEEKLY'
+                ? 'Saving...'
+                : weeklyReportSubscribed
+                  ? 'Unsubscribe From Weekly Report'
+                  : 'Subscribe to Weekly Report'}
             </button>
           </div>
 

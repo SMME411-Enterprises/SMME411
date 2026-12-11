@@ -1,5 +1,6 @@
 // backend/routes/smmes.js
 import { Router } from 'express';
+import crypto from 'crypto';
 import { supabase } from '../shared.js';
 import { logInfo, logError } from '../../src/lib/logger.js';
 import { allSql, runSql, getSql } from '../db/sqlite.js';
@@ -73,7 +74,14 @@ router.post('/', requireAdminRole, async (req, res) => {
   }
 
   const generatedReg = registrationNumber || `PENDING-${Math.floor(Math.random() * 1000000)}`;
-  const id = `smme-${Date.now()}-${Math.floor(Math.random() * 10000)}`;
+  // A real UUID -- `businesses.id` is `UUID PRIMARY KEY`
+  // (001_initial_schema.sql). The previous `smme-${Date.now()}-...` string
+  // is not valid UUID syntax, so the Supabase insert below (further down)
+  // was always rejected by Postgres regardless of any other fix. The
+  // local SQLite fallback store accepts any string id, so reusing this
+  // same UUID there too keeps the two (otherwise unreconciled) stores
+  // using the same identifier for the same record.
+  const id = crypto.randomUUID();
   const now = new Date().toISOString();
 
   // Mirror to the in-memory fallback store (not persistent -- see
@@ -104,29 +112,38 @@ router.post('/', requireAdminRole, async (req, res) => {
   }
 
   try {
+    // `businesses` has no `name`, `registrationNumber`, `owner_name`,
+    // `ownerName`, `owner`, `sector`, `province`, `employees`,
+    // `sarsActive`, `beeAffidavit`/`bee_affidavit` or
+    // `coidaActive`/`coida_active` column anywhere in
+    // supabase/migrations/*.sql -- any one of them present made PostgREST
+    // reject this whole insert, so it always failed (silently, from the
+    // caller's point of view -- see the honest in-memory-only fallback
+    // below for what actually happened instead). `cipc_active` and
+    // `sars_active` (without the camelCase duplicate) ARE real columns
+    // (402_fix_business_ownership.sql); `industry`/`location`/
+    // `employee_count` are the real equivalents of `sector`/`province`/
+    // `employees`. There is still no real `bee_affidavit`/`coida_active`/
+    // `seda_registered` column to persist those two flags to.
+    // `user_id` is `NOT NULL` with a FK to `auth.users` -- there is no
+    // self-service ownership model for this admin tool (same documented
+    // gap as backend/routes/business.js's field-agent /register), so
+    // there's no real trader account to attribute this row to yet.
+    // Attributing it to the admin performing this action (who does have a
+    // real auth.users id) is a deliberate stand-in so the write can
+    // actually succeed.
     const { data, error } = await supabase
       .from('businesses')
       .insert({
         id,
+        user_id: req.adminUser.id,
         business_name: businessName,
-        name: businessName,
         registration_number: generatedReg,
-        registrationNumber: generatedReg,
-        owner_name: ownerName,
-        ownerName: ownerName,
-        owner: ownerName,
-        sector: sector || 'Other',
-        province: province || 'Gauteng',
-        employees: Number(employees) || 1,
-        email,
-        phone: phone || '',
+        industry: sector || 'Other',
+        location: province || 'Gauteng',
+        employee_count: Number(employees) || 1,
         status: 'pending',
         sars_active: sarsActive === true || sarsActive === 'true',
-        sarsActive: sarsActive === true || sarsActive === 'true',
-        bee_affidavit: beeAffidavit === true || beeAffidavit === 'true',
-        beeAffidavit: beeAffidavit === true || beeAffidavit === 'true',
-        coida_active: coidaActive === true || coidaActive === 'true',
-        coidaActive: coidaActive === true || coidaActive === 'true',
         created_at: now
       })
       .select()

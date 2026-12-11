@@ -26,7 +26,8 @@ automatically) for anyone who'd rather not manage a VPS directly.
 - Node.js `^20.19.0` or `>=22.12.0` (see `engines` in `package.json`)
 - A Supabase project (database + auth)
 - A host that runs a persistent Node process -- a VPS (the production
-  target; see "Deploying to a GoDaddy VPS" below), Railway, or similar
+  target; see "Deploying to a GoDaddy VPS" below), Railway, Fly.io, or
+  similar
 
 ## Required Environment Variables
 
@@ -54,6 +55,10 @@ but enforced in code -- requests are rejected if missing):
 |---|---|
 | `PAYFAST_PASSPHRASE` | PayFast ITN webhook signature passphrase. Payfast treats this as optional, but without it the webhook signature is just a hash of attacker-controlled data -- `backend/routes/pos-gateway.js`, `certificates.js`, and `sponsors.js` all reject their Payfast webhooks in production if this is unset. |
 | `CERT_SIGNING_PRIVATE_KEY` / `CERT_SIGNING_PUBLIC_KEY` | Base64-encoded PEM RSA keypair real certificates are signed with (`src/lib/certificates/CertificateEngine.ts`, `backend/lib/certificate-signing.js`). Generate with `node scripts/generate-cert-signing-key.js`. Without these, `backend/routes/certificates.js` refuses to issue certificates in production rather than silently signing with a throwaway per-process key nobody could ever verify against. |
+| `INTERNAL_SIGNING_KEY` | Signs CSRF tokens (`backend/middleware/csrf.js`). The one secret here that halts startup entirely if unset in production (`backend/server.js`'s `checkFailFastWebhookSecrets`) -- unlike the others below, there's no per-route "secret missing" check it can fail closed through, since every request needs *some* signing key. Generate with e.g. `openssl rand -hex 32`. |
+| `WHATSAPP_WEBHOOK_SECRET` | Verifies Meta's WhatsApp webhook calls (`backend/routes/whatsapp.js`). Doesn't halt startup, but every WhatsApp webhook route rejects all calls until this is set. Generate with `openssl rand -hex 32`. |
+| `MAKE_WEBHOOK_SECRET` | Verifies inbound Make.com automation webhook calls (`backend/routes/automation.js`). Same non-halting, reject-until-configured behavior as `WHATSAPP_WEBHOOK_SECRET`. Generate with `openssl rand -hex 32`. |
+| `ADMIN_API_KEY` | Admin-only API key accepted by several admin-gated routes as an alternative to a signed-in admin session (`backend/routes/whatsapp.js` and others). Same non-halting, reject-until-configured behavior. Generate with `openssl rand -hex 32`. |
 
 Also set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` to the same
 values as `SUPABASE_URL`/`SUPABASE_ANON_KEY`, and `VITE_CERT_SIGNING_PUBLIC_KEY`
@@ -184,6 +189,109 @@ sudo systemctl restart smme411
    configured there.
 4. Apply database migrations (see above) before the first deploy.
 5. Push to your connected branch. Railway builds and deploys automatically.
+
+## Deploying to Fly.io
+
+A third persistent-Node option alongside the VPS and Railway above --
+pay-as-you-go pricing (no monthly platform fee), Docker-based deploys via
+the `Dockerfile`/`fly.toml`/`.dockerignore` at the repo root. Rough cost
+for an always-on `shared-cpu-1x` Machine: ~$2.19/mo at 256MB RAM, ~$3.69/mo
+at 512MB (`fly.toml`'s default), plus negligible outbound bandwidth and a
+free shared IPv4 -- small compared to a VPS, and no idle-scheduler risk
+once configured as below.
+
+1. **Install the Fly CLI and sign in**: `curl -L https://fly.io/install.sh | sh`,
+   then `fly auth login`.
+
+2. **Create the app** (first time only): `fly apps create` -- or just run
+   `fly launch --no-deploy` from the repo root, which detects the
+   `Dockerfile` and `fly.toml` already here and asks you to confirm or
+   change the app name in `fly.toml` (`app = "smme411"` is a placeholder;
+   it must be globally unique across all of Fly.io).
+
+3. **Set every required secret** from the "Required Environment Variables"
+   table above, plus the two production-specific ones
+   (`PAYFAST_PASSPHRASE`, `CERT_SIGNING_PRIVATE_KEY`/`CERT_SIGNING_PUBLIC_KEY`)
+   and any optional integrations you're using:
+
+   ```bash
+   fly secrets set \
+     SUPABASE_URL=... \
+     SUPABASE_ANON_KEY=... \
+     SUPABASE_SERVICE_ROLE_KEY=... \
+     WHATSAPP_TOKEN=... \
+     WHATSAPP_PHONE_ID=... \
+     GEMINI_API_KEY=... \
+     PAYFAST_MERCHANT_ID=... \
+     PAYFAST_MERCHANT_KEY=... \
+     PAYFAST_PASSPHRASE=... \
+     CERT_SIGNING_PRIVATE_KEY=... \
+     CERT_SIGNING_PUBLIC_KEY=... \
+     INTERNAL_SIGNING_KEY=$(openssl rand -hex 32) \
+     WHATSAPP_WEBHOOK_SECRET=$(openssl rand -hex 32) \
+     MAKE_WEBHOOK_SECRET=$(openssl rand -hex 32) \
+     ADMIN_API_KEY=$(openssl rand -hex 32)
+   ```
+
+   The last four generate their own random value inline -- see the
+   "Required in production specifically" table above for what each does.
+   `INTERNAL_SIGNING_KEY` in particular is non-negotiable: the server
+   refuses to boot in production without it (it signs CSRF tokens, and
+   there's no safe degraded fallback).
+
+   `fly secrets set` only injects these into the *running* container --
+   they're read at request time, same as any other host. Double-check
+   each value has no trailing newline or space before setting it (easy to
+   introduce via copy-paste) -- a stray character in `SUPABASE_URL`
+   specifically produces a cryptic "Invalid path specified in request
+   URL" error from Supabase's edge layer rather than an obviously
+   related one.
+
+4. **Apply database migrations** (see above) before the first deploy.
+
+5. **Deploy, passing the three `VITE_` build args** Vite inlines into the
+   frontend bundle at *build* time (`fly secrets` above never reaches the
+   Docker build step, only the running Machine -- see the `Dockerfile`'s
+   own comment on this). None of these three are actually secret: the
+   anon key relies on RLS, not secrecy, and the cert key is a public key
+   by design.
+
+   ```bash
+   fly deploy \
+     --build-arg VITE_SUPABASE_URL=... \
+     --build-arg VITE_SUPABASE_ANON_KEY=... \
+     --build-arg VITE_CERT_SIGNING_PUBLIC_KEY=...
+   ```
+
+6. **Verify**: `fly status` shows the Machine running, and
+   `curl https://<your-app>.fly.dev/api/health` should return `200`.
+   `fly logs` tails the running process.
+
+**Two things to know about this platform specifically:**
+
+- `fly.toml` sets `auto_stop_machines = "off"` and `min_machines_running = 1`
+  deliberately, overriding Fly's scale-to-zero default. This app runs a
+  real in-process `setInterval` (the scheduled-SMS check in
+  `backend/server.js`, every 60s) that needs the Machine actually
+  running, not just responding to HTTP traffic -- the default would
+  suspend it during any quiet period with no inbound requests. Pricing
+  stays pay-as-you-go either way; this only keeps exactly one Machine
+  billed continuously instead of scaling to zero.
+- Two legacy local-fallback JSON stores (`data/business_store.json`,
+  `data/ledger_store.json`, `scheduled-sms.json` -- all optional,
+  `fs.existsSync`-guarded, created fresh on first write) live on the
+  container's root filesystem, which is ephemeral on Fly: they reset on
+  every deploy and don't survive a Machine restart. This is expected --
+  Supabase is the real source of truth for everything this app persists
+  -- but if you rely on one of those specific fallback paths for some
+  reason, mount a [Fly Volume](https://fly.io/docs/volumes/overview/) at
+  `/app/data` and set `scheduled-sms.json`'s path accordingly instead of
+  leaving it on the ephemeral root disk.
+
+For a custom domain with automatic HTTPS: `fly certs add yourdomain.co.za`,
+then add the DNS records it prints (A/AAAA records recommended over a
+CNAME at the apex). Fly issues and renews the certificate automatically
+via Let's Encrypt.
 
 ## Manual / Other Hosts
 

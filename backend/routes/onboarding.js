@@ -11,6 +11,18 @@ import { WorkflowEngine } from '../../src/lib/workflow/workflow-engine.ts';
 import { createOnboardingWorkflowHandlers } from '../lib/workflow-handlers.js';
 
 const router = Router();
+
+// The 6 real onboarding steps (GET /steps below, mirrored by
+// OnboardingWizard.tsx's own STEPS constant). POST /complete must check
+// that every one of these specific ids is completed, not just a raw count
+// -- a plain count (`totalCompleted >= 5`, this file's previous check)
+// would mark onboarding fully "completed" (firing the one-time
+// onboarding_completion workflow: certificate issuance, investor-
+// visibility grant, funding-eligibility evaluation) after completing any
+// 5 of the 6 steps, including runs that skip a required one (e.g. the
+// `passport` business-passport/DNA-generation step) entirely.
+const REQUIRED_ONBOARDING_STEP_IDS = ['profile', 'cipc', 'sars', 'identity', 'banking', 'passport'];
+
 const trustScoreEngine = new TrustScoreEngine();
 // Real, resumable workflow engine (supabase/migrations/456_workflow_engine.sql)
 // replacing AutomatedJourneyEngine.runJourney(), which was dead in
@@ -229,8 +241,7 @@ router.post('/complete', async (req, res) => {
 
     const progress = {};
     (allProgress || []).forEach(row => { progress[row.step_id] = row.status; });
-    const totalCompleted = Object.values(progress).filter(s => s === 'completed').length;
-    const isAllCompleted = totalCompleted >= 5;
+    const isAllCompleted = REQUIRED_ONBOARDING_STEP_IDS.every((id) => progress[id] === 'completed');
 
     const { data: existingBiz, error: bizFetchErr } = await supabase
       .from('businesses')

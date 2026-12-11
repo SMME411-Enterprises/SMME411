@@ -50,7 +50,8 @@ import {
 import {
   SystemGovernanceConfig,
   SystemOperatingMode,
-  systemGovernanceStore
+  systemGovernanceStore,
+  DEFAULT_CONFIG as DEFAULT_SYSTEM_CONFIG
 } from '../../lib/system-governance';
 
 interface OwnerGovernanceHubProps {
@@ -65,9 +66,11 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
   // Navigation Subtabs
   const [activeTab, setActiveTab] = useState<'stakeholders' | 'system_config' | 'feature_flags' | 'audit_logs'>('stakeholders');
 
-  // State Stores
+  // State Stores. systemConfig starts at DEFAULT_SYSTEM_CONFIG (not a
+  // sync call into the now-async systemGovernanceStore) and is replaced
+  // by the real persisted row once refreshData()'s load resolves below.
   const [stakeholders, setStakeholders] = useState<Stakeholder[]>([]);
-  const [systemConfig, setSystemConfig] = useState<SystemGovernanceConfig>(systemGovernanceStore.getConfig());
+  const [systemConfig, setSystemConfig] = useState<SystemGovernanceConfig>(DEFAULT_SYSTEM_CONFIG);
   const [auditLogs, setAuditLogs] = useState<GovernanceAuditLog[]>([]);
 
   // Search & Filters
@@ -105,10 +108,15 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
   });
 
   // Load state on mount
-  const refreshData = () => {
-    setStakeholders(stakeholderStore.getAll());
-    setSystemConfig(systemGovernanceStore.getConfig());
-    setAuditLogs(stakeholderStore.getAuditLogs());
+  const refreshData = async () => {
+    const [stakeholderList, config, logs] = await Promise.all([
+      stakeholderStore.getAll(),
+      systemGovernanceStore.getConfig(),
+      stakeholderStore.getAuditLogs()
+    ]);
+    setStakeholders(stakeholderList);
+    setSystemConfig(config);
+    setAuditLogs(logs);
   };
 
   useEffect(() => {
@@ -195,7 +203,7 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
     setIsOnboardModalOpen(true);
   };
 
-  const handleSaveOnboard = (e: React.FormEvent) => {
+  const handleSaveOnboard = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.name.trim() || !formData.organization.trim() || !formData.email.trim()) {
       notify('Missing Fields', 'Please specify stakeholder name, organization, and email.', 'alert');
@@ -203,7 +211,7 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
     }
 
     try {
-      const created = stakeholderStore.onboard({
+      const created = await stakeholderStore.onboard({
         name: formData.name.trim(),
         category: formData.category,
         organization: formData.organization.trim(),
@@ -226,7 +234,7 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
       refreshData();
       notify(
         'Stakeholder Onboarded Successfully 👑',
-        `Registered ${created.name} (${created.organization}) with role "${created.roleTitle}" in this browser's local record -- no backend account exists yet.`,
+        `Registered ${created.name} (${created.organization}) with role "${created.roleTitle}" in the real governance registry -- note this is a governance record only, not a login-capable account (no Supabase Auth user is created).`,
         'success'
       );
     } catch (err: any) {
@@ -257,12 +265,12 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
     });
   };
 
-  const handleSaveEdit = (e: React.FormEvent) => {
+  const handleSaveEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingStakeholder) return;
 
     try {
-      const updated = stakeholderStore.update(editingStakeholder.id, {
+      const updated = await stakeholderStore.update(editingStakeholder.id, {
         name: formData.name.trim(),
         category: formData.category,
         organization: formData.organization.trim(),
@@ -294,13 +302,13 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
   };
 
   // Handlers for Removing
-  const handleConfirmRemove = () => {
+  const handleConfirmRemove = async () => {
     if (!removingStakeholder) return;
-    const success = stakeholderStore.remove(removingStakeholder.id, removalReason);
+    const success = await stakeholderStore.remove(removingStakeholder.id, removalReason);
     if (success) {
       notify(
         'Stakeholder Access Revoked 🚫',
-        `Removed ${removingStakeholder.name} (${removingStakeholder.organization}) from this browser's local record only -- no backend account was affected.`,
+        `Removed ${removingStakeholder.name} (${removingStakeholder.organization}) from the real governance registry -- note this is a governance record only; no real login/auth account exists here to revoke.`,
         'alert'
       );
     } else {
@@ -308,41 +316,41 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
     }
     setRemovingStakeholder(null);
     setRemovalReason('Administrative offboarding by Executive Owner');
-    refreshData();
+    await refreshData();
   };
 
-  const handleRestore = (id: string) => {
-    const success = stakeholderStore.restore(id);
+  const handleRestore = async (id: string) => {
+    const success = await stakeholderStore.restore(id);
     if (success) {
       notify('Stakeholder Restored ✓', 'Restored access and privileges to Active status.', 'success');
-      refreshData();
+      await refreshData();
     }
   };
 
   // Toggle Stakeholder Status (Quick Action)
-  const handleToggleStatus = (s: Stakeholder) => {
+  const handleToggleStatus = async (s: Stakeholder) => {
     const newStatus: StakeholderStatus = s.status === 'active' ? 'suspended' : 'active';
-    stakeholderStore.update(s.id, { status: newStatus });
+    await stakeholderStore.update(s.id, { status: newStatus });
     notify(
       `Stakeholder ${newStatus === 'active' ? 'Activated' : 'Suspended'}`,
       `Updated status for ${s.name} to ${newStatus.toUpperCase()}.`,
       newStatus === 'active' ? 'success' : 'alert'
     );
-    refreshData();
+    await refreshData();
   };
 
   // System Config Updates
-  const handleSaveSystemConfig = (e: React.FormEvent) => {
+  const handleSaveSystemConfig = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsConfigSaving(true);
     try {
-      systemGovernanceStore.updateConfig(systemConfig);
+      await systemGovernanceStore.updateConfig(systemConfig);
       notify(
         'System Governance Saved ⚡',
-        `Platform operating mode updated to: ${systemConfig.systemMode.toUpperCase()}. All rules and fee parameters committed.`,
+        `Platform operating mode updated to: ${systemConfig.systemMode.toUpperCase()}. All rules and fee parameters committed to the real governance config -- note no other backend route reads or enforces these values yet, so this records the platform's intended policy rather than actively changing live transaction behavior.`,
         'success'
       );
-      refreshData();
+      await refreshData();
     } catch (err: any) {
       notify('Save Failed', err?.message || 'Failed to save system config.', 'alert');
     } finally {
@@ -350,20 +358,25 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
     }
   };
 
-  // Feature Flag Toggle
-  const handleToggleFlag = (key: keyof SystemGovernanceConfig['featureFlags'], enabled: boolean) => {
-    systemGovernanceStore.toggleFeatureFlag(key, enabled);
-    refreshData();
+  // Feature Flag Toggle. These module-level flags (pointOfSaleLedger,
+  // kazangVasTerminals, etc.) are a separate system from the real
+  // src/lib/features/FeatureFlags.ts that MunicipalityOS.tsx actually
+  // gates rendering on -- nothing in the real POS/Kazang/etc. routes
+  // reads these specific keys, so persisting them for real (which this
+  // now does) is not the same as them actually controlling anything yet.
+  const handleToggleFlag = async (key: keyof SystemGovernanceConfig['featureFlags'], enabled: boolean) => {
+    await systemGovernanceStore.toggleFeatureFlag(key, enabled);
+    await refreshData();
     notify(
       'Feature Flag Updated 🎛️',
-      `Module "${key}" is now ${enabled ? 'ENABLED' : 'DISABLED'} in this browser's local settings only -- no backend enforces this platform-wide.`,
+      `Module "${key}" is now ${enabled ? 'ENABLED' : 'DISABLED'} and saved to the real governance config -- no real route currently reads this specific flag, so this records intent rather than actively gating that module's behavior yet.`,
       'info'
     );
   };
 
   // Export CSV
-  const handleExportCsv = () => {
-    const csvContent = stakeholderStore.exportCsv();
+  const handleExportCsv = async () => {
+    const csvContent = await stakeholderStore.exportCsv();
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -456,7 +469,7 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
             </p>
             <p className="text-[10.5px] text-amber-300/90 bg-amber-950/30 border border-amber-500/20 rounded-lg px-3 py-2 max-w-3xl leading-relaxed flex items-start gap-1.5">
               <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-              <span>No backend for stakeholder records or these system settings exists yet -- everything here (onboarding, suspension, removal, feature flags, system mode) is saved to this browser only and has no real effect on any other session, user, or device. Treat this as a design preview, not a live control plane.</span>
+              <span>Stakeholder records, system settings, feature flags and audit logs here are now saved to the real, admin-only governance tables (not just this browser), so they're visible across sessions and devices for any admin. Note two things this still doesn't do: onboarding/removing a stakeholder here creates no real login/auth account, and the module feature flags and system mode below record intended policy only -- no other backend route currently reads or enforces them, so toggling one doesn't yet change live transaction behavior elsewhere in the app.</span>
             </p>
           </div>
 
@@ -479,13 +492,13 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => {
+              onClick={async () => {
                 const newMode: SystemOperatingMode = systemConfig.systemMode === 'emergency_lock' ? 'production' : 'emergency_lock';
-                systemGovernanceStore.updateConfig({ systemMode: newMode });
-                refreshData();
+                await systemGovernanceStore.updateConfig({ systemMode: newMode });
+                await refreshData();
                 notify(
                   newMode === 'emergency_lock' ? '🚨 Emergency System Lock Engaged' : 'System Production Mode Resumed ✓',
-                  newMode === 'emergency_lock' ? 'Local display mode only -- no backend enforces this, so transactions elsewhere are NOT actually blocked.' : 'Local display mode restored to production.',
+                  newMode === 'emergency_lock' ? 'Saved to the real governance config, but no backend route checks system_mode yet, so transactions elsewhere are NOT actually blocked.' : 'Saved to the real governance config; production mode restored.',
                   newMode === 'emergency_lock' ? 'alert' : 'success'
                 );
               }}
@@ -855,8 +868,8 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => {
-                    const res = systemGovernanceStore.resetToDefaults();
+                  onClick={async () => {
+                    const res = await systemGovernanceStore.resetToDefaults();
                     setSystemConfig(res);
                     notify('Reset Completed', 'Restored system parameters to factory baseline.', 'info');
                   }}
@@ -1650,7 +1663,7 @@ export const OwnerGovernanceHub: React.FC<OwnerGovernanceHubProps> = ({
               <h3 className="text-lg font-black text-slate-100">Remove Stakeholder?</h3>
               <p className="text-xs text-slate-300 mt-1">
                 You are about to remove <strong className="text-slate-100">{removingStakeholder.name}</strong> from{' '}
-                <strong className="text-slate-100">{removingStakeholder.organization}</strong>. This updates the stakeholder's status in this browser's local record only -- no backend account, login, or credential exists yet to revoke.
+                <strong className="text-slate-100">{removingStakeholder.organization}</strong>. This updates the stakeholder's status in the real governance registry -- note it is still a governance record only; no real login/auth account exists here to revoke.
               </p>
             </div>
 

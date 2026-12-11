@@ -8,6 +8,7 @@ import { processWhatsAppMessage, getHandoffQueue, triggerAgentHandoff } from '..
 import { sendWhatsAppMessage, sendBroadcastCampaign, getOptOutList } from '../../src/lib/whatsapp/whatchimp-client.js';
 import { WHATCHIMP_TEMPLATES } from '../../src/lib/whatsapp/templates.js';
 import { safeCompareHmac, getRawBody } from '../lib/webhookAuth.js';
+import { publicRateLimit } from '../../src/middleware/rate-limit.ts';
 
 
 const router = Router();
@@ -149,8 +150,18 @@ router.get('/webhook', (req, res) => {
   const mode = req.query['hub.mode'];
   const token = req.query['hub.verify_token'];
   const challenge = req.query['hub.challenge'];
-  const verifyToken = process.env.WHATSAPP_WEBHOOK_SECRET || process.env.WHATSAPP_VERIFY_TOKEN || 'smme411_whatsapp_token';
+  // Used to fall back to a hardcoded default ('smme411_whatsapp_token')
+  // whenever neither env var was set, unconditionally (not just outside
+  // production) -- a publicly-known default here lets anyone complete
+  // Meta's webhook subscription handshake against this app's webhook URL.
+  // verifyWhatsAppSignature below already established this codebase's
+  // fail-closed convention for WhatsApp webhook auth: always require a
+  // configured secret, with no default to fall back to.
+  const verifyToken = process.env.WHATSAPP_WEBHOOK_SECRET || process.env.WHATSAPP_VERIFY_TOKEN;
 
+  if (!verifyToken) {
+    return res.status(503).json({ error: 'WhatsApp webhook verification is not configured' });
+  }
   if (mode === 'subscribe' && token === verifyToken) {
     logInfo('WhatsApp Webhook verification challenge succeeded');
     return res.status(200).send(challenge);
@@ -276,8 +287,20 @@ function isCryptographicallyValidHmac(req) {
  * Authentication and access control guard for outgoing administrative WhatsApp triggers
  */
 export const requireWhatsAppAdminOrAuth = async (req, res, next) => {
-  // Test environment bypass unless explicit security verification test flag is set
-  if ((process.env.NODE_ENV === 'test' || process.env.JEST_WORKER_ID !== undefined) && !req.headers['x-enforce-auth-in-test']) {
+  // Previously bypassed auth entirely whenever `NODE_ENV === 'test'` or the
+  // process was running under Jest (`JEST_WORKER_ID` set) -- the exact
+  // same fail-open shape verifyWhatsAppSignature/verifyWhatChimpSignature
+  // above were deliberately fixed to stop doing (see their own comments):
+  // a production deployment that ever ends up with NODE_ENV=test, or is
+  // for any reason run under a Jest-based process, would let anyone
+  // dispatch real WhatsApp sends/broadcasts and read the handoff queue
+  // (customer phone numbers + free-text complaint details) with zero
+  // auth. No test in this repo actually relies on this bypass (confirmed:
+  // nothing calls these routes, or this function, without explicitly
+  // setting NODE_ENV=production first) -- gated on a dedicated env var
+  // instead, which is never set outside a test harness that opts into it
+  // on purpose, so it can never be accidentally true in a real deployment.
+  if (process.env.WHATSAPP_TEST_AUTH_BYPASS === 'true') {
     return next();
   }
 
@@ -588,6 +611,40 @@ router.get('/whatchimp/templates', (req, res) => {
 router.get('/whatchimp/handoff-queue', requireWhatsAppAdminOrAuth, async (req, res) => {
   const queue = await getHandoffQueue();
   res.json({ success: true, count: queue.length, queue });
+});
+
+/**
+ * Web support-form entry point into the same real handoff queue the
+ * WhatsApp bot escalates into (triggerAgentHandoff -> whatsapp_handoff_tickets,
+ * reviewed by an admin via GET /whatchimp/handoff-queue above). Used by
+ * BusinessSupportPage.tsx's Help Ticket / Municipal Dispute / Contact Us
+ * forms, which previously only saved to component state -- no backend
+ * call at all, so nothing ever reached a real admin. Public (the support
+ * page itself is not behind an auth guard -- someone having trouble
+ * logging in still needs to reach support) but rate-limited, same
+ * convention as the other anonymous-reachable write endpoints in this
+ * codebase.
+ */
+router.post('/support-ticket', publicRateLimit('/api/whatsapp/support-ticket'), async (req, res) => {
+  const { phone, businessName, reason } = req.body;
+  if (!phone || typeof phone !== 'string' || !phone.trim()) {
+    return res.status(400).json({ success: false, error: 'Missing required field: phone' });
+  }
+  if (!reason || typeof reason !== 'string' || !reason.trim()) {
+    return res.status(400).json({ success: false, error: 'Missing required field: reason' });
+  }
+
+  try {
+    const ticket = await triggerAgentHandoff(
+      phone.trim(),
+      reason.trim(),
+      businessName ? { name: businessName.trim() } : undefined
+    );
+    res.json({ success: true, ticket });
+  } catch (error) {
+    logError('[Support Ticket] Failed to create handoff ticket:', error);
+    res.status(500).json({ success: false, error: 'Failed to submit support request' });
+  }
 });
 
 /**

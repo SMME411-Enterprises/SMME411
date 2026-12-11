@@ -980,8 +980,12 @@ router.post('/vas/sell', requireAuthenticatedUser, async (req, res) => {
     // bump).
     const kazangRef = `KZG-${Math.floor(100000 + Math.random() * 900000)}`;
     const commission = Number((amountNum * 0.05).toFixed(2));
-    const networks = ['MTN', 'Vodacom', 'Cell C', 'Telkom', 'Eskom', 'Multichoice'];
-    const network = details?.network || networks[Math.floor(Math.random() * networks.length)];
+    // Was picking a random network name (MTN/Vodacom/...) out of thin air
+    // whenever the caller didn't supply one, and writing that fabricated
+    // value into customer_network as if it were real -- null is the
+    // honest value for "not provided", not a guess that happens to look
+    // like a real network.
+    const network = details?.network || null;
 
     await supabase.from('kazang_transactions').update({
       status: 'completed',

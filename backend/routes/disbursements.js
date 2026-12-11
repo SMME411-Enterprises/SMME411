@@ -31,6 +31,7 @@ import { supabase } from '../shared.js';
 import { requireAdminRole } from '../middleware/adminAuth.js';
 import { impactWarehouse } from '../../src/lib/warehouse/ImpactWarehouse.ts';
 import { logInfo, logWarn, logError } from '../../src/lib/logger.js';
+import { funderTierPricing } from '../../src/lib/funders/FunderTypes.ts';
 
 const router = Router();
 
@@ -269,12 +270,38 @@ router.post('/:id/confirm', async (req, res) => {
 
     const { schedule, totalRepay } = buildRepaymentSchedule(approvedAmount, approvedRate, approvedTerm);
 
-    await supabase.from('loan_disbursements').update({
+    // Atomically claim this disbursement before writing any of the real
+    // money side-effects below. The status === 'confirmed' / !== 'pending_
+    // confirmation' checks above only guard against a REDELIVERED/retried
+    // request (read, then act), not a genuinely concurrent one landing in
+    // the same instant -- two such requests (double-click, a client retry
+    // after a slow/ambiguous response) could both read 'pending_confirmation'
+    // before either write lands, and both would then double-credit
+    // business.funding_received / funder.total_disbursed and insert two
+    // funder_transactions success-fee rows below. Conditioning this UPDATE
+    // on status still being 'pending_confirmation' and checking it actually
+    // affected a row closes that gap -- same atomic-claim pattern already
+    // used by certificates.js's and pos-gateway.js's Payfast ITN handlers,
+    // and by this file's own idx_loan_disbursements_one_active_per_application
+    // constraint for generate-batch.
+    const { data: claimedRows, error: claimErr } = await supabase.from('loan_disbursements').update({
       status: 'confirmed',
       bank_confirmation_reference: bankReference,
       confirmed_by: req.adminUser.id,
       confirmed_at: new Date().toISOString()
-    }).eq('id', id);
+    }).eq('id', id).eq('status', 'pending_confirmation').select('id');
+
+    if (claimErr) {
+      logError(`[Disbursements] Could not claim disbursement ${id}:`, claimErr.message);
+      return res.status(500).json({ success: false, error: 'Could not confirm disbursement' });
+    }
+    if (!claimedRows || claimedRows.length === 0) {
+      // Lost the race to a concurrent confirm -- the winner already ran
+      // every side-effect below exactly once; respond the same way the
+      // read-based idempotency check above would have.
+      logInfo(`[Disbursements] Disbursement ${id} already claimed by a concurrent confirm request; skipping duplicate credit.`);
+      return res.status(200).json({ success: true, alreadyConfirmed: true });
+    }
 
     await supabase.from('funding_applications').update({
       status: 'disbursed',
@@ -298,7 +325,16 @@ router.post('/:id/confirm', async (req, res) => {
           updated_at: new Date().toISOString()
         }).eq('id', funder.id);
 
-        const feeRate = 0.01; // baseline success fee; funder-tier-specific rates live in funderTierPricing on the frontend
+        // funderTierPricing (src/lib/funders/FunderTypes.ts) defines a
+        // distinct successFee per funder tier (0.5% micro_lender through 2%
+        // impact_fund/corporate), and FunderHub.tsx shows the funder this
+        // exact rate as their contractual "Success Fee Rate" before they
+        // onboard -- but this real money-moving code used to always charge
+        // a flat 1% regardless of tier, undercharging DFI/impact_fund/
+        // corporate funders and overcharging micro_lender funders relative
+        // to what they were actually shown. 0.01 stays only as a fallback
+        // for a funder row with no (or an unrecognized) tier.
+        const feeRate = funderTierPricing[funder.tier]?.successFee ?? 0.01;
         await supabase.from('funder_transactions').insert({
           id: `tx-${Date.now()}`,
           funder_id: funder.id,

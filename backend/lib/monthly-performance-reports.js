@@ -73,9 +73,18 @@ async function fetchAllBusinesses() {
   const businesses = [];
   for (let page = 0; ; page++) {
     const from = page * PAGE_SIZE;
+    // `businesses` has no `name` or `email` column anywhere in
+    // supabase/migrations/*.sql (only `business_name`, `user_id` and
+    // `employee_count` are real, confirmed live against the actual
+    // Supabase schema) -- selecting either of the first two made
+    // PostgREST reject this whole query against a real Supabase project,
+    // so this threw on every single run and the monthly job silently sent
+    // nothing every month (the outer catch below just logs a warning and
+    // returns `{sent: 0, checked: 0}`). Select only columns that actually
+    // exist.
     const { data, error } = await supabase
       .from('businesses')
-      .select('id, name, business_name, email, user_id, employee_count')
+      .select('id, business_name, user_id, employee_count')
       .is('deleted_at', null)
       .range(from, from + PAGE_SIZE - 1);
 

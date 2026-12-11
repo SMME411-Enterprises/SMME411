@@ -323,8 +323,14 @@ router.post('/payfast-itn', async (req, res) => {
     recordCertificateInGraph(purchase.business_id, certificate);
 
     // Record the debit and, only now that payment is genuinely confirmed,
-    // credit any referring agency's commission.
-    await supabase.from('wallet_transactions').insert({
+    // credit any referring agency's commission. This is a write-only audit
+    // record of the Payfast fee charge, not a real wallet balance mutation
+    // (the fee was already collected externally via Payfast) -- see
+    // certificate_fee_ledger in 407_certificate_issuance_hardening.sql,
+    // which this used to collide with wallets/wallet_transactions
+    // (468_wallet_and_pos_sync.sql, the real backend-synced wallet) under
+    // the same table name before being renamed.
+    await supabase.from('certificate_fee_ledger').insert({
       id: `cert-tx-${Date.now()}`,
       business_id: purchase.business_id,
       amount: -Number(purchase.amount),

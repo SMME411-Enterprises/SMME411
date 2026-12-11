@@ -30,6 +30,19 @@ function kazangTransactionSelectChain() {
   return chain;
 }
 
+// Stateful mock of kazang_wallets.balance for apply_kazang_wallet_balance_delta
+// (471/473_kazang_wallet_atomic_balance.sql) -- backend/routes/kazang.js now
+// debits/credits this wallet exclusively through that RPC (atomic,
+// row-locked), never via a plain .from('kazang_wallets').update(), so the
+// mock has to actually track a running balance across calls within a test
+// (e.g. a simulated VAS sale debits then credits commission in the same
+// request) and reject a debit that would take it below zero exactly the
+// way the real Postgres function raises 'insufficient_funds'. Reset to the
+// same 500.00 the static kazang_wallets .maybeSingle() mock below reports,
+// so both stay consistent for the "insufficient funds" error message path
+// (which still reads the wallet row directly to report "Available: R...").
+let mockKazangWalletBalance = 500.0;
+
 jest.mock('../../../backend/shared.js', () => ({
   ...jest.requireActual('../../../backend/shared.js'),
   supabase: {
@@ -41,6 +54,19 @@ jest.mock('../../../backend/shared.js', () => ({
         return { data: { user: null }, error: { message: 'Invalid or expired session JWT' } };
       })
     },
+    rpc: jest.fn().mockImplementation(async (fnName: string, params: any) => {
+      if (fnName === 'apply_kazang_wallet_balance_delta') {
+        const nextBalance = mockKazangWalletBalance + Number(params.p_amount);
+        if (!params.p_allow_negative && nextBalance < 0) {
+          // Same shape as the real RPC's RAISE EXCEPTION 'insufficient_funds'
+          // surfacing through supabase-js as { data: null, error }.
+          return { data: null, error: { message: 'insufficient_funds' } };
+        }
+        mockKazangWalletBalance = nextBalance;
+        return { data: mockKazangWalletBalance, error: null };
+      }
+      return { data: null, error: null };
+    }),
     from: jest.fn().mockImplementation((table: string) => {
       if (table === 'businesses') {
         return {
@@ -145,6 +171,7 @@ describe('Kazang Payment Gateway API Integration', () => {
 
   beforeEach(() => {
     financialTransactionInserts.length = 0;
+    mockKazangWalletBalance = 500.0;
   });
 
   test('GET /api/kazang/pay should render the mock terminal page successfully', async () => {

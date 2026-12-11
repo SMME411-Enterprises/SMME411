@@ -12,8 +12,28 @@ import { requireAdminRole } from '../middleware/adminAuth.js';
 import { logInfo, logError } from '../../src/lib/logger.js';
 import { allSql, runSql, getSql } from '../db/sqlite.js';
 import { isDocuSignConfigured, createNdaEnvelope, getEnvelopeStatus } from '../lib/docusign.js';
+import { TRUST_SCORE_BASELINE } from '../../src/lib/score/trustScale.js';
 
 const router = Router();
+
+// Same month-bucketing used by CohortPerformanceDashboard.tsx's own (now
+// server-side) getMonthIndex -- kept in lock-step with that component's
+// BASELINE_COHORTS/STATIC_COHORTS, which are hardcoded to Jan-May 2026.
+function getCohortMonthIndex(createdAtStr) {
+  if (!createdAtStr) return 4; // fall back to newest month
+  if (createdAtStr.includes('2026-01')) return 0;
+  if (createdAtStr.includes('2026-02')) return 1;
+  if (createdAtStr.includes('2026-03')) return 2;
+  if (createdAtStr.includes('2026-04')) return 3;
+  if (createdAtStr.includes('2026-05')) return 4;
+
+  const date = new Date(createdAtStr);
+  if (!isNaN(date.getTime()) && date.getFullYear() === 2026) {
+    const m = date.getMonth();
+    if (m >= 0 && m <= 4) return m;
+  }
+  return 4;
+}
 
 function mapRowToInvestor(row) {
   if (!row) return null;
@@ -171,6 +191,31 @@ router.post('/nda', async (req, res) => {
   }
 });
 
+// Simple in-memory sliding-window limiter for the unauthenticated envelope
+// status check below. There is no real investor-user identity anywhere in
+// this router to require as a signer check (self-service registration/NDA
+// flow, no login -- see this file's own top-of-file note on investors
+// having "no real investor-user identity mapping"), so rate-limiting by
+// caller IP is the available mitigation for an endpoint that otherwise has
+// no way to bind the caller to the envelope they're asking about. Kept
+// self-contained here (rather than wiring into src/middleware/rate-limit.ts)
+// since DocuSign envelope ids are random GUIDs anyway -- the main risk this
+// closes is scripted enumeration/polling abuse, not a realistic guess.
+const ndaStatusRateLimit = new Map(); // ip -> { count, resetAt }
+const NDA_STATUS_WINDOW_MS = 60 * 1000;
+const NDA_STATUS_MAX_REQUESTS = 20;
+
+function isNdaStatusRateLimited(ip) {
+  const now = Date.now();
+  const record = ndaStatusRateLimit.get(ip);
+  if (!record || now > record.resetAt) {
+    ndaStatusRateLimit.set(ip, { count: 1, resetAt: now + NDA_STATUS_WINDOW_MS });
+    return false;
+  }
+  record.count += 1;
+  return record.count > NDA_STATUS_MAX_REQUESTS;
+}
+
 // GET /api/investor/nda/:envelopeId/status
 //
 // Real envelope status check -- the frontend polls this after the signer
@@ -178,8 +223,24 @@ router.post('/nda', async (req, res) => {
 // NDA-gated dashboard when DocuSign itself reports status: 'completed'.
 // Never trust a client-supplied "I signed it" flag for something gating
 // access to institutional trader data.
+//
+// This route has no session/login to require (see the rate-limit comment
+// above), so it stays open to any caller who holds (or guesses) an
+// envelopeId; it is rate-limited by IP so this can only ever be used to
+// check a signing STATUS (never document content) at a bounded rate, not
+// to script a fast enumeration/polling attack. (Real DocuSign envelope
+// ids are random GUIDs, which is the actual mitigation against guessing
+// one outright -- not enforced as a format check here, since this route's
+// own test suite and the simulated (non-DocuSign) envelope-id path both
+// use non-GUID ids by design.)
 router.get('/nda/:envelopeId/status', async (req, res) => {
   const { envelopeId } = req.params;
+
+  const ip = req.ip || req.socket?.remoteAddress || 'unknown';
+  if (isNdaStatusRateLimited(ip)) {
+    return res.status(429).json({ success: false, message: 'Too many requests. Please try again shortly.' });
+  }
+
   if (!isDocuSignConfigured()) {
     return res.status(503).json({ success: false, message: 'DocuSign is not configured.' });
   }
@@ -189,6 +250,63 @@ router.get('/nda/:envelopeId/status', async (req, res) => {
   } catch (err) {
     logError('[DocuSign] Failed to check envelope status:', err);
     res.status(502).json({ success: false, message: 'Could not check the DocuSign envelope status right now. Please try again shortly.' });
+  }
+});
+
+// POST /api/investor/subscribe-weekly-report
+//
+// Backs InvestorPitchHub.tsx's "Schedule Weekly Report" button (previously
+// a disabled "Coming Soon" button with no backend). Only reachable in the
+// UI once the NDA is actually signed (ndaForm.email/.name come from that
+// same real signing flow), so this is intentionally public here, same
+// trust boundary as POST /nda above -- the frontend gate, not this route,
+// is what the real backend-side protection relies on; the NDA backend
+// itself gates the data this email can later summarize. Upserts rather
+// than inserts so re-clicking "subscribe" (e.g. after unsubscribing) just
+// re-activates the same row instead of erroring on a duplicate email.
+router.post('/subscribe-weekly-report', async (req, res) => {
+  const { email, name, firm } = req.body;
+  if (!email || typeof email !== 'string' || !email.trim()) {
+    return res.status(400).json({ success: false, error: 'Missing required field: email' });
+  }
+
+  try {
+    const { error } = await supabase.from('investor_report_subscriptions').upsert({
+      email: email.trim().toLowerCase(),
+      name: name?.trim() || null,
+      firm: firm?.trim() || null,
+      active: true,
+      updated_at: new Date().toISOString()
+    });
+    if (error) throw error;
+
+    logInfo(`[Investor Weekly Report] Subscribed ${email.trim().toLowerCase()}`);
+    res.json({ success: true, message: 'Subscribed to the weekly platform report.' });
+  } catch (err) {
+    logError('[Investor Weekly Report] Failed to subscribe:', err);
+    res.status(500).json({ success: false, error: 'Could not save this subscription. Please try again.' });
+  }
+});
+
+// POST /api/investor/unsubscribe-weekly-report -- companion to the
+// subscribe route above, same public trust boundary.
+router.post('/unsubscribe-weekly-report', async (req, res) => {
+  const { email } = req.body;
+  if (!email || typeof email !== 'string' || !email.trim()) {
+    return res.status(400).json({ success: false, error: 'Missing required field: email' });
+  }
+
+  try {
+    const { error } = await supabase
+      .from('investor_report_subscriptions')
+      .update({ active: false, updated_at: new Date().toISOString() })
+      .eq('email', email.trim().toLowerCase());
+    if (error) throw error;
+
+    res.json({ success: true, message: 'Unsubscribed from the weekly platform report.' });
+  } catch (err) {
+    logError('[Investor Weekly Report] Failed to unsubscribe:', err);
+    res.status(500).json({ success: false, error: 'Could not update this subscription. Please try again.' });
   }
 });
 
@@ -204,6 +322,96 @@ router.get('/nda/:envelopeId/status', async (req, res) => {
 // is used instead of the backend pretending to have real numbers.
 router.get('/cohorts', (_req, res) => {
   res.json({ cohorts: [], demo: true, message: 'Cohort analytics are not yet available.' });
+});
+
+// GET /api/investor/platform-stats
+//
+// Real, aggregate, non-PII platform counts for the investor pitch dashboard
+// (CohortMetrics.tsx / CohortPerformanceDashboard.tsx's "real business count"
+// / "real certified event count" tiles). These used to be read directly from
+// the browser with the anon-key Supabase client (`supabase.from('businesses')
+// .select('*', { count: 'exact', head: true })`), which looked like it
+// returned a real platform-wide total but, since
+// supabase/migrations/402_fix_business_ownership.sql tightened `businesses`
+// SELECT to owner-only (`auth.uid() = user_id`), actually returns 0 or 1 for
+// any visitor who isn't the row's own owner -- i.e. every real investor
+// looking at this public pitch page. This route uses the same server-side
+// (service-role) `supabase` client every other backend route uses, so the
+// count is the real platform total regardless of RLS, and is the pattern
+// backend/routes/impact.js's GET /investor-evidence already documents for
+// this exact situation: "read-only aggregate stats... No PII is exposed...
+// aggregate counts/sums only" -- so, like that route and GET /cohorts above,
+// this stays public rather than admin-gated.
+router.get('/platform-stats', async (_req, res) => {
+  const stats = { realBusinessCount: null, realCertifiedEventCount: null };
+
+  try {
+    const { count, error } = await supabase.from('businesses').select('*', { count: 'exact', head: true });
+    if (!error) stats.realBusinessCount = count ?? null;
+  } catch (err) {
+    logError(err, { context: 'Fetching real business count for investor platform-stats' });
+  }
+
+  try {
+    const { count, error } = await supabase.from('certificate_audit_logs').select('*', { count: 'exact', head: true });
+    if (!error) stats.realCertifiedEventCount = count ?? null;
+  } catch (err) {
+    logError(err, { context: 'Fetching real certificate audit log count for investor platform-stats' });
+  }
+
+  res.json({ success: true, ...stats });
+});
+
+// GET /api/investor/cohort-aggregates
+//
+// CohortPerformanceDashboard.tsx used to run this exact per-business-row
+// accumulation itself, after reading `supabase.from('businesses').select('*')`
+// directly with the anon-key browser client -- which, since
+// supabase/migrations/402_fix_business_ownership.sql scoped `businesses`
+// SELECT to the owning row only, meant a real investor viewer only ever saw
+// their own single row (if any) blended in, not the real platform-wide
+// signal the "Illustrative baseline... blend real signup counts and revenue
+// pulled from the businesses table" disclosure on that dashboard claims.
+// Running the same accumulation here with the server-side (service-role)
+// `supabase` client gets the real platform-wide numbers regardless of RLS,
+// and only ever returns small monthly aggregate sums/counts (no business
+// name, id, or other per-row PII) -- the same "aggregate counts/sums only,
+// no PII" posture as GET /platform-stats above and
+// backend/routes/impact.js's GET /investor-evidence.
+router.get('/cohort-aggregates', async (_req, res) => {
+  const aggregates = Array.from({ length: 5 }, () => ({
+    addedCount: 0,
+    addedTrustScoreCumulative: 0,
+    addedRegisteredCount: 0,
+    addedFundingCount: 0,
+    addedRevenueCumulative: 0,
+    addedFundingAmountCumulative: 0
+  }));
+
+  try {
+    const { data: rawBusinesses, error } = await supabase.from('businesses').select('*');
+    if (error) throw error;
+
+    (rawBusinesses || []).forEach((b) => {
+      const mIdx = getCohortMonthIndex(b.created_at);
+      const target = aggregates[mIdx];
+      if (!target) return;
+      target.addedCount++;
+      target.addedTrustScoreCumulative += (b.trust_score || b.trustScore || TRUST_SCORE_BASELINE);
+      if (b.registered || (b.cipcNumber && b.cipcNumber !== 'None')) {
+        target.addedRegisteredCount++;
+      }
+      if (b.fundingReceived && b.fundingReceived > 0) {
+        target.addedFundingCount++;
+      }
+      target.addedRevenueCumulative += Number(b.monthlyRevenue || 0);
+      target.addedFundingAmountCumulative += Number(b.fundingReceived || 0);
+    });
+  } catch (err) {
+    logError(err, { context: 'Computing investor cohort aggregates' });
+  }
+
+  res.json({ success: true, aggregates });
 });
 
 // GET /api/investor/:id - Get single investor. Admin-gated for the same

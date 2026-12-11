@@ -37,7 +37,11 @@ jobs:
         run: npm audit --production --audit-level=high
 
       - name: Run dependency check
-        uses: dependency-check/Dependency-Check_Action@main
+        # Pinned to the current latest release (tag 1.1.0) by commit SHA --
+        # was floating on @main, so a compromised or force-pushed upstream
+        # main branch would have run arbitrary code in this workflow with
+        # repo/CI-token access. A SHA pin can't be moved the way a tag can.
+        uses: dependency-check/Dependency-Check_Action@75ba02d6183445fe0761d26e836bde58b1560600 # 1.1.0
         with:
           project: "SMME411"
           path: "."

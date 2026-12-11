@@ -654,11 +654,6 @@
     "modal": 0,
     "badge": 0
   },
-  "src/components/dashboard/DashboardHeader.tsx": {
-    "card": 6,
-    "modal": 0,
-    "badge": 0
-  },
   "src/components/dashboard/DistributionChannelsDashboard.tsx": {
     "card": 3,
     "modal": 0,
@@ -689,25 +684,10 @@
     "modal": 0,
     "badge": 0
   },
-  "src/components/dashboard/MasterDashboard.tsx": {
-    "card": 3,
-    "modal": 0,
-    "badge": 0
-  },
-  "src/components/dashboard/MobileDashboard.tsx": {
-    "card": 1,
-    "modal": 0,
-    "badge": 0
-  },
   "src/components/dashboard/SMMECommandNode.tsx": {
     "card": 17,
     "modal": 0,
     "badge": 2
-  },
-  "src/components/dashboard/SimplifiedPrimaryDashboard.tsx": {
-    "card": 17,
-    "modal": 0,
-    "badge": 0
   },
   "src/components/dashboard/StakeholderOutreach.tsx": {
     "card": 35,
@@ -730,7 +710,7 @@
     "badge": 0
   },
   "src/components/dashboard/WhatsAppFirstDashboard.tsx": {
-    "card": 15,
+    "card": 13,
     "modal": 0,
     "badge": 0
   },
@@ -1014,19 +994,9 @@
     "modal": 0,
     "badge": 0
   },
-  "src/components/navigation/ConsolidatedNavigation.tsx": {
-    "card": 2,
-    "modal": 0,
-    "badge": 0
-  },
   "src/components/navigation/MobileNav.tsx": {
     "card": 8,
     "modal": 1,
-    "badge": 0
-  },
-  "src/components/navigation/Navigation.tsx": {
-    "card": 2,
-    "modal": 0,
     "badge": 0
   },
   "src/components/notifications/ComplianceNotificationToast.tsx": {
@@ -1180,7 +1150,7 @@
     "badge": 0
   },
   "src/components/support/BusinessSupportPage.tsx": {
-    "card": 31,
+    "card": 33,
     "modal": 0,
     "badge": 3
   },

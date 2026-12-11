@@ -1,6 +1,6 @@
-import { safeStorage } from './safeStorage';
+import { supabase } from './db/supabase';
 
-export type StakeholderCategory = 
+export type StakeholderCategory =
   | 'smme_owner'
   | 'field_agent'
   | 'corporate_sponsor'
@@ -49,79 +49,115 @@ export interface GovernanceAuditLog {
   severity: 'info' | 'warning' | 'critical';
 }
 
-const STORAGE_KEY_STAKEHOLDERS = 'smme411_governance_stakeholders_v1';
-const STORAGE_KEY_AUDIT_LOGS = 'smme411_governance_audit_logs_v1';
+// Row shape in public.governance_stakeholders
+// (supabase/migrations/484_create_governance_tables.sql) -> Stakeholder
+function rowToStakeholder(row: any): Stakeholder {
+  return {
+    id: row.id,
+    name: row.name,
+    category: row.category,
+    organization: row.organization,
+    email: row.email,
+    phone: row.phone || '',
+    region: row.region || '',
+    roleTitle: row.role_title || '',
+    status: row.status,
+    trustScore: row.trust_score,
+    kycTier: row.kyc_tier,
+    cipcNumber: row.cipc_number || undefined,
+    sarsTaxPin: row.sars_tax_pin || undefined,
+    assignedDistrict: row.assigned_district || undefined,
+    creditAllocationZar: row.credit_allocation_zar ?? undefined,
+    apiQuotaMonthly: row.api_quota_monthly ?? undefined,
+    permissions: row.permissions || [],
+    notes: row.notes || undefined,
+    onboardedAt: row.onboarded_at,
+    lastActiveAt: row.last_active_at,
+    removedAt: row.removed_at || undefined,
+    removalReason: row.removal_reason || undefined
+  };
+}
 
-// Used to seed 7 additional entirely fabricated stakeholder records
-// (invented names, emails, SA ID-shaped tax pins, CIPC numbers) alongside
-// the real owner's own record below -- every stat this module's consumers
-// render (stakeholder counts, "% verified rate", category breakdowns) was
-// inflated by that fake roster, with no disclosure that most of the
-// directory was invented. Seeds with just the real owner's own record now;
-// real stakeholders are added via stakeholderStore.onboard() as they're
-// actually onboarded.
-const INITIAL_STAKEHOLDERS: Stakeholder[] = [
-  {
-    id: 'stk-001',
-    name: 'Thokozani Nkwanyana',
-    category: 'system_admin',
-    organization: 'SMME411 National Core',
-    email: 'thokozaninkwanyana113@gmail.com',
-    phone: '+27 82 555 0199',
-    region: 'National / All Provinces',
-    roleTitle: 'Master System Owner & Executive Director',
-    status: 'active',
-    trustScore: 1000,
-    kycTier: 'tier4',
-    cipcNumber: 'K2023/910244/07',
-    permissions: ['*'],
-    notes: 'Platform Owner & Executive Authority. Unrestricted system-wide governance access.',
-    onboardedAt: '2026-01-01T08:00:00.000Z',
-    lastActiveAt: new Date().toISOString()
-  }
-];
+function rowToAuditLog(row: any): GovernanceAuditLog {
+  return {
+    id: row.id,
+    timestamp: row.created_at,
+    action: row.action,
+    targetType: row.target_type,
+    targetId: row.target_id,
+    targetName: row.target_name,
+    details: row.details,
+    executedBy: row.executed_by,
+    severity: row.severity
+  };
+}
 
+// This whole module used to be pure localStorage (safeStorage) -- every
+// onboard/update/remove/restore/logAudit call was per-browser only, with
+// no real effect on any other session, user, or device (OwnerGovernanceHub.tsx
+// disclosed exactly that). Now backed by real, admin-RLS-protected Supabase
+// tables (governance_stakeholders, governance_audit_logs). Every method is
+// now async -- callers (OwnerGovernanceHub.tsx) already await them.
 export const stakeholderStore = {
-  getAll: (): Stakeholder[] => {
-    try {
-      const raw = safeStorage.getItem(STORAGE_KEY_STAKEHOLDERS);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          return parsed;
-        }
-      }
-    } catch (e) {
-      console.warn('[stakeholderStore] Failed to read stakeholders', e);
+  getAll: async (): Promise<Stakeholder[]> => {
+    const { data, error } = await supabase
+      .from('governance_stakeholders')
+      .select('*')
+      .order('onboarded_at', { ascending: false });
+    if (error) {
+      console.warn('[stakeholderStore] Failed to read stakeholders', error);
+      return [];
     }
-    // Pre-seed
-    safeStorage.setItem(STORAGE_KEY_STAKEHOLDERS, JSON.stringify(INITIAL_STAKEHOLDERS));
-    return INITIAL_STAKEHOLDERS;
+    return (data || []).map(rowToStakeholder);
   },
 
-  getById: (id: string): Stakeholder | undefined => {
-    const list = stakeholderStore.getAll();
-    return list.find(s => s.id === id);
+  getById: async (id: string): Promise<Stakeholder | undefined> => {
+    const { data, error } = await supabase
+      .from('governance_stakeholders')
+      .select('*')
+      .eq('id', id)
+      .maybeSingle();
+    if (error || !data) return undefined;
+    return rowToStakeholder(data);
   },
 
-  onboard: (
+  onboard: async (
     data: Omit<Stakeholder, 'id' | 'onboardedAt' | 'lastActiveAt'>,
     operator: string = 'Executive Owner'
-  ): Stakeholder => {
-    const list = stakeholderStore.getAll();
-    const newStakeholder: Stakeholder = {
-      ...data,
-      id: `stk-${Math.floor(100 + Math.random() * 900)}-${Date.now().toString().slice(-4)}`,
-      onboardedAt: new Date().toISOString(),
-      lastActiveAt: new Date().toISOString(),
-      status: data.status || 'active'
-    };
+  ): Promise<Stakeholder> => {
+    const now = new Date().toISOString();
+    const { data: inserted, error } = await supabase
+      .from('governance_stakeholders')
+      .insert({
+        name: data.name,
+        category: data.category,
+        organization: data.organization,
+        email: data.email,
+        phone: data.phone,
+        region: data.region,
+        role_title: data.roleTitle,
+        status: data.status || 'active',
+        trust_score: data.trustScore,
+        kyc_tier: data.kycTier,
+        cipc_number: data.cipcNumber ?? null,
+        sars_tax_pin: data.sarsTaxPin ?? null,
+        assigned_district: data.assignedDistrict ?? null,
+        credit_allocation_zar: data.creditAllocationZar ?? null,
+        api_quota_monthly: data.apiQuotaMonthly ?? null,
+        permissions: data.permissions,
+        notes: data.notes ?? null,
+        onboarded_at: now,
+        last_active_at: now
+      })
+      .select()
+      .single();
+    if (error || !inserted) {
+      throw new Error(error?.message || 'Failed to onboard stakeholder');
+    }
 
-    const updated = [newStakeholder, ...list];
-    safeStorage.setItem(STORAGE_KEY_STAKEHOLDERS, JSON.stringify(updated));
+    const newStakeholder = rowToStakeholder(inserted);
 
-    // Log Audit
-    stakeholderStore.logAudit({
+    await stakeholderStore.logAudit({
       action: 'ONBOARD',
       targetType: 'STAKEHOLDER',
       targetId: newStakeholder.id,
@@ -134,27 +170,41 @@ export const stakeholderStore = {
     return newStakeholder;
   },
 
-  update: (
+  update: async (
     id: string,
     partial: Partial<Stakeholder>,
     operator: string = 'Executive Owner'
-  ): Stakeholder | null => {
-    const list = stakeholderStore.getAll();
-    const index = list.findIndex(s => s.id === id);
-    if (index === -1) return null;
+  ): Promise<Stakeholder | null> => {
+    const patch: Record<string, any> = { last_active_at: new Date().toISOString() };
+    if (partial.name !== undefined) patch.name = partial.name;
+    if (partial.category !== undefined) patch.category = partial.category;
+    if (partial.organization !== undefined) patch.organization = partial.organization;
+    if (partial.email !== undefined) patch.email = partial.email;
+    if (partial.phone !== undefined) patch.phone = partial.phone;
+    if (partial.region !== undefined) patch.region = partial.region;
+    if (partial.roleTitle !== undefined) patch.role_title = partial.roleTitle;
+    if (partial.status !== undefined) patch.status = partial.status;
+    if (partial.trustScore !== undefined) patch.trust_score = partial.trustScore;
+    if (partial.kycTier !== undefined) patch.kyc_tier = partial.kycTier;
+    if (partial.cipcNumber !== undefined) patch.cipc_number = partial.cipcNumber ?? null;
+    if (partial.sarsTaxPin !== undefined) patch.sars_tax_pin = partial.sarsTaxPin ?? null;
+    if (partial.assignedDistrict !== undefined) patch.assigned_district = partial.assignedDistrict ?? null;
+    if (partial.creditAllocationZar !== undefined) patch.credit_allocation_zar = partial.creditAllocationZar ?? null;
+    if (partial.apiQuotaMonthly !== undefined) patch.api_quota_monthly = partial.apiQuotaMonthly ?? null;
+    if (partial.permissions !== undefined) patch.permissions = partial.permissions;
+    if (partial.notes !== undefined) patch.notes = partial.notes ?? null;
 
-    const existing = list[index];
-    const updated: Stakeholder = {
-      ...existing,
-      ...partial,
-      lastActiveAt: new Date().toISOString()
-    };
+    const { data: updatedRow, error } = await supabase
+      .from('governance_stakeholders')
+      .update(patch)
+      .eq('id', id)
+      .select()
+      .maybeSingle();
+    if (error || !updatedRow) return null;
 
-    list[index] = updated;
-    safeStorage.setItem(STORAGE_KEY_STAKEHOLDERS, JSON.stringify(list));
+    const updated = rowToStakeholder(updatedRow);
 
-    // Log Audit
-    stakeholderStore.logAudit({
+    await stakeholderStore.logAudit({
       action: 'UPDATE',
       targetType: 'STAKEHOLDER',
       targetId: updated.id,
@@ -167,32 +217,34 @@ export const stakeholderStore = {
     return updated;
   },
 
-  remove: (
+  remove: async (
     id: string,
     reason: string = 'Administrative removal by Executive Owner',
     operator: string = 'Executive Owner'
-  ): boolean => {
-    const list = stakeholderStore.getAll();
-    const index = list.findIndex(s => s.id === id);
-    if (index === -1) return false;
+  ): Promise<boolean> => {
+    const existing = await stakeholderStore.getById(id);
+    if (!existing) return false;
 
-    const existing = list[index];
-    
-    // Check if this is the root owner
+    // Root owner account can never be removed from this UI.
     if (existing.email === 'thokozaninkwanyana113@gmail.com' && existing.category === 'system_admin') {
       console.warn('Cannot remove the root platform owner account.');
       return false;
     }
 
-    // Mark as archived / removed
-    existing.status = 'archived';
-    existing.removedAt = new Date().toISOString();
-    existing.removalReason = reason;
+    const { error } = await supabase
+      .from('governance_stakeholders')
+      .update({
+        status: 'archived',
+        removed_at: new Date().toISOString(),
+        removal_reason: reason
+      })
+      .eq('id', id);
+    if (error) {
+      console.warn('[stakeholderStore] Failed to remove stakeholder', error);
+      return false;
+    }
 
-    safeStorage.setItem(STORAGE_KEY_STAKEHOLDERS, JSON.stringify(list));
-
-    // Log Audit
-    stakeholderStore.logAudit({
+    await stakeholderStore.logAudit({
       action: 'REMOVE',
       targetType: 'STAKEHOLDER',
       targetId: existing.id,
@@ -205,23 +257,28 @@ export const stakeholderStore = {
     return true;
   },
 
-  restore: (
+  restore: async (
     id: string,
     operator: string = 'Executive Owner'
-  ): boolean => {
-    const list = stakeholderStore.getAll();
-    const index = list.findIndex(s => s.id === id);
-    if (index === -1) return false;
+  ): Promise<boolean> => {
+    const existing = await stakeholderStore.getById(id);
+    if (!existing) return false;
 
-    const existing = list[index];
-    existing.status = 'active';
-    delete existing.removedAt;
-    delete existing.removalReason;
-    existing.lastActiveAt = new Date().toISOString();
+    const { error } = await supabase
+      .from('governance_stakeholders')
+      .update({
+        status: 'active',
+        removed_at: null,
+        removal_reason: null,
+        last_active_at: new Date().toISOString()
+      })
+      .eq('id', id);
+    if (error) {
+      console.warn('[stakeholderStore] Failed to restore stakeholder', error);
+      return false;
+    }
 
-    safeStorage.setItem(STORAGE_KEY_STAKEHOLDERS, JSON.stringify(list));
-
-    stakeholderStore.logAudit({
+    await stakeholderStore.logAudit({
       action: 'RESTORE',
       targetType: 'STAKEHOLDER',
       targetId: existing.id,
@@ -235,38 +292,36 @@ export const stakeholderStore = {
   },
 
   // Audit Logs
-  getAuditLogs: (): GovernanceAuditLog[] => {
-    try {
-      const raw = safeStorage.getItem(STORAGE_KEY_AUDIT_LOGS);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) {
-          return parsed;
-        }
-      }
-    } catch (e) {
-      console.warn('[stakeholderStore] Failed to read audit logs', e);
+  getAuditLogs: async (): Promise<GovernanceAuditLog[]> => {
+    const { data, error } = await supabase
+      .from('governance_audit_logs')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(200);
+    if (error) {
+      console.warn('[stakeholderStore] Failed to read audit logs', error);
+      return [];
     }
-    // Used to seed 2 fake historical governance actions that never
-    // happened (one referencing a stakeholder that no longer exists,
-    // see INITIAL_STAKEHOLDERS above) -- honest empty until a real
-    // governance action is logged via logAudit().
-    return [];
+    return (data || []).map(rowToAuditLog);
   },
 
-  logAudit: (log: Omit<GovernanceAuditLog, 'id' | 'timestamp'>): void => {
-    const logs = stakeholderStore.getAuditLogs();
-    const newLog: GovernanceAuditLog = {
-      ...log,
-      id: `log-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-      timestamp: new Date().toISOString()
-    };
-    const updated = [newLog, ...logs].slice(0, 200); // Keep last 200 logs
-    safeStorage.setItem(STORAGE_KEY_AUDIT_LOGS, JSON.stringify(updated));
+  logAudit: async (log: Omit<GovernanceAuditLog, 'id' | 'timestamp'>): Promise<void> => {
+    const { error } = await supabase.from('governance_audit_logs').insert({
+      action: log.action,
+      target_type: log.targetType,
+      target_id: log.targetId,
+      target_name: log.targetName,
+      details: log.details,
+      executed_by: log.executedBy,
+      severity: log.severity
+    });
+    if (error) {
+      console.warn('[stakeholderStore] Failed to persist audit log', error);
+    }
   },
 
-  exportCsv: (): string => {
-    const list = stakeholderStore.getAll();
+  exportCsv: async (): Promise<string> => {
+    const list = await stakeholderStore.getAll();
     const headers = [
       'Stakeholder ID',
       'Full Name',

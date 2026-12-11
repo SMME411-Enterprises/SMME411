@@ -14,6 +14,22 @@ const trustScoreEngine = new TrustScoreEngine();
 
 const isProductionEnv = process.env.NODE_ENV === 'production';
 
+// renderKazangReceipt() interpolates cell/network/kazangRef -- which, on
+// the pending-confirmation branch of GET /success, come straight from
+// req.query with no DB round-trip to override them -- directly into an
+// HTML response with no escaping. A crafted
+// ?cell=<script>...</script> query string was reflected verbatim into
+// the page, a real XSS vector. Same escaping convention already used in
+// backend/config/email-templates.js.
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 // Same default used client-side (src/lib/kazang/kazang.service.ts) -- kept
 // here too because the real-gateway call below now happens server-side,
 // where KAZANG_API_KEY actually lives. A browser can never read that
@@ -85,10 +101,19 @@ async function completeKazangTransaction(id, { customerCell, customerNetwork, ka
     .maybeSingle();
 
   if (!tx && !txError) {
+    // `id` is embedded directly into a raw PostgREST filter string here --
+    // supabase-js's .or() takes that string as-is, with no parameterization
+    // of its own. A comma/dot/paren in `id` (e.g. from a crafted
+    // ?id=x,status.eq.completed callback) could widen or rewrite the
+    // filter instead of just matching this one row. Real ids/refs are
+    // always simple tokens (our own UUIDs, or "KZG-123456"-style refs),
+    // so stripping anything outside that shape removes the injection
+    // surface without rejecting any legitimate value.
+    const safeId = String(id).replace(/[^A-Za-z0-9_-]/g, '');
     ({ data: tx, error: txError } = await supabase
       .from('kazang_transactions')
       .select('*')
-      .or(`client_reference.eq.${id},kazang_ref.eq.${id}`)
+      .or(`client_reference.eq.${safeId},kazang_ref.eq.${safeId}`)
       .maybeSingle());
   }
 
@@ -144,37 +169,24 @@ async function completeKazangTransaction(id, { customerCell, customerNetwork, ka
     console.error('Failed to update Kazang transaction status:', updateError);
   }
 
-  const { data: wallet } = await supabase
-    .from('kazang_wallets')
-    .select('*')
-    .eq('business_id', businessId)
-    .maybeSingle();
-
-  let newBalance;
-  if (wallet) {
-    newBalance = Number((Number(wallet.balance) + commission).toFixed(2));
-    await supabase
-      .from('kazang_wallets')
-      .update({
-        balance: newBalance,
-        last_sync_at: new Date().toISOString(),
-        updated_at: new Date().toISOString()
-      })
-      .eq('business_id', businessId);
-  } else {
-    // A missing wallet starts at 0, not a fake pre-loaded demo balance.
-    newBalance = commission;
-    await supabase
-      .from('kazang_wallets')
-      .insert({
-        business_id: businessId,
-        balance: newBalance,
-        pending_balance: 0.00,
-        last_sync_at: new Date().toISOString(),
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString()
-      });
+  // Atomic, row-locked credit (apply_kazang_wallet_balance_delta,
+  // 471_kazang_wallet_atomic_balance.sql) -- the previous read-then-write
+  // (SELECT balance, add commission in JS, separate UPDATE/INSERT) let two
+  // near-simultaneous distinct Kazang completions for the same business
+  // race and silently lose one commission credit. p_allow_negative=true
+  // because a commission credit is always a positive delta and must never
+  // be blocked by the function's own insufficient-funds floor -- it also
+  // creates the wallet row on first touch, starting at 0, same as the
+  // replaced insert-if-missing branch.
+  const { data: newBalanceRaw, error: creditErr } = await supabase.rpc('apply_kazang_wallet_balance_delta', {
+    p_business_id: businessId,
+    p_amount: commission,
+    p_allow_negative: true
+  });
+  if (creditErr) {
+    console.error('Failed to credit Kazang wallet commission:', creditErr.message);
   }
+  const newBalance = Number(Number(newBalanceRaw ?? commission).toFixed(2));
 
   let nextScore = null;
   try {
@@ -323,11 +335,11 @@ router.get('/pay', (req, res) => {
       <div class="bg-slate-950/60 border border-slate-800/80 rounded-2xl p-4 space-y-3">
         <div class="flex justify-between items-center pb-2.5 border-b border-slate-900">
           <span class="text-xs text-slate-400">Transaction ID</span>
-          <span class="text-xs font-mono text-slate-300 font-bold">${id || 'PENDING'}</span>
+          <span class="text-xs font-mono text-slate-300 font-bold">${escapeHtml(id || 'PENDING')}</span>
         </div>
         <div class="flex justify-between items-center pb-2.5 border-b border-slate-900">
           <span class="text-xs text-slate-400">Service Request</span>
-          <span class="text-xs text-slate-200 font-semibold text-right">${desc || 'Value Added Service'}</span>
+          <span class="text-xs text-slate-200 font-semibold text-right">${escapeHtml(desc || 'Value Added Service')}</span>
         </div>
         <div class="flex justify-between items-center">
           <span class="text-xs text-slate-400">Amount</span>
@@ -445,9 +457,9 @@ router.get('/pay', (req, res) => {
       
       // Simulate terminal communication delay
       setTimeout(() => {
-        const successBase = "${success || '/api/kazang/success'}";
+        const successBase = ${JSON.stringify(success || '/api/kazang/success')};
         const successUrl = new URL(successBase, window.location.origin);
-        successUrl.searchParams.set('id', "${id}");
+        successUrl.searchParams.set('id', ${JSON.stringify(id || '')});
         successUrl.searchParams.set('cell', cell);
         successUrl.searchParams.set('network', network);
         successUrl.searchParams.set('kazang_ref', 'KZG-' + Math.floor(100000 + Math.random() * 900000));
@@ -457,9 +469,9 @@ router.get('/pay', (req, res) => {
     }
 
     function declineTx() {
-      const cancelBase = "${cancel || '/api/kazang/cancel'}";
+      const cancelBase = ${JSON.stringify(cancel || '/api/kazang/cancel')};
       const cancelUrl = new URL(cancelBase, window.location.origin);
-      cancelUrl.searchParams.set('id', "${id}");
+      cancelUrl.searchParams.set('id', ${JSON.stringify(id || '')});
       window.location.href = cancelUrl.toString();
     }
   </script>
@@ -503,7 +515,7 @@ router.get('/success', async (req, res) => {
       return res.send(renderKazangReceipt({ kazangRef: kazang_ref, cell, network, pending: true }));
     } catch (error) {
       console.error('Success handler internal error:', error);
-      return res.status(500).send(`Success handler error: ${error.message}`);
+      return res.type('text/plain').status(500).send(`Success handler error: ${error.message}`);
     }
   }
 
@@ -529,7 +541,7 @@ router.get('/success', async (req, res) => {
     res.send(renderKazangReceipt({ kazangRef, cell, network, amount, commission, newBalance, nextScore, pending: false }));
   } catch (error) {
     console.error('Success handler internal error:', error);
-    res.status(500).send(`Success handler error: ${error.message}`);
+    res.type('text/plain').status(500).send(`Success handler error: ${error.message}`);
   }
 });
 
@@ -548,11 +560,11 @@ function renderKazangReceipt({ kazangRef, cell, network, amount, commission, new
     <div class="bg-slate-950 border border-slate-850 p-4 rounded-2xl text-left space-y-3 font-mono text-xs">
       <div class="flex justify-between">
         <span class="text-slate-450">TERMINAL REF:</span>
-        <span class="text-slate-200 font-bold">${kazangRef || 'PENDING'}</span>
+        <span class="text-slate-200 font-bold">${escapeHtml(kazangRef || 'PENDING')}</span>
       </div>
       <div class="flex justify-between">
         <span class="text-slate-450">RECIPIENT:</span>
-        <span class="text-slate-200">${cell || 'N/A'} (${network || 'N/A'})</span>
+        <span class="text-slate-200">${escapeHtml(cell || 'N/A')} (${escapeHtml(network || 'N/A')})</span>
       </div>
     </div>`
     : `
@@ -566,11 +578,11 @@ function renderKazangReceipt({ kazangRef, cell, network, amount, commission, new
     <div class="bg-slate-950 border border-slate-850 p-4 rounded-2xl text-left space-y-3 font-mono text-xs">
       <div class="flex justify-between">
         <span class="text-slate-450">TERMINAL REF:</span>
-        <span class="text-slate-200 font-bold">${kazangRef || 'KZG-99238'}</span>
+        <span class="text-slate-200 font-bold">${escapeHtml(kazangRef || 'KZG-99238')}</span>
       </div>
       <div class="flex justify-between">
         <span class="text-slate-450">RECIPIENT:</span>
-        <span class="text-slate-200">${cell || '0825550192'} (${network || 'MTN'})</span>
+        <span class="text-slate-200">${escapeHtml(cell || '0825550192')} (${escapeHtml(network || 'MTN')})</span>
       </div>
       <div class="flex justify-between border-t border-slate-900 pt-2 text-slate-300">
         <span>TRANSACTION VALUE:</span>
@@ -833,39 +845,38 @@ router.post('/vas/sell', requireAuthenticatedUser, async (req, res) => {
 
     const business = await getOrCreateOwnBusiness(req.user.id);
 
-    const { data: wallet } = await supabase
-      .from('kazang_wallets')
-      .select('*')
-      .eq('business_id', business.id)
-      .maybeSingle();
-
-    const currentBalance = Number(wallet?.balance || 0);
-    if (currentBalance < amountNum) {
-      return res.status(400).json({
-        success: false,
-        error: `Insufficient wallet balance. Available: R${currentBalance.toFixed(2)}, Required: R${amountNum.toFixed(2)}`
-      });
-    }
-
     const localId = `TXN-${Date.now().toString().slice(-6)}`;
     const clientRef = `REF-${localId}`;
-    const debitedBalance = Number((currentBalance - amountNum).toFixed(2));
     const apiKey = process.env.KAZANG_API_KEY;
 
-    if (wallet) {
-      await supabase.from('kazang_wallets').update({
-        balance: debitedBalance,
-        last_sync_at: new Date().toISOString(),
-        updated_at: new Date().toISOString()
-      }).eq('business_id', business.id);
-    } else {
-      await supabase.from('kazang_wallets').insert({
-        business_id: business.id,
-        balance: debitedBalance,
-        pending_balance: 0.00,
-        last_sync_at: new Date().toISOString()
-      });
+    // Atomic, row-locked debit (apply_kazang_wallet_balance_delta,
+    // 471_kazang_wallet_atomic_balance.sql) -- the previous
+    // read-balance-then-separately-write pattern let two concurrent
+    // /vas/sell calls for the same business both read the same stale
+    // balance, both pass the "enough funds" check against it, and both
+    // then overwrite the balance (a lost update that could debit a
+    // wallet for more than it actually held, with nothing stopping the
+    // stored balance from going negative). This locks the row, checks
+    // and applies the debit in one statement, and creates the wallet row
+    // on first touch (starting at 0) if it doesn't exist yet.
+    const { data: debitedBalanceRaw, error: debitErr } = await supabase.rpc('apply_kazang_wallet_balance_delta', {
+      p_business_id: business.id,
+      p_amount: -amountNum,
+      p_allow_negative: false
+    });
+    if (debitErr) {
+      if (String(debitErr.message || '').includes('insufficient_funds')) {
+        const { data: wallet } = await supabase.from('kazang_wallets').select('balance').eq('business_id', business.id).maybeSingle();
+        const currentBalance = Number(wallet?.balance || 0);
+        return res.status(400).json({
+          success: false,
+          error: `Insufficient wallet balance. Available: R${currentBalance.toFixed(2)}, Required: R${amountNum.toFixed(2)}`
+        });
+      }
+      console.error('[Kazang] Failed to debit wallet for VAS sale:', debitErr.message);
+      return res.status(500).json({ success: false, error: 'Failed to debit wallet' });
     }
+    const debitedBalance = Number(Number(debitedBalanceRaw).toFixed(2));
 
     const serviceDescription = `${serviceType.toUpperCase()} Sale for ${customerCell}`;
     const { data: txRow, error: txInsertError } = await supabase
@@ -886,11 +897,16 @@ router.post('/vas/sell', requireAuthenticatedUser, async (req, res) => {
 
     if (txInsertError || !txRow) {
       // Roll back the debit -- there's no transaction record to reconcile
-      // it against otherwise.
-      await supabase.from('kazang_wallets').update({
-        balance: currentBalance,
-        updated_at: new Date().toISOString()
-      }).eq('business_id', business.id);
+      // it against otherwise. Credits the amount back atomically rather
+      // than resetting to the pre-debit snapshot, which could otherwise
+      // stomp over a concurrent, unrelated balance change that landed in
+      // between.
+      const { error: rollbackErr } = await supabase.rpc('apply_kazang_wallet_balance_delta', {
+        p_business_id: business.id,
+        p_amount: amountNum,
+        p_allow_negative: true
+      });
+      if (rollbackErr) console.error('[Kazang] Failed to roll back debit after transaction record failure:', rollbackErr.message);
       console.error('[Kazang] Failed to record VAS transaction:', txInsertError?.message);
       return res.status(500).json({ success: false, error: 'Failed to record transaction' });
     }
@@ -939,11 +955,15 @@ router.post('/vas/sell', requireAuthenticatedUser, async (req, res) => {
       } catch (gatewayErr) {
         // A configured API key means this business expects a real
         // transaction -- restore the debit and surface the failure instead
-        // of silently completing as if a sale happened.
-        await supabase.from('kazang_wallets').update({
-          balance: currentBalance,
-          updated_at: new Date().toISOString()
-        }).eq('business_id', business.id);
+        // of silently completing as if a sale happened. Same atomic
+        // credit-back as the rollback above, not a reset to a stale
+        // snapshot.
+        const { error: rollbackErr } = await supabase.rpc('apply_kazang_wallet_balance_delta', {
+          p_business_id: business.id,
+          p_amount: amountNum,
+          p_allow_negative: true
+        });
+        if (rollbackErr) console.error('[Kazang] Failed to roll back debit after gateway failure:', rollbackErr.message);
         await supabase.from('kazang_transactions').update({
           status: 'failed',
           updated_at: new Date().toISOString()
@@ -960,9 +980,12 @@ router.post('/vas/sell', requireAuthenticatedUser, async (req, res) => {
     // bump).
     const kazangRef = `KZG-${Math.floor(100000 + Math.random() * 900000)}`;
     const commission = Number((amountNum * 0.05).toFixed(2));
-    const creditedBalance = Number((debitedBalance + commission).toFixed(2));
-    const networks = ['MTN', 'Vodacom', 'Cell C', 'Telkom', 'Eskom', 'Multichoice'];
-    const network = details?.network || networks[Math.floor(Math.random() * networks.length)];
+    // Was picking a random network name (MTN/Vodacom/...) out of thin air
+    // whenever the caller didn't supply one, and writing that fabricated
+    // value into customer_network as if it were real -- null is the
+    // honest value for "not provided", not a guess that happens to look
+    // like a real network.
+    const network = details?.network || null;
 
     await supabase.from('kazang_transactions').update({
       status: 'completed',
@@ -973,11 +996,17 @@ router.post('/vas/sell', requireAuthenticatedUser, async (req, res) => {
       updated_at: new Date().toISOString()
     }).eq('id', txRow.id);
 
-    await supabase.from('kazang_wallets').update({
-      balance: creditedBalance,
-      last_sync_at: new Date().toISOString(),
-      updated_at: new Date().toISOString()
-    }).eq('business_id', business.id);
+    // Atomic credit of the 5% commission on top of the already-debited
+    // balance -- same RPC as the debit above, rather than a plain
+    // read-then-write that could race against another concurrent
+    // operation on this wallet.
+    const { data: creditedBalanceRaw, error: creditErr } = await supabase.rpc('apply_kazang_wallet_balance_delta', {
+      p_business_id: business.id,
+      p_amount: commission,
+      p_allow_negative: true
+    });
+    if (creditErr) console.error('[Kazang] Failed to credit simulated VAS commission:', creditErr.message);
+    const creditedBalance = Number(Number(creditedBalanceRaw ?? (debitedBalance + commission)).toFixed(2));
 
     try {
       const trustResult = await trustScoreEngine.addPoints(

@@ -274,7 +274,24 @@ export function FooterAboutUs({ onNavigate, triggerNotification }: FooterAboutUs
     }
   }
 
+  function isSafeExternalUrl(url: string, allowedHosts: string[]) {
+    if (!url) return false;
+    try {
+      const parsed = new URL(String(url).replace(/[\t\n\r]/g, ''));
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
+      return allowedHosts.some(function (h) {
+        return parsed.hostname === h || parsed.hostname.endsWith('.' + h);
+      });
+    } catch (e) {
+      return false;
+    }
+  }
+
   function handleExternalClick(url: string) {
+    const ALLOWED_HOSTS: string[] = []; // ACTION REQUIRED: Add your allowed hosts before merging
+    if (!isSafeExternalUrl(url, ALLOWED_HOSTS)) {
+      return;
+    }
     window.open(url, '_blank', 'noopener,noreferrer');
   }
 

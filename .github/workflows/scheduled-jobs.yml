@@ -24,8 +24,9 @@
 #
 # Not wired up yet: the script's health-check task (against the running
 # app's own /api/monitor endpoint) needs APP_BASE_URL, the app's real
-# deployed URL. There's no deployment yet, so that task is skipped by the
-# script itself until APP_BASE_URL is set as a secret here.
+# deployed URL -- now https://smme411.biz (Fly.io, see docs/deployment.md's
+# "Deploying to Fly.io" section). That task is skipped by the script
+# itself until APP_BASE_URL is set as a secret here.
 #
 # Business Advisor (daily/weekly) -- the six standing Command Centre
 # instructions in backend/lib/business-advisor.js -- is wired up below,
@@ -63,6 +64,8 @@ on:
     - cron: "0 7 * * *"
     # 07:30 UTC on the 1st of each month -- monthly performance reports.
     - cron: "30 7 1 * *"
+    # 08:00 UTC every Monday -- investor weekly report.
+    - cron: "0 8 * * 1"
     # 08:00 UTC on the 1st of each month -- real benchmark percentile
     # snapshots (supabase/migrations/457_benchmark_snapshots_and_region_scoping.sql).
     - cron: "0 8 1 * *"
@@ -71,118 +74,50 @@ on:
   workflow_dispatch: {}
 
 jobs:
-  daily-tasks:
-    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '0 18 * * *'
+  # One matrixed job replaces what used to be 9 separate, near-identical
+  # jobs (same checkout + env + `activate-cron-jobs.sh <task>` shape,
+  # differing only in which cron entry triggers them and which task name
+  # they pass). The script's own per-task gating already no-ops a task
+  # cleanly when a secret it needs isn't set, so every job can safely be
+  # handed the same full set of secrets rather than hand-picking a subset
+  # per task. `if` can reference `matrix.cron` here because each matrix
+  # entry is instantiated as its own job run before `if` is evaluated, so
+  # a schedule trigger still runs only the one task whose cron matches
+  # (and workflow_dispatch still runs every task once, for manual testing,
+  # exactly as before).
+  scheduled-task:
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == matrix.cron
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - task: daily                  # 18:00 UTC daily -- win summary + action feed cleanup
+            cron: "0 18 * * *"
+          - task: followup                # every 4 hours -- follow-up engine
+            cron: "0 */4 * * *"
+          - task: advisor-daily           # 06:00 UTC daily -- Business Advisor's daily instructions
+            cron: "0 6 * * *"
+          - task: advisor-weekly          # 06:30 UTC Monday -- Business Advisor's weekly review
+            cron: "30 6 * * 1"
+          - task: certificate-expiry      # 07:00 UTC daily -- certificate expiry reminders
+            cron: "0 7 * * *"
+          - task: monthly-performance     # 07:30 UTC on the 1st -- monthly performance reports
+            cron: "30 7 1 * *"
+          - task: investor-weekly-report  # 08:00 UTC Monday -- investor weekly report
+            cron: "0 8 * * 1"
+          - task: benchmark-snapshots     # 08:00 UTC on the 1st -- benchmark percentile snapshots
+            cron: "0 8 1 * *"
+          - task: agent-operations        # 09:00 UTC daily -- AI agent workforce daily + weekly ops
+            cron: "0 9 * * *"
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Run daily win summary + action feed cleanup
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-        run: bash backend/cron/activate-cron-jobs.sh daily
-
-  followup-task:
-    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '0 */4 * * *'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Run follow-up engine
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-        run: bash backend/cron/activate-cron-jobs.sh followup
-
-  advisor-daily-task:
-    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '0 6 * * *'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Run Business Advisor (daily)
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          APP_BASE_URL: ${{ secrets.APP_BASE_URL }}
-          CRON_SECRET: ${{ secrets.CRON_SECRET }}
-        run: bash backend/cron/activate-cron-jobs.sh advisor-daily
-
-  advisor-weekly-task:
-    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '30 6 * * 1'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Run Business Advisor (weekly)
+      - name: Run ${{ matrix.task }}
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           APP_BASE_URL: ${{ secrets.APP_BASE_URL }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
-        run: bash backend/cron/activate-cron-jobs.sh advisor-weekly
-
-  certificate-expiry-task:
-    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '0 7 * * *'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Run certificate expiry reminders
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          APP_BASE_URL: ${{ secrets.APP_BASE_URL }}
-          CRON_SECRET: ${{ secrets.CRON_SECRET }}
-        run: bash backend/cron/activate-cron-jobs.sh certificate-expiry
-
-  monthly-performance-task:
-    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '30 7 1 * *'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Run monthly performance reports
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          APP_BASE_URL: ${{ secrets.APP_BASE_URL }}
-          CRON_SECRET: ${{ secrets.CRON_SECRET }}
-        run: bash backend/cron/activate-cron-jobs.sh monthly-performance
-
-  benchmark-snapshots-task:
-    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '0 8 1 * *'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Run benchmark snapshots
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          APP_BASE_URL: ${{ secrets.APP_BASE_URL }}
-          CRON_SECRET: ${{ secrets.CRON_SECRET }}
-        run: bash backend/cron/activate-cron-jobs.sh benchmark-snapshots
-
-  agent-operations-task:
-    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '0 9 * * *'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Run AI agent workforce daily + weekly operations
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          APP_BASE_URL: ${{ secrets.APP_BASE_URL }}
-          CRON_SECRET: ${{ secrets.CRON_SECRET }}
-        run: bash backend/cron/activate-cron-jobs.sh agent-operations
+        run: bash backend/cron/activate-cron-jobs.sh ${{ matrix.task }}

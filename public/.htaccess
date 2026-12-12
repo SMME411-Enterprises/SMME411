@@ -1,0 +1,4 @@
+<FilesMatch "\.(sh|env|json|lock)$">
+  Order Allow,Deny
+  Deny from all
+</FilesMatch>

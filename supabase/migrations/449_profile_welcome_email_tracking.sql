@@ -1,0 +1,16 @@
+-- Idempotency guard for the self-service trader welcome email
+-- (backend/routes/business.js POST /business/welcome-email,
+-- docs/email_plan.md Phase 5.1). That endpoint is called from
+-- src/lib/AuthContext.tsx's onAuthStateChange listener on every SIGNED_IN
+-- event, not just the first one -- that's the only client-side signal
+-- that reliably covers both "email confirmations disabled, session
+-- appears right after signUp()" and "confirmations enabled, session only
+-- appears once the user clicks the email link". Without this column,
+-- every future login would re-send the welcome email.
+--
+-- NULL until the first successful send; the backend claims it with an
+-- UPDATE ... WHERE welcome_email_sent_at IS NULL so two concurrent
+-- requests (e.g. two open tabs signing in at once) can never both send.
+-- Not included in 007_auth_profiles.sql's per-column UPDATE grant to
+-- `authenticated`, so only the service-role backend can ever set it.
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS welcome_email_sent_at TIMESTAMPTZ;

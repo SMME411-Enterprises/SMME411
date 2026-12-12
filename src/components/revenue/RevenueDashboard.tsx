@@ -19,6 +19,7 @@ import {
   ArrowRight,
   Info
 } from 'lucide-react';
+import { Card } from '../ui/Card';
 import { 
   BarChart, 
   Bar, 
@@ -285,14 +286,14 @@ export function RevenueDashboard({ ownerSession, triggerNotification, onNavigate
     <div className="space-y-6 w-full font-sans" id="revenue-intelligence-panel">
       
       {/* HEADER BAR */}
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 relative overflow-hidden">
+      <Card radius="3xl" className="relative">
         <div className="absolute inset-x-0 bottom-0 h-1 bg-gradient-to-r from-emerald-500 via-teal-500 to-indigo-500"></div>
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1">
             <span className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider font-mono inline-block">
               REVENUE MODELS & PAYMENTS INTEGRATION
             </span>
-            <h1 className="text-xl md:text-2xl font-black text-white uppercase tracking-tight flex items-center gap-2 font-mono">
+            <h1 className="text-xl md:text-2xl font-black text-slate-100 uppercase tracking-tight flex items-center gap-2 font-mono">
               <Coins className="w-6 h-6 text-emerald-400 animate-pulse" />
               SMME411 Revenue Intelligence & Gateways
             </h1>
@@ -302,40 +303,40 @@ export function RevenueDashboard({ ownerSession, triggerNotification, onNavigate
           </div>
 
           {/* Sub Tab selection */}
-          <div className="flex bg-slate-950 p-1 border border-slate-850 rounded-xl shrink-0 self-start md:self-center font-mono">
+          <div className="flex bg-slate-950 p-1 border border-slate-800 rounded-xl shrink-0 self-start md:self-center font-mono">
             <button 
               onClick={() => setActiveTab('metrics')}
-              className={`px-3 py-1.5 rounded-lg text-xxs font-bold uppercase transition-all ${activeTab === 'metrics' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-white'}`}
+              className={`px-3 py-1.5 rounded-lg text-xxs font-bold uppercase transition-all ${activeTab === 'metrics' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-slate-100'}`}
             >
               Models & Charts
             </button>
             <button 
               onClick={() => setActiveTab('checkout')}
-              className={`px-3 py-1.5 rounded-lg text-xxs font-bold uppercase transition-all flex items-center gap-1 ${activeTab === 'checkout' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-white'}`}
+              className={`px-3 py-1.5 rounded-lg text-xxs font-bold uppercase transition-all flex items-center gap-1 ${activeTab === 'checkout' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-slate-100'}`}
             >
               <CreditCard className="w-3.5 h-3.5" />
               Test Gateways
             </button>
             <button 
               onClick={() => setActiveTab('billing')}
-              className={`px-3 py-1.5 rounded-lg text-xxs font-bold uppercase transition-all ${activeTab === 'billing' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-white'}`}
+              className={`px-3 py-1.5 rounded-lg text-xxs font-bold uppercase transition-all ${activeTab === 'billing' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-slate-100'}`}
             >
               Billing Engine
             </button>
           </div>
         </div>
-      </div>
+      </Card>
 
       {activeTab === 'metrics' && (
         <div className="space-y-6 animate-fade-in">
           
           {/* SLIDER SCALE BAR AND KPI GRID */}
-          <div className="bg-slate-950 border border-slate-850 p-6 rounded-3xl space-y-6">
+          <div className="bg-slate-950 border border-slate-800 p-6 rounded-3xl space-y-6">
             
             {/* Interactive Slider */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-900/60 p-4 rounded-2xl border border-slate-800">
               <div className="space-y-1">
-                <h3 className="font-extrabold text-sm text-white flex items-center gap-1.5 font-mono">
+                <h3 className="font-extrabold text-sm text-slate-100 flex items-center gap-1.5 font-mono">
                   <Calculator className="w-4 h-4 text-emerald-400" />
                   DYNAMIC ACTIVE USER SCALER
                 </h3>
@@ -359,43 +360,43 @@ export function RevenueDashboard({ ownerSession, triggerNotification, onNavigate
 
             {/* KPI grid */}
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 font-mono">
-              <div className="p-4 bg-slate-900 border border-slate-850 rounded-2xl">
+              <Card radius="2xl" padding="sm">
                 <span className="block text-[10px] text-slate-400 uppercase">Est. Monthly MRR</span>
-                <span className="text-base font-black text-white mt-1 block">R {totalMRR.toLocaleString()}</span>
+                <span className="text-base font-black text-slate-100 mt-1 block">R {totalMRR.toLocaleString()}</span>
                 <span className="text-[9px] text-emerald-400 flex items-center gap-0.5 mt-0.5">
                   <TrendingUp className="w-3 h-3" /> ZAR Zonal
                 </span>
-              </div>
+              </Card>
 
-              <div className="p-4 bg-slate-900 border border-slate-850 rounded-2xl">
+              <Card radius="2xl" padding="sm">
                 <span className="block text-[10px] text-slate-400 uppercase">Est. Annual ARR</span>
                 <span className="text-base font-black text-emerald-400 mt-1 block">R {totalARR.toLocaleString()}</span>
                 <span className="text-[9px] text-slate-500">Projected Runrate</span>
-              </div>
+              </Card>
 
-              <div className="p-4 bg-slate-900 border border-slate-850 rounded-2xl">
+              <Card radius="2xl" padding="sm">
                 <span className="block text-[10px] text-slate-400 uppercase">Customer LTV</span>
-                <span className="text-base font-black text-white mt-1 block">R {ltv.toLocaleString()}</span>
+                <span className="text-base font-black text-slate-100 mt-1 block">R {ltv.toLocaleString()}</span>
                 <span className="text-[9px] text-slate-500">Normalized Avg</span>
-              </div>
+              </Card>
 
-              <div className="p-4 bg-slate-900 border border-slate-850 rounded-2xl">
+              <Card radius="2xl" padding="sm">
                 <span className="block text-[10px] text-slate-400 uppercase">Acquisition CAC</span>
                 <span className="text-base font-black text-rose-400 mt-1 block">R {cac.toLocaleString()}</span>
                 <span className="text-[9px] text-emerald-400">Viral loops savings</span>
-              </div>
+              </Card>
 
-              <div className="p-4 bg-slate-900 border border-slate-850 rounded-2xl">
+              <Card radius="2xl" padding="sm">
                 <span className="block text-[10px] text-slate-400 uppercase">LTV : CAC Ratio</span>
-                <span className="text-base font-black text-white mt-1 block">{(ltv / cac).toFixed(1)} : 1</span>
+                <span className="text-base font-black text-slate-100 mt-1 block">{(ltv / cac).toFixed(1)} : 1</span>
                 <span className="text-[9px] text-emerald-400 font-bold">Excellent health</span>
-              </div>
+              </Card>
 
-              <div className="p-4 bg-slate-900 border border-slate-850 rounded-2xl">
+              <Card radius="2xl" padding="sm">
                 <span className="block text-[10px] text-slate-400 uppercase">Payback Period</span>
-                <span className="text-base font-black text-white mt-1 block">{paybackPeriod} Months</span>
+                <span className="text-base font-black text-slate-100 mt-1 block">{paybackPeriod} Months</span>
                 <span className="text-[9px] text-slate-500">Breakeven cycle</span>
-              </div>
+              </Card>
             </div>
 
           </div>
@@ -404,9 +405,9 @@ export function RevenueDashboard({ ownerSession, triggerNotification, onNavigate
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             
             {/* Chart A: Stream breakdown */}
-            <div className="bg-slate-900 border border-slate-800 p-5 rounded-3xl space-y-4">
+            <Card radius="3xl" padding="sm" className="space-y-4">
               <div>
-                <h3 className="text-sm font-black text-white uppercase tracking-tight font-mono flex items-center gap-1.5">
+                <h3 className="text-sm font-black text-slate-100 uppercase tracking-tight font-mono flex items-center gap-1.5">
                   <Activity className="w-4 h-4 text-emerald-400" />
                   Monthly Stream Proportions (ZAR)
                 </h3>
@@ -428,12 +429,12 @@ export function RevenueDashboard({ ownerSession, triggerNotification, onNavigate
                   </BarChart>
                 </ResponsiveContainer>
               </div>
-            </div>
+            </Card>
 
             {/* Chart B: Multi Year projections */}
-            <div className="bg-slate-900 border border-slate-800 p-5 rounded-3xl space-y-4">
+            <Card radius="3xl" padding="sm" className="space-y-4">
               <div>
-                <h3 className="text-sm font-black text-white uppercase tracking-tight font-mono flex items-center gap-1.5">
+                <h3 className="text-sm font-black text-slate-100 uppercase tracking-tight font-mono flex items-center gap-1.5">
                   <TrendingUp className="w-4 h-4 text-emerald-400 animate-bounce" />
                   5-Year Multiplied Projection Trend
                 </h3>
@@ -458,14 +459,14 @@ export function RevenueDashboard({ ownerSession, triggerNotification, onNavigate
                   </LineChart>
                 </ResponsiveContainer>
               </div>
-            </div>
+            </Card>
 
           </div>
 
           {/* STREAM COMPARISON MATRIX */}
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden">
-            <div className="p-5 border-b border-slate-850">
-              <h3 className="text-sm font-black text-white uppercase tracking-tight font-mono flex items-center gap-2">
+          <Card radius="3xl" padding="none">
+            <div className="p-5 border-b border-slate-800">
+              <h3 className="text-sm font-black text-slate-100 uppercase tracking-tight font-mono flex items-center gap-2">
                 <Layers className="w-4 h-4 text-teal-400" />
                 SMME411 Integrated Stream Matrix
               </h3>
@@ -474,7 +475,7 @@ export function RevenueDashboard({ ownerSession, triggerNotification, onNavigate
             
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xxs font-mono">
-                <thead className="bg-slate-950/60 uppercase border-b border-slate-850 text-slate-400">
+                <thead className="bg-slate-950/60 uppercase border-b border-slate-800 text-slate-400">
                   <tr>
                     <th className="py-3.5 px-5">Revenue Stream</th>
                     <th className="py-3.5 px-4">Typology</th>
@@ -484,9 +485,9 @@ export function RevenueDashboard({ ownerSession, triggerNotification, onNavigate
                     <th className="py-3.5 px-4">Primary Multiplier</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-850 text-slate-300">
+                <tbody className="divide-y divide-slate-800 text-slate-300">
                   <tr>
-                    <td className="py-3.5 px-5 font-bold text-white flex items-center gap-1.5">
+                    <td className="py-3.5 px-5 font-bold text-slate-100 flex items-center gap-1.5">
                       <span className="w-2 h-2 rounded-full bg-emerald-400 block shrink-0"></span>
                       Tier 2 Subscriptions
                     </td>
@@ -500,7 +501,7 @@ export function RevenueDashboard({ ownerSession, triggerNotification, onNavigate
                   </tr>
 
                   <tr>
-                    <td className="py-3.5 px-5 font-bold text-white flex items-center gap-1.5">
+                    <td className="py-3.5 px-5 font-bold text-slate-100 flex items-center gap-1.5">
                       <span className="w-2 h-2 rounded-full bg-emerald-400 block shrink-0"></span>
                       Funding Success Fees
                     </td>
@@ -514,7 +515,7 @@ export function RevenueDashboard({ ownerSession, triggerNotification, onNavigate
                   </tr>
 
                   <tr>
-                    <td className="py-3.5 px-5 font-bold text-white flex items-center gap-1.5">
+                    <td className="py-3.5 px-5 font-bold text-slate-100 flex items-center gap-1.5">
                       <span className="w-2 h-2 rounded-full bg-teal-400 block shrink-0"></span>
                       Marketplace commissions
                     </td>
@@ -528,7 +529,7 @@ export function RevenueDashboard({ ownerSession, triggerNotification, onNavigate
                   </tr>
 
                   <tr>
-                    <td className="py-3.5 px-5 font-bold text-white flex items-center gap-1.5">
+                    <td className="py-3.5 px-5 font-bold text-slate-100 flex items-center gap-1.5">
                       <span className="w-2 h-2 rounded-full bg-indigo-400 block shrink-0"></span>
                       Municipality Licenses
                     </td>
@@ -542,7 +543,7 @@ export function RevenueDashboard({ ownerSession, triggerNotification, onNavigate
                   </tr>
 
                   <tr>
-                    <td className="py-3.5 px-5 font-bold text-white flex items-center gap-1.5">
+                    <td className="py-3.5 px-5 font-bold text-slate-100 flex items-center gap-1.5">
                       <span className="w-2 h-2 rounded-full bg-indigo-400 block shrink-0"></span>
                       Investor Intelligence
                     </td>
@@ -556,11 +557,11 @@ export function RevenueDashboard({ ownerSession, triggerNotification, onNavigate
                   </tr>
 
                   <tr>
-                    <td className="py-3.5 px-5 font-bold text-white flex items-center gap-1.5">
+                    <td className="py-3.5 px-5 font-bold text-slate-100 flex items-center gap-1.5">
                       <span className="w-2 h-2 rounded-full bg-emerald-400 block shrink-0"></span>
                       Trust Certification Badge
                     </td>
-                    <td className="py-3.5 px-4 text-slate-400">B2C Trust Passport</td>
+                    <td className="py-3.5 px-4 text-slate-400">Business Passport</td>
                     <td className="py-3.5 px-4">R 499 / yr flatfee</td>
                     <td className="py-3.5 px-4 text-emerald-400 font-bold">90%</td>
                     <td className="py-3.5 px-4">
@@ -571,18 +572,18 @@ export function RevenueDashboard({ ownerSession, triggerNotification, onNavigate
                 </tbody>
               </table>
             </div>
-          </div>
+          </Card>
 
         </div>
       )}
 
       {/* TABS 2: INTERACTIVE TEST GATEWAYS PAYFAST & OZOW */}
       {activeTab === 'checkout' && (
-        <div className="bg-slate-950 border border-slate-850 p-6 rounded-3xl space-y-6 animate-fade-in relative">
+        <div className="bg-slate-950 border border-slate-800 p-6 rounded-3xl space-y-6 animate-fade-in relative">
           
-          <div className="border-b border-slate-850 pb-4 flex justify-between items-start gap-4">
+          <div className="border-b border-slate-800 pb-4 flex justify-between items-start gap-4">
             <div className="space-y-1">
-              <h2 className="text-base font-black text-white uppercase tracking-tight flex items-center gap-2 font-mono">
+              <h2 className="text-base font-black text-slate-100 uppercase tracking-tight flex items-center gap-2 font-mono">
                 <CreditCard className="text-emerald-400 w-5 h-5" />
                 South African Gateways Sandbox simulator
               </h2>
@@ -616,7 +617,7 @@ export function RevenueDashboard({ ownerSession, triggerNotification, onNavigate
                     <select 
                       value={checkoutProduct}
                       onChange={(e) => setCheckoutProduct(e.target.value as any)}
-                      className="w-full bg-slate-950 border border-slate-850 rounded-xl p-2 font-mono text-xs focus:outline-none focus:border-slate-700 text-white"
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2 font-mono text-xs focus:outline-none focus:border-slate-700 text-slate-100"
                     >
                       <option value="tier2">🔑 Subscriptions: Tier 2 Gold Upgrade (R199/month)</option>
                       <option value="cert">🏅 Certification: Trust Verified Cert Badge (R499/year)</option>
@@ -633,7 +634,7 @@ export function RevenueDashboard({ ownerSession, triggerNotification, onNavigate
                     <select 
                       value={chosenMethod}
                       onChange={(e) => setChosenMethod(e.target.value as 'payfast' | 'ozow')}
-                      className="w-full bg-slate-950 border border-slate-850 rounded-xl p-2 font-mono text-xs focus:outline-none focus:border-slate-700 text-white"
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2 font-mono text-xs focus:outline-none focus:border-slate-700 text-slate-100"
                     >
                       <option value="payfast">🇿🇦 Payfast (EFT / Card)</option>
                       <option value="ozow">🇿🇦 Ozow (Instant EFT)</option>
@@ -648,7 +649,7 @@ export function RevenueDashboard({ ownerSession, triggerNotification, onNavigate
                     required
                     value={customCustomerName}
                     onChange={(e) => setCustomCustomerName(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-850 rounded-xl p-2 font-mono text-xs focus:outline-none focus:border-slate-700 text-white"
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2 font-mono text-xs focus:outline-none focus:border-slate-700 text-slate-100"
                   />
                 </div>
 
@@ -659,7 +660,7 @@ export function RevenueDashboard({ ownerSession, triggerNotification, onNavigate
                     required
                     value={customCustomerEmail}
                     onChange={(e) => setCustomCustomerEmail(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-850 rounded-xl p-2 font-mono text-xs focus:outline-none focus:border-slate-700 text-white"
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2 font-mono text-xs focus:outline-none focus:border-slate-700 text-slate-100"
                   />
                 </div>
 
@@ -673,7 +674,7 @@ export function RevenueDashboard({ ownerSession, triggerNotification, onNavigate
               </form>
 
               {/* Logs display */}
-              <div className="bg-slate-950 border border-slate-850 p-5 rounded-2xl space-y-3 font-mono flex flex-col justify-between">
+              <div className="bg-slate-950 border border-slate-800 p-5 rounded-2xl space-y-3 font-mono flex flex-col justify-between">
                 <div>
                   <span className="bg-slate-900 text-slate-400 border border-slate-800 px-2 rounded-full text-[9px] font-bold uppercase block w-max mb-2">
                     2. Core Sandbox Terminal Feed
@@ -684,7 +685,7 @@ export function RevenueDashboard({ ownerSession, triggerNotification, onNavigate
                       <span className="text-slate-500">No events logged. Choose products and click checkout to begin security hash flow.</span>
                     ) : (
                       paymentLogs.map((log, idx) => (
-                        <pre key={idx} className="whitespace-pre-wrap leading-relaxed border-b border-slate-850 pb-1">{log}</pre>
+                        <pre key={idx} className="whitespace-pre-wrap leading-relaxed border-b border-slate-800 pb-1">{log}</pre>
                       ))
                     )}
                   </div>
@@ -702,7 +703,7 @@ export function RevenueDashboard({ ownerSession, triggerNotification, onNavigate
           ) : (
             
             /* SANDBOX SIMULATED POPUP OVERLAY SCREEN */
-            <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-6 text-center max-w-xl mx-auto shadow-2xl relative animate-scale-up">
+            <Card radius="3xl" padding="md" className="space-y-6 text-center max-w-xl mx-auto shadow-2xl relative animate-scale-up">
               <div className="absolute top-4 right-4">
                 <span className="bg-amber-500/10 text-amber-500 px-2 py-0.5 rounded text-[9px] font-bold border border-amber-500/20 font-mono">SANDBOX GATEWAY</span>
               </div>
@@ -716,7 +717,7 @@ export function RevenueDashboard({ ownerSession, triggerNotification, onNavigate
                   {activePaymentRequest?.itemName}
                 </h3>
                 
-                <div className="p-4 bg-slate-950 rounded-2xl border border-slate-850 font-mono text-center w-full space-y-2 text-xxs">
+                <div className="p-4 bg-slate-950 rounded-2xl border border-slate-800 font-mono text-center w-full space-y-2 text-xxs">
                   <div className="flex justify-between text-slate-400">
                     <span>Merchant Reference Code:</span>
                     <span className="text-slate-100 font-bold">{activePaymentRequest?.id}</span>
@@ -725,9 +726,9 @@ export function RevenueDashboard({ ownerSession, triggerNotification, onNavigate
                     <span>Secure Sign Checksum:</span>
                     <span className="text-emerald-400 font-semibold text-[9px] truncate max-w-[200px]">{activePaymentRequest?.itemName.substring(0, 5)}_SEC_HASH</span>
                   </div>
-                  <div className="flex justify-between text-slate-400 border-t border-slate-850 pt-2 text-xs">
+                  <div className="flex justify-between text-slate-400 border-t border-slate-800 pt-2 text-xs">
                     <span>Payable Gross Value:</span>
-                    <span className="text-white font-black">R {activePaymentRequest?.amount.toFixed(2)}</span>
+                    <span className="text-slate-100 font-black">R {activePaymentRequest?.amount.toFixed(2)}</span>
                   </div>
                 </div>
               </div>
@@ -753,7 +754,7 @@ export function RevenueDashboard({ ownerSession, triggerNotification, onNavigate
               <div className="text-slate-500 text-[9px] leading-relaxed">
                 You are currently inside the integration environment. Clicking a simulator trigger above dispatches full Instant Payment Notification (IPN) callbacks back to the <strong>SMME411 Webhook Router</strong>.
               </div>
-            </div>
+            </Card>
 
           )}
 
@@ -762,11 +763,11 @@ export function RevenueDashboard({ ownerSession, triggerNotification, onNavigate
 
       {/* TAB 3: AUTOMATED BILLING RUN & WHATSAPP DUNNING */}
       {activeTab === 'billing' && (
-        <div className="bg-slate-950 border border-slate-850 p-6 rounded-3xl space-y-6 animate-fade-in">
+        <div className="bg-slate-950 border border-slate-800 p-6 rounded-3xl space-y-6 animate-fade-in">
           
-          <div className="border-b border-slate-850 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="border-b border-slate-800 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1">
-              <h2 className="text-base font-black text-white uppercase tracking-tight flex items-center gap-2 font-mono">
+              <h2 className="text-base font-black text-slate-100 uppercase tracking-tight flex items-center gap-2 font-mono">
                 <Server className="w-5 h-5 text-emerald-400" />
                 Ledger Subscription Billing Engine (MRR Controller)
               </h2>
@@ -789,7 +790,7 @@ export function RevenueDashboard({ ownerSession, triggerNotification, onNavigate
             
             {/* Column 1: Active Subscription Base */}
             <div className="space-y-4">
-              <h3 className="text-xs font-black text-white uppercase tracking-wider font-mono flex items-center gap-1">
+              <h3 className="text-xs font-black text-slate-100 uppercase tracking-wider font-mono flex items-center gap-1">
                 <Users className="w-4 h-4 text-emerald-400" />
                 Enrolled Subscriptions ({billingSubs.length})
               </h3>
@@ -799,7 +800,7 @@ export function RevenueDashboard({ ownerSession, triggerNotification, onNavigate
                   <div key={sub.id} className="bg-slate-900 border border-slate-800 p-4 rounded-2xl flex flex-col justify-between gap-3 text-xxs font-mono">
                     <div className="flex justify-between items-start">
                       <div>
-                        <h4 className="font-bold text-white text-xs">{sub.businessName}</h4>
+                        <h4 className="font-bold text-slate-100 text-xs">{sub.businessName}</h4>
                         <span className="text-slate-400 block mt-0.5">Owner: {sub.ownerName} ({sub.contactNumber})</span>
                       </div>
                       <span className={`px-2 py-0.5 rounded text-[8px] font-bold uppercase border ${
@@ -811,10 +812,10 @@ export function RevenueDashboard({ ownerSession, triggerNotification, onNavigate
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-3 gap-2 border-t border-slate-850 pt-3 text-[10px] text-slate-400">
+                    <div className="grid grid-cols-3 gap-2 border-t border-slate-800 pt-3 text-[10px] text-slate-400">
                       <div>
                         <span className="block text-[8px] text-slate-500 uppercase">License amt</span>
-                        <strong className="text-white text-[11px]">R {sub.amount}</strong>
+                        <strong className="text-slate-100 text-[11px]">R {sub.amount}</strong>
                       </div>
                       <div>
                         <span className="block text-[8px] text-slate-500 uppercase">Gateway Setup</span>
@@ -832,7 +833,7 @@ export function RevenueDashboard({ ownerSession, triggerNotification, onNavigate
 
             {/* Column 2: Run Terminal logs */}
             <div className="space-y-4">
-              <h3 className="text-xs font-black text-white uppercase tracking-wider font-mono flex items-center gap-1">
+              <h3 className="text-xs font-black text-slate-100 uppercase tracking-wider font-mono flex items-center gap-1">
                 <Server className="w-4 h-4 text-emerald-400" />
                 Dunning Simulation Logs
               </h3>
@@ -842,7 +843,7 @@ export function RevenueDashboard({ ownerSession, triggerNotification, onNavigate
                   <p className="text-slate-500 italic p-3">Click 'FORCE BILLING CYCLE RUN' above to mock real-time dunning logic checkups and message triggers.</p>
                 ) : (
                   billingLogs.map((log, idx) => (
-                    <div key={idx} className="border-b border-slate-850 pb-2 leading-relaxed whitespace-pre-wrap">
+                    <div key={idx} className="border-b border-slate-800 pb-2 leading-relaxed whitespace-pre-wrap">
                       {log}
                     </div>
                   ))

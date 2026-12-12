@@ -1,6 +1,4 @@
 // src/lib/errors/GlobalErrorHandler.ts
-import { z } from 'zod';
-
 export class AppError extends Error {
   constructor(
     public code: string,
@@ -34,11 +32,12 @@ export function handleError(error: unknown) {
     };
   }
   
-  if (error instanceof z.ZodError) {
+  if (error && typeof error === 'object' && 'name' in error && (error as any).name === 'ZodError') {
+    const issues = (error as any).issues || [];
     return {
       success: false,
       code: 'VALIDATION_ERROR',
-      message: error.issues.map((e: z.ZodIssue) => e.message).join(', '),
+      message: issues.map((e: any) => e.message).join(', '),
       status: 400,
     };
   }

@@ -1,0 +1,558 @@
+import express from 'express';
+import cors from 'cors';
+import path from 'path';
+import helmet from 'helmet';
+import compression from 'compression';
+import dotenv from 'dotenv';
+import cookieParser from 'cookie-parser';
+import rateLimit from 'express-rate-limit';
+import { csrfMiddleware, csrfTokenEndpoint } from './middleware/csrf.js';
+import { publicRateLimit } from '../src/middleware/rate-limit.ts';
+
+// dotenv.config() with no path loads a file literally named `.env`, which
+// this repo doesn't have -- local/dev credentials live in `.env.local`
+// (see .env.example, scripts/validate-env.js). Loading it explicitly first
+// means its values win; the bare call after still loads `.env` for any
+// deployment that uses that name instead, without overriding what
+// `.env.local` already set.
+dotenv.config({ path: '.env.local' });
+dotenv.config();
+
+// Fail-fast startup check for required webhook and security secrets
+export function getMissingSecrets() {
+  const requiredWebhookSecrets = ['WHATSAPP_WEBHOOK_SECRET', 'MAKE_WEBHOOK_SECRET', 'ADMIN_API_KEY', 'INTERNAL_SIGNING_KEY'];
+  return requiredWebhookSecrets.filter(secret => !process.env[secret]);
+}
+
+export function checkFailFastWebhookSecrets() {
+  const strictMode = process.env.STRICT_WEBHOOK_SECRETS === 'true' || process.env.FAIL_FAST === 'true';
+  const missingSecrets = getMissingSecrets();
+
+  if (missingSecrets.length > 0) {
+    if (strictMode) {
+      const errorMessage = `🚨 [FAIL-FAST STARTUP CHECK] Missing required webhook & admin security secrets in strict mode: ${missingSecrets.join(', ')}. Server deployment halted. Refusing to boot with unconfigured secrets.`;
+      console.error(errorMessage);
+      if (process.env.NODE_ENV !== 'test' && !process.env.JEST_WORKER_ID) {
+        process.exit(1);
+      }
+      throw new Error(errorMessage);
+    } else if (process.env.NODE_ENV === 'production') {
+      // Never install a hardcoded, publicly-readable-from-the-repo fallback secret in
+      // production -- that would let anyone forge a valid webhook signature or CSRF
+      // token by reading this file. Fail closed instead: endpoints that need these
+      // secrets reject unauthenticated calls (their own per-route checks already
+      // handle "secret missing"), rather than silently accepting a known value.
+      console.error(`🚨 [PRODUCTION STARTUP] Missing webhook/admin secrets in production: ${missingSecrets.join(', ')}. Refusing to install insecure fallback values -- configure these before traffic is trusted.`);
+
+      // INTERNAL_SIGNING_KEY can't rely on that same "reject unauthenticated
+      // calls" fallback: it's used directly as the CSRF HMAC signing secret
+      // (csrf.js's getSecret()), which always signs/verifies against *some*
+      // string -- there's no per-route "secret missing" check to fail
+      // closed through. Falling back to the hardcoded dev secret here would
+      // let anyone who can read this source forge a valid CSRF token in
+      // production, silently, with the server reporting healthy. Unlike the
+      // other webhook secrets above, this one can't be allowed to degrade:
+      // refuse to boot instead, same as strict mode.
+      if (missingSecrets.includes('INTERNAL_SIGNING_KEY')) {
+        const errorMessage = `🚨 [FAIL-FAST STARTUP CHECK] INTERNAL_SIGNING_KEY is required in production (it signs CSRF tokens) and was not set. Server deployment halted. Refusing to boot with a forgeable CSRF secret.`;
+        console.error(errorMessage);
+        if (process.env.NODE_ENV !== 'test' && !process.env.JEST_WORKER_ID) {
+          process.exit(1);
+        }
+        throw new Error(errorMessage);
+      }
+    } else {
+      console.warn(`⚠️ [STARTUP NOTICE] Missing optional webhook/admin secrets: ${missingSecrets.join(', ')}. Webhook endpoints will reject unauthenticated calls until configured, and CSRF tokens will be signed with an insecure fallback key.`);
+      if (!process.env.WHATSAPP_WEBHOOK_SECRET) process.env.WHATSAPP_WEBHOOK_SECRET = 'dev_whatsapp_secret_fallback_smme411';
+      if (!process.env.MAKE_WEBHOOK_SECRET) process.env.MAKE_WEBHOOK_SECRET = 'dev_make_secret_fallback_smme411';
+      if (!process.env.ADMIN_API_KEY) process.env.ADMIN_API_KEY = 'dev_admin_api_key_fallback_smme411';
+      if (!process.env.INTERNAL_SIGNING_KEY) process.env.INTERNAL_SIGNING_KEY = 'dev_csrf_secret_fallback_smme411_do_not_use_in_production';
+    }
+  } else {
+    console.log('✅ [STARTUP CHECK] All required webhook and admin secrets verified.');
+  }
+}
+
+checkFailFastWebhookSecrets();
+
+// Express Rate Limit middleware setup
+const apiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 300, // Limit each IP to 300 requests per 15-minute window
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    error: 'Too Many Requests',
+    message: 'Rate limit exceeded. Please wait before making further requests.'
+  },
+  validate: { trustProxy: false, xForwardedForHeader: false }
+});
+
+// Tighter rate limiter for high-sensitivity actions (Banking, Verification, Outbound WhatsApp dispatches)
+const sensitiveLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 60, // Limit sensitive operations to 60 requests per 15-minute window
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    error: 'Too Many Requests',
+    message: 'Rate limit exceeded for sensitive operations. Please wait before retrying.'
+  },
+  validate: { trustProxy: false, xForwardedForHeader: false }
+});
+
+// generate-blog has no auth (it backs the public, unauthenticated /blog
+// page -- see src/components/blog/BlogPage.tsx), and each request is a
+// real, billed Gemini call. sensitiveLimiter's 60-per-15-min ceiling is
+// sized for authenticated/admin-gated operations above and is far too
+// generous for an anonymous-reachable AI-generation endpoint.
+//
+// This used to be its own bare express-rate-limit instance with no shared
+// backing store -- it reset on every deploy/restart and wouldn't be shared
+// across horizontal replicas, which matters specifically here since this
+// is the one anonymous, money-costing AI endpoint in the app. Reuses
+// src/middleware/rate-limit.ts's publicRateLimit instead, which is backed
+// by Upstash Redis when UPSTASH_REDIS_REST_URL/TOKEN are configured (same
+// durability every other real rate limiter in this codebase gets), falling
+// back to the same in-memory behaviour only when Redis isn't configured.
+const aiGenerationLimiter = publicRateLimit('/api/agency/generate-blog');
+
+// Import modular route controllers
+import { healthRoutes } from './routes/health.js';
+import { whatsappRoutes } from './routes/whatsapp.js';
+import { makeRoutes } from './routes/make.js';
+import { aiRoutes } from './routes/ai.js';
+import { agencyRoutes } from './routes/agency.js';
+import { onboardingRoutes } from './routes/onboarding.js';
+import { intelligenceRoutes } from './routes/intelligence.js';
+import { sponsorRoutes } from './routes/sponsors.js';
+import { certificateRoutes } from './routes/certificates.js';
+import { emailRoutes } from './routes/email.js';
+import { kazangRoutes } from './routes/kazang.js';
+import { awardsRoutes } from './routes/awards.js';
+import { trustRoutes, scoringRoutes, paymentsRoutes } from './routes/trust.js';
+import { verificationRoutes } from './routes/verification.js';
+import { businessRoutes } from './routes/business.js';
+import { mentorshipRoutes } from './routes/mentorship.js';
+import { stokvelRoutes } from './routes/stokvels.js';
+import { peerReferralRoutes } from './routes/peer-referrals.js';
+import { forumRoutes } from './routes/forum.js';
+import { bankingRoutes } from './routes/banking.js';
+import { investorRoutes } from './routes/investors.js';
+import { smsRoutes, processScheduledSms } from './routes/sms.js';
+import { smmeRoutes } from './routes/smmes.js';
+import { automationRoutes } from './routes/automation.js';
+import { commandCentreRoutes } from './routes/command-centre.js';
+import { advisorBusinessRoutes } from './routes/advisor-business.js';
+import { scheduledEmailsRoutes } from './routes/scheduled-emails.js';
+import { scheduledAgentOperationsRoutes } from './routes/scheduled-agent-operations.js';
+import { benchmarkSnapshotsRoutes } from './routes/benchmark-snapshots.js';
+import { adminVerificationReviewRoutes } from './routes/admin/verification-review.js';
+import { adminBusinessGraphRoutes } from './routes/admin/business-graph.js';
+import { adminBusinessRulesRoutes } from './routes/admin/business-rules.js';
+import { crmRoutes } from './routes/crm.js';
+import coreLegacyRoutes from './routes/core-legacy.js';
+import { agentRoutes } from './routes/agents.js';
+import { municipalRoutes } from './routes/municipal.js';
+import { impactRoutes } from './routes/impact.js';
+import { analyticsRoutes } from './routes/analytics.js';
+import { fundingRoutes } from './routes/funding.js';
+import { disbursementRoutes } from './routes/disbursements.js';
+import { fundersRoutes } from './routes/funders.js';
+import { partnerRoutes } from './routes/partners.js';
+import { posGatewayRoutes } from './routes/pos-gateway.js';
+import { posTransactionsRoutes } from './routes/pos-transactions.js';
+import { walletRoutes } from './routes/wallet.js';
+import { investorCommitmentRoutes } from './routes/investor-commitments.js';
+import { referralRoutes } from './routes/referrals.js';
+import { coachRoutes } from './routes/coach.js';
+import { publicRoutes } from './routes/public.js';
+import { captureException } from './lib/sentry.js';
+import { Observability } from '../src/lib/monitoring/observability.ts';
+
+const app = express();
+app.set('trust proxy', 1);
+const PORT = process.env.PORT || 3000;
+
+Observability.init();
+
+// Request/error-rate tracking -- first middleware in the chain so every
+// request is counted exactly once (including ones later rejected by CORS
+// or CSRF), and feeds the real numbers behind GET /api/command-centre/health
+// instead of that endpoint reporting requestsPerMinute/errorRate as null.
+app.use((req, res, next) => {
+  const start = Date.now();
+  res.on('finish', () => {
+    Observability.trackRequest(req.method, req.originalUrl || req.path, res.statusCode, Date.now() - start, req.user?.id);
+  });
+  next();
+});
+
+// Security Headers with active Content Security Policy
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", "https://cdn.jsdelivr.net"],
+      styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+      fontSrc: ["'self'", "https://fonts.gstatic.com", "data:"],
+      imgSrc: ["'self'", "data:", "blob:", "https:", "http:"],
+      connectSrc: ["'self'", "https:", "wss:", "ws:"],
+      frameSrc: ["'self'", "https:"],
+      frameAncestors: ["'self'", "https:", "http:"],
+      objectSrc: ["'none'"],
+      upgradeInsecureRequests: process.env.NODE_ENV === 'production' ? [] : null
+    }
+  },
+  crossOriginEmbedderPolicy: false,
+  crossOriginOpenerPolicy: { policy: "same-origin-allow-popups" },
+  referrerPolicy: { policy: "strict-origin-when-cross-origin" }
+}));
+
+// Strict CORS Allowlist Validation
+//
+// This repo's own production domain (smme411.biz / www.smme411.biz --
+// referenced throughout email templates, SEO meta tags, canonical links)
+// was missing from here entirely, relying solely on the ALLOWED_ORIGINS
+// env var being set -- which it never was on the real Fly.io deployment.
+// Every real browser visit sends an Origin/Referer header on asset
+// requests, which the cors() callback below rejects with an Error for any
+// origin not in this list; Express's default error handling then returns
+// a bare 500 for every single asset request, leaving the page blank for
+// every real visitor while curl (which sends no Origin header by default)
+// falsely looked healthy. Hardcoded here the same way localhost is for
+// dev, rather than depending on an easy-to-forget env var for the one
+// domain this app is actually deployed at.
+const defaultAllowedOrigins = [
+  'http://localhost:3000',
+  'http://127.0.0.1:3000',
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+  'https://smme411.biz',
+  'https://www.smme411.biz',
+  'https://smme411.fly.dev'
+];
+const envAllowedOrigins = process.env.ALLOWED_ORIGINS
+  ? process.env.ALLOWED_ORIGINS.split(',').map(o => o.trim()).filter(Boolean)
+  : [];
+const allowedOrigins = [...new Set([...defaultAllowedOrigins, ...envAllowedOrigins])];
+
+// Was also trusting *.google.com unconditionally -- Google sign-in here
+// goes through supabase.auth.signInWithOAuth (GoogleOAuthButton.tsx),
+// which redirects through Supabase's own auth endpoint and back to this
+// app's own origin; no google.com page ever makes a direct cross-origin
+// request to this backend, so that wildcard had no legitimate purpose
+// and, combined with credentials: true, let any Google-hosted page send
+// this backend credentialed requests. Removed outright. *.run.app
+// (a Cloud Run preview/sandbox convenience, same as localhost/127.0.0.1)
+// is kept but now gated to non-production, matching this codebase's
+// established pattern of dev-only fallbacks that never apply in prod --
+// previously it applied unconditionally, so a production deployment
+// still trusted every Cloud Run app on the platform, not just its own.
+// Read fresh per-request (not hoisted to a module-level const) since
+// NODE_ENV is only fixed for the lifetime of a real deployed process --
+// tests mutate it per-case and expect this check to follow.
+app.use(cors({
+  origin: (origin, callback) => {
+    if (!origin) return callback(null, true);
+
+    const isAllowed =
+      allowedOrigins.includes(origin) ||
+      (process.env.NODE_ENV !== 'production' && (
+        origin.endsWith('.run.app') ||
+        /^https?:\/\/localhost(:\d+)?$/.test(origin) ||
+        /^https?:\/\/127\.0\.0\.1(:\d+)?$/.test(origin)
+      ));
+
+    if (isAllowed) {
+      return callback(null, origin);
+    }
+    return callback(new Error(`CORS policy error: Origin ${origin} not allowed`), false);
+  },
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+  allowedHeaders: [
+    'Content-Type',
+    'Authorization',
+    'X-Requested-With',
+    'x-csrf-token',
+    'x-signature',
+    'x-make-signature',
+    'x-hub-signature-256'
+  ]
+}));
+
+app.use(compression());
+app.use(express.json({
+  // Captures the exact bytes Express received, before JSON.parse runs,
+  // so webhook signature verification (make.js, whatsapp.js, kazang.js)
+  // can HMAC the same bytes the sender actually signed instead of
+  // re-serializing the already-parsed req.body -- JSON.stringify(
+  // JSON.parse(x)) is not guaranteed to reproduce x byte-for-byte (key
+  // order, number formatting, whitespace), so the old approach could
+  // silently reject a legitimate webhook, and more importantly never
+  // proved the verified bytes were the same bytes that got processed.
+  verify: (req, res, buf) => {
+    req.rawBody = buf;
+  },
+  // Was left at Express's 100kb default, which a real base64-encoded
+  // selfie photo (POST /verify/smile-identity's `selfie` field -- a
+  // compressed phone-camera JPEG is typically 200KB-1.5MB raw, ~33%
+  // larger again once base64-encoded) would exceed, getting rejected
+  // with a 413 before ever reaching that route's own handler. Every
+  // other "upload" route in this codebase (bank-statement/upload, etc.)
+  // only ever takes a documentUrl reference string, not raw image bytes,
+  // so this is the one real case that needs a larger body; raising it
+  // globally (rather than fragmenting body-parser configuration per
+  // route) keeps this single, already-shared parser the one place that
+  // decides it.
+  limit: '5mb'
+}));
+app.use(express.urlencoded({ extended: true, limit: '5mb' }));
+app.use(cookieParser());
+app.use(csrfMiddleware);
+
+// Apply express-rate-limit to API Routes
+app.use('/api', apiLimiter);
+
+// Apply tighter rate limits to sensitive operations
+app.use('/api/banking', sensitiveLimiter);
+app.use('/api/verification', sensitiveLimiter);
+// verificationRoutes is also mounted bare at /api below (see that mount's
+// own comment -- /api/verify, /api/verify/manual and /api/verify/smile-identity
+// are the real, documented/tested public paths), which only matches the
+// /api/verification prefix above when accessed via that longer path. The
+// bare /api/verify/* path -- the one actually used/tested, and the one
+// that can trigger a real, billed third-party biometric API call on
+// sensitive ID/biometric data -- was falling through to only the generic
+// apiLimiter (300/15min) instead of this tighter limit.
+app.use('/api/verify', sensitiveLimiter);
+app.use('/api/whatsapp/send-compliance', sensitiveLimiter);
+app.use('/api/whatsapp/whatchimp/send', sensitiveLimiter);
+app.use('/api/whatsapp/whatchimp/broadcast', sensitiveLimiter);
+app.use('/api/crm/campaigns', sensitiveLimiter);
+app.use('/api/agency/generate-blog', aiGenerationLimiter);
+// Was '/api/ai/advisor/chat' -- aiRoutes (./routes/ai.js) is mounted at
+// '/api', not '/api/ai', so the real path is '/api/advisor/chat'. The old
+// path never matched a single incoming request, so this limiter never ran.
+app.use('/api/advisor/chat', sensitiveLimiter);
+// Business Advisor "generate" calls are real, billed Gemini requests too.
+app.use('/api/advisor/business', sensitiveLimiter);
+// /api/email/send-test and /enqueue can relay real SMTP mail from the
+// platform's real domain to arbitrary external addresses -- admin-gated
+// already, but that alone has no per-recipient/day throttle beyond the
+// generic apiLimiter ceiling above.
+app.use('/api/email', sensitiveLimiter);
+// Each call can enqueue a real email per business -- cron-secret-gated
+// already, same defense-in-depth as /api/advisor/business above.
+app.use('/api/scheduled-emails', sensitiveLimiter);
+// Triggers real, billed Gemini calls across every business -- cron-secret-gated
+// already, same defense-in-depth as the two routes above.
+app.use('/api/scheduled-agent-operations', sensitiveLimiter);
+// API-key-authenticated (not session-gated) -- the generic apiLimiter
+// ceiling alone would let a leaked/guessed key be hammered as fast as the
+// IP limit allows.
+app.use('/api/partners/me-by-key', sensitiveLimiter);
+
+// --- MOUNT MODULAR API ROUTERS ---
+app.use('/api/banking', bankingRoutes);
+app.use('/api/investor', investorRoutes);
+app.use('/api/investors', investorRoutes);
+app.use('/api/sms', smsRoutes);
+app.use('/api/smmes', smmeRoutes);
+app.use('/api/smme', smmeRoutes);
+app.use('/api/whatsapp', whatsappRoutes);
+app.use('/api/webhooks/whatsapp', whatsappRoutes);
+app.use('/api/make', makeRoutes);
+app.use('/api/webhooks/make', makeRoutes);
+app.use('/api/agency', agencyRoutes);
+app.use('/api/onboarding', onboardingRoutes);
+app.use('/api/intelligence', intelligenceRoutes);
+app.use('/api/sponsor', sponsorRoutes);
+app.use('/api/certificates', certificateRoutes);
+app.use('/api/email', emailRoutes);
+app.use('/api/kazang', kazangRoutes);
+app.use('/api/awards', awardsRoutes);
+app.use('/api/trust', trustRoutes);
+app.use('/api/verification', verificationRoutes);
+app.use('/api/business', businessRoutes);
+app.use('/api/mentorship', mentorshipRoutes);
+app.use('/api/stokvels', stokvelRoutes);
+app.use('/api/peer-referrals', peerReferralRoutes);
+app.use('/api/forum', forumRoutes);
+app.use('/api/automation', automationRoutes);
+app.use('/api/municipal', municipalRoutes);
+app.use('/api/impact', impactRoutes);
+app.use('/api/public', publicRoutes);
+app.use('/api/analytics', analyticsRoutes);
+app.use('/api/funding', fundingRoutes);
+app.use('/api/funding/disbursements', disbursementRoutes);
+app.use('/api/funders', fundersRoutes);
+app.use('/api/partners', partnerRoutes);
+app.use('/api/pos-gateway', posGatewayRoutes);
+app.use('/api/pos-transactions', posTransactionsRoutes);
+app.use('/api/wallet', walletRoutes);
+app.use('/api/investor-commitments', investorCommitmentRoutes);
+app.use('/api/referrals', referralRoutes);
+app.use('/api/coach', coachRoutes);
+app.use('/api/command-centre', commandCentreRoutes);
+app.use('/api/advisor/business', advisorBusinessRoutes);
+app.use('/api/scheduled-emails', scheduledEmailsRoutes);
+app.use('/api/scheduled-agent-operations', scheduledAgentOperationsRoutes);
+app.use('/api/benchmark-snapshots', benchmarkSnapshotsRoutes);
+app.use('/api/admin/verification', adminVerificationReviewRoutes);
+app.use('/api/admin/business-graph', adminBusinessGraphRoutes);
+app.use('/api/admin/business-rules', adminBusinessRulesRoutes);
+app.use('/api/crm', crmRoutes);
+
+// Dedicated CSRF Token endpoint
+app.get('/api/csrf-token', csrfTokenEndpoint);
+
+// Catch-all un-prefixed router mounts -- health.js, ai.js, and agents.js
+// have no dedicated /api/<name> mount elsewhere, so this bare /api mount
+// is their only one.
+app.use('/api', healthRoutes);
+app.use('/api', aiRoutes);
+app.use('/api', agentRoutes);
+
+// scoring.js and payments.js (both composed into trustRoutes, which is
+// also mounted at /api/trust above) additionally need to answer at a
+// handful of bare /api/<path> URLs that predate the /api/trust/<path>
+// prefix and are still what real callers use:
+//   - GET  /api/verification/logs                 (src/components/verification/AuditLog.tsx)
+//   - POST /api/financial/recommendations/dismiss  (src/components/financial/FinancialTrustCentre.tsx)
+//   - POST /api/financial/recommendations/complete (src/components/financial/FinancialTrustCentre.tsx)
+//   - POST /api/payments/ozow/notify               (src/lib/payments/payment-verification.ts, and
+//                                                    Ozow's own externally-configured webhook URL --
+//                                                    see backend/middleware/csrf.js's exemption for
+//                                                    this exact path)
+// This used to mount the whole combined trustRoutes (plus a fully
+// redundant second mount of verificationRoutes, already composed inside
+// trustRoutes) at bare /api and rely on Express falling through
+// unmatched prefixed mounts to find these -- functionally equivalent,
+// but invisible without tracing router composition across 3 files.
+// Mounting the two specific sub-routers that actually need bare
+// reachability, explicitly, makes the dependency visible here instead.
+app.use('/api', scoringRoutes);
+app.use('/api', paymentsRoutes);
+
+// verification.js's own routes DO need bare reachability too -- these
+// are the real, documented public API contract (see docs/api.md and
+// src/components/docs/DeveloperDocsPage.tsx), not an incidental
+// fallthrough:
+//   - POST /api/verify                 (public submission entry point)
+//   - POST /api/verify/manual          (session-authenticated)
+//   - POST /api/verify/smile-identity  (fail-closed biometric gateway;
+//                                        tests/integration/api/verification-api.test.ts
+//                                        exercises this exact bare path)
+app.use('/api', verificationRoutes);
+
+// businessRoutes' own routes are deliberately NOT also mounted bare
+// here (confirmed no real caller depends on that -- every caller uses
+// the /api/business prefix already mounted above). Bare-mounting
+// business.js used to silently shadow core-legacy.js's own POST
+// /register below, since business.js defines a catch-all GET /:id and
+// GET / that absorbed any single-segment or root /api request not
+// claimed by an earlier, more-specific mount.
+app.use('/api', coreLegacyRoutes);
+
+// CSRF error handler middleware
+app.use((err, req, res, next) => {
+  if (err.code === 'EBADCSRFTOKEN') {
+    return res.status(403).json({
+      error: 'EBADCSRFTOKEN',
+      message: 'Invalid or missing CSRF token. Please refresh the page and include the CSRF token in your request.'
+    });
+  }
+  return next(err);
+});
+
+// Catch-all error handler -- previously there was no generic error-handling
+// middleware at all, so an error thrown (not caught by a route's own
+// try/catch) fell through to Express's built-in default handler: a bare
+// stack trace sent to the client and nothing captured anywhere structured,
+// let alone reported to Sentry. Every unexpected route error now gets a
+// real captured event and a consistent JSON response.
+app.use((err, req, res, next) => {
+  captureException(err, { path: req.path, method: req.method }).catch(() => {});
+  const status = err.status || err.statusCode || 500;
+  res.status(status).json({
+    success: false,
+    error: process.env.NODE_ENV === 'production' ? 'Internal server error' : err.message
+  });
+});
+
+// Previously nothing caught process-level failures either -- an unhandled
+// promise rejection or a genuinely uncaught synchronous exception outside
+// any request context (a timer callback, a background job) would only ever
+// hit stderr, invisible to any real monitoring.
+process.on('unhandledRejection', (reason) => {
+  captureException(reason instanceof Error ? reason : new Error(String(reason)), { context: 'unhandledRejection' }).catch(() => {});
+});
+process.on('uncaughtException', (err) => {
+  captureException(err, { context: 'uncaughtException' }).catch(() => {});
+});
+
+// Serve frontend index.html/static files
+const distPath = path.join(process.cwd(), 'dist');
+
+async function startServer() {
+  if (process.env.NODE_ENV !== 'production' && process.env.NODE_ENV !== 'test') {
+    try {
+      const { createServer: createViteServer } = await import('vite');
+      const vite = await createViteServer({
+        server: { middlewareMode: true },
+        appType: 'spa',
+      });
+      app.use(vite.middlewares);
+      console.log('[Dev] Programmatic Vite server initialized in Express');
+    } catch (err) {
+      console.log('[Dev] Vite middleware load skipped:', err.message);
+      app.use(express.static(distPath));
+      app.use((_req, res) => {
+        res.sendFile(path.join(distPath, 'index.html'));
+      });
+    }
+  } else if (process.env.NODE_ENV === 'production') {
+    app.use(express.static(distPath));
+    app.use((_req, res) => {
+      res.sendFile(path.join(distPath, 'index.html'));
+    });
+    console.log('[Prod] Serving static folder: dist');
+  }
+
+  if (process.env.NODE_ENV !== 'test' && !process.env.JEST_WORKER_ID) {
+    app.listen(PORT, '0.0.0.0', () => {
+      console.log(`SMME Hub consolidated full-stack server running on http://0.0.0.0:${PORT}`);
+    });
+
+    // Scheduled SMS campaigns (POST /api/sms/scheduled) used to just sit in
+    // scheduled-sms.json forever -- nothing ever sent them. Check once a
+    // minute for anything due.
+    setInterval(() => {
+      processScheduledSms().catch((err) => console.error('[Scheduled SMS] processing failed:', err.message));
+    }, 60 * 1000);
+
+    // The AI agent workforce (src/lib/agents/*) previously only ever ran
+    // when an admin clicked "Daily Operations" in Command Centre (POST
+    // /api/agents/daily-operations) -- nothing invoked it automatically,
+    // despite agent-workforce.ts labeling these agents' duties "Daily"/
+    // "Weekly". This used to be fixed with an in-process setTimeout/
+    // setInterval right here, making it the one scheduled task in this
+    // codebase not driven by the same GitHub Actions cron every other
+    // scheduled job uses (.github/workflows/scheduled-jobs.yml) -- an
+    // in-process timer only fires if this same Node process stays running
+    // continuously, so on any restart-heavy host it would silently stop
+    // firing with no failure signal, unlike a GitHub Actions run (which
+    // goes red and is visible in the Actions tab). Moved to
+    // POST /api/scheduled-agent-operations/run (backend/routes/
+    // scheduled-agent-operations.js), triggered by activate-cron-jobs.sh
+    // the same way the Business Advisor/certificate-expiry/monthly-report
+    // tasks already are.
+  }
+}
+
+startServer();
+
+export { app };
+export default app;

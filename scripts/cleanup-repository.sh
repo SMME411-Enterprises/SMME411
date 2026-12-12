@@ -1,33 +1,23 @@
-#!/bin/bash
-# scripts/cleanup-repository.sh
-# Production Repository Cleanup Script
-# Relocates discovery and development-phase diagnostics to a structured archive path
+#!/usr/bin/env bash
+# scripts/cleanup-repository.sh - WITH SAFEGUARDS
 
-echo "=== Township Trader OS Repository Cleanup ==="
+set -euo pipefail
+cd "$(dirname "$0")/.."
 
-# Define Source and Target Directories
-DISCOVERY_SRC="./scripts/discovery"
-ARCHIVE_DEST="./scripts/archive/discovery"
-
-# Create archive workspace destination if not exists
-if [ ! -d "$ARCHIVE_DEST" ]; then
-    echo "Creating archive directory path: $ARCHIVE_DEST"
-    mkdir -p "$ARCHIVE_DEST"
+# Verify we're in the right directory
+if [ ! -f "package.json" ]; then
+  echo "❌ Error: Must be run from project root"
+  exit 1
 fi
 
-# Move scripts of discovery section to archive
-if [ -d "$DISCOVERY_SRC" ]; then
-    echo "Relocating discovery artifacts from $DISCOVERY_SRC to $ARCHIVE_DEST..."
-    mv "$DISCOVERY_SRC"/* "$ARCHIVE_DEST/" 2>/dev/null
-    
-    # Check if empty now, and clean empty source folder
-    if [ -z "$(ls -A "$DISCOVERY_SRC")" ]; then
-        echo "Removing empty source directory: $DISCOVERY_SRC"
-        rmdir "$DISCOVERY_SRC"
-    fi
-    echo "✔ Discovery scripts successfully archived."
-else
-    echo "ℹ Discovery source directory already cleaned or not present."
+# Confirm action before destructive operations
+read -p "⚠️ This will remove old backup files. Continue? (y/n) " -n 1 -r
+echo
+if [[ ! $REPLY =~ ^[Yy]$ ]]; then
+  echo "Operation cancelled"
+  exit 0
 fi
 
-echo "=== Cleanup Complete: Production Directory Active ==="
+# Safe cleanup
+find . -name "*.backup" -type f -delete
+echo "✅ Cleanup completed"

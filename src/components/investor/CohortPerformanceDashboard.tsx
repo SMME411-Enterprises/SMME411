@@ -14,8 +14,7 @@ import {
   ChevronRight,
   Database
 } from 'lucide-react';
-import { supabase } from '../../lib/db/supabase';
-import { 
+import {
   ResponsiveContainer, 
   AreaChart, 
   Area, 
@@ -78,30 +77,40 @@ export function CohortPerformanceDashboard() {
   });
 
   useEffect(() => {
-    function getMonthIndex(createdAtStr?: string): number {
-      if (!createdAtStr) return 4; // fall back to newest month
-      if (createdAtStr.includes('2026-01')) return 0;
-      if (createdAtStr.includes('2026-02')) return 1;
-      if (createdAtStr.includes('2026-03')) return 2;
-      if (createdAtStr.includes('2026-04')) return 3;
-      if (createdAtStr.includes('2026-05')) return 4;
-      
-      const date = new Date(createdAtStr);
-      if (!isNaN(date.getTime()) && date.getFullYear() === 2026) {
-        const m = date.getMonth();
-        if (m >= 0 && m <= 4) return m;
-      }
-      return 4;
-    }
-
+    // Month-bucketing (createdAt -> Jan-May 2026 index) now runs server-side,
+    // in backend/routes/investors.js's getCohortMonthIndex, against the real
+    // service-role-read businesses table -- see the comment in
+    // loadStatsAndCohorts below for why.
     async function loadStatsAndCohorts() {
       try {
-        const { data: rawBusinesses } = await supabase.from('businesses').select('*');
-        if (rawBusinesses && rawBusinesses.length > 0) {
+        // GET /api/investor/cohort-aggregates (backend/routes/investors.js) --
+        // a real server-side (service-role) read, not a direct anon-key client
+        // query. `businesses` SELECT is owner-scoped under RLS since
+        // supabase/migrations/402_fix_business_ownership.sql, so reading it
+        // directly from this browser client (as this used to do, via
+        // `supabase.from('businesses').select('*')`) only ever saw the
+        // viewer's own single row (if any), not the real platform-wide signal
+        // this dashboard's own "blend real signup counts... from the
+        // businesses table" disclosure claims. The backend runs the identical
+        // per-month accumulation below used to run here and returns only the
+        // aggregate sums/counts (no business name, id, or other per-row PII).
+        const res = await fetch('/api/investor/cohort-aggregates');
+        if (!res.ok) throw new Error(`cohort-aggregates request failed: ${res.status}`);
+        const payload = await res.json();
+        const aggregates: Array<{
+          addedCount: number;
+          addedTrustScoreCumulative: number;
+          addedRegisteredCount: number;
+          addedFundingCount: number;
+          addedRevenueCumulative: number;
+          addedFundingAmountCumulative: number;
+        }> = Array.isArray(payload?.aggregates) ? payload.aggregates : [];
+
+        if (aggregates.length > 0 && aggregates.some(a => a.addedCount > 0)) {
           const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May'];
-          
-          // Set up accumulation trackers matching base template cohorts
-          const activeTrackers = BASELINE_COHORTS.map(c => ({
+
+          // Merge base template cohorts with the server-computed aggregates
+          const activeTrackers = BASELINE_COHORTS.map((c, idx) => ({
             month: c.month,
             baseSize: c.baseSize,
             initialScore: c.initialScore,
@@ -109,32 +118,15 @@ export function CohortPerformanceDashboard() {
             fundingRate: c.fundingRate,
             revenueGrowth: c.revenueGrowth,
             complianceRate: c.complianceRate,
-            
-            // local aggregables for newly added business rows
-            addedCount: 0,
-            addedTrustScoreCumulative: 0,
-            addedRegisteredCount: 0,
-            addedFundingCount: 0,
-            addedRevenueCumulative: 0,
-            addedFundingAmountCumulative: 0
-          }));
 
-          rawBusinesses.forEach((b: any) => {
-            const mIdx = getMonthIndex(b.created_at);
-            const target = activeTrackers[mIdx];
-            if (target) {
-              target.addedCount++;
-              target.addedTrustScoreCumulative += (b.trustScore || TRUST_SCORE_BASELINE);
-              if (b.registered || (b.cipcNumber && b.cipcNumber !== 'None')) {
-                target.addedRegisteredCount++;
-              }
-              if (b.fundingReceived && b.fundingReceived > 0) {
-                target.addedFundingCount++;
-              }
-              target.addedRevenueCumulative += Number(b.monthlyRevenue || 0);
-              target.addedFundingAmountCumulative += Number(b.fundingReceived || 0);
-            }
-          });
+            // real aggregates for the matching month, from the server
+            addedCount: aggregates[idx]?.addedCount ?? 0,
+            addedTrustScoreCumulative: aggregates[idx]?.addedTrustScoreCumulative ?? 0,
+            addedRegisteredCount: aggregates[idx]?.addedRegisteredCount ?? 0,
+            addedFundingCount: aggregates[idx]?.addedFundingCount ?? 0,
+            addedRevenueCumulative: aggregates[idx]?.addedRevenueCumulative ?? 0,
+            addedFundingAmountCumulative: aggregates[idx]?.addedFundingAmountCumulative ?? 0
+          }));
 
           // Compute finalized cohorts array
           const computedCohorts: CohortAnalysisItem[] = activeTrackers.map((ac, idx) => {
@@ -237,28 +229,34 @@ export function CohortPerformanceDashboard() {
 
   return (
     <div className="space-y-6" id="cohort-performance-dashboard">
-      
+
+      {/* HONEST DISCLOSURE: the five Jan-May 2026 cohort months below are an
+          illustrative pre-launch baseline (STATIC_COHORTS/BASELINE_COHORTS)
+          blended with real signup counts and revenue pulled from the
+          businesses table -- they are not a fully audited historical
+          track record, since no cohort-tracking pipeline predates this
+          dashboard. */}
+      <div className="bg-amber-500/10 border border-amber-500/30 text-amber-200 p-3 rounded-2xl text-xxs leading-relaxed">
+        <strong>Illustrative baseline:</strong> The month-by-month cohort figures below blend real signup counts from the businesses table into an illustrative pre-launch model -- they are not yet a fully audited historical track record.
+      </div>
+
       {/* Upper Grid Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
         
         {/* Onboarded */}
-        <div className="bg-slate-950 border border-slate-850 p-5 rounded-3xl space-y-2">
+        <div className="bg-slate-950 border border-slate-800 p-5 rounded-3xl space-y-2">
           <span className="block text-[8px] text-slate-500 uppercase tracking-widest font-mono">Traders Evaluated</span>
           <div className="flex justify-between items-baseline">
-            <span className="text-xl font-black text-white font-mono">{dynamicStats.tradersCount.toLocaleString()}</span>
-            <div className="text-emerald-400 text-xxs font-mono font-bold flex items-center gap-0.5">
-              <TrendingUp className="w-3 h-3" />
-              +14%
-            </div>
+            <span className="text-xl font-black text-slate-100 font-mono">{dynamicStats.tradersCount.toLocaleString()}</span>
           </div>
           <span className="block text-[9px] text-slate-400 font-sans">Active in Soweto & Gugs</span>
         </div>
 
         {/* Score delta */}
-        <div className="bg-slate-950 border border-slate-850 p-5 rounded-3xl space-y-2">
+        <div className="bg-slate-950 border border-slate-800 p-5 rounded-3xl space-y-2">
           <span className="block text-[8px] text-slate-500 uppercase tracking-widest font-mono font-bold">AVG TRUST SCORE</span>
           <div className="flex justify-between items-baseline">
-            <span className="text-xl font-black text-white font-mono">{dynamicStats.avgScoreStart} → {dynamicStats.avgScoreEnd}</span>
+            <span className="text-xl font-black text-slate-100 font-mono">{dynamicStats.avgScoreStart} → {dynamicStats.avgScoreEnd}</span>
             <div className="text-emerald-400 text-xxs font-mono font-bold flex items-center gap-0.5">
               <TrendingUp className="w-3 h-3" />
               +{dynamicStats.avgScoreEnd - dynamicStats.avgScoreStart} pts
@@ -268,40 +266,28 @@ export function CohortPerformanceDashboard() {
         </div>
 
         {/* Revenue Growth */}
-        <div className="bg-slate-950 border border-slate-850 p-5 rounded-3xl space-y-2">
+        <div className="bg-slate-950 border border-slate-800 p-5 rounded-3xl space-y-2">
           <span className="block text-[8px] text-slate-500 uppercase tracking-widest font-mono">TRADER REVENUE LEVEL</span>
           <div className="flex justify-between items-baseline">
-            <span className="text-xl font-black text-white font-mono">{dynamicStats.revenueGrowth}%</span>
-            <div className="text-emerald-400 text-xxs font-mono font-bold flex items-center gap-0.5">
-              <TrendingUp className="w-3 h-3" />
-              1.8x
-            </div>
+            <span className="text-xl font-black text-slate-100 font-mono">{dynamicStats.revenueGrowth}%</span>
           </div>
           <span className="block text-[9px] text-slate-400 font-sans">Year-over-year growth avg</span>
         </div>
 
         {/* Compliance Rating */}
-        <div className="bg-slate-950 border border-slate-850 p-5 rounded-3xl space-y-2">
+        <div className="bg-slate-950 border border-slate-800 p-5 rounded-3xl space-y-2">
           <span className="block text-[8px] text-slate-500 uppercase tracking-widest font-mono">CIPC & TAX CERTIFIED</span>
           <div className="flex justify-between items-baseline">
-            <span className="text-xl font-black text-white font-mono">{dynamicStats.complianceRate}%</span>
-            <div className="text-emerald-400 text-xxs font-mono font-bold flex items-center gap-0.5">
-              <TrendingUp className="w-3 h-3" />
-              +12%
-            </div>
+            <span className="text-xl font-black text-slate-100 font-mono">{dynamicStats.complianceRate}%</span>
           </div>
           <span className="block text-[9px] text-slate-400 font-sans">Auto SAR compliances checked</span>
         </div>
 
         {/* Total funding approved */}
-        <div className="bg-slate-950 border border-slate-850 p-5 rounded-3xl col-span-2 lg:col-span-1 space-y-2">
+        <div className="bg-slate-950 border border-slate-800 p-5 rounded-3xl col-span-2 lg:col-span-1 space-y-2">
           <span className="block text-[8px] text-slate-500 uppercase tracking-widest font-mono">FUNDINGS DISBURSED</span>
           <div className="flex justify-between items-baseline">
-            <span className="text-xl font-black text-white font-mono">{dynamicStats.fundingDisbursed}</span>
-            <div className="text-emerald-400 text-xxs font-mono font-bold flex items-center gap-0.5">
-              <TrendingUp className="w-3 h-3" />
-              92%
-            </div>
+            <span className="text-xl font-black text-slate-100 font-mono">{dynamicStats.fundingDisbursed}</span>
           </div>
           <span className="block text-[9px] text-slate-400 font-sans">Seed vouchers & lines settled</span>
         </div>
@@ -312,7 +298,7 @@ export function CohortPerformanceDashboard() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         
         {/* Chart 1: Progress Trajectory Area Chart */}
-        <div className="bg-slate-950 border border-slate-850 p-6 rounded-3xl space-y-6" id="executive-trajectory-area">
+        <div className="bg-slate-950 border border-slate-800 p-6 rounded-3xl space-y-6" id="executive-trajectory-area">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div className="space-y-1">
               <h3 className="text-slate-100 font-bold text-xs uppercase tracking-wider font-mono flex items-center gap-1.5">
@@ -327,7 +313,7 @@ export function CohortPerformanceDashboard() {
               <button 
                 onClick={() => setActiveMetricTab('score')}
                 className={`px-3 py-1.5 rounded-lg font-bold uppercase transition-all ${
-                  activeMetricTab === 'score' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'
+                  activeMetricTab === 'score' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-100'
                 }`}
               >
                 Avg Score
@@ -335,7 +321,7 @@ export function CohortPerformanceDashboard() {
               <button 
                 onClick={() => setActiveMetricTab('funding')}
                 className={`px-3 py-1.5 rounded-lg font-bold uppercase transition-all ${
-                  activeMetricTab === 'funding' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'
+                  activeMetricTab === 'funding' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-100'
                 }`}
               >
                 Approved (M)
@@ -343,7 +329,7 @@ export function CohortPerformanceDashboard() {
               <button 
                 onClick={() => setActiveMetricTab('revenue')}
                 className={`px-3 py-1.5 rounded-lg font-bold uppercase transition-all ${
-                  activeMetricTab === 'revenue' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'
+                  activeMetricTab === 'revenue' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-100'
                 }`}
               >
                 Growth
@@ -387,7 +373,7 @@ export function CohortPerformanceDashboard() {
         </div>
 
         {/* Chart 2: Cohort Size & Compliance Index Bar Chart */}
-        <div className="bg-slate-950 border border-slate-850 p-6 rounded-3xl space-y-6" id="cohort-density-bar">
+        <div className="bg-slate-950 border border-slate-800 p-6 rounded-3xl space-y-6" id="cohort-density-bar">
           <div className="space-y-1">
             <h3 className="text-slate-100 font-bold text-xs uppercase tracking-wider font-mono flex items-center gap-1.5">
               <Activity className="w-4 h-4 text-[#38bdf8]" /> Cohort Size & Compliance Index
@@ -421,11 +407,11 @@ export function CohortPerformanceDashboard() {
       </div>
 
       {/* Cohort breakdown Table */}
-      <div className="bg-slate-950 border border-slate-850 p-6 rounded-3xl space-y-4">
+      <div className="bg-slate-950 border border-slate-800 p-6 rounded-3xl space-y-4">
         
         <div className="flex justify-between items-center">
           <div className="space-y-0.5">
-            <h3 className="text-white font-bold text-xs uppercase tracking-wider font-mono">Detailed Cohort Analysis</h3>
+            <h3 className="text-slate-100 font-bold text-xs uppercase tracking-wider font-mono">Detailed Cohort Analysis</h3>
             <p className="text-[10px] text-slate-500">Segmented tracking matrix of active spazas separated by registration date groups.</p>
           </div>
           <span className="text-[9px] font-mono text-indigo-400 flex items-center gap-1">
@@ -433,10 +419,10 @@ export function CohortPerformanceDashboard() {
           </span>
         </div>
 
-        <div className="overflow-x-auto rounded-2xl border border-slate-850">
-          <table className="w-full font-mono text-[10px] text-slate-350 text-left border-collapse">
+        <div className="overflow-x-auto rounded-2xl border border-slate-800">
+          <table className="w-full font-mono text-[10px] text-slate-300 text-left border-collapse">
             <thead>
-              <tr className="bg-slate-900/80 border-b border-slate-850 font-bold uppercase tracking-widest text-[#94a3b8] text-[9px]">
+              <tr className="bg-slate-900/80 border-b border-slate-800 font-bold uppercase tracking-widest text-[#94a3b8] text-[9px]">
                 <th className="p-4 pl-5">Cohort Month</th>
                 <th className="p-4 text-center">Size</th>
                 <th className="p-4 text-center">Initial Score</th>
@@ -447,16 +433,16 @@ export function CohortPerformanceDashboard() {
                 <th className="p-4 text-center">Compliance</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-850/50 bg-slate-950/20">
+            <tbody className="divide-y divide-slate-800/50 bg-slate-950/20">
               {cohorts.map((item, idx) => (
                 <tr key={idx} className="hover:bg-slate-900/40 transition-colors">
-                  <td className="p-4 pl-5 font-bold text-white text-xxs font-mono flex items-center gap-1.5">
+                  <td className="p-4 pl-5 font-bold text-slate-100 text-xxs font-mono flex items-center gap-1.5">
                     <span className="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
                     {item.month}
                   </td>
                   <td className="p-4 text-center font-bold text-slate-100 font-mono">{item.size} bz</td>
                   <td className="p-4 text-center font-mono text-slate-400">{item.initialScore}</td>
-                  <td className="p-4 text-center font-mono font-extrabold text-indigo-455">{item.currentScore}</td>
+                  <td className="p-4 text-center font-mono font-extrabold text-indigo-500">{item.currentScore}</td>
                   <td className="p-4 text-center text-emerald-400 font-bold font-mono">
                     +{item.improvement} pts
                   </td>

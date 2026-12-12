@@ -7,17 +7,43 @@ export const logger = pino({
   base: { app: 'smme411', version: '1.0.0' },
 });
 
-export function logInfo(message: string, meta?: any) {
-  logger.info({ ...meta, message });
+export function logInfo(message: string, ...args: any[]) {
+  if (args.length === 1 && typeof args[0] === 'object' && args[0] !== null) {
+    logger.info({ ...args[0], message });
+  } else if (args.length > 0) {
+    logger.info({ args, message });
+  } else {
+    logger.info(message);
+  }
 }
 
-export function logError(error: any, meta?: any) {
+export function logWarn(message: string, ...args: any[]) {
+  if (args.length === 1 && typeof args[0] === 'object' && args[0] !== null) {
+    logger.warn({ ...args[0], message });
+  } else if (args.length > 0) {
+    logger.warn({ args, message });
+  } else {
+    logger.warn(message);
+  }
+}
+
+export function logDebug(message: string, ...args: any[]) {
+  if (args.length === 1 && typeof args[0] === 'object' && args[0] !== null) {
+    logger.debug({ ...args[0], message });
+  } else if (args.length > 0) {
+    logger.debug({ args, message });
+  } else {
+    logger.debug(message);
+  }
+}
+
+export function logError(error: any, ...args: any[]) {
   const errorMessage = error instanceof Error ? error.message : String(error);
   const errorStack = error instanceof Error ? error.stack : undefined;
   logger.error({
     error: errorMessage,
     stack: errorStack,
-    ...meta,
+    args: args.length > 0 ? args : undefined,
   });
 }
 

@@ -1,7 +1,7 @@
 {
-  "name": "Township Trader OS",
-  "description": "The operating system for Township Traders (SMME411) with dashboards, compliance, WhatsApp simulators, and investor hubs.",
-  "requestFramePermissions": [],
+  "name": "SMME411 | South Africa's SMME Operating System",
+  "description": "SMME411 is South Africa's leading SMME operating system, providing verified DNA trust scoring, CIPC & SARS compliance verification, township spaza formalization, stakeholder governance, and institutional funding matching.",
+  "requestFramePermissions": ["camera", "microphone"],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
   ]

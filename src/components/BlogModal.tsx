@@ -1,5 +1,6 @@
 import React from 'react';
 import { X, Calendar, User, ArrowLeft, Lightbulb, BookOpen, ExternalLink, ThumbsUp } from 'lucide-react';
+import { ModalShell } from './ui/ModalShell';
 
 interface BlogModalProps {
   blogId: string | null;
@@ -59,17 +60,20 @@ export default function BlogModal({ blogId, onClose, triggerNotification }: Blog
   const post = BLOG_POSTS[blogId];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fade-in" id="blog-reading-overlay">
-      <div 
-        className="w-full max-w-2xl bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl relative flex flex-col gap-4 font-sans max-h-[90vh] overflow-y-auto"
-        id="blog-modal-layout"
-      >
+    <ModalShell
+      isOpen
+      onClose={onClose}
+      maxWidth="2xl"
+      closeOnBackdropClick={false}
+      panelClassName="relative p-6 shadow-2xl flex flex-col gap-4 font-sans"
+      id="blog-modal-layout"
+    >
         {/* Top navigate back bar */}
-        <div className="flex items-center justify-between border-b border-slate-805 pb-3">
+        <div className="flex items-center justify-between border-b border-slate-800 pb-3">
           <div className="flex items-center gap-2">
             <button 
               onClick={onClose}
-              className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl transition-all"
+              className="p-1.5 text-slate-400 hover:text-slate-100 hover:bg-slate-800 rounded-xl transition-all"
               id="blog-back-btn"
             >
               <ArrowLeft className="w-4 h-4" />
@@ -80,7 +84,7 @@ export default function BlogModal({ blogId, onClose, triggerNotification }: Blog
           </div>
           <button 
             onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl transition-all"
+            className="p-1.5 text-slate-400 hover:text-slate-100 hover:bg-slate-800 rounded-xl transition-all"
             id="blog-close-btn"
           >
             <X className="w-4.5 h-4.5" />
@@ -89,13 +93,13 @@ export default function BlogModal({ blogId, onClose, triggerNotification }: Blog
 
         {/* Blog Post Content */}
         <div className="space-y-4">
-          <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight leading-snug">
+          <h2 className="text-xl sm:text-2xl font-black text-slate-100 tracking-tight leading-snug">
             {post.title}
           </h2>
 
-          <div className="flex flex-wrap gap-4 text-[11px] text-slate-450 border-y border-slate-805/45 py-2.5 font-mono">
-            <span className="flex items-center gap-1"><Calendar className="w-3.5 h-3.5 text-blue-450" /> {post.date}</span>
-            <span className="flex items-center gap-1"><User className="w-3.5 h-3.5 text-sky-450" /> Written by {post.author}</span>
+          <div className="flex flex-wrap gap-4 text-[11px] text-slate-400 border-y border-slate-800/45 py-2.5 font-mono">
+            <span className="flex items-center gap-1"><Calendar className="w-3.5 h-3.5 text-blue-400" /> {post.date}</span>
+            <span className="flex items-center gap-1"><User className="w-3.5 h-3.5 text-sky-400" /> Written by {post.author}</span>
             <span className="text-slate-500">• {post.readTime}</span>
           </div>
 
@@ -106,7 +110,7 @@ export default function BlogModal({ blogId, onClose, triggerNotification }: Blog
           </div>
 
           {/* Call to actions at bottom */}
-          <div className="bg-slate-950 border border-slate-850 rounded-2xl p-4 flex flex-col sm:flex-row justify-between items-center gap-3 mt-6">
+          <div className="bg-slate-950 border border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row justify-between items-center gap-3 mt-6">
             <div className="flex items-center gap-2.5 text-left">
               <div className="p-2 bg-emerald-500/10 text-emerald-400 rounded-xl border border-emerald-500/20">
                 <BookOpen className="w-4 h-4" />
@@ -127,7 +131,6 @@ export default function BlogModal({ blogId, onClose, triggerNotification }: Blog
             </button>
           </div>
         </div>
-      </div>
-    </div>
+    </ModalShell>
   );
 }

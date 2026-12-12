@@ -1,0 +1,54 @@
+// tests/unit/agents/growth-agent.test.ts
+//
+// GrowthAgent.scanOpportunities() used to also return 5 hardcoded fake
+// listings (a named grant, tender, competition, and supplier/retail deals
+// attributed to real companies) regardless of businessId or trust score.
+// Verifies only the real, trust-score-driven funding result comes back now.
+import { GrowthAgent } from '../../../src/lib/agents/growth-agent';
+
+let mockTrustScore = 0;
+
+jest.mock('@supabase/supabase-js', () => ({
+  createClient: jest.fn().mockImplementation(() => ({
+    from: jest.fn().mockImplementation(() => ({
+      select: jest.fn().mockReturnThis(),
+      eq: jest.fn().mockReturnThis(),
+      single: jest.fn().mockImplementation(async () => ({
+        data: { trust_score: mockTrustScore },
+        error: null,
+      })),
+    })),
+  })),
+}));
+
+describe('GrowthAgent.scanOpportunities', () => {
+  test('returns only the real funding-tier opportunity, never a fabricated named grant/tender/competition', async () => {
+    mockTrustScore = 80;
+    const agent = new GrowthAgent();
+    const opportunities = await agent.scanOpportunities('biz-1');
+
+    expect(opportunities).toHaveLength(1);
+    expect(opportunities[0].type).toBe('funding');
+    const types = opportunities.map(o => o.type);
+    expect(types).not.toContain('grant');
+    expect(types).not.toContain('tender');
+    expect(types).not.toContain('competition');
+    expect(types).not.toContain('supplier');
+    expect(types).not.toContain('retail');
+    // Previously present regardless of this business's data -- named a real
+    // company as the "provider" of a fabricated offer.
+    const providers = opportunities.map(o => o.provider);
+    expect(providers).not.toContain('SAB Foundation');
+    expect(providers).not.toContain('Kazang Wholesalers');
+    expect(providers).not.toContain('Kazang Connect');
+  });
+
+  test('low trust score gets the funding-readiness prompt, not a fabricated offer', async () => {
+    mockTrustScore = 10;
+    const agent = new GrowthAgent();
+    const opportunities = await agent.scanOpportunities('biz-2');
+
+    expect(opportunities).toHaveLength(1);
+    expect(opportunities[0].name).toBe('Funding readiness');
+  });
+});

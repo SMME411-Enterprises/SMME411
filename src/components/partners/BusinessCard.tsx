@@ -25,6 +25,12 @@ interface BusinessCardProps {
   revenue: number;
   status: string;
   trustScore?: number;
+  // True only once a real business record with its own trust score backs
+  // this card. Unset/false means there's nothing verified to show yet --
+  // the card must not claim "Verified" in that case (a pending referral
+  // with no linked business has no trustScore, so defaulting one in and
+  // then calling it "verified" would be a false claim).
+  verified?: boolean;
   businessId?: string;
   onClose?: () => void;
 }
@@ -37,6 +43,7 @@ export function BusinessCard({
   revenue,
   status,
   trustScore = TRUST_SCORE_BASELINE,
+  verified = false,
   businessId = 'bz-generic',
   onClose
 }: BusinessCardProps) {
@@ -45,14 +52,16 @@ export function BusinessCard({
 
   const getStatusColor = () => {
     switch (status) {
-      case 'funded': return 'text-purple-400 bg-purple-900/40 border-purple-850';
-      case 'onboarded': return 'text-emerald-400 bg-emerald-900/40 border-emerald-850';
-      default: return 'text-amber-400 bg-amber-900/40 border-amber-850';
+      case 'funded': return 'text-purple-400 bg-purple-900/40 border-purple-800';
+      case 'onboarded': return 'text-emerald-400 bg-emerald-900/40 border-emerald-800';
+      default: return 'text-amber-400 bg-amber-900/40 border-amber-800';
     }
   };
 
   const handleCopy = () => {
-    const text = `SMME Passport ID Verification: ${businessId}\nBusiness: ${businessName}\nOwner: ${ownerName}\nLocation: ${location}\nTrust Score: ${formatTrustScore(trustScore)} Verified\nKasi Connected Double Ledger Attestation Check Verified ✓`;
+    const text = verified
+      ? `SMME Passport ID Verification: ${businessId}\nBusiness: ${businessName}\nOwner: ${ownerName}\nLocation: ${location}\nTrust Score: ${formatTrustScore(trustScore)} Verified\nKasi Connected Double Ledger Attestation Check Verified ✓`
+      : `SMME Passport ID (Not Yet Verified): ${businessId}\nBusiness: ${businessName}\nOwner: ${ownerName}\nLocation: ${location}\nThis business has not completed verification yet.`;
     navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
@@ -77,7 +86,7 @@ export function BusinessCard({
           {onClose && (
             <button
               onClick={onClose}
-              className="text-slate-400 hover:text-white font-black cursor-pointer text-xs"
+              className="text-slate-400 hover:text-slate-100 font-black cursor-pointer text-xs"
             >
               ✕
             </button>
@@ -102,8 +111,8 @@ export function BusinessCard({
           {/* TOP CARD BAR */}
           <div className="flex justify-between items-start">
             <div className="space-y-0.5">
-              <span className="text-[8px] uppercase font-bold tracking-wider text-indigo-400 bg-indigo-950 px-2 py-0.5 rounded border border-indigo-900/40">
-                Verified SMME Card
+              <span className={`text-[8px] uppercase font-bold tracking-wider px-2 py-0.5 rounded border ${verified ? 'text-indigo-400 bg-indigo-950 border-indigo-900/40' : 'text-amber-400 bg-amber-950/40 border-amber-900/40'}`}>
+                {verified ? 'Verified SMME Card' : 'Unverified -- Pending'}
               </span>
               <p className="text-[9px] text-slate-500 font-mono mt-1">ID: {businessId}</p>
             </div>
@@ -116,7 +125,7 @@ export function BusinessCard({
 
           {/* MAIN INFO */}
           <div className="space-y-1 my-3">
-            <h4 className="text-base font-black text-white leading-tight tracking-tight uppercase truncate">
+            <h4 className="text-base font-black text-slate-100 leading-tight tracking-tight uppercase truncate">
               {businessName}
             </h4>
             <div className="flex items-center gap-1.5 text-xs text-slate-300">
@@ -126,7 +135,7 @@ export function BusinessCard({
           </div>
 
           {/* BOTTOM PROFILE BAR */}
-          <div className="flex items-center justify-between border-t border-slate-850/60 pt-2 text-[10px] text-slate-400">
+          <div className="flex items-center justify-between border-t border-slate-800/60 pt-2 text-[10px] text-slate-400">
             <div className="flex items-center gap-1">
               <MapPin className="w-3 h-3 text-rose-500 shrink-0" />
               <span className="truncate max-w-[120px] font-sans">{location.split(',')[0]}</span>
@@ -147,10 +156,10 @@ export function BusinessCard({
           style={{ boxShadow: '0 15px 35px rgba(0,0,0,0.4)' }}
         >
           {/* BACK HEADER */}
-          <div className="flex justify-between items-center border-b border-slate-850 pb-2">
+          <div className="flex justify-between items-center border-b border-slate-800 pb-2">
             <div className="flex items-center gap-1 text-[9px] uppercase font-bold text-slate-400">
               <Award className="w-3.5 h-3.5 text-amber-500" />
-              <span>Trust Passport Passport Metrics</span>
+              <span>Business Passport Metrics</span>
             </div>
             
             <span className={`text-[8px] uppercase tracking-wider font-extrabold px-1.5 py-0.5 rounded border ${getStatusColor()}`}>
@@ -161,21 +170,25 @@ export function BusinessCard({
           {/* INTERNAL BACK STATS */}
           <div className="py-2.5 grid grid-cols-2 gap-x-4 gap-y-2 text-[10px] font-sans">
             <div className="space-y-0.5">
-              <span className="text-slate-500 text-[9px] block">Verified Trust Score</span>
-              <div className="flex items-center gap-1.5">
-                <div className="w-full bg-slate-900 h-1.5 rounded-full overflow-hidden border border-slate-800">
-                  <div 
-                    className="h-full bg-indigo-500 rounded-full" 
-                    style={{ width: `${trustScorePercent(trustScore)}%` }}
-                  />
+              <span className="text-slate-500 text-[9px] block">{verified ? 'Verified Trust Score' : 'Trust Score (Unverified)'}</span>
+              {verified ? (
+                <div className="flex items-center gap-1.5">
+                  <div className="w-full bg-slate-900 h-1.5 rounded-full overflow-hidden border border-slate-800">
+                    <div
+                      className="h-full bg-indigo-500 rounded-full"
+                      style={{ width: `${trustScorePercent(trustScore)}%` }}
+                    />
+                  </div>
+                  <span className="font-extrabold text-slate-100 font-mono">{formatTrustScore(trustScore)}</span>
                 </div>
-                <span className="font-extrabold text-white font-mono">{formatTrustScore(trustScore)}</span>
-              </div>
+              ) : (
+                <span className="font-extrabold text-amber-400 font-mono">Not yet available</span>
+              )}
             </div>
 
             <div className="space-y-0.5">
               <span className="text-slate-500 text-[9px] block">Est Monthly Turnover</span>
-              <span className="font-extrabold font-mono text-white">R {revenue.toLocaleString()}</span>
+              <span className="font-extrabold font-mono text-slate-100">R {revenue.toLocaleString()}</span>
             </div>
 
             <div className="space-y-0.5">
@@ -187,7 +200,7 @@ export function BusinessCard({
 
             <div className="space-y-0.5">
               <span className="text-slate-500 text-[9px] block">Collaborative Capacity</span>
-              <span className="font-bold text-slate-350 font-mono">{employees} Employees</span>
+              <span className="font-bold text-slate-300 font-mono">{employees} Employees</span>
             </div>
           </div>
 
@@ -221,7 +234,9 @@ export function BusinessCard({
 
         <button
           onClick={() => {
-            const url = `https://wa.me/?text=${encodeURIComponent(`Check out our SEDA Verified SMME digital Business Card!\nBusiness Name: ${businessName}\nVerified trust score: ${formatTrustScore(trustScore)} on Township Trader OS`)}`;
+            const url = `https://wa.me/?text=${encodeURIComponent(verified
+              ? `Check out our SEDA Verified SMME digital Business Card!\nBusiness Name: ${businessName}\nVerified trust score: ${formatTrustScore(trustScore)} on South African SMME Hub`
+              : `Check out our SMME digital Business Card!\nBusiness Name: ${businessName}\n(Verification pending on South African SMME Hub)`)}`;
             window.open(url, '_blank');
           }}
           className="py-2.5 px-3 bg-[#075e54] hover:bg-[#096d61] hover:text-white border border-emerald-900/60 rounded-xl text-teal-100 transition-colors uppercase tracking-wider font-extrabold text-xxs flex items-center justify-center gap-1.5 cursor-pointer active:scale-95"

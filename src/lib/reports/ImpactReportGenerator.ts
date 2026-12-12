@@ -1,6 +1,7 @@
-import { supabase } from '@/lib/db/supabase';
+import { createServerSupabaseClient } from '../supabase/serverClient';
 import { jsPDF } from 'jspdf';
-import 'jspdf-autotable';
+
+const supabase = createServerSupabaseClient();
 
 export class ImpactReportGenerator {
   
@@ -29,8 +30,6 @@ export class ImpactReportGenerator {
       ['Jobs Created', data.jobsCreated.toLocaleString()],
       ['Funding Unlocked', `R ${(data.fundingUnlocked / 1000000).toFixed(1)}M`],
       ['Compliance Achieved', `${data.complianceRate}%`],
-      ['Minority-Owned Businesses', `${data.womenOwned}%`],
-      ['Youth-Owned Businesses', `${data.youthOwned}%`],
       ['Townships Reached', data.townshipsReached.toLocaleString()]
     ];
     
@@ -79,28 +78,34 @@ export class ImpactReportGenerator {
     const { data: registrations } = await supabase
       .from('fact_business_registrations')
       .select('*');
-    
+
     const { data: funding } = await supabase
       .from('fact_business_funding')
       .select('*');
-    
+
     const { data: jobs } = await supabase
       .from('fact_jobs_created')
       .select('*');
-    
+
+    const { data: businesses } = await supabase
+      .from('businesses')
+      .select('location, verification_state');
+
     const totalFunding = (funding || [])
       .filter((f: any) => f.status === 'approved')
       .reduce((sum: number, f: any) => sum + (Number(f.amount) || 0), 0);
-    
+
+    const totalBusinesses = (businesses || []).length;
+    const verifiedBusinesses = (businesses || []).filter((b: any) => b.verification_state === 'fully_verified').length;
+    const distinctTownships = new Set((businesses || []).map((b: any) => b.location).filter(Boolean)).size;
+
     return {
-      businessesOnboarded: (registrations || []).length || 148,
-      businessesFormalized: (registrations || []).filter((r: any) => r.registration_type === 'registered').length || 42,
-      jobsCreated: (jobs || []).length || 94,
-      fundingUnlocked: totalFunding || 1250000,
-      complianceRate: 67,
-      womenOwned: 34,
-      youthOwned: 42,
-      townshipsReached: 23
+      businessesOnboarded: (registrations || []).length,
+      businessesFormalized: (registrations || []).filter((r: any) => r.registration_type === 'registered').length,
+      jobsCreated: (jobs || []).length,
+      fundingUnlocked: totalFunding,
+      complianceRate: totalBusinesses > 0 ? Math.round((verifiedBusinesses / totalBusinesses) * 100) : 0,
+      townshipsReached: distinctTownships
     };
   }
   

@@ -8,9 +8,9 @@ export const emailTemplates = {
     sender: 'welcome@smme411.biz'
   },
   
-  // Business Score
+  // Trust Score
   scoreUpdate: {
-    subject: 'Your Business Score has been updated',
+    subject: 'Your Trust Score has been updated',
     templateId: 'd-score-001',
     sender: 'notifications@smme411.biz'
   },

@@ -1,76 +1,70 @@
-// Service Worker for Township Trader OS (Offline Ledger & Asset Shell Cache)
-const CACHE_NAME = 'trader-os-v1';
-const STATIC_ASSETS = [
-  '/',
-  '/index.html',
-  '/manifest.json'
-];
+// public/sw.js - Use Workbox with revision hashes
 
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      console.log('[Service Worker] Pre-caching Core Trader OS Shell components...');
-      return cache.addAll(STATIC_ASSETS);
-    })
-  );
-  self.skipWaiting();
-});
+importScripts('https://storage.googleapis.com/workbox-cdn/releases/6.5.4/workbox-sw.js')
 
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) => {
-      return Promise.all(
-        keys.map((key) => {
-          if (key !== CACHE_NAME) {
-            console.log('[Service Worker] Purging stale offline cache partition:', key);
-            return caches.delete(key);
-          }
-        })
-      );
-    })
-  );
-  self.clients.claim();
-});
+workbox.core.setCacheNameDetails({
+  prefix: 'smme411',
+  suffix: 'v1',
+  precache: 'precache',
+  runtime: 'runtime'
+})
 
-self.addEventListener('fetch', (event) => {
-  const req = event.request;
-  const url = new URL(req.url);
+// Precache with revision hashes
+workbox.precaching.precacheAndRoute([
+  { url: '/index.html', revision: null },
+  { url: '/manifest.json', revision: null },
+  // Revision hashes injected at build time
+])
 
-  // Bypass API routes so WhatsApp webhooks and real-time ledger endpoints receive fresh server responses
-  if (url.pathname.startsWith('/api/')) {
-    return;
+// Runtime caching for API responses
+workbox.routing.registerRoute(
+  ({url}) => url.pathname.startsWith('/api/'),
+  new workbox.strategies.NetworkFirst({
+    cacheName: 'api-cache',
+    plugins: [
+      new workbox.expiration.ExpirationPlugin({
+        maxEntries: 50,
+        maxAgeSeconds: 5 * 60
+      })
+    ]
+  })
+)
+
+// Image caching
+workbox.routing.registerRoute(
+  ({request}) => request.destination === 'image',
+  new workbox.strategies.CacheFirst({
+    cacheName: 'image-cache',
+    plugins: [
+      new workbox.expiration.ExpirationPlugin({
+        maxEntries: 100,
+        maxAgeSeconds: 30 * 24 * 60 * 60
+      })
+    ]
+  })
+)
+
+// Background Sync for the offline action queue (src/lib/offline-first.ts).
+//
+// The actual queue lives in IndexedDB and is only ever read/written with
+// full knowledge of how to call each backend endpoint (auth tokens,
+// request shapes) inside the page's own JS (OfflineFirstEngine.syncNow /
+// processAction) -- re-implementing that here, in the service worker,
+// would mean duplicating and maintaining that logic twice. Instead this
+// handler relays the Background Sync event to any open page(s) via
+// postMessage, so the browser can wake sync even when the page missed the
+// 'online' event (tab backgrounded, OS deferred the event, etc.) -- the
+// page is still the one that actually flushes the queue. If no page is
+// open when 'sync' fires, nothing happens here; the queue is flushed the
+// next time a page opens and sees it's online (the existing fallback
+// path), since a bare service worker has no page session/auth context to
+// safely call these endpoints with.
+self.addEventListener('sync', (event) => {
+  if (event.tag === 'offline-queue') {
+    event.waitUntil(
+      self.clients.matchAll({ type: 'window' }).then((clients) => {
+        clients.forEach((client) => client.postMessage({ type: 'TRIGGER_OFFLINE_SYNC' }));
+      })
+    );
   }
-
-  event.respondWith(
-    caches.match(req).then((cachedResponse) => {
-      if (cachedResponse) {
-        // Return from cache, and asynchronously attempt to fetch current layout in the background for next load
-        fetch(req).then((networkResponse) => {
-          if (networkResponse.status === 200) {
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, networkResponse));
-          }
-        }).catch(() => {});
-        return cachedResponse;
-      }
-      
-      // Cache-miss fallback
-      return fetch(req)
-        .then((networkResponse) => {
-          if (!networkResponse || networkResponse.status !== 200 || networkResponse.type !== 'basic') {
-            return networkResponse;
-          }
-          const responseToCache = networkResponse.clone();
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(req, responseToCache);
-          });
-          return networkResponse;
-        })
-        .catch(() => {
-          // If offline and request is HTML document, return index page
-          if (req.headers.get('accept')?.includes('text/html')) {
-            return caches.match('/index.html');
-          }
-        });
-    })
-  );
 });

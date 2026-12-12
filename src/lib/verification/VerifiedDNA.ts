@@ -33,17 +33,22 @@ export class BusinessVerificationEngine {
     if (business) {
       return business;
     }
-    // Reliable seed fallback
+    // Demo/offline fallback for display purposes only (same convention used
+    // elsewhere in the app, e.g. MasterDashboard's "Gugulethu" persona) --
+    // but deliberately WITHOUT any CIPC/tax/bank number. Previously this
+    // filled in valid-looking values, which verifyCIPC/verifySARS/
+    // verifyBankAccount's length checks then passed, making a business that
+    // doesn't even exist in the real database come back as fully
+    // government/bank verified -- indistinguishable from a genuinely
+    // verified business. Leaving these fields empty lets the real
+    // verification checks below honestly report 'pending' for a business
+    // with no real record.
     return {
       id: businessId,
       name: "Gugulethu Spaza Traders",
       owner: "Thokozani Nkwanyana",
       location: "Gugulethu, Cape Town, ZA",
-      registered: true,
-      cipcNumber: "2021/493821/07",
-      registrationNumber: "2021/493821/07",
-      taxNumber: "9183748291",
-      bankAccount: "62828374921",
+      registered: false,
       phone: "+27834921011",
       email: "thoko@spaza411.co.za",
       address: "Soweto Zone 1, House 992",
@@ -51,46 +56,75 @@ export class BusinessVerificationEngine {
     };
   }
 
-  async verifyCIPC(regNo?: string): Promise<{ verified: boolean; certificateUrl?: string }> {
-    const valid = !!regNo && regNo !== 'None' && regNo !== 'none' && regNo.length > 3;
+  // Checks the business's real cipc_active flag (set by
+  // backend/routes/trust/verification.js's /verify/manual CIPC branch)
+  // instead of a bare "is this string longer than 3 characters" check --
+  // that heuristic treated any typed-in text as verified regardless of
+  // whether a real verification had ever actually happened.
+  async verifyCIPC(business: any): Promise<{ verified: boolean; certificateUrl?: string }> {
+    const regNo = business?.registration_number || business?.cipcNumber;
+    const valid = business?.cipc_active === true && !!regNo;
     return {
       verified: valid,
       certificateUrl: valid ? `https://cipc.co.za/registry/${regNo}` : undefined
     };
   }
 
-  async verifyBankAccount(bankAcc?: string): Promise<{ verified: boolean; confirmationUrl?: string }> {
-    const valid = !!bankAcc && bankAcc !== 'None' && bankAcc !== 'none' && bankAcc.length > 5;
-    return {
-      verified: valid,
-      confirmationUrl: valid ? `https://api.bankdoc.co.za/verify/${bankAcc}` : undefined
-    };
+  // Queries the real bank_accounts table (keyed by business_id) for a row
+  // with verification_status = 'verified' -- backend/routes/banking.js's
+  // real bank-verification flow -- instead of a bare string-length check
+  // on whatever account number was typed into the business's own profile.
+  async verifyBankAccount(businessId: string): Promise<{ verified: boolean; confirmationUrl?: string }> {
+    try {
+      const { data } = await supabase
+        .from('bank_accounts')
+        .select('id')
+        .eq('business_id', businessId)
+        .eq('verification_status', 'verified')
+        .limit(1)
+        .maybeSingle();
+      return {
+        verified: !!data,
+        confirmationUrl: data ? `https://api.bankdoc.co.za/verify/${data.id}` : undefined
+      };
+    } catch {
+      return { verified: false };
+    }
   }
 
-  async verifySARS(taxNo?: string): Promise<{ compliant: boolean; certificateUrl?: string }> {
-    const valid = !!taxNo && taxNo !== 'None' && taxNo !== 'none' && taxNo.length > 5;
+  // Checks the business's real sars_active flag instead of a bare
+  // string-length check on whatever tax number was typed in -- same fix
+  // as verifyCIPC above.
+  async verifySARS(business: any): Promise<{ compliant: boolean; certificateUrl?: string }> {
+    const taxNo = business?.sars_number || business?.taxNumber;
+    const valid = business?.sars_active === true && !!taxNo;
     return {
       compliant: valid,
       certificateUrl: valid ? `https://sars.gov.za/tax-status/${taxNo}` : undefined
     };
   }
 
-  async verifyGPS(location?: string): Promise<{ verified: boolean }> {
-    return { verified: !!location && location.length > 4 };
+  // No real geofence/field-verification pipeline is wired up yet
+  // (GeoFenceVerificationEngine.ts is explicitly simulation-only) -- this
+  // can never honestly report verified, same as verifyBusinessPhoto and
+  // verifyUtilityBill below (it previously treated any location string
+  // over 4 characters as GPS-verified).
+  async verifyGPS(_location?: string): Promise<{ verified: boolean }> {
+    return { verified: false };
   }
 
   async verifyBusinessPhoto(id: string): Promise<{ verified: boolean; photoUrl?: string }> {
-    return {
-      verified: true,
-      photoUrl: "https://images.unsplash.com/photo-1542838132-92c53300491e?w=500&auto=format&fit=crop"
-    };
+    // No storefront photo upload pipeline is wired up yet -- there is no
+    // real evidence to check, so this can never honestly report verified
+    // (previously always returned true with a stock Unsplash photo).
+    return { verified: false };
   }
 
   async verifyUtilityBill(id: string): Promise<{ verified: boolean; billUrl?: string }> {
-    return {
-      verified: true,
-      billUrl: `https://municipality.gov.za/bills/${id}.pdf`
-    };
+    // No utility bill upload/OCR pipeline is wired up yet -- there is no
+    // real evidence to check, so this can never honestly report verified
+    // (previously always returned true with a fabricated municipality URL).
+    return { verified: false };
   }
 
   async calculateVerifiedComponents(businessId: string, sources: VerificationSource[]): Promise<any> {
@@ -110,7 +144,7 @@ export class BusinessVerificationEngine {
       insights.push("Core compliance triad is verified. You are pre-vetted for prime commercial loans.");
     } else {
       if (!verifiedTypes.includes('cipc')) {
-        insights.push("Upload your official CIPC registration certificate to unlock official SME micro-grants.");
+        insights.push("Upload your official CIPC registration certificate to unlock official SMME micro-grants.");
       }
       if (!verifiedTypes.includes('bank')) {
         insights.push("Connect your business bank account to activate automated transaction auditing and build daily score momentum.");
@@ -128,7 +162,7 @@ export class BusinessVerificationEngine {
     let verifiedScore = 0;
     
     // 1. CIPC Verification (weight: 200)
-    const cipcStatus = await this.verifyCIPC(business.registrationNumber || business.cipcNumber);
+    const cipcStatus = await this.verifyCIPC(business);
     sources.push({
       type: 'cipc',
       status: cipcStatus.verified ? 'verified' : 'pending',
@@ -139,7 +173,7 @@ export class BusinessVerificationEngine {
     if (cipcStatus.verified) verifiedScore += 200;
     
     // 2. Bank Account Verification (weight: 150)
-    const bankStatus = await this.verifyBankAccount(business.bankAccountNumber || business.bankAccount);
+    const bankStatus = await this.verifyBankAccount(businessId);
     sources.push({
       type: 'bank',
       status: bankStatus.verified ? 'verified' : 'pending',
@@ -150,7 +184,7 @@ export class BusinessVerificationEngine {
     if (bankStatus.verified) verifiedScore += 150;
     
     // 3. SARS Tax Status (weight: 150)
-    const sarsStatus = await this.verifySARS(business.taxNumber);
+    const sarsStatus = await this.verifySARS(business);
     sources.push({
       type: 'sars',
       status: sarsStatus.compliant ? 'verified' : 'pending',

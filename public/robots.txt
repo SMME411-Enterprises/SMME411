@@ -1,0 +1,40 @@
+# SMME411 Robots.txt - Optimized for Search Engines & AI Answer Engines (SEO, AEO & GEO)
+User-agent: *
+Allow: /
+Allow: /directory/
+Allow: /verification
+Allow: /growth
+Allow: /funder
+Allow: /knowledge
+Allow: /community
+Allow: /about
+Allow: /blog
+Allow: /support
+Allow: /business/
+Allow: /verify/
+Disallow: /admin/
+Disallow: /obsidian/
+Disallow: /gateway/
+Disallow: /automations/
+
+# Allow AI Answer Engine Crawlers for AEO & GEO indexing
+User-agent: GPTBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: CCBot
+Allow: /
+
+# XML Sitemap Location
+Sitemap: https://smme411.biz/sitemap.xml

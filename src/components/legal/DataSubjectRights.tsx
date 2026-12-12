@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '../../lib/db/supabase';
 import { exportUserData, deleteUserData } from '../../lib/compliance/gdpr-popia';
+import { safeStorage as localStorage } from '../../lib/safeStorage';
 
 interface DataSubjectRightsProps {
   businessId: string;
@@ -40,7 +41,7 @@ export function DataSubjectRights({ businessId, triggerNotification }: DataSubje
   const exportData = async () => {
     setIsLoading(true);
     if (triggerNotification) {
-      triggerNotification("Compiling Ledger Archive...", "Generating cryptographic POPIA data export bundle.", "info");
+      triggerNotification("Compiling Ledger Archive...", "Generating your POPIA data export bundle.", "info");
     }
 
     try {
@@ -109,20 +110,34 @@ export function DataSubjectRights({ businessId, triggerNotification }: DataSubje
     setConsents(updated);
     localStorage.setItem(`consent_${businessId}`, JSON.stringify(updated));
 
-    await supabase.from('consents').upsert({
-      id: `con-${businessId}-${consentType}`,
+    // Previously wrote to a `consents` table that does not exist anywhere
+    // in this codebase's migrations, and never checked the write's `error`
+    // -- so "Consent Registered" fired unconditionally even though nothing
+    // was ever actually saved. Writes to the real popia_consent table
+    // (the same one POPIADashboard.tsx uses) instead, and only claims
+    // success when the write actually succeeds.
+    const { error } = await supabase.from('popia_consent').upsert({
       business_id: businessId,
       consent_type: consentType,
-      allowed: value,
+      consent_given: value,
       updated_at: new Date().toISOString()
-    });
+    }, { onConflict: 'business_id,consent_type' });
 
     if (triggerNotification) {
-      triggerNotification(
-        "Consent Registered ✓", 
-        `POPIA profile preferences for ${consentType} updated.`, 
-        "success"
-      );
+      if (error) {
+        console.warn('Failed to save consent preference to popia_consent:', error);
+        triggerNotification(
+          "Consent Not Saved",
+          `Could not save your preference for ${consentType} -- saved in this browser only. Try again later.`,
+          "alert"
+        );
+      } else {
+        triggerNotification(
+          "Consent Registered ✓",
+          `POPIA profile preferences for ${consentType} updated.`,
+          "success"
+        );
+      }
     }
   };
 
@@ -135,14 +150,14 @@ export function DataSubjectRights({ businessId, triggerNotification }: DataSubje
           <FileLock2 className="w-5 h-5 text-emerald-400" />
         </div>
         <div>
-          <h3 className="font-extrabold text-white text-base">ZA POPIA Client Data Protection</h3>
+          <h3 className="font-extrabold text-slate-100 text-base">ZA POPIA Client Data Protection</h3>
           <p className="text-xxs text-slate-400 font-sans mt-0.5">Control your statutory data subject rights in compliance with Act 4 of 2013</p>
         </div>
       </div>
 
       {/* POPIA DIRECTIVE DESCRIPTION */}
-      <div className="p-4 bg-slate-950 border border-slate-850 rounded-xl space-y-2.5 text-xxs leading-relaxed font-sans text-slate-400">
-        <div className="flex items-center gap-1.5 font-bold text-white uppercase text-[10px] font-mono mb-1">
+      <div className="p-4 bg-slate-950 border border-slate-800 rounded-xl space-y-2.5 text-xxs leading-relaxed font-sans text-slate-400">
+        <div className="flex items-center gap-1.5 font-bold text-slate-100 uppercase text-[10px] font-mono mb-1">
           <CheckCircle2 className="w-4 h-4 text-emerald-400" />
           <span>Active Statutory Protections</span>
         </div>
@@ -159,9 +174,9 @@ export function DataSubjectRights({ businessId, triggerNotification }: DataSubje
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         
         {/* EXPORT AND DATA INDICATION */}
-        <div className="bg-slate-950/60 p-4 rounded-xl border border-slate-850 flex flex-col justify-between gap-3 text-xxs font-sans">
+        <div className="bg-slate-950/60 p-4 rounded-xl border border-slate-800 flex flex-col justify-between gap-3 text-xxs font-sans">
           <div className="space-y-1 text-left">
-            <span className="font-extrabold text-white text-xs block">Export Portable File Format</span>
+            <span className="font-extrabold text-slate-100 text-xs block">Export Portable File Format</span>
             <p className="text-slate-400 leading-normal">
               Download your continuous spaza ledger audits, verified B-BBEE affidavits, and historical Trust Snapshots in a portable structured JSON format.
             </p>
@@ -177,7 +192,7 @@ export function DataSubjectRights({ businessId, triggerNotification }: DataSubje
           <button
             onClick={exportData}
             disabled={isLoading}
-            className="w-full bg-emerald-650 hover:bg-emerald-600 text-white font-black py-2 rounded-xl text-xxs uppercase tracking-wider flex items-center justify-center gap-1.5 shadow transition-all active:scale-[0.98]"
+            className="w-full bg-emerald-600 hover:bg-emerald-600 text-white font-black py-2 rounded-xl text-xxs uppercase tracking-wider flex items-center justify-center gap-1.5 shadow transition-all active:scale-[0.98]"
           >
             <Download className="w-3.5 h-3.5" />
             {isLoading ? 'Compiling Package...' : 'Download My Full Portfolio (JSON)'}
@@ -185,16 +200,16 @@ export function DataSubjectRights({ businessId, triggerNotification }: DataSubje
         </div>
 
         {/* CONSENT PREFERENCES */}
-        <div className="bg-slate-950/60 p-4 rounded-xl border border-slate-850 flex flex-col justify-between gap-3 text-xxs font-sans">
+        <div className="bg-slate-950/60 p-4 rounded-xl border border-slate-800 flex flex-col justify-between gap-3 text-xxs font-sans">
           <div className="space-y-1 text-left">
-            <span className="font-extrabold text-white text-xs block">Manage consent profile</span>
+            <span className="font-extrabold text-slate-100 text-xs block">Manage consent profile</span>
             <p className="text-slate-400 leading-normal">
-              Establish matching and marketing integrations. Revoking consent will restrict automatic SME debt matching channels.
+              Establish matching and marketing integrations. Revoking consent will restrict automatic SMME debt matching channels.
             </p>
           </div>
 
           <div className="space-y-3 pt-2">
-            <label className="flex items-center justify-between p-2.5 rounded-lg bg-slate-900/40 border border-slate-850 cursor-pointer select-none">
+            <label className="flex items-center justify-between p-2.5 rounded-lg bg-slate-900/40 border border-slate-800 cursor-pointer select-none">
               <span className="text-slate-300 font-medium">Allow Wholesale Credit Enquiries</span>
               <input 
                 type="checkbox" 
@@ -204,7 +219,7 @@ export function DataSubjectRights({ businessId, triggerNotification }: DataSubje
               />
             </label>
 
-            <label className="flex items-center justify-between p-2.5 rounded-lg bg-slate-900/40 border border-slate-850 cursor-pointer select-none">
+            <label className="flex items-center justify-between p-2.5 rounded-lg bg-slate-900/40 border border-slate-800 cursor-pointer select-none">
               <span className="text-slate-300 font-medium">Automatic Funder Leads Matching</span>
               <input 
                 type="checkbox" 
@@ -214,7 +229,7 @@ export function DataSubjectRights({ businessId, triggerNotification }: DataSubje
               />
             </label>
 
-            <label className="flex items-center justify-between p-2.5 rounded-lg bg-slate-900/40 border border-slate-850 cursor-pointer select-none">
+            <label className="flex items-center justify-between p-2.5 rounded-lg bg-slate-900/40 border border-slate-800 cursor-pointer select-none">
               <span className="text-slate-300 font-medium">Regional Donor Marketing Broadcasts</span>
               <input 
                 type="checkbox" 

@@ -1,11 +1,18 @@
-import { safeStorage as localStorage } from '../safeStorage';
-
 /**
- * POS Engine - Integrates product basket pricing calculations (15% ZAR VAT), 
+ * POS Engine - Integrates product basket pricing calculations (15% ZAR VAT),
  * handles smart payment routing, and constructs real-time daily reports.
+ *
+ * This used to keep every transaction in browser localStorage only, with
+ * no backend table backing POS sales history at all -- a trader using the
+ * POS from a phone and a tablet got two entirely separate sales
+ * histories, and clearing site data (or switching devices) permanently
+ * wiped the trader's whole sales history with no server-side recovery
+ * path. Every transaction now lives in the real pos_transactions table
+ * (backend/routes/pos-transactions.js, 468_wallet_and_pos_sync.sql).
  */
 
 import { inventoryEngine } from './InventoryEngine';
+import { api } from '../api/APIClient';
 
 export interface TransactionItem {
   productId: string;
@@ -21,8 +28,9 @@ export interface Transaction {
   subtotal: number;
   tax: number; // 15% VAT
   total: number;
-  paymentMethod: 'cash' | 'card' | 'mobile' | 'wallet' | 'credit';
+  paymentMethod: 'cash' | 'card' | 'mobile' | 'wallet' | 'credit' | 'gateway_link';
   paymentStatus: 'pending' | 'completed' | 'failed' | 'refunded';
+  gatewayPaymentId?: string;
   customerId?: string;
   customerName?: string;
   createdAt: string;
@@ -40,129 +48,99 @@ export interface DailySalesReport {
 }
 
 export class POSEngine {
-  private TRANSACTIONS_KEY = 'smme411_local_txs_v1';
-
-  // Seed default historical records for robust dashboard calculations
-  private defaultTransactions: Transaction[] = [
-    {
-      id: 'TX-49219',
-      items: [
-        { productId: 'prod-001', productName: 'Tastic Rice 10kg', quantity: 2, unitPrice: 185.00, totalPrice: 370.00 }
-      ],
-      subtotal: 370.00,
-      tax: 55.50,
-      total: 425.50,
-      paymentMethod: 'cash',
-      paymentStatus: 'completed',
-      createdAt: '2026-06-04T08:15:00Z',
-      completedAt: '2026-06-04T08:15:30Z'
-    },
-    {
-      id: 'TX-49220',
-      items: [
-        { productId: 'prod-004', productName: 'Albany Superior White Bread', quantity: 4, unitPrice: 19.50, totalPrice: 78.00 },
-        { productId: 'prod-003', productName: 'Lucky Star Pilchards 400g', quantity: 3, unitPrice: 28.50, totalPrice: 85.50 }
-      ],
-      subtotal: 163.50,
-      tax: 24.53,
-      total: 188.03,
-      paymentMethod: 'wallet',
-      paymentStatus: 'completed',
-      createdAt: '2026-06-04T11:42:00Z',
-      completedAt: '2026-06-04T11:42:45Z'
-    },
-    {
-      id: 'TX-49221',
-      items: [
-        { productId: 'prod-001', productName: 'Tastic Rice 10kg', quantity: 1, unitPrice: 185.00, totalPrice: 185.00 },
-        { productId: 'prod-003', productName: 'Lucky Star Pilchards 400g', quantity: 10, unitPrice: 28.50, totalPrice: 285.00 },
-        { productId: 'prod-005', productName: 'Coca-Cola Can Original 330ml', quantity: 12, unitPrice: 14.00, totalPrice: 168.00 }
-      ],
-      subtotal: 638.00,
-      tax: 95.70,
-      total: 733.70,
-      paymentMethod: 'card',
-      paymentStatus: 'completed',
-      createdAt: '2026-06-04T15:10:00Z',
-      completedAt: '2016-06-04T15:11:00Z'
-    }
-  ];
-
-  constructor() {
-    if (!localStorage.getItem(this.TRANSACTIONS_KEY)) {
-      localStorage.setItem(this.TRANSACTIONS_KEY, JSON.stringify(this.defaultTransactions));
-    }
-  }
-
   public async getTransactions(): Promise<Transaction[]> {
-    const data = localStorage.getItem(this.TRANSACTIONS_KEY);
-    return data ? JSON.parse(data) : [];
-  }
-
-  public async saveTransactions(txs: Transaction[]): Promise<void> {
-    localStorage.setItem(this.TRANSACTIONS_KEY, JSON.stringify(txs));
+    const res = await api.get<{ success: boolean; transactions: Transaction[] }>('/pos-transactions');
+    return res.transactions;
   }
 
   /**
    * Submits a POS transaction, reserves stock & decrements inventory counts.
    */
   public async createTransaction(
-    items: TransactionItem[], 
-    paymentMethod: 'cash' | 'card' | 'mobile' | 'wallet' | 'credit',
+    items: TransactionItem[],
+    paymentMethod: 'cash' | 'card' | 'mobile' | 'wallet' | 'credit' | 'gateway_link',
     customerName?: string
   ): Promise<Transaction> {
     if (items.length === 0) throw new Error('Transaction basket cannot be empty.');
-
-    const subtotal = items.reduce((sum, item) => sum + item.totalPrice, 0);
-    const tax = Math.round(subtotal * 0.15 * 100) / 100; // 15% South African VAT
-    const total = subtotal + tax;
-
-    // Build the transaction structure
-    const transaction: Transaction = {
-      id: `TX-${Math.floor(10000 + Math.random() * 90000)}`,
-      items,
-      subtotal,
-      tax,
-      total,
-      paymentMethod,
-      paymentStatus: 'pending',
-      customerName: customerName || 'Walk-In Customer',
-      createdAt: new Date().toISOString()
-    };
 
     // 1. Double check and decrement inventory first to prevent double-selling
     for (const item of items) {
       await inventoryEngine.recordSale(item.productId, item.quantity);
     }
 
-    // 2. Mock payment clears depending on the method
-    if (paymentMethod === 'cash') {
-      transaction.paymentStatus = 'completed';
-      transaction.completedAt = new Date().toISOString();
-    } else if (paymentMethod === 'wallet' || paymentMethod === 'mobile') {
-      // Completed live via digital integration API
-      transaction.paymentStatus = 'completed';
-      transaction.completedAt = new Date().toISOString();
-    } else if (paymentMethod === 'card') {
-      // Simulate Yoco Speedpoint / merchant system approvals
-      transaction.paymentStatus = 'completed';
-      transaction.completedAt = new Date().toISOString();
-    } else {
-      // Lay-by or Supplier credit agreements
-      transaction.paymentStatus = 'completed';
-      transaction.completedAt = new Date().toISOString();
+    // 2. Record the real transaction server-side. Settlement status
+    // depends on the method -- cash, wallet (balance already checked by
+    // the caller), card and mobile/EFT all settle on a channel outside
+    // this app (the trader's hand, their own physical Speedpoint
+    // terminal, or an external EFT/QR app) at the moment the trader
+    // records the sale here, so 'completed' reflects something that
+    // genuinely already happened. Informal supplier credit is the one
+    // exception: no payment has actually been received yet -- it's an
+    // IOU -- so marking it 'completed' would fabricate revenue that
+    // hasn't come in. 'gateway_link' is the other exception, for the
+    // opposite reason: THIS app is the payment channel (a real Payfast
+    // pay-by-link/QR checkout, see initiateGatewayPayment below), so
+    // there is no external channel to defer to -- it stays 'pending'
+    // until Payfast's own signed webhook confirms the money actually
+    // arrived. The backend applies this same rule server-side.
+    const res = await api.post<{ success: boolean; transaction: Transaction }>('/pos-transactions', {
+      items,
+      paymentMethod,
+      customerName
+    });
+
+    // This used to bump a 'smme411_trust_score' localStorage shadow value
+    // on every completed sale -- a second, local-only trust score that
+    // silently diverged from the real, backend-persisted
+    // businesses.trust_score shown everywhere else in the app (AI Advisor,
+    // Trust Centre, Compliance). No backend route exists yet to award real
+    // trust points for a POS sale recorded here (the real path for that is
+    // the ledger tab's POST /business/ledger, which does compute a real
+    // server-side trustScoreBonus) -- so this intentionally does not
+    // fabricate a local substitute.
+
+    return res.transaction;
+  }
+
+  /**
+   * Starts a real Payfast pay-by-link/QR checkout for a 'gateway_link'
+   * transaction that was just created (still 'pending'). Returns a
+   * redirect URL the trader can show as a QR code or open directly on the
+   * customer's device.
+   */
+  public async initiateGatewayPayment(localTransactionId: string, amount: number): Promise<{ redirectUrl: string; paymentId: string }> {
+    const res = await api.post<{ success: boolean; redirectUrl: string; paymentId: string; error?: string }>(
+      '/pos-gateway/initiate',
+      { amount, localTransactionId }
+    );
+    if (!res.success) {
+      throw new Error(res.error || 'Could not initiate gateway payment');
     }
 
-    // 3. Save inside local transactions array
-    const txs = await this.getTransactions();
-    txs.unshift(transaction);
-    await this.saveTransactions(txs);
+    await api.post(`/pos-transactions/${localTransactionId}/gateway-payment-id`, { gatewayPaymentId: res.paymentId });
 
-    // 4. Update the user's trust index score slightly inside the general metrics
-    const currentScore = parseInt(localStorage.getItem('smme411_trust_score') || '420');
-    localStorage.setItem('smme411_trust_score', (currentScore + 3).toString());
+    return { redirectUrl: res.redirectUrl, paymentId: res.paymentId };
+  }
 
-    return transaction;
+  /**
+   * Polls the real, webhook-confirmed status of a 'gateway_link'
+   * transaction. backend/routes/pos-gateway.js's ITN handler already
+   * marks the real pos_transactions row completed server-side the moment
+   * Payfast confirms -- this just reports that status back; the caller
+   * re-fetches getTransactions()/getDailySales() afterward to see the
+   * now-completed transaction, rather than this patching a local copy.
+   */
+  public async refreshGatewayPaymentStatus(localTransactionId: string): Promise<Transaction['paymentStatus']> {
+    const res = await api.get<{ success: boolean; status: 'pending' | 'completed' | 'failed' | 'cancelled'; error?: string }>(
+      `/pos-gateway/status/${localTransactionId}`
+    );
+    if (!res.success) {
+      return 'pending';
+    }
+    if (res.status === 'cancelled') {
+      return 'failed';
+    }
+    return res.status;
   }
 
   /**
@@ -173,7 +151,7 @@ export class POSEngine {
     const todayStr = new Date().toISOString().split('T')[0];
 
     // Filter to transactions completed on current calendar date
-    const todayTxs = all.filter(t => 
+    const todayTxs = all.filter(t =>
       t.createdAt.startsWith(todayStr) && t.paymentStatus === 'completed'
     );
 
@@ -183,7 +161,7 @@ export class POSEngine {
 
     // Count top-selling items
     const productCounters: Record<string, { qty: number; rev: number }> = {};
-    const methodCounters: Record<string, number> = { cash: 0, card: 0, mobile: 0, wallet: 0, credit: 0 };
+    const methodCounters: Record<string, number> = { cash: 0, card: 0, mobile: 0, wallet: 0, credit: 0, gateway_link: 0 };
 
     for (const tx of todayTxs) {
       methodCounters[tx.paymentMethod] = (methodCounters[tx.paymentMethod] || 0) + tx.total;
@@ -212,7 +190,7 @@ export class POSEngine {
       const dateObj = new Date(tx.createdAt);
       const hourVal = dateObj.getHours();
       const bucketStr = hourVal < 10 ? `0${hourVal}:00` : `${hourVal}:00`;
-      
+
       if (!hourlyMap[bucketStr]) {
         hourlyMap[bucketStr] = { total: 0, count: 0 };
       }
@@ -235,10 +213,6 @@ export class POSEngine {
       paymentBreakdown: methodCounters,
       hourlyBreakdown
     };
-  }
-
-  public async clearTransactions(): Promise<void> {
-    await this.saveTransactions([]);
   }
 }
 

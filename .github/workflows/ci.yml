@@ -1,4 +1,4 @@
-name: Township Trader OS CI-CD
+name: SMME411 CI/CD
 
 on:
   push:
@@ -12,7 +12,7 @@ jobs:
 
     strategy:
       matrix:
-        node-version: [22.x]
+        node-version: [20.x, 22.x]
 
     steps:
     - name: Checkout Code
@@ -30,17 +30,41 @@ jobs:
     - name: Run Code Linter
       run: npm run lint
 
+    - name: Check for Orphaned Files
+      run: npm run check:orphans
+
+    - name: Check for Fabricated-Data Risk
+      run: npm run check:fabrication
+
+    - name: Check Webhook/Payment Route Security
+      run: npm run check:webhooks
+
+    - name: Check RLS Policy Coverage
+      run: npm run check:rls
+
+    - name: Check Design-System Consistency (no new ad-hoc Card/Modal/Badge)
+      run: npm run check:design-system
+
     - name: Run Jest Unit Tests
       run: npm test -- --coverage
 
     - name: Compile and Build App
       run: npm run build
 
+    # continue-on-error + a short retention: this step has started failing
+    # the whole job on "Artifact storage quota has been hit" (account-wide
+    # 90-day-default retention across many weeks of matrix-doubled uploads
+    # on PR #1's own long review cycle) -- a storage-quota hiccup unrelated
+    # to code correctness shouldn't block merges on the code itself, which
+    # the lint/orphan/fabrication/webhook/RLS checks and the full Jest
+    # suite above already verified before this step ever runs.
     - name: Upload Build Artifacts
       uses: actions/upload-artifact@v4
+      continue-on-error: true
       with:
         name: production-assets-${{ matrix.node-version }}
         path: dist/
+        retention-days: 7
 
   e2e-cypress:
     needs: build-and-test
@@ -52,36 +76,147 @@ jobs:
     - name: Setup Node.js
       uses: actions/setup-node@v4
       with:
-        node-version: 22.x
+        node-version: 20.x
         cache: 'npm'
 
     - name: Install Dependencies
       run: npm ci
 
+    # cypress-io/github-action@v6's own bundled `wait-on` (not this repo's --
+    # it installs its own copy) throws "Socket closed before the connection
+    # was established" within ~12ms of every single attempt, regardless of
+    # target (confirmed against both localhost and the literal 127.0.0.1
+    # loopback) -- a bug in that bundled version, not a reachability issue.
+    # This repo's own wait-on@9.0.4 (already a devDependency, the same one
+    # test:e2e uses locally) polls correctly, confirmed locally. Start the
+    # server and wait for it ourselves instead of handing that job to the
+    # action's own (buggy) orchestration.
+    - name: Start dev server
+      run: npm run dev &
+
+    - name: Wait for dev server
+      run: npx wait-on http://127.0.0.1:3000 --timeout 60000
+
+    # verify-business.cy.ts's first visit to /verify/* was consistently
+    # hitting "TypeError: Failed to fetch dynamically imported module:
+    # .../VerifyPage.tsx" -- lazyWithRetry's 3 retries + reload (built for
+    # exactly this "stale Vite dev chunk" class of failure) weren't enough
+    # headroom on this runner for VerifyPage's first on-demand Vite
+    # transform (it's one of the heavier lazy routes: recharts + the QR
+    # scanner + several sub-panels). Pre-warm that one module server-side
+    # before Cypress's own run starts, so the real test's first request
+    # hits Vite's already-compiled cache instead of racing a cold
+    # transform against the page's own 30s assertion timeout.
+    - name: Warm up VerifyPage's Vite dev chunk
+      run: curl -sf --max-time 30 http://127.0.0.1:3000/src/components/verification/VerifyPage.tsx -o /dev/null
+
+    # onboarding.cy.ts was timing out waiting for "Get Started in 15
+    # Minutes" -- not a rendering bug (confirmed locally: the page renders
+    # fully in under 2s once Vite's dev transform is warm) but the same
+    # cold-transform-vs-timeout race as VerifyPage above, worse here
+    # because /onboarding's Suspense boundary resolves three heavy lazy
+    # chunks at once (QuickOnboarding, OnboardingWizard,
+    # PregeneratedContentHub) plus their own sub-trees (PathSelection,
+    # JourneyBasedOnboarding, GoogleOAuthButton, UnifiedForm, AuthModal,
+    # ...), so their combined first-transform cost on this runner
+    # outweighs even the already-generous 30s assertion timeout. Warm all
+    # three entry chunks server-side first.
+    - name: Warm up onboarding tab's Vite dev chunks
+      run: |
+        curl -sf --max-time 30 http://127.0.0.1:3000/src/components/onboarding/QuickOnboarding.tsx -o /dev/null
+        curl -sf --max-time 30 http://127.0.0.1:3000/src/components/onboarding/OnboardingWizard.tsx -o /dev/null
+        curl -sf --max-time 30 http://127.0.0.1:3000/src/components/ai/PregeneratedContentHub.tsx -o /dev/null
+
     - name: Trigger Cypress Integration Test Runs
       uses: cypress-io/github-action@v6
       with:
-        install: false
-        start: npm run dev
-        wait-on: 'http://localhost:3000'
-        wait-on-timeout: 180
         browser: chrome
 
-  staging-deploy:
-    needs: e2e-cypress
+    # Same account-wide artifact storage quota issue as build-and-test's
+    # upload step above -- this step only ever runs after a real failure,
+    # so letting a quota hiccup also fail *this* step just adds a second,
+    # confusing failure signal on top of the real one.
+    - name: Upload Cypress Screenshots on Failure
+      if: failure()
+      uses: actions/upload-artifact@v4
+      continue-on-error: true
+      with:
+        name: cypress-screenshots
+        path: cypress/screenshots/
+        if-no-files-found: ignore
+        retention-days: 7
+
+  # public-site/ is a separate Next.js app (its own package.json,
+  # tsconfig, Tailwind v3 config) with no shared dependency tree with the
+  # root app -- it's not covered by build-and-test above at all. This job
+  # just verifies it still builds on every push/PR; it previously had no
+  # CI coverage whatsoever, so a break here could land silently.
+  public-site-build:
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+    defaults:
+      run:
+        working-directory: public-site
     steps:
     - name: Checkout Code
       uses: actions/checkout@v4
 
-    - name: Authenticate Google Cloud Sandbox
-      uses: google-github-actions/auth@v2
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
       with:
-        credentials_json: ${{ secrets.GCP_STAGING_KEY }}
+        node-version: 20.x
+        cache: 'npm'
+        cache-dependency-path: public-site/package-lock.json
 
-    - name: Build and Deploy Container to Cloud Run (Staging Environment)
-      run: |
-        echo "Initiating zero-downtime Blue/Green release deployment into Soweto Sandbox Sandbox staging cluster..."
-        # gcloud builds submit --tag gcr.io/township-trader-os/staging:latest
-        # gcloud run deploy townshipton-trader-staging --image gcr.io/township-trader-os/staging:latest --platform managed --region europe-west2
+    - name: Install Dependencies
+      run: npm ci
+
+    - name: Lint
+      run: npm run lint
+
+    - name: Build
+      run: npm run build
+
+  # Real Lighthouse run (scripts/lighthouse-ci.js) -- previously there was
+  # no Lighthouse check anywhere in this repo and launch-readiness.ts's
+  # "Lighthouse score >90 on all pages" item was a permanent, unearnable
+  # `false`. This job gets real measured scores and uploads them as a
+  # build artifact. Was continue-on-error while the app's real performance
+  # score (as low as ~0.28 on some pages, measured 2026-10-15) sat below
+  # even this script's modest 0.5 floor. Root cause: the root route's
+  # critical path eagerly imported GrowthMetrics/BusinessQRCardModal
+  # (pulling in recharts/jspdf), and Vite's default modulePreload behaviour
+  # preloaded those same heavy vendor chunks for every page regardless of
+  # whether that page's feature set needed them -- fixed in HomePortal.tsx
+  # (lazy-load the two components) and vite.config.ts's
+  # modulePreload.resolveDependencies (stop preloading vendor-pdf/
+  # vendor-charts/vendor-qr globally). All 4 routes now clear the 0.5
+  # floor, so this is a required gate again, not an honesty-only report.
+  lighthouse:
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: 20.x
+        cache: 'npm'
+
+    - name: Install Dependencies
+      run: npm ci
+
+    - name: Compile and Build App
+      run: npm run build
+
+    - name: Run Lighthouse against the production build
+      run: npm run lighthouse
+
+    - name: Upload Lighthouse Report
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: lighthouse-report
+        path: lighthouse-report.json
+        if-no-files-found: warn

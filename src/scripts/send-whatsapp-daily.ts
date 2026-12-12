@@ -1,8 +1,9 @@
 // @ts-nocheck
+import { logInfo } from '../lib/logger';
 // src/scripts/send-whatsapp-daily.ts
 
 async function sendDailyWhatsApp() {
-  console.log('📱 Sending daily WhatsApp broadcast...');
+  logInfo('📱 Sending daily WhatsApp broadcast...');
   
   // 1. Get today's content
   const content = await getDailyContent();
@@ -35,5 +36,5 @@ async function sendDailyWhatsApp() {
     await sleep(2000);
   }
   
-  console.log(`✅ Daily WhatsApp sent to ${users.length} users`);
+  logInfo(`✅ Daily WhatsApp sent to ${users.length} users`);
 }

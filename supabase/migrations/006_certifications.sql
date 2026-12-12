@@ -41,15 +41,8 @@ CREATE INDEX idx_certifications_hash ON certifications(verification_hash);
 CREATE INDEX idx_certifications_expiry ON certifications(expiry_date);
 CREATE INDEX idx_badges_business ON badges(business_id);
 
--- Verification view
-CREATE VIEW public_verification AS
-SELECT 
-  b.business_name,
-  b.trust_score,
-  c.level,
-  c.issue_date,
-  c.expiry_date,
-  c.verification_hash
-FROM certifications c
-JOIN businesses b ON c.business_id = b.id
-WHERE c.status = 'active' AND c.expiry_date > CURRENT_DATE;
+-- public_verification view removed: it selected businesses.trust_score, a
+-- column that doesn't exist until 028_business_directory.sql (22 files
+-- later), so this failed outright on a genuinely fresh database. Nothing
+-- in the live app or any later migration references this view -- it was
+-- dead on arrival, not something worth recreating correctly here.

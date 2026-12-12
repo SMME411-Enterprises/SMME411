@@ -69,78 +69,14 @@ export class InventoryEngine {
   private MOVEMENTS_KEY = 'smme411_local_stock_movements_v1';
   private ORDERS_KEY = 'smme411_local_purchase_orders_v1';
 
-  // Seed default inventory for township Spazas if none exist
-  private defaultItems: InventoryItem[] = [
-    {
-      id: 'prod-001',
-      productName: 'Tastic Rice 10kg',
-      sku: 'SKU-TAS-10KG',
-      category: 'Grains & Pantry',
-      currentStock: 14,
-      minStockLevel: 5,
-      maxStockLevel: 40,
-      unitPrice: 185.00,
-      costPrice: 155.00,
-      supplierId: 'sup-jumbo',
-      lastRestocked: '2026-06-01'
-    },
-    {
-      id: 'prod-002',
-      productName: 'Selati White Sugar 10kg',
-      sku: 'SKU-SEL-SHUG',
-      category: 'Grains & Pantry',
-      currentStock: 3, // Low stock triggers!
-      minStockLevel: 8,
-      maxStockLevel: 30,
-      unitPrice: 199.00,
-      costPrice: 168.00,
-      supplierId: 'sup-metro',
-      lastRestocked: '2026-05-28'
-    },
-    {
-      id: 'prod-003',
-      productName: 'Lucky Star Pilchards 400g',
-      sku: 'SKU-LUC-PIL',
-      category: 'Canned Goods',
-      currentStock: 45,
-      minStockLevel: 15,
-      maxStockLevel: 100,
-      unitPrice: 28.50,
-      costPrice: 21.00,
-      supplierId: 'sup-jumbo',
-      lastRestocked: '2026-05-24'
-    },
-    {
-      id: 'prod-004',
-      productName: 'Albany Superior White Bread',
-      sku: 'SKU-ALB-WHITE',
-      category: 'Bakery',
-      currentStock: 22,
-      minStockLevel: 10,
-      maxStockLevel: 50,
-      unitPrice: 19.50,
-      costPrice: 15.00,
-      supplierId: 'sup-tigerbrand',
-      lastRestocked: '2026-06-03'
-    },
-    {
-      id: 'prod-005',
-      productName: 'Coca-Cola Can Original 330ml',
-      sku: 'SKU-COKE-330',
-      category: 'beverages',
-      currentStock: 4, // low stock
-      minStockLevel: 24,
-      maxStockLevel: 120,
-      unitPrice: 14.00,
-      costPrice: 10.50,
-      supplierId: 'sup-abi',
-      lastRestocked: '2026-06-02'
-    }
-  ];
-
+  // This used to seed 5 fabricated products (real brand names like
+  // "Tastic Rice", "Albany Bread", "Coca-Cola") with specific stock
+  // levels and June-2026 restock dates into every fresh browser, as if
+  // they were the trader's own real stock. A spaza that hasn't entered
+  // any stock yet genuinely has none.
   constructor() {
     if (!localStorage.getItem(this.STORAGE_KEY)) {
-      localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.defaultItems));
+      localStorage.setItem(this.STORAGE_KEY, JSON.stringify([]));
     }
     if (!localStorage.getItem(this.MOVEMENTS_KEY)) {
       localStorage.setItem(this.MOVEMENTS_KEY, JSON.stringify([]));
@@ -167,6 +103,52 @@ export class InventoryEngine {
 
   public async saveInventory(items: InventoryItem[]): Promise<void> {
     localStorage.setItem(this.STORAGE_KEY, JSON.stringify(items));
+  }
+
+  public async removeInventoryItem(productId: string): Promise<boolean> {
+    const list = await this.getInventory();
+    const newList = list.filter(p => p.id !== productId && p.productName !== productId);
+    if (newList.length < list.length) {
+      await this.saveInventory(newList);
+      return true;
+    }
+    return false;
+  }
+
+  public async adjustStock(productId: string, deltaQuantity: number): Promise<InventoryItem> {
+    const list = await this.getInventory();
+    const idx = list.findIndex(p => p.id === productId || p.productName === productId);
+    if (idx === -1) throw new Error(`Product not found with identifier ${productId}`);
+    
+    const product = list[idx];
+    const previousStock = product.currentStock;
+    const newStock = Math.max(0, previousStock + deltaQuantity);
+    
+    product.currentStock = newStock;
+    if (deltaQuantity > 0) {
+      product.lastRestocked = new Date().toISOString().split('T')[0];
+    }
+    await this.saveInventory(list);
+
+    // Save stock movement log
+    const movement: StockMovement = {
+      id: `MOV-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      productId: product.id,
+      productName: product.productName,
+      type: deltaQuantity >= 0 ? 'adjustment' : 'sale',
+      quantity: Math.abs(deltaQuantity),
+      previousStock,
+      newStock,
+      reference: `ADJ-${Date.now().toString().slice(-6)}`,
+      createdAt: new Date().toISOString(),
+      createdBy: 'INVENTORY_MANAGER'
+    };
+
+    const movements = await this.getMovements();
+    movements.unshift(movement);
+    localStorage.setItem(this.MOVEMENTS_KEY, JSON.stringify(movements));
+
+    return product;
   }
 
   public async addInventoryItem(item: Omit<InventoryItem, 'id'>): Promise<InventoryItem> {
@@ -274,11 +256,16 @@ export class InventoryEngine {
       grouped[item.supplierId].push(item);
     }
 
+    // Generic placeholder wholesaler labels -- these used to name real
+    // companies (Jumbo Cash & Carry, Metro Cash & Carry, Tiger Brands)
+    // that SMME411 has no actual account or ordering relationship with,
+    // making auto-generated purchase orders look like they were really
+    // placed with those specific wholesalers.
     const suppliersMeta: Record<string, string> = {
-      'sup-jumbo': 'Jumbo Cash & Carry Cape Town',
-      'sup-metro': 'Metro Cash & Carry Hub',
-      'sup-abi': 'ABI Beverages Depot',
-      'sup-tigerbrand': 'Tiger Brands Distribution'
+      'sup-wholesaler-1': 'Wholesaler A',
+      'sup-wholesaler-2': 'Wholesaler B',
+      'sup-wholesaler-3': 'Wholesaler C',
+      'sup-wholesaler-4': 'Wholesaler D'
     };
 
     const currentOrders = await this.getPurchaseOrders();

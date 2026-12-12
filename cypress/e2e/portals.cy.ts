@@ -1,82 +1,61 @@
 // cypress/e2e/portals.cy.ts
 
-describe('Township Trader OS Municipal & Agency Portals E2E tests', () => {
+// App.tsx mounts <CelebrationEngine businessId="biz_demo_101" />, which shows
+// a full-screen "Trust Score 500" / "Onboarding Complete" modal on any
+// session that hasn't seen it yet (tracked in localStorage). Cypress 13 runs
+// with test isolation on by default, clearing storage before every `it()`,
+// so without this every visit would hit a fresh, screen-blocking modal that
+// intercepts all subsequent clicks. Real returning users only see it once;
+// this seeds the same "already seen" state their browser would have.
+function visitApp(path: string) {
+  cy.visit(`http://localhost:3000${path}`, {
+    onBeforeLoad(win) {
+      win.localStorage.setItem(
+        'seen_celebrations_biz_demo_101',
+        JSON.stringify(['onboarding_complete', 'trust_500'])
+      );
+    },
+  });
+}
+
+describe('SMME411 Portals E2E tests', () => {
   beforeEach(() => {
-    // Block the app's service worker: it serves cached HTML cache-first, which breaks
-    // Cypress's proxied page loads on every visit after the first
-    cy.visit('/', {
-      onBeforeLoad(win) {
-        delete (Object.getPrototypeOf(win.navigator) as { serviceWorker?: unknown }).serviceWorker;
-      },
-    });
+    visitApp('/');
   });
 
-  it('navigates to Municipality OS and verifies main elements', () => {
-    // Check main logo or header loading
-    cy.contains('Township Trader OS', { timeout: 10000 }).should('be.visible');
-
-    // Click the Municipality OS tab button (scroll the overflowing tab bar to it first)
-    cy.get('#tab-btn-municipality-os').scrollIntoView().should('be.visible').click();
-
-    // Verify header and badge presence
-    cy.get('.municipality-os').should('be.visible');
-    cy.contains('Municipality OS').should('be.visible');
-    cy.contains('Active License: R 75,000/year').should('be.visible');
-
-    // Verify stats grid cards are mounted
-    cy.get('.stats-grid').within(() => {
-      cy.contains('Businesses in Ward').should('be.visible');
-      cy.contains('Compliance Rate').should('be.visible');
-      cy.contains('Funding Unlocked').should('be.visible');
-      cy.contains('Jobs Supported').should('be.visible');
-    });
-
-    // Interact with informal business density heatmap zone selector
-    cy.get('.business-heatmap').within(() => {
-      cy.contains('Informal Business Density Map').should('be.visible');
-      cy.get('button').first().click();
-    });
-
-    // Check report preview section lists GVA
-    cy.get('.report-preview').within(() => {
-      cy.contains('Est. Monthly GVA Loop').should('be.visible');
-    });
-
-    // Trigger full quarterly report compilation
-    cy.contains('Generate Full Economic Report').click();
+  it('displays correct brand name', () => {
+    // Check for SMME411 brand (rendered by the header logo, LogoSMME411 withText)
+    cy.contains('SMME411', { timeout: 10000 }).should('be.visible');
+    cy.contains('Township Trader OS').should('not.exist');
   });
 
-  it('navigates to White-Label Agency Portal and tests interactive features', () => {
-    // Click the Agency CRM tab button (scroll the overflowing tab bar to it first)
-    cy.get('#tab-btn-agency-portal').scrollIntoView().should('be.visible').click();
+  it('navigates to Municipality OS and shows a sign-in gate for anonymous visitors', () => {
+    // Municipality OS is a routed portal (/municipality), not an in-page tab.
+    // /municipality/* is now wrapped in RequireSignedIn (municipal/admin
+    // role only), so an anonymous visit no longer reaches .municipality-os
+    // at all -- it used to render the dashboard (with fabricated heatmap/
+    // license-fee/GVA figures) to anyone, signed in or not.
+    visitApp('/municipality');
 
-    // Check white-label badge is listed
-    cy.get('.agency-portal').should('be.visible');
-    cy.contains('Powered by SMME411').should('be.visible');
+    cy.contains('Municipal Sign-In Required').should('be.visible');
+    cy.contains('Go to Sign In').should('be.visible');
+  });
 
-    // Look up SME spaza traders in agency CRM search field
-    cy.get('input[placeholder="Search SME..."]').type('Dube');
-    cy.get('.client-table').within(() => {
-      cy.contains('Dube Grocery Mart').should('be.visible');
-    });
+  it('navigates to the Agency Portal and shows a sign-in gate for anonymous visitors', () => {
+    // AgencyPortal.tsx used to default to a fully fabricated agency
+    // ("Khanya Development Agency") and seed fake clients/leads (Dube
+    // Grocery Mart, Sive's Fruits Stall, referral code "KHANYASME411")
+    // regardless of who visited /agency with no ID at all, and the route
+    // itself was completely unauthenticated -- any signed-in user could
+    // read another partner's data via /agency/:agencyId. /agency* is now
+    // wrapped in RequireSignedIn (agency/admin role only, the same
+    // pattern as /municipality above), so an anonymous visit no longer
+    // reaches .agency-portal at all -- a real agency partner's own
+    // dashboard lives behind GET /partners/me once an admin links their
+    // account (435_agency_partner_accounts.sql).
+    visitApp('/agency');
 
-    // Clear search and find Sive fruits stall
-    cy.get('input[placeholder="Search SME..."]').clear().type('Sive');
-    cy.get('.client-table').within(() => {
-      cy.contains("Sive's Fruits Stall").should('be.visible');
-    });
-
-    // Verify lead funnel contains registered lead counts
-    cy.get('.lead-funnel').within(() => {
-      cy.contains('New Leads').should('be.visible');
-      cy.contains('Contacted').should('be.visible');
-      cy.contains('Converted').should('be.visible');
-    });
-
-    // Test copy referral link interaction
-    cy.get('.referral-link-box').within(() => {
-      cy.get('code').should('include.text', 'KHANYASME411');
-      cy.get('button').click();
-    });
+    cy.contains('Agency Sign-In Required').should('be.visible');
+    cy.contains('Go to Sign In').should('be.visible');
   });
 });

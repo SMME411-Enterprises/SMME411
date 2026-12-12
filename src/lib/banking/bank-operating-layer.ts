@@ -12,7 +12,6 @@ export interface BankUnderwritingData {
     ageMonths: number;
     employees: number;
     revenue: number;
-    growthRate: number;
   };
   verification: {
     identity: boolean;
@@ -22,29 +21,19 @@ export interface BankUnderwritingData {
     address: boolean;
   };
   financialHealth: {
-    cashFlow: number;
+    cashFlowConsistency: number;
     avgBalance: number;
     monthlyTurnover: number;
-    transactionCount: number;
-    overdraftCount: number;
     paymentHistory: number;
-  };
-  inventory: {
-    totalValue: number;
-    turnoverRate: number;
-    stockouts: number;
   };
   compliance: {
     taxCompliant: boolean;
     cipcCompliant: boolean;
     beeLevel: string;
   };
-  community: {
-    reputation: number;
-    customerCount: number;
-    supplierCount: number;
-    testimonials: number;
-  };
+  // No real repayment tracking exists yet (funding_applications has no
+  // amount-repaid/on-time field), so repaymentRate is always 0 -- an
+  // honest "not tracked" rather than a fabricated percentage.
   fundingHistory: {
     totalReceived: number;
     repaymentRate: number;
@@ -60,12 +49,11 @@ export class BankOperatingLayer {
   }
 
   async getUnderwritingData(businessId: string): Promise<BankUnderwritingData> {
-    const [business, trust, verifications, financial, inventory, funding] = await Promise.all([
+    const [business, trust, verifications, financial, funding] = await Promise.all([
       this.getBusiness(businessId),
       this.getTrustScore(businessId),
       this.getVerifications(businessId),
       this.getFinancialHealth(businessId),
-      this.getInventory(businessId),
       this.getFundingHistory(businessId)
     ]);
 
@@ -76,9 +64,8 @@ export class BankOperatingLayer {
       businessDNA: {
         industry: business?.sector || 'Unclassified',
         ageMonths: this.calculateAgeMonths(business?.created_at || new Date().toISOString()),
-        employees: business?.employees ?? 0,
-        revenue: business?.monthly_revenue ?? 0,
-        growthRate: business?.growth_rate ?? 0
+        employees: business?.employee_count ?? 0,
+        revenue: business?.monthly_turnover ?? 0
       },
       // Unverified unless a real record says otherwise -- these used to fall back
       // to `true` on any missing/false value via `||`, which silently marked an
@@ -91,33 +78,20 @@ export class BankOperatingLayer {
         address: verifications?.address_verified ?? false
       },
       financialHealth: {
-        cashFlow: financial?.cash_flow ?? 0,
+        cashFlowConsistency: financial?.cash_flow_consistency ?? 0,
         avgBalance: financial?.avg_balance ?? 0,
         monthlyTurnover: financial?.monthly_turnover ?? 0,
-        transactionCount: financial?.transaction_count ?? 0,
-        overdraftCount: financial?.overdraft_count ?? 0,
         paymentHistory: financial?.payment_history_score ?? 0
-      },
-      inventory: {
-        totalValue: inventory?.total_value ?? 0,
-        turnoverRate: inventory?.turnover_rate ?? 0,
-        stockouts: inventory?.stockouts ?? 0
       },
       compliance: {
         taxCompliant: business?.sars_active ?? false,
         cipcCompliant: business?.cipc_active ?? false,
-        beeLevel: business?.bee_level || 'Not Assessed'
-      },
-      community: {
-        reputation: await this.getReputation(businessId),
-        customerCount: await this.getCustomerCount(businessId),
-        supplierCount: await this.getSupplierCount(businessId),
-        testimonials: await this.getTestimonialCount(businessId)
+        beeLevel: business?.bbbee_level != null ? `Level ${business.bbbee_level}` : 'Not Assessed'
       },
       fundingHistory: {
-        totalReceived: funding?.total_received ?? 0,
-        repaymentRate: funding?.repayment_rate ?? 0,
-        applications: funding?.application_count ?? 0
+        totalReceived: funding.totalReceived,
+        repaymentRate: funding.repaymentRate,
+        applications: funding.applications
       }
     };
   }
@@ -130,28 +104,29 @@ export class BankOperatingLayer {
     recommendation: string;
   }> {
     const data = await this.getUnderwritingData(businessId);
-    
-    // Scoring model (out of 100)
+
+    // Scoring model (out of 100). Weights are the original trust/financial/
+    // verification/businessDNA split (30/25/20/15), rescaled to 100 after
+    // dropping a fifth "community" dimension (reputation/customer/supplier/
+    // testimonial counts) that had zero real tables behind it -- scoring it
+    // as a flat 0 for every business silently subtracted 10 points for
+    // "no community", when the truth was "never measured".
     let score = 0;
-    
-    // Trust score (30%)
-    score += (data.trustScore / 1000) * 30;
-    
-    // Financial health (25%)
+
+    // Trust score (33%)
+    score += (data.trustScore / 1000) * 33;
+
+    // Financial health (28%)
     const financialScore = this.calculateFinancialScore(data.financialHealth);
-    score += financialScore * 25;
-    
-    // Verification (20%)
+    score += financialScore * 28;
+
+    // Verification (22%)
     const verificationScore = this.calculateVerificationScore(data.verification);
-    score += verificationScore * 20;
-    
-    // Business DNA (15%)
+    score += verificationScore * 22;
+
+    // Business DNA (17%)
     const dnaScore = this.calculateDNAScore(data.businessDNA);
-    score += dnaScore * 15;
-    
-    // Community (10%)
-    const communityScore = this.calculateCommunityScore(data.community);
-    score += communityScore * 10;
+    score += dnaScore * 17;
 
     const finalScore = Math.round(score);
 
@@ -166,10 +141,10 @@ export class BankOperatingLayer {
 
   private calculateFinancialScore(financial: any): number {
     let score = 0;
-    if (financial.cashFlow > 0) score += 25;
+    if (financial.cashFlowConsistency > 50) score += 25;
     if (financial.avgBalance > 5000) score += 25;
     if (financial.monthlyTurnover > 10000) score += 25;
-    if (financial.overdraftCount < 2) score += 25;
+    if (financial.paymentHistory > 50) score += 25;
     return score / 100;
   }
 
@@ -182,18 +157,9 @@ export class BankOperatingLayer {
 
   private calculateDNAScore(dna: any): number {
     let score = 0;
-    if (dna.ageMonths > 12) score += 25;
-    if (dna.employees >= 3) score += 25;
-    if (dna.revenue > 15000) score += 25;
-    if (dna.growthRate > 5) score += 25;
-    return score / 100;
-  }
-
-  private calculateCommunityScore(community: any): number {
-    let score = 0;
-    if (community.reputation > 70) score += 33;
-    if (community.customerCount > 30) score += 33;
-    if (community.supplierCount >= 2) score += 34;
+    if (dna.ageMonths > 12) score += 33;
+    if (dna.employees >= 3) score += 33;
+    if (dna.revenue > 15000) score += 34;
     return score / 100;
   }
 
@@ -227,8 +193,8 @@ export class BankOperatingLayer {
       const missing = [];
       if (!data.verification.bank) missing.push('bank verification');
       if (!data.verification.sars) missing.push('SARS compliance');
-      if (data.financialHealth.overdraftCount > 3) missing.push('reduce overdrafts');
-      
+      if (data.financialHealth.cashFlowConsistency <= 50) missing.push('improve cash flow consistency');
+
       return `⚠️ Moderate risk. Improve: ${missing.join(', ')}`;
     } else {
       return '❌ High risk. Need to establish business history and verification.';
@@ -249,15 +215,21 @@ export class BankOperatingLayer {
     }
   }
 
+  // business_trust_scores holds only the live component breakdown
+  // (business_id, component_scores JSONB) -- it has no overall_score
+  // column. The real current/historical overall score lives in
+  // trust_score_history, written by TrustScoreEngine.ts on every
+  // recalculation (same table backend/lib/monthly-performance-reports.js
+  // reads for the identical "latest overall score" lookup).
   private async getTrustScore(businessId: string): Promise<any> {
     try {
       const { data } = await this.supabase
-        .from('business_trust_scores')
-        .select('*')
+        .from('trust_score_history')
+        .select('overall_score, level')
         .eq('business_id', businessId)
         .order('calculated_at', { ascending: false })
         .limit(1)
-        .single();
+        .maybeSingle();
       return data;
     } catch (e) {
       return null;
@@ -278,6 +250,18 @@ export class BankOperatingLayer {
   }
 
   private async getFinancialHealth(businessId: string): Promise<any> {
+    // Best-effort recalculation first, matching
+    // FinancialTrustCentreService.getFinancialHealth's pattern -- most
+    // businesses never trigger this RPC themselves (today it's only
+    // invoked from backend/routes/kazang.js on a Kazang transaction
+    // event), so without this the row is often simply missing rather
+    // than stale.
+    try {
+      await this.supabase.rpc('calculate_financial_health', { p_business_id: businessId });
+    } catch (e) {
+      // Non-fatal -- fall through to whatever row (if any) already exists.
+    }
+
     try {
       const { data } = await this.supabase
         .from('financial_health_scores')
@@ -292,71 +276,34 @@ export class BankOperatingLayer {
     }
   }
 
-  private async getInventory(businessId: string): Promise<any> {
+  // funding_history, customers, suppliers, testimonials, and
+  // inventory_metrics do not exist as real tables anywhere in this
+  // schema (confirmed by a full repo/migration search) -- funding
+  // history is computed below from the real funding_applications table
+  // instead; the other four had no real replacement, so the dimensions
+  // that depended on them (inventory, community) were removed rather
+  // than kept as permanently-zero fabricated signals.
+  private async getFundingHistory(businessId: string): Promise<{ totalReceived: number; repaymentRate: number; applications: number }> {
     try {
       const { data } = await this.supabase
-        .from('inventory_metrics')
-        .select('*')
-        .eq('business_id', businessId)
-        .single();
-      return data;
-    } catch (e) {
-      return null;
-    }
-  }
-
-  private async getFundingHistory(businessId: string): Promise<any> {
-    try {
-      const { data } = await this.supabase
-        .from('funding_history')
-        .select('*')
-        .eq('business_id', businessId)
-        .single();
-      return data;
-    } catch (e) {
-      return null;
-    }
-  }
-
-  private async getReputation(businessId: string): Promise<number> {
-    // No real reputation/review signal exists for a business yet -- an honest
-    // 0 (not a fabricated "Sandbox Default" of 75) until one is built.
-    return 0;
-  }
-
-  private async getCustomerCount(businessId: string): Promise<number> {
-    try {
-      const { count } = await this.supabase
-        .from('customers')
-        .select('*', { count: 'exact', head: true })
+        .from('funding_applications')
+        .select('amount, status')
         .eq('business_id', businessId);
-      return count ?? 0;
-    } catch (e) {
-      return 0;
-    }
-  }
 
-  private async getSupplierCount(businessId: string): Promise<number> {
-    try {
-      const { count } = await this.supabase
-        .from('suppliers')
-        .select('*', { count: 'exact', head: true })
-        .eq('business_id', businessId);
-      return count ?? 0;
-    } catch (e) {
-      return 0;
-    }
-  }
+      const applications = data || [];
+      const totalReceived = applications
+        .filter((a: any) => a.status === 'disbursed')
+        .reduce((sum: number, a: any) => sum + (Number(a.amount) || 0), 0);
 
-  private async getTestimonialCount(businessId: string): Promise<number> {
-    try {
-      const { count } = await this.supabase
-        .from('testimonials')
-        .select('*', { count: 'exact', head: true })
-        .eq('business_id', businessId);
-      return count ?? 0;
+      return {
+        totalReceived,
+        // No real repayment tracking exists yet (no amount-repaid/on-time
+        // column on funding_applications) -- honest 0, not a fabricated rate.
+        repaymentRate: 0,
+        applications: applications.length
+      };
     } catch (e) {
-      return 0;
+      return { totalReceived: 0, repaymentRate: 0, applications: 0 };
     }
   }
 

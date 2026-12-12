@@ -136,6 +136,10 @@ function executeMockQuery(chain) {
         const pattern = String(filter.value).replace(/%/g, '.*');
         const regex = new RegExp(`^${pattern}$`, filter.type === 'ilike' ? 'i' : '');
         result = result.filter(row => regex.test(String(row[filter.field] || '')));
+      } else if (filter.type === 'is') {
+        result = result.filter(row => row[filter.field] === filter.value);
+      } else if (filter.type === 'not' && filter.operator === 'is') {
+        result = result.filter(row => row[filter.field] !== filter.value);
       }
     }
     // Apply ordering
@@ -240,9 +244,18 @@ function createSafeSupabaseClient(realSupabase) {
             // this later .select() call, so the real INSERT never actually
             // fired at all; a bare, unfiltered SELECT ran instead (and
             // often then threw "multiple rows returned" against .single()).
-            select(fields) {
+            select(fields, options) {
               chain.selectCalled = true;
               chain.selectFields = fields;
+              // `{ count: 'exact', head: true }` (used for a plain row
+              // count without fetching rows -- e.g. investor-weekly-
+              // report.js's platform totals) used to be silently dropped
+              // here, so the real query never actually requested a count
+              // at all -- every caller's `res.count` came back `null`
+              // against a real project, read as 0 by its `?? 0` fallback.
+              // Looked like a real, honest zero; was actually "we never
+              // asked".
+              chain.selectOptions = options;
               return this;
             },
             insert(data) {
@@ -295,6 +308,25 @@ function createSafeSupabaseClient(realSupabase) {
               chain.filters.push({ type: 'ilike', field, value });
               return this;
             },
+            // Real @supabase-js `.is(col, null|true|false)` -- the only
+            // correct way to filter a nullable column, since `.eq(col,
+            // null)` never matches anything (SQL `= NULL` is always
+            // unknown, same as Postgrest's own `eq.null`). Previously
+            // absent entirely, so any caller using it (e.g. the real
+            // "only non-deleted businesses" filter) threw a real
+            // TypeError against a real project.
+            is(field, value) {
+              chain.filters.push({ type: 'is', field, value });
+              return this;
+            },
+            // Real @supabase-js `.not(col, operator, value)` -- negates
+            // another filter, most commonly `.not(col, 'is', null)` for
+            // IS NOT NULL. Previously absent entirely, same failure mode
+            // as `.is()` above.
+            not(field, operator, value) {
+              chain.filters.push({ type: 'not', field, operator, value });
+              return this;
+            },
             order(field, options) {
               chain.filters.push({ type: 'order', field, options });
               return this;
@@ -336,8 +368,17 @@ function createSafeSupabaseClient(realSupabase) {
                 }
               }
 
+              // Only pass a second argument when options were actually
+              // supplied -- @supabase-js treats a present-but-undefined
+              // second arg the same as an omitted one at runtime, but a
+              // test asserting the exact call shape (e.g.
+              // toHaveBeenCalledWith('*')) correctly does not.
+              const selectArgs = chain.selectOptions !== undefined
+                ? [chain.selectFields, chain.selectOptions]
+                : [chain.selectFields];
+
               let realQuery = realSupabase.from(tableName);
-              if (chain.operation === 'select') realQuery = realQuery.select(chain.selectFields);
+              if (chain.operation === 'select') realQuery = realQuery.select(...selectArgs);
               else if (chain.operation === 'insert') realQuery = realQuery.insert(chain.payload);
               else if (chain.operation === 'update') realQuery = realQuery.update(chain.payload);
               else if (chain.operation === 'delete') realQuery = realQuery.delete();
@@ -346,7 +387,7 @@ function createSafeSupabaseClient(realSupabase) {
               // insert(...).select('*')) requests the affected row(s) back
               // -- it must not change what operation actually runs.
               if (chain.operation !== 'select' && chain.selectCalled) {
-                realQuery = realQuery.select(chain.selectFields);
+                realQuery = realQuery.select(...selectArgs);
               }
 
               for (const filter of chain.filters) {
@@ -359,6 +400,8 @@ function createSafeSupabaseClient(realSupabase) {
                 else if (filter.type === 'in') realQuery = realQuery.in(filter.field, filter.value);
                 else if (filter.type === 'like') realQuery = realQuery.like(filter.field, filter.value);
                 else if (filter.type === 'ilike') realQuery = realQuery.ilike(filter.field, filter.value);
+                else if (filter.type === 'is') realQuery = realQuery.is(filter.field, filter.value);
+                else if (filter.type === 'not') realQuery = realQuery.not(filter.field, filter.operator, filter.value);
                 else if (filter.type === 'order') realQuery = realQuery.order(filter.field, filter.options);
                 else if (filter.type === 'limit') realQuery = realQuery.limit(filter.count);
               }

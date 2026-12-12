@@ -3,6 +3,7 @@ import { getBusinessIntelligenceEngine } from '../../src/lib/intelligence/busine
 import { MarketplaceIntelligence } from '../../src/lib/intelligence/marketplace-intelligence.js';
 import { requireAuthenticatedUser } from '../middleware/adminAuth.js';
 import { getOrCreateOwnBusiness } from '../lib/business-ownership.js';
+import { dispatchAdvisorForEvent } from '../../src/lib/agents/event-driven-advisors.ts';
 
 const router = Router();
 const marketplaceIntelligence = new MarketplaceIntelligence();
@@ -39,6 +40,12 @@ router.post('/events', async (req, res) => {
       importanceScore,
       isNoteworthy
     });
+
+    // Fire-and-forget: dispatchAdvisorForEvent no-ops for every eventType
+    // outside its own small allowlist, and never throws (see its own
+    // try/catch) -- either way, it must never slow down or fail this
+    // response, which is why it isn't awaited.
+    dispatchAdvisorForEvent(eventType, businessId).catch(() => {});
 
     res.json({
       success: true,

@@ -15,6 +15,7 @@ import {
   RefreshCw,
   Award
 } from 'lucide-react';
+import { jsPDF } from 'jspdf';
 import { supabase } from '../../lib/db/supabase';
 import { useAuth } from '../../lib/AuthContext';
 import { validateSouthAfricanId } from '../../lib/validation/southAfricanId';
@@ -106,9 +107,20 @@ export function BeneficialOwnership({ businessId }: BeneficialOwnershipProps) {
       const latestDec = declarationData && declarationData.length > 0 ? declarationData[0] : null;
       setDeclaration(latestDec);
 
-      // Check declaration status based on current owners
-      const currentYear = new Date().getFullYear();
-      const deadlineStr = new Date(currentYear, 5, 30).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' }); // End of June
+      // Check declaration status based on current owners.
+      // There is no real per-business CIPC registration/incorporation date
+      // stored anywhere in this app (businesses only has created_at, not a
+      // registration date) -- this used to hardcode "30 June" as THE
+      // deadline for every business, which is simply wrong for most of
+      // them. The real CIPC rule (Companies Act s56, as expanded by the
+      // General Laws Amendment Act 22 of 2022 and the Companies Amendment
+      // Regulations, 2023) ties the annual beneficial ownership filing to
+      // each company's own CIPC registration anniversary date -- due
+      // within 30 business days of that anniversary, the same window as
+      // the annual return -- not one fixed calendar date for every
+      // company. Describing the real rule honestly instead of a
+      // fabricated one-size-fits-all date.
+      const deadlineStr = "Within 30 business days of your company's CIPC registration anniversary date (the same window as your annual return) -- check your exact date on CIPC eServices.";
 
       let statusVal: 'not_started' | 'owners_required' | 'ready' | 'declared' = 'not_started';
       if (latestDec && (latestDec.status === 'declared' || latestDec.status === 'filed')) {
@@ -338,6 +350,83 @@ export function BeneficialOwnership({ businessId }: BeneficialOwnershipProps) {
     alert('Draft saved locally. You can finalize your list of beneficial owners and submit whenever you are ready!');
   };
 
+  // "Download PDF Register" used to be an alert()-only placeholder
+  // claiming to prepare "a PDF Beneficial Ownership Register compiled
+  // with local signature stamp" -- nothing was ever generated. This
+  // builds a real PDF from the real owners/securities already loaded
+  // into this component's own state, following the same plain-jsPDF
+  // pattern as ComplianceAuditReportGenerator.ts, honestly showing "No
+  // beneficial owners declared yet" rather than inventing rows when the
+  // register is empty.
+  const handleDownloadPdfRegister = () => {
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(14);
+    doc.text('Beneficial Ownership Register', 15, 18);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9);
+    doc.setTextColor(100, 116, 139);
+    doc.text(`Generated: ${new Date().toLocaleString()}`, 15, 25);
+    doc.text('Not filed with CIPC -- file this yourself at bizportal.gov.za', 15, 30);
+
+    let y = 42;
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(11);
+    doc.setTextColor(15, 23, 42);
+    doc.text('Beneficial Owners (≥ 5% interest)', 15, y);
+    y += 7;
+
+    if (owners.length === 0) {
+      doc.setFont('helvetica', 'italic');
+      doc.setFontSize(9);
+      doc.setTextColor(100, 116, 139);
+      doc.text('No beneficial owners declared yet.', 15, y);
+      y += 8;
+    } else {
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9);
+      doc.setTextColor(30, 41, 59);
+      owners.forEach((owner, idx) => {
+        doc.text(
+          `${idx + 1}. ${owner.full_name} -- ID/Passport: ${owner.id_number} -- ${owner.nationality} -- ${owner.ownership_percentage}% (${owner.ownership_type})`,
+          15,
+          y
+        );
+        y += 6;
+      });
+      y += 4;
+    }
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(11);
+    doc.setTextColor(15, 23, 42);
+    doc.text('Securities / Members Register', 15, y);
+    y += 7;
+
+    if (securities.length === 0) {
+      doc.setFont('helvetica', 'italic');
+      doc.setFontSize(9);
+      doc.setTextColor(100, 116, 139);
+      doc.text('No securities register entries recorded yet.', 15, y);
+    } else {
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9);
+      doc.setTextColor(30, 41, 59);
+      securities.forEach((sec, idx) => {
+        doc.text(
+          `${idx + 1}. ${sec.shareholder_name} (${sec.shareholder_type}) -- ${sec.share_class}, ${sec.share_count} shares, ${sec.percentage_held}% -- Cert: ${sec.certificate_number}`,
+          15,
+          y
+        );
+        y += 6;
+      });
+    }
+
+    doc.save(`beneficial-ownership-register-${businessId}.pdf`);
+  };
+
   const handleDownloadTemplate = () => {
     // Generate simple csv file layout and download
     const headers = 'Shareholder Name,Type,ID/Registration Number,Share Class,Share Count,Percentage Held,Certificate Number\n';
@@ -412,12 +501,12 @@ export function BeneficialOwnership({ businessId }: BeneficialOwnershipProps) {
           <ul className="text-slate-300 space-y-1 leading-relaxed list-disc list-inside">
             <li>You must declare all individuals holding <strong className="text-slate-100">5% or more</strong> in direct, indirect or beneficial interest.</li>
             <li>All declared beneficial owners must be <strong className="text-slate-100">natural persons</strong> (not corporations or companies).</li>
-            <li>Failure to submit annual records with CIPC annual returns can lead to company deregistration penalty audits.</li>
+            <li>Since mid-2024, CIPC blocks your annual return filing until your beneficial ownership information is current -- outstanding or outdated records can also lead to a compliance notice and an administrative penalty.</li>
             <li>Keep details valid continuously. Submit custom adjustments whenever share allocations change.</li>
           </ul>
           {declarationStatus.deadline && (
             <div className="text-amber-400 font-bold mt-2">
-              📅 Suggested Filing Target Deadline: {declarationStatus.deadline}
+              📅 Filing Deadline: {declarationStatus.deadline}
             </div>
           )}
         </div>
@@ -606,8 +695,8 @@ export function BeneficialOwnership({ businessId }: BeneficialOwnershipProps) {
               <Send className="w-3.5 h-3.5" /> File Amending Declaration
             </button>
             <a 
-              href="#generate-pdf-register" 
-              onClick={(e) => { e.preventDefault(); alert("Preparing PDF Beneficial Ownership Register compiled with local signature stamp...") }}
+              href="#generate-pdf-register"
+              onClick={(e) => { e.preventDefault(); handleDownloadPdfRegister(); }}
               className="bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 font-extrabold py-2 px-4 rounded-xl flex items-center justify-center gap-1.5 transition-all text-center"
             >
               <FileText className="w-3.5 h-3.5" /> Download PDF Register

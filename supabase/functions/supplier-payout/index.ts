@@ -49,14 +49,21 @@ Deno.serve(async (req) => {
       throw new Error(`Supplier not found: ${sErr?.message || supplierId}`);
     }
   
-    // Get user details
+    // Get user details. This used to query the legacy `users` table
+    // (001_initial_schema.sql) -- nothing in the live app inserts into it
+    // any more (see 402_fix_business_ownership.sql, which repointed
+    // businesses.user_id to auth.users for the same reason), so this
+    // threw "User not found" for every real signed-in caller. The real,
+    // live phone column for WhatsApp notifications is profiles.phone,
+    // keyed by the auth user id (see message-processor.ts's identical
+    // real lookup).
     const { data: user, error: uErr } = await supabase
-      .from('users')
-      .select('*')
+      .from('profiles')
+      .select('id, phone')
       .eq('id', userId)
       .single();
     if (uErr || !user) {
-      throw new Error(`User not found: ${uErr?.message || userId}`);
+      throw new Error(`User profile not found: ${uErr?.message || userId}`);
     }
   
     // Calculate fee (8% for supplier pay)

@@ -5,6 +5,12 @@ import crypto from 'crypto';
 import { app } from '../../../backend/server.js';
 import { whatsappRoutes } from '../../../backend/routes/whatsapp';
 
+let mockVoiceParseResult: any = null;
+jest.mock('../../../src/lib/whatsapp/voice-bookkeeping', () => ({
+  downloadWhatsAppMedia: jest.fn().mockResolvedValue({ data: Buffer.from('fake-audio'), mimeType: 'audio/ogg' }),
+  parseVoiceNoteToSale: jest.fn().mockImplementation(async () => mockVoiceParseResult)
+}));
+
 // Mock dependencies
 jest.mock('../../../backend/shared.js', () => ({
   ...jest.requireActual('../../../backend/shared.js'),
@@ -150,6 +156,65 @@ describe('WhatsApp Inbound Webhook Endpoints Integration', () => {
       process.env.WHATSAPP_TOKEN = originalToken;
       process.env.WHATSAPP_PHONE_ID = originalPhoneId;
     }
+  });
+
+  test('POST /api/whatsapp/webhook with a high-confidence voice note logs it through the real text pipeline', async () => {
+    mockVoiceParseResult = {
+      items: [{ name: 'bread', quantity: 1, price: 20 }],
+      total: 40,
+      confidence: 90,
+      uncertainties: []
+    };
+
+    const payload = {
+      entry: [{ changes: [{ value: { messages: [{ id: 'wamid.audio1', from: '+27768883002', type: 'audio', audio: { id: 'media-1' } }] } }] }]
+    };
+    const secret = process.env.WHATSAPP_WEBHOOK_SECRET || 'dev_whatsapp_secret_fallback_smme411';
+    const rawBody = JSON.stringify(payload);
+    const signature = `sha256=${crypto.createHmac('sha256', secret).update(rawBody).digest('hex')}`;
+
+    const res = await request(app)
+      .post('/api/whatsapp/webhook')
+      .set('x-hub-signature-256', signature)
+      .send(payload)
+      .expect(200);
+
+    // No real business is linked to this phone in the test environment, so
+    // the real pipeline honestly falls through to the same onboarding
+    // prompt the text-message test above gets -- what's under test here is
+    // that the voice note was recognized, parsed, and prefixed, not the
+    // deeper ledger-recording path (already covered by
+    // message-processor's own unit tests).
+    expect(res.body.reply).toContain('Voice note heard');
+    expect(res.body.reply).toContain('bread');
+    expect(res.body.reply).toContain('R40');
+    expect(res.body.reply).toContain('90% confident');
+    expect(res.body.intent).toBe('voice_unregistered');
+  });
+
+  test('POST /api/whatsapp/webhook with a low-confidence voice note asks the merchant to confirm instead of silently logging it', async () => {
+    mockVoiceParseResult = {
+      items: [{ name: 'something', quantity: 1, price: 15 }],
+      total: 15,
+      confidence: 30,
+      uncertainties: ['could not hear the item clearly']
+    };
+
+    const payload = {
+      entry: [{ changes: [{ value: { messages: [{ id: 'wamid.audio2', from: '+27768883003', type: 'audio', audio: { id: 'media-2' } }] } }] }]
+    };
+    const secret = process.env.WHATSAPP_WEBHOOK_SECRET || 'dev_whatsapp_secret_fallback_smme411';
+    const rawBody = JSON.stringify(payload);
+    const signature = `sha256=${crypto.createHmac('sha256', secret).update(rawBody).digest('hex')}`;
+
+    const res = await request(app)
+      .post('/api/whatsapp/webhook')
+      .set('x-hub-signature-256', signature)
+      .send(payload)
+      .expect(200);
+
+    expect(res.body.reply).toContain("wasn't confident enough to log it automatically");
+    expect(res.body.reply).not.toContain('R15'); // never silently logs the uncertain amount
   });
 
   test('GET /api/whatsapp/sessions should list active sessions from main app server', async () => {

@@ -430,10 +430,21 @@ export function isValidProviderKey(key) {
   return true;
 }
 
-// DB connection pool
+// DB connection pool. `rejectUnauthorized: false` here used to be
+// unconditional -- that disables TLS certificate verification entirely,
+// meaning a man-in-the-middle with network access between this server and
+// the database could intercept the connection undetected, even in
+// production. Supabase's Postgres endpoints present a publicly-trusted
+// certificate chain, so Node's default CA store already verifies them
+// correctly; this now defaults to verified TLS and only turns verification
+// off if DATABASE_SSL_ALLOW_SELF_SIGNED is explicitly set (e.g. a
+// self-managed Postgres behind a self-signed/internal cert that isn't in
+// the default trust store), rather than disabling it for everyone.
 export const pool = new Pool({
   connectionString: process.env.DATABASE_URL || undefined,
-  ssl: process.env.DATABASE_URL ? { rejectUnauthorized: false } : undefined
+  ssl: process.env.DATABASE_URL
+    ? { rejectUnauthorized: process.env.DATABASE_SSL_ALLOW_SELF_SIGNED !== 'true' }
+    : undefined
 });
 
 // Gemini AI client

@@ -26,7 +26,7 @@ import {
   Mail
 } from 'lucide-react';
 import { SLAContract } from '../../types';
-import { supabase } from '../../lib/db/supabase';
+import { api, parseApiErrorMessage } from '../../lib/api/APIClient';
 import BackButton from '../ui/BackButton';
 import { Card } from '../ui/Card';
 import { Header } from '../layout/Header';
@@ -122,6 +122,7 @@ export function BusinessSupportPage({
   // Human Escalation state
   const [escalateSlaId, setEscalateSlaId] = useState('');
   const [escalateReason, setEscalateReason] = useState('');
+  const [escalatePhone, setEscalatePhone] = useState('');
   const [showEscalateSuccess, setShowEscalateSuccess] = useState(false);
 
   // Avatar states
@@ -132,48 +133,83 @@ export function BusinessSupportPage({
   // Help Ticket state
   const [ticketCategory, setTicketCategory] = useState('Loans & Money');
   const [ticketDescription, setTicketDescription] = useState('');
+  const [ticketPhone, setTicketPhone] = useState('');
   const [activeTickets, setActiveTickets] = useState<SupportTicket[]>([]);
 
-  // Submit help ticket
-  const handleTicketSubmit = (e: React.FormEvent) => {
+  // Submit help ticket -- this used to only ever setActiveTickets in
+  // local component state, so nothing was ever actually sent anywhere;
+  // reloading the page lost every ticket. Now POSTs to the backend,
+  // which calls the same triggerAgentHandoff() the WhatsApp bot uses to
+  // escalate to a human, landing this in the real whatsapp_handoff_tickets
+  // queue an admin actually reviews (GET /api/whatsapp/whatchimp/handoff-queue).
+  const handleTicketSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!ticketDescription.trim()) return;
+    if (!ticketDescription.trim() || !ticketPhone.trim()) return;
 
-    const newTicket: SupportTicket = {
-      id: `T-${Math.floor(1000 + Math.random() * 9000)}`,
-      category: ticketCategory,
-      description: ticketDescription,
-      status: 'pending',
-      createdAt: new Date().toISOString().split('T')[0]
-    };
+    const localId = `T-${Math.floor(1000 + Math.random() * 9000)}`;
+    try {
+      const result = await api.post<{ ticket: { id: string } }>('/whatsapp/support-ticket', {
+        phone: ticketPhone.trim(),
+        businessName,
+        reason: `[${ticketCategory}] ${ticketDescription.trim()}`
+      });
 
-    setActiveTickets(prev => [newTicket, ...prev]);
-    setTicketDescription('');
+      const newTicket: SupportTicket = {
+        id: result.ticket?.id || localId,
+        category: ticketCategory,
+        description: ticketDescription,
+        status: 'pending',
+        createdAt: new Date().toISOString().split('T')[0]
+      };
+      setActiveTickets(prev => [newTicket, ...prev]);
+      setTicketDescription('');
 
-    if (triggerNotification) {
-      triggerNotification("Support Ticket Saved", `Ticket ${newTicket.id} has been saved in this browser. This support flow is not yet connected to a live help desk.`, "info");
+      if (triggerNotification) {
+        triggerNotification("Support Ticket Submitted", `Ticket ${newTicket.id} was sent to the real support queue -- an admin will review it and reach you on ${ticketPhone.trim()}.`, "success");
+      }
+    } catch (err) {
+      if (triggerNotification) {
+        triggerNotification("Submission Failed", parseApiErrorMessage(err, 'Could not submit this ticket. Please try again.'), "alert");
+      }
     }
   };
 
-  // Human Escalation submit
-  const handleEscalateSubmit = (e: React.FormEvent) => {
+  // Human Escalation submit -- same fix as handleTicketSubmit above:
+  // this used to only ever call the optional onEscalateSLA prop and flip
+  // local state, with no real submission anywhere. Now lands in the same
+  // real handoff queue.
+  const handleEscalateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!escalateSlaId || !escalateReason.trim()) return;
+    if (!escalateSlaId || !escalateReason.trim() || !escalatePhone.trim()) return;
 
-    if (onEscalateSLA) {
-      onEscalateSLA(escalateSlaId, escalateReason);
+    const contractLabel = contracts.find(c => c.id === escalateSlaId)?.partnerName || escalateSlaId;
+
+    try {
+      await api.post('/whatsapp/support-ticket', {
+        phone: escalatePhone.trim(),
+        businessName,
+        reason: `[SLA Dispute: ${contractLabel}] ${escalateReason.trim()}`
+      });
+
+      if (onEscalateSLA) {
+        onEscalateSLA(escalateSlaId, escalateReason);
+      }
+      setShowEscalateSuccess(true);
+      setEscalateReason('');
+      setEscalateSlaId('');
+
+      if (triggerNotification) {
+        triggerNotification("Escalation Submitted", `This dispute was sent to the real support queue -- an admin will review it and reach you on ${escalatePhone.trim()}.`, "success");
+      }
+
+      setTimeout(() => {
+        setShowEscalateSuccess(false);
+      }, 4000);
+    } catch (err) {
+      if (triggerNotification) {
+        triggerNotification("Submission Failed", parseApiErrorMessage(err, 'Could not submit this escalation. Please try again.'), "alert");
+      }
     }
-    setShowEscalateSuccess(true);
-    setEscalateReason('');
-    setEscalateSlaId('');
-
-    if (triggerNotification) {
-      triggerNotification("Escalation Logged", "This escalation is saved in this browser only -- it has not been sent to any real support desk or municipal body.", "info");
-    }
-
-    setTimeout(() => {
-      setShowEscalateSuccess(false);
-    }, 4000);
   };
 
   const triggerAvatarSpeak = () => {
@@ -380,7 +416,7 @@ export function BusinessSupportPage({
                 </div>
                 <div>
                   <h2 className="text-sm font-black text-slate-100 uppercase tracking-wider">Official SLA dispute center</h2>
-                  <p className="text-xxs text-slate-400">Escalate partner delivery failures or pricing violations directly onto municipal ledgers</p>
+                  <p className="text-xxs text-slate-400">Escalate partner delivery failures or pricing violations to a real admin-reviewed support queue</p>
                 </div>
               </div>
 
@@ -396,7 +432,7 @@ export function BusinessSupportPage({
 
                     {showEscalateSuccess && (
                       <div className="bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xxs p-3 rounded-xl font-bold flex items-center gap-1.5 animate-bounce">
-                        <CheckCircle2 className="w-4 h-4" /> Escalation saved in this browser only -- not yet sent to any real support desk or municipal body.
+                        <CheckCircle2 className="w-4 h-4" /> Sent to the real support queue for admin review.
                       </div>
                     )}
 
@@ -428,6 +464,18 @@ export function BusinessSupportPage({
                           value={escalateReason}
                           onChange={e => setEscalateReason(e.target.value)}
                           placeholder="Example: Supplier delayed our maize packing for 3 days. We lost clients because bread shelves were empty!"
+                          className="w-full bg-slate-900 border border-slate-800 rounded-xl p-2.5 text-xs text-slate-200 placeholder-slate-550 focus:outline-none"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xxs text-slate-400 font-bold uppercase mb-1">WhatsApp / Phone Number (so an admin can reach you)</label>
+                        <input
+                          type="text"
+                          required
+                          value={escalatePhone}
+                          onChange={e => setEscalatePhone(e.target.value)}
+                          placeholder="eg. +27 71 234 5678"
                           className="w-full bg-slate-900 border border-slate-800 rounded-xl p-2.5 text-xs text-slate-200 placeholder-slate-550 focus:outline-none"
                         />
                       </div>
@@ -514,7 +562,7 @@ export function BusinessSupportPage({
               </div>
               <div>
                 <h2 className="text-sm font-black text-slate-100 uppercase tracking-wider">SMME Support Ticket Log</h2>
-                <p className="text-xxs text-slate-400">Save a support case in this browser. This log is not yet connected to a live help desk.</p>
+                <p className="text-xxs text-slate-400">Submit a support case to the real admin-reviewed queue. "My Active Cases" below lists what you've submitted this session only.</p>
               </div>
             </div>
 
@@ -548,6 +596,18 @@ export function BusinessSupportPage({
                       value={ticketDescription}
                       onChange={e => setTicketDescription(e.target.value)}
                       placeholder="Type details in simple English so Thokozani can coordinate easily."
+                      className="w-full bg-slate-900 border border-slate-800 rounded-xl p-2.5 text-xs text-slate-200 placeholder-slate-550 focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="block text-xxs text-slate-500 font-bold uppercase">WhatsApp / Phone Number (so an admin can reach you) *</label>
+                    <input
+                      type="text"
+                      required
+                      value={ticketPhone}
+                      onChange={e => setTicketPhone(e.target.value)}
+                      placeholder="eg. +27 71 234 5678"
                       className="w-full bg-slate-900 border border-slate-800 rounded-xl p-2.5 text-xs text-slate-200 placeholder-slate-550 focus:outline-none"
                     />
                   </div>
@@ -706,7 +766,7 @@ export function BusinessSupportPage({
                   <span className="bg-blue-500/10 text-blue-400 border border-blue-500/20 px-2 rounded-full text-[9px] font-bold uppercase font-mono">Talk and Message Us</span>
                   <h3 className="font-extrabold text-sm text-slate-100 font-sans">Send Us a Direct Message</h3>
                   <p className="text-xxs text-slate-400 leading-relaxed font-sans mt-1">
-                    Have a question or request about spaza permits, municipal listings, or CIPC applications? This form is not yet connected to a live support team -- it saves your message locally.
+                    Have a question or request about spaza permits, municipal listings, or CIPC applications? This is sent to the real admin-reviewed support queue.
                   </p>
                 </div>
 
@@ -717,9 +777,9 @@ export function BusinessSupportPage({
                       <span className="font-extrabold">Inquiry Sent! 📲</span>
                     </div>
                     <p className="text-slate-300 font-sans leading-relaxed">
-                      Thank you, <strong>{contactName}</strong>. Your message about <strong>{contactTopic}</strong> was saved in this browser. This form is not yet connected to a real support team, so no one will contact you on <strong>{contactPhone}</strong> about it.
+                      Thank you, <strong>{contactName}</strong>. Your message about <strong>{contactTopic}</strong> was sent to the real support queue -- an admin will review it and reach you on <strong>{contactPhone}</strong>.
                     </p>
-                    <button 
+                    <button
                       onClick={() => { setContactSuccess(false); setContactMessage(''); }}
                       className="text-[10px] text-emerald-400 underline font-bold mt-1"
                     >
@@ -727,19 +787,30 @@ export function BusinessSupportPage({
                     </button>
                   </div>
                 ) : (
-                  <form 
-                    onSubmit={(e) => {
+                  <form
+                    onSubmit={async (e) => {
                       e.preventDefault();
                       if (!contactName || !contactPhone || !contactMessage) return;
-                      setContactSuccess(true);
-                      if (triggerNotification) {
-                        triggerNotification(
-                          "Message Saved",
-                          "This form is not yet connected to a real support team.",
-                          "info"
-                        );
+                      try {
+                        await api.post('/whatsapp/support-ticket', {
+                          phone: contactPhone.trim(),
+                          businessName: businessName || contactName.trim(),
+                          reason: `[Contact Us: ${contactTopic}] From ${contactName.trim()}: ${contactMessage.trim()}`
+                        });
+                        setContactSuccess(true);
+                        if (triggerNotification) {
+                          triggerNotification(
+                            "Message Sent",
+                            "This was sent to the real admin-reviewed support queue.",
+                            "success"
+                          );
+                        }
+                      } catch (err) {
+                        if (triggerNotification) {
+                          triggerNotification("Submission Failed", parseApiErrorMessage(err, 'Could not send this message. Please try again.'), "alert");
+                        }
                       }
-                    }} 
+                    }}
                     className="space-y-3 font-sans text-xs"
                     id="contact-us-form"
                   >

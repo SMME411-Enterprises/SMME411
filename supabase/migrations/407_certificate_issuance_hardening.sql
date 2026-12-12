@@ -32,11 +32,25 @@
 -- 4. `certificate_purchases` tracks the Payfast payment lifecycle for a
 --    paid certification tier so the ITN webhook has something durable and
 --    idempotent to confirm against.
--- 5. `wallet_transactions` -- read/written by several revenue features
---    (WalletEngine, the old client-side CertificationRevenue) -- has never
---    existed as a real table either, so the certification fee debit record
---    the ITN handler writes on a confirmed payment has never actually
---    persisted anywhere real. Creating a real table for it.
+-- 5. `certificate_fee_ledger` (originally named `wallet_transactions` here)
+--    -- the certification fee debit record the ITN handler writes on a
+--    confirmed payment has never actually persisted anywhere real.
+--    Creating a real table for it, named for what it actually is: a
+--    write-only audit record of the Payfast fee charge, not a mutation of
+--    any real wallet balance (the fee was already collected externally via
+--    Payfast, so there's no wallet balance to debit here). Named
+--    `wallet_transactions` originally, which collided with
+--    468_wallet_and_pos_sync.sql's real, later-added `wallet_transactions`
+--    table (the actual backend-synced wallet ledger balance.js reads and
+--    writes) -- same table name, two incompatible schemas and two
+--    unrelated live callers (this file's ITN handler vs.
+--    backend/routes/wallet.js). Since `CREATE TABLE IF NOT EXISTS` runs in
+--    file order, this one (407) would always win on a fresh database,
+--    silently breaking every real wallet.js insert (unknown wallet_id/
+--    payment_method columns, and a type CHECK that rejects 'deposit'/
+--    'withdrawal'/...). Renamed here before this ever ran against a real
+--    project (confirmed via a fresh project's empty migration history) --
+--    no data migration needed.
 --
 -- NOTE (historical): this migration originally left a note here that
 -- agency_partners/agency_commissions didn't exist yet, and that the ITN
@@ -119,7 +133,7 @@ DROP POLICY IF EXISTS "certificate_purchases_service_role_all" ON certificate_pu
 CREATE POLICY "certificate_purchases_service_role_all" ON certificate_purchases
   FOR ALL TO service_role USING (true) WITH CHECK (true);
 
-CREATE TABLE IF NOT EXISTS wallet_transactions (
+CREATE TABLE IF NOT EXISTS certificate_fee_ledger (
   id TEXT PRIMARY KEY,
   business_id UUID NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
   amount NUMERIC(12,2) NOT NULL,
@@ -132,15 +146,15 @@ CREATE TABLE IF NOT EXISTS wallet_transactions (
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
-CREATE INDEX IF NOT EXISTS idx_wallet_transactions_business ON wallet_transactions(business_id);
+CREATE INDEX IF NOT EXISTS idx_certificate_fee_ledger_business ON certificate_fee_ledger(business_id);
 
-ALTER TABLE wallet_transactions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE certificate_fee_ledger ENABLE ROW LEVEL SECURITY;
 
-DROP POLICY IF EXISTS "wallet_transactions_owner_select" ON wallet_transactions;
-CREATE POLICY "wallet_transactions_owner_select" ON wallet_transactions
+DROP POLICY IF EXISTS "certificate_fee_ledger_owner_select" ON certificate_fee_ledger;
+CREATE POLICY "certificate_fee_ledger_owner_select" ON certificate_fee_ledger
   FOR SELECT TO authenticated
   USING (business_id IN (SELECT id FROM businesses WHERE user_id = auth.uid()));
 
-DROP POLICY IF EXISTS "wallet_transactions_service_role_all" ON wallet_transactions;
-CREATE POLICY "wallet_transactions_service_role_all" ON wallet_transactions
+DROP POLICY IF EXISTS "certificate_fee_ledger_service_role_all" ON certificate_fee_ledger;
+CREATE POLICY "certificate_fee_ledger_service_role_all" ON certificate_fee_ledger
   FOR ALL TO service_role USING (true) WITH CHECK (true);

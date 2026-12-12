@@ -210,27 +210,59 @@ app.use(helmet({
 }));
 
 // Strict CORS Allowlist Validation
+//
+// This repo's own production domain (smme411.biz / www.smme411.biz --
+// referenced throughout email templates, SEO meta tags, canonical links)
+// was missing from here entirely, relying solely on the ALLOWED_ORIGINS
+// env var being set -- which it never was on the real Fly.io deployment.
+// Every real browser visit sends an Origin/Referer header on asset
+// requests, which the cors() callback below rejects with an Error for any
+// origin not in this list; Express's default error handling then returns
+// a bare 500 for every single asset request, leaving the page blank for
+// every real visitor while curl (which sends no Origin header by default)
+// falsely looked healthy. Hardcoded here the same way localhost is for
+// dev, rather than depending on an easy-to-forget env var for the one
+// domain this app is actually deployed at.
 const defaultAllowedOrigins = [
   'http://localhost:3000',
   'http://127.0.0.1:3000',
   'http://localhost:5173',
-  'http://127.0.0.1:5173'
+  'http://127.0.0.1:5173',
+  'https://smme411.biz',
+  'https://www.smme411.biz',
+  'https://smme411.fly.dev'
 ];
 const envAllowedOrigins = process.env.ALLOWED_ORIGINS
   ? process.env.ALLOWED_ORIGINS.split(',').map(o => o.trim()).filter(Boolean)
   : [];
 const allowedOrigins = [...new Set([...defaultAllowedOrigins, ...envAllowedOrigins])];
 
+// Was also trusting *.google.com unconditionally -- Google sign-in here
+// goes through supabase.auth.signInWithOAuth (GoogleOAuthButton.tsx),
+// which redirects through Supabase's own auth endpoint and back to this
+// app's own origin; no google.com page ever makes a direct cross-origin
+// request to this backend, so that wildcard had no legitimate purpose
+// and, combined with credentials: true, let any Google-hosted page send
+// this backend credentialed requests. Removed outright. *.run.app
+// (a Cloud Run preview/sandbox convenience, same as localhost/127.0.0.1)
+// is kept but now gated to non-production, matching this codebase's
+// established pattern of dev-only fallbacks that never apply in prod --
+// previously it applied unconditionally, so a production deployment
+// still trusted every Cloud Run app on the platform, not just its own.
+// Read fresh per-request (not hoisted to a module-level const) since
+// NODE_ENV is only fixed for the lifetime of a real deployed process --
+// tests mutate it per-case and expect this check to follow.
 app.use(cors({
   origin: (origin, callback) => {
     if (!origin) return callback(null, true);
 
     const isAllowed =
       allowedOrigins.includes(origin) ||
-      origin.endsWith('.run.app') ||
-      origin.endsWith('.google.com') ||
-      /^https?:\/\/localhost(:\d+)?$/.test(origin) ||
-      /^https?:\/\/127\.0\.0\.1(:\d+)?$/.test(origin);
+      (process.env.NODE_ENV !== 'production' && (
+        origin.endsWith('.run.app') ||
+        /^https?:\/\/localhost(:\d+)?$/.test(origin) ||
+        /^https?:\/\/127\.0\.0\.1(:\d+)?$/.test(origin)
+      ));
 
     if (isAllowed) {
       return callback(null, origin);
@@ -262,9 +294,21 @@ app.use(express.json({
   // proved the verified bytes were the same bytes that got processed.
   verify: (req, res, buf) => {
     req.rawBody = buf;
-  }
+  },
+  // Was left at Express's 100kb default, which a real base64-encoded
+  // selfie photo (POST /verify/smile-identity's `selfie` field -- a
+  // compressed phone-camera JPEG is typically 200KB-1.5MB raw, ~33%
+  // larger again once base64-encoded) would exceed, getting rejected
+  // with a 413 before ever reaching that route's own handler. Every
+  // other "upload" route in this codebase (bank-statement/upload, etc.)
+  // only ever takes a documentUrl reference string, not raw image bytes,
+  // so this is the one real case that needs a larger body; raising it
+  // globally (rather than fragmenting body-parser configuration per
+  // route) keeps this single, already-shared parser the one place that
+  // decides it.
+  limit: '5mb'
 }));
-app.use(express.urlencoded({ extended: true }));
+app.use(express.urlencoded({ extended: true, limit: '5mb' }));
 app.use(cookieParser());
 app.use(csrfMiddleware);
 
@@ -274,6 +318,15 @@ app.use('/api', apiLimiter);
 // Apply tighter rate limits to sensitive operations
 app.use('/api/banking', sensitiveLimiter);
 app.use('/api/verification', sensitiveLimiter);
+// verificationRoutes is also mounted bare at /api below (see that mount's
+// own comment -- /api/verify, /api/verify/manual and /api/verify/smile-identity
+// are the real, documented/tested public paths), which only matches the
+// /api/verification prefix above when accessed via that longer path. The
+// bare /api/verify/* path -- the one actually used/tested, and the one
+// that can trigger a real, billed third-party biometric API call on
+// sensitive ID/biometric data -- was falling through to only the generic
+// apiLimiter (300/15min) instead of this tighter limit.
+app.use('/api/verify', sensitiveLimiter);
 app.use('/api/whatsapp/send-compliance', sensitiveLimiter);
 app.use('/api/whatsapp/whatchimp/send', sensitiveLimiter);
 app.use('/api/whatsapp/whatchimp/broadcast', sensitiveLimiter);

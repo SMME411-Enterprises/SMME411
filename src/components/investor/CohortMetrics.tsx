@@ -17,7 +17,6 @@ import {
   AlertTriangle
 } from 'lucide-react';
 import { UnitEconomicsCalculator } from '../../lib/investor/UnitEconomics';
-import { supabase } from '../../lib/db/supabase';
 
 interface CohortData {
   cohort: string;
@@ -76,23 +75,26 @@ export function CohortMetrics() {
     setIsLoading(false);
   };
 
-  // Businesses and certificate_audit_logs are the only tables this browser
-  // client can read platform-wide counts from under RLS (funding_applications
-  // and business_referrals are scoped to the owning row, not platform totals,
-  // and there is no real supplier-transaction-volume or "data moat" count
-  // tracked anywhere yet).
+  // GET /api/investor/platform-stats (backend/routes/investors.js) -- a real
+  // server-side (service-role) read, not a direct anon-key client query.
+  // `businesses` SELECT is owner-scoped under RLS since
+  // supabase/migrations/402_fix_business_ownership.sql, so querying it
+  // directly from this browser client (as this used to do) returned 0/1 for
+  // any investor viewing this page instead of the real platform total;
+  // funding_applications and business_referrals are likewise scoped to the
+  // owning row, not platform totals, and there is no real
+  // supplier-transaction-volume or "data moat" count tracked anywhere yet.
   const loadRealCounts = async () => {
     try {
-      const { count: bizCount } = await supabase.from('businesses').select('*', { count: 'exact', head: true });
-      setRealBusinessCount(bizCount ?? null);
+      const res = await fetch('/api/investor/platform-stats');
+      if (!res.ok) throw new Error(`platform-stats request failed: ${res.status}`);
+      const data = await res.json();
+      setRealBusinessCount(typeof data?.realBusinessCount === 'number' ? data.realBusinessCount : null);
+      setRealCertifiedEventCount(typeof data?.realCertifiedEventCount === 'number' ? data.realCertifiedEventCount : null);
     } catch (e) {
-      console.warn('Could not load real business count:', e);
-    }
-    try {
-      const { count: auditCount } = await supabase.from('certificate_audit_logs').select('*', { count: 'exact', head: true });
-      setRealCertifiedEventCount(auditCount ?? null);
-    } catch (e) {
-      console.warn('Could not load real certificate audit log count:', e);
+      console.warn('Could not load real platform stats:', e);
+      setRealBusinessCount(null);
+      setRealCertifiedEventCount(null);
     }
   };
 

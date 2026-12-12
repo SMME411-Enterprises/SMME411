@@ -37,7 +37,7 @@ const METRIC_KEYWORDS = [
   'impressions', 'conversions', 'rating', 'ctr', 'kpi', 'metric', 'score',
   'percent', 'turnover', 'commission', 'payout', 'disbursed', 'funded',
   'verified', 'compliance', 'reach', 'engagement', 'followers', 'views',
-  'clicks', 'sentiment', 'confidence', 'uptime',
+  'clicks', 'sentiment', 'confidence', 'uptime', 'network',
 ];
 const METRIC_RE = new RegExp(METRIC_KEYWORDS.join('|'), 'i');
 
@@ -99,6 +99,11 @@ const KNOWN_FABRICATION_RISK = new Set([
   'src/lib/modules/PosCalculator.ts',
   'src/lib/wallet/WalletEngine.ts',
   'src/components/investment/InvestmentCalculator.tsx',
+  // EcosystemPortsHub.tsx's sandbox ping simulation: the random `duration`
+  // is cosmetic UI timing for a simulated API-call log entry, and the same
+  // object it's attached to already carries `simulated: true, real: false`
+  // -- not presented as a real network measurement.
+  'src/components/ecosystem/EcosystemPortsHub.tsx',
 ]);
 
 function getAllFiles(dir, acc = []) {

@@ -14,8 +14,7 @@ import {
   ChevronRight,
   Database
 } from 'lucide-react';
-import { supabase } from '../../lib/db/supabase';
-import { 
+import {
   ResponsiveContainer, 
   AreaChart, 
   Area, 
@@ -78,30 +77,40 @@ export function CohortPerformanceDashboard() {
   });
 
   useEffect(() => {
-    function getMonthIndex(createdAtStr?: string): number {
-      if (!createdAtStr) return 4; // fall back to newest month
-      if (createdAtStr.includes('2026-01')) return 0;
-      if (createdAtStr.includes('2026-02')) return 1;
-      if (createdAtStr.includes('2026-03')) return 2;
-      if (createdAtStr.includes('2026-04')) return 3;
-      if (createdAtStr.includes('2026-05')) return 4;
-      
-      const date = new Date(createdAtStr);
-      if (!isNaN(date.getTime()) && date.getFullYear() === 2026) {
-        const m = date.getMonth();
-        if (m >= 0 && m <= 4) return m;
-      }
-      return 4;
-    }
-
+    // Month-bucketing (createdAt -> Jan-May 2026 index) now runs server-side,
+    // in backend/routes/investors.js's getCohortMonthIndex, against the real
+    // service-role-read businesses table -- see the comment in
+    // loadStatsAndCohorts below for why.
     async function loadStatsAndCohorts() {
       try {
-        const { data: rawBusinesses } = await supabase.from('businesses').select('*');
-        if (rawBusinesses && rawBusinesses.length > 0) {
+        // GET /api/investor/cohort-aggregates (backend/routes/investors.js) --
+        // a real server-side (service-role) read, not a direct anon-key client
+        // query. `businesses` SELECT is owner-scoped under RLS since
+        // supabase/migrations/402_fix_business_ownership.sql, so reading it
+        // directly from this browser client (as this used to do, via
+        // `supabase.from('businesses').select('*')`) only ever saw the
+        // viewer's own single row (if any), not the real platform-wide signal
+        // this dashboard's own "blend real signup counts... from the
+        // businesses table" disclosure claims. The backend runs the identical
+        // per-month accumulation below used to run here and returns only the
+        // aggregate sums/counts (no business name, id, or other per-row PII).
+        const res = await fetch('/api/investor/cohort-aggregates');
+        if (!res.ok) throw new Error(`cohort-aggregates request failed: ${res.status}`);
+        const payload = await res.json();
+        const aggregates: Array<{
+          addedCount: number;
+          addedTrustScoreCumulative: number;
+          addedRegisteredCount: number;
+          addedFundingCount: number;
+          addedRevenueCumulative: number;
+          addedFundingAmountCumulative: number;
+        }> = Array.isArray(payload?.aggregates) ? payload.aggregates : [];
+
+        if (aggregates.length > 0 && aggregates.some(a => a.addedCount > 0)) {
           const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May'];
-          
-          // Set up accumulation trackers matching base template cohorts
-          const activeTrackers = BASELINE_COHORTS.map(c => ({
+
+          // Merge base template cohorts with the server-computed aggregates
+          const activeTrackers = BASELINE_COHORTS.map((c, idx) => ({
             month: c.month,
             baseSize: c.baseSize,
             initialScore: c.initialScore,
@@ -109,32 +118,15 @@ export function CohortPerformanceDashboard() {
             fundingRate: c.fundingRate,
             revenueGrowth: c.revenueGrowth,
             complianceRate: c.complianceRate,
-            
-            // local aggregables for newly added business rows
-            addedCount: 0,
-            addedTrustScoreCumulative: 0,
-            addedRegisteredCount: 0,
-            addedFundingCount: 0,
-            addedRevenueCumulative: 0,
-            addedFundingAmountCumulative: 0
-          }));
 
-          rawBusinesses.forEach((b: any) => {
-            const mIdx = getMonthIndex(b.created_at);
-            const target = activeTrackers[mIdx];
-            if (target) {
-              target.addedCount++;
-              target.addedTrustScoreCumulative += (b.trustScore || TRUST_SCORE_BASELINE);
-              if (b.registered || (b.cipcNumber && b.cipcNumber !== 'None')) {
-                target.addedRegisteredCount++;
-              }
-              if (b.fundingReceived && b.fundingReceived > 0) {
-                target.addedFundingCount++;
-              }
-              target.addedRevenueCumulative += Number(b.monthlyRevenue || 0);
-              target.addedFundingAmountCumulative += Number(b.fundingReceived || 0);
-            }
-          });
+            // real aggregates for the matching month, from the server
+            addedCount: aggregates[idx]?.addedCount ?? 0,
+            addedTrustScoreCumulative: aggregates[idx]?.addedTrustScoreCumulative ?? 0,
+            addedRegisteredCount: aggregates[idx]?.addedRegisteredCount ?? 0,
+            addedFundingCount: aggregates[idx]?.addedFundingCount ?? 0,
+            addedRevenueCumulative: aggregates[idx]?.addedRevenueCumulative ?? 0,
+            addedFundingAmountCumulative: aggregates[idx]?.addedFundingAmountCumulative ?? 0
+          }));
 
           // Compute finalized cohorts array
           const computedCohorts: CohortAnalysisItem[] = activeTrackers.map((ac, idx) => {

@@ -97,10 +97,25 @@ function makeChain(tableName: string) {
       return { data: null, error: null };
     }),
     then: (resolve: any) => {
+      // Matches ALL accumulated filters against the row's state BEFORE
+      // applying the update (mirrors Postgres UPDATE ... RETURNING
+      // semantics), the same pattern used by pos-gateway-api.test.ts's mock
+      // -- POST /:id/confirm conditions its loan_disbursements update on id
+      // AND status === 'pending_confirmation' together to atomically claim
+      // the disbursement, so returning data unconditionally would mask a
+      // real claim failure and always report a "successful" claim.
       if (chain.__updatePayload && chain.__filters?.id) {
         if (tableName === 'loan_disbursements') {
           const existing = disbursementStore.get(chain.__filters.id);
-          if (existing) disbursementStore.set(chain.__filters.id, { ...existing, ...chain.__updatePayload });
+          const matches = !!existing && Object.entries(chain.__filters).every(
+            ([field, value]) => existing[field] === value
+          );
+          if (matches) {
+            const updated = { ...existing, ...chain.__updatePayload };
+            disbursementStore.set(chain.__filters.id, updated);
+            return resolve({ data: [updated], error: null });
+          }
+          return resolve({ data: [], error: null });
         } else if (tableName === 'funding_applications') {
           const existing = applicationStore.get(chain.__filters.id);
           if (existing) applicationStore.set(chain.__filters.id, { ...existing, ...chain.__updatePayload });
@@ -300,6 +315,43 @@ describe('Real Loan Disbursement Rail (backend/routes/disbursements.js)', () => 
     expect(secondRes.body.alreadyConfirmed).toBe(true);
     // Funding should not be double-credited by the repeated confirmation.
     expect(business.funding_received).toBe(20000);
+  });
+
+  test('a genuinely concurrent double confirm for the same disbursement only credits funding once', async () => {
+    const genRes = await request(app)
+      .post(`/api/funding/disbursements/${approvedApplication.id}/generate-batch`)
+      .set('Authorization', 'Bearer valid_admin_token')
+      .expect(200);
+    const disbursementId = genRes.headers['x-disbursement-id'];
+
+    const [res1, res2] = await Promise.all([
+      request(app)
+        .post(`/api/funding/disbursements/${disbursementId}/confirm`)
+        .set('Authorization', 'Bearer valid_admin_token')
+        .send({ bankReference: 'FNB-EFT-RACE-1' }),
+      request(app)
+        .post(`/api/funding/disbursements/${disbursementId}/confirm`)
+        .set('Authorization', 'Bearer valid_admin_token')
+        .send({ bankReference: 'FNB-EFT-RACE-2' })
+    ]);
+
+    // Both requests get a 200 (the loser reports alreadyConfirmed instead
+    // of an error, same as the sequential idempotent-confirm case above),
+    // but only the winner's side-effects actually ran -- the atomic claim
+    // on loan_disbursements (.eq('status', 'pending_confirmation')) means
+    // only one of the two concurrent UPDATEs can ever affect a row.
+    expect(res1.status).toBe(200);
+    expect(res2.status).toBe(200);
+    const alreadyConfirmedCount = [res1, res2].filter((r) => r.body.alreadyConfirmed).length;
+    expect(alreadyConfirmedCount).toBe(1);
+
+    // The real bug this guards against: without the atomic claim, both
+    // requests would read status 'pending_confirmation' before either
+    // write landed, and funding_received/total_disbursed would each be
+    // credited twice (R40000 instead of R20000).
+    expect(business.funding_received).toBe(20000);
+    expect(funder.total_disbursed).toBe(20000);
+    expect(disbursementStore.get(disbursementId).status).toBe('confirmed');
   });
 
   test('a genuinely concurrent double generate-batch for the same application is blocked by the DB constraint, not just the app-level pre-check', async () => {

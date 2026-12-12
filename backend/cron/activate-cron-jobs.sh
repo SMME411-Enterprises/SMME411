@@ -9,7 +9,7 @@
 # own cron schedule, so e.g. the daily win summary doesn't fire every 4
 # hours just because the follow-up engine needs to.
 #
-# Usage: activate-cron-jobs.sh [all|daily|followup|advisor-daily|advisor-weekly|certificate-expiry|monthly-performance|benchmark-snapshots|agent-operations]
+# Usage: activate-cron-jobs.sh [all|daily|followup|advisor-daily|advisor-weekly|certificate-expiry|monthly-performance|investor-weekly-report|benchmark-snapshots|agent-operations]
 
 set -uo pipefail
 
@@ -229,6 +229,31 @@ if [ "$TASK" = "all" ] || [ "$TASK" = "monthly-performance" ]; then
       -H "Content-Type: application/json"
   else
     echo "ℹ️  Skipping Monthly Performance Reports -- APP_BASE_URL and/or CRON_SECRET is not set."
+    # See the advisor-daily task above -- a skipped single-task run must
+    # not report green.
+    if [ "$TASK" != "all" ]; then ANY_TASK_FAILED=1; fi
+  fi
+fi
+
+# ====================================================================
+# TASK: INVESTOR WEEKLY REPORT (intended cadence: once weekly, Monday
+# 08:00 UTC)
+#
+# Sends investorWeeklyReport (backend/config/email-templates.js) to every
+# active row in investor_report_subscriptions -- real-time, with real
+# live business/certification counts, no invented growth figures --
+# against POST /api/scheduled-emails/investor-weekly-report. Backs
+# InvestorPitchHub.tsx's "Schedule Weekly Report" button (previously
+# disabled with no backend at all). Same gating as above.
+# ====================================================================
+if [ "$TASK" = "all" ] || [ "$TASK" = "investor-weekly-report" ]; then
+  if [ -n "${APP_BASE_URL:-}" ] && [ -n "${CRON_SECRET:-}" ]; then
+    echo "📧 Triggering Investor Weekly Report..."
+    run_task "Investor Weekly Report" -X POST "${APP_BASE_URL}/api/scheduled-emails/investor-weekly-report" \
+      -H "x-cron-secret: ${CRON_SECRET}" \
+      -H "Content-Type: application/json"
+  else
+    echo "ℹ️  Skipping Investor Weekly Report -- APP_BASE_URL and/or CRON_SECRET is not set."
     # See the advisor-daily task above -- a skipped single-task run must
     # not report green.
     if [ "$TASK" != "all" ]; then ANY_TASK_FAILED=1; fi

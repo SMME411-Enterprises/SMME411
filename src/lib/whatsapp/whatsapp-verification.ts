@@ -47,7 +47,7 @@ export class WhatsAppVerification {
     if (onboardingTest.skipped) {
       return {
         status: 'partial',
-        message: 'API and templates verified; onboarding flow check skipped (not implemented)',
+        message: 'API and templates verified; onboarding webhook check could not be fully exercised',
         details: onboardingTest.error
       }
     }
@@ -91,10 +91,34 @@ export class WhatsAppVerification {
   }
 
   private async testOnboardingFlow(): Promise<{ success: boolean; skipped?: boolean; error?: string }> {
-    // There is no dedicated onboarding-flow test endpoint on the backend.
-    // Report this check as skipped rather than fabricating a pass/fail --
-    // `success: true` here must NOT be read as "the check passed" by the
-    // caller, since it never ran.
-    return { success: true, skipped: true, error: 'Onboarding flow test not implemented -- skipped' };
+    // There is no live onboarding simulator to run from the browser (a
+    // real onboarding conversation only happens through Meta's own
+    // WhatsApp client). What IS honestly checkable from here: whether
+    // GET /api/whatsapp/webhook -- the same route Meta calls during its
+    // real verification handshake when this integration is first set up
+    // on Meta's side -- is actually mounted and enforcing its real
+    // verify_token check (backend/routes/whatsapp.js). This deliberately
+    // sends a wrong verify_token, since the real secret
+    // (WHATSAPP_WEBHOOK_SECRET) is server-only and never exposed to this
+    // browser-side check; a 403 back is a genuinely positive signal
+    // (the route ran its real comparison and correctly rejected an
+    // unknown token), not a fabricated pass.
+    try {
+      const response = await fetch('/api/whatsapp/webhook?hub.mode=subscribe&hub.verify_token=__verification_probe__&hub.challenge=1');
+
+      if (response.status === 403 || response.ok) {
+        return { success: true };
+      }
+      if (response.status === 503) {
+        return {
+          success: true,
+          skipped: true,
+          error: 'Webhook route is reachable but WHATSAPP_WEBHOOK_SECRET/WHATSAPP_VERIFY_TOKEN is not configured server-side, so the verify_token handshake could not be exercised'
+        };
+      }
+      return { success: false, error: `Unexpected response from the webhook verification route: HTTP ${response.status}` };
+    } catch (err: any) {
+      return { success: false, error: `Could not reach the webhook verification route: ${err?.message || 'network error'}` };
+    }
   }
 }

@@ -416,11 +416,21 @@ export class TrustCentreService {
   // Get certification status
   async getCertificationStatus(businessId: string): Promise<any> {
     try {
+      // Also require expiry_date to still be in the future -- nothing in
+      // this codebase ever flips a certificate's status to 'EXPIRED' once
+      // its expiry_date passes (check_expiring_certificates() in
+      // 201_certificate_expiry.sql only surfaces renewal-reminder
+      // candidates, it doesn't expire anything), so a lapsed certificate
+      // could otherwise keep reporting hasCertificate: true -- and keep
+      // counting toward getTrustProgress()'s Trust Level 6 "SMME411
+      // Certified" -- indefinitely. This mirrors the expiry check
+      // CertificateEngine.verifyCertificate() already does correctly.
       const { data, error } = await this.supabase
         .from('certificates')
         .select('*')
         .eq('business_id', businessId)
         .eq('status', 'ACTIVE')
+        .gte('expiry_date', new Date().toISOString())
         .order('issued_date', { ascending: false })
         .limit(1)
         .single();

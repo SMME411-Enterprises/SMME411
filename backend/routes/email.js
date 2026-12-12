@@ -7,6 +7,21 @@ import { requireAdminRole } from '../middleware/adminAuth.js';
 const router = Router();
 const emailService = new EmailService();
 
+// This admin-only test/debug route builds HTML email bodies from an
+// admin-supplied `subject` with no escaping, so a crafted subject could
+// inject markup into a real, actually-sent email. Lower severity than a
+// public-facing injection (requireAdminRole already gates every route in
+// this file), but still worth closing cheaply. Same convention already
+// used in backend/routes/crm.js/kazang.js.
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 // GET /api/email/stats: Retrieve GoDaddy SMTP counts, hourly limits, and logs.
 // The logs array carries real recipient addresses and subject lines for
 // every email this server process has sent -- this used to be reachable
@@ -136,7 +151,7 @@ router.post('/send-test', requireAdminRole, async (req, res) => {
         });
         break;
       default:
-        html = `<p>Test email payload: ${subject}</p>`;
+        html = `<p>Test email payload: ${escapeHtml(subject)}</p>`;
     }
     
     const result = await emailService.sendEmail(
@@ -190,7 +205,7 @@ router.post('/enqueue', requireAdminRole, async (req, res) => {
     if (templateName === 'otpVerification') {
       html = emailTemplates.otpVerification('992381');
     } else {
-      html = `<h3>Test Enqueue Item: ${subject}</h3><p>Processed in queue sequence.</p>`;
+      html = `<h3>Test Enqueue Item: ${escapeHtml(subject)}</h3><p>Processed in queue sequence.</p>`;
     }
     
     const queueItem = await emailQueue.enqueue({

@@ -48,7 +48,5 @@ reference or explain why the original rejection was wrong.
   appeal tiers. If you disagree with the second decision too, the real
   option today is the WhatsApp human-handoff queue
   (`whatsapp_handoff_tickets` -- see `docs/onboarding-guide.md`) or the
-  in-app Support tab's escalation form, which (as that page honestly
-  discloses) is currently saved in-browser only and not yet wired to a live
-  desk -- a genuine gap, not something this dispute feature claims to
-  solve.
+  in-app Support tab's escalation form, which submits to that same real,
+  admin-reviewed queue.

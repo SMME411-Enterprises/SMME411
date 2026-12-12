@@ -231,5 +231,41 @@ export const emailTemplates = {
     </div>
     `,
     `Performance audit update for ${escapeHtml(businessName)}`
+  ),
+
+  // Weekly Investor Platform Report -- real counts only (GET
+  // /api/investor/platform-stats), no invented growth percentages or
+  // illustrative figures. See backend/lib/investor-weekly-report.js.
+  investorWeeklyReport: (investorName, stats) => baseLayout(
+    'Your Weekly SMME411 Platform Report',
+    `
+    <h2 class="title">Weekly Platform Report</h2>
+    <p class="text">Hi ${escapeHtml(investorName || 'there')}, here is this week's real platform snapshot (week ending ${escapeHtml(stats.weekEnding)}).</p>
+
+    <div class="highlight-box" style="text-align: left; padding: 30px;">
+      <h3 style="margin-top: 0; color: #38bdf8; font-size: 15px; font-weight: bold; border-bottom: 1px solid #1e294b; padding-bottom: 10px;">📈 PLATFORM GROWTH</h3>
+      <table style="width: 100%; border-collapse: collapse;">
+        <tr>
+          <td style="color: #94a3b8; font-size: 13px; py: 8px;">Total Registered Businesses</td>
+          <td style="color: #ffffff; font-size: 14px; font-weight: bold; text-align: right;">${escapeHtml(stats.totalBusinesses)}</td>
+        </tr>
+        <tr>
+          <td style="color: #94a3b8; font-size: 13px; py: 8px;">New This Week</td>
+          <td style="color: #34d399; font-size: 14px; font-weight: bold; text-align: right;">+${escapeHtml(stats.newBusinessesThisWeek)}</td>
+        </tr>
+        <tr>
+          <td style="color: #94a3b8; font-size: 13px; py: 8px;">Total Certified Compliance Events</td>
+          <td style="color: #ffffff; font-size: 14px; font-weight: bold; text-align: right;">${escapeHtml(stats.totalCertifiedEvents)}</td>
+        </tr>
+        <tr>
+          <td style="color: #94a3b8; font-size: 13px; py: 8px;">Certified Events This Week</td>
+          <td style="color: #34d399; font-size: 14px; font-weight: bold; text-align: right;">+${escapeHtml(stats.certifiedEventsThisWeek)}</td>
+        </tr>
+      </table>
+    </div>
+
+    <p class="text" style="font-size: 12px;">These are real, live counts pulled directly from the platform database at send time -- not illustrative or projected figures.</p>
+    `,
+    `Weekly platform report: +${escapeHtml(stats.newBusinessesThisWeek)} new businesses this week`
   )
 };

@@ -67,6 +67,19 @@ export function CertificationCentre({
       }
 
       if (result.redirectUrl) {
+        const ALLOWED_HOSTS = ['payfast.co.za'];
+        const isSafeExternalUrl = (url: string, allowedHosts: string[]): boolean => {
+          if (!url) return false;
+          try {
+            const parsed = new URL(String(url).replace(/[\t\n\r]/g, ''));
+            if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
+            return allowedHosts.some((h) => parsed.hostname === h || parsed.hostname.endsWith('.' + h));
+          } catch (e) { return false; }
+        };
+        if (!isSafeExternalUrl(result.redirectUrl, ALLOWED_HOSTS)) {
+          notify('Purchase Failed', 'Received an invalid payment redirect. Please try again.', 'alert');
+          return;
+        }
         notify('Redirecting to Payment', `Taking you to secure Payfast checkout to complete your ${level.name} purchase...`, 'info');
         window.location.href = result.redirectUrl;
         return;

@@ -129,10 +129,10 @@ router.get('/integrations/status', (req, res) => {
       },
       {
         id: 'kazang',
-        name: 'Kazang VAS Gateway',
+        name: 'Lesaka VAS Gateway',
         status: 'sandbox',
         description: 'Airtime, prepaid electricity, and bill payments for spaza merchants',
-        detail: 'No live Kazang gateway credentials are configured; VAS purchases are simulated'
+        detail: 'No live Lesaka gateway credentials are configured; VAS purchases are simulated'
       },
       {
         id: 'payments',

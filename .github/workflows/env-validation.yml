@@ -13,10 +13,10 @@ jobs:
     runs-on: ubuntu-latest
     
     steps:
-    - uses: actions/checkout@v3
-    
+    - uses: actions/checkout@v4
+
     - name: Setup Node.js
-      uses: actions/setup-node@v3
+      uses: actions/setup-node@v4
       with:
         node-version: '20'
         cache: 'npm'
@@ -35,9 +35,11 @@ jobs:
         echo "NODE_ENV=test" >> .env.local
         echo "PORT=3000" >> .env.local
     
-    # Informational only: production variables are managed in Railway, not in
-    # GitHub Actions secrets, so missing secrets are reported as a warning
-    # instead of failing the PR. Remove the if/else to make this a hard gate.
+    # Informational only: production variables are managed on whichever host
+    # is deployed (Railway, Fly.io secrets, or a VPS .env -- see
+    # docs/deployment.md), not in GitHub Actions secrets, so missing secrets
+    # are reported as a warning instead of failing the PR. Remove the
+    # if/else to make this a hard gate.
     - name: Validate environment (informational)
       run: |
         if npm run validate-env; then

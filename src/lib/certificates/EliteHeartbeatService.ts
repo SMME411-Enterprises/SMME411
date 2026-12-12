@@ -1,6 +1,24 @@
 // src/lib/certificates/EliteHeartbeatService.ts
-
-import { supabase } from '../db/supabase';
+//
+// This used to hardcode a "passing" CIPC/SARS/UIF/COIDA compliance result
+// on every call (cipcStatus: 'ACTIVE', sarsTaxPinStatus: 'COMPLIANT', etc,
+// with verified simply set to `level === 'elite'`) and write it into the
+// real `audit_logs` table as a `'SARS & CIPC Verified'` entry attributed
+// to a `'SMME411 Automated Heartbeat Daemon'` actor -- indistinguishable,
+// to a business owner, funder or auditor reading that trail, from a real
+// recurring compliance check. There is no SARS/CIPC/UIF/COIDA registry
+// integration anywhere in this codebase (the live /verify/manual CIPC/SARS
+// routes in backend/routes/trust/verification.js only format-validate a
+// number and explicitly refuse in production for exactly this reason), so
+// that result and that audit-log entry were fabricated every single time.
+//
+// Fixed to report honestly: performHeartbeat() now always returns
+// verified: false with a 'NOT_CONFIGURED'/'PENDING' status in every field,
+// never claims a real check happened, and never writes anything to
+// audit_logs. The 24-hour caching shape is kept only so the existing
+// caller (IntegratedCertificate.tsx's heartbeatResult.nextCheckInHours
+// countdown) keeps working unchanged; nothing is actually re-checked on
+// that schedule since there is nothing real to check yet.
 
 export interface AuditTrailLog {
   event: string;
@@ -15,10 +33,10 @@ export interface HeartbeatCheckResult {
   verified: boolean;
   nextCheckInHours: number;
   details: {
-    cipcStatus: 'ACTIVE' | 'PENDING' | 'INACTIVE';
-    sarsTaxPinStatus: 'COMPLIANT' | 'NON_COMPLIANT';
-    uifStatus: 'IN_GOOD_STANDING' | 'AUDIT_REQUIRED';
-    coidaStatus: 'ACTIVE' | 'PENDING';
+    cipcStatus: 'ACTIVE' | 'PENDING' | 'INACTIVE' | 'NOT_CONFIGURED';
+    sarsTaxPinStatus: 'COMPLIANT' | 'NON_COMPLIANT' | 'NOT_CONFIGURED';
+    uifStatus: 'IN_GOOD_STANDING' | 'AUDIT_REQUIRED' | 'NOT_CONFIGURED';
+    coidaStatus: 'ACTIVE' | 'PENDING' | 'NOT_CONFIGURED';
   };
   auditLogEntry?: AuditTrailLog;
 }
@@ -27,8 +45,12 @@ const STORAGE_KEY_PREFIX = 'smme_elite_heartbeat_';
 
 export class EliteHeartbeatService {
   /**
-   * Performs or retrieves a 24-hour persistent compliance heartbeat check for ELITE-level certificates.
-   * Automatically verifies SARS and CIPC statuses and logs the activity in the audit trail.
+   * Reports the (currently unimplemented) 24-hour compliance heartbeat
+   * state for an ELITE-level certificate. No SARS/CIPC/UIF/COIDA registry
+   * integration exists yet, so this never claims a real verification
+   * happened and never writes to any audit log -- it only honestly
+   * reports "not yet implemented" on the same 24-hour cadence the UI
+   * already expects.
    */
   static performHeartbeat(
     certificateId: string,
@@ -64,63 +86,47 @@ export class EliteHeartbeatService {
       return {
         ran: false,
         timestamp: cachedData.timestamp,
-        verified: cachedData.verified,
+        verified: false,
         nextCheckInHours: remainingHours,
-        details: cachedData.details,
+        details: cachedData.details || this.notConfiguredDetails(),
       };
     }
 
-    // Execute 24-hour compliance check (SARS & CIPC Statuses)
-    const resultDetails: HeartbeatCheckResult['details'] = {
-      cipcStatus: 'ACTIVE',
-      sarsTaxPinStatus: 'COMPLIANT',
-      uifStatus: 'IN_GOOD_STANDING',
-      coidaStatus: 'ACTIVE',
-    };
-
-    const verified = isElite;
-    const auditLogEntry: AuditTrailLog = {
-      event: '24-Hour ELITE Compliance Heartbeat',
-      date: now.toLocaleString('en-ZA', { dateStyle: 'short', timeStyle: 'short' }),
-      actor: 'SMME411 Automated Heartbeat Daemon',
-      status: 'SARS & CIPC Verified',
-    };
+    // No real SARS/CIPC/UIF/COIDA registry integration exists -- report
+    // honestly that nothing was actually verified rather than fabricating
+    // a passing result.
+    const resultDetails: HeartbeatCheckResult['details'] = this.notConfiguredDetails();
 
     const newCheckResult: HeartbeatCheckResult = {
       ran: true,
       timestamp: nowIso,
-      verified,
+      verified: false,
       nextCheckInHours: 24,
       details: resultDetails,
-      auditLogEntry,
+      // No auditLogEntry -- there is nothing real to record, so nothing is
+      // merged into the certificate's visible audit trail and nothing is
+      // written to the database (see the removed asyncSyncAuditLog below).
+      auditLogEntry: undefined,
     };
 
-    // Save persistent heartbeat state
+    // Save persistent heartbeat state (still just an honest "not checked"
+    // marker, kept so the 24-hour cadence/caching behaviour is unchanged).
     try {
       localStorage.setItem(storageKey, JSON.stringify(newCheckResult));
     } catch (err) {
       console.warn('[EliteHeartbeatService] Failed to persist heartbeat state:', err);
     }
 
-    // Optionally sync with Supabase audit log table
-    this.asyncSyncAuditLog(certificateId, auditLogEntry);
-
     return newCheckResult;
   }
 
-  private static async asyncSyncAuditLog(certificateId: string, log: AuditTrailLog) {
-    try {
-      await supabase.from('audit_logs').insert({
-        entity_id: certificateId,
-        entity_type: 'certificate_heartbeat',
-        event: log.event,
-        actor: log.actor,
-        status: log.status,
-        created_at: new Date().toISOString(),
-      });
-    } catch (e) {
-      // Non-blocking fallback
-    }
+  private static notConfiguredDetails(): HeartbeatCheckResult['details'] {
+    return {
+      cipcStatus: 'NOT_CONFIGURED',
+      sarsTaxPinStatus: 'NOT_CONFIGURED',
+      uifStatus: 'NOT_CONFIGURED',
+      coidaStatus: 'NOT_CONFIGURED',
+    };
   }
 
   /**

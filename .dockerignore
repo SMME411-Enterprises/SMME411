@@ -1,33 +1,29 @@
-node_modules/
-dist/
-.next/
-*.tsbuildinfo
-.env
-.env.local
-.env.production
-.env.development
-*.env
-.DS_Store
-stats.json
-db.json
-smme_registry.json
-data/*.json
-
-# Environment variables - NEVER commit these
+# Never let real secrets anywhere near a Docker build context or image --
+# real credentials belong in `fly secrets set`, not baked into a layer.
 .env
 .env.local
 .env.production
 .env.*.local
 !.env.example
 
-# Build, coverage, logs and test artifacts
-build/
-coverage/
+# Safe to exclude: reinstalled/regenerated inside the build, or never
+# read by `npm run build` (including its prebuild lint/integrity checks,
+# which do scan most of the rest of the repo -- so this list stays
+# conservative rather than also excluding tests/docs/.github for a
+# marginal build-context size win).
+node_modules
+dist
+build
+coverage
+.git
+
 *.log
 npm-debug.log*
+
+cypress/videos
+cypress/screenshots
+.DS_Store
 Thumbs.db
-cypress/videos/
-cypress/screenshots/
 
 # scripts/backup-database.js and scripts/restore-database.js only ever write
 # dump files to os.tmpdir(), never here -- this just guards against someone

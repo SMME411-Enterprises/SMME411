@@ -1,4 +1,4 @@
-name: Township Trader OS CI-CD
+name: SMME411 CI/CD
 
 on:
   push:

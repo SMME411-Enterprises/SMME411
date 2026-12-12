@@ -90,6 +90,10 @@ export class EventTracker {
     return this.track(businessId, 'referral_made', 'Referral Made', 'network', data);
   }
 
+  static async trackFundingReferralClicked(businessId: string, data?: any) {
+    return this.track(businessId, 'funding_referral_clicked', 'Funding Referral Clicked', 'funding', data);
+  }
+
   public static async track(
     businessId: string,
     eventType: string,

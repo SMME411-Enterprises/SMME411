@@ -1492,8 +1492,23 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
                       </div>
                       <div className="flex justify-between">
                         <span>Inbound Onboarding Flow:</span>
-                        <span className={whatsappVerifyResults?.status === 'error' ? 'text-rose-400 font-bold' : 'text-amber-400 font-bold'}>
-                          {whatsappVerifyResults?.status === 'error' ? 'FAILED ✗' : whatsappVerifyResults?.status === 'ready' ? 'SKIPPED (NOT IMPLEMENTED)' : 'NOT TESTED'}
+                        {/* 'ready' only happens when testOnboardingFlow() (whatsapp-verification.ts)
+                            actually got a real 403/200 back from the GET /api/whatsapp/webhook
+                            verify_token handshake -- a genuine pass, not a skip. 'partial' with a
+                            string `details` (vs. an array, the missing-templates case) means that
+                            check ran but WHATSAPP_WEBHOOK_SECRET isn't configured server-side. */}
+                        <span className={
+                          whatsappVerifyResults?.status === 'error' ? 'text-rose-400 font-bold' :
+                          whatsappVerifyResults?.status === 'ready' ? 'text-emerald-400 font-bold' :
+                          (whatsappVerifyResults?.status === 'partial' && !Array.isArray(whatsappVerifyResults?.details)) ? 'text-amber-400 font-bold' :
+                          'text-slate-500 font-bold'
+                        }>
+                          {
+                            whatsappVerifyResults?.status === 'error' ? 'FAILED ✗' :
+                            whatsappVerifyResults?.status === 'ready' ? 'VERIFIED ✓' :
+                            (whatsappVerifyResults?.status === 'partial' && !Array.isArray(whatsappVerifyResults?.details)) ? 'NOT CONFIGURED' :
+                            'NOT TESTED'
+                          }
                         </span>
                       </div>
                       <div className="flex justify-between">

@@ -96,7 +96,7 @@ export function KazangServices({
           target: targetId,
           detail: extraDetail,
           // Always true here -- a real (non-simulated) sale resolves via
-          // the "Awaiting Kazang Confirmation" branch above instead, since
+          // the "Awaiting Lesaka Confirmation" branch above instead, since
           // it can only ever complete asynchronously via Kazang's webhook.
           simulated: res.simulated !== false,
           date: new Date().toLocaleDateString('en-ZA', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })

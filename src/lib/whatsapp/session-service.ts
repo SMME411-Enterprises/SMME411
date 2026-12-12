@@ -1,4 +1,5 @@
 // src/lib/whatsapp/session-service.ts - Complete rewrite without fallback
+import { randomInt } from 'crypto';
 import { createSupabaseClient } from '../supabase/safeCreateClient';
 
 export interface WhatsAppSession {
@@ -141,7 +142,14 @@ export class WhatsAppSessionService {
   // only caller.
 
   async generateOTP(phoneNumber: string): Promise<string> {
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    // Math.random() is a predictable PRNG (V8's xorshift128+) with no
+    // security guarantee against prediction -- unsuitable for a real
+    // auth_otp value that gates auth_verified. crypto.randomInt is a
+    // cryptographically secure, uniformly distributed replacement with
+    // the same 6-digit range (this file is server-only, see the
+    // SUPABASE_SERVICE_ROLE_KEY usage above, so Node's crypto module is
+    // always available here).
+    const otp = randomInt(100000, 1000000).toString();
     
     let session = await this.getSession(phoneNumber);
     if (!session) {

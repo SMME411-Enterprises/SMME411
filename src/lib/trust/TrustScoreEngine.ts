@@ -57,6 +57,52 @@ export class TrustScoreEngine {
     platformActivity: 100
   };
 
+  // The canonical all-zero defaults for every component -- used both as
+  // the fallback when a business has no row yet, and (via
+  // mergeWithDefaults) to fill in any component a business hasn't been
+  // scored on yet, so calculateOverallScore()'s weight denominator is
+  // always the full 100, never just the subset of components present in
+  // whatever was last persisted.
+  private readonly DEFAULT_COMPONENT_SCORES: TrustScoreComponents = {
+    identityVerification: 0,
+    businessVerification: 0,
+    compliance: 0,
+    bankingVerification: 0,
+    fundingReadiness: 0,
+    certification: 0,
+    platformActivity: 0
+  };
+
+  // Merges a possibly-partial stored component_scores blob over the full
+  // defaults object, so every one of the 7 known components is always
+  // present (at 0 if never touched) rather than only whichever keys
+  // happen to already exist in the JSONB column. Previously this was a
+  // bare `stored || defaults`, which only fell back to defaults when
+  // `stored` was entirely null/undefined -- a blob with even one real key
+  // (e.g. `{identityVerification: 50}` right after a business's very
+  // first verification) was returned as-is, missing the other 6 keys.
+  // calculateOverallScore() then summed `totalWeight` only over the keys
+  // actually present, so an early-stage business's overall score was
+  // computed against a fraction of the real 100-point weight total
+  // instead of the whole thing -- inflating it by up to 5x (e.g. a lone
+  // identityVerification: 50 produced overall 500 instead of the correct
+  // 100). Unknown keys in `stored` (e.g. from an unvalidated caller) are
+  // deliberately dropped here rather than merged through, since a key
+  // outside the known 7 has no real weight/max and would otherwise poison
+  // calculateOverallScore()'s totals to NaN.
+  private mergeWithDefaults(stored: Partial<TrustScoreComponents> | null | undefined): TrustScoreComponents {
+    const merged = { ...this.DEFAULT_COMPONENT_SCORES };
+    if (stored && typeof stored === 'object') {
+      for (const key of Object.keys(this.DEFAULT_COMPONENT_SCORES) as Array<keyof TrustScoreComponents>) {
+        const value = (stored as any)[key];
+        if (typeof value === 'number' && Number.isFinite(value)) {
+          merged[key] = value;
+        }
+      }
+    }
+    return merged;
+  }
+
   constructor() {
     this.supabase = createServerSupabaseClient();
   }
@@ -69,6 +115,22 @@ export class TrustScoreEngine {
     reason: string,
     metadata?: Record<string, any>
   ): Promise<TrustScoreResult> {
+    // Reject any component name outside the fixed 7-key vocabulary before
+    // touching the database. An unvalidated caller (e.g. a generic
+    // "award points" HTTP route) passing a typo'd or made-up component
+    // name used to fall through silently: COMPONENT_MAX_SCORES[component]
+    // was `undefined`, so the DB function's LEAST(..., NULL) ignored the
+    // cap entirely (an uncapped score), and on the next
+    // calculateOverallScore() call that unknown key's weight was also
+    // `undefined`, turning totalWeightedScore/totalWeight -- and so the
+    // business's entire overall score -- into NaN from then on, since the
+    // bogus key persists in the stored component_scores blob.
+    if (!Object.prototype.hasOwnProperty.call(this.COMPONENT_WEIGHTS, component)) {
+      throw new Error(
+        `Invalid trust score component "${component}". Must be one of: ${Object.keys(this.COMPONENT_WEIGHTS).join(', ')}`
+      );
+    }
+
     // Add points to the specific component (capped at max, floored at 0 --
     // `points` can be negative when reversing a prior award). This used to
     // read the current score, compute the new value in application code,
@@ -113,36 +175,12 @@ export class TrustScoreEngine {
 
       if (error || !data) {
         // Return default scores if none exist
-        return {
-          identityVerification: 0,
-          businessVerification: 0,
-          compliance: 0,
-          bankingVerification: 0,
-          fundingReadiness: 0,
-          certification: 0,
-          platformActivity: 0
-        };
+        return { ...this.DEFAULT_COMPONENT_SCORES };
       }
 
-      return data.component_scores || {
-        identityVerification: 0,
-        businessVerification: 0,
-        compliance: 0,
-        bankingVerification: 0,
-        fundingReadiness: 0,
-        certification: 0,
-        platformActivity: 0
-      };
+      return this.mergeWithDefaults(data.component_scores);
     } catch (err) {
-      return {
-        identityVerification: 0,
-        businessVerification: 0,
-        compliance: 0,
-        bankingVerification: 0,
-        fundingReadiness: 0,
-        certification: 0,
-        platformActivity: 0
-      };
+      return { ...this.DEFAULT_COMPONENT_SCORES };
     }
   }
 
@@ -176,6 +214,16 @@ export class TrustScoreEngine {
     component: keyof TrustScoreComponents,
     score: number
   ): Promise<void> {
+    // Same validation as addPoints() -- this is a separate public entry
+    // point into the same component_scores blob, so it needs its own
+    // guard against an unknown component name rather than relying on
+    // every caller to go through addPoints() first.
+    if (!Object.prototype.hasOwnProperty.call(this.COMPONENT_WEIGHTS, component)) {
+      throw new Error(
+        `Invalid trust score component "${component}". Must be one of: ${Object.keys(this.COMPONENT_WEIGHTS).join(', ')}`
+      );
+    }
+
     // Get current trust score record
     let existing = null;
     try {
@@ -191,30 +239,10 @@ export class TrustScoreEngine {
       }
     } catch (err) {}
 
-    let componentScores: TrustScoreComponents;
-    
-    if (!existing) {
-      // Create new record with default scores
-      componentScores = {
-        identityVerification: 0,
-        businessVerification: 0,
-        compliance: 0,
-        bankingVerification: 0,
-        fundingReadiness: 0,
-        certification: 0,
-        platformActivity: 0
-      };
-    } else {
-      componentScores = existing.component_scores || {
-        identityVerification: 0,
-        businessVerification: 0,
-        compliance: 0,
-        bankingVerification: 0,
-        fundingReadiness: 0,
-        certification: 0,
-        platformActivity: 0
-      };
-    }
+    // mergeWithDefaults ensures every one of the 7 known components is
+    // always present (at 0 if never touched), not just whichever keys
+    // happen to already exist in the stored blob -- see its own comment.
+    const componentScores: TrustScoreComponents = this.mergeWithDefaults(existing?.component_scores);
 
     // Update the specific component. Floored at 0 as well as capped at
     // max -- every caller so far only ever added positive points, but

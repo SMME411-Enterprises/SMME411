@@ -53,11 +53,10 @@ onboarding completion is not cosmetic, it's the actual input to it.
 ## 5. If you get stuck
 
 See `docs/database-restore-runbook.md`'s neighbor docs for operational
-runbooks, or use the in-app Support tab (`BusinessSupportPage.tsx`) --
-note that its "file a ticket" and "escalate" actions are currently honestly
-disclosed in-app as saved locally in your browser only, not yet connected
-to a live help desk. The one real, persisted support channel today is the
-WhatsApp human-handoff queue (`whatsapp_handoff_tickets`): if the WhatsApp
-bot can't answer your question after a couple of tries, it hands you off to
-a real queued ticket reviewed by an admin via
-`GET /api/whatsapp/whatchimp/handoff-queue`.
+runbooks, or use the in-app Support tab (`BusinessSupportPage.tsx`) -- its
+"file a ticket", "escalate", and "Contact Us" actions all submit to the
+same real, admin-reviewed queue the WhatsApp bot escalates into
+(`whatsapp_handoff_tickets`, via `POST /api/whatsapp/support-ticket`): if
+the WhatsApp bot can't answer your question after a couple of tries, it
+hands you off the same way. Either path lands a real ticket reviewed by an
+admin via `GET /api/whatsapp/whatchimp/handoff-queue`.

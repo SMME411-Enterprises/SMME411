@@ -248,6 +248,38 @@ router.get('/financial/trust-centre', async (req, res) => {
   }
 });
 
+// Looks up a financial_recommendations row's owning business and confirms
+// it belongs to the authenticated caller. getFinancialTrustCentre()'s
+// underlying client (createServerSupabaseClient()) prefers the
+// service-role key, which bypasses RLS entirely -- so this ownership
+// check MUST happen here in application code before ever calling into
+// dismissRecommendation/completeRecommendation, the same
+// assertOwnsBusiness pattern every other route in this file already uses
+// for its own :businessId param. Without it, any authenticated caller
+// could dismiss or complete another business's recommendation just by
+// guessing/enumerating its id.
+async function assertOwnsRecommendation(req, res, recommendationId) {
+  const { data: recommendation, error } = await supabase
+    .from('financial_recommendations')
+    .select('business_id')
+    .eq('id', recommendationId)
+    .maybeSingle();
+  if (error) {
+    res.status(500).json({ success: false, error: error.message });
+    return false;
+  }
+  if (!recommendation) {
+    res.status(404).json({ success: false, error: 'Recommendation not found' });
+    return false;
+  }
+  const own = await getOrCreateOwnBusiness(req.user.id);
+  if (own.id !== recommendation.business_id) {
+    res.status(403).json({ success: false, error: 'Forbidden: not your recommendation' });
+    return false;
+  }
+  return true;
+}
+
 // POST /api/financial/recommendations/dismiss
 router.post('/financial/recommendations/dismiss', async (req, res) => {
   try {
@@ -255,6 +287,7 @@ router.post('/financial/recommendations/dismiss', async (req, res) => {
     if (!recommendationId) {
       return res.status(400).json({ success: false, error: 'recommendationId is required' });
     }
+    if (!(await assertOwnsRecommendation(req, res, recommendationId))) return;
     const service = getFinancialTrustCentre();
     await service.dismissRecommendation(recommendationId);
     res.json({ success: true, message: 'Recommendation dismissed successfully' });
@@ -270,6 +303,7 @@ router.post('/financial/recommendations/complete', async (req, res) => {
     if (!recommendationId) {
       return res.status(400).json({ success: false, error: 'recommendationId is required' });
     }
+    if (!(await assertOwnsRecommendation(req, res, recommendationId))) return;
     const service = getFinancialTrustCentre();
     await service.completeRecommendation(recommendationId);
     res.json({ success: true, message: 'Recommendation completed successfully' });

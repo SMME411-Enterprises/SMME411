@@ -3,6 +3,7 @@ import { Router } from 'express';
 import { supabase } from '../shared.js';
 import fs from 'fs';
 import path from 'path';
+import crypto from 'crypto';
 import { logInfo, logWarn } from '../../src/lib/logger.js';
 import { calculateRanking, getRankingTier } from '../../src/lib/directory/ranking-engine.js';
 import { businessHealthEngine } from '../../src/lib/health/BusinessHealthEngine.js';
@@ -529,7 +530,10 @@ router.post('/register', requireFieldAgentRole, async (req, res) => {
     return res.status(400).json({ success: false, error: 'Business name is required' });
   }
 
-  const newId = `b-${name.toLowerCase().replace(/[^a-z0-9]/g, '-')}-${Date.now().toString().slice(-4)}`;
+  // Real UUID -- `businesses.id` is `UUID PRIMARY KEY` (001_initial_schema.sql).
+  // The previous `b-${name}-${timestamp}` string is not valid UUID syntax,
+  // so the Supabase insert below would always be rejected by Postgres.
+  const newId = crypto.randomUUID();
   const newBiz = {
     id: newId,
     name,
@@ -552,17 +556,60 @@ router.post('/register', requireFieldAgentRole, async (req, res) => {
     created_at: new Date().toISOString()
   };
 
+  // Supabase is the durable store of record here, same reasoning as
+  // POST /ledger above: write it first and fail the request honestly if
+  // it errors, instead of committing to the in-memory/file cache and
+  // reporting success regardless. `newBiz` above intentionally carries
+  // several fields (`name`, `city`, `province`, `sector`, `owner_name`,
+  // `phone`, `email`, `revenue_monthly`, `is_verified`) that are NOT real
+  // columns on `businesses` (confirmed against every supabase/migrations/
+  // *.sql -- only `business_name`, `location`, `industry`,
+  // `employee_count`, `monthly_turnover`, `trust_score`, `trust_level` and
+  // `onboarded_by_agent_id` are real) -- that shape stays as the
+  // legacy response/in-memory-cache object (existing callers already
+  // depend on it), but the real Supabase write below uses only real
+  // columns, mapped onto their actual names (`sector`->`industry`,
+  // `revenue_monthly`->`monthly_turnover`, `city`/`province` folded into
+  // the single real `location` column).
+  //
+  // `user_id` is `NOT NULL` with a FK to `auth.users` -- the new trader
+  // has no account yet at this point in the flow, so there's no real
+  // owner id to put here. Attributing the row to the registering agent
+  // (who does have a real auth.users id) is a deliberate, documented
+  // stand-in so this write can actually succeed rather than fail on a
+  // NOT NULL violation; it means the agent's own businesses_owner_*
+  // RLS policies apply to this row until a real ownership-transfer/claim
+  // flow exists for a trader to take over a business a field agent
+  // registered on their behalf (no such flow exists yet anywhere in this
+  // codebase).
+  const dbPayload = {
+    id: newId,
+    user_id: req.agentUser.id,
+    business_name: newBiz.business_name,
+    registration_number: newBiz.registration_number,
+    location: newBiz.location,
+    industry: newBiz.industry,
+    employee_count: newBiz.employee_count,
+    monthly_turnover: newBiz.revenue_monthly,
+    trust_score: newBiz.trust_score,
+    trust_level: newBiz.trust_level,
+    onboarded_by_agent_id: req.agentUser.id,
+    created_at: newBiz.created_at
+  };
+
+  const { error: insertErr } = await supabase.from('businesses').insert(dbPayload);
+  if (insertErr) {
+    logWarn('Supabase business register insert failed:', insertErr.message);
+    return res.status(502).json({
+      success: false,
+      error: 'Could not register this business -- the database write failed. Nothing was saved; please try again.'
+    });
+  }
+
   global.businessStore[newId] = newBiz;
 
   // Save to disk persistence
   savePersistedData();
-
-  // Async save to Supabase DB
-  try {
-    await supabase.from('businesses').insert(newBiz);
-  } catch (dbErr) {
-    logWarn('Supabase business register insert notice:', dbErr.message);
-  }
 
   // welcomeBusiness was built (backend/config/email-templates.js) but never
   // called by a real trigger -- see docs/email_plan.md Phase 5.1. This is

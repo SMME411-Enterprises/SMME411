@@ -7,6 +7,7 @@
 // CertificateEngine) or a direct service-role insert/update -- never the
 // browser-oriented src/lib/db/supabase client AutomatedJourneyEngine used,
 // which this module has no business running under Node.
+import crypto from 'crypto';
 import { TrustScoreEngine } from '../../src/lib/trust/TrustScoreEngine.js';
 import { CertificateEngine } from '../../src/lib/certificates/CertificateEngine.ts';
 import { CertificationLevel } from '../../src/lib/certificates/CertificationLevels.ts';
@@ -65,7 +66,13 @@ export function createOnboardingWorkflowHandlers(supabase) {
       // business at onboarding time (no supplier-matching integration
       // exists yet), same convention AutomatedJourneyEngine.ts already
       // uses rather than inventing a fictional named supplier/discount.
+      // supabase/migrations/413_journey_engine_real_tables.sql declares
+      // `supplier_invitations.id` as `TEXT PRIMARY KEY` with no DEFAULT --
+      // omitting it (as this used to) violates the NOT NULL constraint on
+      // every single call, so this step always failed against a real
+      // Supabase project.
       const { error } = await supabase.from('supplier_invitations').insert({
+        id: crypto.randomUUID(),
         business_id: businessId,
         pool_name: `${business.industry || 'General'} Wholesale Co-Op Pool`,
         supplier_name: 'Pending Wholesale Partner Match',
@@ -77,13 +84,24 @@ export function createOnboardingWorkflowHandlers(supabase) {
     },
 
     async evaluateFundingEligibility({ businessId }) {
-      const { score } = await trustScoreEngine.calculateOverallScore(businessId);
-      // Same >=40 "eligible" bar business.js's /health-check/:id route
-      // already uses for "Eligible for Micro-Debt & SEDA Enterprise
-      // Grants" -- not a new threshold invented for this handler.
-      const overall = typeof score === 'number' ? score : 0;
-      const isEligible = overall >= 40;
-      const eligibleAmount = isEligible ? Math.min(100000, Math.round((overall / 100) * 50000)) : 0;
+      // TrustScoreResult has no `score` field -- the real field is
+      // `overall` (see src/lib/trust/TrustScoreEngine.ts). Destructuring
+      // `score` here always produced `undefined`, which the `typeof ===
+      // 'number'` guard below silently turned into 0 -- every business was
+      // evaluated as scoring zero, never actually eligible.
+      const { overall } = await trustScoreEngine.calculateOverallScore(businessId);
+      // calculateOverallScore() returns a 0-1000 scale (see
+      // src/lib/trust/TrustScoreEngine.ts and supabase/migrations/
+      // 427_trust_score_scale_1000.sql), so it must be normalized back to
+      // the legacy 0-100 scale before applying business.js's
+      // /health-check/:id ">=40 eligible" bar and amount formula, which
+      // this handler is meant to mirror -- that route divides trustScore
+      // by 10 first for the same reason. Comparing the raw 0-1000 value
+      // directly against 40 (as this used to) made the bar trivially low
+      // and maxed out eligibleAmount for even a low/Bronze-tier score.
+      const normalizedScore = (typeof overall === 'number' ? overall : 0) / 10;
+      const isEligible = normalizedScore >= 40;
+      const eligibleAmount = isEligible ? Math.min(100000, Math.round((normalizedScore / 100) * 50000)) : 0;
       const { error } = await supabase.from('funding_eligibility').insert({
         business_id: businessId,
         eligible: isEligible,
@@ -113,7 +131,13 @@ export function createOnboardingWorkflowHandlers(supabase) {
     async scheduleRenewalReminder({ businessId }) {
       const renewalDate = new Date();
       renewalDate.setDate(renewalDate.getDate() + 365);
+      // supabase/migrations/413_journey_engine_real_tables.sql declares
+      // `renewal_reminders.id` as `TEXT PRIMARY KEY` with no DEFAULT --
+      // omitting it (as this used to) violates the NOT NULL constraint on
+      // every single call, so this step always failed against a real
+      // Supabase project.
       const { error } = await supabase.from('renewal_reminders').insert({
+        id: crypto.randomUUID(),
         business_id: businessId,
         title: 'Compliance & Certificate Renewal Notice',
         due_date: renewalDate.toISOString(),

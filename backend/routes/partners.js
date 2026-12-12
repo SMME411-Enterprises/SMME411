@@ -983,12 +983,27 @@ router.post('/commission-payouts/:payoutId/confirm', requireAdminRole, async (re
       return res.status(400).json({ success: false, error: `Payout is '${payout.status}', cannot confirm` });
     }
 
-    await supabase.from('agency_commission_payouts').update({
+    // Atomically claim this payout, the same pattern used by
+    // disbursements.js's /:id/confirm and this file's own generate-batch --
+    // the status checks above only guard against a redelivered/retried
+    // request, not a genuinely concurrent one. The downstream writes here
+    // are idempotent on replay today (re-stamping the same values), so this
+    // was never independently exploitable for a double-credit, but it keeps
+    // the same atomic-claim shape used everywhere else real money status
+    // transitions happen in this codebase, and protects against a future
+    // change here becoming non-idempotent without anyone noticing.
+    const { data: claimedRows, error: claimErr } = await supabase.from('agency_commission_payouts').update({
       status: 'confirmed',
       bank_confirmation_reference: bankReference,
       confirmed_by: req.adminUser.id,
       confirmed_at: new Date().toISOString()
-    }).eq('id', payout.id);
+    }).eq('id', payout.id).eq('status', 'pending_confirmation').select('id');
+
+    if (claimErr) throw claimErr;
+    if (!claimedRows || claimedRows.length === 0) {
+      logInfo(`[Partners] Commission payout ${payout.id} already claimed by a concurrent confirm request.`);
+      return res.json({ success: true, alreadyConfirmed: true });
+    }
 
     // Referrals are now claimed atomically at generate-batch time (see the
     // comment there) -- this re-stamp is just a defensive no-op for any

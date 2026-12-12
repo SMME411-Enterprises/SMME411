@@ -82,80 +82,17 @@ export const trustStackService = {
       return [];
     }
     return data || [];
-  },
-
-  /**
-   * Associate a verifier proof with a trust element for a business.
-   * This automatically recalculates and increases the business's overall Trust Score.
-   */
-  async addTrustVerification(
-    businessId: string,
-    elementId: string,
-    proof: any = {},
-    verifiedBy: string = 'system'
-  ): Promise<{ success: boolean; data?: any; error?: string }> {
-    try {
-      // Fetch the element first to know its weight
-      const elements = await this.getTrustElements();
-      const element = elements.find(e => e.id === elementId);
-      if (!element) {
-        return { success: false, error: 'Trust element not found' };
-      }
-
-      // Check if already verified
-      const existingItems = await this.getBusinessTrustStack(businessId);
-      const isAlreadyVerified = existingItems.some(item => item.element_id === elementId && item.status === 'verified');
-
-      // Create or update the business trust stack verification link
-      const verificationRecord = {
-        id: `bts-${Date.now()}`,
-        business_id: businessId,
-        element_id: elementId,
-        status: 'verified' as const,
-        verified_at: new Date().toISOString(),
-        verified_by: verifiedBy,
-        verification_proof: proof,
-        expiration_date: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString().split('T')[0], // 1 year expiry
-        updated_at: new Date().toISOString()
-      };
-
-      const { data, error } = await supabase
-        .from('business_trust_stack')
-        .upsert(verificationRecord);
-
-      if (error) {
-        return { success: false, error: error.message || 'Database insert failed' };
-      }
-
-      // If it's a new verification, add the points weight to the business's overall trustScore
-      if (!isAlreadyVerified) {
-        // Fetch current business
-        const { data: business } = await supabase
-          .from('businesses')
-          .select('*')
-          .eq('id', businessId)
-          .maybeSingle();
-
-        if (business) {
-          const currentScore = Number(business.trustScore || business.trust_score || 45);
-          const newScore = Math.min(100, currentScore + element.points_weight);
-          
-          await supabase
-            .from('businesses')
-            .update({ 
-              trustScore: newScore,
-              trust_score: newScore,
-              updated_at: new Date().toISOString()
-            })
-            .eq('id', businessId);
-            
-          console.log(`[Trust Engine] Added ${element.points_weight} points to business ${businessId}. New score: ${newScore}`);
-        }
-      }
-
-      return { success: true, data: verificationRecord };
-    } catch (err: any) {
-      return { success: false, error: err.message || 'Verification execution failed' };
-    }
   }
+
+  // addTrustVerification() used to live here: a second, unused path that
+  // wrote verification rows into business_trust_stack and bumped
+  // businesses.trustScore/trust_score directly on a hardcoded 0-100 scale
+  // (stale since the real scale moved to 0-1000 in
+  // 427_trust_score_scale_1000.sql). supabase/migrations/
+  // 422_fix_overpermissive_rls_policies.sql's own comment confirms it was
+  // "unreferenced anywhere in the app today" when its RLS policy was
+  // locked down, and no caller has been added since (TrustStackDashboard.tsx
+  // only reads getTrustCategories/getTrustElements/getBusinessTrustStack
+  // above). Removed as dead code rather than left to silently drift
+  // further from the real trust score scale.
 };

@@ -267,5 +267,66 @@ export const emailTemplates = {
     <p class="text" style="font-size: 12px;">These are real, live counts pulled directly from the platform database at send time -- not illustrative or projected figures.</p>
     `,
     `Weekly platform report: +${escapeHtml(stats.newBusinessesThisWeek)} new businesses this week`
+  ),
+
+  // Monthly Funder Portfolio Report -- real counts and amounts computed
+  // from this funder's own funding_applications rows at send time, same
+  // as investorWeeklyReport. See backend/lib/funder-portfolio-report.js.
+  funderPortfolioReport: (funderName, stats) => baseLayout(
+    'Your Monthly SMME411 Portfolio Report',
+    `
+    <h2 class="title">Your ${escapeHtml(stats.period)} Portfolio Report</h2>
+    <p class="text">Hi ${escapeHtml(funderName || 'there')}, here is your real portfolio snapshot for ${escapeHtml(stats.period)}.</p>
+
+    <div class="highlight-box" style="text-align: left; padding: 30px;">
+      <h3 style="margin-top: 0; color: #38bdf8; font-size: 15px; font-weight: bold; border-bottom: 1px solid #1e294b; padding-bottom: 10px;">📋 APPLICATIONS</h3>
+      <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
+        <tr>
+          <td style="color: #94a3b8; font-size: 13px; py: 8px;">New This Period</td>
+          <td style="color: #34d399; font-size: 14px; font-weight: bold; text-align: right;">+${escapeHtml(stats.newApplicationsThisPeriod)}</td>
+        </tr>
+        <tr>
+          <td style="color: #94a3b8; font-size: 13px; py: 8px;">Total Applications (all time)</td>
+          <td style="color: #ffffff; font-size: 14px; font-weight: bold; text-align: right;">${escapeHtml(stats.totalApplications)}</td>
+        </tr>
+        <tr>
+          <td style="color: #94a3b8; font-size: 13px; py: 8px;">Pending Review</td>
+          <td style="color: #fbbf24; font-size: 14px; font-weight: bold; text-align: right;">${escapeHtml(stats.pendingCount)}</td>
+        </tr>
+        <tr>
+          <td style="color: #94a3b8; font-size: 13px; py: 8px;">Approved</td>
+          <td style="color: #ffffff; font-size: 14px; font-weight: bold; text-align: right;">${escapeHtml(stats.approvedCount)}</td>
+        </tr>
+        <tr>
+          <td style="color: #94a3b8; font-size: 13px; py: 8px;">Rejected</td>
+          <td style="color: #ffffff; font-size: 14px; font-weight: bold; text-align: right;">${escapeHtml(stats.rejectedCount)}</td>
+        </tr>
+        ${stats.avgDecisionDays != null ? `
+        <tr>
+          <td style="color: #94a3b8; font-size: 13px; py: 8px;">Avg. Time to Decision</td>
+          <td style="color: #ffffff; font-size: 14px; font-weight: bold; text-align: right;">${escapeHtml(stats.avgDecisionDays)} day(s)</td>
+        </tr>` : ''}
+      </table>
+
+      <h3 style="color: #34d399; font-size: 15px; font-weight: bold; border-bottom: 1px solid #1e294b; padding-bottom: 10px; margin-top: 20px;">💰 PORTFOLIO VALUE</h3>
+      <table style="width: 100%; border-collapse: collapse;">
+        <tr>
+          <td style="color: #94a3b8; font-size: 13px; py: 8px;">Total Disbursed (all time)</td>
+          <td style="color: #ffffff; font-size: 14px; font-weight: bold; text-align: right;">R${escapeHtml(Number(stats.totalDisbursed || 0).toLocaleString())}</td>
+        </tr>
+        <tr>
+          <td style="color: #94a3b8; font-size: 13px; py: 8px;">Approved, Not Yet Disbursed</td>
+          <td style="color: #ffffff; font-size: 14px; font-weight: bold; text-align: right;">R${escapeHtml(Number((stats.totalApprovedAmount || 0) - (stats.totalDisbursed || 0)).toLocaleString())}</td>
+        </tr>
+        <tr>
+          <td style="color: #94a3b8; font-size: 13px; py: 8px;">Pending Review</td>
+          <td style="color: #ffffff; font-size: 14px; font-weight: bold; text-align: right;">R${escapeHtml(Number(stats.totalPendingAmount || 0).toLocaleString())}</td>
+        </tr>
+      </table>
+    </div>
+
+    <p class="text" style="font-size: 12px;">These are real, live figures from your own application pipeline at send time -- not illustrative or projected numbers.</p>
+    `,
+    `Portfolio report for ${escapeHtml(stats.period)}: ${escapeHtml(stats.newApplicationsThisPeriod)} new application(s)`
   )
 };

@@ -11,6 +11,7 @@ import { requireCronSecret } from '../middleware/cronAuth.js';
 import { sendCertificateExpiryReminders } from '../lib/certificate-expiry-reminders.js';
 import { sendMonthlyPerformanceReports } from '../lib/monthly-performance-reports.js';
 import { sendInvestorWeeklyReports } from '../lib/investor-weekly-report.js';
+import { sendFunderPortfolioReports } from '../lib/funder-portfolio-report.js';
 import { logError } from '../../src/lib/logger.js';
 
 const router = Router();
@@ -45,5 +46,11 @@ router.post('/monthly-performance-reports', requireCronSecret, cronRoute('monthl
 // once weekly. Sends investorWeeklyReport to every active row in
 // investor_report_subscriptions, covering the 7 days that just ended.
 router.post('/investor-weekly-report', requireCronSecret, cronRoute('investor-weekly-report', sendInvestorWeeklyReports));
+
+// POST /api/scheduled-emails/funder-portfolio-report -- intended cadence:
+// once monthly (1st of the month). Sends funderPortfolioReport to every
+// active, emailable row in funder_profiles, covering the month that just
+// ended, computed from that funder's own funding_applications rows.
+router.post('/funder-portfolio-report', requireCronSecret, cronRoute('funder-portfolio-report', sendFunderPortfolioReports));
 
 export { router as scheduledEmailsRoutes };

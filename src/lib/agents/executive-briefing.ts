@@ -50,7 +50,13 @@ export class ExecutiveBriefingAgent {
   constructor() {
     this.supabase = createServerSupabaseClient();
 
-    const apiKey = process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY;
+    // VITE_GEMINI_API_KEY used to be accepted here as a fallback -- this
+    // class only ever runs server-side today, but Vite statically inlines
+    // any VITE_-prefixed env var into the public client bundle the moment
+    // any client code path imports a module that references it, so that
+    // fallback was a live secret-leak footgun waiting for someone to set
+    // the var thinking it fed a frontend widget.
+    const apiKey = process.env.GEMINI_API_KEY;
     this.hasApiKey = !!apiKey;
     this.gemini = new GoogleGenAI({ apiKey: apiKey || 'placeholder-api-key' });
   }

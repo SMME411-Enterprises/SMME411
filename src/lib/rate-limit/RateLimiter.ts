@@ -29,7 +29,11 @@ export const ENDPOINT_LIMITS: Record<string, RateLimitConfig> = {
   '/api/ideas/generate': { windowMs: 60 * 1000, maxRequests: 10 },
   '/api/gemini/search': { windowMs: 60 * 1000, maxRequests: 20 },
   '/api/gemini/ask': { windowMs: 60 * 1000, maxRequests: 20 },
-  '/api/gemini/index': { windowMs: 60 * 1000, maxRequests: 10 }
+  '/api/gemini/index': { windowMs: 60 * 1000, maxRequests: 10 },
+  // AgentOrchestrator.processRequest's real, billed Gemini calls --
+  // previously only sat behind the generic per-IP apiLimiter (300/15min),
+  // far looser than every other Gemini-calling route above.
+  '/api/agents/request': { windowMs: 60 * 1000, maxRequests: 10 }
 };
 
 export class RateLimiter {

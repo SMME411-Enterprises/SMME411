@@ -12,8 +12,7 @@ export const fundingPrograms = {
         verification_required: ["Permit or CIPC", "SA Identity", "Ledger/Bank"]
       },
       application_url: "https://www.spazashopfund.co.za",
-      deadlines: "Rolling / Active National Support",
-      success_rate: 88
+      deadlines: "Rolling / Active National Support"
     },
     sefa: {
       name: "SEFA - Small Enterprise Finance Agency",
@@ -26,8 +25,7 @@ export const fundingPrograms = {
         verification_required: ["Bank", "Business"]
       },
       application_url: "https://sefa.org.za",
-      deadlines: "Rolling",
-      success_rate: 65
+      deadlines: "Rolling"
     },
     seda: {
       name: "SEDA - Small Enterprise Development Agency",
@@ -40,8 +38,7 @@ export const fundingPrograms = {
         verification_required: ["Business Registration", "Identity"]
       },
       application_url: "http://www.seda.org.za",
-      deadlines: "Quarterly",
-      success_rate: 75
+      deadlines: "Quarterly"
     },
     nef: {
       name: "NEF - National Empowerment Fund",
@@ -54,8 +51,7 @@ export const fundingPrograms = {
         verification_required: ["Bank", "Business", "SARS"]
       },
       application_url: "https://nef.co.za",
-      deadlines: "Quarterly",
-      success_rate: 45
+      deadlines: "Quarterly"
     }
   }
 };

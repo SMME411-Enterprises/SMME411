@@ -810,7 +810,13 @@ router.get('/health-check/:id/detailed', async (req, res) => {
 router.get('/me', requireAuthenticatedUser, async (req, res) => {
   try {
     const business = await getOrCreateOwnBusiness(req.user.id);
-    res.json({ success: true, id: business.id, name: business.name });
+    res.json({
+      success: true,
+      id: business.id,
+      name: business.name,
+      trust_score: business.trust_score ?? null,
+      monthly_turnover: business.monthly_turnover ?? null
+    });
   } catch (err) {
     logWarn('[Business] /me lookup failed:', err.message);
     res.status(500).json({ success: false, error: 'Could not resolve your business.' });

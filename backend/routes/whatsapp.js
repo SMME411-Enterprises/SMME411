@@ -5,6 +5,7 @@ import { getWhatsAppSessionService } from '../../src/lib/whatsapp/session-servic
 import { supabase } from '../shared.js';
 import { logInfo, logWarn, logError } from '../../src/lib/logger.js';
 import { processWhatsAppMessage, getHandoffQueue, triggerAgentHandoff } from '../../src/lib/whatsapp/message-processor.js';
+import { downloadWhatsAppMedia, parseVoiceNoteToSale } from '../../src/lib/whatsapp/voice-bookkeeping.js';
 import { sendWhatsAppMessage, sendBroadcastCampaign, getOptOutList } from '../../src/lib/whatsapp/whatchimp-client.js';
 import { WHATCHIMP_TEMPLATES } from '../../src/lib/whatsapp/templates.js';
 import { safeCompareHmac, getRawBody } from '../lib/webhookAuth.js';
@@ -195,15 +196,12 @@ router.post('/webhook', verifyWhatsAppSignature, async (req, res) => {
   try {
     const payload = req.body;
     let from = '';
-    let text = '';
 
     const standardMsg = payload.entry?.[0]?.changes?.[0]?.value?.messages?.[0];
     if (standardMsg) {
       from = standardMsg.from || '';
-      text = standardMsg.text?.body || '';
     } else {
       from = payload.from || '';
-      text = payload.text || payload.message || '';
     }
 
     if (!from) {
@@ -215,11 +213,45 @@ router.post('/webhook', verifyWhatsAppSignature, async (req, res) => {
       return res.json({ status: 'success', duplicate: true });
     }
 
+    // Real WhatsApp voice notes -- Meta's Cloud API delivers these as
+    // type: 'audio' with a media id, not inline text. Nothing in this app
+    // handled this message type before (confirmed by grep: voice notes
+    // were silently ignored). Below the 70% confidence threshold, this
+    // asks the merchant to confirm by typing rather than guessing an
+    // amount that could be wrong in a real financial record -- the
+    // fallback text routes through the exact same intent classifier as
+    // any other message, so a low-confidence voice note still gets a
+    // real, helpful reply instead of a bespoke dead end.
+    let text = '';
+    let isVoiceNote = false;
+    let voiceNoteHeardLine = '';
+
+    if (standardMsg?.type === 'audio' && standardMsg.audio?.id) {
+      isVoiceNote = true;
+      const media = await downloadWhatsAppMedia(standardMsg.audio.id);
+      const parsed = media ? await parseVoiceNoteToSale(media.data, media.mimeType) : null;
+
+      if (parsed && parsed.confidence >= 70 && parsed.total > 0) {
+        const itemNames = parsed.items.map(i => i.name).filter(Boolean).join(', ');
+        text = `sale R${parsed.total}${itemNames ? ' ' + itemNames : ''}`;
+        voiceNoteHeardLine = `🎤 _Voice note heard:_ ${itemNames || 'a sale'} -- R${parsed.total} (${parsed.confidence}% confident)\n\n`;
+      } else {
+        const heard = parsed?.items?.length ? parsed.items.map(i => i.name).join(', ') : null;
+        text = heard ? `I couldn't confidently log that voice note. Reply with something like "sale R40 ${heard}" to log it exactly.` : 'help';
+        voiceNoteHeardLine = heard
+          ? `🎤 I heard something about "${heard}" but wasn't confident enough to log it automatically.\n\n`
+          : `🎤 I couldn't clearly make out a sale in that voice note.\n\n`;
+      }
+    } else {
+      text = standardMsg?.text?.body || payload.text || payload.message || '';
+    }
+
     const result = await processWhatsAppMessage(from, text);
+    const finalReply = voiceNoteHeardLine + result.response;
 
     let outgoingDispatch = null;
     try {
-      outgoingDispatch = await sendMetaWhatsAppMessage(from, result.response);
+      outgoingDispatch = await sendMetaWhatsAppMessage(from, finalReply);
     } catch (sendErr) {
       logWarn('⚠️ [Meta Webhook Outgoing Dispatch Warning]:', sendErr.message);
       outgoingDispatch = { sent: false, reason: 'send_failed' };
@@ -227,8 +259,8 @@ router.post('/webhook', verifyWhatsAppSignature, async (req, res) => {
 
     res.json({
       status: 'success',
-      reply: result.response,
-      intent: result.intent,
+      reply: finalReply,
+      intent: isVoiceNote ? `voice_${result.intent}` : result.intent,
       handoffAlert: result.handoffAlert || false,
       outgoingDispatch
     });

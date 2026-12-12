@@ -9,7 +9,7 @@
 # own cron schedule, so e.g. the daily win summary doesn't fire every 4
 # hours just because the follow-up engine needs to.
 #
-# Usage: activate-cron-jobs.sh [all|daily|followup|advisor-daily|advisor-weekly|certificate-expiry|monthly-performance|investor-weekly-report|benchmark-snapshots|agent-operations]
+# Usage: activate-cron-jobs.sh [all|daily|followup|advisor-daily|advisor-weekly|certificate-expiry|monthly-performance|funder-portfolio-report|investor-weekly-report|benchmark-snapshots|agent-operations]
 
 set -uo pipefail
 
@@ -229,6 +229,33 @@ if [ "$TASK" = "all" ] || [ "$TASK" = "monthly-performance" ]; then
       -H "Content-Type: application/json"
   else
     echo "ℹ️  Skipping Monthly Performance Reports -- APP_BASE_URL and/or CRON_SECRET is not set."
+    # See the advisor-daily task above -- a skipped single-task run must
+    # not report green.
+    if [ "$TASK" != "all" ]; then ANY_TASK_FAILED=1; fi
+  fi
+fi
+
+# ====================================================================
+# TASK: FUNDER PORTFOLIO REPORT (intended cadence: once monthly, 1st at
+# 07:45 UTC)
+#
+# Sends funderPortfolioReport (backend/config/email-templates.js) to
+# every active, emailable row in funder_profiles, covering the month
+# that just ended, computed from that funder's own funding_applications
+# rows -- against POST /api/scheduled-emails/funder-portfolio-report.
+# Same gating as above. (A municipality-portfolio equivalent was
+# considered but is not buildable honestly today -- no real municipality
+# identity/contact or business-to-municipality linkage exists yet; see
+# backend/lib/funder-portfolio-report.js's header comment.)
+# ====================================================================
+if [ "$TASK" = "all" ] || [ "$TASK" = "funder-portfolio-report" ]; then
+  if [ -n "${APP_BASE_URL:-}" ] && [ -n "${CRON_SECRET:-}" ]; then
+    echo "📊 Triggering Funder Portfolio Report..."
+    run_task "Funder Portfolio Report" -X POST "${APP_BASE_URL}/api/scheduled-emails/funder-portfolio-report" \
+      -H "x-cron-secret: ${CRON_SECRET}" \
+      -H "Content-Type: application/json"
+  else
+    echo "ℹ️  Skipping Funder Portfolio Report -- APP_BASE_URL and/or CRON_SECRET is not set."
     # See the advisor-daily task above -- a skipped single-task run must
     # not report green.
     if [ "$TASK" != "all" ]; then ANY_TASK_FAILED=1; fi

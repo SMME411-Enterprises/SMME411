@@ -15,6 +15,7 @@ import { KnowledgeLoader } from '../../src/lib/agents/knowledge-loader';
 import { requireAuthenticatedUser, requireAdminRole } from '../middleware/adminAuth.js';
 import { getOrCreateOwnBusiness } from '../lib/business-ownership.js';
 import { supabase } from '../shared.js';
+import { rateLimitMiddleware } from '../../src/lib/rate-limit/RateLimiter.ts';
 
 const router = Router();
 const orchestrator = new AgentOrchestrator();
@@ -46,7 +47,7 @@ async function assertOwnsBusiness(req, res, businessId) {
   return true;
 }
 
-router.post('/agents/request', async (req, res) => {
+router.post('/agents/request', rateLimitMiddleware('/api/agents/request'), async (req, res) => {
   try {
     const { businessId, intent, contentType, data } = req.body || {};
     if (!businessId || !intent) {

@@ -363,7 +363,7 @@ export function AIAdvisorDashboard({ businessInfo, triggerNotification, onNaviga
 
       {activeSubView === 'orchestrator' && (
         <div className="animate-fade-in">
-          <AgentOrchestratorPanel businessId={businessId} userId="usr-soweto-001" triggerNotification={triggerNotification} />
+          <AgentOrchestratorPanel businessId={businessId} triggerNotification={triggerNotification} />
         </div>
       )}
 

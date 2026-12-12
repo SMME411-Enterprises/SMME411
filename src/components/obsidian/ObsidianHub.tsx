@@ -1,5 +1,5 @@
 // src/components/obsidian/ObsidianHub.tsx
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { 
   Folder, 
   FileText, 
@@ -21,6 +21,8 @@ import {
 } from 'lucide-react';
 import { FundingAdvisorWithMemory, FUNDING_ADVISOR_MODEL } from '../../lib/ai/AgentWithMemory';
 import { ObsidianNoteManager } from '../../lib/obsidian/note-manager';
+import { ObsidianMCPClient, getStoredObsidianConfig, setStoredObsidianConfig } from '../../lib/obsidian/mcp-client';
+import { api } from '../../lib/api/APIClient';
 
 interface SchemaNode {
   name: string;
@@ -32,7 +34,7 @@ interface SchemaNode {
 
 export function ObsidianHub() {
   const [activeTab, setActiveTab] = useState<'vault' | 'agent' | 'architecture'>('vault');
-  const [selectedBusiness, setSelectedBusiness] = useState<string>('b-gugulethu-trader');
+  const [selectedBusiness, setSelectedBusiness] = useState<string>('');
   const [selectedFile, setSelectedFile] = useState<string>('Business Timelines/{businessId}.md');
   const [fileContent, setFileContent] = useState<string>('');
   const [advisorLogs, setAdvisorLogs] = useState<string[]>([]);
@@ -40,6 +42,24 @@ export function ObsidianHub() {
   const [resultWasTemplateFallback, setResultWasTemplateFallback] = useState(false);
   const [runningAdvisor, setRunningAdvisor] = useState<boolean>(false);
   const [savingFile, setSavingFile] = useState<boolean>(false);
+
+  // Real businesses this admin can select, replacing two hardcoded fake
+  // companies ("Gugulethu Traders Pty Ltd", "Vukani Spaza") that used to
+  // appear in this dropdown regardless of what businesses actually exist.
+  const [realBusinesses, setRealBusinesses] = useState<Array<{ id: string; name: string }>>([]);
+  const [loadingBusinesses, setLoadingBusinesses] = useState(true);
+
+  // Obsidian connection config/state. OBSIDIAN_API_KEY/OBSIDIAN_URL read
+  // via process.env in mcp-client.ts are always empty in a browser bundle
+  // (process isn't defined there) -- nothing previously let an admin who
+  // genuinely runs Obsidian locally with the Local REST API plugin
+  // actually provide their own key, so every real connection attempt was
+  // silently doomed to fail. This form writes to this browser's own
+  // localStorage, which mcp-client.ts's ObsidianMCPClient now reads.
+  const storedConfig = getStoredObsidianConfig();
+  const [obsidianApiKeyInput, setObsidianApiKeyInput] = useState(storedConfig?.apiKey || '');
+  const [obsidianUrlInput, setObsidianUrlInput] = useState(storedConfig?.baseUrl || 'https://127.0.0.1:27124');
+  const [connectionStatus, setConnectionStatus] = useState<'unknown' | 'testing' | 'connected' | 'disconnected'>('unknown');
 
   // One manager/adapter for the component's lifetime, not a fresh one per
   // call -- a new ObsidianNoteManager() (and so a new, empty in-memory
@@ -129,6 +149,56 @@ export function ObsidianHub() {
       ]
     }
   ]);
+  const [vaultTreeIsReal, setVaultTreeIsReal] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await api.get<{ success: boolean; businesses: any[] }>('/business');
+        if (cancelled) return;
+        const list = (res.businesses || []).map((b: any) => ({
+          id: b.id,
+          name: b.business_name || b.name || `Business ${b.id}`
+        }));
+        setRealBusinesses(list);
+        if (list.length > 0) setSelectedBusiness(list[0].id);
+      } catch {
+        if (!cancelled) setRealBusinesses([]);
+      } finally {
+        if (!cancelled) setLoadingBusinesses(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
+  const handleSaveObsidianConfig = () => {
+    setStoredObsidianConfig({ apiKey: obsidianApiKeyInput, baseUrl: obsidianUrlInput });
+    testConnection();
+  };
+
+  // The only real way to know whether this browser can actually reach a
+  // local Obsidian vault -- a real GET against the vault root either
+  // succeeds (and this is honestly real data, not the illustrative
+  // example tree) or fails, rather than assuming either way.
+  const testConnection = async () => {
+    setConnectionStatus('testing');
+    try {
+      const client = new ObsidianMCPClient(obsidianApiKeyInput, obsidianUrlInput);
+      const result = await client.listVaultContents('/');
+      const entries: string[] = Array.isArray(result?.files) ? result.files : [];
+      setVaultTree(entries.map((entry: string) => ({
+        name: entry.replace(/\/$/, ''),
+        type: entry.endsWith('/') ? 'folder' : 'file',
+        path: entry.replace(/\/$/, '')
+      })));
+      setVaultTreeIsReal(true);
+      setConnectionStatus('connected');
+    } catch {
+      setVaultTreeIsReal(false);
+      setConnectionStatus('disconnected');
+    }
+  };
 
   const selectFile = async (path: string, replacedPath?: string) => {
     setSavingFile(true);
@@ -295,34 +365,82 @@ export function ObsidianHub() {
       {/* RENDER ACTIVE TAB CORES */}
       {activeTab === 'vault' && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          
+
           {/* FILE TREE COLUMN (LEFT/1) */}
           <div className="bg-slate-950 border border-slate-900 rounded-2xl p-4.5 space-y-4">
             <div className="flex justify-between items-center pb-2 border-b border-slate-900">
               <span className="text-xxs font-bold text-slate-300 uppercase tracking-widest flex items-center gap-2">
                 <Folder className="w-4 h-4 text-amber-500" /> Obsidian Folder Tree
               </span>
-              <span className="bg-[#006A4E]/20 text-[#2fb285] border border-[#006A4E]/40 px-2 py-0.5 rounded text-[8px] font-mono">
-                127.0.0.1:27124
+              <span className={`px-2 py-0.5 rounded text-[8px] font-mono border ${
+                connectionStatus === 'connected'
+                  ? 'bg-[#006A4E]/20 text-[#2fb285] border-[#006A4E]/40'
+                  : connectionStatus === 'testing'
+                  ? 'bg-amber-500/10 text-amber-400 border-amber-500/30'
+                  : 'bg-slate-800 text-slate-500 border-slate-700'
+              }`}>
+                {connectionStatus === 'connected' ? 'Connected' : connectionStatus === 'testing' ? 'Testing...' : 'Not Connected'}
               </span>
             </div>
 
+            {/* Connection settings -- this admin's own API key/URL to
+                THEIR local Obsidian Local REST API plugin, stored only in
+                this browser (see mcp-client.ts). Nothing here is sent
+                anywhere except directly to the URL below. */}
+            <div className="space-y-2 bg-slate-900/40 p-3 rounded-xl border border-slate-900">
+              <label className="block text-[9px] text-slate-500 uppercase font-black font-mono">Vault URL</label>
+              <input
+                type="text"
+                value={obsidianUrlInput}
+                onChange={(e) => setObsidianUrlInput(e.target.value)}
+                className="w-full bg-slate-950 border border-slate-800 text-slate-200 text-xxs py-1.5 px-2 rounded-lg outline-none font-mono"
+              />
+              <label className="block text-[9px] text-slate-500 uppercase font-black font-mono">API Key (Obsidian Settings &rarr; Local REST API)</label>
+              <input
+                type="password"
+                value={obsidianApiKeyInput}
+                onChange={(e) => setObsidianApiKeyInput(e.target.value)}
+                className="w-full bg-slate-950 border border-slate-800 text-slate-200 text-xxs py-1.5 px-2 rounded-lg outline-none font-mono"
+              />
+              <button
+                onClick={handleSaveObsidianConfig}
+                disabled={connectionStatus === 'testing'}
+                className="w-full bg-blue-600 hover:bg-blue-500 disabled:bg-slate-800 text-white text-[10px] font-bold py-1.5 rounded-lg transition-all"
+              >
+                {connectionStatus === 'testing' ? 'Testing connection...' : 'Save & Test Connection'}
+              </button>
+              {connectionStatus === 'disconnected' && (
+                <p className="text-[9px] text-rose-400 leading-relaxed">Could not reach a real vault at this URL/key -- showing an illustrative example structure below instead.</p>
+              )}
+            </div>
+
+            <div className="text-[9px] text-slate-500 font-mono px-1">
+              {vaultTreeIsReal ? 'Live vault contents (top level)' : 'Example structure -- not connected to a real vault'}
+            </div>
             <div className="space-y-1 bg-slate-900/30 p-2 rounded-xl border border-slate-900/60 overflow-y-auto max-h-[380px]">
               {vaultTree.map(node => renderVaultNode(node))}
             </div>
 
             <div className="pt-3 border-t border-slate-900 space-y-2">
               <label className="block text-xxs text-slate-500 uppercase font-black text-left font-mono">Active Target Business</label>
-              <select 
+              <select
                 value={selectedBusiness}
                 onChange={(e) => {
                   setSelectedBusiness(e.target.value);
                   setTimeout(() => selectFile(selectedFile), 10);
                 }}
-                className="w-full bg-slate-900 border border-slate-800 text-slate-200 text-xs py-2 px-3 rounded-lg outline-none font-mono"
+                disabled={loadingBusinesses || realBusinesses.length === 0}
+                className="w-full bg-slate-900 border border-slate-800 text-slate-200 text-xs py-2 px-3 rounded-lg outline-none font-mono disabled:opacity-50"
               >
-                <option value="b-gugulethu-trader">Gugulethu Traders Pty Ltd (b-gugulethu-trader)</option>
-                <option value="b-khayelitsha-spaza">Vukani Spaza (b-khayelitsha-spaza)</option>
+                {loadingBusinesses ? (
+                  <option>Loading businesses...</option>
+                ) : realBusinesses.length === 0 ? (
+                  <option>No businesses found</option>
+                ) : (
+                  realBusinesses.map(b => (
+                    <option key={b.id} value={b.id}>{b.name} ({b.id})</option>
+                  ))
+                )}
               </select>
             </div>
           </div>

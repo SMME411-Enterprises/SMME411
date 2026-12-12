@@ -99,7 +99,6 @@
     "typescript": "^6.0.3"
   },
   "overrides": {
-    "raw-body@<4.0.0": "4.0.0",
-    "react-router@<8.5.1": "8.5.1"
+    "raw-body@<4.0.0": "4.0.0"
   }
 }

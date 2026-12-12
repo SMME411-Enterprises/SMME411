@@ -15,7 +15,6 @@ app = "smme411"
 # base (see `fly platform regions` for the current list if this ever
 # changes; nearest fallbacks are ams/fra/lhr/arn in Europe).
 primary_region = "jnb"
-primary_region = 'jnb'
 
 [build]
 
@@ -31,12 +30,12 @@ primary_region = 'jnb'
   # running, not just responding to HTTP traffic -- Fly's default
   # scale-to-zero behavior (auto_stop_machines = "stop", 0 minimum) would
   # suspend it during any quiet period with no inbound requests. Keeping
-  # exactly one Machine always on matches docs/deployment.md's own
-  # requirement ("this app needs a host that runs a persistent Node
-  # process") and is still billed pay-as-you-go -- see the pricing note
-  # in that doc.
+  # Machines always on matches docs/deployment.md's own requirement
+  # ("this app needs a host that runs a persistent Node process") and is
+  # still billed pay-as-you-go -- see the pricing note in that doc.
+  # min_machines_running = 2 reflects the current scale set via the Fly
+  # dashboard; each Machine runs that same setInterval independently.
   auto_stop_machines = "off"
-  auto_stop_machines = 'off'
   auto_start_machines = true
   min_machines_running = 2
   checks = [{ grace_period = '10s', interval = '30s', method = 'GET', path = '/api/health', timeout = '5s' }]

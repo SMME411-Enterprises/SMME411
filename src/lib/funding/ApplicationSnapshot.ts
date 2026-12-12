@@ -231,6 +231,23 @@ export class FundingApplicationService {
       .filter((t: any) => t.transaction_type === 'credit' || t.transaction_type === 'deposit')
       .reduce((sum: number, t: any) => sum + Math.abs(Number(t.amount) || 0), 0);
 
+    // businesses.trust_score is a stale snapshot -- written once at
+    // onboarding and ad hoc by kazang.js, never by TrustScoreEngine.ts
+    // (which only ever writes business_trust_scores/trust_score_history).
+    // The one job that was meant to keep it in sync
+    // (refresh_all_trust_scores(), 014_trust_score_algorithm.sql) calls a
+    // different, superseded calculation function with zero real callers
+    // anywhere in this app, so it never runs. Reading the real,
+    // continuously-updated score instead, same source
+    // monthly-performance-reports.js and bank-operating-layer.ts use.
+    const { data: trustRow } = await supabase
+      .from('trust_score_history')
+      .select('overall_score')
+      .eq('business_id', businessId)
+      .order('calculated_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
     const isReg = !!data.cipc_active;
     let comp = 15;
     if (isReg) comp += 35;
@@ -240,7 +257,7 @@ export class FundingApplicationService {
     const createdYear = data.created_at ? new Date(data.created_at).getFullYear() : new Date().getFullYear();
 
     return {
-      trustScore: Number(data.trust_score) || 0,
+      trustScore: trustRow?.overall_score ?? TRUST_SCORE_BASELINE,
       complianceScore: comp,
       monthlyRevenue,
       businessAge: Math.max(0, new Date().getFullYear() - createdYear),

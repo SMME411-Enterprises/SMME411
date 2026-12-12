@@ -46,16 +46,21 @@ async function handleBusinessRegistered(businessId: string): Promise<void> {
 }
 
 // Funding Advisor: runs when a business clicks a funding referral,
-// using the same real trust_score / FUNDING_READY_SCORE threshold
-// ApplicationSnapshot.ts underwrites against and GrowthAgent.scanFunding()
-// surfaces -- not a separate, divergent eligibility number.
+// using the real, continuously-updated trust_score_history (not
+// businesses.trust_score, a stale snapshot never kept in sync by
+// TrustScoreEngine.ts -- see ApplicationSnapshot.ts's getBusinessState
+// for the same fix) against the same FUNDING_READY_SCORE threshold
+// ApplicationSnapshot.ts underwrites with -- not a separate, divergent
+// eligibility number.
 async function handleFundingReferralClicked(businessId: string): Promise<void> {
-  const { data: business } = await supabase
-    .from('businesses')
-    .select('trust_score')
-    .eq('id', businessId)
+  const { data: trustRow } = await supabase
+    .from('trust_score_history')
+    .select('overall_score')
+    .eq('business_id', businessId)
+    .order('calculated_at', { ascending: false })
+    .limit(1)
     .maybeSingle();
-  const trustScore = Number(business?.trust_score) || 0;
+  const trustScore = Number(trustRow?.overall_score) || 0;
   const ready = isFundingReady(trustScore);
   const message = ready
     ? `📊 Your Trust Score is ${trustScore} -- you meet the funding-ready threshold (${FUNDING_READY_SCORE}+). You can apply now.`

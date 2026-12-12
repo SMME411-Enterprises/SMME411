@@ -140,6 +140,20 @@ function executeMockQuery(chain) {
         result = result.filter(row => row[filter.field] === filter.value);
       } else if (filter.type === 'not' && filter.operator === 'is') {
         result = result.filter(row => row[filter.field] !== filter.value);
+      } else if (filter.type === 'or') {
+        // Only the simple "col.eq.value,col2.eq.value2" shape used by
+        // this codebase's two real callers -- not the full PostgREST OR
+        // grammar (no nested and()/or(), no other operators).
+        const clauses = String(filter.filters).split(',').map(c => c.split('.'));
+        result = result.filter(row => clauses.some(([col, op, val]) => op === 'eq' && String(row[col]) === val));
+      } else if (filter.type === 'contains') {
+        result = result.filter(row => {
+          const rowValue = row[filter.field];
+          if (rowValue && typeof rowValue === 'object' && typeof filter.value === 'object') {
+            return Object.entries(filter.value).every(([k, v]) => rowValue[k] === v);
+          }
+          return false;
+        });
       }
     }
     // Apply ordering
@@ -327,6 +341,24 @@ function createSafeSupabaseClient(realSupabase) {
               chain.filters.push({ type: 'not', field, operator, value });
               return this;
             },
+            // Real @supabase-js `.or(filters)` -- a raw PostgREST OR
+            // filter string (e.g. "col1.eq.x,col2.eq.y"), used by two
+            // real routes (trust/verification.js's public certificate
+            // lookup, kazang.js's webhook transaction-reference
+            // fallback) for an "either column matches" lookup. Was
+            // entirely absent, so both routes threw a real TypeError in
+            // production on every call.
+            or(filters) {
+              chain.filters.push({ type: 'or', filters });
+              return this;
+            },
+            // Real @supabase-js `.contains(col, value)` -- used by the
+            // real bank-statement-status route to match a JSONB column.
+            // Same previously-absent, same failure mode.
+            contains(field, value) {
+              chain.filters.push({ type: 'contains', field, value });
+              return this;
+            },
             order(field, options) {
               chain.filters.push({ type: 'order', field, options });
               return this;
@@ -402,6 +434,8 @@ function createSafeSupabaseClient(realSupabase) {
                 else if (filter.type === 'ilike') realQuery = realQuery.ilike(filter.field, filter.value);
                 else if (filter.type === 'is') realQuery = realQuery.is(filter.field, filter.value);
                 else if (filter.type === 'not') realQuery = realQuery.not(filter.field, filter.operator, filter.value);
+                else if (filter.type === 'or') realQuery = realQuery.or(filter.filters);
+                else if (filter.type === 'contains') realQuery = realQuery.contains(filter.field, filter.value);
                 else if (filter.type === 'order') realQuery = realQuery.order(filter.field, filter.options);
                 else if (filter.type === 'limit') realQuery = realQuery.limit(filter.count);
               }

@@ -31,17 +31,27 @@ jest.mock('@supabase/supabase-js', () => ({
           eq: jest.fn().mockImplementation(async () => ({ data: [], error: null })),
         };
       }
-      // 'businesses' -- both ComplianceAgent.getBusiness() (.single()) and
-      // handleFundingReferralClicked (.maybeSingle()) read the same mock data.
+      // handleFundingReferralClicked now reads the real, continuously-
+      // updated score from trust_score_history (see event-driven-
+      // advisors.ts), not the stale businesses.trust_score column.
+      if (table === 'trust_score_history') {
+        return {
+          select: jest.fn().mockReturnThis(),
+          eq: jest.fn().mockReturnThis(),
+          order: jest.fn().mockReturnThis(),
+          limit: jest.fn().mockReturnThis(),
+          maybeSingle: jest.fn().mockImplementation(async () => ({
+            data: { overall_score: mockTrustScore },
+            error: null,
+          })),
+        };
+      }
+      // 'businesses' -- ComplianceAgent.getBusiness() (.single()) reads this.
       return {
         select: jest.fn().mockReturnThis(),
         eq: jest.fn().mockReturnThis(),
         single: jest.fn().mockImplementation(async () => ({
           data: { trust_score: mockTrustScore, cipc_active: false, sars_active: false, id_verified: false },
-          error: null,
-        })),
-        maybeSingle: jest.fn().mockImplementation(async () => ({
-          data: { trust_score: mockTrustScore },
           error: null,
         })),
       };

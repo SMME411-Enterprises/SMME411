@@ -276,6 +276,18 @@ export function BusinessIntelligenceDashboard() {
   });
   const [isDemoMode, setIsDemoMode] = useState(false);
   const [isNetworkDemoMode, setIsNetworkDemoMode] = useState(false);
+  // Illustrative defaults for a business with no real turnover/trust score
+  // on record yet -- the 5-Year Simulator below used to always start from
+  // these two hardcoded numbers regardless of the real business's actual
+  // revenue or trust score, while being pitched for real submission to
+  // credit providers ("Export Prospectus" / "Share Prospectus Link").
+  // isReal distinguishes an actual data-backed starting point from this
+  // fallback so the UI can disclose which one is driving the forecast.
+  const [projectionBaseline, setProjectionBaseline] = useState<{ revenue: number; trustScore: number; isReal: boolean }>({
+    revenue: 144000,
+    trustScore: 410,
+    isReal: false
+  });
   const [activeTab, setActiveTab] = useState<'ledger' | 'strategy' | 'network'>('strategy');
   const [showInsights, setShowInsights] = useState(true);
   const [showMilestones, setShowMilestones] = useState(true);
@@ -305,10 +317,21 @@ export function BusinessIntelligenceDashboard() {
   const fetchIntelligence = async () => {
     setLoading(true);
     try {
-      const [sumResult, netResult] = await Promise.all([
+      const [sumResult, netResult, meResult] = await Promise.all([
         api.get<any>('/intelligence/summary'),
-        api.get<any>('/intelligence/network')
+        api.get<any>('/intelligence/network'),
+        api.get<any>('/business/me')
       ]);
+
+      if (meResult?.success && (meResult.trust_score != null || meResult.monthly_turnover != null)) {
+        setProjectionBaseline({
+          revenue: meResult.monthly_turnover != null ? Number(meResult.monthly_turnover) * 12 : 144000,
+          trustScore: meResult.trust_score != null ? Number(meResult.trust_score) : 410,
+          isReal: true
+        });
+      } else {
+        setProjectionBaseline({ revenue: 144000, trustScore: 410, isReal: false });
+      }
 
       if (sumResult.success && sumResult.data && sumResult.data.recentEvents?.length > 0) {
         setData(sumResult.data);
@@ -337,6 +360,7 @@ export function BusinessIntelligenceDashboard() {
       setNetworkData(fallbackNetworkData);
       setIsDemoMode(true);
       setIsNetworkDemoMode(true);
+      setProjectionBaseline({ revenue: 144000, trustScore: 410, isReal: false });
     } finally {
       setLoading(false);
     }
@@ -348,8 +372,8 @@ export function BusinessIntelligenceDashboard() {
 
   // Compute 5-Year projections dynamically based on active levers
   const computeProjections = () => {
-    const baseRevenue = 144000; // Base annual turnover ZAR
-    const baseTrustScore = 410;
+    const baseRevenue = projectionBaseline.revenue;
+    const baseTrustScore = projectionBaseline.trustScore;
     
     return Array.from({ length: 6 }, (_, year) => {
       let revenue = baseRevenue;
@@ -429,12 +453,30 @@ export function BusinessIntelligenceDashboard() {
   };
 
   const handleSharePlan = () => {
+    // Was claiming the copied link was an "Encrypted Strategic Forecast
+    // link" -- plain navigator.clipboard.writeText() never encrypts
+    // anything, and there's no real shareable-link backend behind this
+    // path, so the claim was simply false. Copies the plain URL and says
+    // so honestly instead.
     navigator.clipboard.writeText(`${window.location.origin}/insights/strategic-projection`);
-    alert('🔗 Encrypted Strategic Forecast link has been copied to your clipboard!');
+    alert('🔗 Link copied to your clipboard!');
   };
 
   const handleExportPlan = () => {
-    alert('📥 Exporting high-resolution 5-Year Growth Prospectus CSV and JSON data lines...');
+    // Was just an alert() claiming a CSV/JSON export was happening, with
+    // no file ever produced. Generates and downloads a real CSV of the
+    // current projection table (respecting whichever growth levers are
+    // active) instead.
+    const header = ['Year', 'Turnover (ZAR)', 'Trust Score', 'Funding Access %'];
+    const rows = projections.map((p) => [p.year, p['Turnover (ZAR)'], p['Trust Score'], p['Funding Access %']]);
+    const csv = [header, ...rows].map((row) => row.join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = '5-year-growth-prospectus.csv';
+    link.click();
+    URL.revokeObjectURL(url);
   };
 
   if (loading) {
@@ -611,6 +653,11 @@ export function BusinessIntelligenceDashboard() {
                   <p className="text-xxs text-slate-400 leading-normal">
                     Toggle or slide levers below to simulate the strategic compounding effect on SMME411's 5-Year business projections.
                   </p>
+                  {!projectionBaseline.isReal && (
+                    <p className="text-[10px] text-amber-400/90 leading-normal bg-amber-500/10 border border-amber-500/20 rounded-lg px-3 py-2">
+                      No real turnover or trust score is on record for your business yet, so this forecast starts from an illustrative baseline (R{projectionBaseline.revenue.toLocaleString()}/yr turnover, {projectionBaseline.trustScore} trust score) rather than your own numbers. Record real sales and verification activity to personalize it.
+                    </p>
+                  )}
 
                   <div className="space-y-5 pt-2">
                     {/* Compliance Lever */}

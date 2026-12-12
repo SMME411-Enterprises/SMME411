@@ -117,4 +117,94 @@ describe('backend/shared.js Supabase proxy (real-project code path)', () => {
     expect(fakeBuilder.update).toHaveBeenCalledWith({ status: 'completed' });
     expect(fakeBuilder.select).toHaveBeenCalledWith('*');
   });
+
+  // .is()/.not() and the {count, head} select option were missing
+  // entirely until this fix -- any real caller using them (e.g.
+  // monthly-performance-reports.js's own .is('deleted_at', null), or
+  // investor-weekly-report.js's .select('*', {count:'exact', head:true}))
+  // threw a TypeError, or silently never asked for a count, against a
+  // real project.
+  test('.is(col, null) forwards to the real client instead of throwing', async () => {
+    setRealProjectEnv();
+    jest.resetModules();
+
+    const fakeBuilder: any = {
+      select: jest.fn(() => fakeBuilder),
+      is: jest.fn(() => fakeBuilder),
+      then: (resolve: any) => resolve({ data: [], error: null }),
+    };
+    const fakeRealClient = { from: jest.fn(() => fakeBuilder) };
+
+    jest.doMock('@supabase/supabase-js', () => ({
+      createClient: jest.fn(() => fakeRealClient),
+    }));
+
+    const { supabase } = require('../../../backend/shared.js');
+    await supabase.from('businesses').select('id').is('deleted_at', null);
+
+    expect(fakeBuilder.is).toHaveBeenCalledWith('deleted_at', null);
+  });
+
+  test('.not(col, "is", null) forwards to the real client instead of throwing', async () => {
+    setRealProjectEnv();
+    jest.resetModules();
+
+    const fakeBuilder: any = {
+      select: jest.fn(() => fakeBuilder),
+      eq: jest.fn(() => fakeBuilder),
+      not: jest.fn(() => fakeBuilder),
+      then: (resolve: any) => resolve({ data: [], error: null }),
+    };
+    const fakeRealClient = { from: jest.fn(() => fakeBuilder) };
+
+    jest.doMock('@supabase/supabase-js', () => ({
+      createClient: jest.fn(() => fakeRealClient),
+    }));
+
+    const { supabase } = require('../../../backend/shared.js');
+    await supabase.from('funder_profiles').select('id, email').eq('subscription_active', true).not('email', 'is', null);
+
+    expect(fakeBuilder.not).toHaveBeenCalledWith('email', 'is', null);
+  });
+
+  test('select(fields, { count: "exact", head: true }) forwards the count option and the real count comes back', async () => {
+    setRealProjectEnv();
+    jest.resetModules();
+
+    const fakeBuilder: any = {
+      select: jest.fn(() => fakeBuilder),
+      then: (resolve: any) => resolve({ data: null, error: null, count: 7 }),
+    };
+    const fakeRealClient = { from: jest.fn(() => fakeBuilder) };
+
+    jest.doMock('@supabase/supabase-js', () => ({
+      createClient: jest.fn(() => fakeRealClient),
+    }));
+
+    const { supabase } = require('../../../backend/shared.js');
+    const { count } = await supabase.from('businesses').select('*', { count: 'exact', head: true });
+
+    expect(fakeBuilder.select).toHaveBeenCalledWith('*', { count: 'exact', head: true });
+    expect(count).toBe(7);
+  });
+
+  test('a plain select() with no options still calls the real client with one argument, not a second undefined', async () => {
+    setRealProjectEnv();
+    jest.resetModules();
+
+    const fakeBuilder: any = {
+      select: jest.fn(() => fakeBuilder),
+      then: (resolve: any) => resolve({ data: [], error: null }),
+    };
+    const fakeRealClient = { from: jest.fn(() => fakeBuilder) };
+
+    jest.doMock('@supabase/supabase-js', () => ({
+      createClient: jest.fn(() => fakeRealClient),
+    }));
+
+    const { supabase } = require('../../../backend/shared.js');
+    await supabase.from('businesses').select('id');
+
+    expect(fakeBuilder.select).toHaveBeenCalledWith('id');
+  });
 });

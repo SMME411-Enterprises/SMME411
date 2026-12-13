@@ -5,6 +5,7 @@ on:
     branches: [ main, master ]
   pull_request:
     branches: [ main, master ]
+  workflow_dispatch: {}
 
 jobs:
   build-and-test:
@@ -12,7 +13,14 @@ jobs:
 
     strategy:
       matrix:
-        node-version: [20.x, 22.x]
+        # package.json's engines field requires >=22.19.0 -- this used to
+        # include 20.x, which is below that floor (silently accepted since
+        # there's no .npmrc engine-strict, so it ran the whole suite on an
+        # unsupported runtime without ever actually proving it works
+        # there). 22.19.0 is the exact pinned floor (matching
+        # env-validation.yml's own pin); 22.x catches any later 22-line
+        # patch regression.
+        node-version: [22.19.0, 22.x]
 
     steps:
     - name: Checkout Code
@@ -76,7 +84,7 @@ jobs:
     - name: Setup Node.js
       uses: actions/setup-node@v4
       with:
-        node-version: 20.x
+        node-version: 22.19.0
         cache: 'npm'
 
     - name: Install Dependencies
@@ -201,7 +209,7 @@ jobs:
     - name: Setup Node.js
       uses: actions/setup-node@v4
       with:
-        node-version: 20.x
+        node-version: 22.19.0
         cache: 'npm'
 
     - name: Install Dependencies

@@ -157,9 +157,9 @@ export function TaxBeeCalculator({ businessName = 'Gugulethu Enterprise', trigge
   const handleExportCalculation = () => {
     if (triggerNotification) {
       triggerNotification(
-        "Tax & BEE Schedule Generated 📄",
-        `Calculations for ${businessName} exported to official SARS & CIPC PDF breakdown format.`,
-        "success"
+        "PDF Export Not Available Yet",
+        "Downloading a Tax & BEE Schedule PDF isn't supported yet. This calculator is for estimates only — it doesn't submit anything to SARS or CIPC.",
+        "info"
       );
     }
   };
@@ -189,7 +189,7 @@ export function TaxBeeCalculator({ businessName = 'Gugulethu Enterprise', trigge
           className="inline-flex items-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs rounded-xl transition shadow-lg shadow-blue-600/20 cursor-pointer shrink-0"
         >
           <Download className="w-4 h-4" />
-          Export Tax & BEE Schedule
+          Export Tax & BEE Schedule -- Not Available Yet
         </button>
       </div>
 
@@ -581,13 +581,13 @@ export function TaxBeeCalculator({ businessName = 'Gugulethu Enterprise', trigge
               <button
                 onClick={() => {
                   if (triggerNotification) {
-                    triggerNotification("Sworn Affidavit Downloaded 📜", `B-BBEE Sworn Affidavit generated for ${businessName} (${beeResult.level}).`, "success");
+                    triggerNotification("PDF Export Not Available Yet", "A sworn B-BBEE affidavit isn't available to download here — that requires a commissioner of oaths. This calculator only gives you an estimated level to use as a guide.", "info");
                   }
                 }}
                 className="w-full py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs rounded-xl transition flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-emerald-600/20"
               >
                 <Download className="w-4 h-4" />
-                Download B-BBEE Sworn Affidavit PDF
+                Download B-BBEE Sworn Affidavit PDF -- Not Available Yet
               </button>
             </div>
           </div>

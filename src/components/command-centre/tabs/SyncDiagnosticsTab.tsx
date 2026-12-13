@@ -4,14 +4,12 @@ import {
   Database, 
   RefreshCw, 
   CheckCircle2, 
-  AlertCircle, 
-  MapPin, 
-  Activity, 
+  AlertCircle,
+  Activity,
   TrendingUp,
   Server,
   Zap,
   Clock,
-  Radio,
   Layers,
   Download,
   QrCode
@@ -55,14 +53,6 @@ export function SyncDiagnosticsTab({ project, onTriggerNotification }: SyncDiagn
     }
   };
 
-  // District Queue Telemetry
-  const districtQueues = [
-    { name: 'Soweto (Gauteng)', officers: 8, pending: 4, syncedToday: 42, health: 'Optimal (98.2%)', latency: '420ms' },
-    { name: 'Khayelitsha (Western Cape)', officers: 6, pending: 2, syncedToday: 31, health: 'Optimal (99.1%)', latency: '380ms' },
-    { name: 'Umlazi (KwaZulu-Natal)', officers: 5, pending: 3, syncedToday: 28, health: 'Minor Latency (95.4%)', latency: '890ms' },
-    { name: 'Alexandra (Gauteng)', officers: 4, pending: 1, syncedToday: 19, health: 'Optimal (98.8%)', latency: '440ms' }
-  ];
-
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -71,12 +61,9 @@ export function SyncDiagnosticsTab({ project, onTriggerNotification }: SyncDiagn
           <div className="flex items-center gap-2.5">
             <span className="text-xl">📡</span>
             <h2 className="text-lg sm:text-xl font-bold text-slate-100">Field Synchronization Diagnostics & Telemetry</h2>
-            <span className="px-2 py-0.5 text-[10px] font-mono font-bold bg-emerald-500/10 text-emerald-400 light:text-emerald-600 border border-emerald-500/20 rounded-full">
-              Live Gateway Feed
-            </span>
           </div>
           <p className="text-xs text-slate-400 mt-1">
-            Real-time inspection of field patrol queue queues, per-record progress bars, CIPC error resolution, and multi-district throughput.
+            Real-time inspection of this device's offline sync queue: per-record progress, CIPC error resolution, and conflict/failure breakdowns.
           </p>
         </div>
 
@@ -104,36 +91,7 @@ export function SyncDiagnosticsTab({ project, onTriggerNotification }: SyncDiagn
             <Download className="w-3.5 h-3.5 text-emerald-400 light:text-emerald-600" />
             <span>Export CSV</span>
           </button>
-
-          <div className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-950/60 light:bg-emerald-50 border border-emerald-800/80 light:border-emerald-200 rounded-xl text-xs font-mono text-emerald-300 light:text-emerald-700">
-            <Radio className="w-3.5 h-3.5 animate-pulse text-emerald-500" />
-            <span>Ingress: ONLINE</span>
-          </div>
         </div>
-      </div>
-
-      {/* Regional Gateway Mesh Status */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {districtQueues.map((district, idx) => (
-          <div key={idx} className="bg-slate-900 p-4 rounded-xl border border-slate-800 shadow-xs">
-            <div className="flex items-center justify-between text-xs mb-2">
-              <span className="font-bold text-slate-100 flex items-center gap-1">
-                <MapPin className="w-3 h-3 text-indigo-500" /> {district.name}
-              </span>
-              <span className="text-[10px] font-mono text-emerald-500 font-semibold">{district.health}</span>
-            </div>
-            <div className="grid grid-cols-2 gap-2 text-xs pt-1 border-t border-slate-800">
-              <div>
-                <span className="text-[10px] text-slate-400 block">Active Officers</span>
-                <span className="font-mono font-bold text-slate-200">{district.officers} in field</span>
-              </div>
-              <div>
-                <span className="text-[10px] text-slate-400 block">Synced Today</span>
-                <span className="font-mono font-bold text-emerald-400 light:text-emerald-600">{district.syncedToday} records</span>
-              </div>
-            </div>
-          </div>
-        ))}
       </div>
 
       {/* Main Itemized Queue Synchronizer with Per-Item Progress Bars */}

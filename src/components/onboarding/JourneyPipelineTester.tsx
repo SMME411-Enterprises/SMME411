@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { api, APIError } from '../../lib/api/APIClient';
 
 export interface JourneyStage {
   id: string;
@@ -64,7 +65,7 @@ export function JourneyPipelineTester({ onStageChange, triggerNotification, clas
       targetRoute: '/onboarding',
       icon: Compass,
       status: activeStepIndex > 1 ? 'completed' : activeStepIndex === 1 ? 'active' : 'pending',
-      healthEndpoint: '/api/onboarding/steps',
+      healthEndpoint: '/onboarding/steps',
       actionText: 'Open Wizard'
     },
     {
@@ -74,7 +75,7 @@ export function JourneyPipelineTester({ onStageChange, triggerNotification, clas
       targetRoute: '/?tab=trust_centre',
       icon: TrendingUp,
       status: activeStepIndex > 2 ? 'completed' : activeStepIndex === 2 ? 'active' : 'pending',
-      healthEndpoint: '/api/trust/trust-centre/status',
+      healthEndpoint: '/trust/trust-centre/status',
       actionText: 'Inspect Trust'
     },
     {
@@ -84,7 +85,7 @@ export function JourneyPipelineTester({ onStageChange, triggerNotification, clas
       targetRoute: '/verify',
       icon: ShieldCheck,
       status: activeStepIndex > 3 ? 'completed' : activeStepIndex === 3 ? 'active' : 'pending',
-      healthEndpoint: '/api/verification/status',
+      healthEndpoint: '/verification/status',
       actionText: 'Execute Verify'
     },
     {
@@ -94,7 +95,7 @@ export function JourneyPipelineTester({ onStageChange, triggerNotification, clas
       targetRoute: '/banking/connect',
       icon: Landmark,
       status: activeStepIndex > 4 ? 'completed' : activeStepIndex === 4 ? 'active' : 'pending',
-      healthEndpoint: '/api/banking/accounts',
+      healthEndpoint: '/banking/accounts',
       actionText: 'Connect Rails'
     },
     {
@@ -113,7 +114,7 @@ export function JourneyPipelineTester({ onStageChange, triggerNotification, clas
       targetRoute: '/directory',
       icon: Globe,
       status: activeStepIndex > 6 ? 'completed' : activeStepIndex === 6 ? 'active' : 'pending',
-      healthEndpoint: '/api/business/search',
+      healthEndpoint: '/business/search',
       actionText: 'View Directory'
     },
     {
@@ -147,16 +148,20 @@ export function JourneyPipelineTester({ onStageChange, triggerNotification, clas
 
       if (stage.healthEndpoint) {
         try {
-          const res = await fetch(stage.healthEndpoint);
-          if (res.ok) {
-            addLog(`  ✅ Health check passed for ${stage.name} (HTTP ${res.status})`);
-          } else {
-            failedCount++;
-            addLog(`  ❌ Health check failed for ${stage.name} (HTTP ${res.status})`);
-          }
+          // Uses the shared API client so the request actually carries the
+          // signed-in user's Supabase Bearer token -- a plain unauthenticated
+          // fetch() against these endpoints previously got a 401 (or threw on
+          // req.user being undefined) on every run, so this sweep always
+          // reported every stage red regardless of real backend health.
+          await api.request(stage.healthEndpoint, { method: 'GET' });
+          addLog(`  ✅ Health check passed for ${stage.name}`);
         } catch (e) {
           failedCount++;
-          addLog(`  ❌ Health check errored for ${stage.name}: ${e instanceof Error ? e.message : 'network error'}`);
+          if (e instanceof APIError) {
+            addLog(`  ❌ Health check failed for ${stage.name} (HTTP ${e.status})`);
+          } else {
+            addLog(`  ❌ Health check errored for ${stage.name}: ${e instanceof Error ? e.message : 'network error'}`);
+          }
         }
       } else {
         addLog(`  ℹ️ Pipeline stage ${stage.name} has no automated health check configured.`);

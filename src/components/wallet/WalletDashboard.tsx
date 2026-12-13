@@ -128,7 +128,7 @@ export function WalletDashboard({ triggerNotification, onNavigateToTab }: Wallet
     <div className="space-y-6 w-full font-sans text-slate-200" id="wallet-dashboard-outer">
       
       {/* BANNER ROW AND BALANCE MATRIX */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         
         {/* Available Balance Ledger Card */}
         <div className="lg:col-span-1 bg-gradient-to-br from-emerald-950 to-slate-950 border border-emerald-900/35 rounded-3xl p-6 relative overflow-hidden flex flex-col justify-between h-48">
@@ -175,32 +175,6 @@ export function WalletDashboard({ triggerNotification, onNavigateToTab }: Wallet
           <div className="flex justify-between items-center text-[10px] text-slate-500 font-mono pt-3 border-t border-slate-800">
             <span>Status: Audited</span>
             <span className="text-slate-100 font-bold">15% VAT TRACKER</span>
-          </div>
-        </Card>
-
-        {/* Dynamic Trust Score impact */}
-        <Card radius="3xl" className="lg:col-span-1 flex flex-col justify-between h-48">
-          <div className="space-y-1 font-mono">
-            <span className="text-[10px] uppercase text-violet-400 font-bold tracking-widest block">
-              Digital Banking Trust Index
-            </span>
-            <p className="text-[10px] text-slate-400 font-sans mt-0.5">Continuous wallet activity lifts SMME matchmaking index.</p>
-          </div>
-
-          <div className="bg-slate-950 p-3 border border-slate-800 rounded-2xl flex items-center justify-between text-xxs font-mono">
-            <div>
-              <span className="text-slate-500 block">CURRENT TIER:</span>
-              <strong className="text-slate-100 uppercase font-bold text-xs">Tier 1 Informal</strong>
-            </div>
-            <div className="text-right">
-              <span className="text-slate-500 block">LOAN ACCREDITATION:</span>
-              <strong className="text-emerald-400 uppercase font-black text-xs">QUALIFIED</strong>
-            </div>
-          </div>
-
-          <div className="flex justify-between items-center text-[10px] text-slate-500 font-mono pt-3 border-t border-slate-800">
-            <span>Accruing SEFA eligibility</span>
-            <span className="text-emerald-400">98% OPTIMIZED</span>
           </div>
         </Card>
 

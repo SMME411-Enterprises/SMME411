@@ -12,8 +12,10 @@
 -- in plain client-side React state with no persistence at all. Same
 -- dead-schema pattern as 487/488.
 --
--- cc_projects is dropped with CASCADE: the other six tables each carry
--- an `project_id UUID ... REFERENCES cc_projects(id) ON DELETE CASCADE`
--- FK, so dropping it removes them all in one statement.
+-- cc_projects is dropped with CASCADE to also drop the FK constraints
+-- the other six tables hold against it (DROP TABLE ... CASCADE cascades
+-- to dependent constraints/views, not to the dependent tables
+-- themselves) -- the six tables are dropped separately in
+-- 493_drop_remaining_command_centre_tables.sql.
 
 DROP TABLE IF EXISTS cc_projects CASCADE;

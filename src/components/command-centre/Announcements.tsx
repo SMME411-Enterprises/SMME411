@@ -4,13 +4,6 @@ import { Megaphone, Plus, Calendar } from 'lucide-react';
 export function Announcements() {
   const [announcements, setAnnouncements] = useState([
     {
-      id: 1,
-      title: 'Q3 Enterprise Funding Tranche Approved',
-      date: '2026-08-25',
-      author: 'Thabo Mokoena',
-      body: 'SEFA grant of R500,000 cleared into our SMME liquidity pool. Distribution to verified spazas begins next Monday.'
-    },
-    {
       id: 2,
       title: 'Lesaka VAS Integration Live on WhatsApp OS',
       date: '2026-08-22',

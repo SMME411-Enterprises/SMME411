@@ -48,7 +48,7 @@ export function IndustryInsights() {
             <p className="text-xs text-slate-300 leading-relaxed">{item.desc}</p>
             <div className="flex items-center justify-between mt-2 pt-2 border-t border-slate-700/40 text-[10px] text-slate-400 font-mono">
               <span>Source: {item.source}</span>
-              <span className="text-blue-500 flex items-center gap-0.5">Verified Intelligence</span>
+              <span className="text-slate-500 flex items-center gap-0.5">Illustrative example</span>
             </div>
           </div>
         ))}

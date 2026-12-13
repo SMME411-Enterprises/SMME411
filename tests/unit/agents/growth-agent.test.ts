@@ -10,20 +10,34 @@ let mockTrustScore = 0;
 
 jest.mock('@supabase/supabase-js', () => ({
   createClient: jest.fn().mockImplementation(() => ({
-    from: jest.fn().mockImplementation(() => ({
-      select: jest.fn().mockReturnThis(),
-      eq: jest.fn().mockReturnThis(),
-      single: jest.fn().mockImplementation(async () => ({
-        data: { trust_score: mockTrustScore },
-        error: null,
-      })),
-    })),
+    from: jest.fn().mockImplementation((table: string) => {
+      if (table === 'trust_score_history') {
+        return {
+          select: jest.fn().mockReturnThis(),
+          eq: jest.fn().mockReturnThis(),
+          order: jest.fn().mockReturnThis(),
+          limit: jest.fn().mockReturnThis(),
+          maybeSingle: jest.fn().mockImplementation(async () => ({
+            data: { overall_score: mockTrustScore },
+            error: null,
+          })),
+        };
+      }
+      return {
+        select: jest.fn().mockReturnThis(),
+        eq: jest.fn().mockReturnThis(),
+        single: jest.fn().mockImplementation(async () => ({
+          data: { id: 'biz', name: 'Test Biz', sector: 'Retail' },
+          error: null,
+        })),
+      };
+    }),
   })),
 }));
 
 describe('GrowthAgent.scanOpportunities', () => {
   test('returns only the real funding-tier opportunity, never a fabricated named grant/tender/competition', async () => {
-    mockTrustScore = 80;
+    mockTrustScore = 750; // above FUNDING_READY_SCORE (700) on the real 0-1000 scale
     const agent = new GrowthAgent();
     const opportunities = await agent.scanOpportunities('biz-1');
 
@@ -44,7 +58,7 @@ describe('GrowthAgent.scanOpportunities', () => {
   });
 
   test('low trust score gets the funding-readiness prompt, not a fabricated offer', async () => {
-    mockTrustScore = 10;
+    mockTrustScore = 200; // below TRUST_SCORE_BASELINE (450) on the real 0-1000 scale
     const agent = new GrowthAgent();
     const opportunities = await agent.scanOpportunities('biz-2');
 

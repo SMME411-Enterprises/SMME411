@@ -1,5 +1,6 @@
 // src/lib/agents/success-agent.ts
 import { createServerSupabaseClient } from '../supabase/serverClient';
+import { TRUST_SCORE_BASELINE, FUNDING_READY_SCORE } from '../score/trustScale';
 
 export interface MorningBrief {
   health: {
@@ -46,12 +47,23 @@ export class EntrepreneurSuccessAgent {
     };
   }
 
+  // businesses.trust_score is a stale snapshot -- written once at
+  // onboarding and ad hoc by kazang.js, never by TrustScoreEngine.ts
+  // (which only ever writes business_trust_scores/trust_score_history).
+  // Reading the real, continuously-updated score instead, same source
+  // ApplicationSnapshot.ts's getBusinessState uses.
   private async getTrustScore(businessId: string): Promise<number> {
     try {
-      const { data } = await this.supabase.from('businesses').select('trust_score').eq('id', businessId).single();
-      return Number(data?.trust_score) || 0;
+      const { data } = await this.supabase
+        .from('trust_score_history')
+        .select('overall_score')
+        .eq('business_id', businessId)
+        .order('calculated_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      return data?.overall_score ?? TRUST_SCORE_BASELINE;
     } catch {
-      return 0;
+      return TRUST_SCORE_BASELINE;
     }
   }
 
@@ -154,13 +166,20 @@ export class EntrepreneurSuccessAgent {
   // a named masterclass) for every business. Reporting a real, computed
   // funding-tier signal from the trust score instead of fabricated named
   // offers.
+  // The 45/70 thresholds this used to compare against were leftover
+  // 0-100-scale values from before 427_trust_score_scale_1000.sql
+  // rescaled the whole platform to 0-1000 -- on the real scale, every
+  // business starts at TRUST_SCORE_BASELINE (450), so both thresholds
+  // were trivially satisfied by every business regardless of real
+  // verification state. Using the same real FUNDING_READY_SCORE (700)
+  // threshold ApplicationSnapshot.ts underwrites against instead.
   private async getOpportunities(businessId: string): Promise<string[]> {
     const trustScore = await this.getTrustScore(businessId);
 
-    if (trustScore >= 70) {
+    if (trustScore >= FUNDING_READY_SCORE) {
       return ['Your trust score qualifies you for fast-tracked funding at a subsidized rate -- apply from the Funding tab.'];
     }
-    if (trustScore >= 45) {
+    if (trustScore >= TRUST_SCORE_BASELINE) {
       return ['Your trust score qualifies you for standard-rate funding, reviewed by a Ward Captain -- apply from the Funding tab.'];
     }
     return ['Complete verification steps to raise your trust score above the funding qualification threshold.'];

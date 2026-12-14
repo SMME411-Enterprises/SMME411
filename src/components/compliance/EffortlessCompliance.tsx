@@ -87,8 +87,17 @@ export default function EffortlessCompliance({
   // 'not_started'; everything else is an honest self-tracked checklist
   // (see handleAction below), not a real filing status.
   const [obligations, setObligations] = useState<FilingObligation[]>([
-    { id: 'fol-1', name: 'CIPC Annual Return & CO-OP Vetting', agency: 'CIPC', frequency: '30 business days post anniversary', deadline: 'August 12, 2026', penalty: 'R150 - R4,000 late fees', status: businessInfo.registered ? 'accepted' : 'not_started' },
-    { id: 'fol-2', name: 'CIPC Beneficial Ownership Filing', agency: 'CIPC', frequency: 'With Annual Return', deadline: 'August 12, 2026', penalty: 'Deregistration or up to 10% turnover fine', status: 'not_started' },
+    // CIPC Annual Return and Beneficial Ownership Filing deadlines are
+    // each tied to this specific company's own CIPC registration
+    // anniversary date (Companies Act s56, as expanded by the General
+    // Laws Amendment Act 22 of 2022 and the Companies Amendment
+    // Regulations, 2023), not one fixed calendar date for every company --
+    // no real anniversary date is stored anywhere in this schema, so a
+    // fixed "August 12, 2026" here would be fabricated for almost every
+    // business. Same honest "check your own date" framing used in
+    // BeneficialOwnership.tsx.
+    { id: 'fol-1', name: 'CIPC Annual Return & CO-OP Vetting', agency: 'CIPC', frequency: '30 business days post anniversary', deadline: 'Your CIPC anniversary + 30 days', penalty: 'R150 - R4,000 late fees', status: businessInfo.registered ? 'accepted' : 'not_started' },
+    { id: 'fol-2', name: 'CIPC Beneficial Ownership Filing', agency: 'CIPC', frequency: 'With Annual Return', deadline: 'Your CIPC anniversary + 30 days', penalty: 'Deregistration or up to 10% turnover fine', status: 'not_started' },
     { id: 'fol-3', name: 'SARS EMP201 (PAYE, UIF, SDL payroll)', agency: 'SARS', frequency: 'Monthly (by 7th)', deadline: 'July 7, 2026', penalty: '10% late-filing penalty + daily interest', status: 'not_started' },
     { id: 'fol-4', name: 'SARS VAT201 Return', agency: 'SARS', frequency: 'Bi-monthly (by 25th)', deadline: 'July 25, 2026', penalty: '10% penalty + interest on balance due', status: 'not_started' },
     { id: 'fol-5', name: 'SARS ITR14 Company Income Tax', agency: 'SARS', frequency: 'Within 12 months post fin-year end', deadline: 'February 28, 2027', penalty: 'R250 to R16,000 per outstanding month', status: 'not_started' },

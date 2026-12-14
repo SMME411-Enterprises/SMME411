@@ -10,7 +10,6 @@ interface IdentityVerificationProps {
 
 export function IdentityVerification({ businessId, onVerified }: IdentityVerificationProps) {
   const [docType, setDocType] = useState<'CIPC' | 'ID'>('CIPC');
-  const isLiveLookup = false;
   const [refValue, setRefValue] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const [dragActive, setDragActive] = useState(false);
@@ -19,6 +18,14 @@ export function IdentityVerification({ businessId, onVerified }: IdentityVerific
   const [errorMessage, setErrorMessage] = useState('');
   const [currentStepText, setCurrentStepText] = useState('');
   const [auditLogs, setAuditLogs] = useState<string[]>([]);
+  // Set from the real backend result's own audit log -- POST
+  // /verification/verify/manual is a format-only check (no live CIPC/SARS
+  // registry or DHA lookup exists anywhere in this app), and it honestly
+  // says so in auditLogs. The success screen used to ignore this
+  // completely and always claim "CIPC active registry match recorded"
+  // regardless, the same disclosure gap already fixed in
+  // OnboardingWizard.tsx's CIPC/SARS/ID steps.
+  const [isSimulated, setIsSimulated] = useState(false);
 
   const handleDrag = (e: React.DragEvent) => {
     e.preventDefault();
@@ -66,11 +73,6 @@ export function IdentityVerification({ businessId, onVerified }: IdentityVerific
       }
     }
 
-    // Skip document requirement if using instant CIPC Live Lookup
-    if (docType === 'CIPC' && isLiveLookup) {
-      return true;
-    }
-
     if (!file) {
       setErrorMessage(`Please upload your ${docType === 'CIPC' ? 'COR14.3 Registration Certificate' : 'Green Barcoded ID or Smart Card copy'}`);
       return false;
@@ -85,20 +87,26 @@ export function IdentityVerification({ businessId, onVerified }: IdentityVerific
     setStatus('checking');
     setProgress(10);
     setAuditLogs([]);
-    
-    const steps = docType === 'CIPC' && isLiveLookup ? [
-      'Establishing secure SSL connection to CIPC BizPortal (bizportal.gov.za) Lookup API...',
-      'Sending encrypted query parameters under POPI Act regulations...',
-      'Auto-matching live directors list with registered owner names...',
-      'Retrieving company state markers and official SARS compliance codes...'
+    setIsSimulated(false);
+
+    // Honest framing: this uploads a document and runs a format check --
+    // there is no live CIPC/SARS registry or DHA lookup wired up anywhere
+    // in this app (the previous copy here claimed "Establishing secure SSL
+    // tunnels with CIPC Registry node" / "Vetting active status markers on
+    // Sars, CIPC, and banks", which was never true).
+    const steps = docType === 'CIPC' ? [
+      'Uploading registration document and reference number...',
+      'Checking CIPC registration number format...',
+      'Recording submission for manual/admin review...',
+      'Awaiting backend confirmation...'
     ] : [
-      'Establishing secure SSL tunnels with CIPC Registry node...',
-      'Encrypting document payload under South African POPI Act Safe Zones...',
-      'Matching CIPC company name with owner database mapping registers...',
-      'Vetting active status markers on Sars, CIPC, and banks...'
+      'Uploading ID document and reference number...',
+      'Checking ID number format and checksum...',
+      'Recording submission for manual/admin review...',
+      'Awaiting backend confirmation...'
     ];
 
-    // Simulate stepping through checks for visual richness
+    // Step through this list for visual feedback while the real request runs
     for (let i = 0; i < steps.length; i++) {
       setCurrentStepText(steps[i]);
       setAuditLogs(prev => [...prev, `[INIT] ${steps[i]}`]);
@@ -118,7 +126,6 @@ export function IdentityVerification({ businessId, onVerified }: IdentityVerific
       const data = await api.post<any>('/verification/verify/manual', {
         businessId,
         type: docType,
-        isLiveLookup: isLiveLookup && docType === 'CIPC',
         documentUrl: file?.name || 'cipc_lookup_reference.api',
         value: refValue.trim()
       });
@@ -127,6 +134,7 @@ export function IdentityVerification({ businessId, onVerified }: IdentityVerific
         setProgress(100);
         setStatus('verified');
         setAuditLogs(data.auditLogs || []);
+        setIsSimulated((data.auditLogs || []).some((l: string) => l.includes('SIMULATION MODE')));
         if (onVerified) {
           onVerified(refValue.trim());
         }
@@ -263,7 +271,7 @@ export function IdentityVerification({ businessId, onVerified }: IdentityVerific
           </div>
 
           <div className="bg-slate-950 rounded-xl border border-slate-800/80 p-3 max-h-40 overflow-y-auto space-y-1.5 font-mono text-[9px]">
-            <span className="text-[8px] uppercase text-slate-500 block border-b border-slate-800/40 pb-1 mb-1">Live Vetting Logs</span>
+            <span className="text-[8px] uppercase text-slate-500 block border-b border-slate-800/40 pb-1 mb-1">Processing Log</span>
             {auditLogs.map((log, i) => (
               <div key={i} className="text-slate-400 leading-normal">
                 {log}
@@ -275,19 +283,33 @@ export function IdentityVerification({ businessId, onVerified }: IdentityVerific
 
       {status === 'verified' && (
         <div className="space-y-4">
-          <div className="bg-emerald-500/5 border border-emerald-500/20 rounded-xl p-4 text-center">
-            <div className="w-12 h-12 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 mx-auto mb-3">
-              <CheckCircle className="w-6 h-6" />
+          {isSimulated ? (
+            <div className="bg-amber-500/5 border border-amber-500/20 rounded-xl p-4 text-center">
+              <div className="w-12 h-12 rounded-full bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 mx-auto mb-3">
+                <AlertCircle className="w-6 h-6" />
+              </div>
+              <h4 className="text-xs font-bold text-slate-100 font-sans">Submission Recorded</h4>
+              <p className="text-xxs text-amber-400 font-mono mt-1">
+                {docType === 'CIPC' ? 'CIPC number format checked' : 'ID number format checked'} and queued for admin review -- no live {docType === 'CIPC' ? 'CIPC' : 'DHA'} registry lookup was performed.
+              </p>
             </div>
-            <h4 className="text-xs font-bold text-slate-100 font-sans">Document Verified Successfully!</h4>
-            <p className="text-xxs text-emerald-400 font-mono mt-1">CIPC active registry match recorded.</p>
-          </div>
+          ) : (
+            <div className="bg-emerald-500/5 border border-emerald-500/20 rounded-xl p-4 text-center">
+              <div className="w-12 h-12 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 mx-auto mb-3">
+                <CheckCircle className="w-6 h-6" />
+              </div>
+              <h4 className="text-xs font-bold text-slate-100 font-sans">Document Verified Successfully!</h4>
+              <p className="text-xxs text-emerald-400 font-mono mt-1">
+                {docType === 'CIPC' ? 'CIPC verification recorded.' : 'ID verification recorded.'}
+              </p>
+            </div>
+          )}
 
           <div className="bg-slate-950 rounded-xl border border-slate-800 p-3 space-y-2 font-mono text-[9px]">
-            <span className="text-[8px] uppercase text-slate-500 block border-b border-slate-800 pb-1">Manual Audit Approval Logs</span>
+            <span className="text-[8px] uppercase text-slate-500 block border-b border-slate-800 pb-1">Audit Log</span>
             {auditLogs.map((log, i) => (
               <div key={i} className="text-slate-400">
-                ✓ {log.replace('[INIT] ', '')}
+                {log.replace('[INIT] ', '')}
               </div>
             ))}
           </div>

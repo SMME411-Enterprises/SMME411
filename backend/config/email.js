@@ -396,6 +396,42 @@ async function removeQueueItemFromDb(id, finalStatus) {
   }
 }
 
+// Atomically claims a queued row before sending it. fly.toml runs
+// min_machines_running = 2, and each Machine's EmailQueue independently
+// calls hydrateFromDb() + process() -- `email.status = 'processing'`
+// below used to be an in-memory-only flag; persistQueueItem() always
+// writes the DB row back to 'queued' even while retrying ("never persist
+// the transient 'processing' state"), so the DB never recorded that any
+// Machine had picked an item up. If Machine B restarted or ran its own
+// process() loop while Machine A was mid-send on the same row, B's
+// hydrateFromDb() would pick it up too and send the same email twice.
+// This claims the row with an UPDATE ... WHERE status IN (...) RETURNING
+// id, matching the claim-then-process pattern already used by
+// backend/routes/kazang.js/certificates.js -- only the Machine whose
+// UPDATE actually affects a row proceeds to send.
+async function claimQueueItem(id) {
+  try {
+    const { data, error } = await supabase
+      .from('email_queue')
+      .update({ status: 'processing', updated_at: new Date().toISOString() })
+      .eq('id', id)
+      .in('status', ['queued', 'retry_pending'])
+      .select('id');
+    if (error) {
+      // DB unreachable/not configured -- this module already degrades to
+      // in-memory-only operation in that case (see persistQueueItem's own
+      // comment), so fail open rather than blocking every send because
+      // the claim itself couldn't be recorded.
+      logWarn('[EmailQueue] Could not claim queue item in DB, sending anyway:', error.message);
+      return true;
+    }
+    return (data || []).length > 0;
+  } catch (err) {
+    logWarn('[EmailQueue] Could not claim queue item in DB, sending anyway:', err.message);
+    return true;
+  }
+}
+
 // Global singleton instance of the Email Queue as specified in section 4.4
 class EmailQueue {
   constructor() {
@@ -496,6 +532,20 @@ class EmailQueue {
     this.isProcessing = true;
     const email = this.queue[index];
     email.status = 'processing';
+
+    const claimed = await claimQueueItem(email.id);
+    if (!claimed) {
+      // Another Machine already claimed (and is sending or has sent) this
+      // row -- drop it from this Machine's in-memory queue rather than
+      // sending a duplicate.
+      logInfo(`[EmailQueue] Skipping ${email.id}: already claimed by another worker.`);
+      this.queue.splice(index, 1);
+      this.isProcessing = false;
+      if (this.queue.length > 0) {
+        setTimeout(() => this.process(), 50);
+      }
+      return;
+    }
 
     try {
       const result = await this.emailService.sendEmail(

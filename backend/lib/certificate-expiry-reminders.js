@@ -120,7 +120,7 @@ export async function sendCertificateExpiryReminders() {
         continue;
       }
 
-      const displayName = business.name || business.business_name || 'your business';
+      const displayName = business.business_name || 'your business';
       const levelName = levelDisplayName(cert.level);
       await emailQueue.enqueue({
         to: recipientEmail,

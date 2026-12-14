@@ -13,12 +13,16 @@
 import { emailQueue } from '../../../backend/config/email.js';
 
 type CertRow = { id: string; business_id: string; level: string; expiry_date: string };
-type BusinessRow = { name: string | null; business_name: string | null; email: string | null; user_id: string | null };
+// The real query (backend/lib/certificate-expiry-reminders.js) only ever
+// selects `business_name, user_id` from `businesses` -- never `name`, so
+// this mock's shape matches that rather than including a `name` field no
+// real row load would ever populate.
+type BusinessRow = { business_name: string | null; email: string | null; user_id: string | null };
 
 let certifications: CertRow[] = [];
 let claimedReminders: Set<string> = new Set();
 const businesses: Record<string, BusinessRow> = {
-  'biz-1': { name: 'Gugulethu Spaza', business_name: null, email: 'owner@realdomain.co.za', user_id: 'user-1' }
+  'biz-1': { business_name: 'Gugulethu Spaza', email: 'owner@realdomain.co.za', user_id: 'user-1' }
 };
 
 function daysFromNowISODate(days: number): string {
@@ -136,7 +140,7 @@ describe('sendCertificateExpiryReminders (backend/lib/certificate-expiry-reminde
 
   test('skips a certification whose business has no resolvable email', async () => {
     certifications = [{ id: 'cert-6', business_id: 'biz-no-email', level: 'member', expiry_date: daysFromNowISODate(7) }];
-    businesses['biz-no-email'] = { name: 'No Email Biz', business_name: null, email: null, user_id: null };
+    businesses['biz-no-email'] = { business_name: 'No Email Biz', email: null, user_id: null };
     const enqueueSpy = jest.spyOn(emailQueue, 'enqueue').mockResolvedValue({ id: 'q' } as any);
 
     const result = await sendCertificateExpiryReminders();

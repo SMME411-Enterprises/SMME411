@@ -25,6 +25,7 @@ import {
   Play
 } from 'lucide-react';
 import { TRUST_SCORE_BASELINE, formatTrustScore, getTrustTier, trustScorePercent } from '../../lib/score/trustScale';
+import { api, parseApiErrorMessage } from '../../lib/api/APIClient';
 import { Card } from '../ui/Card';
 import { ModalShell } from '../ui/ModalShell';
 
@@ -165,52 +166,47 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
     return () => window.removeEventListener('db_updated', handleDbSync);
   }, []);
 
-  // Send message to the custom API webhook route
+  // Runs this chat bubble's text through the real intent-classification/
+  // business-lookup pipeline (same processWhatsAppMessage a real incoming
+  // WhatsApp message goes through), via the admin-gated
+  // POST /whatchimp/simulate-incoming endpoint -- this used to POST
+  // directly to /api/whatsapp/webhook, the real Meta Cloud API webhook,
+  // which verifyWhatsAppSignature always rejects with no valid HMAC
+  // signature (browser JS can't produce one), so this simulator always
+  // failed with "Webhook failed to answer" no matter the message typed.
   const handleSendMessage = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!inputText.trim()) return;
 
     const userText = inputText;
     setInputText('');
-    
+
     // Add user bubble
     const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     setChatMessages(prev => [...prev, { sender: 'user', text: userText, time: timeStr }]);
-    
+
     setIsTyping(true);
 
     try {
-      // Hit the real local server /api/whatsapp/webhook we created
-      const response = await fetch('/api/whatsapp/webhook', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          from: phoneNumber,
-          text: userText
-        })
+      const data = await api.post<{ success: boolean; response?: string; error?: string }>('/whatsapp/whatchimp/simulate-incoming', {
+        phoneNumber,
+        message: userText
       });
 
-      if (response.ok) {
-        const data = await response.json();
-        
-        setTimeout(() => {
-          setIsTyping(false);
-          setChatMessages(prev => [...prev, { 
-            sender: 'bot', 
-            text: data.reply || 'Server responded without content body.', 
-            time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) 
-          }]);
-
-        }, 800);
-      } else {
-        throw new Error('Non-200 webhook answer');
-      }
+      setTimeout(() => {
+        setIsTyping(false);
+        setChatMessages(prev => [...prev, {
+          sender: 'bot',
+          text: data.response || 'Server responded without content body.',
+          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        }]);
+      }, 800);
     } catch (err) {
       setTimeout(() => {
         setIsTyping(false);
         setChatMessages(prev => [...prev, {
           sender: 'bot',
-          text: `❌ Communication error. Webhook failed to answer.\n\n_Note: Please ensure the development server is fully started._`,
+          text: `❌ ${parseApiErrorMessage(err, 'Communication error. Simulator failed to answer.')}`,
           time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
         }]);
       }, 800);

@@ -4,13 +4,17 @@
 process.env.SUPABASE_URL = 'https://actual-sub.supabase.co';
 process.env.SUPABASE_SERVICE_ROLE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.actual-key';
 
-// Mock database session state
-let mockSession: any = {
-  phone_number: '+27768883000',
-  step: 'cipc_pending',
-  trust_score: 45,
-  auth_otp: null,
-  auth_verified: false
+// Mock database session state, shaped like the real whatsapp_sessions row
+// (supabase/migrations/018_whatsapp_sessions.sql: phone/data/status/
+// last_activity) -- not the imagined flat-column shape this file used to
+// mock, which matched neither the real table nor the service's own
+// pre-fix code (the mismatch was invisible precisely because this mock
+// accepted any shape).
+let mockRow: any = {
+  phone: '+27768883000',
+  data: { step: 'cipc_pending', trust_score: 45, auth_otp: null, auth_verified: false },
+  status: 'pending',
+  last_activity: new Date().toISOString()
 };
 
 jest.mock('@supabase/supabase-js', () => ({
@@ -20,12 +24,12 @@ jest.mock('@supabase/supabase-js', () => ({
       eq: jest.fn().mockReturnThis(),
       single: jest.fn().mockImplementation(() => {
         return Promise.resolve({
-          data: mockSession,
+          data: mockRow,
           error: null
         });
       }),
       upsert: jest.fn().mockImplementation((payload) => {
-        mockSession = { ...mockSession, ...payload };
+        mockRow = { ...mockRow, ...payload, data: { ...mockRow.data, ...payload.data } };
         return Promise.resolve({ error: null });
       })
     }))

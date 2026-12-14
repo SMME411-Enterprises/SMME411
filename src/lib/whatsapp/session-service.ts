@@ -1,4 +1,4 @@
-// src/lib/whatsapp/session-service.ts - Complete rewrite without fallback
+// src/lib/whatsapp/session-service.ts
 import { randomInt } from 'crypto';
 import { createSupabaseClient } from '../supabase/safeCreateClient';
 
@@ -22,6 +22,65 @@ export interface WhatsAppSession {
   updated_at: Date;
 }
 
+// supabase/migrations/018_whatsapp_sessions.sql's real `whatsapp_sessions`
+// table only has columns `phone, step INTEGER, data JSONB, last_activity,
+// status, business_id` -- this service used to read/write a completely
+// different, imagined column set (phone_number, session_data, step TEXT,
+// business_name, business_type, location, monthly_sales, auth_otp,
+// auth_verified, trust_score, sales_total, sales_count, last_active),
+// none of which exist. Every real write therefore failed (caught and
+// logged, never surfaced), and the one production caller reachable from
+// `backend/routes/whatsapp.js`'s `GET /sessions` admin endpoint
+// (`getActiveSessions()`) silently returned [] on every call -- the admin
+// "active sessions" view always reported zero sessions, with no error
+// shown anywhere. Rewritten to store this service's own logical fields
+// inside the real `data` JSONB column (`phone`/`last_activity` map
+// directly), with migration 495 adding the UNIQUE(phone) constraint the
+// `onConflict: 'phone'` upsert below actually needs.
+interface WhatsAppSessionRow {
+  phone: string;
+  data: Record<string, any>;
+  status: string;
+  last_activity: string;
+  created_at?: string;
+  updated_at?: string;
+}
+
+function toRow(session: WhatsAppSession, now: Date): WhatsAppSessionRow {
+  const { phone_number, last_active, created_at, updated_at, ...rest } = session;
+  return {
+    phone: phone_number,
+    data: rest,
+    status: session.auth_verified ? 'verified' : 'pending',
+    last_activity: now.toISOString(),
+    created_at: (created_at || now).toISOString(),
+    updated_at: now.toISOString()
+  };
+}
+
+function fromRow(row: WhatsAppSessionRow): WhatsAppSession {
+  const data = row.data || {};
+  return {
+    phone_number: row.phone,
+    session_data: data.session_data || {},
+    step: data.step || 'none',
+    business_name: data.business_name,
+    business_type: data.business_type,
+    location: data.location,
+    monthly_sales: data.monthly_sales,
+    pending_product: data.pending_product,
+    pending_qty: data.pending_qty,
+    auth_otp: data.auth_otp,
+    auth_verified: data.auth_verified || false,
+    trust_score: data.trust_score,
+    sales_total: data.sales_total,
+    sales_count: data.sales_count,
+    last_active: new Date(row.last_activity),
+    created_at: new Date(row.created_at || row.last_activity),
+    updated_at: new Date(row.updated_at || row.last_activity)
+  };
+}
+
 export class WhatsAppSessionService {
   private supabase: any;
   private isConfigured: boolean;
@@ -29,9 +88,8 @@ export class WhatsAppSessionService {
   constructor() {
     const supabaseUrl = process.env.SUPABASE_URL;
     const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    
-    // FIX: Validate environment configuration
-    if (!supabaseUrl || supabaseUrl === 'https://placeholder.supabase.co' || 
+
+    if (!supabaseUrl || supabaseUrl === 'https://placeholder.supabase.co' ||
         !supabaseKey || supabaseKey === 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.placeholder') {
       console.error('❌ Supabase not configured. WhatsApp sessions will NOT persist.');
       this.isConfigured = false;
@@ -50,7 +108,6 @@ export class WhatsAppSessionService {
     }
   }
 
-  // FIX: No in-memory fallback - throw error if not configured
   async getSession(phoneNumber: string): Promise<WhatsAppSession | null> {
     if (!this.isConfigured || !this.supabase) {
       throw new Error('Supabase not configured. Please set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY');
@@ -59,7 +116,7 @@ export class WhatsAppSessionService {
     const { data, error } = await this.supabase
       .from('whatsapp_sessions')
       .select('*')
-      .eq('phone_number', phoneNumber)
+      .eq('phone', phoneNumber)
       .single();
 
     if (error) {
@@ -70,7 +127,7 @@ export class WhatsAppSessionService {
       throw error;
     }
 
-    return data;
+    return data ? fromRow(data) : null;
   }
 
   async saveSession(session: WhatsAppSession): Promise<void> {
@@ -79,35 +136,11 @@ export class WhatsAppSessionService {
     }
 
     const now = new Date();
-    const sessionData = {
-      ...session,
-      updated_at: now,
-      last_active: now
-    };
+    const row = toRow(session, now);
 
     const { error } = await this.supabase
       .from('whatsapp_sessions')
-      .upsert({
-        phone_number: sessionData.phone_number,
-        session_data: sessionData.session_data || {},
-        step: sessionData.step || 'none',
-        business_name: sessionData.business_name,
-        business_type: sessionData.business_type,
-        location: sessionData.location,
-        monthly_sales: sessionData.monthly_sales,
-        pending_product: sessionData.pending_product,
-        pending_qty: sessionData.pending_qty,
-        auth_otp: sessionData.auth_otp,
-        auth_verified: sessionData.auth_verified || false,
-        trust_score: sessionData.trust_score || 45,
-        sales_total: sessionData.sales_total || 0,
-        sales_count: sessionData.sales_count || 0,
-        last_active: now,
-        updated_at: now,
-        created_at: sessionData.created_at || now
-      }, {
-        onConflict: 'phone_number'
-      });
+      .upsert(row, { onConflict: 'phone' });
 
     if (error) {
       console.error('Failed to save session:', error);
@@ -123,23 +156,13 @@ export class WhatsAppSessionService {
     const { error } = await this.supabase
       .from('whatsapp_sessions')
       .delete()
-      .eq('phone_number', phoneNumber);
+      .eq('phone', phoneNumber);
 
     if (error) {
       console.error('Failed to delete session:', error);
       throw error;
     }
   }
-
-  // getGlobalState()/saveGlobalState() used to live here: a single shared
-  // "global" trust_score/sales row (whatsapp_global_state, id
-  // 'global_store') across every WhatsApp user, which on first read
-  // initialized itself with invented baseline numbers -- 4200 total sales,
-  // 16 sales count, trust score 45 -- and persisted them as if they were
-  // real. There is no real concept of a single global trust score shared
-  // by every WhatsApp user (trust score is per-business, on `businesses`),
-  // so this had no honest value to fall back to; removed along with its
-  // only caller.
 
   async generateOTP(phoneNumber: string): Promise<string> {
     // Math.random() is a predictable PRNG (V8's xorshift128+) with no
@@ -150,7 +173,7 @@ export class WhatsAppSessionService {
     // SUPABASE_SERVICE_ROLE_KEY usage above, so Node's crypto module is
     // always available here).
     const otp = randomInt(100000, 1000000).toString();
-    
+
     let session = await this.getSession(phoneNumber);
     if (!session) {
       session = {
@@ -163,10 +186,10 @@ export class WhatsAppSessionService {
         updated_at: new Date()
       };
     }
-    
+
     session.auth_otp = otp;
     await this.saveSession(session);
-    
+
     return otp;
   }
 
@@ -175,14 +198,14 @@ export class WhatsAppSessionService {
     if (!session || !session.auth_otp) {
       return false;
     }
-    
+
     const isValid = session.auth_otp === otp;
     if (isValid) {
       session.auth_verified = true;
       session.auth_otp = undefined;
       await this.saveSession(session);
     }
-    
+
     return isValid;
   }
 
@@ -197,7 +220,7 @@ export class WhatsAppSessionService {
     const { data, error } = await this.supabase
       .from('whatsapp_sessions')
       .delete()
-      .lt('last_active', cutoff.toISOString())
+      .lt('last_activity', cutoff.toISOString())
       .select();
 
     if (error) {
@@ -219,15 +242,15 @@ export class WhatsAppSessionService {
     const { data, error } = await this.supabase
       .from('whatsapp_sessions')
       .select('*')
-      .gte('last_active', cutoff.toISOString())
-      .order('last_active', { ascending: false });
+      .gte('last_activity', cutoff.toISOString())
+      .order('last_activity', { ascending: false });
 
     if (error) {
       console.error('Failed to get active sessions:', error);
       return [];
     }
 
-    return data || [];
+    return (data || []).map(fromRow);
   }
 
   // Health check
@@ -241,7 +264,7 @@ export class WhatsAppSessionService {
         .from('whatsapp_sessions')
         .select('count')
         .limit(1);
-      
+
       return { configured: true, connected: !error };
     } catch (error) {
       return { configured: true, connected: false };

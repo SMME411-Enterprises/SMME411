@@ -124,6 +124,16 @@ the "before" state):
   historical Trust Score/revenue over time, so multi-month trend
   charts are illustrative sample data layered under a real current
   value.
+- **Trust Growth D3 visualizer** (`src/components/trust/
+  TrustGrowthD3Dashboard.tsx`, mounted both at dedicated `/trust-growth`/
+  `/trust-analytics` routes and inside the real `TrustCentre.tsx`'s
+  "Growth" tab) — same underlying limitation as above (no real per-
+  business historical timeline exists yet), so it lets the viewer pick
+  between 3 fictional sample businesses rather than showing their own
+  data. Already labeled "Illustrative Sample Data" plus an explicit "not
+  your own business" sentence in the rendered header, satisfying the
+  house rule below -- move this entry once a real per-business timeline
+  is wired in.
 
 If a demo subsystem above ever gets wired to a real backend, delete
 its entry here (or move it to "Known real subsystems") in the same PR.

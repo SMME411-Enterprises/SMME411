@@ -293,6 +293,40 @@ then add the DNS records it prints (A/AAAA records recommended over a
 CNAME at the apex). Fly issues and renews the certificate automatically
 via Let's Encrypt.
 
+## Deploying public-site
+
+`public-site/` is a separate Next.js 16 app (the public marketing/
+directory/verification site -- `/`, `/about`, `/blog`, `/business/[slug]`,
+`/directory`, `/verify/[id]`), distinct from the main Vite/Express app
+this guide otherwise covers. It has a CI build job
+(`.github/workflows/ci.yml`'s `public-site-build`) but no deployment
+target was ever documented here -- add one before relying on it in
+production.
+
+Required environment variables (both read server-side only, see
+`public-site/lib/api.ts` and `public-site/next.config.js`):
+
+- `API_URL` -- the main backend's base URL (e.g. `https://api.smme411.biz`).
+- `DASHBOARD_URL` -- the Vite dashboard's base URL (e.g.
+  `https://smme411.biz`), used by the `/dashboard/*` reverse-proxy rule.
+
+Without these set, the app falls back to `http://localhost:3001`/
+`http://localhost:5173`, neither of which resolves from a separate
+production host -- every page will render its honest "temporarily
+unavailable" / empty-state fallback instead of real data, not an error,
+so this is easy to ship by accident without noticing in a quick smoke test.
+
+Build and run like any other Next.js app, on its own port (3002 by
+default) behind whatever reverse proxy terminates TLS for the rest of the
+stack:
+
+```bash
+cd public-site
+npm install
+API_URL=https://api.smme411.biz DASHBOARD_URL=https://smme411.biz npm run build
+API_URL=https://api.smme411.biz DASHBOARD_URL=https://smme411.biz npm run start
+```
+
 ## Manual / Other Hosts
 
 If deploying to a different persistent-Node host:

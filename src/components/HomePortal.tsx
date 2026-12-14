@@ -153,6 +153,8 @@ import { SaleItem, InventoryItem, SLAContract, Supplier, WholesaleItem } from '.
 import { getMissionsForStage, STAGES } from '../lib/onboarding/OnboardingEngine';
 import { getCurrentBusinessLevel } from '../lib/journey/business-levels';
 import { TRUST_SCORE_BASELINE, isFundingReady } from '../lib/score/trustScale';
+import { referralNetwork } from '../lib/network/referrals';
+import { Breadcrumbs } from './navigation/Breadcrumbs';
 
 interface HomePortalProps {
   businessInfo: BusinessInfo;
@@ -792,20 +794,49 @@ export default function HomePortal({
     triggerNotification("App Connected ✓", `${appName} integrated seamlessly with SMME411.`, "success");
   };
 
-  const handleReferralSubmit = (e: React.FormEvent) => {
+  // This used to only update a local counter and show a canned success
+  // toast ("Sent SMME411 download link & token... R500 airtime credit
+  // pending") with no backend call of any kind -- nothing was ever
+  // persisted or dispatched to the friend being referred. Now goes
+  // through the same real, working peer-referral pipeline
+  // ReferralTab.tsx uses (src/lib/network/referrals.ts ->
+  // backend/routes/peer-referrals.js -> the real business_referrals
+  // table), and only shows success copy -- and only increments the
+  // local sent-count -- once that real call actually succeeds. The
+  // reward amount in the copy below matches the real backend default
+  // (migration 425's reward_amount column, R100), not the previously
+  // invented R500.
+  const handleReferralSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!referralFriendName || !referralFriendPhone) {
       triggerNotification("Verification Missing", "Please input both target trader name and phone number.", "alert");
       return;
     }
+
+    const result = await referralNetwork.referBusiness(referralFriendName, referralFriendPhone);
+    if (!result.success) {
+      triggerNotification("Could Not Send Referral", result.error || "Please try again.", "alert");
+      return;
+    }
+
     setReferralsSentCount(prev => prev + 1);
+    const sentName = referralFriendName;
     setReferralFriendName('');
     setReferralFriendPhone('');
-    triggerNotification(
-      "Referral Registered!", 
-      `Sent SMME411 download link & token to ${referralFriendName}. R500 airtime credit pending first ledger post.`, 
-      "success"
-    );
+
+    if (result.whatsappNotified) {
+      triggerNotification(
+        "Referral WhatsApp Sent 📲",
+        `WhatsApp onboarding invite dispatched to ${sentName}. R100 credit applies once they register.`,
+        "success"
+      );
+    } else {
+      triggerNotification(
+        "Referral Saved",
+        `${sentName} has been added to your referrals. Share the invite with them directly -- WhatsApp auto-send isn't configured in this environment.`,
+        "info"
+      );
+    }
   };
 
   const handleCaptainSubmit = (e: React.FormEvent) => {
@@ -1272,53 +1303,58 @@ export default function HomePortal({
           );
         })()}
         
-        {localActiveTab !== 'home' && (
-          <div id="unified-subpage-navigation-header" className="bg-slate-900 border border-slate-800/80 p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xl mb-4">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
-                <Workflow className="w-5 h-5" />
+        {localActiveTab !== 'home' && (() => {
+          const subpageTitleMapping: Record<string, string> = {
+            home: 'Main Dashboard',
+            onboarding: 'Onboarding Hub',
+            levels: 'SMME Levels Tracker',
+            health: 'Business Health Assessment',
+            directory_search: 'Find Businesses Directory',
+            funder_matches: 'Funding Readiness Assessment',
+            my_passport: 'Verified Business Profile',
+            ledger: 'Transactional Bookkeeping Ledger',
+            kazang: 'Lesaka VAS Operating Terminal',
+            procure: 'Supply Chain Impact Reports',
+            compliance: 'Regulatory Compliance Status',
+            bizstore: 'Cryptographic Certificates Locker',
+            funding: 'Funding Opportunities Finder',
+            trust_centre: 'SMME411 Trust System',
+            intelligence: 'B2B Funding Insights & Analytics',
+            network: 'SMME411 Community & Partner Network',
+            ai_advisor: 'Gemini-Powered Business AI Advisor',
+            tiers: 'Ecosystem Subscriptions & Preferences',
+            municipality: 'Enhanced Municipality OS & Civic Reports',
+            banking: 'Bank Connect & Financial Rails',
+            'banking/connect': 'Bank Connect & Financial Rails',
+            bank_connect: 'Bank Connect & Financial Rails',
+          };
+          const subpageTitle = subpageTitleMapping[localActiveTab] || localActiveTab.replace('_', ' ');
+
+          return (
+            <>
+              <Breadcrumbs path={['Main Dashboard', subpageTitle]} />
+              <div id="unified-subpage-navigation-header" className="bg-slate-900 border border-slate-800/80 p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xl mb-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
+                    <Workflow className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <span className="text-[9px] font-mono bg-indigo-500/15 text-indigo-400 border border-indigo-500/25 px-2 py-0.5 rounded uppercase tracking-wider">Active Workspace View</span>
+                    <h3 className="text-sm font-bold text-slate-100 font-sans tracking-tight uppercase mt-0.5">
+                      {subpageTitle}
+                    </h3>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setActiveTab('home')}
+                  className="text-xs font-mono font-bold bg-slate-950 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 px-4 py-2 rounded-xl text-indigo-400 hover:text-white flex items-center gap-2 transition-all cursor-pointer shadow-md shadow-indigo-950/10 active:scale-95 self-start sm:self-auto"
+                >
+                  ← Back to Main Dashboard
+                </button>
               </div>
-              <div>
-                <span className="text-[9px] font-mono bg-indigo-500/15 text-indigo-400 border border-indigo-500/25 px-2 py-0.5 rounded uppercase tracking-wider">Active Workspace View</span>
-                <h3 className="text-sm font-bold text-slate-100 font-sans tracking-tight uppercase mt-0.5">
-                  {(() => {
-                    const mapping: Record<string, string> = {
-                      home: 'Main Dashboard',
-                      onboarding: 'Onboarding Hub',
-                      levels: 'SMME Levels Tracker',
-                      health: 'Business Health Assessment',
-                      directory_search: 'Find Businesses Directory',
-                      funder_matches: 'Funding Readiness Assessment',
-                      my_passport: 'Verified Business Profile',
-                      ledger: 'Transactional Bookkeeping Ledger',
-                      kazang: 'Lesaka VAS Operating Terminal',
-                      procure: 'Supply Chain Impact Reports',
-                      compliance: 'Regulatory Compliance Status',
-                      bizstore: 'Cryptographic Certificates Locker',
-                      funding: 'Funding Opportunities Finder',
-                      trust_centre: 'SMME411 Trust System',
-                      intelligence: 'B2B Funding Insights & Analytics',
-                      network: 'SMME411 Community & Partner Network',
-                      ai_advisor: 'Gemini-Powered Business AI Advisor',
-                      tiers: 'Ecosystem Subscriptions & Preferences',
-                      municipality: 'Enhanced Municipality OS & Civic Reports',
-                      banking: 'Bank Connect & Financial Rails',
-                      'banking/connect': 'Bank Connect & Financial Rails',
-                      bank_connect: 'Bank Connect & Financial Rails',
-                    };
-                    return mapping[localActiveTab] || localActiveTab.replace('_', ' ');
-                  })()}
-                </h3>
-              </div>
-            </div>
-            <button
-              onClick={() => setActiveTab('home')}
-              className="text-xs font-mono font-bold bg-slate-950 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 px-4 py-2 rounded-xl text-indigo-400 hover:text-white flex items-center gap-2 transition-all cursor-pointer shadow-md shadow-indigo-950/10 active:scale-95 self-start sm:self-auto"
-            >
-              ← Back to Main Dashboard
-            </button>
-          </div>
-        )}
+            </>
+          );
+        })()}
 
         {localActiveTab === 'home' && (
           <>
@@ -2064,12 +2100,12 @@ export default function HomePortal({
                 </div>
                 <div>
                   <h4 className="font-extrabold text-xs text-white">2. Trader Referral Chain</h4>
-                  <span className="text-[9px] text-slate-400 font-medium">Earn ZAR R500 airtime</span>
+                  <span className="text-[9px] text-slate-400 font-medium">Earn R100 credit</span>
                 </div>
               </div>
 
               <p className="text-[10px] text-slate-400 leading-relaxed font-sans">
-                Refer other Gugulethu or Mitchells Plain spazas. Get rewarded when they log their first live transaction checklist on our ledger.
+                Refer other Gugulethu or Mitchells Plain spazas. Earn R100 credit once they register on SMME411.
               </p>
 
               <form onSubmit={handleReferralSubmit} className="space-y-2 text-xxs font-sans" id="referral-submission-form">
@@ -2100,7 +2136,7 @@ export default function HomePortal({
 
             <div className="flex items-center justify-between text-[9px] border-t border-slate-800 pt-2 font-mono">
               <span className="text-slate-500">Your Active Referrals:</span>
-              <span className="text-indigo-400 font-extrabold block">{referralsSentCount} Spazas Verified</span>
+              <span className="text-indigo-400 font-extrabold block">{referralsSentCount} Referrals Sent</span>
             </div>
           </div>
 

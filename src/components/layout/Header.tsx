@@ -398,13 +398,16 @@ export function Header({
   const [isSearchFocused, setIsSearchFocused] = useState(false);
   const searchContainerRef = useRef<HTMLDivElement>(null);
 
-  // Notification center state & mock items
+  // Notification center state. This used to seed 3 hardcoded mock items
+  // ("CIPC Verification Complete", "SEDA Grant Match Available", "SARS Tax
+  // Compliance Pin Active") shown to every signed-in user as if real
+  // compliance events had just occurred -- there is no backend
+  // notifications table/API anywhere in this app yet, so NotificationCenter
+  // now starts honestly empty (it already renders a clean "No active
+  // notification updates" state for zero items) instead of showing
+  // fabricated activity.
   const [showNotificationCenter, setShowNotificationCenter] = useState(false);
-  const [headerNotifications, setHeaderNotifications] = useState([
-    { id: 'notif-1', title: 'CIPC Verification Complete', description: 'Your business CoR 14.3 status was verified with CIPC.', type: 'success' as const, time: '10m ago' },
-    { id: 'notif-2', title: 'SEDA Grant Match Available', description: 'A new R50k Technology Grant match is available.', type: 'info' as const, time: '1h ago' },
-    { id: 'notif-3', title: 'SARS Tax Compliance Pin Active', description: 'SARS eFiling verification active for FY2026.', type: 'success' as const, time: '3h ago' }
-  ]);
+  const [headerNotifications, setHeaderNotifications] = useState<Array<{ id: string; title: string; description: string; type: 'success' | 'alert' | 'info'; time: string }>>([]);
 
   const handleClearHeaderNotification = (id: string) => {
     setHeaderNotifications(prev => prev.filter(n => n.id !== id));

@@ -64,6 +64,23 @@ async function fetchActiveBusinesses() {
   return businesses;
 }
 
+// Same POPIA/Meta STOP opt-out gate as src/lib/whatsapp/whatchimp-client.ts's
+// isOptedOut() -- this function sends a proactive, non-transactional
+// WhatsApp broadcast (a daily revenue-celebration message) directly via the
+// Meta Graph API, bypassing that module entirely, so it must check the
+// same whatsapp_opt_outs table itself rather than relying on a chokepoint
+// it never goes through.
+async function isOptedOut(phoneNumber: string): Promise<boolean> {
+  const normalized = phoneNumber.replace(/[^0-9+]/g, '');
+  const { data, error } = await supabase
+    .from('whatsapp_opt_outs')
+    .select('phone_number')
+    .eq('phone_number', normalized)
+    .maybeSingle();
+  if (error) return false;
+  return !!data;
+}
+
 async function processBusiness(business: any) {
   const today = new Date()
   today.setHours(0, 0, 0, 0)
@@ -81,6 +98,10 @@ async function processBusiness(business: any) {
   const whatsappToken = Deno.env.get('WHATSAPP_TOKEN');
 
   if (whatsappPhoneId && whatsappToken && business.whatsapp_id) {
+    if (await isOptedOut(business.whatsapp_id)) {
+      console.log(`[Daily Win Summary] Skipped ${business.id}: recipient opted out of WhatsApp (STOP).`);
+      return;
+    }
     try {
       const bodyText = await generateDailyWinMessage(business.name, dailyRevenue, dailyXP);
       await fetch(`https://graph.facebook.com/v18.0/${whatsappPhoneId}/messages`, {

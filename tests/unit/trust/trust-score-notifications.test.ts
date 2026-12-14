@@ -12,8 +12,11 @@
 // there's nothing to notify.
 import { emailQueue } from '../../../backend/config/email.js';
 
+// The real query (backend/lib/trust-score-notifications.js) only ever
+// selects `business_name, user_id` from `businesses` -- never `name`, so
+// this mock's shape matches that rather than including a `name` field no
+// real row load would ever populate.
 type BusinessRow = {
-  name: string | null;
   business_name: string | null;
   email: string | null;
   user_id: string | null;
@@ -61,7 +64,7 @@ describe('maybeSendTrustScoreUpdateEmail (backend/lib/trust-score-notifications.
   });
 
   test('sends trustScoreUpdate on a real upgrade, using the business row email', async () => {
-    businessRow = { name: 'Gugulethu Spaza', business_name: null, email: 'owner@realdomain.co.za', user_id: 'user-1' };
+    businessRow = { business_name: 'Gugulethu Spaza', email: 'owner@realdomain.co.za', user_id: 'user-1' };
     const enqueueSpy = jest.spyOn(emailQueue, 'enqueue').mockResolvedValue({ id: 'q' } as any);
 
     await maybeSendTrustScoreUpdateEmail('biz-1', { levelChanged: true, previousScore: 580, overall: 620, level: 'SILVER' });
@@ -74,7 +77,7 @@ describe('maybeSendTrustScoreUpdateEmail (backend/lib/trust-score-notifications.
   });
 
   test('falls back to the owning Supabase Auth user email when the business row has none', async () => {
-    businessRow = { name: null, business_name: 'My New Business', email: null, user_id: 'user-2' };
+    businessRow = { business_name: 'My New Business', email: null, user_id: 'user-2' };
     authUserEmail = 'trader@realdomain.co.za';
     const enqueueSpy = jest.spyOn(emailQueue, 'enqueue').mockResolvedValue({ id: 'q' } as any);
 
@@ -85,7 +88,7 @@ describe('maybeSendTrustScoreUpdateEmail (backend/lib/trust-score-notifications.
   });
 
   test('does not send when the level did not actually change', async () => {
-    businessRow = { name: 'Steady Biz', business_name: null, email: 'owner@realdomain.co.za', user_id: 'user-3' };
+    businessRow = { business_name: 'Steady Biz', email: 'owner@realdomain.co.za', user_id: 'user-3' };
     const enqueueSpy = jest.spyOn(emailQueue, 'enqueue').mockResolvedValue({ id: 'q' } as any);
 
     await maybeSendTrustScoreUpdateEmail('biz-3', { levelChanged: false, overall: 620, level: 'SILVER' });
@@ -94,7 +97,7 @@ describe('maybeSendTrustScoreUpdateEmail (backend/lib/trust-score-notifications.
   });
 
   test('does not send on a downgrade (e.g. a reversed/voided ledger entry)', async () => {
-    businessRow = { name: 'Reversed Biz', business_name: null, email: 'owner@realdomain.co.za', user_id: 'user-4' };
+    businessRow = { business_name: 'Reversed Biz', email: 'owner@realdomain.co.za', user_id: 'user-4' };
     const enqueueSpy = jest.spyOn(emailQueue, 'enqueue').mockResolvedValue({ id: 'q' } as any);
 
     await maybeSendTrustScoreUpdateEmail('biz-4', { levelChanged: true, previousScore: 620, overall: 580, level: 'BRONZE' });
@@ -103,7 +106,7 @@ describe('maybeSendTrustScoreUpdateEmail (backend/lib/trust-score-notifications.
   });
 
   test('does not send when neither the business nor its owner has a resolvable email', async () => {
-    businessRow = { name: 'No Email Biz', business_name: null, email: null, user_id: 'user-5' };
+    businessRow = { business_name: 'No Email Biz', email: null, user_id: 'user-5' };
     authUserEmail = null;
     const enqueueSpy = jest.spyOn(emailQueue, 'enqueue').mockResolvedValue({ id: 'q' } as any);
 

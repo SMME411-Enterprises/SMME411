@@ -692,7 +692,7 @@ export function InvestorHub({ onTriggerNotification, onNavigateToTab }: Investor
               <div className="bg-slate-900/70 p-4 rounded-xl border border-slate-800 space-y-1">
                 <span className="text-[9px] font-mono font-bold text-slate-400 uppercase block">Net Profit Gain</span>
                 <span className="text-lg font-bold text-slate-100 font-mono block">R {Math.floor(roiResults.netGain).toLocaleString()}</span>
-                <span className="text-[9px] text-emerald-400 font-mono block">Audited ledger yield</span>
+                <span className="text-[9px] text-amber-400 font-mono block">Illustrative yield (not audited)</span>
               </div>
 
               <div className="bg-slate-900/70 p-4 rounded-xl border border-slate-800 space-y-1">
@@ -709,10 +709,14 @@ export function InvestorHub({ onTriggerNotification, onNavigateToTab }: Investor
             </div>
           </div>
 
-          {/* Social Impact Summary */}
+          {/* Social Impact Summary -- these four figures are standalone
+              constants, not computed from any real portfolio data; tagged
+              explicitly rather than relying only on this tab's shared
+              banner further up the page. */}
           <div className="bg-slate-950 p-6 border border-slate-900 rounded-2xl space-y-4 shadow-xl">
             <h3 className="text-xs font-bold text-slate-100 uppercase font-mono flex items-center gap-2">
               <HeartHandshake className="w-4 h-4 text-indigo-400" /> Township ESG & Social Uplift
+              <StatusBadge label="Illustrative" tone="warning" size="xs" className="normal-case" />
             </h3>
 
             <div className="space-y-3 font-mono text-xs">

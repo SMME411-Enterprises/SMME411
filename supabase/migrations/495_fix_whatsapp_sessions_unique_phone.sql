@@ -1,0 +1,11 @@
+-- supabase/migrations/495_fix_whatsapp_sessions_unique_phone.sql
+--
+-- src/lib/whatsapp/session-service.ts upserts one session row per phone
+-- number (`onConflict: 'phone'`), but 018_whatsapp_sessions.sql never gave
+-- `phone` a unique/exclusion constraint -- only a plain (non-unique) index.
+-- Without one, Postgres rejects any upsert targeting that column
+-- ("there is no unique or exclusion constraint matching the ON CONFLICT
+-- specification"), which is one reason every real write through this
+-- service has always failed. Table is empty in production (confirmed:
+-- 0 rows), so this is safe to add directly.
+ALTER TABLE whatsapp_sessions ADD CONSTRAINT whatsapp_sessions_phone_key UNIQUE (phone);

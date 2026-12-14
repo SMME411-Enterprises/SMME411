@@ -49,6 +49,23 @@ describe('IdentityVerification', () => {
     expect(screen.queryByText('Document Verified Successfully!')).not.toBeInTheDocument();
     expect(screen.queryByText(/Awarded \+50/)).not.toBeInTheDocument();
   });
+
+  test('a SIMULATION MODE backend response shows an honest format-only disclosure, not a confident verified claim', async () => {
+    (api.post as jest.Mock).mockResolvedValue({
+      success: true,
+      auditLogs: ['[SIMULATION MODE] No live CIPC registry configured -- format check only.']
+    });
+    render(<IdentityVerification businessId="biz-1" />);
+
+    fireEvent.change(screen.getByPlaceholderText('2023/123456/07'), { target: { value: '2023/123456/07' } });
+    const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(fileInput, { target: { files: [new File(['x'], 'cor14.pdf')] } });
+    fireEvent.click(screen.getByText('Initiate Automated Verification'));
+
+    await waitFor(() => expect(screen.getByText('Submission Recorded')).toBeInTheDocument(), { timeout: 5000 });
+    expect(screen.queryByText('Document Verified Successfully!')).not.toBeInTheDocument();
+    expect(screen.getByText(/no live CIPC registry lookup was performed/)).toBeInTheDocument();
+  });
 });
 
 describe('SARSVerification', () => {

@@ -173,8 +173,7 @@ export function WalletDashboard({ triggerNotification, onNavigateToTab }: Wallet
           </div>
 
           <div className="flex justify-between items-center text-[10px] text-slate-500 font-mono pt-3 border-t border-slate-800">
-            <span>Status: Audited</span>
-            <span className="text-slate-100 font-bold">15% VAT TRACKER</span>
+            <span>Self-reported, not audited</span>
           </div>
         </Card>
 

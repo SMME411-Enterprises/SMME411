@@ -195,17 +195,21 @@ router.get('/webhook', (req, res) => {
 // profiles.phone -> businesses.user_id, real trust score, real
 // certificates/funding data).
 //
-// Returning `reply` in this endpoint's own JSON response is correct for the
-// in-app chat simulator (WhatsAppFirstDashboard.tsx, which reads that field
-// to render the bot's bubble), but Meta's real webhook infrastructure never
-// relays an HTTP response body to the sender's phone -- a deployment on
-// Meta's native webhook (as opposed to WhatChimp) was processing real
-// messages (logging ledger entries, awarding trust-score points) while the
-// sender received total silence on WhatsApp. This now actually dispatches
-// the reply via the Meta Graph API, mirroring the WhatChimp handler below
-// (await the send, log a warning and continue on failure rather than
-// failing the whole webhook -- Meta still needs a 200 so it doesn't retry
-// and reprocess the same message).
+// Meta's real webhook infrastructure never relays an HTTP response body to
+// the sender's phone -- a deployment on Meta's native webhook (as opposed
+// to WhatChimp) was processing real messages (logging ledger entries,
+// awarding trust-score points) while the sender received total silence on
+// WhatsApp. This now actually dispatches the reply via the Meta Graph API,
+// mirroring the WhatChimp handler below (await the send, log a warning and
+// continue on failure rather than failing the whole webhook -- Meta still
+// needs a 200 so it doesn't retry and reprocess the same message). The
+// `reply` field in this endpoint's own JSON response is kept for direct
+// testability of this route; the in-app chat simulator
+// (WhatsAppFirstDashboard.tsx) does NOT call this signed, external-facing
+// webhook at all (a browser can't produce Meta's HMAC signature) -- it
+// goes through the admin-gated POST /whatchimp/simulate-incoming below
+// instead, which runs the same real processWhatsAppMessage pipeline
+// without requiring a signature.
 router.post('/webhook', verifyWhatsAppSignature, async (req, res) => {
   try {
     const payload = req.body;
@@ -659,6 +663,32 @@ router.get('/whatchimp/templates', (req, res) => {
 router.get('/whatchimp/handoff-queue', requireWhatsAppAdminOrAuth, async (req, res) => {
   const queue = await getHandoffQueue();
   res.json({ success: true, count: queue.length, queue });
+});
+
+/**
+ * Platform-wide view of currently-confused WhatsApp numbers: how many
+ * senders have unrecognized messages message-processor.ts hasn't yet
+ * escalated to a handoff ticket (it only does that at 2 consecutive
+ * unrecognized messages -- see whatsapp_unknown_message_counts, migration
+ * 437). Before this route existed, this table had zero admin-facing
+ * readers anywhere -- an admin could see individual tickets only AFTER
+ * escalation, with no platform-wide signal for "how many users are
+ * currently getting unrecognized replies right now."
+ */
+router.get('/whatchimp/unknown-message-counts', requireWhatsAppAdminOrAuth, async (req, res) => {
+  const { data, error } = await supabase
+    .from('whatsapp_unknown_message_counts')
+    .select('phone, count, updated_at')
+    .gt('count', 0)
+    .order('updated_at', { ascending: false })
+    .limit(50);
+
+  if (error) {
+    logError('❌ [Unknown Message Counts Error]:', error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+
+  res.json({ success: true, count: (data || []).length, entries: data || [] });
 });
 
 /**

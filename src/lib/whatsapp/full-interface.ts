@@ -36,21 +36,10 @@ export const WHATSAPP_COMMANDS: Record<string, string> = {
   report: 'Weekly business report',
 };
 
-export const WHATSAPP_JOURNEYS = {
-  onboarding: {
-    steps: [
-      { command: 'start', response: 'Welcome to SMME411! What is your business name?' },
-      { command: 'business_name', response: 'What type of business is it?' },
-      { command: 'business_type', response: 'Where is your business located?' },
-      { command: 'location', response: 'What are your monthly sales?' },
-      { command: 'sales', response: 'Your trust score is 412. Complete these 3 steps...' },
-    ],
-  },
-  funding: {
-    steps: [
-      { command: 'funding', response: 'Let me check your eligibility...' },
-      { command: 'eligibility', response: 'You qualify for SEFA and NEF funding.' },
-      { command: 'apply', response: "I'll help you apply for funding." },
-    ],
-  },
-};
+// A WHATSAPP_JOURNEYS export used to live here: scripted onboarding/funding
+// "conversation" steps with a hardcoded fake result ("Your trust score is
+// 412...", "You qualify for SEFA and NEF funding.") presented as if a real
+// lookup produced them. It had zero importers anywhere in the repo (the
+// real onboarding path is src/lib/whatsapp/message-processor.ts), so
+// nothing was ever shown to a real user -- removed as dead, fabricated
+// content rather than left as a trap for a future caller.

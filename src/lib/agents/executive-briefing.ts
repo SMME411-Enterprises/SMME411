@@ -1,6 +1,7 @@
 // src/lib/agents/executive-briefing.ts
 import { createServerSupabaseClient } from '../supabase/serverClient';
 import { GoogleGenAI } from '@google/genai';
+import { TRUST_SCORE_BASELINE } from '../score/trustScale';
 
 export interface Priority {
   icon: string;
@@ -155,17 +156,31 @@ export class ExecutiveBriefingAgent {
 
   private async getTrustScore(businessId: string) {
     try {
+      // businesses.trust_score is a stale snapshot -- the real,
+      // continuously-updated score lives in trust_score_history (written
+      // by TrustScoreEngine.ts on every real verification/activity event).
+      // This used to read businesses.trust_score directly, the one file
+      // the earlier trust-score-staleness fix round missed (agent-context.ts,
+      // compliance-agent.ts, weekly-operations.ts, growth-agent.ts and
+      // success-agent.ts were already fixed to read trust_score_history
+      // instead) -- this feeds the daily executive briefing's headline
+      // score, healthScore, and the Gemini commentary prompt, all keyed
+      // off a number out of sync with the business's real current score.
       const { data } = await this.supabase
-        .from('businesses')
-        .select('trust_score')
-        .eq('id', businessId)
-        .single();
-      // No real score-history table is reliably available, so scoreChange
-      // is reported as flat rather than a fabricated "+15" shown to every
-      // business regardless of whether their score actually moved.
-      return { score: Number(data?.trust_score) || 0, scoreChange: 0 };
+        .from('trust_score_history')
+        .select('overall_score, calculated_at')
+        .eq('business_id', businessId)
+        .order('calculated_at', { ascending: false })
+        .limit(2);
+
+      const rows = data || [];
+      const score = rows[0]?.overall_score ?? TRUST_SCORE_BASELINE;
+      // A genuine change vs the prior recorded score, not a fabricated
+      // "+15" shown to every business regardless of whether it moved.
+      const scoreChange = rows.length > 1 ? score - rows[1].overall_score : 0;
+      return { score, scoreChange };
     } catch {
-      return { score: 0, scoreChange: 0 };
+      return { score: TRUST_SCORE_BASELINE, scoreChange: 0 };
     }
   }
 

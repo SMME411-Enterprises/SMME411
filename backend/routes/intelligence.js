@@ -4,6 +4,8 @@ import { MarketplaceIntelligence } from '../../src/lib/intelligence/marketplace-
 import { requireAuthenticatedUser } from '../middleware/adminAuth.js';
 import { getOrCreateOwnBusiness } from '../lib/business-ownership.js';
 import { dispatchAdvisorForEvent } from '../../src/lib/agents/event-driven-advisors.ts';
+import { maybeSendTrustScoreUpdateEmail } from '../lib/trust-score-notifications.js';
+import { logWarn } from '../../src/lib/logger.js';
 
 const router = Router();
 const marketplaceIntelligence = new MarketplaceIntelligence();
@@ -30,7 +32,7 @@ router.post('/events', async (req, res) => {
     }
 
     const engine = getBusinessIntelligenceEngine();
-    const eventId = await engine.trackEvent({
+    const { eventId, trustScoreUpdate } = await engine.trackEvent({
       businessId,
       eventType,
       eventName: eventName || eventType,
@@ -40,6 +42,11 @@ router.post('/events', async (req, res) => {
       importanceScore,
       isNoteworthy
     });
+
+    if (trustScoreUpdate) {
+      maybeSendTrustScoreUpdateEmail(trustScoreUpdate.businessId, trustScoreUpdate)
+        .catch((err) => logWarn('Trust score email notice:', err.message));
+    }
 
     // Fire-and-forget: dispatchAdvisorForEvent no-ops for every eventType
     // outside its own small allowlist, and never throws (see its own

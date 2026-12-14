@@ -8,6 +8,7 @@ import { logInfo, logWarn, logError } from '../../../src/lib/logger.js';
 import { requireAuthenticatedUser } from '../../middleware/adminAuth.js';
 import { getOrCreateOwnBusiness } from '../../lib/business-ownership.js';
 import { dispatchToMake } from '../../lib/make-dispatcher.js';
+import { maybeSendTrustScoreUpdateEmail } from '../../lib/trust-score-notifications.js';
 
 const router = Router();
 const trustService = new TrustStackService();
@@ -414,6 +415,7 @@ router.post('/verify/manual', async (req, res) => {
           source: 'Format Validation Only (No Live Registry Configured)',
           verifiedAt: new Date()
         });
+        maybeSendTrustScoreUpdateEmail(businessId, pointsResult).catch((err) => logWarn('Trust score email notice:', err.message));
         auditLogs.push(`[Trust Stack] New Trust Score updated. Recalculation complete. [DONE]`);
       } catch (err) {
         logWarn('Error awarding trust points for CIPC:', err.message);
@@ -435,6 +437,7 @@ router.post('/verify/manual', async (req, res) => {
           source: 'Format Validation Only (No Live Registry Configured)',
           verifiedAt: new Date()
         });
+        maybeSendTrustScoreUpdateEmail(businessId, pointsResult).catch((err) => logWarn('Trust score email notice:', err.message));
         auditLogs.push(`[Trust Stack] New Trust Score updated. Recalculation complete. [DONE]`);
       } catch (err) {
         logWarn('Error awarding trust points for SARS:', err.message);
@@ -472,6 +475,7 @@ router.post('/verify/manual', async (req, res) => {
           source: 'Format Validation Only (No Live Registry Configured)',
           verifiedAt: new Date()
         });
+        maybeSendTrustScoreUpdateEmail(businessId, pointsResult).catch((err) => logWarn('Trust score email notice:', err.message));
         auditLogs.push(`[Trust Stack] New Trust Score updated. Recalculation complete. [DONE]`);
       } catch (err) {
         logWarn('Error awarding trust points for ID:', err.message);
@@ -662,6 +666,7 @@ router.post('/verify/cipc', async (req, res) => {
     if (result.success) {
       await saveVerificationLog('CIPC_LOOKUP_SUCCESS', 'pending', 'verified', `CIPC verified successfully! Registration Number: ${registrationNumber}`, { businessId, registrationNumber, result, requestId });
       dispatchToMake(supabase, 'cipc_verified', { registration_number: registrationNumber }, businessId).catch(() => {});
+      maybeSendTrustScoreUpdateEmail(businessId, result).catch((err) => logWarn('Trust score email notice:', err.message));
     } else {
       await saveVerificationLog('CIPC_LOOKUP_FAILED', 'pending', 'failed', `CIPC verification failed: ${result.message}`, { businessId, registrationNumber, result, requestId });
     }
@@ -735,6 +740,7 @@ router.post('/verify/sars', async (req, res) => {
 
     if (result.success) {
       await saveVerificationLog('SARS_LOOKUP_SUCCESS', 'pending', 'verified', `SARS verified successfully! Tax Number: ${taxNumber}`, { businessId, taxNumber, result, requestId });
+      maybeSendTrustScoreUpdateEmail(businessId, result).catch((err) => logWarn('Trust score email notice:', err.message));
     } else {
       await saveVerificationLog('SARS_LOOKUP_FAILED', 'pending', 'failed', `SARS verification failed: ${result.message}`, { businessId, taxNumber, result, requestId });
     }
@@ -825,6 +831,7 @@ router.post('/verify/bank', async (req, res) => {
     );
 
     await saveVerificationLog('BANK_VERIFICATION_SUCCESS', 'pending', 'verified', `Bank details format-verified for ${bankName}`, { businessId, requestId });
+    maybeSendTrustScoreUpdateEmail(businessId, result).catch((err) => logWarn('Trust score email notice:', err.message));
 
     res.json({
       success: true,
@@ -898,6 +905,7 @@ router.post('/verify/identity', async (req, res) => {
     );
 
     await saveVerificationLog('ID_VERIFICATION_SUCCESS', 'pending', 'verified', 'Identity format-verified (Luhn/DOB check)', { businessId, requestId });
+    maybeSendTrustScoreUpdateEmail(businessId, result).catch((err) => logWarn('Trust score email notice:', err.message));
 
     res.json({
       success: true,
@@ -1095,6 +1103,7 @@ router.post('/verify/smile-identity', async (req, res) => {
     };
 
     const result = await trustService.verifyElement(businessId, 'identity', verificationData);
+    maybeSendTrustScoreUpdateEmail(businessId, result).catch((err) => logWarn('Trust score email notice:', err.message));
 
     await saveVerificationLog(
       'SMILE_IDENTITY_BIOMETRIC_MATCH_SUCCESS',

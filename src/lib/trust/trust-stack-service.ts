@@ -8,6 +8,17 @@ export interface VerificationResult {
   newScore?: number;
   level?: string;
   message: string;
+  // Raw TrustScoreEngine.addPoints() fields, passed through so a caller
+  // with real email/notification access (backend/routes/trust/
+  // verification.js, backend/routes/admin/verification-review.js) can
+  // call maybeSendTrustScoreUpdateEmail(businessId, result) the same way
+  // backend/routes/business.js, kazang.js and trust/scoring.js already do
+  // for their own addPoints() callers -- this engine/service pair lives
+  // under src/lib/, outside tsconfig.json's backend include, so it can't
+  // send the email itself (see backend/lib/trust-score-notifications.js).
+  overall?: number;
+  levelChanged?: boolean;
+  previousScore?: number;
 }
 
 export class TrustStackService {
@@ -67,6 +78,9 @@ export class TrustStackService {
         pointsAwarded: config.points,
         newScore: result.overall,
         level: result.level,
+        overall: result.overall,
+        levelChanged: result.levelChanged,
+        previousScore: result.previousScore,
         message: `${config.label} verified successfully! +${config.points} points awarded.`
       };
     } catch (error) {

@@ -220,7 +220,16 @@ export class BusinessIntelligenceEngine {
   }
 
   // Track an event - THE CORE METHOD
-  async trackEvent(event: BusinessEvent): Promise<string> {
+  async trackEvent(event: BusinessEvent): Promise<{
+    eventId: string;
+    // Set only when this event actually crossed a real trust-score tier
+    // boundary -- lets a caller with real email access
+    // (backend/routes/intelligence.js) call maybeSendTrustScoreUpdateEmail
+    // itself, since this module lives under src/lib/ (bundled into the
+    // Vite browser build) and can't import that Node-only backend/lib
+    // code, same reasoning as src/lib/whatsapp/message-processor.ts.
+    trustScoreUpdate?: { businessId: string; levelChanged?: boolean; previousScore?: number; overall?: number; level?: string };
+  }> {
     try {
       let eventType: any = null;
       try {
@@ -272,9 +281,10 @@ export class BusinessIntelligenceEngine {
       }
 
       // Update trust score if event is significant
+      let trustScoreResult: { levelChanged?: boolean; previousScore?: number; overall?: number; level?: string } | undefined;
       if (importanceScore >= 10) {
         try {
-          await this.updateTrustScoreFromEvent(event.businessId, event.eventType, importanceScore);
+          trustScoreResult = await this.updateTrustScoreFromEvent(event.businessId, event.eventType, importanceScore);
         } catch (trustErr) {
           console.warn('Failed to update trust score:', trustErr);
         }
@@ -289,17 +299,20 @@ export class BusinessIntelligenceEngine {
         console.error('Error updating milestone:', err);
       }
 
-      return eventId;
+      return {
+        eventId,
+        trustScoreUpdate: trustScoreResult ? { businessId: event.businessId, ...trustScoreResult } : undefined
+      };
     } catch (error) {
       console.error('Failed to track event:', error);
-      return '';
+      return { eventId: '' };
     }
   }
 
   // Track multiple events in batch
   async trackEvents(events: BusinessEvent[]): Promise<string[]> {
     const results = await Promise.all(events.map(e => this.trackEvent(e)));
-    return results.filter(id => id !== '');
+    return results.map(r => r.eventId).filter(id => id !== '');
   }
 
   // Get business events with filters
@@ -544,7 +557,7 @@ export class BusinessIntelligenceEngine {
     businessId: string,
     eventType: string,
     importanceScore: number
-  ): Promise<void> {
+  ): Promise<{ levelChanged?: boolean; previousScore?: number; overall?: number; level?: string } | undefined> {
     // Map event types to trust components
     const componentMap: Record<string, string> = {
       business_verified: 'businessVerification',
@@ -556,16 +569,17 @@ export class BusinessIntelligenceEngine {
     };
 
     const component = componentMap[eventType];
-    if (!component) return;
+    if (!component) return undefined;
 
     // Add points to trust score
     const points = Math.round(importanceScore * 0.5);
-    await this.trustEngine.addPoints(
+    const result = await this.trustEngine.addPoints(
       businessId,
       component as any,
       points,
       `Event: ${eventType}`
     );
+    return { levelChanged: result.levelChanged, previousScore: result.previousScore, overall: result.overall, level: result.level };
   }
 
   // Dismiss an insight

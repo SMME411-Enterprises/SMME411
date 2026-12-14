@@ -4,6 +4,7 @@ import { supabase } from '../../shared.js';
 import { TrustStackService } from '../../../src/lib/trust/trust-stack-service.js';
 import { logError, logWarn } from '../../../src/lib/logger.js';
 import { requireAdminRole } from '../../middleware/adminAuth.js';
+import { maybeSendTrustScoreUpdateEmail } from '../../lib/trust-score-notifications.js';
 
 const router = Router();
 const trustService = new TrustStackService();
@@ -96,6 +97,7 @@ router.post('/:requestId/approve', async (req, res) => {
       documentUrls: request.document_urls,
       verifiedAt: new Date()
     });
+    maybeSendTrustScoreUpdateEmail(request.business_id, pointsResult).catch((err) => logWarn('Trust score email notice:', err.message));
 
     // Mirrors the field this same verification_type sets in
     // POST /verify/manual, so a document approved here shows up as

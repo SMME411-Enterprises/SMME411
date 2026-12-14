@@ -10,6 +10,20 @@ import { sendWhatsAppMessage, sendBroadcastCampaign, getOptOutList } from '../..
 import { WHATCHIMP_TEMPLATES } from '../../src/lib/whatsapp/templates.js';
 import { safeCompareHmac, getRawBody } from '../lib/webhookAuth.js';
 import { publicRateLimit } from '../../src/middleware/rate-limit.ts';
+import { maybeSendTrustScoreUpdateEmail } from '../lib/trust-score-notifications.js';
+
+// processWhatsAppMessage's log_sale/log_expense branch can cross a real
+// trust-score tier boundary, but that module lives under src/lib/
+// (bundled into the Vite browser build) and can't import this Node-only
+// email code itself -- it surfaces the raw TrustScoreEngine fields on
+// its own return value instead (trustScoreUpdate), for this route layer
+// to act on, same as backend/routes/trust/verification.js's
+// verifyElement() call sites.
+function notifyTrustScoreUpdateIfAny(result) {
+  if (!result?.trustScoreUpdate?.businessId) return;
+  maybeSendTrustScoreUpdateEmail(result.trustScoreUpdate.businessId, result.trustScoreUpdate)
+    .catch((err) => logWarn('Trust score email notice:', err.message));
+}
 
 
 const router = Router();
@@ -247,6 +261,7 @@ router.post('/webhook', verifyWhatsAppSignature, async (req, res) => {
     }
 
     const result = await processWhatsAppMessage(from, text);
+    notifyTrustScoreUpdateIfAny(result);
     const finalReply = voiceNoteHeardLine + result.response;
 
     let outgoingDispatch = null;
@@ -527,6 +542,7 @@ router.post('/webhook/whatchimp/incoming', verifyWhatChimpSignature, async (req,
 
     // Process message through SMME411 business logic
     const responseResult = await processWhatsAppMessage(sender, messageContent);
+    notifyTrustScoreUpdateIfAny(responseResult);
 
     // If N8N or custom webhook configured, optionally forward
     const n8nWebhookUrl = process.env.N8N_WEBHOOK_URL;
@@ -694,6 +710,7 @@ router.post('/whatchimp/simulate-incoming', requireWhatsAppAdminOrAuth, async (r
     }
 
     const result = await processWhatsAppMessage(phoneNumber, message);
+    notifyTrustScoreUpdateIfAny(result);
     res.json({ success: true, ...result });
   } catch (error) {
     logError('❌ [WhatChimp Simulate Incoming Error]:', error);

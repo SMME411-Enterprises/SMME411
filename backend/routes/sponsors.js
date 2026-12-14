@@ -201,13 +201,17 @@ router.post('/payments/payfast-itn', async (req, res) => {
       // Idempotent: Payfast may retry ITN delivery. Without this check, a
       // retried notification would re-run step 3 below and resend the
       // payment-confirmation message to the business owner every time.
+      // Hoisted out of the try block below so the claim step further down
+      // can tell a genuinely-missing row apart from a real concurrent
+      // claim race.
+      let existing;
       if (isSupabaseConfigured) {
         try {
-          const { data: existing } = await supabase
+          ({ data: existing } = await supabase
             .from('sponsor_listings')
             .select('payment_confirmed, fee_paid')
             .eq('id', m_payment_id)
-            .maybeSingle();
+            .maybeSingle());
           if (existing?.payment_confirmed) {
             logInfo(`[Payfast Webhook] Sponsor listing ${m_payment_id} already marked paid -- skipping re-notification.`);
             return res.status(200).send('OK');
@@ -228,33 +232,40 @@ router.post('/payments/payfast-itn', async (req, res) => {
 
       logInfo(`[Payfast Webhook] Payment confirmed for sponsor listing ${m_payment_id}`);
 
-      // 1. Update memory cache sponsor listing
-      const cachedSponsor = localSponsorCache.find(s => s.id === m_payment_id);
-      if (cachedSponsor) {
-        cachedSponsor.payment_confirmed = true;
-        logInfo(`[Payfast Webhook] Updated sponsor listing in local cache:`, cachedSponsor.name);
-      }
-
-      // 2. Update database listing if Supabase is active. This used to log
-      // any failure (including zero rows matched, i.e. the listing was
-      // never actually persisted -- see the /sponsors creation fix above)
-      // at info level and move on, with real Payfast money already taken
-      // and nothing durable recording it. Now logged as an error so a real
-      // confirmed payment that couldn't be persisted is actually visible,
-      // not silently lost in routine info-level noise.
+      // Claim this listing before doing anything user-visible below --
+      // the earlier read-then-write (SELECT payment_confirmed, then a
+      // plain UPDATE with no condition) let a genuinely concurrent ITN
+      // redelivery pass the "already confirmed?" read above before either
+      // write landed, and both would then re-log the cache update/WhatsApp
+      // notification lines below. Conditioning the update on
+      // payment_confirmed still being false and checking it actually
+      // affected a row closes that gap, same pattern certificates.js/
+      // pos-gateway.js's ITN handlers use.
+      let claimed = !isSupabaseConfigured; // no DB configured -- nothing to race against
       if (isSupabaseConfigured) {
         try {
           const { data: updatedRows, error } = await supabase
             .from('sponsor_listings')
             .update({ payment_confirmed: true })
             .eq('id', m_payment_id)
+            .eq('payment_confirmed', false)
             .select('id');
 
           if (error) {
             logError(`[Payfast Webhook] Database update failed for confirmed payment on sponsor listing ${m_payment_id} -- payment was taken but could not be recorded.`, error);
           } else if (!updatedRows || updatedRows.length === 0) {
-            logError(`[Payfast Webhook] Confirmed payment for sponsor listing ${m_payment_id} matched zero database rows -- payment was taken but no such listing exists to mark paid.`);
+            if (existing) {
+              // The row exists and the amount check above already passed,
+              // so the only way this claim can still affect zero rows is a
+              // genuinely concurrent ITN delivery that flipped
+              // payment_confirmed to true between the read above and this
+              // write.
+              logInfo(`[Payfast Webhook] Sponsor listing ${m_payment_id} already claimed by a concurrent ITN delivery; skipping duplicate confirmation.`);
+            } else {
+              logError(`[Payfast Webhook] Confirmed payment for sponsor listing ${m_payment_id} matched zero database rows -- payment was taken but no such listing exists to mark paid.`);
+            }
           } else {
+            claimed = true;
             logInfo('[Payfast Webhook] Updated sponsor_listings.payment_confirmed in Supabase.');
           }
         } catch (dbErr) {
@@ -262,10 +273,19 @@ router.post('/payments/payfast-itn', async (req, res) => {
         }
       }
 
-      // 3. Send simulated WhatsApp confirmation to business owner
-      const phone = payload.custom_str2 || '27761234567';
-      logInfo(`[WhatsApp Notification] Sending payment confirmation to ${phone}...`);
-      logInfo(`[WhatsApp Broadcast] "Dear Business Owner, your payment of R${amount_gross || '299.00'} for sponsor listing '${item_name || 'Sponsor Ad'}' has been confirmed! Your listing is now active in the SMME411 directory."`);
+      if (claimed) {
+        // Update memory cache sponsor listing
+        const cachedSponsor = localSponsorCache.find(s => s.id === m_payment_id);
+        if (cachedSponsor) {
+          cachedSponsor.payment_confirmed = true;
+          logInfo(`[Payfast Webhook] Updated sponsor listing in local cache:`, cachedSponsor.name);
+        }
+
+        // Send simulated WhatsApp confirmation to business owner
+        const phone = payload.custom_str2 || '27761234567';
+        logInfo(`[WhatsApp Notification] Sending payment confirmation to ${phone}...`);
+        logInfo(`[WhatsApp Broadcast] "Dear Business Owner, your payment of R${amount_gross || '299.00'} for sponsor listing '${item_name || 'Sponsor Ad'}' has been confirmed! Your listing is now active in the SMME411 directory."`);
+      }
     }
 
     res.status(200).send('OK');

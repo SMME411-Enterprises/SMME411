@@ -14,6 +14,7 @@
 // of inventing a number, matching morning-operations.ts/
 // afternoon-operations.ts.
 import { createServerSupabaseClient } from '../supabase/serverClient';
+import { TRUST_SCORE_BASELINE } from '../score/trustScale';
 
 export interface LeadershipReport {
   kpis: any;
@@ -147,10 +148,34 @@ export class WeeklyOperations {
     };
   }
 
+  // businesses.trust_score is a stale snapshot -- written once at
+  // onboarding and ad hoc by kazang.js, never by TrustScoreEngine.ts
+  // (which only ever writes business_trust_scores/trust_score_history).
+  // Averaging the real, continuously-updated score per business instead,
+  // same source growth-agent.ts/success-agent.ts/ApplicationSnapshot.ts
+  // already use -- one query for every business's history row ordered
+  // newest-first, keeping only the first (latest) occurrence per
+  // business_id, rather than one trust_score_history round trip per
+  // business.
   private async getAverageTrustScore(): Promise<number> {
-    const { data } = await this.supabase.from('businesses').select('trust_score');
-    const scores = (data || []).map((r: any) => Number(r.trust_score) || 0);
-    if (scores.length === 0) return 0;
+    const { data: businesses } = await this.supabase.from('businesses').select('id');
+    const businessIds = (businesses || []).map((b: any) => b.id);
+    if (businessIds.length === 0) return 0;
+
+    const { data: historyRows } = await this.supabase
+      .from('trust_score_history')
+      .select('business_id, overall_score, calculated_at')
+      .in('business_id', businessIds)
+      .order('calculated_at', { ascending: false });
+
+    const latestByBusiness = new Map<string, number>();
+    for (const row of historyRows || []) {
+      if (!latestByBusiness.has(row.business_id)) {
+        latestByBusiness.set(row.business_id, Number(row.overall_score) || TRUST_SCORE_BASELINE);
+      }
+    }
+
+    const scores = businessIds.map((id: string) => latestByBusiness.get(id) ?? TRUST_SCORE_BASELINE);
     return Math.round(scores.reduce((sum: number, s: number) => sum + s, 0) / scores.length);
   }
 

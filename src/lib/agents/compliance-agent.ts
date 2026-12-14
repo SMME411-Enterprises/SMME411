@@ -1,5 +1,6 @@
 // src/lib/agents/compliance-agent.ts
 import { createServerSupabaseClient } from '../supabase/serverClient';
+import { TRUST_SCORE_BASELINE } from '../score/trustScale';
 
 export interface CheckResult {
   name: string;
@@ -75,7 +76,22 @@ export class ComplianceAgent {
         .select('*')
         .eq('id', businessId)
         .single();
-      return data || empty;
+      if (!data) return empty;
+
+      // businesses.trust_score is a stale snapshot -- written once at
+      // onboarding and ad hoc by kazang.js, never by TrustScoreEngine.ts
+      // (which only ever writes business_trust_scores/trust_score_history).
+      // Reading the real, continuously-updated score instead, same source
+      // growth-agent.ts/success-agent.ts/ApplicationSnapshot.ts already use.
+      const { data: trustRow } = await this.supabase
+        .from('trust_score_history')
+        .select('overall_score')
+        .eq('business_id', businessId)
+        .order('calculated_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      return { ...data, trust_score: trustRow?.overall_score ?? TRUST_SCORE_BASELINE };
     } catch {
       return empty;
     }

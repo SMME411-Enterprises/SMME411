@@ -59,6 +59,7 @@ but enforced in code -- requests are rejected if missing):
 | `WHATSAPP_WEBHOOK_SECRET` | Verifies Meta's WhatsApp webhook calls (`backend/routes/whatsapp.js`). Doesn't halt startup, but every WhatsApp webhook route rejects all calls until this is set. Generate with `openssl rand -hex 32`. |
 | `MAKE_WEBHOOK_SECRET` | Verifies inbound Make.com automation webhook calls (`backend/routes/automation.js`). Same non-halting, reject-until-configured behavior as `WHATSAPP_WEBHOOK_SECRET`. Generate with `openssl rand -hex 32`. |
 | `ADMIN_API_KEY` | Admin-only API key accepted by several admin-gated routes as an alternative to a signed-in admin session (`backend/routes/whatsapp.js` and others). Same non-halting, reject-until-configured behavior. Generate with `openssl rand -hex 32`. |
+| `CRON_SECRET` | Authenticates `.github/workflows/scheduled-jobs.yml`'s calls into the deployed backend (`backend/middleware/cronAuth.js`) for the Business Advisor daily/weekly ops, certificate-expiry reminders, monthly performance reports, AI Agent Workforce operations, and benchmark snapshots. Same non-halting, reject-until-configured behavior -- those routes just 503 until it's set. Generate with `openssl rand -hex 32`, and set the *same* value as the `CRON_SECRET` secret on the GitHub repository (Settings -> Secrets and variables -> Actions), alongside `APP_BASE_URL` (the deployed backend's real URL, e.g. `https://smme411.biz`) which that workflow also needs -- that one lives only as a GitHub Actions secret, not on the deployed backend itself. |
 
 Also set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` to the same
 values as `SUPABASE_URL`/`SUPABASE_ANON_KEY`, and `VITE_CERT_SIGNING_PUBLIC_KEY`
@@ -195,10 +196,11 @@ sudo systemctl restart smme411
 A third persistent-Node option alongside the VPS and Railway above --
 pay-as-you-go pricing (no monthly platform fee), Docker-based deploys via
 the `Dockerfile`/`fly.toml`/`.dockerignore` at the repo root. Rough cost
-for an always-on `shared-cpu-1x` Machine: ~$2.19/mo at 256MB RAM, ~$3.69/mo
-at 512MB (`fly.toml`'s default), plus negligible outbound bandwidth and a
-free shared IPv4 -- small compared to a VPS, and no idle-scheduler risk
-once configured as below.
+for an always-on `shared-cpu-1x` Machine at 512MB (`fly.toml`'s default):
+~$3.69/mo each. `fly.toml` runs `min_machines_running = 2` for redundancy
+(see its own comment), so budget for two of those (~$7.38/mo total), plus
+negligible outbound bandwidth and a free shared IPv4 -- still small
+compared to a VPS, and no idle-scheduler risk once configured as below.
 
 1. **Install the Fly CLI and sign in**: `curl -L https://fly.io/install.sh | sh`,
    then `fly auth login`.
@@ -230,14 +232,24 @@ once configured as below.
      INTERNAL_SIGNING_KEY=$(openssl rand -hex 32) \
      WHATSAPP_WEBHOOK_SECRET=$(openssl rand -hex 32) \
      MAKE_WEBHOOK_SECRET=$(openssl rand -hex 32) \
-     ADMIN_API_KEY=$(openssl rand -hex 32)
+     ADMIN_API_KEY=$(openssl rand -hex 32) \
+     CRON_SECRET=$(openssl rand -hex 32)
    ```
 
-   The last four generate their own random value inline -- see the
+   The last five generate their own random value inline -- see the
    "Required in production specifically" table above for what each does.
    `INTERNAL_SIGNING_KEY` in particular is non-negotiable: the server
    refuses to boot in production without it (it signs CSRF tokens, and
    there's no safe degraded fallback).
+
+   `CRON_SECRET` additionally needs the exact same value saved as a GitHub
+   Actions repository secret (Settings -> Secrets and variables -> Actions)
+   for `.github/workflows/scheduled-jobs.yml` to authenticate with -- along
+   with `APP_BASE_URL` set to this app's real deployed URL there too (that
+   one is GitHub-Actions-only; it's never read by the deployed backend
+   itself). Skipping either leaves every cron-driven feature (Business
+   Advisor, certificate-expiry reminders, monthly reports, AI Agent
+   Workforce ops, benchmark snapshots) silently inert in production.
 
    `fly secrets set` only injects these into the *running* container --
    they're read at request time, same as any other host. Double-check
@@ -267,26 +279,21 @@ once configured as below.
    `curl https://<your-app>.fly.dev/api/health` should return `200`.
    `fly logs` tails the running process.
 
-**Two things to know about this platform specifically:**
+**One thing to know about this platform specifically:**
 
-- `fly.toml` sets `auto_stop_machines = "off"` and `min_machines_running = 1`
-  deliberately, overriding Fly's scale-to-zero default. This app runs a
-  real in-process `setInterval` (the scheduled-SMS check in
-  `backend/server.js`, every 60s) that needs the Machine actually
-  running, not just responding to HTTP traffic -- the default would
-  suspend it during any quiet period with no inbound requests. Pricing
-  stays pay-as-you-go either way; this only keeps exactly one Machine
-  billed continuously instead of scaling to zero.
-- Two legacy local-fallback JSON stores (`data/business_store.json`,
-  `data/ledger_store.json`, `scheduled-sms.json` -- all optional,
-  `fs.existsSync`-guarded, created fresh on first write) live on the
-  container's root filesystem, which is ephemeral on Fly: they reset on
-  every deploy and don't survive a Machine restart. This is expected --
-  Supabase is the real source of truth for everything this app persists
-  -- but if you rely on one of those specific fallback paths for some
-  reason, mount a [Fly Volume](https://fly.io/docs/volumes/overview/) at
-  `/app/data` and set `scheduled-sms.json`'s path accordingly instead of
-  leaving it on the ephemeral root disk.
+- `fly.toml` sets `auto_stop_machines = "off"` deliberately, overriding
+  Fly's scale-to-zero default, and keeps `min_machines_running = 2` for
+  redundancy. This app runs a real in-process `setInterval` (the
+  scheduled-SMS check in `backend/server.js`, every 60s) that needs a
+  Machine actually running, not just responding to HTTP traffic -- the
+  scale-to-zero default would suspend it during any quiet period with no
+  inbound requests. Pricing stays pay-as-you-go either way; this just
+  keeps two Machines billed continuously instead of scaling to zero (see
+  the cost note above). Every piece of state this app used to keep in a
+  local JSON fallback file (business/ledger records, scheduled SMS
+  campaigns) now lives in a real Supabase table instead, specifically so
+  it's shared correctly across both of these Machines and survives a
+  deploy -- there's nothing left that needs a Fly Volume.
 
 For a custom domain with automatic HTTPS: `fly certs add yourdomain.co.za`,
 then add the DNS records it prints (A/AAAA records recommended over a

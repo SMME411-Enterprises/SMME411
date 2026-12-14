@@ -99,6 +99,6 @@
     "typescript": "^6.0.3"
   },
   "overrides": {
-    "raw-body@<4.0.0": "4.0.0"
+    "raw-body@<3.0.2": "3.0.2"
   }
 }

@@ -108,10 +108,12 @@ export function getSafeEnv(name: string, fallback: string = ''): string {
       if (val !== undefined) return val;
     }
 
-    const win = (window as any);
-    if (win.process && win.process.env) {
-      const val = win.process.env[name];
-      if (val !== undefined) return val;
+    if (typeof window !== 'undefined') {
+      const win = (window as any);
+      if (win.process && win.process.env) {
+        const val = win.process.env[name];
+        if (val !== undefined) return val;
+      }
     }
 
     return fallback;

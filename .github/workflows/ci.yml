@@ -184,6 +184,60 @@ jobs:
     - name: Build
       run: npm run build
 
+  # Verifies the production Dockerfile/fly.toml deploy path (`fly deploy`
+  # builds this same Dockerfile) still actually builds -- previously
+  # nothing in CI ever ran `docker build`, so a breaking change to it (a
+  # bad COPY path, a wrong build-stage reference, npm ci regressing under
+  # BuildKit) would pass CI green and only be discovered at deploy time.
+  # Placeholder build-args are fine here: this only proves the image
+  # builds and boots, not that it talks to a real Supabase project.
+  docker-build:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v4
+
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v3
+
+    - name: Build production image
+      uses: docker/build-push-action@v6
+      with:
+        context: .
+        push: false
+        load: true
+        tags: smme411-ci-check:latest
+        cache-from: type=gha
+        cache-to: type=gha,mode=max
+        build-args: |
+          VITE_SUPABASE_URL=https://placeholder.supabase.co
+          VITE_SUPABASE_ANON_KEY=placeholder-anon-key
+          VITE_CERT_SIGNING_PUBLIC_KEY=placeholder-pub-key
+
+    - name: Boot the image and verify it serves a request
+      run: |
+        docker run -d --name smme411-ci-check -p 3000:3000 \
+          -e PORT=3000 -e NODE_ENV=production \
+          -e SUPABASE_URL=https://placeholder.supabase.co \
+          -e SUPABASE_ANON_KEY=placeholder \
+          -e SUPABASE_SERVICE_ROLE_KEY=placeholder \
+          -e INTERNAL_SIGNING_KEY=$(openssl rand -hex 32) \
+          smme411-ci-check:latest
+        for i in $(seq 1 10); do
+          if curl -sf http://localhost:3000/api/health > /dev/null; then
+            echo "Image booted and responded to /api/health"
+            exit 0
+          fi
+          sleep 2
+        done
+        echo "Image never responded to /api/health" >&2
+        docker logs smme411-ci-check
+        exit 1
+
+    - name: Show container logs
+      if: always()
+      run: docker logs smme411-ci-check || true
+
   # Real Lighthouse run (scripts/lighthouse-ci.js) -- previously there was
   # no Lighthouse check anywhere in this repo and launch-readiness.ts's
   # "Lighthouse score >90 on all pages" item was a permanent, unearnable

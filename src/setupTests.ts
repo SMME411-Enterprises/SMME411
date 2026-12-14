@@ -1,6 +1,20 @@
 // setupTests.ts
 import '@testing-library/jest-dom';
 import { TextEncoder, TextDecoder } from 'util';
+import { setImmediate as nodeSetImmediate, clearImmediate as nodeClearImmediate } from 'node:timers';
+
+// jsdom does not consistently expose Node's immediate timers. Express/finalhandler
+// uses setImmediate while completing HTTP responses in integration tests.
+if (typeof globalThis.setImmediate === 'undefined') {
+  (globalThis as typeof globalThis & {
+    setImmediate: typeof nodeSetImmediate;
+  }).setImmediate = nodeSetImmediate;
+}
+if (typeof globalThis.clearImmediate === 'undefined') {
+  (globalThis as typeof globalThis & {
+    clearImmediate: typeof nodeClearImmediate;
+  }).clearImmediate = nodeClearImmediate;
+}
 
 // jsPDF's internal PNG decoder (fast-png -> iobuffer) requires
 // TextEncoder/TextDecoder, which jsdom doesn't provide.

@@ -160,13 +160,42 @@ async function completeKazangTransaction(id, { customerCell, customerNetwork, ka
     updated_at: new Date().toISOString()
   };
 
-  const { error: updateError } = await supabase
+  // Conditioned on status still not being 'completed' (not just matched on
+  // id) and checked for an affected row, same claim-then-process pattern as
+  // certificates.js/pos-gateway.js's Payfast ITN handlers -- without this,
+  // a retried or genuinely concurrent webhook delivery for the same
+  // transaction could both pass the `tx.status === 'completed'` check above
+  // before either write lands, and both then credit the wallet commission
+  // and award trust points a second time for one real sale. Matches on
+  // `tx.id` (the row this function actually resolved above, possibly via
+  // the client_reference/kazang_ref fallback) rather than the raw `id`
+  // parameter, which may not be the row's real primary key in that case.
+  const { data: claimedRows, error: updateError } = await supabase
     .from('kazang_transactions')
     .update(updatedTx)
-    .eq('id', id);
+    .eq('id', tx.id)
+    .neq('status', 'completed')
+    .select('id');
 
   if (updateError) {
     console.error('Failed to update Kazang transaction status:', updateError);
+  }
+
+  if (!updateError && (!claimedRows || claimedRows.length === 0)) {
+    // Already claimed by a concurrent/retried delivery -- return the
+    // now-current state instead of crediting the commission/trust points
+    // a second time.
+    const { data: existingWallet } = await supabase
+      .from('kazang_wallets')
+      .select('balance')
+      .eq('business_id', businessId)
+      .maybeSingle();
+    return {
+      businessId, amount, commission, txType,
+      newBalance: Number(existingWallet?.balance || 0),
+      nextScore: null,
+      alreadyProcessed: true
+    };
   }
 
   // Atomic, row-locked credit (apply_kazang_wallet_balance_delta,

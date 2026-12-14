@@ -276,7 +276,23 @@ async function recordLedgerEntry(
   type: 'SALE' | 'EXPENSE',
   amount: number,
   description: string
-): Promise<{ success: boolean; newTrustScore: number | null; trustPointsGained: number }> {
+): Promise<{
+  success: boolean;
+  newTrustScore: number | null;
+  trustPointsGained: number;
+  // Raw TrustScoreEngine.addPoints() fields, passed through to
+  // processWhatsAppMessage's own return value -- this file lives under
+  // src/lib/ (bundled into the Vite browser build), so it can't import
+  // backend/lib/trust-score-notifications.js (which pulls in Node-only
+  // email/SMTP deps) to send trustScoreUpdate itself. The real send has
+  // to happen at backend/routes/whatsapp.js's route layer instead, same
+  // reasoning as backend/routes/trust/verification.js's verifyElement()
+  // call sites.
+  levelChanged?: boolean;
+  previousScore?: number;
+  overall?: number;
+  level?: string;
+}> {
   const trustPointsGained = Math.min(10, Math.ceil(Math.abs(amount) / 500));
   const entry = {
     id: `ledg-wa-${Date.now()}`,
@@ -306,6 +322,9 @@ async function recordLedgerEntry(
   }
 
   let newTrustScore: number | null = null;
+  let levelChanged: boolean | undefined;
+  let previousScore: number | undefined;
+  let level: string | undefined;
   try {
     const result = await trustScoreEngine.addPoints(
       businessId,
@@ -315,11 +334,14 @@ async function recordLedgerEntry(
       { entryId: entry.id, amount }
     );
     newTrustScore = result.overall;
+    levelChanged = result.levelChanged;
+    previousScore = result.previousScore;
+    level = result.level;
   } catch (err) {
     console.warn('[WhatsApp] Could not award trust points for WhatsApp ledger entry:', (err as Error).message);
   }
 
-  return { success: true, newTrustScore, trustPointsGained };
+  return { success: true, newTrustScore, trustPointsGained, levelChanged, previousScore, overall: newTrustScore ?? undefined, level };
 }
 
 export function classifyIntent(message: string): 'trust_score' | 'funding' | 'passport' | 'certificate' | 'verify' | 'help' | 'handoff' | 'opt_out' | 'opt_in' | 'log_sale' | 'log_expense' | 'greeting' | 'unknown' {
@@ -382,6 +404,13 @@ export async function processWhatsAppMessage(from: string, message: string): Pro
   variables?: string[];
   handoffAlert?: boolean;
   intent: string;
+  // Set only by the log_sale/log_expense branch below, when a real
+  // ledger-entry trust-score award actually crossed a tier boundary --
+  // lets backend/routes/whatsapp.js (which has real email access) call
+  // maybeSendTrustScoreUpdateEmail the same way backend/routes/trust/
+  // verification.js's verifyElement() call sites do, since this module
+  // itself can't import that Node-only backend/lib code.
+  trustScoreUpdate?: { businessId: string; levelChanged?: boolean; previousScore?: number; overall?: number; level?: string };
 }> {
   const normalizedPhone = from.replace(/[^0-9+]/g, '');
   const intent = classifyIntent(message);
@@ -502,7 +531,14 @@ Already registered on the web or app? Add this WhatsApp number to your profile t
           `Enterprise: *${business.name}*\n` +
           `Trust Score: *${result.newTrustScore ?? business.trustScore}/1000* (+${result.trustPointsGained} pts)\n\n` +
           `View your full ledger: https://smme411.biz/dashboard`,
-        intent
+        intent,
+        trustScoreUpdate: {
+          businessId: business.id,
+          levelChanged: result.levelChanged,
+          previousScore: result.previousScore,
+          overall: result.overall,
+          level: result.level
+        }
       };
     }
 

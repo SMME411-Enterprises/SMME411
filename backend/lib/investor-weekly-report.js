@@ -56,6 +56,20 @@ export async function sendInvestorWeeklyReports() {
 
   for (const subscriber of subscribers) {
     try {
+      // Claim this (email, week) pair before sending -- a retried curl
+      // call, a manually re-triggered POST /investor-weekly-report, or a
+      // GitHub Actions "re-run failed job" on the investor-weekly-report
+      // matrix task must not re-send the same week's report twice.
+      const { error: claimError } = await supabase
+        .from('investor_weekly_reports_sent')
+        .insert({ email: subscriber.email, week_ending: stats.weekEnding });
+      if (claimError) {
+        if (claimError.code !== '23505') {
+          logWarn(`[InvestorWeeklyReport] Could not claim send for ${subscriber.email}:`, claimError.message);
+        }
+        continue;
+      }
+
       await emailQueue.enqueue({
         to: subscriber.email,
         subject: `Your Weekly SMME411 Platform Report -- ${stats.weekEnding}`,

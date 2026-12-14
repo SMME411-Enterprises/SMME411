@@ -1,6 +1,6 @@
 // src/lib/agents/agent-context.ts
 import { createServerSupabaseClient } from '../supabase/serverClient';
-import { isFundingReady } from '../score/trustScale';
+import { isFundingReady, TRUST_SCORE_BASELINE } from '../score/trustScale';
 
 export interface UserContext {
   user: any;
@@ -39,9 +39,9 @@ export class AgentContext {
     const context: UserContext = {
       user: await this.getUser(userId),
       business,
-      // businesses.trust_score is the real, authoritative 0-1000 score
-      // read everywhere else in the app -- 0 (not a fabricated 742) when
-      // no business row exists yet.
+      // business.trust_score has already been overlaid with the real,
+      // continuously-updated trust_score_history value by getBusiness()
+      // below -- 0 (not a fabricated 742) when no business row exists yet.
       trustScore: business?.trust_score || 0,
       verifications: this.getVerifications(business),
       compliance: this.getCompliance(business),
@@ -88,7 +88,22 @@ export class AgentContext {
         .select('*')
         .eq('user_id', userId)
         .single();
-      return data || null;
+      if (!data) return null;
+
+      // businesses.trust_score is a stale snapshot -- written once at
+      // onboarding and ad hoc by kazang.js, never by TrustScoreEngine.ts
+      // (which only ever writes business_trust_scores/trust_score_history).
+      // Reading the real, continuously-updated score instead, same source
+      // growth-agent.ts/success-agent.ts/ApplicationSnapshot.ts already use.
+      const { data: trustRow } = await this.supabase
+        .from('trust_score_history')
+        .select('overall_score')
+        .eq('business_id', data.id)
+        .order('calculated_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      return { ...data, trust_score: trustRow?.overall_score ?? TRUST_SCORE_BASELINE };
     } catch {
       return null;
     }

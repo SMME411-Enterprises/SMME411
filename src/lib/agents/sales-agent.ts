@@ -2,6 +2,25 @@
 import { createServerSupabaseClient } from '../supabase/serverClient';
 import { GoogleGenAI } from '@google/genai';
 
+// Deterministic 6-digit invoice number derived from the real inputs that
+// identify this invoice -- generateInvoice() previously picked a fresh
+// random 6-digit number on every call, so regenerating the exact same
+// invoice (same business, client, product, price) twice produced two
+// different, non-reconcilable invoice numbers with no DB-backed sequence
+// behind either. Hashing the real inputs instead means the same invoice
+// always gets the same number, while a genuinely different invoice
+// (different client/product/price) gets a different one -- no new
+// persistence or DB write needed for what's an on-demand text preview,
+// never a real invoicing record.
+function stableInvoiceNumber(...parts: Array<string | number | undefined>): string {
+  const input = parts.map((p) => String(p ?? '')).join('|');
+  let hash = 0;
+  for (let i = 0; i < input.length; i++) {
+    hash = (hash * 31 + input.charCodeAt(i)) >>> 0;
+  }
+  return String(100000 + (hash % 900000));
+}
+
 export interface MarketingCampaign {
   headline: string;
   body: string;
@@ -217,7 +236,7 @@ Payment Terms: Cash / Card Machine / WhatsApp Pay on Delivery.`;
     // says so.
     const taxRegLine = business.sars_active && business.sars_number ? `Tax Reg: ${business.sars_number}\n` : '';
     return `TAX INVOICE
-Invoice No: INV-${Math.floor(100000 + Math.random() * 900000)}
+Invoice No: INV-${stableInvoiceNumber(business.id, data.clientName, data.product, data.price)}
 Issuer: ${business.name}
 ${taxRegLine}Billed To: ${data.clientName || 'Cash Sale'}
 

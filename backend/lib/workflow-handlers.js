@@ -10,8 +10,9 @@
 import crypto from 'crypto';
 import { TrustScoreEngine } from '../../src/lib/trust/TrustScoreEngine.js';
 import { CertificateEngine } from '../../src/lib/certificates/CertificateEngine.ts';
-import { CertificationLevel } from '../../src/lib/certificates/CertificationLevels.ts';
+import { CertificationLevel, certificationLevels } from '../../src/lib/certificates/CertificationLevels.ts';
 import { getCertificateSigner } from './certificate-signing.js';
+import { maybeSendCertificateIssuedEmail } from './certificate-notifications.js';
 import { logWarn } from '../../src/lib/logger.js';
 
 export function createOnboardingWorkflowHandlers(supabase) {
@@ -57,6 +58,15 @@ export function createOnboardingWorkflowHandlers(supabase) {
       // thrown so the engine records this one step as failed, not the
       // whole run.
       const certificate = await certificateEngine.issueCertificate(businessId, CertificationLevel.MEMBER);
+      // certificates.js's own POST /issue route sends this same email right
+      // after issueCertificate() resolves -- this workflow step is the
+      // other real path a certificate gets issued through (automatically,
+      // on onboarding completion, with no human click), and it never sent
+      // it, so a business onboarding its way to a free MEMBER certificate
+      // never got "Your Certificate Is Ready" while one issued through the
+      // manual route did.
+      const levelName = certificationLevels.find((l) => l.level === certificate.level)?.name || certificate.level;
+      maybeSendCertificateIssuedEmail(businessId, levelName).catch((err) => logWarn('[WorkflowHandlers] Certificate email notice:', err.message));
       return { certificateId: certificate.id, level: certificate.level };
     },
 

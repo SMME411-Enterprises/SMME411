@@ -81,7 +81,19 @@ jest.mock('../../../backend/shared.js', () => ({
       if (table === 'kazang_transactions') {
         return {
           select: jest.fn().mockImplementation(() => kazangTransactionSelectChain()),
-          update: jest.fn().mockImplementation(() => ({ eq: jest.fn().mockResolvedValue({ error: null }) })),
+          // completeKazangTransaction's completion write is now a
+          // conditional claim: .update(...).eq('id', ...).neq('status',
+          // 'completed').select('id') -- resolves once .select() is
+          // called, same as real supabase-js, and reports the row as
+          // successfully claimed (not already processed by a concurrent
+          // delivery).
+          update: jest.fn().mockImplementation(() => {
+            const chain: any = {};
+            chain.eq = jest.fn(() => chain);
+            chain.neq = jest.fn(() => chain);
+            chain.select = jest.fn().mockResolvedValue({ data: [{ id: 'kt-test-123' }], error: null });
+            return chain;
+          }),
           insert: jest.fn().mockImplementation(() => ({
             select: jest.fn().mockReturnThis(),
             single: jest.fn().mockResolvedValue({

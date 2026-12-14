@@ -143,6 +143,36 @@ export class TrustStackService {
         .from('business_verifications')
         .upsert(updateQuery);
     } catch (e) {}
+
+    // This was the ONLY place a real verifyElement() call persisted
+    // anything -- to business_verifications, a table 15+ real modules
+    // (FundingPipeline.tsx, EffortlessCompliance.tsx, HomePortal.tsx,
+    // compliance-agent.ts, sales-agent.ts, success-agent.ts, the public
+    // profile badge, ApplicationSnapshot.ts, report generators, ...) never
+    // read. They all read businesses.cipc_active/sars_active/id_verified/
+    // bank_account_opened instead, which previously only POST
+    // /verify/manual and the admin manual-review route ever set directly.
+    // A business that passed the real biometric check at
+    // /verify/smile-identity (or the live CIPC/SARS/bank/identity routes)
+    // could end up showing "unverified" everywhere that actually reads
+    // the business's status, while one that only passed the
+    // acknowledged-format-only /verify/manual check showed as verified.
+    // One chokepoint now updates the one field everything else reads.
+    const businessColumnMap: Record<string, string> = {
+      cipc: 'cipc_active',
+      sars: 'sars_active',
+      identity: 'id_verified',
+      bank: 'bank_account_opened'
+    };
+    const businessColumn = businessColumnMap[elementType];
+    if (businessColumn) {
+      try {
+        await this.supabase
+          .from('businesses')
+          .update({ [businessColumn]: true, updated_at: new Date() })
+          .eq('id', businessId);
+      } catch (e) {}
+    }
   }
 
   // Get trust score for a business

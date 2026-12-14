@@ -1,6 +1,21 @@
 // src/lib/whatsapp/whatchimp-client.ts - WhatChimp WhatsApp Cloud Client
 import { WHATCHIMP_TEMPLATES } from './templates';
-import { supabase } from '../db/supabase';
+import { createServerSupabaseClient } from '../supabase/serverClient';
+
+// This module is called both from the browser (the admin-only
+// WhatChimpIntegrationDashboard, over an authenticated session) and from
+// Node (the real incoming-webhook handler in backend/routes/whatsapp.js,
+// via message-processor.ts). The real opt-out checks/writes MUST run with
+// the service-role client server-side: supabase/migrations/475 tightened
+// whatsapp_opt_outs' RLS policies to `TO authenticated` on the assumption
+// that "the real server-side webhook path bypasses RLS entirely" via a
+// service-role client -- but this file used to import the anon-only
+// browser client from ../db/supabase, so that assumption didn't actually
+// hold. On Node, createServerSupabaseClient() resolves SUPABASE_SERVICE_ROLE_KEY
+// (bypassing RLS, as the migration intended); in the browser it falls back
+// to the public anon key exactly like ../db/supabase did, so the admin
+// dashboard's authenticated-session caller is unaffected.
+const supabase = createServerSupabaseClient();
 
 export interface WhatChimpMessageResponse {
   success: boolean;

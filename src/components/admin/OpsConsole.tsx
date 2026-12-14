@@ -134,6 +134,37 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
   const [runningDailyOps, setRunningDailyOps] = useState(false);
   const [runningWeeklyOps, setRunningWeeklyOps] = useState(false);
 
+  // GET /api/admin/system-alerts -- src/lib/alerts.ts's AlertSystem.sendAlert()
+  // persists every critical/high/medium alert to system_alerts
+  // (supabase/migrations/467_system_alerts.sql) whenever Slack/Twilio
+  // aren't configured or fail, but that migration's own comment says this
+  // was built "ahead of the designed-but-not-yet-built admin alert feed
+  // this table exists for" -- no admin route or UI ever actually read it
+  // back, so a failed-delivery alert was a durable DB row nobody queried.
+  const [systemAlerts, setSystemAlerts] = useState<Array<{ id: string; level: string; title: string; data: any; created_at: string }>>([]);
+
+  const loadSystemAlerts = useCallback(async () => {
+    try {
+      const data = await api.get<{ success: boolean; alerts: any[] }>('/admin/system-alerts');
+      setSystemAlerts(data?.alerts || []);
+    } catch (e) {
+      console.warn('Failed to load system alerts:', e);
+    }
+  }, []);
+
+  const acknowledgeSystemAlert = async (id: string) => {
+    try {
+      await api.post(`/admin/system-alerts/${id}/acknowledge`, {});
+      setSystemAlerts(prev => prev.filter(a => a.id !== id));
+    } catch (e) {
+      console.warn('Failed to acknowledge system alert:', e);
+    }
+  };
+
+  useEffect(() => {
+    loadSystemAlerts();
+  }, [loadSystemAlerts]);
+
   const loadAgentOpsLog = useCallback(async () => {
     setAgentOpsLogLoading(true);
     try {
@@ -1156,7 +1187,38 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
       {/* OVERVIEW TAB */}
       {activeTab === 'overview' && (
         <div className="space-y-6 animate-fade-in" id="cmd-overview-tab">
-          
+
+          {/* System Alerts Feed -- the real admin alert feed
+              467_system_alerts.sql's own comment said this table was built
+              ahead of. Shows every unacknowledged critical/high/medium
+              alert AlertSystem.sendAlert() couldn't deliver to Slack/SMS. */}
+          {systemAlerts.length > 0 && (
+            <div className="bg-rose-950/30 border border-rose-500/30 p-5 rounded-2xl space-y-3" id="system-alerts-feed">
+              <h3 className="text-xs font-black font-mono uppercase text-rose-300 tracking-wider flex items-center gap-1.5">
+                <AlertTriangle className="w-3.5 h-3.5" /> System Alerts ({systemAlerts.length} unacknowledged)
+              </h3>
+              <div className="space-y-2">
+                {systemAlerts.map((alert) => (
+                  <div key={alert.id} className="p-3 bg-slate-950 border border-rose-500/20 rounded-xl flex items-center justify-between text-xs">
+                    <div>
+                      <span className="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 font-mono text-[10px] font-bold mr-2 uppercase">
+                        {alert.level}
+                      </span>
+                      <span className="text-slate-200 font-semibold">{alert.title}</span>
+                      <div className="text-[10px] text-slate-500 mt-0.5">{new Date(alert.created_at).toLocaleString()}</div>
+                    </div>
+                    <button
+                      onClick={() => acknowledgeSystemAlert(alert.id)}
+                      className="text-[10px] font-mono text-slate-400 hover:text-slate-100 px-2 py-1 rounded-lg border border-slate-700 hover:border-slate-500"
+                    >
+                      Acknowledge
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Part 5: Founder Command Centre Metrics Grid */}
           <div className="bg-slate-900/50 border border-slate-800 p-6 rounded-3xl space-y-4">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-800 pb-3">

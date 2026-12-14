@@ -16,27 +16,36 @@ jest.mock('../../src/lib/api/APIClient', () => ({
   api: { post: jest.fn(), get: jest.fn() }
 }));
 
-// Mock @supabase/supabase-js for absolute speed and offline reliability
+// Mock @supabase/supabase-js for absolute speed and offline reliability.
+// Shaped like the real whatsapp_sessions row (supabase/migrations/
+// 018_whatsapp_sessions.sql: phone/data/status/last_activity) --
+// session-service.ts stores its own logical fields (step, trust_score,
+// etc.) inside the real `data` JSONB column, not as flat top-level
+// columns the real table never had.
 jest.mock('@supabase/supabase-js', () => {
-  const sessionData = {
-    phone_number: '+27768883000',
-    session_data: {},
-    step: 'business_name',
-    auth_verified: false,
-    trust_score: 45,
-    sales_total: 0,
-    sales_count: 0,
+  const sessionRow = {
+    phone: '+27768883000',
+    data: {
+      session_data: {},
+      step: 'business_name',
+      auth_verified: false,
+      trust_score: 45,
+      sales_total: 0,
+      sales_count: 0
+    },
+    status: 'pending',
+    last_activity: new Date().toISOString(),
     balance: 1450.50,
     pending_balance: 250.00
   };
   const mockSingle = jest.fn().mockResolvedValue({
-    data: sessionData,
+    data: sessionRow,
     error: null
   });
   const mockChain: any = {
     single: mockSingle,
     maybeSingle: jest.fn().mockResolvedValue({
-      data: sessionData,
+      data: sessionRow,
       error: null
     }),
     order: jest.fn().mockImplementation(() => mockChain)
@@ -51,7 +60,18 @@ jest.mock('@supabase/supabase-js', () => {
           eq: jest.fn().mockResolvedValue({ error: null })
         })),
         insert: jest.fn().mockResolvedValue({ error: null }),
-        upsert: jest.fn().mockResolvedValue({ error: null })
+        // Actually writes through to sessionRow (replacing its `data`
+        // JSONB wholesale, same as a real Postgres upsert would) so a
+        // later select reflects what generateOTP()/verifyOTP() just
+        // saved, instead of a flat mock that silently discarded the
+        // write and left the static fixture's auth_otp permanently
+        // unset.
+        upsert: jest.fn().mockImplementation((row: any) => {
+          sessionRow.data = row.data;
+          sessionRow.status = row.status;
+          sessionRow.last_activity = row.last_activity;
+          return Promise.resolve({ error: null });
+        })
       }))
     }))
   };

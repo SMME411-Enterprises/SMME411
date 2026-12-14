@@ -56,6 +56,21 @@ async function sendWhatsApp(phoneNumber: string | null, message: string): Promis
     return false;
   }
 
+  // Same POPIA/Meta STOP opt-out gate as src/lib/whatsapp/whatchimp-client.ts's
+  // isOptedOut() -- this is a proactive, automated CRM outreach send via
+  // the Meta Graph API directly, bypassing that module entirely, so it
+  // must check the same whatsapp_opt_outs table itself.
+  const normalized = phoneNumber.replace(/[^0-9+]/g, '');
+  const { data: optOut, error: optOutError } = await supabase
+    .from('whatsapp_opt_outs')
+    .select('phone_number')
+    .eq('phone_number', normalized)
+    .maybeSingle();
+  if (!optOutError && optOut) {
+    console.log(`[WhatsApp Follow-Up] Skipped (recipient opted out via STOP) for ${phoneNumber}`);
+    return false;
+  }
+
   try {
     const response = await fetch(`https://graph.facebook.com/v18.0/${whatsappPhoneId}/messages`, {
       method: 'POST',

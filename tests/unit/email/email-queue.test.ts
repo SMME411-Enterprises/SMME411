@@ -12,12 +12,26 @@ import { emailQueue } from '../../../backend/config/email.js';
 jest.mock('../../../backend/shared.js', () => ({
   ...jest.requireActual('../../../backend/shared.js'),
   supabase: {
-    from: jest.fn().mockImplementation(() => ({
-      select: () => ({ in: () => ({ order: async () => ({ data: [], error: null }) }) }),
-      insert: async () => ({ error: null }),
-      update: () => ({ eq: async () => ({ error: null }) }),
-      upsert: async () => ({ error: null })
-    }))
+    from: jest.fn().mockImplementation(() => {
+      // update(...).eq('id', id) is awaited directly by
+      // removeQueueItemFromDb, and chained further with .in().select()
+      // by claimQueueItem's atomic claim -- this builder supports both:
+      // thenable at .eq() (resolves { error: null }), and .select()
+      // resolves a real row so every claim succeeds (single-worker test,
+      // no concurrent claimant to simulate here).
+      const updateBuilder: any = {
+        eq: () => updateBuilder,
+        in: () => updateBuilder,
+        select: async () => ({ data: [{ id: 'mock-claim' }], error: null }),
+        then: (resolve: any) => resolve({ error: null }),
+      };
+      return {
+        select: () => ({ in: () => ({ order: async () => ({ data: [], error: null }) }) }),
+        insert: async () => ({ error: null }),
+        update: () => updateBuilder,
+        upsert: async () => ({ error: null })
+      };
+    })
   }
 }));
 

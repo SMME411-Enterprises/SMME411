@@ -1023,7 +1023,7 @@ export function AIBusinessManager({
                   <Zap className="w-5 h-5 text-amber-400" /> Permanent AI Agent Workforce & Operations
                 </h3>
                 <p className="text-xs text-slate-300 mt-1">
-                  8 Permanent AI Agents executing scheduled morning (8am-12pm), afternoon (2pm-5pm), and weekly automated tasks.
+                  8 Permanent AI Agents, running on a once-daily and once-weekly schedule across the platform (not a continuous morning/afternoon timetable).
                 </p>
               </div>
               <button

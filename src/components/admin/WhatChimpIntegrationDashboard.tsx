@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import BackButton from '../ui/BackButton';
+import { Card } from '../ui/Card';
 import { Header } from '../layout/Header';
 import { Footer } from '../layout/Footer';
 import {
@@ -84,6 +85,14 @@ export function WhatChimpIntegrationDashboard() {
   // Phase 3: Handoff Queue State
   const [handoffQueue, setHandoffQueue] = useState<HandoffTicket[]>([]);
 
+  // Real count from GET /whatchimp/unknown-message-counts -- how many
+  // WhatsApp numbers currently have unrecognized messages that haven't
+  // yet hit the 2-in-a-row threshold that escalates to a handoff ticket.
+  // This table (whatsapp_unknown_message_counts, migration 437) had zero
+  // admin-facing readers before this -- an admin could only see a number
+  // AFTER it escalated.
+  const [unknownMessageCounts, setUnknownMessageCounts] = useState<Array<{ phone: string; count: number; updated_at: string }>>([]);
+
   const [optOuts, setOptOuts] = useState<string[]>([]);
 
   // Real status from GET /api/whatsapp/whatchimp/status -- the Top Status
@@ -110,6 +119,9 @@ export function WhatChimpIntegrationDashboard() {
       .then(res => res.json())
       .then(data => setChimpStatus({ configured: !!data.configured, phoneNumberId: data.phoneNumberId || null }))
       .catch(() => setChimpStatus({ configured: false, phoneNumberId: null }));
+    api.get<{ entries: Array<{ phone: string; count: number; updated_at: string }> }>('/whatsapp/whatchimp/unknown-message-counts')
+      .then(data => setUnknownMessageCounts(data.entries || []))
+      .catch(() => setUnknownMessageCounts([]));
   }, []);
 
   const copyToClipboard = (text: string, id: string) => {
@@ -909,6 +921,37 @@ export function WhatChimpIntegrationDashboard() {
                 </div>
               )}
             </div>
+
+            {/* Unrecognized-Message Signal -- real count from whatsapp_unknown_
+                message_counts (migration 437). This table had zero admin-facing
+                readers before this panel: an admin could only see a number AFTER
+                it escalated into the handoff queue above (at 2 consecutive
+                unrecognized messages), with no platform-wide view of how many
+                users are currently getting unrecognized replies right now. */}
+            <Card padding="none" radius="2xl" className="bg-slate-900/80 p-5 space-y-4">
+              <h3 className="text-base font-bold text-slate-100 flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 text-sky-400" />
+                Unrecognized-Message Signal ({unknownMessageCounts.length})
+              </h3>
+
+              {unknownMessageCounts.length === 0 ? (
+                <div className="p-6 rounded-xl bg-slate-950 border border-slate-800/80 text-center text-xs text-slate-500 font-mono">
+                  No numbers currently have an unrecognized message pending.
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {unknownMessageCounts.map((entry) => (
+                    <div key={entry.phone} className="p-3 rounded-xl bg-slate-950 border border-sky-500/20 flex items-center justify-between text-xs">
+                      <span className="font-mono text-slate-200">{entry.phone}</span>
+                      <div className="text-right">
+                        <span className="text-[10px] font-mono text-sky-300 font-bold block">{entry.count} unrecognized</span>
+                        <span className="text-[10px] text-slate-500">{new Date(entry.updated_at).toLocaleTimeString()}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </Card>
           </div>
         )}
 

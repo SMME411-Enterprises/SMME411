@@ -57,7 +57,7 @@ export async function maybeSendCertificateIssuedEmail(businessId, levelName) {
     }
     if (!recipientEmail) return;
 
-    const displayName = business.name || business.business_name || 'your business';
+    const displayName = business.business_name || 'your business';
     await emailQueue.enqueue({
       to: recipientEmail,
       subject: `Your ${levelName} Certificate Is Ready`,

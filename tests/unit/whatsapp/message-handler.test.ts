@@ -1,103 +1,59 @@
 // tests/unit/whatsapp/message-handler.test.ts
+//
+// This file used to define its own standalone parseWhatsAppMessage()
+// function inline and test only that -- it never imported or exercised
+// the real classifyIntent()/parseLedgerCommand() from
+// src/lib/whatsapp/message-processor.ts, so a passing suite here gave no
+// real coverage of the message-parsing logic that actually ships.
+// Rewritten to test the real exports.
+import { classifyIntent, parseLedgerCommand } from '../../../src/lib/whatsapp/message-processor';
 
-describe('WhatsApp Input Message Handler & Routing Engine', () => {
-  interface ParsedWhatsAppCommand {
-    type: 'START' | 'LOGIN' | 'HELP' | 'SALE' | 'ORDER' | 'TRUST' | 'VERIFY' | 'UNKNOWN';
-    amount?: number;
-    itemName?: string;
-    quantity?: number;
-    targetId?: string;
-    rawText: string;
-  }
-
-  function parseWhatsAppMessage(input: string): ParsedWhatsAppCommand {
-    const text = input.trim();
-    const lower = text.toLowerCase();
-
-    if (lower === 'start' || lower === 'hi' || lower === 'hello') {
-      return { type: 'START', rawText: text };
-    }
-
-    if (lower === 'login' || lower === 'auth') {
-      return { type: 'LOGIN', rawText: text };
-    }
-
-    if (lower === 'help' || lower === 'menu') {
-      return { type: 'HELP', rawText: text };
-    }
-
-    if (lower === 'trust' || lower === 'score') {
-      return { type: 'TRUST', rawText: text };
-    }
-
-    // Match "sale 150" or "sale R150" or "R150"
-    const saleMatch = text.match(/^(?:sale\s+)?R?\s*(\d+(?:\.\d{1,2})?)$/i);
-    if (saleMatch) {
-      return { type: 'SALE', amount: parseFloat(saleMatch[1]), rawText: text };
-    }
-
-    // Match "order bread 5" or "buy bread 5"
-    const orderMatch = text.match(/^(?:order|buy)\s+([a-zA-Z0-9\s]+?)\s+(\d+)$/i);
-    if (orderMatch) {
-      return {
-        type: 'ORDER',
-        itemName: orderMatch[1].trim(),
-        quantity: parseInt(orderMatch[2], 10),
-        rawText: text
-      };
-    }
-
-    // Match "verify 2023/123456/07" or "verify 9201015800086"
-    const verifyMatch = text.match(/^verify\s+(.+)$/i);
-    if (verifyMatch) {
-      return { type: 'VERIFY', targetId: verifyMatch[1].trim(), rawText: text };
-    }
-
-    return { type: 'UNKNOWN', rawText: text };
-  }
-
-  test('should parse welcome and navigation commands', () => {
-    expect(parseWhatsAppMessage('start').type).toBe('START');
-    expect(parseWhatsAppMessage('hi').type).toBe('START');
-    expect(parseWhatsAppMessage('login').type).toBe('LOGIN');
-    expect(parseWhatsAppMessage('help').type).toBe('HELP');
-    expect(parseWhatsAppMessage('trust').type).toBe('TRUST');
+describe('WhatsApp message classification (message-processor.ts)', () => {
+  test('classifies navigation/menu commands', () => {
+    expect(classifyIntent('help')).toBe('help');
+    expect(classifyIntent('hi')).toBe('help');
+    expect(classifyIntent('menu')).toBe('help');
   });
 
-  test('should accurately parse sale recordings in Rand currency', () => {
-    const sale1 = parseWhatsAppMessage('sale 150');
-    expect(sale1.type).toBe('SALE');
-    expect(sale1.amount).toBe(150);
-
-    const sale2 = parseWhatsAppMessage('sale R250.50');
-    expect(sale2.type).toBe('SALE');
-    expect(sale2.amount).toBe(250.5);
-
-    const sale3 = parseWhatsAppMessage('R50');
-    expect(sale3.type).toBe('SALE');
-    expect(sale3.amount).toBe(50);
+  test('classifies trust score, funding, verify and passport intents', () => {
+    expect(classifyIntent('what is my trust score')).toBe('trust_score');
+    expect(classifyIntent('I need funding for my shop')).toBe('funding');
+    expect(classifyIntent('verify my cipc number')).toBe('verify');
+    expect(classifyIntent('show my passport qr')).toBe('passport');
+    expect(classifyIntent('send me my certificate')).toBe('certificate');
   });
 
-  test('should parse inventory stock and supplier order commands', () => {
-    const order = parseWhatsAppMessage('order bread 5');
-    expect(order.type).toBe('ORDER');
-    expect(order.itemName).toBe('bread');
-    expect(order.quantity).toBe(5);
-
-    const order2 = parseWhatsAppMessage('buy Maize Meal 10kg 12');
-    expect(order2.type).toBe('ORDER');
-    expect(order2.itemName).toBe('Maize Meal 10kg');
-    expect(order2.quantity).toBe(12);
+  test('classifies STOP/START opt-out and opt-in keywords', () => {
+    expect(classifyIntent('stop')).toBe('opt_out');
+    expect(classifyIntent('unsubscribe')).toBe('opt_out');
+    expect(classifyIntent('start')).toBe('opt_in');
+    expect(classifyIntent('join')).toBe('opt_in');
   });
 
-  test('should route verification lookup queries', () => {
-    const verify = parseWhatsAppMessage('verify 2023/123456/07');
-    expect(verify.type).toBe('VERIFY');
-    expect(verify.targetId).toBe('2023/123456/07');
+  test('classifies human-handoff requests', () => {
+    expect(classifyIntent('can I talk to a human agent')).toBe('handoff');
+    expect(classifyIntent('I have an unauthorized charge on my account')).toBe('handoff');
   });
 
-  test('should mark unstructured messages as UNKNOWN for natural language fallback handling', () => {
-    const unknown = parseWhatsAppMessage('Can you tell me how to get funding for my bakery?');
-    expect(unknown.type).toBe('UNKNOWN');
+  test('classifies free-text messages by keyword, falling back to unknown', () => {
+    expect(classifyIntent('Can you tell me how to get funding for my bakery?')).toBe('funding');
+    expect(classifyIntent('asdkjfh random gibberish')).toBe('unknown');
+  });
+
+  test('parses ledger sale/expense commands and classifies them via classifyIntent', () => {
+    const sale = parseLedgerCommand('sale 150');
+    expect(sale).toEqual({ type: 'SALE', amount: 150, description: '' });
+    expect(classifyIntent('sale 150')).toBe('log_sale');
+
+    const expense = parseLedgerCommand('expense 250.50 stock purchase');
+    expect(expense?.type).toBe('EXPENSE');
+    expect(expense?.amount).toBe(250.5);
+    expect(classifyIntent('expense 250.50 stock purchase')).toBe('log_expense');
+  });
+
+  test('rejects malformed or zero-amount ledger commands', () => {
+    expect(parseLedgerCommand('sale')).toBeNull();
+    expect(parseLedgerCommand('sale 0')).toBeNull();
+    expect(parseLedgerCommand('just chatting about sales')).toBeNull();
   });
 });

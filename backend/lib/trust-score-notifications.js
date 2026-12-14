@@ -79,7 +79,7 @@ export async function maybeSendTrustScoreUpdateEmail(businessId, result) {
     }
     if (!recipientEmail) return;
 
-    const displayName = business.name || business.business_name || 'your business';
+    const displayName = business.business_name || 'your business';
     await emailQueue.enqueue({
       to: recipientEmail,
       subject: `Your SMME411 Trust Score just moved to ${result.level}`,

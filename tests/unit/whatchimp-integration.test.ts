@@ -7,6 +7,59 @@
 // mock the Supabase client (same pattern as
 // tests/unit/funding/ApplicationSnapshot.test.ts) instead of relying on
 // that in-memory fake data.
+// whatchimp-client.ts's opt-out functions (registerOptOut/isOptedOut/
+// removeOptOut) now read/write via createServerSupabaseClient(), resolved
+// once at module load for this file's static import below -- not through
+// the per-test mockSupabase()/jest.doMock() pattern further down, which
+// only takes effect for the dynamic `await import(...)` re-imports of
+// message-processor.ts. Without a mock in place for that static load,
+// the real @supabase/supabase-js client would try a genuine network call
+// against the placeholder URL and hang until the test times out. This
+// hoisted default mock gives it a real, if minimal, in-memory
+// whatsapp_opt_outs table instead -- exercised end-to-end by the Phase 4
+// opt-out test below, which never calls mockSupabase() itself.
+const optOutStore = new Map<string, { phone_number: string; opted_out_at: string }>();
+jest.mock('@supabase/supabase-js', () => ({
+  createClient: jest.fn().mockImplementation(() => ({
+    from: jest.fn().mockImplementation((table: string) => {
+      if (table !== 'whatsapp_opt_outs') {
+        const emptyBuilder: any = {
+          select: () => emptyBuilder,
+          eq: () => emptyBuilder,
+          maybeSingle: async () => ({ data: null, error: null }),
+          single: async () => ({ data: null, error: null }),
+          upsert: async () => ({ error: null }),
+          insert: async () => ({ error: null }),
+          delete: () => emptyBuilder,
+          then: (resolve: any) => resolve({ data: [], error: null }),
+        };
+        return emptyBuilder;
+      }
+
+      let eqPhone: string | undefined;
+      const builder: any = {
+        select: () => builder,
+        eq: (column: string, value: string) => {
+          if (column === 'phone_number') eqPhone = value;
+          return builder;
+        },
+        maybeSingle: async () => ({ data: eqPhone ? optOutStore.get(eqPhone) || null : null, error: null }),
+        upsert: async (row: { phone_number: string; opted_out_at: string }) => {
+          optOutStore.set(row.phone_number, row);
+          return { error: null };
+        },
+        delete: () => ({
+          eq: async (column: string, value: string) => {
+            if (column === 'phone_number') optOutStore.delete(value);
+            return { error: null };
+          },
+        }),
+      };
+      return builder;
+    }),
+  })),
+}));
+
 import { WHATCHIMP_TEMPLATES } from '../../src/lib/whatsapp/templates';
 import {
   sendWhatsAppMessage,

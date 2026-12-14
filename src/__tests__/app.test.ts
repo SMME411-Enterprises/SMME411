@@ -2,7 +2,6 @@
 import { TrustScoreEngine } from '../lib/trust/TrustScoreEngine';
 import { PaymentGatewayService } from '../lib/revenue/PaymentGateways';
 import { AgencyInABox } from '../lib/agency';
-import { OnboardingFlow } from '../lib/whatsapp/OnboardingFlow';
 import { TrustStackService } from '../lib/trust/trust-stack-service';
 import { CertificateEngine } from '../lib/certificates/CertificateEngine';
 import { CertificationLevel } from '../lib/certificates/CertificationLevels';
@@ -161,49 +160,17 @@ describe('AgencyInABox Content Suite', () => {
   });
 });
 
-describe('WhatsApp FSM Step-by-Step Onboarding', () => {
-  it('should process the full WhatsApp onboarding sequence correctly', async () => {
-    const fsm = new OnboardingFlow();
-    
-    const session = {
-      phone: '27712345678',
-      step: 1,
-      data: {} as Record<string, any>,
-      lastActivity: new Date(),
-      status: 'started' as const
-    };
-
-    // Step 1: Input Business Name -> transitions to step 2 and asks for business type
-    const response1 = await fsm.processStep(session, 'Dube Grocery Mart');
-    expect(session.data.businessName).toBe('Dube Grocery Mart');
-    expect(session.step).toBe(2);
-    expect(response1).toContain('What type of business do you run?');
-
-    // Step 2: Input Business Type option (1 -> spaza) -> transitions to step 3 and asks for location
-    const response2 = await fsm.processStep(session, '1');
-    expect(session.data.businessType).toBe('spaza');
-    expect(session.step).toBe(3);
-    expect(response2).toContain('Where is your business located?');
-
-    // Step 3: Input Location -> transitions to step 4 and asks for monthly sales
-    const response3 = await fsm.processStep(session, 'Soweto');
-    expect(session.data.location).toBe('Soweto');
-    expect(session.step).toBe(4);
-    expect(response3).toContain('What are your average monthly sales');
-
-    // Step 4: Input monthly sales -> transitions to step 5 and completes onboarding
-    const response4 = await fsm.processStep(session, '15000');
-    expect(session.data.monthlySales).toBe(15000);
-    expect(session.step).toBe(5);
-    expect(session.status).toBe('completed');
-    // A WhatsApp-only chat has no Supabase Auth session, so this can only
-    // ever save the collected answers (in the session itself) and point the
-    // person to real signup -- it can't fabricate a completed account or an
-    // invented Trust Score with no real user_id to attach a business to.
-    expect(response4).toContain('smme411.biz/onboarding');
-    expect(response4).not.toContain('Account created successfully');
-  });
-});
+// The 'WhatsApp FSM Step-by-Step Onboarding' describe block that lived
+// here exercised src/lib/whatsapp/OnboardingFlow.ts, a multi-step
+// business-name/type/location/sales conversational onboarding FSM. It was
+// correct and well-tested, but it was also completely unreachable in
+// production: backend/routes/whatsapp.js's real webhook handler calls
+// src/lib/whatsapp/message-processor.ts, which never imported or called
+// it anywhere -- the only caller in the entire repo was this test. Real
+// WhatsApp onboarding is (and stays) the much simpler message-processor.ts
+// path: an unrecognized number gets a static reply pointing to
+// smme411.biz/onboarding. Removed along with OnboardingFlow.ts itself so
+// a passing test here can't be mistaken for live WhatsApp functionality.
 
 describe('Trust Stack Verification Score Increments', () => {
   it('should correctly increment trust score by points_weight upon element verification', async () => {

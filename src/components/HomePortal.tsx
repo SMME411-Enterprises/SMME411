@@ -153,6 +153,7 @@ import { SaleItem, InventoryItem, SLAContract, Supplier, WholesaleItem } from '.
 import { getMissionsForStage, STAGES } from '../lib/onboarding/OnboardingEngine';
 import { getCurrentBusinessLevel } from '../lib/journey/business-levels';
 import { TRUST_SCORE_BASELINE, isFundingReady } from '../lib/score/trustScale';
+import { referralNetwork } from '../lib/network/referrals';
 
 interface HomePortalProps {
   businessInfo: BusinessInfo;
@@ -792,20 +793,49 @@ export default function HomePortal({
     triggerNotification("App Connected ✓", `${appName} integrated seamlessly with SMME411.`, "success");
   };
 
-  const handleReferralSubmit = (e: React.FormEvent) => {
+  // This used to only update a local counter and show a canned success
+  // toast ("Sent SMME411 download link & token... R500 airtime credit
+  // pending") with no backend call of any kind -- nothing was ever
+  // persisted or dispatched to the friend being referred. Now goes
+  // through the same real, working peer-referral pipeline
+  // ReferralTab.tsx uses (src/lib/network/referrals.ts ->
+  // backend/routes/peer-referrals.js -> the real business_referrals
+  // table), and only shows success copy -- and only increments the
+  // local sent-count -- once that real call actually succeeds. The
+  // reward amount in the copy below matches the real backend default
+  // (migration 425's reward_amount column, R100), not the previously
+  // invented R500.
+  const handleReferralSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!referralFriendName || !referralFriendPhone) {
       triggerNotification("Verification Missing", "Please input both target trader name and phone number.", "alert");
       return;
     }
+
+    const result = await referralNetwork.referBusiness(referralFriendName, referralFriendPhone);
+    if (!result.success) {
+      triggerNotification("Could Not Send Referral", result.error || "Please try again.", "alert");
+      return;
+    }
+
     setReferralsSentCount(prev => prev + 1);
+    const sentName = referralFriendName;
     setReferralFriendName('');
     setReferralFriendPhone('');
-    triggerNotification(
-      "Referral Registered!", 
-      `Sent SMME411 download link & token to ${referralFriendName}. R500 airtime credit pending first ledger post.`, 
-      "success"
-    );
+
+    if (result.whatsappNotified) {
+      triggerNotification(
+        "Referral WhatsApp Sent 📲",
+        `WhatsApp onboarding invite dispatched to ${sentName}. R100 credit applies once they register.`,
+        "success"
+      );
+    } else {
+      triggerNotification(
+        "Referral Saved",
+        `${sentName} has been added to your referrals. Share the invite with them directly -- WhatsApp auto-send isn't configured in this environment.`,
+        "info"
+      );
+    }
   };
 
   const handleCaptainSubmit = (e: React.FormEvent) => {
@@ -2064,12 +2094,12 @@ export default function HomePortal({
                 </div>
                 <div>
                   <h4 className="font-extrabold text-xs text-white">2. Trader Referral Chain</h4>
-                  <span className="text-[9px] text-slate-400 font-medium">Earn ZAR R500 airtime</span>
+                  <span className="text-[9px] text-slate-400 font-medium">Earn R100 credit</span>
                 </div>
               </div>
 
               <p className="text-[10px] text-slate-400 leading-relaxed font-sans">
-                Refer other Gugulethu or Mitchells Plain spazas. Get rewarded when they log their first live transaction checklist on our ledger.
+                Refer other Gugulethu or Mitchells Plain spazas. Earn R100 credit once they register on SMME411.
               </p>
 
               <form onSubmit={handleReferralSubmit} className="space-y-2 text-xxs font-sans" id="referral-submission-form">
@@ -2100,7 +2130,7 @@ export default function HomePortal({
 
             <div className="flex items-center justify-between text-[9px] border-t border-slate-800 pt-2 font-mono">
               <span className="text-slate-500">Your Active Referrals:</span>
-              <span className="text-indigo-400 font-extrabold block">{referralsSentCount} Spazas Verified</span>
+              <span className="text-indigo-400 font-extrabold block">{referralsSentCount} Referrals Sent</span>
             </div>
           </div>
 

@@ -1,13 +1,15 @@
 import React, { useState } from 'react';
 import { Bell, CheckCircle2, AlertCircle, Clock } from 'lucide-react';
 
+// This used to seed 3 hardcoded mock items ("CIPC Verification Complete",
+// "Make.com Webhook trigger fired", "Cash Flow Warning (>85% capacity)")
+// with a fake unread badge -- there is no backend notifications table/API
+// anywhere in this app yet, so this starts honestly empty instead of
+// showing fabricated activity (same fix as src/components/layout/
+// Header.tsx's headerNotifications).
 export function NotificationBell() {
   const [isOpen, setIsOpen] = useState(false);
-  const [notifications, setNotifications] = useState([
-    { id: 1, title: 'CIPC Verification Complete', time: '5m ago', unread: true, type: 'success' },
-    { id: 2, title: 'Make.com Webhook trigger fired', time: '22m ago', unread: true, type: 'info' },
-    { id: 3, title: 'Cash Flow Warning (>85% capacity)', time: '1h ago', unread: false, type: 'warning' }
-  ]);
+  const [notifications, setNotifications] = useState<Array<{ id: number; title: string; time: string; unread: boolean; type: 'success' | 'warning' | 'info' }>>([]);
 
   const unreadCount = notifications.filter(n => n.unread).length;
 
@@ -42,26 +44,32 @@ export function NotificationBell() {
               )}
             </div>
             <div className="divide-y divide-slate-800 max-h-72 overflow-y-auto">
-              {notifications.map((item) => (
-                <div
-                  key={item.id}
-                  className={`p-3 text-left hover:bg-slate-800/50 transition-colors ${
-                    item.unread ? 'bg-blue-950/20 light:bg-blue-50/40' : ''
-                  }`}
-                >
-                  <div className="flex items-start gap-2.5">
-                    {item.type === 'success' && <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />}
-                    {item.type === 'warning' && <AlertCircle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />}
-                    {item.type === 'info' && <Clock className="w-4 h-4 text-blue-500 shrink-0 mt-0.5" />}
-                    <div className="flex-1 min-w-0">
-                      <p className="text-xs font-semibold text-slate-200 leading-tight">
-                        {item.title}
-                      </p>
-                      <p className="text-[10px] text-slate-400 mt-0.5">{item.time}</p>
+              {notifications.length === 0 ? (
+                <div className="text-center py-6 text-slate-500 text-xs italic">
+                  No active alerts.
+                </div>
+              ) : (
+                notifications.map((item) => (
+                  <div
+                    key={item.id}
+                    className={`p-3 text-left hover:bg-slate-800/50 transition-colors ${
+                      item.unread ? 'bg-blue-950/20 light:bg-blue-50/40' : ''
+                    }`}
+                  >
+                    <div className="flex items-start gap-2.5">
+                      {item.type === 'success' && <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />}
+                      {item.type === 'warning' && <AlertCircle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />}
+                      {item.type === 'info' && <Clock className="w-4 h-4 text-blue-500 shrink-0 mt-0.5" />}
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs font-semibold text-slate-200 leading-tight">
+                          {item.title}
+                        </p>
+                        <p className="text-[10px] text-slate-400 mt-0.5">{item.time}</p>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                ))
+              )}
             </div>
           </div>
         </>

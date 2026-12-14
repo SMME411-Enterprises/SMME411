@@ -100,6 +100,9 @@ export function VerificationCentre({ verifications = {} }: VerificationCentrePro
           <div>
             <h2 className="text-sm font-black text-slate-100 font-mono uppercase tracking-wider">Verification Centre</h2>
             <p className="text-[10px] font-mono text-slate-500 uppercase mt-0.5">Trust network checkpoints & compliance statuses</p>
+            <p className="text-[9px] font-mono text-slate-600 mt-1 normal-case">
+              SMME411 platform record -- none are live CIPC, SARS, or banking API lookups yet
+            </p>
           </div>
         </div>
 

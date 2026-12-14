@@ -6,6 +6,7 @@ import { motion } from 'motion/react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip } from 'recharts';
 import { api, APIError } from '../../lib/api/APIClient';
+import { isValidCipcNumberFormat } from '../../lib/validation/cipcNumber';
 import { parseScannedPayload } from '../../lib/qr/parseScannedPayload';
 import { milestoneReportGenerator } from '../../lib/reports/MilestoneReportGenerator';
 import { complianceAuditReportGenerator } from '../../lib/reports/ComplianceAuditReportGenerator';
@@ -151,8 +152,7 @@ export default function VerifyPage() {
     try {
       if (!cipcReg) throw new Error('CIPC Enterprise registration number is required.');
 
-      const cipcPattern = /^(K?\d{4}\/\d{6}\/\d{2})|(\d{10})$/i;
-      if (!cipcPattern.test(cipcReg)) {
+      if (!isValidCipcNumberFormat(cipcReg)) {
         throw new Error('Invalid CIPC Enterprise credentials format. Please verify registration format (e.g. K2026/194828/07).');
       }
 

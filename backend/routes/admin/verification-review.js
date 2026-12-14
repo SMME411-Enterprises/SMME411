@@ -99,16 +99,13 @@ router.post('/:requestId/approve', async (req, res) => {
     });
     maybeSendTrustScoreUpdateEmail(request.business_id, pointsResult).catch((err) => logWarn('Trust score email notice:', err.message));
 
-    // Mirrors the field this same verification_type sets in
-    // POST /verify/manual, so a document approved here shows up as
-    // registered/compliant/verified the same way a "live" lookup does.
-    const bizUpdate = { updated_at: new Date().toISOString() };
-    if (request.verification_type === 'cipc') bizUpdate.cipc_active = true;
-    else if (request.verification_type === 'sars') bizUpdate.sars_active = true;
-    else if (request.verification_type === 'identity') bizUpdate.id_verified = true;
-    else if (request.verification_type === 'bank') bizUpdate.bank_account_opened = true;
-    const { error: bizErr } = await supabase.from('businesses').update(bizUpdate).eq('id', request.business_id);
-    if (bizErr) logWarn('Could not sync approved verification to businesses table:', bizErr.message);
+    // trustService.verifyElement() above already syncs the matching
+    // businesses.cipc_active/sars_active/id_verified/bank_account_opened
+    // column itself now (TrustStackService.updateVerificationStatus) --
+    // this used to duplicate that same write here, which risked silently
+    // drifting out of sync with every other real caller of verifyElement()
+    // (POST /verify/cipc, /verify/sars, /verify/identity, /verify/bank,
+    // /verify/smile-identity) if either copy were ever changed alone.
 
     const { data: updatedRequest, error: updErr } = await supabase
       .from('verification_requests')

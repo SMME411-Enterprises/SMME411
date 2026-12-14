@@ -105,16 +105,23 @@ export function ComplianceCoveragePanel({
         return false;
       });
 
-      // Default fulfilled state if verified certificate or matched
-      const isFulfilled = matchingAudits.length > 0 || certificateLevel.toLowerCase() !== 'member';
-      const lastAuditDate = matchingAudits[0]?.created_at 
+      // Fulfilled only when a real matching audit record exists -- this
+      // used to also mark every tag "FULFILLED" for any certificateLevel
+      // above 'member' regardless of whether any real CIPC/SARS/local
+      // audit had ever been recorded, and fell back to a fixed
+      // 2026-07-12 "last audit" date. On the public, no-auth certificate
+      // verification page a third party (lender, customer, partner)
+      // relies on, that claimed a real audit trail existed for almost
+      // every business when there may have been none at all.
+      const isFulfilled = matchingAudits.length > 0;
+      const lastAuditDate = matchingAudits[0]?.created_at
         ? new Date(matchingAudits[0].created_at).toLocaleDateString()
-        : '2026-07-12';
+        : null;
 
       return {
         ...cat,
         isFulfilled,
-        auditCount: matchingAudits.length > 0 ? matchingAudits.length : 1,
+        auditCount: matchingAudits.length,
         lastAuditDate,
         audits: matchingAudits
       };
@@ -215,7 +222,7 @@ export function ComplianceCoveragePanel({
       <div className="space-y-1.5">
         <div className="flex justify-between items-center text-[10px]">
           <span className="text-slate-400 font-bold uppercase tracking-wide">Fulfilled Verification Tags:</span>
-          <span className="text-indigo-300 font-bold">{coverageData.fulfilledCount} of {coverageData.totalCount} Categories Verified (100% On-Grid)</span>
+          <span className="text-indigo-300 font-bold">{coverageData.fulfilledCount} of {coverageData.totalCount} Categories Verified ({coverageData.coveragePercentage}%)</span>
         </div>
         <div className="w-full bg-slate-900 rounded-full h-3 p-0.5 border border-slate-800 flex gap-1">
           {coverageData.categories.map((cat) => (
@@ -281,7 +288,7 @@ export function ComplianceCoveragePanel({
 
               <div className="flex items-center justify-between text-[8px] text-slate-500 pt-1 border-t border-slate-800 font-mono">
                 <span className="truncate max-w-[140px]">Auth: {cat.authority}</span>
-                <span className="text-slate-400 font-bold">Last: {cat.lastAuditDate}</span>
+                <span className="text-slate-400 font-bold">Last: {cat.lastAuditDate || 'No audit on record'}</span>
               </div>
             </div>
           );
@@ -312,9 +319,15 @@ export function ComplianceCoveragePanel({
                 <div className="space-y-1 text-[10px] text-slate-300 font-sans">
                   <p><strong>Verification Oracle:</strong> {cat.authority}</p>
                   <p><strong>Audit Scope:</strong> {cat.description}</p>
-                  <p className="text-emerald-400 font-mono text-[9px] pt-1">
-                    ✓ Verified & cryptographically signed on SMME411 Public Ledger (SHA-256 Checksum Valid).
-                  </p>
+                  {cat.isFulfilled ? (
+                    <p className="text-emerald-400 font-mono text-[9px] pt-1">
+                      ✓ {cat.auditCount} recorded audit event{cat.auditCount === 1 ? '' : 's'} on SMME411's audit trail (last: {cat.lastAuditDate}).
+                    </p>
+                  ) : (
+                    <p className="text-amber-400 font-mono text-[9px] pt-1">
+                      ⚠ No audit event recorded for this category yet.
+                    </p>
+                  )}
                 </div>
               </>
             );
@@ -322,14 +335,19 @@ export function ComplianceCoveragePanel({
         </div>
       )}
 
-      {/* Bottom Summary Bar */}
+      {/* Bottom Summary Bar -- reflects the real coverage computed above
+          (recorded audit events on SMME411's own audit trail, not a live
+          CIPC/SARS registry lookup) instead of unconditionally claiming
+          every tag was "verified against live authority databases." */}
       <div className="bg-slate-900/50 rounded-xl p-2.5 border border-slate-800 flex flex-col sm:flex-row justify-between items-center gap-2 text-[9px] text-slate-400 font-mono">
         <div className="flex items-center gap-1.5">
-          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-          <span>All 3 Core Regulatory Audit Tags (CIPC, SARS, Local Audit) verified against live authority databases.</span>
+          <CheckCircle2 className={`w-3.5 h-3.5 shrink-0 ${coverageData.fulfilledCount === coverageData.totalCount ? 'text-emerald-400' : 'text-amber-400'}`} />
+          <span>
+            {coverageData.fulfilledCount} of {coverageData.totalCount} regulatory audit tags (CIPC, SARS, Local Audit) have a recorded audit event on SMME411's own audit trail.
+          </span>
         </div>
-        <span className="text-indigo-400 font-bold uppercase tracking-wider shrink-0">
-          LEDGER AUDIT PASS
+        <span className={`font-bold uppercase tracking-wider shrink-0 ${coverageData.fulfilledCount === coverageData.totalCount ? 'text-indigo-400' : 'text-amber-400'}`}>
+          {coverageData.fulfilledCount === coverageData.totalCount ? 'FULL AUDIT COVERAGE' : 'PARTIAL AUDIT COVERAGE'}
         </span>
       </div>
 

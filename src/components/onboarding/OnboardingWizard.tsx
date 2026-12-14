@@ -907,7 +907,7 @@ export function OnboardingWizard() {
                         <label className="text-xs font-mono font-bold text-slate-300">
                           13-Digit South African ID Number
                         </label>
-                        <span className="text-[11px] font-mono text-indigo-400">DHA / Smile ID Gateway</span>
+                        <span className="text-[11px] font-mono text-indigo-400">Format Check</span>
                       </div>
 
                       <div className="flex flex-col sm:flex-row gap-2">
@@ -940,7 +940,7 @@ export function OnboardingWizard() {
                       </div>
 
                       <p className="text-xs text-slate-400">
-                        Luhn algorithm checksum & DHA biometric lookup (+50 Trust Points).
+                        ID number format check (Luhn algorithm checksum) (+50 Trust Points).
                       </p>
                     </div>
 
@@ -948,15 +948,20 @@ export function OnboardingWizard() {
                       <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-2xl p-4 space-y-2">
                         <div className="flex items-center justify-between">
                           <span className="text-xs font-bold font-mono text-emerald-400 flex items-center gap-1.5">
-                            <CheckCircle2 className="w-4 h-4" /> Owner Identity Verified
+                            <CheckCircle2 className="w-4 h-4" /> ID Format Verified
                           </span>
                           <span className="text-[10px] font-mono bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full">
                             +50 Trust Points
                           </span>
                         </div>
                         <p className="text-xs text-slate-300">
-                          Identity verified for South African citizen owner <strong className="text-slate-100">{formData.ownerName}</strong>.
+                          ID number for owner <strong className="text-slate-100">{formData.ownerName}</strong> passed format validation.
                         </p>
+                        {idResult.auditLogs?.some((l: string) => l.includes('SIMULATION MODE')) && (
+                          <p className="text-[11px] text-amber-400 bg-amber-500/10 border border-amber-500/20 rounded-lg px-2.5 py-1.5">
+                            ⚠️ No live DHA registry or biometric selfie match is configured on this deployment -- this confirms the ID number's format only, not a real biometric identity match.
+                          </p>
+                        )}
                       </div>
                     )}
                   </div>

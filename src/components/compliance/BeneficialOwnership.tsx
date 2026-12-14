@@ -178,12 +178,21 @@ export function BeneficialOwnership({ businessId }: BeneficialOwnershipProps) {
     }
 
     try {
+      // A foreign beneficial owner's document number is a passport number,
+      // not a South African ID -- beneficial_owners has its own dedicated
+      // passport_number column (015_beneficial_ownership.sql) that was
+      // never written to, because the single "ID / Passport Number" form
+      // field always saved into id_number regardless of nationality,
+      // leaving every foreign owner's real document number sitting in the
+      // wrong column and passport_number permanently empty.
+      const isSouthAfrican = newOwner.nationality === 'South African';
       const { data, error } = await supabase
         .from('beneficial_owners')
         .insert({
           business_id: businessId,
           full_name: newOwner.fullName,
-          id_number: newOwner.idNumber,
+          id_number: isSouthAfrican ? newOwner.idNumber : null,
+          passport_number: isSouthAfrican ? null : newOwner.idNumber,
           nationality: newOwner.nationality,
           date_of_birth: newOwner.dateOfBirth,
           residential_address: newOwner.residentialAddress,
@@ -390,7 +399,7 @@ export function BeneficialOwnership({ businessId }: BeneficialOwnershipProps) {
       doc.setTextColor(30, 41, 59);
       owners.forEach((owner, idx) => {
         doc.text(
-          `${idx + 1}. ${owner.full_name} -- ID/Passport: ${owner.id_number} -- ${owner.nationality} -- ${owner.ownership_percentage}% (${owner.ownership_type})`,
+          `${idx + 1}. ${owner.full_name} -- ID/Passport: ${owner.id_number || owner.passport_number} -- ${owner.nationality} -- ${owner.ownership_percentage}% (${owner.ownership_type})`,
           15,
           y
         );
@@ -548,7 +557,7 @@ export function BeneficialOwnership({ businessId }: BeneficialOwnershipProps) {
                       </span>
                     </div>
                     <div className="text-[10px] text-slate-400 font-mono">
-                      ID: {owner.id_number} &bull; Nationality: {owner.nationality}
+                      ID: {owner.id_number || owner.passport_number} &bull; Nationality: {owner.nationality}
                     </div>
                     {owner.date_of_birth && (
                       <div className="text-[10px] text-slate-500">

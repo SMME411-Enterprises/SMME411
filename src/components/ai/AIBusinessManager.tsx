@@ -106,6 +106,19 @@ export function AIBusinessManager({
   const [isRunningWorkforceOps, setIsRunningWorkforceOps] = useState(false);
   const [workforceOpsResult, setWorkforceOpsResult] = useState<any>(null);
   const [businessId, setBusinessId] = useState<string | null>(null);
+  // Real verification flags off the businesses row -- the Funding Matcher
+  // tab's readiness checklist used to be static markup (always showing
+  // "CIPC Registration Verified"/"DHA 3D Director Biometrics -- Home
+  // Affairs match passed"/"Bank Statement Feed Synced" with a fixed
+  // "Readiness: 88%") regardless of whether any of that was actually true
+  // for the signed-in business, sitting directly above a button that
+  // files a real SEFA funding application.
+  const [verificationFlags, setVerificationFlags] = useState<{
+    cipc_active?: boolean;
+    sars_active?: boolean;
+    id_verified?: boolean;
+    bank_account_opened?: boolean;
+  }>({});
 
   // Resolve the caller's own business once -- the various callers of this
   // component (HomePortal, PlatformModulesHub) only pass cosmetic display
@@ -114,9 +127,17 @@ export function AIBusinessManager({
   // own business server-side) need it looked up here.
   useEffect(() => {
     let cancelled = false;
-    api.get<{ success: boolean; business: { id: string } }>('/onboarding/business')
+    api.get<{ success: boolean; business: { id: string; cipc_active?: boolean; sars_active?: boolean; id_verified?: boolean; bank_account_opened?: boolean } }>('/onboarding/business')
       .then((res) => {
-        if (!cancelled && res.business) setBusinessId(res.business.id);
+        if (!cancelled && res.business) {
+          setBusinessId(res.business.id);
+          setVerificationFlags({
+            cipc_active: res.business.cipc_active,
+            sars_active: res.business.sars_active,
+            id_verified: res.business.id_verified,
+            bank_account_opened: res.business.bank_account_opened
+          });
+        }
       })
       .catch((e) => console.warn('Could not resolve own business for AI agent workforce:', e));
     return () => {
@@ -914,51 +935,51 @@ export function AIBusinessManager({
       )}
 
       {/* TAB 4: FUNDING MATCHER */}
-      {activeSubTab === 'funding' && (
+      {activeSubTab === 'funding' && (() => {
+        const checklist = [
+          { key: 'cipc_active' as const, label: 'CIPC Registration', done: 'Format-verified & recorded', pending: 'Not yet verified' },
+          { key: 'bank_account_opened' as const, label: 'Bank Account', done: 'Format-verified & recorded', pending: 'Not yet verified' },
+          { key: 'id_verified' as const, label: 'Owner ID', done: 'Format-verified & recorded', pending: 'Not yet verified' },
+          { key: 'sars_active' as const, label: 'SARS Tax Clearance', done: 'Format-verified & recorded', pending: 'Pending upload' }
+        ];
+        const doneCount = checklist.filter((c) => verificationFlags[c.key]).length;
+        const readiness = Math.round((doneCount / checklist.length) * 100);
+
+        return (
         <div className="space-y-4 animate-in fade-in duration-200">
           <div className="flex items-center justify-between">
             <h3 className="text-base font-bold text-slate-100 tracking-tight flex items-center gap-2">
               <Coins className="w-5 h-5 text-amber-400" /> SEFA & Development Grant Readiness
             </h3>
             <span className="text-xs font-mono text-indigo-300 bg-indigo-500/10 px-3 py-1 rounded-full border border-indigo-500/30">
-              Readiness: 88% (Gold Tier Eligible)
+              Readiness: {readiness}% ({doneCount}/{checklist.length} checks recorded)
             </span>
           </div>
 
           <div className="p-5 bg-slate-900/90 border border-slate-800 rounded-2xl space-y-4 text-xs">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 flex items-center gap-3">
-                <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
-                <div>
-                  <p className="font-bold text-slate-200">CIPC Registration Verified</p>
-                  <p className="text-xxs text-slate-400">Pty Ltd registered & active</p>
-                </div>
-              </div>
-
-              <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 flex items-center gap-3">
-                <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
-                <div>
-                  <p className="font-bold text-slate-200">Bank Statement Feed Synced</p>
-                  <p className="text-xxs text-slate-400">3-month cash flow verified</p>
-                </div>
-              </div>
-
-              <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 flex items-center gap-3">
-                <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
-                <div>
-                  <p className="font-bold text-slate-200">DHA 3D Director Biometrics</p>
-                  <p className="text-xxs text-slate-400">Home Affairs match passed</p>
-                </div>
-              </div>
-
-              <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 flex items-center gap-3">
-                <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0" />
-                <div>
-                  <p className="font-bold text-slate-200">SARS Tax Clearance Pin</p>
-                  <p className="text-xxs text-amber-300">Pending upload to hit 100%</p>
-                </div>
-              </div>
+              {checklist.map((item) => {
+                const complete = !!verificationFlags[item.key];
+                return (
+                  <div key={item.key} className="p-3 bg-slate-950 rounded-xl border border-slate-800 flex items-center gap-3">
+                    {complete ? (
+                      <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+                    ) : (
+                      <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0" />
+                    )}
+                    <div>
+                      <p className="font-bold text-slate-200">{item.label}</p>
+                      <p className={`text-xxs ${complete ? 'text-slate-400' : 'text-amber-300'}`}>
+                        {complete ? item.done : item.pending}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
+            <p className="text-[10px] text-slate-500 font-sans">
+              These reflect format-only verification checks recorded for your business, not a live CIPC/SARS/DHA registry or biometric confirmation.
+            </p>
 
             <div className="p-4 bg-indigo-950/40 border border-indigo-500/30 rounded-xl space-y-2">
               <p className="font-bold text-indigo-200">💰 Micro-Loan & Grant Opportunities Ready:</p>
@@ -977,7 +998,8 @@ export function AIBusinessManager({
             </button>
           </div>
         </div>
-      )}
+        );
+      })()}
 
       {/* TAB 5: KNOWLEDGE BASE REPOSITORY */}
       {activeSubTab === 'knowledge' && (

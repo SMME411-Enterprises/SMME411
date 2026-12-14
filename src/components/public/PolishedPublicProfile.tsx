@@ -178,7 +178,7 @@ export function PolishedPublicProfile({
           </div>
           <div className="space-y-2 text-center sm:text-left flex-1">
             <p className="text-xs text-slate-300 font-medium">
-              Scan QR code with any mobile camera to verify CIPC records, bank statement logs, and DHA director biometrics in real-time.
+              Scan QR code with any mobile camera to view this business's latest recorded Trust Passport status.
             </p>
             <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-1">
               <span className="px-3 py-1 bg-slate-800 text-slate-300 text-xs font-mono rounded-full border border-slate-700">

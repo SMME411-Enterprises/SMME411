@@ -9,6 +9,8 @@ import { requireAuthenticatedUser } from '../../middleware/adminAuth.js';
 import { getOrCreateOwnBusiness } from '../../lib/business-ownership.js';
 import { dispatchToMake } from '../../lib/make-dispatcher.js';
 import { maybeSendTrustScoreUpdateEmail } from '../../lib/trust-score-notifications.js';
+import { validateSouthAfricanId } from '../../../src/lib/validation/southAfricanId.ts';
+import { isValidCipcNumberFormat } from '../../../src/lib/validation/cipcNumber.ts';
 
 const router = Router();
 const trustService = new TrustStackService();
@@ -288,50 +290,10 @@ async function saveVerificationLog(action, statusBefore, statusAfter, message, m
   }
 }
 
-function validateSouthAfricanID(idNumber) {
-  if (!idNumber || idNumber.length !== 13 || !/^\d{13}$/.test(idNumber)) {
-    return { valid: false, error: 'South African ID must be exactly 13 digits' };
-  }
-
-  // Extract DOB (YYMMDD)
-  const yy = parseInt(idNumber.substring(0, 2), 10);
-  const mm = parseInt(idNumber.substring(2, 4), 10);
-  const dd = parseInt(idNumber.substring(4, 6), 10);
-  
-  if (mm < 1 || mm > 12 || dd < 1 || dd > 31) {
-    return { valid: false, error: 'Invalid date of birth sequence in ID number' };
-  }
-
-  // Luhn algorithm check
-  let sum = 0;
-  for (let i = 0; i < 13; i++) {
-    let digit = parseInt(idNumber.charAt(i), 10);
-    if (i % 2 === 1) {
-      digit *= 2;
-      if (digit > 9) digit -= 9;
-    }
-    sum += digit;
-  }
-  
-  if (sum % 10 !== 0) {
-    return { valid: false, error: 'ID checksum verification failed (Luhn Checksum Error)' };
-  }
-
-  // Gender extraction
-  const genderCode = parseInt(idNumber.substring(6, 10), 10);
-  const gender = genderCode < 5000 ? 'Female' : 'Male';
-
-  // Citizenship
-  const citizenshipCode = parseInt(idNumber.charAt(10), 10);
-  const citizenship = citizenshipCode === 0 ? 'South African Citizen' : 'Permanent Resident';
-
-  return {
-    valid: true,
-    gender,
-    citizenship,
-    dob: `${dd.toString().padStart(2, '0')}/${mm.toString().padStart(2, '0')}/${yy < 30 ? '20' + yy : '19' + yy}`
-  };
-}
+// validateSouthAfricanID used to be a hand-ported duplicate of
+// src/lib/validation/southAfricanId.ts's validateSouthAfricanId -- now a
+// thin alias, so there's exactly one real implementation.
+const validateSouthAfricanID = validateSouthAfricanId;
 
 // CIPC enterprise registration numbers: YYYY/NNNNNN/NN for companies, or
 // K + the same pattern for close corporations (matches the format shown
@@ -642,8 +604,7 @@ router.post('/verify/cipc', async (req, res) => {
     });
   }
 
-  const cipcPattern = /^(K?\d{4}\/\d{6}\/\d{2})|(\d{10})$/i;
-  if (!cipcPattern.test(registrationNumber)) {
+  if (!isValidCipcNumberFormat(registrationNumber)) {
     await saveVerificationLog('CIPC_LOOKUP_INVALID_CREDENTIALS', 'pending', 'failed', 'CIPC Verification failed: Invalid Enterprise ID / Credentials format', { businessId, registrationNumber, error: 'Invalid reference number', requestId });
     return res.status(400).json({
       success: false,

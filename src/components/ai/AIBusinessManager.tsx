@@ -1097,14 +1097,14 @@ export function AIBusinessManager({
             <div className="flex items-center justify-between border-b border-slate-800 pb-4">
               <div>
                 <h3 className="text-lg font-bold text-slate-100 flex items-center gap-2">
-                  <Bot className="w-5 h-5 text-emerald-400" /> Consult Specialized AI Agents
+                  <Bot className="w-5 h-5 text-emerald-400" /> Ask Coach Thokozani About...
                 </h3>
                 <p className="text-xs text-slate-400 mt-1">
-                  Connect with individual AI specialists sharing your core Business DNA & Trust Score ledger.
+                  One AI advisor, with your real Business DNA & Trust Score -- these are quick-start prompts for topics it can help with, not separate specialist systems.
                 </p>
               </div>
               <span className="px-3 py-1 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-mono font-bold rounded-full">
-                10 Specialized Agents
+                10 Quick Prompts
               </span>
             </div>
 
@@ -1121,7 +1121,7 @@ export function AIBusinessManager({
                   <div className="flex items-center justify-between">
                     <span className="text-2xl">{agent.icon}</span>
                     <span className="text-[10px] font-mono font-bold text-indigo-400 group-hover:underline flex items-center gap-1">
-                      Consult Agent <ArrowRight className="w-3 h-3" />
+                      Ask About This <ArrowRight className="w-3 h-3" />
                     </span>
                   </div>
                   <h4 className="text-sm font-bold text-slate-100 group-hover:text-indigo-300 transition-colors">

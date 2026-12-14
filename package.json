@@ -97,5 +97,8 @@
     "supertest": "^7.2.2",
     "ts-jest": "^29.4.11",
     "typescript": "^6.0.3"
+  },
+  "overrides": {
+    "raw-body@<3.0.2": "3.0.2"
   }
 }

@@ -196,7 +196,24 @@ router.get('/admin/env', requireAdminRole, async (req, res) => {
 // admin saved (even a save with zero edits), permanently destroying every
 // already-configured secret. Now any field still carrying the mask is
 // left alone; only fields with a real, changed value are written.
+//
+// Writing to .env.local only makes sense on the documented VPS target,
+// where it's the real file `dotenv.config({path:'.env.local'})` reloads on
+// every `systemctl restart`. On Fly (FLY_APP_NAME is set on every Machine
+// by the platform itself) the root filesystem is ephemeral and each
+// Machine is a separate process -- this route used to report "saved
+// successfully" while actually writing to a file that's gone on the next
+// deploy and was never shared with any other running Machine in the
+// meantime. Fail loudly there instead of lying about what happened; an
+// admin on Fly needs `fly secrets set` instead.
 router.post('/admin/env', requireAdminRole, async (req, res) => {
+  if (process.env.FLY_APP_NAME) {
+    return res.status(501).json({
+      success: false,
+      error: "This deployment runs on Fly.io, where the filesystem is ephemeral and not shared across Machines. Saving here would appear to succeed but silently revert on the next deploy/restart and never reach other running Machines. Use `fly secrets set KEY=value` from a machine with the Fly CLI instead."
+    });
+  }
+
   try {
     const { variables } = req.body;
     if (!variables || !Array.isArray(variables)) {

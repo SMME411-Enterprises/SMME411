@@ -2,10 +2,10 @@
 # fly.toml app configuration file generated for smme411 on 2026-12-09T00:12:03Z
 #
 # See docs/deployment.md's "Deploying to Fly.io" section for the full
-# guide -- required `fly secrets set` values, the three VITE_ build args
-# Vite inlines into the frontend at build time (not covered by secrets),
-# and the ephemeral-filesystem caveat for this app's two legacy local
-# JSON fallback stores.
+# guide -- required `fly secrets set` values (including CRON_SECRET, also
+# needed as a GitHub Actions repo secret for scheduled-jobs.yml), and the
+# three VITE_ build args Vite inlines into the frontend at build time (not
+# covered by secrets).
 #
 # `app` must be globally unique across all of Fly.io -- `fly launch` (or
 # `fly apps create`) will ask you to confirm or change this name.
@@ -38,7 +38,12 @@ primary_region = "jnb"
   auto_stop_machines = "off"
   auto_start_machines = true
   min_machines_running = 2
-  checks = [{ grace_period = '10s', interval = '30s', method = 'GET', path = '/api/health', timeout = '5s' }]
+  # /api/health always returns 200 even when it reports status:"degraded"
+  # (e.g. a real Supabase outage) -- backend/routes/health.js's /db sibling
+  # is the one that actually fails its HTTP status on a real DB problem, so
+  # that's what this check hits instead. Otherwise Fly can never tell a
+  # genuinely unhealthy Machine from a healthy one and will never restart it.
+  checks = [{ grace_period = '10s', interval = '30s', method = 'GET', path = '/api/health/db', timeout = '5s' }]
 
 [[vm]]
   size = 'shared-cpu-1x'

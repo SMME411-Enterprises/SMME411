@@ -104,7 +104,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
     if (randomProduct) {
       handleAddToCart(randomProduct.id);
       if (triggerNotification) {
-        triggerNotification("SKU Barcode Scanned 🔍", `Scanned: ${randomProduct.productName} (R${randomProduct.unitPrice.toFixed(2)})`, "success");
+        triggerNotification("Simulated Scan (no scanner connected) 🔍", `Added random in-stock item: ${randomProduct.productName} (R${randomProduct.unitPrice.toFixed(2)})`, "success");
       }
     }
   };
@@ -599,10 +599,10 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
                   type="button"
                   onClick={handleSimulateScan}
                   className="bg-slate-950 hover:bg-slate-800 border border-emerald-500/30 text-emerald-400 px-3 py-2 rounded-xl text-[10px] font-mono font-bold flex items-center gap-1.5 transition active:scale-95 cursor-pointer shrink-0"
-                  title="Simulate Barcode Scan"
+                  title="No scanner connected — adds a random in-stock item for testing"
                 >
                   <QrCode className="w-3.5 h-3.5" />
-                  <span>Scan Barcode</span>
+                  <span>Simulate Scan</span>
                 </button>
               </div>
 
@@ -802,8 +802,9 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
                     </div>
 
                     <div className="flex items-center gap-1">
-                      <input 
-                        type="number" 
+                      <input
+                        type="number"
+                        data-testid="pos-amount-input"
                         placeholder={`Exact (R ${cartTotal.toFixed(2)})`}
                         value={cashTendered}
                         onChange={(e) => setCashTendered(e.target.value ? Number(e.target.value) : '')}

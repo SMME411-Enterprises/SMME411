@@ -15,7 +15,7 @@
 // show a fabricated or misleading-zero number for them.
 import React, { useState, useEffect } from 'react';
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
-import { Briefcase, FileCheck, DollarSign, CheckSquare, BarChart3, ChevronRight, FileOutput, ClipboardList, Loader2 } from 'lucide-react';
+import { Briefcase, FileCheck, DollarSign, CheckSquare, BarChart3, ChevronRight, ClipboardList, Loader2 } from 'lucide-react';
 import { supabase } from '../../lib/db/supabase';
 
 interface MetricCardProps {
@@ -144,11 +144,13 @@ export function EnhancedMunicipalityOS() {
         </div>
 
         <div className="flex gap-2.5">
-          <button type="button" onClick={() => window.print()} className="flex items-center gap-1.5 px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 rounded-xl font-mono text-xxs font-bold uppercase transition-all cursor-pointer active:scale-95">
-            <FileOutput size={12} /> Export CSV
-          </button>
+          {/* Both buttons here used to call the same window.print() while
+              claiming to be "Export CSV" and "Generate PDF" respectively --
+              neither a CSV nor a real PDF file is produced, just the
+              browser's own print dialog (whose own "Save as PDF"
+              destination is the real way to get a PDF out of this). */}
           <button type="button" onClick={() => window.print()} className="flex items-center gap-1.5 px-3.5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white border border-indigo-500/30 rounded-xl font-mono text-xxs font-black uppercase transition-all cursor-pointer active:scale-95 shadow-lg shadow-indigo-950/30">
-            <ClipboardList size={12} /> Generate PDF
+            <ClipboardList size={12} /> Print
           </button>
         </div>
       </div>

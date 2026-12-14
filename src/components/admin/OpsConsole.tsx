@@ -42,6 +42,7 @@ import { EmailVerification } from '../../lib/email/email-verification';
 import { RevenueDashboard } from '../revenue/RevenueDashboard';
 import { TrustStackDashboard } from './TrustStackDashboard';
 import { EmailDashboard } from '../email/EmailDashboard';
+import { EmailUsageWidget } from './EmailUsageWidget';
 import { NfcAuditTable } from './NfcAuditTable';
 import { MunicipalPermitReviewPanel } from './MunicipalPermitReviewPanel';
 import { SponsorListingReviewPanel } from './SponsorListingReviewPanel';
@@ -2411,6 +2412,7 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
       {/* COMMS HUB TAB */}
       {activeTab === 'comms' && (
         <div className="space-y-6 animate-fade-in" id="cmd-comms-hub-tab">
+          <EmailUsageWidget />
           <EmailDashboard />
         </div>
       )}

@@ -64,11 +64,14 @@ const nextConfig = {
     ]
   },
   
-  // Ensure environment variables are available
-  env: {
-    DASHBOARD_URL: process.env.DASHBOARD_URL,
-    API_URL: process.env.API_URL,
-  },
+  // No `env` block here on purpose: DASHBOARD_URL/API_URL are only ever
+  // read server-side (rewrites() above, lib/api.ts -- neither is imported
+  // by a 'use client' component), and Next's `env` config key exists
+  // specifically to inline values into the CLIENT bundle. Declaring them
+  // there risked a future developer importing lib/api.ts (or API_URL
+  // directly) from client code and silently shipping the internal
+  // backend URL into the public JS bundle with no lint catching it.
+  // Server components can read process.env.API_URL directly without this.
 
   // Headers for Security & Caching
   async headers() {

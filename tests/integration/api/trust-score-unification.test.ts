@@ -24,6 +24,7 @@ import request from 'supertest';
 const OWN_BUSINESS = { id: 'own-biz-1', user_id: 'trust-unify-user-1', trust_score: 42 }; // 42 = the stale column value
 const calculateOverallScoreMock = jest.fn();
 const addPointsMock = jest.fn();
+const ledgerRows: Record<string, any> = {};
 
 jest.mock('../../../backend/shared.js', () => ({
   ...jest.requireActual('../../../backend/shared.js'),
@@ -36,13 +37,49 @@ jest.mock('../../../backend/shared.js', () => ({
         return { data: { user: null }, error: { message: 'Invalid or expired session JWT' } };
       })
     },
-    from: jest.fn().mockImplementation(() => ({
-      select: jest.fn().mockReturnThis(),
-      eq: jest.fn().mockReturnThis(),
-      insert: jest.fn().mockResolvedValue({ data: null, error: null }),
-      delete: jest.fn().mockReturnThis(),
-      single: jest.fn().mockResolvedValue({ data: null, error: null })
-    }))
+    from: jest.fn().mockImplementation((table: string) => {
+      // POST/DELETE /api/business/ledger now read/write ledger_entries
+      // directly (no process-local cache to fall back on), so this table
+      // needs to actually track rows rather than resolve null for every
+      // select/single call -- otherwise DELETE's own lookup never finds
+      // the entry POST just created and 404s instead of voiding it.
+      if (table === 'ledger_entries') {
+        const filters: Array<[string, any]> = [];
+        const builder: any = {
+          select: () => builder,
+          eq: (col: string, val: any) => { filters.push([col, val]); return builder; },
+          maybeSingle: async () => {
+            const rows = Object.values(ledgerRows).filter((r: any) => filters.every(([c, v]) => r[c] === v));
+            return { data: rows[0] || null, error: null };
+          },
+          insert: jest.fn().mockImplementation(async (row: any) => {
+            ledgerRows[row.id] = row;
+            return { data: row, error: null };
+          }),
+          delete: () => {
+            const delFilters: Array<[string, any]> = [];
+            const delBuilder: any = {
+              eq: (col: string, val: any) => { delFilters.push([col, val]); return delBuilder; },
+              then: (resolve: any) => {
+                const matching = Object.values(ledgerRows).filter((r: any) => delFilters.every(([c, v]) => r[c] === v));
+                matching.forEach((r: any) => delete ledgerRows[r.id]);
+                resolve({ data: null, error: null });
+              }
+            };
+            return delBuilder;
+          }
+        };
+        return builder;
+      }
+      return {
+        select: jest.fn().mockReturnThis(),
+        eq: jest.fn().mockReturnThis(),
+        insert: jest.fn().mockResolvedValue({ data: null, error: null }),
+        delete: jest.fn().mockReturnThis(),
+        single: jest.fn().mockResolvedValue({ data: null, error: null }),
+        maybeSingle: jest.fn().mockResolvedValue({ data: null, error: null })
+      };
+    })
   }
 }));
 
@@ -63,6 +100,7 @@ describe('Trust score unification', () => {
   beforeEach(() => {
     calculateOverallScoreMock.mockReset();
     addPointsMock.mockReset();
+    for (const key of Object.keys(ledgerRows)) delete ledgerRows[key];
   });
 
   test('GET /api/onboarding/business returns the real engine score, not the frozen businesses.trust_score column', async () => {

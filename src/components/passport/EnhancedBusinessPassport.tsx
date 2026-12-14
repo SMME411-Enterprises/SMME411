@@ -145,11 +145,8 @@ export function EnhancedBusinessPassport({ passport }: EnhancedBusinessPassportP
               <p className="text-xs font-bold text-slate-100 font-mono truncate">{passport.registrationNumber || 'N/A'}</p>
             </div>
             <div className="space-y-1 bg-slate-950/30 p-3 rounded-xl border border-slate-900/60">
-              <span className="text-[9px] font-mono text-slate-500 uppercase tracking-wider">Ledger Status</span>
-              <div className="flex items-center gap-1.5 mt-0.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                <p className="text-xxs font-black text-emerald-400 uppercase tracking-wider">Secured & Verified</p>
-              </div>
+              <span className="text-[9px] font-mono text-slate-500 uppercase tracking-wider">Industry</span>
+              <p className="text-xs font-bold text-slate-100 truncate">{passport.industry || 'Not specified'}</p>
             </div>
           </div>
         </div>

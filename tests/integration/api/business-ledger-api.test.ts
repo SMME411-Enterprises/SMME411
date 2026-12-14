@@ -7,9 +7,11 @@
 // success -- a genuine Supabase failure (permissions, network, outage) was
 // invisible to the trader, who saw "recorded" for an entry that could
 // vanish on the next restart (ephemeral filesystem) or never appear on a
-// second instance. Supabase is now the durable store of record: these
-// tests confirm a Supabase failure surfaces as a real error and leaves no
-// trace in the in-memory cache, rather than silently degrading.
+// second instance. That cache (and GET /ledger's read from it) has been
+// removed entirely -- every route in this file now reads/writes Supabase
+// directly, so there is no second store to drift from it. These tests
+// confirm a Supabase failure surfaces as a real error rather than
+// silently degrading.
 import request from 'supertest';
 
 const ledgerRows: Record<string, any> = {};
@@ -29,19 +31,50 @@ jest.mock('../../../backend/shared.js', () => ({
     },
     from: jest.fn().mockImplementation((table: string) => {
       if (table === 'ledger_entries') {
+        // A real, filtering, chainable query builder over `ledgerRows` --
+        // GET /ledger and DELETE /ledger/:id now query Supabase directly
+        // (select().eq().order() / select().eq().eq().maybeSingle() /
+        // delete().eq().eq()) instead of reading/writing a process-local
+        // cache, so this mock needs to actually honor those filters rather
+        // than the old flat insert/delete-by-id shape.
+        const makeSelectBuilder = () => {
+          const filters: Array<[string, any]> = [];
+          const builder: any = {
+            select: () => builder,
+            eq: (col: string, val: any) => { filters.push([col, val]); return builder; },
+            order: () => builder,
+            maybeSingle: async () => {
+              const rows = Object.values(ledgerRows).filter((r: any) => filters.every(([c, v]) => r[c] === v));
+              return { data: rows[0] || null, error: null };
+            },
+            then: (resolve: any) => {
+              const rows = Object.values(ledgerRows).filter((r: any) => filters.every(([c, v]) => r[c] === v));
+              resolve({ data: rows, error: null });
+            }
+          };
+          return builder;
+        };
+
         return {
           insert: jest.fn().mockImplementation(async (row: any) => {
             if (failLedgerInsert) return { data: null, error: { message: 'simulated Supabase outage' } };
             ledgerRows[row.id] = row;
             return { data: row, error: null };
           }),
-          delete: () => ({
-            eq: jest.fn().mockImplementation(async (_col: string, id: string) => {
-              if (failLedgerDelete) return { data: null, error: { message: 'simulated Supabase outage' } };
-              delete ledgerRows[id];
-              return { data: null, error: null };
-            })
-          })
+          select: makeSelectBuilder,
+          delete: () => {
+            const filters: Array<[string, any]> = [];
+            const builder: any = {
+              eq: (col: string, val: any) => { filters.push([col, val]); return builder; },
+              then: (resolve: any) => {
+                if (failLedgerDelete) { resolve({ data: null, error: { message: 'simulated Supabase outage' } }); return; }
+                const matching = Object.values(ledgerRows).filter((r: any) => filters.every(([c, v]) => r[c] === v));
+                matching.forEach((r: any) => delete ledgerRows[r.id]);
+                resolve({ data: null, error: null });
+              }
+            };
+            return builder;
+          }
         };
       }
       // Every other table this route path touches (businesses,
@@ -85,7 +118,6 @@ describe('POST /api/business/ledger', () => {
     failLedgerInsert = false;
     failLedgerDelete = false;
     for (const key of Object.keys(ledgerRows)) delete ledgerRows[key];
-    delete (global as any).ledgerEntries?.['biz-ledger-test-1'];
   });
 
   test('records a real entry once Supabase confirms the insert', async () => {
@@ -131,7 +163,6 @@ describe('DELETE /api/business/ledger/:id', () => {
     failLedgerInsert = false;
     failLedgerDelete = false;
     for (const key of Object.keys(ledgerRows)) delete ledgerRows[key];
-    delete (global as any).ledgerEntries?.['biz-ledger-test-1'];
   });
 
   test('voids an entry once Supabase confirms the delete', async () => {

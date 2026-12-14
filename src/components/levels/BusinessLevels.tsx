@@ -75,7 +75,7 @@ export const BUSINESS_LEVELS: BusinessLevel[] = [
     name: 'Enterprise Ready',
     icon: '🏆',
     description: "High volume co-operative. Supplier for state contracts.",
-    requirements: ['Trust Score > 900', 'Platinum compliance rating', '10+ employees'],
+    requirements: ['Trust Score > 950', 'Diamond compliance rating', '10+ employees'],
     benefits: ['Corporate supply-chain access', 'Priority municipal contracts']
   }
 ];

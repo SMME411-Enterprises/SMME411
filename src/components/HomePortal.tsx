@@ -154,6 +154,7 @@ import { getMissionsForStage, STAGES } from '../lib/onboarding/OnboardingEngine'
 import { getCurrentBusinessLevel } from '../lib/journey/business-levels';
 import { TRUST_SCORE_BASELINE, isFundingReady } from '../lib/score/trustScale';
 import { referralNetwork } from '../lib/network/referrals';
+import { Breadcrumbs } from './navigation/Breadcrumbs';
 
 interface HomePortalProps {
   businessInfo: BusinessInfo;
@@ -1302,53 +1303,58 @@ export default function HomePortal({
           );
         })()}
         
-        {localActiveTab !== 'home' && (
-          <div id="unified-subpage-navigation-header" className="bg-slate-900 border border-slate-800/80 p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xl mb-4">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
-                <Workflow className="w-5 h-5" />
+        {localActiveTab !== 'home' && (() => {
+          const subpageTitleMapping: Record<string, string> = {
+            home: 'Main Dashboard',
+            onboarding: 'Onboarding Hub',
+            levels: 'SMME Levels Tracker',
+            health: 'Business Health Assessment',
+            directory_search: 'Find Businesses Directory',
+            funder_matches: 'Funding Readiness Assessment',
+            my_passport: 'Verified Business Profile',
+            ledger: 'Transactional Bookkeeping Ledger',
+            kazang: 'Lesaka VAS Operating Terminal',
+            procure: 'Supply Chain Impact Reports',
+            compliance: 'Regulatory Compliance Status',
+            bizstore: 'Cryptographic Certificates Locker',
+            funding: 'Funding Opportunities Finder',
+            trust_centre: 'SMME411 Trust System',
+            intelligence: 'B2B Funding Insights & Analytics',
+            network: 'SMME411 Community & Partner Network',
+            ai_advisor: 'Gemini-Powered Business AI Advisor',
+            tiers: 'Ecosystem Subscriptions & Preferences',
+            municipality: 'Enhanced Municipality OS & Civic Reports',
+            banking: 'Bank Connect & Financial Rails',
+            'banking/connect': 'Bank Connect & Financial Rails',
+            bank_connect: 'Bank Connect & Financial Rails',
+          };
+          const subpageTitle = subpageTitleMapping[localActiveTab] || localActiveTab.replace('_', ' ');
+
+          return (
+            <>
+              <Breadcrumbs path={['Main Dashboard', subpageTitle]} />
+              <div id="unified-subpage-navigation-header" className="bg-slate-900 border border-slate-800/80 p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xl mb-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
+                    <Workflow className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <span className="text-[9px] font-mono bg-indigo-500/15 text-indigo-400 border border-indigo-500/25 px-2 py-0.5 rounded uppercase tracking-wider">Active Workspace View</span>
+                    <h3 className="text-sm font-bold text-slate-100 font-sans tracking-tight uppercase mt-0.5">
+                      {subpageTitle}
+                    </h3>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setActiveTab('home')}
+                  className="text-xs font-mono font-bold bg-slate-950 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 px-4 py-2 rounded-xl text-indigo-400 hover:text-white flex items-center gap-2 transition-all cursor-pointer shadow-md shadow-indigo-950/10 active:scale-95 self-start sm:self-auto"
+                >
+                  ← Back to Main Dashboard
+                </button>
               </div>
-              <div>
-                <span className="text-[9px] font-mono bg-indigo-500/15 text-indigo-400 border border-indigo-500/25 px-2 py-0.5 rounded uppercase tracking-wider">Active Workspace View</span>
-                <h3 className="text-sm font-bold text-slate-100 font-sans tracking-tight uppercase mt-0.5">
-                  {(() => {
-                    const mapping: Record<string, string> = {
-                      home: 'Main Dashboard',
-                      onboarding: 'Onboarding Hub',
-                      levels: 'SMME Levels Tracker',
-                      health: 'Business Health Assessment',
-                      directory_search: 'Find Businesses Directory',
-                      funder_matches: 'Funding Readiness Assessment',
-                      my_passport: 'Verified Business Profile',
-                      ledger: 'Transactional Bookkeeping Ledger',
-                      kazang: 'Lesaka VAS Operating Terminal',
-                      procure: 'Supply Chain Impact Reports',
-                      compliance: 'Regulatory Compliance Status',
-                      bizstore: 'Cryptographic Certificates Locker',
-                      funding: 'Funding Opportunities Finder',
-                      trust_centre: 'SMME411 Trust System',
-                      intelligence: 'B2B Funding Insights & Analytics',
-                      network: 'SMME411 Community & Partner Network',
-                      ai_advisor: 'Gemini-Powered Business AI Advisor',
-                      tiers: 'Ecosystem Subscriptions & Preferences',
-                      municipality: 'Enhanced Municipality OS & Civic Reports',
-                      banking: 'Bank Connect & Financial Rails',
-                      'banking/connect': 'Bank Connect & Financial Rails',
-                      bank_connect: 'Bank Connect & Financial Rails',
-                    };
-                    return mapping[localActiveTab] || localActiveTab.replace('_', ' ');
-                  })()}
-                </h3>
-              </div>
-            </div>
-            <button
-              onClick={() => setActiveTab('home')}
-              className="text-xs font-mono font-bold bg-slate-950 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 px-4 py-2 rounded-xl text-indigo-400 hover:text-white flex items-center gap-2 transition-all cursor-pointer shadow-md shadow-indigo-950/10 active:scale-95 self-start sm:self-auto"
-            >
-              ← Back to Main Dashboard
-            </button>
-          </div>
-        )}
+            </>
+          );
+        })()}
 
         {localActiveTab === 'home' && (
           <>

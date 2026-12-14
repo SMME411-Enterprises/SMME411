@@ -34,15 +34,15 @@ export default function FundingPassport({ businessInfo, salesList }: FundingPass
           <div>
             <h3 className="font-extrabold text-slate-100 text-base flex items-center gap-2">
               SMME Business DNA Passport
-              <span className="text-[9px] bg-blue-500/15 text-blue-400 border border-blue-500/30 px-1.5 py-0.5 rounded font-bold uppercase">Official</span>
             </h3>
-            <p className="text-xxs text-slate-400">South African SMME Verified Credentials Passport</p>
+            <p className="text-xxs text-slate-400">South African SMME Credentials Summary</p>
           </div>
         </div>
 
         <div className="text-center md:text-right">
           <span className="text-[9px] text-slate-500 uppercase tracking-widest block font-bold">Comprehensive Score</span>
           <span className="text-3xl font-black text-blue-400 block mt-0.5 tracking-tight">{calculatedScore}<span className="text-sm text-slate-500">/1000</span></span>
+          <span className="text-[9px] text-slate-600 block mt-0.5">Estimate from self-reported data, not your official Trust Score</span>
         </div>
       </div>
 
@@ -98,19 +98,17 @@ export default function FundingPassport({ businessInfo, salesList }: FundingPass
         </div>
       </div>
 
-      {/* VERIFIED ANCHOR GEOLOCATION MAP */}
-      <div className="bg-slate-950 px-4 py-3 border border-slate-800 rounded-xl flex flex-col md:flex-row justify-between items-center gap-3">
-        <div className="flex items-center gap-2.5 text-xxs">
-          <MapPin className="text-rose-500 w-5 h-5 shrink-0" />
-          <div>
-            <span className="text-slate-100 font-bold block">{businessInfo.location}</span>
-            <span className="text-slate-500 block mt-0.5 select-none text-[10px]">Anchor Point verified via cell tower triangulation and proof of lease SLA.</span>
-          </div>
+      {/* BUSINESS LOCATION -- previously claimed "Anchor Point verified via
+          cell tower triangulation and proof of lease SLA" next to a green
+          "Geostamped verified" badge: no geolocation or lease-verification
+          process exists anywhere in this codebase. businessInfo.location is
+          plain self-reported text; disclosed honestly as such. */}
+      <div className="bg-slate-950 px-4 py-3 border border-slate-800 rounded-xl flex items-center gap-2.5 text-xxs">
+        <MapPin className="text-rose-500 w-5 h-5 shrink-0" />
+        <div>
+          <span className="text-slate-100 font-bold block">{businessInfo.location}</span>
+          <span className="text-slate-500 block mt-0.5 select-none text-[10px]">Self-reported business location.</span>
         </div>
-
-        <span className="text-[9px] text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-3 py-1 rounded-full uppercase tracking-widest font-black shrink-0">
-          Geostamped verified
-        </span>
       </div>
 
       {/* TRUST VERIFICATION CLASSIFICATION */}
@@ -122,9 +120,11 @@ export default function FundingPassport({ businessInfo, salesList }: FundingPass
         </div>
       </div>
 
-      {/* ACTION PANEL BAR */}
+      {/* ACTION PANEL BAR -- this used to claim "Document encrypted with
+          standard block hash authentication": no encryption or hashing of
+          any kind happens here, the buttons below just call window.print(). */}
       <div className="flex border-t border-slate-800 pt-4 justify-between items-center text-xxs h-8">
-        <span className="text-slate-500">Document encrypted with standard block hash authentication</span>
+        <span className="text-slate-500">Generated from your self-reported SMME411 profile</span>
         <div className="flex gap-2">
           {/* Same approach as EnhancedBusinessPassport.tsx's "Print / Save as
               PDF" button -- the browser's print dialog's own "Save as PDF"

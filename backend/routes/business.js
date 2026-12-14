@@ -1,8 +1,6 @@
 // backend/routes/business.js
 import { Router } from 'express';
 import { supabase } from '../shared.js';
-import fs from 'fs';
-import path from 'path';
 import crypto from 'crypto';
 import { logInfo, logWarn } from '../../src/lib/logger.js';
 import { calculateRanking, getRankingTier } from '../../src/lib/directory/ranking-engine.js';
@@ -60,168 +58,55 @@ async function runTrustScoreRules(businessId) {
   }
 }
 
-// File persistence paths
-const DATA_DIR = path.join(process.cwd(), 'data');
-const BIZ_FILE = path.join(DATA_DIR, 'business_store.json');
-const LEDGER_FILE = path.join(DATA_DIR, 'ledger_store.json');
-
-// Ensure data directory exists
-try {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-  }
-} catch (err) {
-  logInfo('Data dir creation notice:', err.message);
+// This file used to cache every business/ledger read in a process-local
+// object (global.businessStore/global.ledgerEntries), seeded from -- and
+// periodically written back to -- two local JSON files (data/
+// business_store.json, data/ledger_store.json). That cache was never
+// gated behind a "Supabase not configured" check, so every read-heavy
+// route below (GET /public/:id, /search, /:id, / (list), /ledger) served
+// exclusively from the file-backed cache, never a live Supabase query --
+// real writes (POST/DELETE /ledger, POST /register) already went to
+// Supabase first, but reads could silently drift from it: the
+// best-effort syncFromSupabase() below only ever merged rows in, never
+// removed one deleted from Supabase, and its errors were silently
+// swallowed. A live check of this project found 0 real rows in
+// `businesses` -- every business/ledger read this file served was
+// coming entirely from the stale file cache. Removed; every route below
+// now queries Supabase directly.
+//
+// Maps a real `businesses` row onto the response shape these routes have
+// always returned (several fields here -- `name`, `sector`, `owner_name`,
+// `revenue_monthly` -- are not real column names; see POST /register's
+// own comment below for the real/legacy column mapping). `owner_name` has
+// no real column on `businesses` at all (a business's owner metadata
+// lives on `profiles`/`auth.users`, not here) -- left absent rather than
+// guessed; both real callers of this field (beautiful-reports.ts,
+// QrComplianceScannerModal.tsx) already fall back to "Not on file" for a
+// missing value.
+function mapBusinessRow(row) {
+  return {
+    id: row.id,
+    name: row.business_name,
+    business_name: row.business_name,
+    registration_number: row.registration_number,
+    location: row.location,
+    industry: row.industry,
+    sector: row.industry,
+    trust_score: row.trust_score,
+    trust_level: row.trust_level,
+    employee_count: row.employee_count,
+    revenue_monthly: row.monthly_turnover,
+    monthly_turnover: row.monthly_turnover,
+    owner_name: null,
+    cipc_active: row.cipc_active,
+    sars_active: row.sars_active,
+    id_verified: row.id_verified,
+    is_verified: !!(row.cipc_active && row.sars_active),
+    onboarding_completed: row.onboarding_completed,
+    created_at: row.created_at,
+    user_id: row.user_id
+  };
 }
-
-// Load initial stores from file if exists
-const loadPersistedData = () => {
-  if (!global.businessStore) {
-    let loadedBiz = null;
-    try {
-      if (fs.existsSync(BIZ_FILE)) {
-        loadedBiz = JSON.parse(fs.readFileSync(BIZ_FILE, 'utf8'));
-      }
-    } catch (e) {
-      logWarn('Could not read business_store.json:', e.message);
-    }
-
-    global.businessStore = loadedBiz || {
-      'b-gugulethu-trader': {
-        id: 'b-gugulethu-trader',
-        name: 'Gugulethu Spaza Traders',
-        business_name: 'Gugulethu Spaza Traders (Pty) Ltd',
-        registration_number: '2023/485938/07',
-        location: '1423 NY 1, Gugulethu, Cape Town, ZA',
-        city: 'Cape Town',
-        province: 'Western Cape',
-        trust_score: 785,
-        trust_level: 'SILVER',
-        industry: 'Retail / Spaza Shop',
-        sector: 'Retail',
-        owner_name: 'Thokozani Nkwanyana',
-        phone: '+27 82 123 4567',
-        email: 'thokozani@gugulethutraders.co.za',
-        revenue_monthly: 24500,
-        employee_count: 3,
-        is_verified: true,
-        created_at: '2023-05-10T00:00:00.000Z'
-      },
-      'b-soweto-mart': {
-        id: 'b-soweto-mart',
-        name: 'Dube Grocery Mart',
-        business_name: 'Dube Grocery Mart CC',
-        registration_number: '2021/104928/08',
-        location: 'Zone 4, Soweto, Johannesburg, ZA',
-        city: 'Johannesburg',
-        province: 'Gauteng',
-        trust_score: 840,
-        trust_level: 'GOLD',
-        industry: 'Retail Grocery',
-        sector: 'Retail',
-        owner_name: 'Sipho Dube',
-        phone: '+27 83 987 6543',
-        email: 'sipho@dubemart.co.za',
-        revenue_monthly: 48000,
-        employee_count: 6,
-        is_verified: true,
-        created_at: '2021-08-15T00:00:00.000Z'
-      }
-    };
-  }
-
-  if (!global.ledgerEntries) {
-    let loadedLedger = null;
-    try {
-      if (fs.existsSync(LEDGER_FILE)) {
-        loadedLedger = JSON.parse(fs.readFileSync(LEDGER_FILE, 'utf8'));
-      }
-    } catch (e) {
-      logWarn('Could not read ledger_store.json:', e.message);
-    }
-
-    global.ledgerEntries = loadedLedger || {
-      'b-gugulethu-trader': [
-        {
-          id: 'ledg-001',
-          business_id: 'b-gugulethu-trader',
-          amount: 3450,
-          type: 'SALE',
-          description: 'Bulk Maize Meal & Oil Supply Sale',
-          category: 'Sales',
-          payment_method: 'OZOW_EFT',
-          date: new Date(Date.now() - 86400000 * 2).toISOString(),
-          trust_points_gained: 5
-        },
-        {
-          id: 'ledg-002',
-          business_id: 'b-gugulethu-trader',
-          amount: 1200,
-          type: 'EXPENSE',
-          description: 'Stock Inventory Purchase - Komani FMCG',
-          category: 'Cost of Goods',
-          payment_method: 'DEBIT_CARD',
-          date: new Date(Date.now() - 86400000 * 4).toISOString(),
-          trust_points_gained: 2
-        }
-      ]
-    };
-  }
-};
-
-loadPersistedData();
-
-// Save state to file disk
-const savePersistedData = () => {
-  try {
-    fs.writeFileSync(BIZ_FILE, JSON.stringify(global.businessStore, null, 2), 'utf8');
-    fs.writeFileSync(LEDGER_FILE, JSON.stringify(global.ledgerEntries, null, 2), 'utf8');
-  } catch (err) {
-    logWarn('Error saving data to disk persistence:', err.message);
-  }
-};
-
-// Sync active state from Supabase to prevent write-only disconnects
-const syncFromSupabase = async () => {
-  try {
-    const { data: dbBusinesses, error: bizErr } = await supabase.from('businesses').select('*');
-    if (!bizErr && Array.isArray(dbBusinesses) && dbBusinesses.length > 0) {
-      dbBusinesses.forEach(b => {
-        if (b && b.id) {
-          global.businessStore[b.id] = { ...global.businessStore[b.id], ...b };
-        }
-      });
-      savePersistedData();
-    }
-  } catch (e) {
-    // ignore
-  }
-
-  try {
-    const { data: dbLedger, error: ledgErr } = await supabase.from('ledger_entries').select('*');
-    if (!ledgErr && Array.isArray(dbLedger) && dbLedger.length > 0) {
-      dbLedger.forEach(entry => {
-        if (entry && entry.business_id) {
-          if (!global.ledgerEntries[entry.business_id]) {
-            global.ledgerEntries[entry.business_id] = [];
-          }
-          const existingIdx = global.ledgerEntries[entry.business_id].findIndex(e => e.id === entry.id);
-          if (existingIdx >= 0) {
-            global.ledgerEntries[entry.business_id][existingIdx] = entry;
-          } else {
-            global.ledgerEntries[entry.business_id].push(entry);
-          }
-        }
-      });
-      savePersistedData();
-    }
-  } catch (e) {
-    // ignore
-  }
-};
-
-// Initial background sync from Supabase
-syncFromSupabase().catch(() => {});
 
 // GET /public/:id
 //
@@ -238,49 +123,49 @@ syncFromSupabase().catch(() => {});
 // FieldAgentApp, the onboarding duplicate-name check, the field-agent QR
 // compliance scanner) are all already-authenticated screens.
 router.get('/public/:id', requireAuthenticatedUser, async (req, res) => {
-  await syncFromSupabase().catch(() => {});
   const { id } = req.params;
-  const biz = global.businessStore[id];
+  const { data: biz, error } = await supabase.from('businesses').select('*').eq('id', id).is('deleted_at', null).maybeSingle();
+  if (error) {
+    return res.status(500).json({ success: false, error: error.message });
+  }
   if (!biz) {
     return res.status(404).json({ success: false, error: `No business found with id "${id}"` });
   }
-  res.json(sanitizeBusinessRecord(biz));
+  res.json(sanitizeBusinessRecord(mapBusinessRow(biz)));
 });
 
 // GET /search & POST /search -- see the auth/sanitization comment on
 // GET /public/:id above; same reasoning applies here.
 const handleSearch = async (req, res) => {
-  await syncFromSupabase().catch(() => {});
-  const query = (req.query?.q || req.query?.query || req.body?.query || '').toLowerCase();
-  const sector = (req.query?.sector || req.body?.sector || '').toLowerCase();
-  const province = (req.query?.province || req.body?.province || '').toLowerCase();
+  const query = (req.query?.q || req.query?.query || req.body?.query || '').trim();
+  const sector = (req.query?.sector || req.body?.sector || '').trim();
+  const province = (req.query?.province || req.body?.province || '').trim();
 
-  const allBiz = Object.values(global.businessStore);
-  let results = allBiz;
+  let dbQuery = supabase.from('businesses').select('*').is('deleted_at', null);
 
   if (query) {
-    results = results.filter(b => 
-      b.name.toLowerCase().includes(query) ||
-      b.business_name.toLowerCase().includes(query) ||
-      b.industry.toLowerCase().includes(query) ||
-      (b.registration_number && b.registration_number.toLowerCase().includes(query)) ||
-      (b.owner_name && b.owner_name.toLowerCase().includes(query))
-    );
+    const escaped = query.replace(/[%_]/g, (c) => `\\${c}`);
+    dbQuery = dbQuery.or(`business_name.ilike.%${escaped}%,industry.ilike.%${escaped}%,registration_number.ilike.%${escaped}%`);
   }
-
   if (sector) {
-    results = results.filter(b => (b.sector || '').toLowerCase().includes(sector) || b.industry.toLowerCase().includes(sector));
+    dbQuery = dbQuery.ilike('industry', `%${sector.replace(/[%_]/g, (c) => `\\${c}`)}%`);
+  }
+  if (province) {
+    dbQuery = dbQuery.ilike('location', `%${province.replace(/[%_]/g, (c) => `\\${c}`)}%`);
   }
 
-  if (province) {
-    results = results.filter(b => (b.province || '').toLowerCase().includes(province));
+  const { data, error } = await dbQuery;
+  if (error) {
+    return res.status(500).json({ success: false, error: error.message });
   }
+
+  let results = (data || []).map(mapBusinessRow);
 
   const sortBy = (req.query?.sortBy || req.body?.sortBy || '').toLowerCase();
   if (sortBy === 'ranking' || sortBy === 'trust_score') {
     results = results.map(b => {
       const ranking = calculateRanking({
-        verificationLevel: b.registered ? 100 : (b.trust_score ? Math.min(100, b.trust_score / 10) : 0),
+        verificationLevel: b.cipc_active ? 100 : (b.trust_score ? Math.min(100, b.trust_score / 10) : 0),
         dnaCompletion: b.dna_score || 50,
         fundingReadiness: b.funding_readiness || 50,
         reviewScore: b.review_score || 3,
@@ -356,10 +241,17 @@ router.get('/cashflow/today', requireAuthenticatedUser, async (req, res) => {
 // server-side to the caller's own business now, matching POST /ledger
 // below.
 router.get('/ledger', requireAuthenticatedUser, async (req, res) => {
-  await syncFromSupabase().catch(() => {});
   const own = await getOrCreateOwnBusiness(req.user.id);
   const businessId = own.id;
-  const entries = global.ledgerEntries[businessId] || [];
+  const { data, error } = await supabase
+    .from('ledger_entries')
+    .select('*')
+    .eq('business_id', businessId)
+    .order('created_at', { ascending: false });
+  if (error) {
+    return res.status(500).json({ success: false, error: error.message });
+  }
+  const entries = data || [];
   res.json({
     success: true,
     businessId,
@@ -402,17 +294,16 @@ router.post('/ledger', requireAuthenticatedUser, async (req, res) => {
 
   // Supabase is the durable store of record for the ledger -- a trader's
   // real sales/expense history, and the trust-score points it grants, must
-  // never be lost on a restart or diverge between instances just because
-  // the in-memory/local-file cache below accepted the write. This used to
+  // never be lost on a restart or diverge between instances. This used to
   // insert into Supabase as a best-effort secondary (swallowed try/catch)
-  // AFTER already committing to the in-memory store and responding
+  // AFTER already committing to a process-local/file cache and responding
   // success -- a genuine DB failure (permissions, network, outage) was
   // invisible to the trader, who saw "recorded" for an entry that could
   // vanish on the next restart (ephemeral filesystem) or never appear on a
-  // second instance (global.ledgerEntries is per-process). Writing to
-  // Supabase first, and failing the request honestly if it errors, makes
-  // the in-memory/file cache a pure read-performance layer rather than a
-  // second, unreconciled source of truth.
+  // second instance. Writing to Supabase first, and failing the request
+  // honestly if it errors, makes Supabase the single, real source of truth
+  // (GET /ledger above reads directly from it too -- no cache to drift
+  // from it).
   const { error: ledgerInsertErr } = await supabase.from('ledger_entries').insert(newEntry);
   if (ledgerInsertErr) {
     logWarn('Supabase ledger insert failed:', ledgerInsertErr.message);
@@ -421,12 +312,6 @@ router.post('/ledger', requireAuthenticatedUser, async (req, res) => {
       error: 'Could not record this ledger entry -- the database is temporarily unavailable. Nothing was saved; please try again.'
     });
   }
-
-  if (!global.ledgerEntries[businessId]) {
-    global.ledgerEntries[businessId] = [];
-  }
-  global.ledgerEntries[businessId].unshift(newEntry);
-  savePersistedData();
 
   // Award real trust-score points via the same TrustScoreEngine every
   // other real verification route uses (platformActivity component --
@@ -472,25 +357,34 @@ router.post('/ledger', requireAuthenticatedUser, async (req, res) => {
 router.delete('/ledger/:id', requireAuthenticatedUser, async (req, res) => {
   const own = await getOrCreateOwnBusiness(req.user.id);
   const businessId = own.id;
-  const entries = global.ledgerEntries[businessId] || [];
-  const idx = entries.findIndex(e => e.id === req.params.id);
 
-  if (idx === -1) {
+  // Scoped to business_id as well as id -- this used to validate ownership
+  // only via a process-local cache already pre-scoped to the caller's
+  // business, then delete from Supabase by bare id alone with no
+  // business_id check in that query itself. Querying Supabase directly
+  // for both id and business_id here closes that gap: a caller can only
+  // ever look up (and therefore void) an entry that is actually theirs.
+  const { data: entry, error: lookupErr } = await supabase
+    .from('ledger_entries')
+    .select('*')
+    .eq('id', req.params.id)
+    .eq('business_id', businessId)
+    .maybeSingle();
+
+  if (lookupErr) {
+    return res.status(500).json({ success: false, error: lookupErr.message });
+  }
+  if (!entry) {
     return res.status(404).json({ success: false, error: 'Ledger entry not found' });
   }
 
-  // Same durable-store-first fix as POST /ledger above -- a void must
-  // actually remove the entry from Supabase, not just from this process's
-  // in-memory cache, or the entry reappears on the next syncFromSupabase()
-  // pull or on a second instance.
-  const { error: ledgerDeleteErr } = await supabase.from('ledger_entries').delete().eq('id', req.params.id);
+  const { error: ledgerDeleteErr } = await supabase.from('ledger_entries').delete().eq('id', entry.id).eq('business_id', businessId);
   if (ledgerDeleteErr) {
     logWarn('Supabase ledger delete failed:', ledgerDeleteErr.message);
     return res.status(503).json({ success: false, error: 'Could not void this ledger entry -- the database is temporarily unavailable. Please try again.' });
   }
 
-  const [removed] = entries.splice(idx, 1);
-  savePersistedData();
+  const removed = entry;
 
   // Reverse the real trust-score points POST /ledger awarded above (same
   // TrustScoreEngine, negative delta) instead of the dead
@@ -558,11 +452,10 @@ router.post('/register', requireFieldAgentRole, async (req, res) => {
 
   // Supabase is the durable store of record here, same reasoning as
   // POST /ledger above: write it first and fail the request honestly if
-  // it errors, instead of committing to the in-memory/file cache and
-  // reporting success regardless. `newBiz` above intentionally carries
-  // several fields (`name`, `city`, `province`, `sector`, `owner_name`,
-  // `phone`, `email`, `revenue_monthly`, `is_verified`) that are NOT real
-  // columns on `businesses` (confirmed against every supabase/migrations/
+  // it errors. `newBiz` above intentionally carries several fields
+  // (`name`, `city`, `province`, `sector`, `owner_name`, `phone`, `email`,
+  // `revenue_monthly`, `is_verified`) that are NOT real columns on
+  // `businesses` (confirmed against every supabase/migrations/
   // *.sql -- only `business_name`, `location`, `industry`,
   // `employee_count`, `monthly_turnover`, `trust_score`, `trust_level` and
   // `onboarded_by_agent_id` are real) -- that shape stays as the
@@ -605,11 +498,6 @@ router.post('/register', requireFieldAgentRole, async (req, res) => {
       error: 'Could not register this business -- the database write failed. Nothing was saved; please try again.'
     });
   }
-
-  global.businessStore[newId] = newBiz;
-
-  // Save to disk persistence
-  savePersistedData();
 
   // welcomeBusiness was built (backend/config/email-templates.js) but never
   // called by a real trigger -- see docs/email_plan.md Phase 5.1. This is
@@ -733,13 +621,15 @@ router.post('/success-stories', requireAuthenticatedUser, async (req, res) => {
 // own record instead of returning the same static literals (and silently
 // falling back to the demo business's data) for whichever id is requested.
 router.get('/health-check/:id', async (req, res) => {
-  await syncFromSupabase().catch(() => {});
   const { id } = req.params;
-  const biz = global.businessStore[id];
-
-  if (!biz) {
+  const { data: row, error } = await supabase.from('businesses').select('*').eq('id', id).is('deleted_at', null).maybeSingle();
+  if (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+  if (!row) {
     return res.status(404).json({ success: false, message: `No business found with id "${id}"` });
   }
+  const biz = mapBusinessRow(row);
 
   const trustScore = typeof biz.trust_score === 'number' ? biz.trust_score : 0;
   const trustLevel = trustScore >= 700 ? 'SILVER' : trustScore >= 400 ? 'BRONZE' : 'UNRANKED';
@@ -909,25 +799,34 @@ router.post('/welcome-email', requireAuthenticatedUser, async (req, res) => {
 // auth/sanitization comment on GET /public/:id above -- requires a signed-in
 // caller and strips the sensitive fields before responding.
 router.get('/:id', requireAuthenticatedUser, async (req, res) => {
-  await syncFromSupabase().catch(() => {});
   const { id } = req.params;
-  const biz = global.businessStore[id];
+  const { data: biz, error } = await supabase.from('businesses').select('*').eq('id', id).is('deleted_at', null).maybeSingle();
+  if (error) {
+    return res.status(500).json({ success: false, error: error.message });
+  }
   if (!biz) {
     return res.status(404).json({ success: false, error: `No business found with id "${id}"` });
   }
-  res.json({ success: true, business: sanitizeBusinessRecord(biz) });
+  res.json({ success: true, business: sanitizeBusinessRecord(mapBusinessRow(biz)) });
 });
 
 // GET / (list all) -- see the auth/sanitization comment on GET /public/:id
 // above; same reasoning applies here (real callers: InvestorDashboard.tsx,
 // FieldAgentApp.tsx, both already-authenticated screens using the `api`
-// client, which attaches the caller's real bearer token).
+// client, which attaches the caller's real bearer token). Bounded to 500
+// rows -- this used to return the whole process-local cache unbounded,
+// which was fine for a handful of demo businesses but would be an
+// unbounded payload against the real table as it grows.
 router.get('/', requireAuthenticatedUser, async (req, res) => {
-  await syncFromSupabase().catch(() => {});
+  const { data, error } = await supabase.from('businesses').select('*').is('deleted_at', null).limit(500);
+  if (error) {
+    return res.status(500).json({ success: false, error: error.message });
+  }
+  const businesses = (data || []).map(mapBusinessRow);
   res.json({
     success: true,
-    count: Object.keys(global.businessStore).length,
-    businesses: Object.values(global.businessStore).map(sanitizeBusinessRecord)
+    count: businesses.length,
+    businesses: businesses.map(sanitizeBusinessRecord)
   });
 });
 

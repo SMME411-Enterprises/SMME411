@@ -278,7 +278,8 @@ app.use(cors({
     'x-csrf-token',
     'x-signature',
     'x-make-signature',
-    'x-hub-signature-256'
+    'x-hub-signature-256',
+    'x-idempotency-key'
   ]
 }));
 

@@ -854,70 +854,6 @@ class OfflineFirstEngine {
     return { status: 'success' };
   }
 
-  // USSD code session handler (*120*411# USSD menu fallback system)
-  async handleUSSD(sessionId: string, input: string, currentStep: number = 0): Promise<{ response: string; nextStep: number; endSession?: boolean }> {
-    const rawInput = input.trim();
-    
-    if (currentStep === 0) {
-      return {
-        response: "CON Welcome to *SMME411* USSD Platform\n1️⃣ Order stock\n2️⃣ Check score\n3️⃣ Get loan\n0️⃣ Exit",
-        nextStep: 1
-      };
-    }
-    
-    if (currentStep === 1) {
-      if (rawInput === '1') {
-        return {
-          response: "CON Specify bulk order product & quantity:\n_Example: maize meal 20_",
-          nextStep: 2
-        };
-      } else if (rawInput === '2') {
-        const score = localStorage.getItem('smme411_trust_score') || '425';
-        return {
-          response: `END Your current Trust Score is: *${score}/100*\n💡 Record daily sales on WhatsApp to build scoring instantly.`,
-          nextStep: 0,
-          endSession: true
-        };
-      } else if (rawInput === '3') {
-        const score = parseInt(localStorage.getItem('smme411_trust_score') || '425');
-        if (score >= 500) {
-          return {
-            response: "END CONGRATULATIONS!\nYou pre-qualify for R 15,000 commercial expansion loan.\nApplying via SMS immediately.",
-            nextStep: 0,
-            endSession: true
-          };
-        } else {
-          return {
-            response: `END Loan pending. Build credit ledger on WhatsApp first (current score ${score}/100 less than required 500).`,
-            nextStep: 0,
-            endSession: true
-          };
-        }
-      } else {
-        return {
-          response: "END Session closed. Thank you for using SMME411.",
-          nextStep: 0,
-          endSession: true
-        };
-      }
-    }
-
-    if (currentStep === 2) {
-      await this.queueAction('order', { product: rawInput, qty: 15 });
-      return {
-        response: `END Thank you! Saved offline order for "${rawInput}". Will sync and buy in co-op pool as soon as you find connection. Check SMS for track ID.`,
-        nextStep: 0,
-        endSession: true
-      };
-    }
-
-    return {
-      response: "END Session closed.",
-      nextStep: 0,
-      endSession: true
-    };
-  }
-
   clearSynced() {
     const fresh = this.getQueue().filter(i => !i.synced);
     this.saveQueue(fresh);
@@ -1008,34 +944,6 @@ class OfflineFirstEngine {
     window.dispatchEvent(new Event('db_updated'));
   }
 
-  triggerMockConflict(): OfflineConflict {
-    const conflicts = this.getConflicts();
-    const newConflict: OfflineConflict = {
-      id: `conf-${Math.floor(100000 + Math.random() * 900000)}`,
-      queueItemId: `off-${Math.floor(100000 + Math.random() * 900000)}`,
-      action: 'sale',
-      localData: {
-        product: 'Organic Maize Bulk (Super Grade)',
-        amount: 850,
-        qty: 12,
-        notes: 'Wired offline via USSD menu. Client: Ma Thabo Spaza.'
-      },
-      serverData: {
-        product: 'Maize Meal (Standard Pack)',
-        amount: 650,
-        qty: 10,
-        notes: 'Updated on Supabase dashboard by Admin central dispatcher.'
-      },
-      localVersion: 3,
-      serverVersion: 5,
-      timestamp: new Date().toISOString(),
-      resolved: false
-    };
-
-    conflicts.unshift(newConflict);
-    this.saveConflicts(conflicts);
-    return newConflict;
-  }
 }
 
 export const offlineFirstEngine = new OfflineFirstEngine();

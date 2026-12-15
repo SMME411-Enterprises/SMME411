@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { CheckCircle, AlertTriangle, Info, XCircle, X } from 'lucide-react';
-import { SyncPendingToast } from '../offline/SyncPendingToast';
 
 export interface ToastMessage {
   id: string;

@@ -34,18 +34,25 @@ async function getSupabaseAccessToken(): Promise<string> {
   }
 }
 
+function generateIdempotencyKey(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `idem-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
 class APIClient {
   private baseUrl: string;
-  private queue: Array<{ endpoint: string; options: RequestInit; resolve: Function; reject: Function }> = [];
+  private queue: Array<{ id: string; endpoint: string; options: RequestInit; resolve: Function; reject: Function }> = [];
   private ecoMode: boolean = true;
   private cacheTTL: number = 5 * 60 * 1000; // 5 minutes cache default
-  
+
   constructor() {
     let url = '/api';
     // In browser/client environment, always default to relative path to route through current container portal securely
     if (typeof window !== 'undefined') {
       url = '/api';
-      
+
       // Load Eco Mode preference
       try {
         const storedEco = localStorage.getItem('eco_mode_enabled');
@@ -56,17 +63,25 @@ class APIClient {
         // Ignore
       }
 
-      // Load existing queue from localStorage
+      // Load existing queue from localStorage. There's no live caller left
+      // to resolve/reject these (the page that originally awaited them is
+      // gone) -- resolve/reject below report the eventual outcome via a
+      // CustomEvent instead (api_offline_queue_item_settled), so a UI that
+      // wants to surface "that queued sale from before the reload finally
+      // synced / failed" has something to listen for, even though nothing
+      // does yet.
       try {
         const stored = localStorage.getItem('offline_queue');
         if (stored) {
           const items = JSON.parse(stored);
           for (const item of items) {
-            this.queue.push({ 
-              endpoint: item.endpoint, 
-              options: item.options, 
-              resolve: () => {}, 
-              reject: () => {} 
+            const id: string = item.id || generateIdempotencyKey();
+            this.queue.push({
+              id,
+              endpoint: item.endpoint,
+              options: item.options,
+              resolve: (result: unknown) => this.dispatchQueueSettled(id, item.endpoint, true, result),
+              reject: (error: unknown) => this.dispatchQueueSettled(id, item.endpoint, false, error)
             });
           }
         }
@@ -82,6 +97,25 @@ class APIClient {
       url = process.env.API_URL || process.env.VITE_API_URL || url;
     }
     this.baseUrl = url;
+  }
+
+  private dispatchQueueSettled(id: string, endpoint: string, success: boolean, detail: unknown) {
+    if (typeof window === 'undefined') return;
+    try {
+      window.dispatchEvent(new CustomEvent('api_offline_queue_item_settled', { detail: { id, endpoint, success, detail } }));
+    } catch (e) {
+      // Ignore
+    }
+  }
+
+  private persistQueue() {
+    if (typeof window === 'undefined') return;
+    try {
+      const serializable = this.queue.map(q => ({ id: q.id, endpoint: q.endpoint, options: q.options }));
+      localStorage.setItem('offline_queue', JSON.stringify(serializable));
+    } catch (e) {
+      // Ignore
+    }
   }
 
   setEcoMode(enabled: boolean) {
@@ -145,16 +179,26 @@ class APIClient {
   private async processQueue() {
     if (this.queue.length === 0) return;
     console.log(`🔌 Online! Processing ${this.queue.length} queued offline requests...`);
-    const activeQueue = [...this.queue];
-    this.queue = [];
-    localStorage.removeItem('offline_queue');
 
-    for (const item of activeQueue) {
+    // Snapshot which items to attempt now, but remove each one from
+    // `this.queue` (and persist that removal) only after its own attempt
+    // settles -- not all of them upfront. If the connection drops again
+    // partway through, every item that hasn't been attempted yet is still
+    // in `this.queue` for the next 'online' event instead of having
+    // already been wiped from both the array and localStorage.
+    const idsToProcess = this.queue.map(item => item.id);
+
+    for (const id of idsToProcess) {
+      const item = this.queue.find(q => q.id === id);
+      if (!item) continue; // already removed by a concurrent processQueue() run
       try {
         const result = await this.request(item.endpoint, item.options);
         item.resolve(result);
       } catch (e) {
         item.reject(e);
+      } finally {
+        this.queue = this.queue.filter(q => q.id !== id);
+        this.persistQueue();
       }
     }
   }
@@ -189,23 +233,30 @@ class APIClient {
   }
 
   async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+    const isMutating = ['POST', 'PUT', 'DELETE', 'PATCH'].includes((options.method || 'GET').toUpperCase());
+
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
       return new Promise((resolve, reject) => {
-        this.queue.push({ endpoint, options, resolve, reject });
-        
-        // Save serializable queue items to localStorage
-        try {
-          const serializable = this.queue.map(q => ({ endpoint: q.endpoint, options: q.options }));
-          localStorage.setItem('offline_queue', JSON.stringify(serializable));
-        } catch (e) {
-          // Ignore
-        }
-        
+        // A stable idempotency key, generated once per logical action and
+        // reused on every retry (including after a reload, since it's
+        // stored as part of the queued item) -- lets a backend endpoint
+        // (e.g. POST /api/pos-transactions) recognize a resubmission whose
+        // first attempt actually succeeded but whose response got lost,
+        // instead of recording the same mutation twice.
+        const existingKey = (options.headers as Record<string, string> | undefined)?.['X-Idempotency-Key'];
+        const idempotencyKey = isMutating ? (existingKey || generateIdempotencyKey()) : undefined;
+        const queuedOptions: RequestInit = idempotencyKey
+          ? { ...options, headers: { ...(options.headers as Record<string, string> | undefined), 'X-Idempotency-Key': idempotencyKey } }
+          : options;
+
+        const id = idempotencyKey || generateIdempotencyKey();
+        this.queue.push({ id, endpoint, options: queuedOptions, resolve, reject });
+        this.persistQueue();
+
         console.log('🔌 Request queued offline:', endpoint);
       });
     }
 
-    const isMutating = ['POST', 'PUT', 'DELETE', 'PATCH'].includes((options.method || 'GET').toUpperCase());
     const token = typeof window !== 'undefined' ? await getSupabaseAccessToken() : '';
 
     // Obtain CSRF token for mutating state changes

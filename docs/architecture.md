@@ -108,9 +108,9 @@ Triggered server-side from `backend/routes/onboarding.js` on real onboarding com
 Designed with strict empathy for township entrepreneurs operating on lower-end Android devices under direct sunlight with intermittent connectivity:
 
 * **High-Contrast Typography**: Uses Space Grotesk and Inter pairings with high-contrast slate grids for outdoor readability.
-* **Offline-First Trade Preservation (`src/lib/offline-first.ts`)**: Queues transaction records, wholesale orders, and business logs in durable client cache (`safeStorage`) during connection blackouts.
-* **Queued-write Status (`src/components/offline/SyncPendingToast.tsx`)**: Surfaces pending/queued writes in the UI while offline.
-* **Offline Conflict Tracking (`getConflicts`/`resolveConflict` in `src/lib/offline-first.ts`)**: Tracks and resolves conflicting updates between offline records and remote ledgers.
+* **Offline-First Action Queue (`src/lib/offline-first.ts`)**: An IndexedDB-backed queue (with a one-time migration from an older `safeStorage`/localStorage version) that currently covers field-agent workflows (`FieldAgentApp.tsx`'s score/visit submissions, certificate-issuance retries) -- POS sales, wallet transactions, and business onboarding do not go through it yet.
+* **Queued-write Status (`src/components/common/OfflineStatusBanner.tsx`, `src/components/offline/SyncPendingToast.tsx`)**: Surfaces pending/queued writes in the UI while offline.
+* **Offline Conflict Tracking (`getConflicts`/`resolveConflict` in `src/lib/offline-first.ts`)**: Real functions operating on a real IndexedDB-backed conflicts store, but nothing in the current codebase populates that store by comparing a local record against what's actually on the server -- the only thing that currently detects a conflict is `SyncConflictResolver.tsx`'s own same-device duplicate-phone/name heuristic. Genuine local-vs-server conflict detection is not built yet.
 
 ---
 

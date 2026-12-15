@@ -112,27 +112,27 @@ export function SyncConflictResolver({
               id: itemA.id,
               source: 'Local Device Queue',
               timestamp: itemA.timestamp,
-              businessName: itemA.data?.businessName || 'Spaza Merchant A',
-              ownerName: itemA.data?.ownerName || 'Unknown Owner',
+              businessName: itemA.data?.businessName || 'Not provided',
+              ownerName: itemA.data?.ownerName || 'Not provided',
               phone: itemA.data?.phone || phone,
-              area: itemA.data?.area || 'Soweto Zone 4',
-              gpsCoordinates: itemA.data?.gpsCoordinates || '-26.248501, 27.854012',
-              category: itemA.data?.category || 'Spaza & General Dealer',
-              notes: itemA.data?.contactNotes || itemA.data?.businessDescription || 'Initial offline onboarding record',
-              nfcBadge: itemA.data?.nfcBadge || 'RSA-AMB-411-GUGULETHU'
+              area: itemA.data?.area || 'Not provided',
+              gpsCoordinates: itemA.data?.gpsCoordinates,
+              category: itemA.data?.category || 'Not provided',
+              notes: itemA.data?.contactNotes || itemA.data?.businessDescription,
+              nfcBadge: itemA.data?.nfcBadge
             },
             recordB: {
               id: itemB.id,
               source: 'Incoming Field Submission',
               timestamp: itemB.timestamp,
-              businessName: itemB.data?.businessName || 'Spaza Merchant B',
-              ownerName: itemB.data?.ownerName || 'Unknown Owner',
+              businessName: itemB.data?.businessName || 'Not provided',
+              ownerName: itemB.data?.ownerName || 'Not provided',
               phone: itemB.data?.phone || phone,
-              area: itemB.data?.area || 'Soweto Zone 4',
-              gpsCoordinates: itemB.data?.gpsCoordinates || '-26.249210, 27.853980',
-              category: itemB.data?.category || 'Spaza & Retail',
-              notes: itemB.data?.contactNotes || itemB.data?.businessDescription || 'Updated field scan record',
-              nfcBadge: itemB.data?.nfcBadge || 'RSA-AMB-411-GUGULETHU'
+              area: itemB.data?.area || 'Not provided',
+              gpsCoordinates: itemB.data?.gpsCoordinates,
+              category: itemB.data?.category || 'Not provided',
+              notes: itemB.data?.contactNotes || itemB.data?.businessDescription,
+              nfcBadge: itemB.data?.nfcBadge
             }
           });
         }
@@ -164,10 +164,10 @@ export function SyncConflictResolver({
               id: itemA.id,
               source: 'Earlier Patrol Draft',
               timestamp: itemA.timestamp,
-              businessName: itemA.data?.businessName,
-              ownerName: itemA.data?.ownerName,
-              phone: itemA.data?.phone,
-              area: itemA.data?.area || 'Soweto',
+              businessName: itemA.data?.businessName || 'Not provided',
+              ownerName: itemA.data?.ownerName || 'Not provided',
+              phone: itemA.data?.phone || 'Not provided',
+              area: itemA.data?.area || 'Not provided',
               gpsCoordinates: itemA.data?.gpsCoordinates,
               category: itemA.data?.category,
               notes: itemA.data?.contactNotes || itemA.data?.businessDescription
@@ -176,10 +176,10 @@ export function SyncConflictResolver({
               id: itemB.id,
               source: 'Incoming Field Submission',
               timestamp: itemB.timestamp,
-              businessName: itemB.data?.businessName,
-              ownerName: itemB.data?.ownerName,
-              phone: itemB.data?.phone,
-              area: itemB.data?.area || 'Soweto',
+              businessName: itemB.data?.businessName || 'Not provided',
+              ownerName: itemB.data?.ownerName || 'Not provided',
+              phone: itemB.data?.phone || 'Not provided',
+              area: itemB.data?.area || 'Not provided',
               gpsCoordinates: itemB.data?.gpsCoordinates,
               category: itemB.data?.category,
               notes: itemB.data?.contactNotes || itemB.data?.businessDescription
@@ -203,10 +203,10 @@ export function SyncConflictResolver({
             source: 'Local Device Queue',
             timestamp: c.timestamp,
             businessName: c.localData?.businessName || c.localData?.product || 'Local Version',
-            ownerName: c.localData?.ownerName || 'Local Agent Edit',
-            phone: c.localData?.phone || '082 123 4567',
-            area: c.localData?.area || 'Soweto Central',
-            gpsCoordinates: c.localData?.gpsCoordinates || '-26.2485, 27.8540',
+            ownerName: c.localData?.ownerName || 'Not provided',
+            phone: c.localData?.phone || 'Not provided',
+            area: c.localData?.area || 'Not provided',
+            gpsCoordinates: c.localData?.gpsCoordinates,
             notes: c.localData?.notes || 'Local draft entries'
           },
           recordB: {
@@ -214,10 +214,10 @@ export function SyncConflictResolver({
             source: 'Server Reconciled',
             timestamp: new Date().toISOString(),
             businessName: c.serverData?.businessName || c.serverData?.product || 'Server Master Record',
-            ownerName: c.serverData?.ownerName || 'Central HQ Dispatcher',
-            phone: c.serverData?.phone || '082 999 8888',
-            area: c.serverData?.area || 'Soweto Central',
-            gpsCoordinates: c.serverData?.gpsCoordinates || '-26.2489, 27.8545',
+            ownerName: c.serverData?.ownerName || 'Not provided',
+            phone: c.serverData?.phone || 'Not provided',
+            area: c.serverData?.area || 'Not provided',
+            gpsCoordinates: c.serverData?.gpsCoordinates,
             notes: c.serverData?.notes || 'Server centralized update'
           }
         });
@@ -575,7 +575,7 @@ export function SyncConflictResolver({
                       <div>
                         <span className="text-[9px] text-slate-500 uppercase font-black block">GPS Coordinates</span>
                         <span className="text-slate-400 text-[10px] truncate block">
-                          {activeConflict.recordA.gpsCoordinates || '-26.2485, 27.8540'}
+                          {activeConflict.recordA.gpsCoordinates || 'Not provided'}
                         </span>
                       </div>
                     </div>
@@ -652,7 +652,7 @@ export function SyncConflictResolver({
                       <div>
                         <span className="text-[9px] text-slate-500 uppercase font-black block">GPS Coordinates</span>
                         <span className="text-slate-400 text-[10px] truncate block">
-                          {activeConflict.recordB.gpsCoordinates || '-26.2492, 27.8539'}
+                          {activeConflict.recordB.gpsCoordinates || 'Not provided'}
                         </span>
                       </div>
                     </div>

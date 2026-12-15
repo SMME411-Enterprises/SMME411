@@ -234,7 +234,11 @@ export function AIBusinessManager({
     {
       id: 'm-1',
       sender: 'ai',
-      text: `Molo ${user.name}! I am Coach Thokozani, your Proactive Business Manager. I'm connected directly to CIPC registries, SARS eFiling guidelines, SEFA grant channels, and local wholesale pricing pools. How can I assist your business growth today?`,
+      // Was "I'm connected directly to CIPC registries, SARS eFiling
+      // guidelines, SEFA grant channels..." -- this is a Gemini chat
+      // (backend/routes/ai.js's /advisor/chat) with guidance on those
+      // topics in its system prompt, not a live registry integration.
+      text: `Molo ${user.name}! I am Coach Thokozani, your Proactive Business Manager. I can guide you on CIPC registration, SARS eFiling, SEFA grant readiness, and local wholesale pricing pools. How can I assist your business growth today?`,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     }
   ]);
@@ -457,7 +461,7 @@ export function AIBusinessManager({
               </span>
             </div>
             <p className="text-xs text-slate-300 font-medium">
-              Powered by Gemini 3.5 Flash & Coach Thokozani Strategic Advisor
+              Powered by Gemini 3.6 Flash & Coach Thokozani Strategic Advisor
             </p>
           </div>
         </div>

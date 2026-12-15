@@ -1,5 +1,4 @@
 import React from 'react';
-import { ROLE_NAVIGATION, UserRole, RoleNavigationConfig } from '../../lib/navigation/role-navigation';
 import { getTrustTier } from '../../lib/score/trustScale';
 
 export const NAVIGATION = {
@@ -13,42 +12,7 @@ export const NAVIGATION = {
     { id: 'learn', label: 'Learn', icon: '📚' },
     { id: 'community', label: 'Community', icon: '🤝' },
   ],
-  
-  // Secondary navigation - role-based
-  secondary: {
-    entrepreneur: [
-      { id: 'directory_search', label: 'Directory & Sector Search', icon: '🔍' },
-      { id: 'crm', label: 'CRM & Sales Pipeline', icon: '📇' },
-      { id: 'growth_journey', label: 'Growth Journey', icon: '🚀' },
-      { id: 'ecosystem_ports', label: 'Ecosystem Ports', icon: '🏛️' },
-      { id: 'ai_advisor', label: 'AI Advisors & Agents', icon: '🤖' },
-      { id: 'executive_briefing', label: 'Executive Briefing', icon: '🌅' },
-      { id: 'knowledge_hub', label: 'Knowledge Hub', icon: '📖' },
-      { id: 'onboarding', label: 'Get Started Onboarding', icon: '🧭' },
-      { id: 'tiers', label: 'System Settings', icon: '⚙️' }
-    ],
-    partner: [
-      { id: 'partners', label: 'Partner Network', icon: '💼' }
-    ],
-    municipality: [
-      { id: 'procure', label: 'Municipality OS', icon: '🏢' }
-    ],
-    investor: [
-      { id: 'investor', label: 'Investor Hub', icon: '📊' }
-    ],
-    agent: [
-      { id: 'agent', label: 'Agent Dashboard', icon: '🛡️' }
-    ],
-    admin: [
-      { id: 'admin', label: 'Admin Centre', icon: '⚙️' }
-    ],
-  },
 };
-
-// Get navigation config for a specific role
-export function getRoleNavConfig(role: UserRole = 'entrepreneur'): RoleNavigationConfig {
-  return ROLE_NAVIGATION[role] || ROLE_NAVIGATION.entrepreneur;
-}
 
 // Progressive disclosure by trust tier. This used to have 5 "levels" keyed
 // off ad hoc score cutoffs (400/600/700/800) that didn't match the canonical

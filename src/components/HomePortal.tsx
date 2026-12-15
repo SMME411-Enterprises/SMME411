@@ -154,6 +154,7 @@ import { getMissionsForStage, STAGES } from '../lib/onboarding/OnboardingEngine'
 import { getCurrentBusinessLevel } from '../lib/journey/business-levels';
 import { TRUST_SCORE_BASELINE, isFundingReady } from '../lib/score/trustScale';
 import { referralNetwork } from '../lib/network/referrals';
+import { getZoneCaptainApplication, submitZoneCaptainApplication } from '../lib/network/zoneCaptains';
 import { Breadcrumbs } from './navigation/Breadcrumbs';
 
 interface HomePortalProps {
@@ -283,7 +284,19 @@ export default function HomePortal({
     permitStatus: 'none',
     coursesFinished: 0
   });
-  const [localInstalledApps, setLocalInstalledApps] = useState<string[]>(['Thermal Receipt Printer']);
+  // Persisted to localStorage, not just in-memory state -- these are
+  // this-device printer/QR layout preferences (no real backend hardware
+  // integration exists for either), but used to reset to the single
+  // hardcoded default on every reload despite the success toast claiming
+  // the app was "integrated seamlessly" (a real, lasting connection).
+  const [localInstalledApps, setLocalInstalledApps] = useState<string[]>(() => {
+    try {
+      const stored = localStorage.getItem('installed_pos_apps');
+      return stored ? JSON.parse(stored) : ['Thermal Receipt Printer'];
+    } catch {
+      return ['Thermal Receipt Printer'];
+    }
+  });
   const [localBusinessTier, setLocalBusinessTier] = useState<'tier1' | 'tier2' | 'tier3'>('tier1');
   const [localBusinessPath, setLocalBusinessPath] = useState<'spaza' | 'small_business'>('spaza');
   const [localReferralsSentCount, setLocalReferralsSentCount] = useState(0);
@@ -572,6 +585,34 @@ export default function HomePortal({
   const setZoneCaptainWard = propSetZoneCaptainWard || setLocalZoneCaptainWard;
   const zoneCaptainSpace = propZoneCaptainSpace || localZoneCaptainSpace;
   const setZoneCaptainSpace = propSetZoneCaptainSpace || setLocalZoneCaptainSpace;
+
+  // Real status from GET /api/whatsapp/whatchimp/status -- the "WhatsApp OS
+  // Sync" badge below used to unconditionally claim "Active" regardless of
+  // whether WHATCHIMP_API_KEY is actually configured on the server (same
+  // fix already applied to WhatsAppOS.tsx's own badge).
+  const [whatsappOsConfigured, setWhatsappOsConfigured] = useState(false);
+  useEffect(() => {
+    fetch('/api/whatsapp/whatchimp/status')
+      .then(res => res.json())
+      .then(data => setWhatsappOsConfigured(!!data.configured))
+      .catch(() => setWhatsappOsConfigured(false));
+  }, []);
+
+  // zoneCaptainStatus used to be purely local state that reset to 'none' on
+  // every reload, no matter how many times someone had actually submitted
+  // the form -- this loads the real, persisted application status
+  // (backend/routes/zone-captains.js) once a signed-in business exists.
+  useEffect(() => {
+    if (!businessInfo.id) return;
+    let cancelled = false;
+    getZoneCaptainApplication().then(({ status, ward }) => {
+      if (cancelled) return;
+      setZoneCaptainStatus(status);
+      if (ward) setZoneCaptainWard(ward);
+    });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [businessInfo.id]);
   const calcLoaves = propCalcLoaves !== undefined ? propCalcLoaves : localCalcLoaves;
   const setCalcLoaves = propSetCalcLoaves || setLocalCalcLoaves;
   const calcMaize = propCalcMaize !== undefined ? propCalcMaize : localCalcMaize;
@@ -753,11 +794,17 @@ export default function HomePortal({
   const oilRetailPrice = 69; 
   const oilWholesalePrice = 58; 
 
-  const dailyRetailCost = (calcLoaves * breadRetailPrice) + (calcMaize * maizeRetailPrice) + (calcOil * oilRetailPrice);
-  const dailyWholesaleCost = (calcLoaves * breadWholesalePrice) + (calcMaize * maizeWholesalePrice) + (calcOil * oilWholesalePrice);
-  const dailySavings = Math.max(0, dailyRetailCost - dailyWholesaleCost);
-  const weeklySavings = dailySavings * 7;
-  const monthlySavings = dailySavings * 30;
+  // calcLoaves is a "per day" quantity (per its slider label) while
+  // calcMaize and calcOil are "per week" quantities -- each used to be
+  // treated as daily, summed into one daily cost, then multiplied by 7
+  // for the weekly readout, which multiplied the already-weekly maize/oil
+  // contribution by 7 again (~7x inflated). Each term is now converted to
+  // a weekly cost on its own terms first.
+  const weeklyRetailCost = (calcLoaves * breadRetailPrice * 7) + (calcMaize * maizeRetailPrice) + (calcOil * oilRetailPrice);
+  const weeklyWholesaleCost = (calcLoaves * breadWholesalePrice * 7) + (calcMaize * maizeWholesalePrice) + (calcOil * oilWholesalePrice);
+  const weeklySavings = Math.max(0, weeklyRetailCost - weeklyWholesaleCost);
+  const dailySavings = weeklySavings / 7;
+  const monthlySavings = weeklySavings * (30 / 7);
 
   const handleNextStageDryRun = () => {
     const currentIdx = EVOLUTION_STAGES.findIndex(item => item.stage === businessInfo.stage);
@@ -790,8 +837,15 @@ export default function HomePortal({
       triggerNotification("Already Pre-configured", `${appName} utility helper is active.`, "info");
       return;
     }
-    setInstalledApps(prev => [...prev, appName]);
-    triggerNotification("App Connected ✓", `${appName} integrated seamlessly with SMME411.`, "success");
+    setInstalledApps(prev => {
+      const next = [...prev, appName];
+      try { localStorage.setItem('installed_pos_apps', JSON.stringify(next)); } catch { /* ignore */ }
+      return next;
+    });
+    // No real hardware/QR provider integration exists behind either option
+    // -- this is a saved layout preference for this device, not a live
+    // backend sync, so the copy no longer claims one.
+    triggerNotification("Layout Saved ✓", `${appName} is now set up for this device.`, "success");
   };
 
   // This used to only update a local counter and show a canned success
@@ -839,12 +893,17 @@ export default function HomePortal({
     }
   };
 
-  const handleCaptainSubmit = (e: React.FormEvent) => {
+  const handleCaptainSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const result = await submitZoneCaptainApplication(zoneCaptainWard, Number(zoneCaptainSpace));
+    if (!result.success) {
+      triggerNotification("Could Not Submit Application", result.error || "Please try again.", "alert");
+      return;
+    }
     setZoneCaptainStatus('applied');
     triggerNotification(
-      "Application Sent 🚀", 
-      `Applying to manage buying pool in Gugulethu ${zoneCaptainWard}. Review period takes 24 hours.`, 
+      "Application Sent 🚀",
+      `Applying to manage buying pool in Gugulethu ${zoneCaptainWard}. Review period takes 24 hours.`,
       "success"
     );
   };
@@ -1751,7 +1810,10 @@ export default function HomePortal({
           </p>
         </div>
 
-        <button className="bg-emerald-600 hover:bg-emerald-500 text-white font-mono text-[10px] uppercase font-black tracking-widest px-4 py-2.5 rounded-xl flex items-center gap-1.5 shrink-0 transition-transform active:scale-95 cursor-pointer">
+        <button
+          onClick={() => setActiveTab('benefits')}
+          className="bg-emerald-600 hover:bg-emerald-500 text-white font-mono text-[10px] uppercase font-black tracking-widest px-4 py-2.5 rounded-xl flex items-center gap-1.5 shrink-0 transition-transform active:scale-95 cursor-pointer"
+        >
           <span>Claim Free Benefits</span>
           <ArrowUpRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
         </button>
@@ -2055,7 +2117,11 @@ export default function HomePortal({
               <div className="space-y-1.5 pt-1 text-xxs font-sans" id="apps-claim-list">
                 <div className="flex items-center justify-between p-2 bg-slate-950 border border-slate-800 rounded-xl">
                   <span className="font-extrabold text-slate-200">WhatsApp OS Sync</span>
-                  <StatusBadge tone="success" size="xs" label="Active" />
+                  {whatsappOsConfigured ? (
+                    <StatusBadge tone="success" size="xs" label="Active" />
+                  ) : (
+                    <StatusBadge tone="neutral" size="xs" label="Not Configured" />
+                  )}
                 </div>
                 
                 <div className="flex items-center justify-between p-2 bg-slate-950 border border-slate-800 rounded-xl">

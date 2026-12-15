@@ -35,7 +35,10 @@ export function SEOHead({
   ogImage = DEFAULT_IMAGE,
   ogType = 'website',
   author = "SMME411 National Trust Registry",
-  publishDate = "2026-08-11",
+  // Real publishDate callers (e.g. blog posts) override this; this default
+  // only applies where none was given, so it should track "now" rather
+  // than stay frozen at whatever date this file was last edited.
+  publishDate = new Date().toISOString().slice(0, 10),
   faqList,
   speakableCssSelectors = ['.aeo-answer', '.aeo-summary', 'h1', 'h2'],
   entityName = "SMME411 Operating System",
@@ -81,6 +84,12 @@ export function SEOHead({
     ]
   };
 
+  // No aggregateRating here: there is no real review source anywhere in
+  // this app backing a "4.9 stars, 1240 ratings" claim (which used to be
+  // hardcoded here and rendered site-wide, on every page using the
+  // default entityType). Self-serving ratings with no genuine review
+  // mechanism violate Google's structured-data policy and risk losing
+  // rich-result eligibility sitewide, not just for this one schema block.
   const softwareAppSchema = {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
@@ -91,11 +100,6 @@ export function SEOHead({
       "@type": "Offer",
       "price": "0",
       "priceCurrency": "ZAR"
-    },
-    "aggregateRating": {
-      "@type": "AggregateRating",
-      "ratingValue": "4.9",
-      "ratingCount": "1240"
     }
   };
 

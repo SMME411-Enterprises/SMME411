@@ -1,17 +1,24 @@
 # SMME411 Robots.txt - Optimized for Search Engines & AI Answer Engines (SEO, AEO & GEO)
+#
+# /directory, /about, /blog and /business/:id are this app's client-only
+# React Router routes -- any crawler that doesn't execute JavaScript sees
+# the same empty shell for all of them. public-site/ (smme411.co.za) now
+# serves real, server-rendered equivalents of each with honest per-page
+# metadata, so those are disallowed here to stop splitting crawl budget
+# and ranking signals between an unindexable shell and the real page.
 User-agent: *
 Allow: /
-Allow: /directory/
 Allow: /verification
 Allow: /growth
 Allow: /funder
 Allow: /knowledge
 Allow: /community
-Allow: /about
-Allow: /blog
 Allow: /support
-Allow: /business/
 Allow: /verify/
+Disallow: /directory/
+Disallow: /about
+Disallow: /blog
+Disallow: /business/
 Disallow: /admin/
 Disallow: /obsidian/
 Disallow: /gateway/

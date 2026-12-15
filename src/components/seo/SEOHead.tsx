@@ -77,10 +77,15 @@ export function SEOHead({
       "SEFA & NEF SMME Funding Channels",
       "Digital Trust Score Calculations"
     ],
+    // Matches the handles used consistently in FooterAboutUs.tsx and
+    // Header.tsx -- this previously used a different, internally
+    // inconsistent set ("smme411za" for Facebook/Twitter, plain
+    // "smme411" for LinkedIn).
     "sameAs": [
-      "https://facebook.com/smme411za",
-      "https://twitter.com/smme411za",
-      "https://linkedin.com/company/smme411"
+      "https://facebook.com/smme411",
+      "https://twitter.com/smme411",
+      "https://linkedin.com/company/smme411",
+      "https://instagram.com/smme411"
     ]
   };
 

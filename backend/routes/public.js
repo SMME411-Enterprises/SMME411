@@ -78,6 +78,57 @@ router.get('/stats', publicRateLimit('/api/public/stats'), async (req, res) => {
   }
 });
 
+// POST /api/public/newsletter-subscribe -- the one write among this
+// file's otherwise read-only public routes. src/components/layout/
+// FooterAboutUs.tsx's newsletter form used to report "Subscribed!" on
+// every submit with no backend call at all; this is the real store it
+// now writes to (499_newsletter_subscribers.sql). Idempotent on email --
+// resubscribing just clears any prior unsubscribed_at rather than
+// erroring, since from the subscriber's point of view submitting the
+// form again should always mean "sign me up," not "you already did
+// this."
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+router.post('/newsletter-subscribe', publicRateLimit('/api/public/newsletter-subscribe'), async (req, res) => {
+  try {
+    const email = String(req.body?.email || '').trim().toLowerCase();
+    if (!email || !EMAIL_RE.test(email) || email.length > 320) {
+      return res.status(400).json({ success: false, error: 'Please enter a valid email address.' });
+    }
+
+    // No .upsert() here -- the backend/shared.js Supabase proxy only
+    // implements select/insert/update/delete, so select-then-insert-or-
+    // update (the same pattern pos-transactions.js's idempotency check
+    // uses) is what actually works against it.
+    const { data: existing, error: lookupError } = await supabase
+      .from('newsletter_subscribers')
+      .select('id')
+      .eq('email', email)
+      .maybeSingle();
+    if (lookupError) throw new Error(lookupError.message);
+
+    if (existing) {
+      const { error: updateError } = await supabase
+        .from('newsletter_subscribers')
+        .update({ subscribed_at: new Date().toISOString(), unsubscribed_at: null })
+        .eq('email', email);
+      if (updateError) throw new Error(updateError.message);
+    } else {
+      const { error: insertError } = await supabase
+        .from('newsletter_subscribers')
+        .insert({ email, subscribed_at: new Date().toISOString(), unsubscribed_at: null });
+      // A concurrent duplicate submission can race past the lookup above --
+      // a unique-violation here just means someone else's insert won first,
+      // which is still a successful subscription from this caller's view.
+      if (insertError && insertError.code !== '23505') throw new Error(insertError.message);
+    }
+
+    res.json({ success: true });
+  } catch (err) {
+    logWarn('[Public] /newsletter-subscribe failed:', err.message);
+    res.status(500).json({ success: false, error: 'Could not save your subscription. Please try again.' });
+  }
+});
+
 // GET /api/public/directory -- published, public listings only. Optional
 // query filters: q (search), province, industry, trustLevel, limit, offset.
 router.get('/directory', publicRateLimit('/api/public/directory'), async (req, res) => {

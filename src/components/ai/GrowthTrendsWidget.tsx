@@ -44,6 +44,13 @@ export interface MonthlyGrowthData {
   auditHighlights: string[];
 }
 
+// Illustrative sample trend only -- same honest disclosure as
+// GrowthMetrics.tsx's SIX_MONTH_DATA, which this widget used to present as
+// a "✅ Verified Audit Feed" with no disclosure at all, for every business
+// regardless of its real state. This app does not yet track a real
+// month-by-month trust score / revenue / compliance-audit history
+// anywhere, so this is shown explicitly labeled as a sample. Only the
+// currentTrustScore prop (used in the Trust Score KPI card below) is real.
 export const MONTHLY_GROWTH_HISTORY: MonthlyGrowthData[] = [
   {
     month: 'Feb',
@@ -128,13 +135,15 @@ export function GrowthTrendsWidget({
   );
   const [isExporting, setIsExporting] = useState(false);
 
-  // Calculations
+  // Calculations -- the sample-trend figures (gain/growth/audit rate) below
+  // describe MONTHLY_GROWTH_HISTORY's illustrative data, not this
+  // business's real history. currentTrustScore is the one real figure.
   const firstMonth = MONTHLY_GROWTH_HISTORY[0];
   const latestMonth = MONTHLY_GROWTH_HISTORY[MONTHLY_GROWTH_HISTORY.length - 1];
-  
+
   const trustScoreGain = latestMonth.trustScore - firstMonth.trustScore;
   const trustScorePercentGain = ((trustScoreGain / firstMonth.trustScore) * 100).toFixed(1);
-  
+
   const totalSixMonthRevenue = MONTHLY_GROWTH_HISTORY.reduce((acc, curr) => acc + curr.revenueZar, 0);
   const revenueGrowthRate = (((latestMonth.revenueZar - firstMonth.revenueZar) / firstMonth.revenueZar) * 100).toFixed(1);
 
@@ -142,20 +151,42 @@ export function GrowthTrendsWidget({
   const totalAuditsChecked = MONTHLY_GROWTH_HISTORY.reduce((acc, curr) => acc + curr.totalAuditsChecked, 0);
   const auditPassRate = Math.round((totalAuditsPassed / totalAuditsChecked) * 100);
 
+  // Used to fake a PDF export with a setTimeout and a success toast --
+  // no file was ever generated. Now downloads a real CSV of the sample
+  // trend, same pattern as GrowthMetrics.tsx's handleExportData, and the
+  // file itself says it's a sample rather than claiming to be a real
+  // audit certificate ready for "SEFA/Bank submission".
   const handleExportReport = () => {
     setIsExporting(true);
-    setTimeout(() => {
-      setIsExporting(false);
+    try {
+      const header = 'Month,Sample Trust Score,Sample Revenue (ZAR),Sample Compliance Audits Passed,Sample Total Audits Checked,Milestone\n';
+      const rows = MONTHLY_GROWTH_HISTORY
+        .map(m => `${m.monthFull},${m.trustScore},${m.revenueZar},${m.complianceAuditsPassed},${m.totalAuditsChecked},"${m.milestone}"`)
+        .join('\n');
+      const csv = `# Illustrative sample trend -- not ${businessName}'s real history. Real current Trust Score: ${currentTrustScore}\n${header}${rows}\n`;
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `growth-trends-sample-${businessName.replace(/\s+/g, '-').toLowerCase()}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
       if (triggerNotification) {
         triggerNotification(
-          'Growth Audit Certificate Exported',
-          `Verified 6-month growth report for ${businessName} saved as PDF. Ready for SEFA/Bank submission.`,
-          'success'
+          'Sample CSV Downloaded',
+          'This file contains the illustrative sample trend shown above, not your real history.',
+          'info'
         );
-      } else {
-        alert(`Growth Audit Certificate for ${businessName} exported successfully.`);
       }
-    }, 1200);
+    } catch (err) {
+      if (triggerNotification) {
+        triggerNotification('Download Failed', 'Could not download the CSV in this browser.', 'alert');
+      }
+    } finally {
+      setIsExporting(false);
+    }
   };
 
   // Custom Dark Tooltip Component
@@ -208,13 +239,16 @@ export function GrowthTrendsWidget({
               <span className="text-xxs font-mono font-bold text-indigo-400 uppercase tracking-widest block">
                 6-Month Enterprise Performance Analytics
               </span>
-              <span className="px-2 py-0.5 bg-emerald-500/20 text-emerald-300 text-[10px] font-mono font-bold rounded-full border border-emerald-500/30 flex items-center gap-1">
-                <CheckCircle2 className="w-3 h-3 text-emerald-400" /> Verified Audit Feed
+              <span className="px-2 py-0.5 bg-amber-500/10 border border-amber-500/30 text-amber-400 text-[10px] font-mono font-bold rounded-full flex items-center gap-1">
+                Illustrative Sample Trend
               </span>
             </div>
             <h2 className="text-lg sm:text-2xl font-bold text-slate-100 tracking-tight mt-0.5">
               Merchant Growth & Compliance Trends
             </h2>
+            <p className="text-xs text-slate-400 max-w-xl mt-1">
+              This app doesn't yet track your real month-by-month trust score, revenue, and compliance-audit history, so the chart below shows an illustrative sample trend. Your current Trust Score figure is real.
+            </p>
           </div>
         </div>
 
@@ -225,7 +259,7 @@ export function GrowthTrendsWidget({
             className="px-3.5 py-2 bg-slate-950 hover:bg-slate-800 text-slate-200 border border-slate-700 rounded-xl transition text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow"
           >
             <Download className={`w-3.5 h-3.5 text-indigo-400 ${isExporting ? 'animate-bounce' : ''}`} />
-            <span>{isExporting ? 'Generating PDF...' : 'Export Audit Certificate'}</span>
+            <span>{isExporting ? 'Downloading...' : 'Export Sample CSV'}</span>
           </button>
 
           {onPrepareFunding && (
@@ -242,27 +276,27 @@ export function GrowthTrendsWidget({
 
       {/* KPI Cards Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Card 1: Trust Score */}
+        {/* Card 1: Trust Score -- the one real figure on this widget */}
         <div className="bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-2 relative group hover:border-indigo-500/50 transition">
           <div className="flex items-center justify-between text-slate-400">
-            <span className="text-xxs font-mono font-bold uppercase tracking-wider">Trust Score Trajectory</span>
+            <span className="text-xxs font-mono font-bold uppercase tracking-wider">Current Trust Score</span>
             <Award className="w-4 h-4 text-indigo-400" />
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-2xl sm:text-3xl font-extrabold text-slate-100 tracking-tight">{latestMonth.trustScore}</span>
-            <span className="text-xs font-bold text-emerald-400 flex items-center gap-0.5">
-              <ArrowUpRight className="w-3.5 h-3.5" /> +{trustScoreGain} pts (+{trustScorePercentGain}%)
+            <span className="text-2xl sm:text-3xl font-extrabold text-slate-100 tracking-tight">{currentTrustScore}</span>
+            <span className="text-xs font-bold text-slate-400 bg-slate-800/60 px-1.5 py-0.5 rounded border border-slate-700">
+              / 1000
             </span>
           </div>
           <p className="text-[11px] text-slate-400 leading-tight">
-            Tier 1 Credit Readiness achieved in July 2026.
+            This figure is real; the chart below is an illustrative sample.
           </p>
         </div>
 
-        {/* Card 2: 6-Month Revenue */}
+        {/* Card 2: 6-Month Revenue (sample) */}
         <div className="bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-2 relative group hover:border-emerald-500/50 transition">
           <div className="flex items-center justify-between text-slate-400">
-            <span className="text-xxs font-mono font-bold uppercase tracking-wider">6-Mo Gross Revenue</span>
+            <span className="text-xxs font-mono font-bold uppercase tracking-wider">6-Mo Gross Revenue (Sample)</span>
             <Coins className="w-4 h-4 text-emerald-400" />
           </div>
           <div className="flex items-baseline gap-2">
@@ -272,14 +306,14 @@ export function GrowthTrendsWidget({
             </span>
           </div>
           <p className="text-[11px] text-slate-400 leading-tight">
-            July monthly run-rate reached R56,000.
+            Illustrative sample, not your real revenue history.
           </p>
         </div>
 
-        {/* Card 3: Compliance Pass Rate */}
+        {/* Card 3: Compliance Pass Rate (sample) */}
         <div className="bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-2 relative group hover:border-sky-500/50 transition">
           <div className="flex items-center justify-between text-slate-400">
-            <span className="text-xxs font-mono font-bold uppercase tracking-wider">Compliance Audit Rate</span>
+            <span className="text-xxs font-mono font-bold uppercase tracking-wider">Compliance Audit Rate (Sample)</span>
             <ShieldCheck className="w-4 h-4 text-sky-400" />
           </div>
           <div className="flex items-baseline gap-2">
@@ -287,23 +321,30 @@ export function GrowthTrendsWidget({
             <span className="text-xs font-bold text-sky-400">{totalAuditsPassed}/{totalAuditsChecked} Audits Cleared</span>
           </div>
           <p className="text-[11px] text-slate-400 leading-tight">
-            CIPC, SARS TCS Pin, and Bank Feed verified.
+            Illustrative sample, not your real compliance history.
           </p>
         </div>
 
-        {/* Card 4: Funding Qualification */}
-        <div className="bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-2 relative group hover:border-amber-500/50 transition">
+        {/* Card 4: Funding -- no real pre-qualification exists; was a
+            fabricated "R250,000 SEFA Micro Grant... Pre-qualified" claim
+            regardless of this business's real state. */}
+        <div className="bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-2 relative group hover:border-amber-500/50 transition flex flex-col justify-between">
           <div className="flex items-center justify-between text-slate-400">
-            <span className="text-xxs font-mono font-bold uppercase tracking-wider">Grant Qualification</span>
+            <span className="text-xxs font-mono font-bold uppercase tracking-wider">Funding</span>
             <Sparkles className="w-4 h-4 text-amber-400" />
           </div>
-          <div className="flex items-baseline gap-2">
-            <span className="text-2xl sm:text-3xl font-extrabold text-slate-100 tracking-tight">R250,000</span>
-            <span className="text-xs font-bold text-amber-300">SEFA Micro Grant</span>
-          </div>
           <p className="text-[11px] text-slate-400 leading-tight">
-            Pre-qualified based on 6-month transaction history.
+            No real pre-approval exists yet -- explore real funding matches based on your actual profile.
           </p>
+          {onPrepareFunding && (
+            <button
+              type="button"
+              onClick={onPrepareFunding}
+              className="text-[10px] font-bold text-amber-400 hover:text-amber-300 uppercase tracking-wider cursor-pointer text-left"
+            >
+              View Funding Matches →
+            </button>
+          )}
         </div>
       </div>
 
@@ -331,7 +372,7 @@ export function GrowthTrendsWidget({
             }`}
           >
             <Award className="w-3.5 h-3.5 text-indigo-400" />
-            <span>Trust Score (710 → 885)</span>
+            <span>Trust Score (Sample Trend)</span>
           </button>
 
           <button
@@ -375,7 +416,7 @@ export function GrowthTrendsWidget({
               {activeView === 'compliance' && 'Monthly Verified Compliance Audits Cleared'}
             </h3>
             <p className="text-xxs text-slate-400 mt-0.5">
-              Hover over or tap any data point to inspect month-by-month verified audit records.
+              Hover over or tap any data point to inspect the sample's month-by-month records.
             </p>
           </div>
         </div>
@@ -486,11 +527,11 @@ export function GrowthTrendsWidget({
               <div className="flex items-center gap-2">
                 <Calendar className="w-4 h-4 text-indigo-400" />
                 <h4 className="text-xs font-bold text-slate-100 tracking-tight">
-                  Audit Snapshot for <span className="text-indigo-300">{selectedMonth.monthFull}</span>
+                  Sample Snapshot for <span className="text-indigo-300">{selectedMonth.monthFull}</span>
                 </h4>
               </div>
-              <span className="text-[10px] font-mono font-bold text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-full border border-emerald-500/20">
-                Audit Cleared
+              <span className="text-[10px] font-mono font-bold text-amber-400 bg-amber-500/10 px-2.5 py-0.5 rounded-full border border-amber-500/20">
+                Sample
               </span>
             </div>
 
@@ -500,18 +541,18 @@ export function GrowthTrendsWidget({
 
             <div className="grid grid-cols-2 gap-3 text-xxs font-mono">
               <div className="bg-slate-900/80 p-2.5 rounded-xl border border-slate-800">
-                <span className="text-slate-400 block text-[10px]">TRUST SCORE END-OF-MONTH</span>
+                <span className="text-slate-400 block text-[10px]">SAMPLE TRUST SCORE END-OF-MONTH</span>
                 <strong className="text-sm font-bold text-slate-100">{selectedMonth.trustScore} pts</strong>
               </div>
               <div className="bg-slate-900/80 p-2.5 rounded-xl border border-slate-800">
-                <span className="text-slate-400 block text-[10px]">MONTHLY GROSS REVENUE</span>
+                <span className="text-slate-400 block text-[10px]">SAMPLE MONTHLY GROSS REVENUE</span>
                 <strong className="text-sm font-bold text-emerald-400">R{selectedMonth.revenueZar.toLocaleString()}</strong>
               </div>
             </div>
 
             <div className="space-y-1.5 pt-1">
               <span className="text-[11px] font-mono font-bold text-slate-400 uppercase">
-                Verified Compliance Items Cleared:
+                Sample Compliance Items:
               </span>
               <div className="flex flex-wrap gap-2">
                 {selectedMonth.auditHighlights.map((highlight, idx) => (
@@ -537,12 +578,12 @@ export function GrowthTrendsWidget({
               </div>
               <div>
                 <h4 className="text-xs font-bold text-slate-100 tracking-tight">Coach Thokozani AI Growth Analysis</h4>
-                <span className="text-[10px] font-mono text-indigo-300">Live Trend Correlation</span>
+                <span className="text-[10px] font-mono text-indigo-300">Sample Trend Commentary</span>
               </div>
             </div>
 
             <p className="text-xs text-slate-300 leading-relaxed">
-              "Your <strong>24.6% Trust Score growth</strong> over 6 months directly correlates with your regular <strong>Lesaka bank feed syncing</strong> and <strong>SARS Tax Compliance Pin linkage</strong>. This established continuous cash flow proof, elevating you into SEFA Grant Tier 1 eligibility."
+              This is a static example of the kind of insight Coach Thokozani can surface once your real history exists: "<strong>24.6% Trust Score growth</strong> over 6 months correlating with regular <strong>bank feed syncing</strong> and <strong>SARS Tax Compliance Pin linkage</strong> can establish continuous cash flow proof, elevating a business into SEFA Grant Tier 1 eligibility." Ask below for analysis based on your own real data.
             </p>
           </div>
 

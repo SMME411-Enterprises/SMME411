@@ -3,6 +3,23 @@ import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../lib/supabase/client';
 import { fetchBusinessProactiveInsights, ProactiveInsight } from '../lib/intelligence/insightsService';
 
+// The fallback EMP201/VAT201 due dates below used to be computed as
+// "<day> <this month> <this year>" unconditionally -- run on the 20th of
+// the month, that renders "07 December 2026" and marks it isUrgent even
+// though it's already in the past. This finds the next real occurrence of
+// a given day-of-month instead, so the date shown is never already past.
+function nextOccurrenceOfDay(day: number, from: Date = new Date()): Date {
+  const candidate = new Date(from.getFullYear(), from.getMonth(), day);
+  if (candidate < from) {
+    return new Date(from.getFullYear(), from.getMonth() + 1, day);
+  }
+  return candidate;
+}
+
+function formatSADate(d: Date): string {
+  return d.toLocaleDateString('en-ZA', { day: '2-digit', month: 'long', year: 'numeric' });
+}
+
 export interface TaxDeadline {
   id: string;
   title: string;
@@ -63,23 +80,30 @@ export function useProactiveInsights(businessId: string = 'default-biz') {
             }))
           );
         } else {
-          // Fallback tax deadlines
+          // Fallback tax deadlines -- generic reminders, not this
+          // business's real filing history (none exists in tax_deadlines
+          // yet). Dates are the next real occurrence of each filing day,
+          // never already past. VAT201's real cycle depends on the
+          // vendor's Category A/B registration, which this app doesn't
+          // track yet -- labeled as an estimate rather than asserting a
+          // specific month as if it were this business's real cycle.
           const now = new Date();
-          const currentMonth = now.toLocaleString('default', { month: 'long' });
-          const year = now.getFullYear();
+          const emp201Due = nextOccurrenceOfDay(7, now);
+          const vat201Due = nextOccurrenceOfDay(25, now);
+          const daysUntilEmp201 = Math.ceil((emp201Due.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
           setTaxDeadlines([
             {
               id: 'td-emp201',
-              title: `SARS EMP201 (${currentMonth})`,
-              dueDate: `07 ${currentMonth} ${year}`,
+              title: `SARS EMP201 (${emp201Due.toLocaleString('default', { month: 'long' })})`,
+              dueDate: formatSADate(emp201Due),
               description: 'PAYE, UIF, and SDL monthly declaration due',
-              isUrgent: true
+              isUrgent: daysUntilEmp201 <= 7
             },
             {
               id: 'td-vat201',
-              title: `SARS VAT201 Bi-Monthly Return`,
-              dueDate: `25 ${currentMonth} ${year}`,
-              description: 'Value Added Tax declaration for active vendors',
+              title: `SARS VAT201 Bi-Monthly Return (Estimate)`,
+              dueDate: formatSADate(vat201Due),
+              description: 'Generic bi-monthly estimate -- your real VAT201 cycle depends on your Category A/B vendor registration, which this app doesn\'t track yet.',
               isUrgent: false
             }
           ]);
@@ -101,18 +125,23 @@ export function useProactiveInsights(businessId: string = 'default-biz') {
             }))
           );
         } else {
+          // Generic examples, not this business's real certificates (none
+          // exist in compliance_certificates yet) -- expiryDate used to
+          // hold vague non-dates ("Within 30 Days", "Valid for 12 Months")
+          // in a field shaped like a real date, with no disclosure that
+          // these weren't this business's real expiry dates.
           setExpiringCertificates([
             {
               id: 'cert-sars-pin',
-              name: 'SARS Tax Compliance Status Pin',
-              expiryDate: 'Within 30 Days',
+              name: 'SARS Tax Compliance Status Pin (Example)',
+              expiryDate: 'Not tracked for this business yet',
               status: 'expiring_soon',
               issuer: 'SARS eFiling'
             },
             {
               id: 'cert-bbbee',
-              name: 'B-BBEE Sworn Affidavit',
-              expiryDate: 'Valid for 12 Months',
+              name: 'B-BBEE Sworn Affidavit (Example)',
+              expiryDate: 'Not tracked for this business yet',
               status: 'valid',
               issuer: 'dtic Commissioner of Oaths'
             }

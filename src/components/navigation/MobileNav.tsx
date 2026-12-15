@@ -26,7 +26,12 @@ import { useNavigate } from 'react-router-dom';
 interface NavItem {
   label: string;
   icon: React.ReactNode;
-  href: string;
+  // Only read by handleItemClick when the item has no `tab` -- MobileNav is
+  // mounted exactly once (HomePortal.tsx), always with a real onNavigate,
+  // so an item that sets both `tab` and `href` would never actually read
+  // `href`. Items below only set it where there's no `tab` (e.g. the real
+  // top-level '/wallet' route, which isn't a HomePortal-internal tab).
+  href?: string;
   tab?: string;
   badge?: string | number;
   description?: string;
@@ -43,30 +48,31 @@ export function MobileNav({ onNavigate, activeTab, trustScore }: MobileNavProps)
   const navigate = useNavigate();
   
   const bottomBarItems: NavItem[] = [
-    { label: 'Home', icon: <Home className="w-5 h-5" />, href: '/', tab: 'home' },
-    { label: 'Directory', icon: <Search className="w-5 h-5" />, href: '/directory', tab: 'directory_search' },
-    { label: 'Trust Score', icon: <Award className="w-5 h-5" />, href: '/verify', tab: 'trust_centre' },
-    { label: 'Funding', icon: <TrendingUp className="w-5 h-5" />, href: '/funder', tab: 'funding' },
+    { label: 'Home', icon: <Home className="w-5 h-5" />, tab: 'home' },
+    { label: 'Directory', icon: <Search className="w-5 h-5" />, tab: 'directory_search' },
+    { label: 'Trust Score', icon: <Award className="w-5 h-5" />, tab: 'trust_centre' },
+    { label: 'Funding', icon: <TrendingUp className="w-5 h-5" />, tab: 'funding' },
   ];
 
   const mainPortalItems: NavItem[] = [
-    { label: 'Dashboard Overview', icon: <Home className="w-4 h-4" />, href: '/', tab: 'home', description: 'Real-time metrics and quick actions' },
-    { label: 'Verified Directory', icon: <Search className="w-4 h-4" />, href: '/directory', tab: 'directory_search', description: 'Find registered township enterprises' },
-    { label: 'Trust & Verification', icon: <Award className="w-4 h-4" />, href: '/verify', tab: 'trust_centre', badge: trustScore !== undefined ? `${trustScore} Score` : undefined, description: 'CIPC, POPIA & bank-verified checks' },
-    { label: 'Funding & Grants Hub', icon: <TrendingUp className="w-4 h-4" />, href: '/funder', tab: 'funding', badge: 'SEFA / IDC', description: 'Match with capital providers' },
-    { label: 'Digital Business Passport', icon: <Wallet className="w-4 h-4" />, href: '/passport', tab: 'my_passport', description: 'Cryptographic credentials & QR badges' },
-    { label: 'WhatsApp Business OS', icon: <MessageSquare className="w-4 h-4" />, href: '/whatsapp', tab: 'whatsapp_os', badge: 'Live', description: 'AI conversational business assistant' },
+    { label: 'Dashboard Overview', icon: <Home className="w-4 h-4" />, tab: 'home', description: 'Real-time metrics and quick actions' },
+    { label: 'Verified Directory', icon: <Search className="w-4 h-4" />, tab: 'directory_search', description: 'Find registered township enterprises' },
+    { label: 'Trust & Verification', icon: <Award className="w-4 h-4" />, tab: 'trust_centre', badge: trustScore !== undefined ? `${trustScore} Score` : undefined, description: 'CIPC, POPIA & bank-verified checks' },
+    { label: 'Funding & Grants Hub', icon: <TrendingUp className="w-4 h-4" />, tab: 'funding', badge: 'SEFA / IDC', description: 'Match with capital providers' },
+    { label: 'Digital Business Passport', icon: <Wallet className="w-4 h-4" />, tab: 'my_passport', description: 'Cryptographic credentials & QR badges' },
+    { label: 'WhatsApp Business OS', icon: <MessageSquare className="w-4 h-4" />, tab: 'whatsapp_os', badge: 'Live', description: 'AI conversational business assistant' },
   ];
 
   const operationsItems: NavItem[] = [
-    { label: 'Core Commerce & POS', icon: <Store className="w-4 h-4" />, href: '/commerce', tab: 'pos', description: 'Record cash & card sales' },
+    { label: 'Core Commerce & POS', icon: <Store className="w-4 h-4" />, tab: 'pos', description: 'Record cash & card sales' },
     // 'wallet' is a real top-level route (/wallet -> WalletDashboard in
     // App.tsx), not a HomePortal internal tab -- HomePortal has no 'wallet'
     // case in its tab renderer, so setting tab: 'wallet' used to make
     // handleItemClick call onNavigate('wallet') instead of falling through
-    // to navigate(item.href), leaving the content area blank.
+    // to navigate(item.href), leaving the content area blank. This is the
+    // one item below with no `tab` -- it's the only href actually read.
     { label: 'Township Digital Wallet', icon: <Wallet className="w-4 h-4" />, href: '/wallet', description: 'VAS vouchers & balance transfers' },
-    { label: 'SME Training Academy', icon: <GraduationCap className="w-4 h-4" />, href: '/academy', tab: 'academy', description: 'Free compliance & financial courses' },
+    { label: 'SME Training Academy', icon: <GraduationCap className="w-4 h-4" />, tab: 'academy', description: 'Free compliance & financial courses' },
     { label: 'Field Agent OS', icon: <Building className="w-4 h-4" />, href: '/agent', description: 'On-site verification portal' },
   ];
 

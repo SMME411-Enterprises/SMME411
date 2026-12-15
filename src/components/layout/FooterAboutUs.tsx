@@ -6,6 +6,8 @@ import {
   ExternalLink, Heart, Zap
 } from 'lucide-react';
 import { LogoSMME411 } from './LogoSMME411';
+import { triggerGlobalToast } from '../notifications/GlobalToast';
+import { api, parseApiErrorMessage } from '../../lib/api/APIClient';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -177,19 +179,37 @@ function useImpactStats() {
 }
 
 function NewsletterForm({ onNavigate, triggerNotification }: { onNavigate?: (tab: string) => void; triggerNotification?: (title: string, msg: string, type: 'success' | 'alert' | 'info') => void }) {
+  // App.tsx renders <Footer /> with no props, so this is never actually
+  // supplied in the live app -- triggerGlobalToast (already wired to the
+  // real GlobalToastContainer App.tsx mounts) is the fallback so these
+  // notifications fire for real instead of silently no-op'ing.
+  const notify = triggerNotification || triggerGlobalToast;
   const [email, setEmail] = useState('');
-  const [status, setStatus] = useState<'idle' | 'sent' | 'error'>('idle');
+  const [status, setStatus] = useState<'idle' | 'submitting' | 'sent' | 'error'>('idle');
+  const [errorMsg, setErrorMsg] = useState('');
 
-  function handleSubmit(e: React.FormEvent) {
+  // POST /api/public/newsletter-subscribe (backend/routes/public.js) --
+  // this used to show "Subscribed!" unconditionally with no backend call
+  // at all, for any input including an invalid address. Now only reports
+  // success once a real row is written to newsletter_subscribers.
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!email || !email.includes('@')) { setStatus('error'); return; }
-    
-    setStatus('sent');
-    setEmail('');
-    if (triggerNotification) {
-      triggerNotification('Subscription Success', 'You have subscribed to our newsletter for funding & compliance alerts!', 'success');
+    if (!email || !email.includes('@')) { setStatus('error'); setErrorMsg('Please enter a valid email address.'); return; }
+
+    setStatus('submitting');
+    try {
+      // api.post (not a raw fetch) is what actually knows how to attach the
+      // CSRF token this mutating endpoint requires.
+      await api.post<{ success: boolean }>('/public/newsletter-subscribe', { email });
+
+      setStatus('sent');
+      setEmail('');
+      notify('Subscription Success', "You're subscribed for funding & compliance alerts!", 'success');
+      setTimeout(() => setStatus('idle'), 4000);
+    } catch (err) {
+      setStatus('error');
+      setErrorMsg(parseApiErrorMessage(err, 'Could not save your subscription. Please try again.'));
     }
-    setTimeout(() => setStatus('idle'), 4000);
   }
 
   return (
@@ -206,7 +226,7 @@ function NewsletterForm({ onNavigate, triggerNotification }: { onNavigate?: (tab
       {status === 'sent' ? (
         <div className="flex items-center gap-2 text-emerald-400 text-xs font-semibold animate-fade-in">
           <ShieldCheck className="w-4 h-4" />
-          Subscribed! Check your inbox for a confirmation.
+          Subscribed! You're on the list.
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-2" noValidate>
@@ -218,20 +238,22 @@ function NewsletterForm({ onNavigate, triggerNotification }: { onNavigate?: (tab
             onChange={(e) => setEmail(e.target.value)}
             placeholder="your@email.co.za"
             autoComplete="email"
-            className={`flex-1 min-w-0 px-3 py-2.5 rounded-xl bg-slate-800 border text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/40 transition-all ${
+            disabled={status === 'submitting'}
+            className={`flex-1 min-w-0 px-3 py-2.5 rounded-xl bg-slate-800 border text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/40 transition-all disabled:opacity-60 ${
               status === 'error' ? 'border-red-500/50' : 'border-slate-700 focus:border-slate-600'
             }`}
           />
           <button
             type="submit"
-            className="flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-500 hover:to-indigo-600 text-white text-xs font-bold transition-all active:scale-95 shrink-0 cursor-pointer border-none"
+            disabled={status === 'submitting'}
+            className="flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-500 hover:to-indigo-600 text-white text-xs font-bold transition-all active:scale-95 shrink-0 cursor-pointer border-none disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            Subscribe <ArrowRight className="w-3.5 h-3.5" />
+            {status === 'submitting' ? 'Subscribing…' : 'Subscribe'} <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </form>
       )}
       {status === 'error' && (
-        <p className="text-[11px] text-red-400">Please enter a valid email address.</p>
+        <p className="text-[11px] text-red-400">{errorMsg || 'Please enter a valid email address.'}</p>
       )}
 
       <p className="text-[10px] text-slate-600">
@@ -259,6 +281,11 @@ function NewsletterForm({ onNavigate, triggerNotification }: { onNavigate?: (tab
 export function FooterAboutUs({ onNavigate, triggerNotification }: FooterAboutUsProps) {
   const navigate = useNavigate();
   const impactStats = useImpactStats();
+  // App.tsx renders <Footer /> with no props, so triggerNotification is
+  // never actually supplied in the live app -- triggerGlobalToast
+  // (already wired to the real GlobalToastContainer App.tsx mounts) is
+  // the fallback so these notifications fire for real.
+  const notify = triggerNotification || triggerGlobalToast;
 
   function handleNavClick(tab: string, label: string) {
     if (onNavigate) {
@@ -269,30 +296,7 @@ export function FooterAboutUs({ onNavigate, triggerNotification }: FooterAboutUs
         console.warn('DOM window.scrollTo is restricted or unavailable:', scrollError);
       }
     }
-    if (triggerNotification) {
-      triggerNotification(`${label} Section`, `Showing the ${label} hub.`, 'info');
-    }
-  }
-
-  function isSafeExternalUrl(url: string, allowedHosts: string[]) {
-    if (!url) return false;
-    try {
-      const parsed = new URL(String(url).replace(/[\t\n\r]/g, ''));
-      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
-      return allowedHosts.some(function (h) {
-        return parsed.hostname === h || parsed.hostname.endsWith('.' + h);
-      });
-    } catch (e) {
-      return false;
-    }
-  }
-
-  function handleExternalClick(url: string) {
-    const ALLOWED_HOSTS: string[] = []; // ACTION REQUIRED: Add your allowed hosts before merging
-    if (!isSafeExternalUrl(url, ALLOWED_HOSTS)) {
-      return;
-    }
-    window.open(url, '_blank', 'noopener,noreferrer');
+    notify(`${label} Section`, `Showing the ${label} hub.`, 'info');
   }
 
   function link(item: FooterLink) {
@@ -310,9 +314,7 @@ export function FooterAboutUs({ onNavigate, triggerNotification }: FooterAboutUs
         } catch (e) {
           console.warn(e);
         }
-        if (triggerNotification) {
-          triggerNotification(item.label, `Navigated to ${item.label}.`, 'info');
-        }
+        notify(item.label, `Navigated to ${item.label}.`, 'info');
       }
     };
 
@@ -372,7 +374,11 @@ export function FooterAboutUs({ onNavigate, triggerNotification }: FooterAboutUs
             },
             geo: { '@type': 'GeoCoordinates', latitude: -27.7572, longitude: 29.9318 },
             openingHours: 'Mo-Su 00:00-24:00',
-            priceRange: 'R99 - R1999/month',
+            // Real certification tiers (src/lib/certificates/CertificationLevels.ts):
+            // Member is free; paid tiers are annual fees (R149/R399/R999),
+            // not a monthly subscription -- this used to claim a fabricated
+            // "R99 - R1999/month".
+            priceRange: 'Free - R999/year',
             areaServed: {
               '@type': 'Country',
               name: 'South Africa',

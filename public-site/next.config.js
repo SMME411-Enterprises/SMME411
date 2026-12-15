@@ -41,6 +41,10 @@ const nextConfig = {
   // Experimental Features
   experimental: {
     scrollRestoration: true,
+    // Set by the Next.js 16.4.4 -> 16.5.2 security upgrade (2026-12) so
+    // Next.js's own tooling tracks that this app was upgraded for a
+    // security advisory specifically.
+    agentUpgrade: 'security',
   },
 
   async rewrites() {

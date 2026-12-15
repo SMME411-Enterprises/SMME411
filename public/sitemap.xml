@@ -1,88 +1,81 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!--
+  This file is static, hand-maintained, and not regenerated at build or
+  request time -- unlike public-site/app/sitemap.ts (a real Next.js
+  sitemap() function that queries live listings), every lastmod here has
+  to be updated by hand whenever this file changes. It had been frozen at
+  2026-08-11 for months despite several entries below being tagged
+  changefreq:daily, which can cause a crawler to under-prioritize
+  re-crawling a page that genuinely updates often. /directory, /about,
+  and /blog were removed below (and from public/robots.txt) in favor of
+  their real, server-rendered equivalents at public-site/ (smme411.co.za).
+-->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:schemaLocation="http://www.sitemaps.org/schemas/sitemap/0.9 http://www.sitemaps.org/schemas/sitemap/0.9/sitemap.xsd">
   <url>
     <loc>https://smme411.biz/</loc>
-    <lastmod>2026-08-11</lastmod>
+    <lastmod>2026-12-15</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://smme411.biz/directory/public</loc>
-    <lastmod>2026-08-11</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
     <loc>https://smme411.biz/verification</loc>
-    <lastmod>2026-08-11</lastmod>
+    <lastmod>2026-12-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://smme411.biz/growth</loc>
-    <lastmod>2026-08-11</lastmod>
+    <lastmod>2026-12-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://smme411.biz/funder</loc>
-    <lastmod>2026-08-11</lastmod>
+    <lastmod>2026-12-15</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://smme411.biz/knowledge</loc>
-    <lastmod>2026-08-11</lastmod>
+    <lastmod>2026-12-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://smme411.biz/community</loc>
-    <lastmod>2026-08-11</lastmod>
+    <lastmod>2026-12-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://smme411.biz/academy</loc>
-    <lastmod>2026-08-11</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://smme411.biz/about</loc>
-    <lastmod>2026-08-11</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://smme411.biz/blog</loc>
-    <lastmod>2026-08-11</lastmod>
+    <lastmod>2026-12-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://smme411.biz/support</loc>
-    <lastmod>2026-08-11</lastmod>
+    <lastmod>2026-12-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://smme411.biz/legal/popia</loc>
-    <lastmod>2026-08-11</lastmod>
+    <lastmod>2026-12-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://smme411.biz/legal/privacy</loc>
-    <lastmod>2026-08-11</lastmod>
+    <lastmod>2026-12-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://smme411.biz/legal/terms</loc>
-    <lastmod>2026-08-11</lastmod>
+    <lastmod>2026-12-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
   </url>

@@ -1,10 +1,42 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { VitePWA } from 'vite-plugin-pwa';
 import path from 'path';
 
 // https://vitejs.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    // injectManifest (not generateSW): src/sw.ts is a real, hand-written
+    // service worker with its own Background Sync handler for the
+    // offline-first action queue -- this just injects the real built
+    // asset manifest into its self.__WB_MANIFEST placeholder and bundles
+    // the npm workbox packages it imports, rather than generating a
+    // whole service worker from scratch. injectRegister: null because
+    // src/main.tsx already registers '/sw.js' itself.
+    VitePWA({
+      strategies: 'injectManifest',
+      srcDir: 'src',
+      filename: 'sw.ts',
+      injectRegister: null,
+      manifest: false,
+      injectManifest: {
+        // Same large, rarely-used vendor chunks this config's own
+        // manualChunks below groups separately and modulePreload.resolveDependencies
+        // already excludes from eager preloading -- precached opportunistically
+        // instead via src/sw.ts's StaleWhileRevalidate script/style route,
+        // so getting basic offline support doesn't force downloading all of
+        // recharts/d3, jspdf/html2canvas, the QR libraries, and the Gemini SDK
+        // upfront on a device that may never use those features.
+        globIgnores: [
+          '**/vendor-pdf-*.js',
+          '**/vendor-charts-*.js',
+          '**/vendor-qr-*.js',
+          '**/vendor-ai-*.js',
+        ],
+      },
+    }),
+  ],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),

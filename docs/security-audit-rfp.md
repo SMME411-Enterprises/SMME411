@@ -19,7 +19,10 @@ businesses (spazas and SMMEs). Key components:
 - **Backend**: Node/Express (`backend/`), REST API, role-gated routes
   (trader / field agent / admin / sponsor).
 - **Database**: Supabase/Postgres with Row-Level Security (170+ tables,
-  policy-gated), plus a SQLite fallback path for local/offline use.
+  policy-gated). `backend/db/sqlite.js` ("SQLite" in name only -- see its
+  own header comment) is an in-memory, same-request, server-side fallback
+  for a handful of routes when a Supabase write fails; it is not
+  persistent and not related to client offline capability.
 - **Frontend**: React/Vite admin + business dashboards (`src/`), and a
   separate Next.js 16 public marketing/directory site (`public-site/`).
 - **Third-party integrations**:

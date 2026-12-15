@@ -4,7 +4,6 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { LoadingSpinner } from './components/ui/LoadingSpinner';
 import { Footer } from './components/layout/Footer';
 import { GlobalToastContainer } from './components/notifications/GlobalToast';
-import { SyncPendingToast } from './components/offline/SyncPendingToast';
 import { OfflineStatusBanner } from './components/common/OfflineStatusBanner';
 import { SuperAppOffline } from './lib/offline-first';
 import { platformOrchestrator } from './lib/platform-orchestrator';
@@ -412,7 +411,6 @@ export default function App() {
             </div>
             <Footer />
           </div>
-          <SyncPendingToast />
           <OfflineStatusBanner />
           <GlobalToastContainer />
         </Suspense>

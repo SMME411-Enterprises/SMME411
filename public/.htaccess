@@ -1,4 +1,8 @@
-<FilesMatch "\.(sh|env|json|lock)$">
+# manifest.json is excluded (negative lookahead) -- it's the real PWA
+# manifest (public/manifest.json, linked from index.html) and needs to be
+# publicly servable for "Add to Home Screen"/install prompts to work; this
+# rule is otherwise meant for secrets/lockfiles that shouldn't ship at all.
+<FilesMatch "^(?!manifest\.json$).*\.(sh|env|json|lock)$">
   Order Allow,Deny
   Deny from all
 </FilesMatch>

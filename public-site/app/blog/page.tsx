@@ -6,30 +6,26 @@ export const metadata: Metadata = {
   alternates: { canonical: 'https://www.smme411.co.za/blog' },
 };
 
+// Planned topics, not yet written -- no /blog/[slug] route exists for
+// any of these, so they previously carried a specific past "date" and a
+// fabricated "read time" for content that doesn't exist (and that date
+// drifting into the past while the card still said "Coming soon" was
+// self-contradictory). Real fields only: title, excerpt, and category.
 const blogPosts = [
   {
     title: "Navigating SARS Compliance for Spaza Shops & Township Retailers",
     excerpt: "Tax clearance can seem daunting, but it remains the most reliable trigger to unlock government grants and major commercial wholesale credit. Here is a step-by-step roadmap.",
-    category: "TAX & COMPLIANCE",
-    date: "July 12, 2026",
-    readTime: "5 min read",
-    slug: "sars-compliance-spaza"
+    category: "TAX & COMPLIANCE"
   },
   {
     title: "Alternative Credit Underwriting: Why Traditional Collateral is Obsolete",
     excerpt: "Traditional commercial banks require property assets to secure funding. Modern fintech networks utilize inventory turnover metrics, geo-locations, and supplier relationships instead.",
-    category: "ACCESS TO FINANCE",
-    date: "June 28, 2026",
-    readTime: "7 min read",
-    slug: "alternative-credit-underwriting"
+    category: "ACCESS TO FINANCE"
   },
   {
     title: "Understanding POPI Act Guidelines for Township Merchant Registries",
     excerpt: "Your commercial customer lists and transaction ledgers hold tremendous corporate value. Learn how sovereign privacy-first platforms ensure your data rights are legally protected.",
-    category: "REGULATORY COMPLIANCE",
-    date: "May 15, 2026",
-    readTime: "4 min read",
-    slug: "popia-township-registries"
+    category: "REGULATORY COMPLIANCE"
   }
 ];
 
@@ -42,7 +38,7 @@ export default function BlogPage() {
         <span className="text-emerald-400 font-mono text-xs font-bold uppercase tracking-widest block">KNOWLEDGE CENTER</span>
         <h1 className="text-3xl font-black text-white sm:text-4xl">Township Economy Insights</h1>
         <p className="text-slate-400 text-sm max-w-2xl leading-relaxed">
-          Operational resources, business guides, and compliance toolkits compiled by industry leaders to help South African merchants scale securely.
+          Operational resources, business guides, and compliance toolkits to help South African merchants scale securely -- the topics below are in progress and will publish here as they&apos;re ready.
         </p>
       </div>
 
@@ -56,9 +52,8 @@ export default function BlogPage() {
             <div className="space-y-4">
               <div className="flex justify-between items-center text-[10px] text-slate-500 font-bold">
                 <span className="text-emerald-400">{post.category}</span>
-                <span>{post.readTime}</span>
               </div>
-              
+
               <div className="space-y-2">
                 <h3 className="text-sm font-bold text-slate-200 group-hover:text-emerald-400 transition-colors leading-snug">
                   {post.title}
@@ -69,8 +64,7 @@ export default function BlogPage() {
               </div>
             </div>
 
-            <div className="flex justify-between items-center border-t border-slate-900 pt-4 mt-6 text-[10px]">
-              <span className="text-slate-500">{post.date}</span>
+            <div className="border-t border-slate-900 pt-4 mt-6 text-[10px]">
               <span className="text-slate-600 font-bold">Coming soon</span>
             </div>
           </article>

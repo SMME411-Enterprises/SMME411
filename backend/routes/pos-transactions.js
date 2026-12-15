@@ -58,6 +58,15 @@ router.get('/', async (req, res) => {
 // Creates a real POS transaction row. subtotal/tax/total are computed
 // server-side from the submitted items (same 15% VAT rule the client used
 // to apply alone) rather than trusted verbatim from the request body.
+//
+// x-idempotency-key (src/lib/api/APIClient.ts's offline queue attaches one
+// to every queued mutating request, stable across every retry of that
+// same logical action): a sale recorded while offline can be sent, have
+// its row written, and then lose the response on a flaky reconnect --
+// the client then resubmits, with no way of knowing the first attempt
+// actually succeeded. Checking for an existing row with the same
+// (business_id, idempotency_key) pair first means a retried submission
+// returns the original sale instead of recording it twice.
 router.post('/', async (req, res) => {
   try {
     const { items, paymentMethod, customerName } = req.body || {};
@@ -70,6 +79,20 @@ router.post('/', async (req, res) => {
     }
 
     const business = await getOrCreateOwnBusiness(req.user.id);
+    const idempotencyKey = req.get('x-idempotency-key') || null;
+
+    if (idempotencyKey) {
+      const { data: existing, error: existingError } = await supabase
+        .from('pos_transactions')
+        .select('*')
+        .eq('business_id', business.id)
+        .eq('idempotency_key', idempotencyKey)
+        .maybeSingle();
+      if (existingError) throw new Error(existingError.message);
+      if (existing) {
+        return res.json({ success: true, transaction: serializeTransaction(existing), deduplicated: true });
+      }
+    }
 
     const subtotal = items.reduce((sum, item) => sum + Number(item.totalPrice || 0), 0);
     const tax = Math.round(subtotal * 0.15 * 100) / 100;
@@ -91,11 +114,29 @@ router.post('/', async (req, res) => {
       payment_method: paymentMethod,
       payment_status: isPending ? 'pending' : 'completed',
       customer_name: customerName || 'Walk-In Customer',
-      completed_at: isPending ? null : new Date().toISOString()
+      completed_at: isPending ? null : new Date().toISOString(),
+      idempotency_key: idempotencyKey
     };
 
     const { data, error } = await supabase.from('pos_transactions').insert(row).select('*').single();
-    if (error) throw new Error(error.message);
+    if (error) {
+      // A race between two near-simultaneous retries of the same queued
+      // sale (both missed the maybeSingle() check above) hits the unique
+      // index from 498_pos_transactions_idempotency.sql instead of
+      // creating a duplicate -- treat that the same as finding it above.
+      if (idempotencyKey && error.code === '23505') {
+        const { data: raceWinner, error: raceError } = await supabase
+          .from('pos_transactions')
+          .select('*')
+          .eq('business_id', business.id)
+          .eq('idempotency_key', idempotencyKey)
+          .maybeSingle();
+        if (!raceError && raceWinner) {
+          return res.json({ success: true, transaction: serializeTransaction(raceWinner), deduplicated: true });
+        }
+      }
+      throw new Error(error.message);
+    }
 
     res.json({ success: true, transaction: serializeTransaction(data) });
   } catch (err) {

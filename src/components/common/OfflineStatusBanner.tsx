@@ -25,7 +25,10 @@ export const OfflineStatusBanner: React.FC = () => {
       failedCount: queue.filter(item => item.failed).length,
       lastSyncTimestamp,
       isOnline,
-      storageType: 'localStorage' as const
+      // offlineFirstEngine is IndexedDB-backed (see its own test file's
+      // description and public/sw.js's comment) -- this used to hardcode
+      // "localStorage", a stale label from before the engine's rewrite.
+      storageType: 'IndexedDB' as const
     };
   }, [queue, isOnline]);
 

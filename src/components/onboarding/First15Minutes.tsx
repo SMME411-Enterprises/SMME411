@@ -29,7 +29,7 @@ export function First15Minutes({
   const steps = [
     { id: 1, label: 'Create your account', time: '2 min', tab: 'profile' },
     { id: 2, label: 'Complete your business profile', time: '3 min', tab: 'profile' },
-    { id: 3, label: 'Verify your identity (DHA Live Biometrics)', time: '5 min', tab: 'verification' },
+    { id: 3, label: 'Verify your identity (ID format check)', time: '5 min', tab: 'trust_centre' },
     { id: 4, label: 'Get your first Trust Score (0-1000)', time: '1 min', tab: 'trust' },
     { id: 5, label: 'Receive your Business Passport', time: '2 min', tab: 'passport' },
     { id: 6, label: 'Check funding readiness', time: '2 min', tab: 'funding' },

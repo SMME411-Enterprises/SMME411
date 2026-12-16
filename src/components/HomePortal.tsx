@@ -107,7 +107,6 @@ import { StatusBadge } from './ui/StatusBadge';
 // Layout, Onboarding, and Blog components
 import { Header } from './layout/Header';
 import { First15Minutes } from './onboarding/First15Minutes';
-import { ContextualOnboarding } from './onboarding/ContextualOnboarding';
 const MasterDashboard = React.lazy(() => import('./dashboard/MasterDashboard'));
 // Lazy: only rendered for localActiveTab === 'onboarding', already inside
 // the existing <main> Suspense boundary below.
@@ -2784,6 +2783,10 @@ export default function HomePortal({
                 triggerNotification={(msg: string, type: any) => triggerNotification("Onboarding Update", msg, type)}
                 businessInfo={businessInfo}
                 onUpdateBusinessInfo={setBusinessInfo}
+                onNavigateToTab={(tab: string) => {
+                  setIsOnboardingOpen(false);
+                  setActiveTab(tab);
+                }}
               />
             </div>
           </div>

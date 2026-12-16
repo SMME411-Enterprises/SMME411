@@ -24,6 +24,25 @@ export const MONITORING_METRICS = {
 
 export type MetricType = typeof MONITORING_METRICS[keyof typeof MONITORING_METRICS];
 
+// Metrics tracked as a running tally (each call represents one more
+// occurrence, or an amount to add to a running total) rather than a point-
+// in-time reading. Averaging these over the in-memory window is wrong --
+// e.g. NEW_REGISTRATIONS is pushed as a flat `1` per registration, so
+// averaging it always reports exactly 1.00 regardless of how many actual
+// registrations happened. These are summed instead; everything else
+// (latency, error rate, trust score, active users) is a gauge and stays
+// averaged.
+const COUNTER_METRICS = new Set<string>([
+  MONITORING_METRICS.REQUEST_COUNT,
+  MONITORING_METRICS.ERROR_COUNT,
+  MONITORING_METRICS.RATE_LIMIT_HITS,
+  MONITORING_METRICS.NEW_REGISTRATIONS,
+  MONITORING_METRICS.VERIFICATIONS_COMPLETED,
+  MONITORING_METRICS.FUNDING_APPLICATIONS,
+  MONITORING_METRICS.KAZANG_TRANSACTIONS,
+  MONITORING_METRICS.REVENUE_LOGGED,
+]);
+
 export interface TrackingEvent {
   action: string;
   category: string;
@@ -193,7 +212,7 @@ export class MetricTracker {
         summary[metric] = 0;
       } else {
         const sum = values.reduce((a, b) => a + b, 0);
-        summary[metric] = Number((sum / values.length).toFixed(2));
+        summary[metric] = COUNTER_METRICS.has(metric) ? Number(sum.toFixed(2)) : Number((sum / values.length).toFixed(2));
       }
     });
 

@@ -142,6 +142,7 @@ const ComplianceTracker = React.lazy(() => import('./compliance/ComplianceTracke
 const BusinessAppsStore = React.lazy(() => import('./marketplace/BusinessAppsStore').then(m => ({ default: m.BusinessAppsStore })));
 const SpazaDashboard = React.lazy(() => import('./spaza/SpazaDashboard').then(m => ({ default: m.SpazaDashboard })));
 const FreeBenefitsHub = React.lazy(() => import('./dashboard/FreeBenefitsHub').then(m => ({ default: m.FreeBenefitsHub })));
+const SMMEWorkspaceConsole = React.lazy(() => import('./dashboard/SMMEWorkspaceConsole').then(m => ({ default: m.SMMEWorkspaceConsole })));
 import { JourneyNavigation } from './navigation/JourneyNavigation';
 const EnhancedMunicipalityOS = React.lazy(() => import('./municipality/EnhancedMunicipalityOS').then(m => ({ default: m.EnhancedMunicipalityOS })));
 const BankConnectWorkspace = React.lazy(() => import('./banking/BankConnectWorkspace').then(m => ({ default: m.BankConnectWorkspace })));
@@ -975,7 +976,7 @@ export default function HomePortal({
         {(() => {
           const subTabsMap: Record<string, string[]> = {
             home: ['home'],
-            business: ['ledger', 'inventory', 'kazang', 'procure', 'growth_journey', 'growth', 'transformation', 'compliance', 'tiers', 'banking', 'banking/connect', 'bank_connect'],
+            business: ['ledger', 'inventory', 'kazang', 'procure', 'growth_journey', 'growth', 'transformation', 'compliance', 'tiers', 'banking', 'banking/connect', 'bank_connect', 'workspace_console'],
             trust: ['trust_centre', 'certificates', 'my_passport', 'bizstore', 'municipality'],
             funding: ['funder_matches', 'funding', 'intelligence', 'investor_hub', 'investor'],
             marketplace: ['directory_search', 'benefits'],
@@ -999,6 +1000,7 @@ export default function HomePortal({
           const visibleFeatures = getVisibleFeatures(score);
 
           const QUICK_ACCESS: Array<{ id: string; label: string; icon: string }> = [
+            { id: 'workspace_console', label: 'Workspace', icon: '🧭' },
             { id: 'ledger', label: 'Ledger', icon: '📖' },
             { id: 'inventory', label: 'Inventory', icon: '📦' },
             { id: 'trust_centre', label: 'Trust Centre', icon: '🛡️' },
@@ -2621,6 +2623,18 @@ export default function HomePortal({
       {localActiveTab === 'inventory' && (
         <div className="animate-slide-up w-full">
           <BusinessInventory inventoryList={inventoryList} />
+        </div>
+      )}
+
+      {localActiveTab === 'workspace_console' && (
+        <div className="animate-slide-up w-full">
+          <React.Suspense fallback={<div className="p-8 text-center text-slate-400 font-mono text-xs animate-pulse">Loading workspace console...</div>}>
+            <SMMEWorkspaceConsole
+              businessInfo={businessInfo}
+              bookkeepingList={bookkeepingList}
+              onNavigateToTab={setActiveTab}
+            />
+          </React.Suspense>
         </div>
       )}
 

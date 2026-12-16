@@ -22,6 +22,7 @@ import {
   Bot
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import type { UserRole } from '../../types';
 
 interface NavItem {
   label: string;
@@ -41,9 +42,10 @@ interface MobileNavProps {
   onNavigate?: (tab: string) => void;
   activeTab?: string;
   trustScore?: number;
+  role?: UserRole;
 }
 
-export function MobileNav({ onNavigate, activeTab, trustScore }: MobileNavProps) {
+export function MobileNav({ onNavigate, activeTab, trustScore, role }: MobileNavProps) {
   const [isOpen, setIsOpen] = useState(false);
   const navigate = useNavigate();
   
@@ -76,13 +78,16 @@ export function MobileNav({ onNavigate, activeTab, trustScore }: MobileNavProps)
     { label: 'Field Agent OS', icon: <Building className="w-4 h-4" />, href: '/agent', description: 'On-site verification portal' },
   ];
 
-  const backendItems: NavItem[] = [
+  // Used to show to every visitor regardless of role -- a trader saw real
+  // links to admin-only destinations that BackendAccessGuard would just
+  // reject them from on click. Same fix as Header.tsx's identical group.
+  const backendItems: NavItem[] = role === 'admin' ? [
     // Used to point at '/admin?tab=agents', which the admin Command
     // Centre never reads -- see Header.tsx's identical fix for this link.
     { label: 'Agent Network & Orchestrator', icon: <Bot className="w-4 h-4 text-indigo-400" />, href: '/agents', badge: 'AI Agents', description: 'Multi-agent orchestration & cluster' },
     { label: 'Command Centre', icon: <Terminal className="w-4 h-4 text-emerald-400" />, href: '/admin', badge: 'Director', description: 'Executive server telemetry & monitoring' },
     { label: 'Automation Engine', icon: <Cpu className="w-4 h-4 text-purple-400" />, href: '/automations', badge: 'Backend', description: 'Webhooks & automated triggers' },
-  ];
+  ] : [];
 
   const handleItemClick = (item: NavItem) => {
     setIsOpen(false);
@@ -253,7 +258,8 @@ export function MobileNav({ onNavigate, activeTab, trustScore }: MobileNavProps)
               </div>
             </div>
             
-            {/* Backend & Admin Modules */}
+            {/* Backend & Admin Modules -- admin role only, see backendItems above */}
+            {backendItems.length > 0 && (
             <div className="space-y-2">
               <p className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-widest px-1 flex items-center gap-1.5">
                 <Terminal className="w-3.5 h-3.5 text-emerald-400" /> Backend & Infrastructure
@@ -288,6 +294,7 @@ export function MobileNav({ onNavigate, activeTab, trustScore }: MobileNavProps)
                 ))}
               </div>
             </div>
+            )}
 
             {/* Support & Quick QR Verify Shortcut */}
             <div className="space-y-2 pt-2 border-t border-slate-800">

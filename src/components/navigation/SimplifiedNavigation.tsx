@@ -1,5 +1,4 @@
 import React from 'react';
-import { getTrustTier } from '../../lib/score/trustScale';
 
 export const NAVIGATION = {
   // Primary navigation - always visible (Max 7 items)
@@ -14,29 +13,11 @@ export const NAVIGATION = {
   ],
 };
 
-// Progressive disclosure by trust tier. This used to have 5 "levels" keyed
-// off ad hoc score cutoffs (400/600/700/800) that didn't match the canonical
-// tier boundaries in src/lib/score/trustScale.ts, AND level_2/level_3/level_4
-// were byte-for-byte identical arrays -- a user's tier badge could advance
-// Silver -> Gold -> Platinum while literally nothing here changed. There are
-// only 7 primary nav items and all of them are already visible by Silver, so
-// there's nothing real left to gate at Gold/Platinum/Diamond -- rather than
-// fabricate a 5th tier's worth of fake locks, this now has exactly as many
-// distinct levels as there are real unlocks, aligned to the real tier
-// thresholds (600 = Silver, 750 = Gold) instead of invented numbers.
-export const FEATURE_REVEAL = {
-  bronze: ['home', 'business', 'trust', 'learn', 'community'],
-  silver: ['home', 'business', 'trust', 'funding', 'learn', 'community'],
-  gold: ['home', 'business', 'trust', 'funding', 'marketplace', 'learn', 'community'],
-};
-
-// Map a real trust score to its visible feature set via the canonical tier
-// (bronze/silver/gold/platinum/diamond) -- platinum and diamond share gold's
-// full-unlock set since every primary nav item is already visible from gold.
-export function getVisibleFeatures(trustScore: number): string[] {
-  const tier = getTrustTier(trustScore).id;
-  if (tier === 'bronze') return FEATURE_REVEAL.bronze;
-  if (tier === 'silver') return FEATURE_REVEAL.silver;
-  return FEATURE_REVEAL.gold;
-}
+// Progressive disclosure by trust tier used to live here (FEATURE_REVEAL/
+// getVisibleFeatures), but only ever gated these 7 top-level categories --
+// every sub-tab inside an unlocked category was fully reachable with no
+// further gating, and a separate JourneyNavigation.tsx widget duplicated
+// the concept with its own, disagreeing thresholds. Both are now unified
+// in src/lib/journey/featureVisibility.ts, which also covers every
+// sub-tab id -- see isFeatureVisible()/getVisibleIds() there.
 

@@ -99,7 +99,7 @@ import { QuickActionGrid } from './home/QuickActionGrid';
 const BusinessQRCardModal = React.lazy(() => import('./public/BusinessQRCardModal').then(m => ({ default: m.BusinessQRCardModal })));
 
 // Navigation additions
-import { NAVIGATION, getVisibleFeatures } from './navigation/SimplifiedNavigation';
+import { NAVIGATION } from './navigation/SimplifiedNavigation';
 import { MobileNav } from './navigation/MobileNav';
 import { Card } from './ui/Card';
 import { StatusBadge } from './ui/StatusBadge';
@@ -153,7 +153,8 @@ const OwnerGovernanceHub = React.lazy(() => import('./admin/OwnerGovernanceHub')
 import { SaleItem, InventoryItem, SLAContract, Supplier, WholesaleItem } from '../types';
 import { getMissionsForStage, STAGES } from '../lib/onboarding/OnboardingEngine';
 import { getCurrentBusinessLevel } from '../lib/journey/business-levels';
-import { TRUST_SCORE_BASELINE, isFundingReady } from '../lib/score/trustScale';
+import { TRUST_SCORE_BASELINE, isFundingReady, getTrustTier } from '../lib/score/trustScale';
+import { isFeatureVisible, tierRequiredFor } from '../lib/journey/featureVisibility';
 import { referralNetwork } from '../lib/network/referrals';
 import { getZoneCaptainApplication, submitZoneCaptainApplication } from '../lib/network/zoneCaptains';
 import { Breadcrumbs } from './navigation/Breadcrumbs';
@@ -643,14 +644,6 @@ export default function HomePortal({
   useEffect(() => {
     setEditedPhone(user?.phone || '');
   }, [user?.phone]);
-  // Was defaulted to true "for frictionless reviewer evaluation" -- that
-  // meant every real user, not just reviewers, saw every nav tab unlocked
-  // on day one regardless of trust score, bypassing the real progressive-
-  // disclosure gating below entirely. Defaults to real Strict Mode now;
-  // the "Unlock All (Evaluation)" button still lets anyone opt into the
-  // unlocked view manually.
-  const [forceUnlockAll, setForceUnlockAll] = useState(false);
-
   // Simplify navigation (pre-launch refinement): the full 7-category +
   // sub-tab navigation below stays fully reachable -- nothing is removed --
   // but on the home landing it's collapsed behind a "More sections" toggle
@@ -994,12 +987,15 @@ export default function HomePortal({
           };
 
           const currentMainTab = getActiveMainTab(localActiveTab);
-          
-          // Progressive disclosure filter by Trust Score
-          const score = businessInfo.trustScore ?? 685;
-          const visibleFeatures = getVisibleFeatures(score);
 
-          const QUICK_ACCESS: Array<{ id: string; label: string; icon: string }> = [
+          // Progressive disclosure filter by Trust Score -- the single
+          // coordinated engine (src/lib/journey/featureVisibility.ts)
+          // replaces the old category-only FEATURE_REVEAL/getVisibleFeatures
+          // and covers every sub-tab id too, not just the 7 primary
+          // categories.
+          const score = businessInfo.trustScore ?? 685;
+
+          const QUICK_ACCESS_ALL: Array<{ id: string; label: string; icon: string }> = [
             { id: 'workspace_console', label: 'Workspace', icon: '🧭' },
             { id: 'ledger', label: 'Ledger', icon: '📖' },
             { id: 'inventory', label: 'Inventory', icon: '📦' },
@@ -1007,7 +1003,41 @@ export default function HomePortal({
             { id: 'compliance', label: 'Compliance', icon: '⚖️' },
             { id: 'funder_matches', label: 'Funding', icon: '💰' },
           ];
+          const QUICK_ACCESS = QUICK_ACCESS_ALL.filter((item) => isFeatureVisible(item.id, score));
           const navExpanded = showMoreNav || currentMainTab !== 'home';
+
+          // Shared lock-aware sub-tab button -- same 🔒/disabled treatment
+          // the primary categories already used, now applied consistently
+          // to every sub-tab instead of only gating at the category level.
+          const renderSubTabButton = (id: string, label: string, options?: { activeIds?: string[]; navigateTo?: string }) => {
+            const locked = !isFeatureVisible(id, score);
+            const activeIds = options?.activeIds || [id];
+            const isActive = activeIds.includes(localActiveTab);
+            if (locked) {
+              const requiredTier = tierRequiredFor(id);
+              return (
+                <div
+                  key={id}
+                  className="px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border border-slate-900/60 bg-slate-950/40 text-slate-600 flex items-center gap-1.5 opacity-60 cursor-not-allowed select-none"
+                  title={`Requires ${requiredTier.charAt(0).toUpperCase()}${requiredTier.slice(1)} tier to unlock`}
+                >
+                  <span>🔒</span>
+                  <span>{label}</span>
+                </div>
+              );
+            }
+            return (
+              <button
+                key={id}
+                onClick={() => setActiveTab(options?.navigateTo || id)}
+                className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
+                  isActive ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                {label}
+              </button>
+            );
+          };
 
           return (
             <div className="space-y-4 mb-6" id="central-command-pills">
@@ -1049,7 +1079,7 @@ export default function HomePortal({
               <div className="bg-slate-950/85 border border-slate-800 p-4.5 rounded-2xl shadow-2xl flex flex-wrap items-center justify-between gap-4">
                 <div className="flex flex-wrap gap-2">
                   {NAVIGATION.primary.map((item) => {
-                    const isVisible = forceUnlockAll || visibleFeatures.includes(item.id);
+                    const isVisible = isFeatureVisible(item.id, score);
                     const isActive = currentMainTab === item.id;
                     
                     if (!isVisible) {
@@ -1093,22 +1123,16 @@ export default function HomePortal({
                   })}
                 </div>
 
-                {/* Demo Control / Evaluation Toggles */}
+                {/* Real Trust Tier badge -- used to be an ad hoc 0-4
+                    numbering unrelated to the canonical tier names, right
+                    next to an unguarded "Unlock All (Evaluation)" button
+                    that bypassed all gating for any visitor. Both removed;
+                    this now shows the real tier this same gating is based
+                    on, and there is no bypass. */}
                 <div className="flex items-center gap-2 bg-slate-900/50 px-3 py-1.5 rounded-xl border border-slate-800/60">
-                  <span className="text-[10px] font-mono font-bold text-slate-400">🛡️ TRUST LEVEL {score >= 800 ? '4' : score >= 700 ? '3' : score >= 600 ? '2' : score >= 400 ? '1' : '0'}</span>
-                  <button 
-                    onClick={() => {
-                      setForceUnlockAll(!forceUnlockAll);
-                      triggerNotification("Disclosure Override 🛡️", forceUnlockAll ? "Showing strict Trust-restricted tabs." : "Unlocked all tabs for reviewer evaluation.", "info");
-                    }}
-                    className={`text-[9px] font-mono font-black uppercase tracking-wider px-2 py-0.5 rounded border transition-all ${
-                      forceUnlockAll 
-                        ? 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20 hover:bg-indigo-500/20'
-                        : 'bg-slate-950 text-slate-500 border-slate-800 hover:text-slate-400'
-                    }`}
-                  >
-                    {forceUnlockAll ? 'Strict Mode' : 'Unlock All (Evaluation)'}
-                  </button>
+                  <span className="text-[10px] font-mono font-bold text-slate-400">
+                    🛡️ {getTrustTier(score).name.toUpperCase()} TIER
+                  </span>
                 </div>
               </div>
 
@@ -1121,239 +1145,57 @@ export default function HomePortal({
 
                   {currentMainTab === 'business' && (
                     <>
-                      <button
-                        onClick={() => setActiveTab('ledger')}
-                        className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
-                          localActiveTab === 'ledger' ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
-                        }`}
-                      >
-                        📖 Bookkeeping Ledger
-                      </button>
-                      <button
-                        onClick={() => setActiveTab('inventory')}
-                        className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
-                          localActiveTab === 'inventory' ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
-                        }`}
-                      >
-                        📦 Township Inventory
-                      </button>
-                      <button
-                        onClick={() => setActiveTab('kazang')}
-                        className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
-                          localActiveTab === 'kazang' ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
-                        }`}
-                      >
-                        ⚡ Lesaka Terminal
-                      </button>
-                      <button
-                        onClick={() => setActiveTab('procure')}
-                        className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
-                          localActiveTab === 'procure' ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
-                        }`}
-                      >
-                        🛒 Impact Reports
-                      </button>
-                      <button
-                        onClick={() => setActiveTab('compliance')}
-                        className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
-                          localActiveTab === 'compliance' ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
-                        }`}
-                      >
-                        ⚖️ Compliance Status
-                      </button>
-                      <button
-                        onClick={() => setActiveTab('tiers')}
-                        className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
-                          localActiveTab === 'tiers' ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
-                        }`}
-                      >
-                        ⚙️ System Settings
-                      </button>
-                      <button
-                        onClick={() => setActiveTab('banking/connect')}
-                        className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
-                          localActiveTab === 'banking' || localActiveTab === 'banking/connect' || localActiveTab === 'bank_connect' ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
-                        }`}
-                      >
-                        🏦 Bank Connect Rails
-                      </button>
+                      {renderSubTabButton('ledger', '📖 Bookkeeping Ledger')}
+                      {renderSubTabButton('inventory', '📦 Township Inventory')}
+                      {renderSubTabButton('kazang', '⚡ Lesaka Terminal')}
+                      {renderSubTabButton('procure', '🛒 Impact Reports')}
+                      {renderSubTabButton('compliance', '⚖️ Compliance Status')}
+                      {renderSubTabButton('tiers', '⚙️ System Settings')}
+                      {renderSubTabButton('banking/connect', '🏦 Bank Connect Rails', { activeIds: ['banking', 'banking/connect', 'bank_connect'] })}
                     </>
                   )}
 
                   {currentMainTab === 'trust' && (
                     <>
-                      <button
-                        onClick={() => setActiveTab('trust_centre')}
-                        className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
-                          localActiveTab === 'trust_centre' ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
-                        }`}
-                      >
-                        🛡️ Trust Matrix Dashboard
-                      </button>
-                      <button
-                        onClick={() => setActiveTab('certificates')}
-                        className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
-                          localActiveTab === 'certificates' || localActiveTab === 'bizstore' ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
-                        }`}
-                      >
-                        📜 Verified Certificates
-                      </button>
-                      <button
-                        onClick={() => setActiveTab('my_passport')}
-                        className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
-                          localActiveTab === 'my_passport' ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
-                        }`}
-                      >
-                        📋 Business Passport & Profile
-                      </button>
-                      <button
-                        onClick={() => setActiveTab('municipality')}
-                        className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
-                          localActiveTab === 'municipality' ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
-                        }`}
-                      >
-                        🏛️ Municipality OS
-                      </button>
+                      {renderSubTabButton('trust_centre', '🛡️ Trust Matrix Dashboard')}
+                      {renderSubTabButton('certificates', '📜 Verified Certificates', { activeIds: ['certificates', 'bizstore'] })}
+                      {renderSubTabButton('my_passport', '📋 Business Passport & Profile')}
+                      {renderSubTabButton('municipality', '🏛️ Municipality OS')}
                     </>
                   )}
 
                   {currentMainTab === 'funding' && (
                     <>
-                      <button
-                        onClick={() => setActiveTab('funder_matches')}
-                        className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
-                          localActiveTab === 'funder_matches' ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
-                        }`}
-                      >
-                        💰 Funder Readiness Matches
-                      </button>
-                      <button
-                        onClick={() => setActiveTab('funding')}
-                        className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
-                          localActiveTab === 'funding' ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
-                        }`}
-                      >
-                        🪙 SEDA Capital Grants
-                      </button>
-                      <button
-                        onClick={() => setActiveTab('intelligence')}
-                        className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
-                          localActiveTab === 'intelligence' ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
-                        }`}
-                      >
-                        📊 Funder Market Intelligence
-                      </button>
-                      <button
-                        onClick={() => setActiveTab('investor_hub')}
-                        className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
-                          localActiveTab === 'investor_hub' ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
-                        }`}
-                      >
-                        📈 Portfolio InvestorHub & Impact
-                      </button>
-                      <button
-                        onClick={() => setActiveTab('investor')}
-                        className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
-                          localActiveTab === 'investor' ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
-                        }`}
-                      >
-                        🎙️ Pitch Presentation Builder
-                      </button>
+                      {renderSubTabButton('funder_matches', '💰 Funder Readiness Matches')}
+                      {renderSubTabButton('funding', '🪙 SEDA Capital Grants')}
+                      {renderSubTabButton('intelligence', '📊 Funder Market Intelligence')}
+                      {renderSubTabButton('investor_hub', '📈 Portfolio InvestorHub & Impact')}
+                      {renderSubTabButton('investor', '🎙️ Pitch Presentation Builder')}
                     </>
                   )}
 
                   {currentMainTab === 'marketplace' && (
                     <>
-                      <button
-                        onClick={() => setActiveTab('directory_search')}
-                        className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
-                          localActiveTab === 'directory_search' ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
-                        }`}
-                      >
-                        🛍️ Find Businesses & Spazas
-                      </button>
-                      <button
-                        onClick={() => setActiveTab('benefits')}
-                        className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
-                          localActiveTab === 'benefits' ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
-                        }`}
-                      >
-                        🎁 Free SMME Benefits Hub
-                      </button>
+                      {renderSubTabButton('directory_search', '🛍️ Find Businesses & Spazas')}
+                      {renderSubTabButton('benefits', '🎁 Free SMME Benefits Hub')}
                     </>
                   )}
 
                   {currentMainTab === 'learn' && (
                     <>
-                      <button
-                        onClick={() => setActiveTab('academy')}
-                        className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
-                          localActiveTab === 'academy' ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
-                        }`}
-                      >
-                        📚 Academy & SEDA Courses
-                      </button>
-                      <button
-                        onClick={() => setActiveTab('health')}
-                        className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
-                          localActiveTab === 'health' ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
-                        }`}
-                      >
-                        🩺 SMME Health Assessment
-                      </button>
-                      <button
-                        onClick={() => setActiveTab('ai_advisor')}
-                        className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
-                          localActiveTab === 'ai_advisor' ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
-                        }`}
-                      >
-                        🤖 Business AI Advisor
-                      </button>
-                      <button
-                        onClick={() => setActiveTab('onboarding')}
-                        className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
-                          localActiveTab === 'onboarding' ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
-                        }`}
-                      >
-                        🧭 15-Min Onboarding Guide
-                      </button>
+                      {renderSubTabButton('academy', '📚 Academy & SEDA Courses')}
+                      {renderSubTabButton('health', '🩺 SMME Health Assessment')}
+                      {renderSubTabButton('ai_advisor', '🤖 Business AI Advisor')}
+                      {renderSubTabButton('onboarding', '🧭 15-Min Onboarding Guide')}
                     </>
                   )}
 
                   {currentMainTab === 'community' && (
                     <>
-                      <button
-                        onClick={() => setActiveTab('community')}
-                        className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
-                          localActiveTab === 'community' ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
-                        }`}
-                      >
-                        👥 SMME Community & Network
-                      </button>
-                      <button
-                        onClick={() => setActiveTab('partners')}
-                        className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
-                          localActiveTab === 'partners' ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
-                        }`}
-                      >
-                        🤝 Regional Partner Hub
-                      </button>
-                      <button
-                        onClick={() => setActiveTab('network')}
-                        className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
-                          localActiveTab === 'network' ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
-                        }`}
-                      >
-                        🌐 Community Network Directory
-                      </button>
-                      <button
-                        onClick={() => setActiveTab('whatsapp')}
-                        className={`px-3 py-1.5 text-[10px] font-mono font-bold uppercase rounded-lg border transition-all cursor-pointer ${
-                          localActiveTab === 'whatsapp' ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400' : 'bg-slate-950/40 border-slate-900 text-slate-400 hover:text-slate-200'
-                        }`}
-                      >
-                        💬 WhatsApp Ledger Bot
-                      </button>
+                      {renderSubTabButton('community', '👥 SMME Community & Network')}
+                      {renderSubTabButton('partners', '🤝 Regional Partner Hub')}
+                      {renderSubTabButton('network', '🌐 Community Network Directory')}
+                      {renderSubTabButton('whatsapp', '💬 WhatsApp Ledger Bot')}
                     </>
                   )}
                 </div>
@@ -1419,14 +1261,21 @@ export default function HomePortal({
 
         {localActiveTab === 'home' && (
           <>
-            <JourneyNavigation 
+            <JourneyNavigation
               user={{
                 ...user,
                 verified: businessInfo.registered,
-                fundingReady: businessInfo.trustScore >= 750,
+                // Used to be an ad hoc >=750 inline here, disagreeing with
+                // the real Funding category's own unlock threshold
+                // (silver, >=600) elsewhere on this page. isFundingReady
+                // is the canonical, already-defined "ready to actually
+                // qualify for funding" signal (trustScale.ts) -- a
+                // deliberately stricter bar than merely being able to
+                // browse the Funding tab, not a disagreement with it.
+                fundingReady: isFundingReady(businessInfo.trustScore),
                 marketplaceActive: businessInfo.employees > 2,
                 exportReady: businessInfo.stage === 'compliant' || businessInfo.stage === 'banked'
-              }} 
+              }}
             />
 
             {/* CONTEXTUAL QUICK ACTION GRID BASED ON TRUST LEVEL */}
@@ -2304,7 +2153,30 @@ export default function HomePortal({
       </>
       )}
 
+      {/* Content-level enforcement, not just hiding the nav button -- a
+          stale link, a direct URL change, or a future dev mistake that
+          forgets to hide a button still can't render content the user
+          hasn't earned. Every sub-tab block below only ever renders once
+          this same isFeatureVisible check already passed. */}
+      {localActiveTab !== 'home' && !isFeatureVisible(localActiveTab, businessInfo.trustScore ?? 685) && (
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center space-y-3 max-w-lg mx-auto">
+          <div className="w-12 h-12 bg-slate-950 border border-slate-800 rounded-full flex items-center justify-center mx-auto text-2xl">🔒</div>
+          <h3 className="text-sm font-bold text-slate-100">This feature isn't unlocked yet</h3>
+          <p className="text-xs text-slate-400">
+            Requires {tierRequiredFor(localActiveTab).charAt(0).toUpperCase()}{tierRequiredFor(localActiveTab).slice(1)} tier. Grow your Trust Score to unlock it.
+          </p>
+          <button
+            onClick={() => setActiveTab('trust_centre')}
+            className="text-xs font-bold text-indigo-400 hover:text-indigo-300 cursor-pointer"
+          >
+            View Trust Centre →
+          </button>
+        </div>
+      )}
+
       <React.Suspense fallback={<div className="p-12 text-center text-slate-400 font-mono text-sm animate-pulse">Loading component...</div>}>
+      {localActiveTab !== 'home' && isFeatureVisible(localActiveTab, businessInfo.trustScore ?? 685) && (
+      <>
       {(localActiveTab === 'growth_journey' || localActiveTab === 'growth' || localActiveTab === 'transformation') && (
         <div className="animate-slide-up w-full">
           <OperationalGrowthJourney
@@ -2879,6 +2751,8 @@ export default function HomePortal({
           />
         </div>
       )}
+      </>
+      )}
 
       </React.Suspense>
       </main>
@@ -2956,7 +2830,7 @@ export default function HomePortal({
       )}
 
       {/* MOBILE BOTTOM NAVIGATION BAR & ACCESSIBLE DRAWER */}
-      <MobileNav onNavigate={setActiveTab} activeTab={localActiveTab} trustScore={businessInfo.id ? businessInfo.trustScore : undefined} />
+      <MobileNav onNavigate={setActiveTab} activeTab={localActiveTab} trustScore={businessInfo.id ? businessInfo.trustScore : undefined} role={user?.role} />
 
       <CelebrationEngine businessId={businessInfo.id} completedMilestoneIds={completedMilestoneIds} />
 

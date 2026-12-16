@@ -18,6 +18,7 @@ import { getDirectoryService, DirectoryListing } from '../../lib/directory/direc
 import { useAuth } from '../../lib/AuthContext';
 import AuthModal from '../AuthModal';
 import { GoogleOAuthButton } from '../auth/GoogleOAuthButton';
+import type { UserRole } from '../../types';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -28,6 +29,12 @@ interface NavItem {
   icon: React.ReactNode;
   description: string;
   badge?: string;
+  // Every link here used to be shown to every visitor regardless of role --
+  // a trader saw real links to Municipality OS, Command Centre, Agent
+  // Network, Automation Engine etc. that RequireSignedIn/BackendAccessGuard
+  // would just reject them from on click. Matches those guards' own escape
+  // hatch: admin always sees everything.
+  requiredRole?: UserRole;
 }
 
 interface NavGroup {
@@ -146,6 +153,7 @@ const NAV_GROUPS: NavGroup[] = [
         icon: <MapPin className="w-4 h-4 text-rose-400" />,
         description: 'Local government tools & licencing',
         badge: 'Gov',
+        requiredRole: 'municipal',
       },
       {
         label: 'Agency Hub & Captains',
@@ -165,6 +173,7 @@ const NAV_GROUPS: NavGroup[] = [
         href: '/funder',
         icon: <PieChart className="w-4 h-4 text-cyan-400" />,
         description: 'Institutional funder analytics',
+        requiredRole: 'investor',
       },
       {
         label: 'Community Network',
@@ -183,6 +192,7 @@ const NAV_GROUPS: NavGroup[] = [
         icon: <Crown className="w-4 h-4 text-amber-400" />,
         description: 'Onboard/remove stakeholders, system configs & feature flags',
         badge: 'Owner',
+        requiredRole: 'admin',
       },
       {
         // Used to point at '/admin?tab=agents' -- the admin Command
@@ -195,6 +205,7 @@ const NAV_GROUPS: NavGroup[] = [
         icon: <Bot className="w-4 h-4 text-indigo-400" />,
         description: 'Multi-agent orchestration, cluster telemetry & dispatch',
         badge: 'AI Agents',
+        requiredRole: 'admin',
       },
       {
         label: 'Command Centre',
@@ -202,6 +213,7 @@ const NAV_GROUPS: NavGroup[] = [
         icon: <Terminal className="w-4 h-4 text-emerald-400" />,
         description: 'Executive telemetry, system logs & monitoring',
         badge: 'Director',
+        requiredRole: 'admin',
       },
       {
         label: 'Automation Engine',
@@ -209,6 +221,7 @@ const NAV_GROUPS: NavGroup[] = [
         icon: <Cpu className="w-4 h-4 text-purple-400" />,
         description: 'Workflow scenarios, webhooks & backend triggers',
         badge: 'Backend',
+        requiredRole: 'admin',
       },
       {
         label: 'API Gateway',
@@ -216,6 +229,7 @@ const NAV_GROUPS: NavGroup[] = [
         icon: <Server className="w-4 h-4 text-blue-400" />,
         description: 'Central proxy, rate limiting & endpoint stats',
         badge: 'Infra',
+        requiredRole: 'admin',
       },
       {
         label: 'Obsidian Docs Hub',
@@ -223,6 +237,7 @@ const NAV_GROUPS: NavGroup[] = [
         icon: <Layers className="w-4 h-4 text-cyan-400" />,
         description: 'System architectural blueprints & operational logs',
         badge: 'Admin',
+        requiredRole: 'admin',
       },
       {
         label: 'Environment Config',
@@ -230,6 +245,7 @@ const NAV_GROUPS: NavGroup[] = [
         icon: <Settings className="w-4 h-4 text-amber-400" />,
         description: 'Secrets verification, API keys & runtime checks',
         badge: 'Config',
+        requiredRole: 'admin',
       },
       {
         label: 'Commerce & Stock POS',
@@ -378,6 +394,17 @@ export function Header({
 }: HeaderProps) {
   const { user, logout } = useAuth();
   const isAuthenticated = propIsAuth || !!user;
+
+  // Filters out cross-portal links the signed-in user's role can't use --
+  // same escape hatch RequireSignedIn/BackendAccessGuard already give
+  // admin. Groups that end up with no visible items (e.g. "Backend &
+  // Control" for a trader) are dropped entirely rather than shown empty.
+  const visibleNavGroups = NAV_GROUPS
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => !item.requiredRole || item.requiredRole === user?.role || user?.role === 'admin'),
+    }))
+    .filter((group) => group.items.length > 0);
   const navigate = useNavigate();
   const scrolled = useScrolled();
   const [megaOpen, setMegaOpen] = useState(false);
@@ -699,7 +726,7 @@ export function Header({
                 {megaOpen && (
                   <div id="mega-menu">
                     <MegaMenu
-                      groups={NAV_GROUPS}
+                      groups={visibleNavGroups}
                       onNavigate={handleNavItem}
                       onClose={() => setMegaOpen(false)}
                     />
@@ -899,7 +926,7 @@ export function Header({
               )}
 
               {/* Nav groups */}
-              {NAV_GROUPS.map((group) => (
+              {visibleNavGroups.map((group) => (
                 <div key={group.group}>
                   <button
                     onClick={() =>

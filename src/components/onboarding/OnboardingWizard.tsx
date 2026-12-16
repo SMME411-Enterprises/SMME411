@@ -30,7 +30,6 @@ import {
   MapPin,
   Briefcase
 } from 'lucide-react';
-import { JourneyBasedOnboarding } from './JourneyBasedOnboarding';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { UnifiedForm } from '../ui/UnifiedForm';
@@ -278,7 +277,7 @@ export function OnboardingWizard() {
         setIdResult(data);
         if (data.auditLogs) setAuditLogs(data.auditLogs);
         markStepComplete('identity');
-        setNotification('✅ Owner Identity verified! +50 Trust Points awarded');
+        setNotification('✅ Owner Identity verified! +40 Trust Points awarded');
       } else {
         setNotification(`❌ ID verification error: ${data.error || 'ID check failed'}`);
       }
@@ -940,7 +939,7 @@ export function OnboardingWizard() {
                       </div>
 
                       <p className="text-xs text-slate-400">
-                        ID number format check (Luhn algorithm checksum) (+50 Trust Points).
+                        ID number format check (Luhn algorithm checksum) (+40 Trust Points).
                       </p>
                     </div>
 
@@ -951,7 +950,7 @@ export function OnboardingWizard() {
                             <CheckCircle2 className="w-4 h-4" /> ID Format Verified
                           </span>
                           <span className="text-[10px] font-mono bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full">
-                            +50 Trust Points
+                            +40 Trust Points
                           </span>
                         </div>
                         <p className="text-xs text-slate-300">

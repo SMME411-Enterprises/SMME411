@@ -88,7 +88,11 @@ export function WelcomeMoment({ user, onNavigate }: WelcomeMomentProps) {
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mt-3">
             <button
-              onClick={() => onNavigate?.('verify/phone')}
+              // HomePortal's normalizeTabName has no mapping for
+              // 'verify/phone' -- it passed through unchanged and rendered
+              // a blank content area (no tab is ever named that). Phone
+              // verification lives in the real Trust Centre tab.
+              onClick={() => onNavigate?.('trust_centre')}
               className="flex items-center justify-between px-3.5 py-2.5 bg-slate-800/90 hover:bg-slate-700/80 border border-slate-700/60 rounded-lg text-xs font-medium text-slate-200 hover:text-slate-100 transition-all cursor-pointer group"
             >
               <div className="flex items-center gap-2">
@@ -99,7 +103,10 @@ export function WelcomeMoment({ user, onNavigate }: WelcomeMomentProps) {
             </button>
 
             <button
-              onClick={() => onNavigate?.('business/add')}
+              // Same bug as above -- 'business/add' isn't a real tab id.
+              // CIPC verification lives in the real Compliance tab
+              // (ComplianceTracker.tsx's onCIPCRegister).
+              onClick={() => onNavigate?.('compliance')}
               className="flex items-center justify-between px-3.5 py-2.5 bg-slate-800/90 hover:bg-slate-700/80 border border-slate-700/60 rounded-lg text-xs font-medium text-slate-200 hover:text-slate-100 transition-all cursor-pointer group"
             >
               <div className="flex items-center gap-2">

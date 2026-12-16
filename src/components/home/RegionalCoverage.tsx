@@ -1,12 +1,49 @@
-import React from 'react';
-import { MapPin, CheckCircle2, Award, ShieldCheck, Globe } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { MapPin, Award, ArrowRight, Loader2 } from 'lucide-react';
+import { api } from '../../lib/api/APIClient';
+import { Card } from '../ui/Card';
+import { StatusBadge } from '../ui/StatusBadge';
+
+// This used to headline "Verified Local Success Stories -- Real growth
+// metrics from active traders" over 3 entirely hardcoded, fictional case
+// studies (Soweto spaza, Musina farm stall, Makhanda tech startup) shown
+// as real to every visitor, including funders/investors browsing the
+// homepage. The real success-stories system already exists (GET
+// /api/public/success-stories, backend/routes/public.js, reading the
+// real success_stories table) and is used honestly by
+// PublicSuccessStories.tsx on /about -- this now reads the same real
+// endpoint instead of its own fictional cards.
+interface SuccessStory {
+  id: string;
+  title: string;
+  description: string;
+  businessName: string;
+  province: string | null;
+  storyType: string;
+  beforeScore: number | null;
+  afterScore: number | null;
+}
 
 export function RegionalCoverage() {
   const regions = [
     'Gauteng', 'Western Cape', 'KwaZulu-Natal', 'Eastern Cape',
     'Free State', 'Limpopo', 'Mpumalanga', 'North West', 'Northern Cape'
   ];
-  
+
+  const [stories, setStories] = useState<SuccessStory[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    api.get<{ success: boolean; stories: SuccessStory[] }>('/public/success-stories')
+      .then(res => {
+        if (!cancelled) setStories((res.stories || []).slice(0, 3));
+      })
+      .catch(() => { /* stays empty -- honest empty state below */ })
+      .finally(() => { if (!cancelled) setIsLoading(false); });
+    return () => { cancelled = true; };
+  }, []);
+
   return (
     <section className="space-y-10 text-left" id="home-regional-coverage">
       
@@ -49,107 +86,61 @@ export function RegionalCoverage() {
             id="success-stories-heading"
           >
             <Award className="w-5 h-5 text-yellow-400" />
-            Verified Local Success Stories
+            Local Success Stories
           </h3>
           <p className="text-xxs uppercase tracking-wider font-mono font-black text-slate-500">
-            Real growth metrics from active traders
+            Shared directly by SMME411 businesses
           </p>
         </div>
 
-        <div 
-          className="grid grid-cols-1 md:grid-cols-3 gap-5" 
-          id="success-stories-grid"
-        >
-          {/* Story 1: Soweto */}
-          <div 
-            className="group relative bg-gradient-to-br from-slate-900 to-slate-950 border border-slate-800 hover:border-emerald-500/30 rounded-2xl p-6 shadow-xl space-y-4 transition-all duration-300 hover:scale-[1.01] select-none" 
-            id="story-soweto"
-          >
-            {/* Header with status badge */}
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5 text-xs text-slate-400 font-semibold font-sans">
-                <MapPin className="w-4 h-4 text-rose-500" />
-                Soweto, Gauteng
-              </div>
-              <span className="text-[9px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2.5 py-0.5 rounded-full font-mono font-black uppercase tracking-widest leading-none">
-                🟢 Funded
-              </span>
-            </div>
-
-            <div className="space-y-1">
-              <div className="text-xs text-slate-500 font-mono uppercase tracking-wider">Business Type</div>
-              <h4 className="text-base font-extrabold text-slate-100">Spaza Shop</h4>
-            </div>
-
-            <div className="pt-3 border-t border-slate-900 flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-              <span className="text-xs font-bold text-emerald-400 font-mono tracking-tight">R 25,000 funding approved</span>
-            </div>
-            
-            {/* Ambient hover line */}
-            <div className="absolute bottom-0 left-4 right-4 h-0.5 bg-gradient-to-r from-emerald-500/0 via-emerald-500/30 to-emerald-500/0 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+        {isLoading ? (
+          <div className="flex items-center justify-center py-10 text-slate-500">
+            <Loader2 className="w-5 h-5 animate-spin" />
           </div>
-
-          {/* Story 2: Musina */}
-          <div 
-            className="group relative bg-gradient-to-br from-slate-900 to-slate-950 border border-slate-800 hover:border-blue-500/30 rounded-2xl p-6 shadow-xl space-y-4 transition-all duration-300 hover:scale-[1.01] select-none" 
-            id="story-musina"
+        ) : stories.length === 0 ? (
+          <Card radius="2xl" padding="md" className="text-center space-y-2">
+            <p className="text-xs text-slate-400">No success stories published yet -- be the first to share yours.</p>
+            <a href="/about" className="text-xs font-bold text-emerald-400 hover:text-emerald-300 inline-flex items-center gap-1">
+              Share Your Success Journey <ArrowRight className="w-3.5 h-3.5" />
+            </a>
+          </Card>
+        ) : (
+          <div
+            className="grid grid-cols-1 md:grid-cols-3 gap-5"
+            id="success-stories-grid"
           >
-            {/* Header with status badge */}
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5 text-xs text-slate-400 font-semibold font-sans">
-                <MapPin className="w-4 h-4 text-rose-500" />
-                Musina, Limpopo
-              </div>
-              <span className="text-[9px] bg-blue-500/10 text-blue-400 border border-blue-500/25 px-2.5 py-0.5 rounded-full font-mono font-black uppercase tracking-widest leading-none">
-                🔵 Compliant
-              </span>
-            </div>
+            {stories.map(story => (
+              <Card
+                key={story.id}
+                radius="2xl"
+                padding="md"
+                className="space-y-4 shadow-xl transition-all duration-300 hover:scale-[1.01] hover:border-emerald-500/30 select-none"
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1.5 text-xs text-slate-400 font-semibold font-sans">
+                    <MapPin className="w-4 h-4 text-rose-500" />
+                    {story.businessName}{story.province ? `, ${story.province}` : ''}
+                  </div>
+                  <StatusBadge tone="success" size="xs" label={story.storyType} />
+                </div>
 
-            <div className="space-y-1">
-              <div className="text-xs text-slate-500 font-mono uppercase tracking-wider">Business Type</div>
-              <h4 className="text-base font-extrabold text-slate-100">Farm Stall</h4>
-            </div>
+                <div className="space-y-1">
+                  <h4 className="text-base font-extrabold text-slate-100">{story.title}</h4>
+                  <p className="text-xs text-slate-400 leading-relaxed line-clamp-2">{story.description}</p>
+                </div>
 
-            <div className="pt-3 border-t border-slate-900 flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-blue-400 shrink-0" />
-              <span className="text-xs font-bold text-blue-400 font-mono tracking-tight">Formalized business registration</span>
-            </div>
-            
-            {/* Ambient hover line */}
-            <div className="absolute bottom-0 left-4 right-4 h-0.5 bg-gradient-to-r from-blue-500/0 via-blue-500/30 to-blue-500/0 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                {story.beforeScore != null && story.afterScore != null && (
+                  <div className="pt-3 border-t border-slate-900 flex items-center gap-2">
+                    <Award className="w-4 h-4 text-emerald-400 shrink-0" />
+                    <span className="text-xs font-bold text-emerald-400 font-mono tracking-tight">
+                      Trust Score {story.beforeScore} → {story.afterScore}
+                    </span>
+                  </div>
+                )}
+              </Card>
+            ))}
           </div>
-
-          {/* Story 3: Makhanda */}
-          <div 
-            className="group relative bg-gradient-to-br from-slate-900 to-slate-950 border border-slate-800 hover:border-indigo-500/30 rounded-2xl p-6 shadow-xl space-y-4 transition-all duration-300 hover:scale-[1.01] select-none" 
-            id="story-makhanda"
-          >
-            {/* Header with status badge */}
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5 text-xs text-slate-400 font-semibold font-sans">
-                <MapPin className="w-4 h-4 text-rose-500" />
-                Makhanda, Eastern Cape
-              </div>
-              <span className="text-[9px] bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-2.5 py-0.5 rounded-full font-mono font-black uppercase tracking-widest leading-none">
-                ⭐ Score Ready
-              </span>
-            </div>
-
-            <div className="space-y-1">
-              <div className="text-xs text-slate-500 font-mono uppercase tracking-wider">Business Type</div>
-              <h4 className="text-base font-extrabold text-slate-100">Tech Startup</h4>
-            </div>
-
-            <div className="pt-3 border-t border-slate-900 flex items-center gap-2">
-              <Globe className="w-4 h-4 text-indigo-400 shrink-0" />
-              <span className="text-xs font-bold text-indigo-400 font-mono tracking-tight">Trust Score 720 → funding ready</span>
-            </div>
-            
-            {/* Ambient hover line */}
-            <div className="absolute bottom-0 left-4 right-4 h-0.5 bg-gradient-to-r from-indigo-500/0 via-indigo-500/30 to-indigo-500/0 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-          </div>
-        </div>
+        )}
       </div>
 
     </section>

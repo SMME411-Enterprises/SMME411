@@ -5,16 +5,16 @@ import BackButton from '../ui/BackButton';
 import { Header } from '../layout/Header';
 import { Footer } from '../layout/Footer';
 import {
-  Shield, 
-  FileText, 
-  CreditCard, 
-  CheckCircle, 
-  Building2, 
-  Banknote, 
-  TrendingUp, 
-  Sparkles, 
-  HelpCircle, 
-  ArrowRight, 
+  Shield,
+  FileText,
+  CreditCard,
+  CheckCircle,
+  Building2,
+  Banknote,
+  TrendingUp,
+  Sparkles,
+  HelpCircle,
+  ArrowRight,
   SlidersHorizontal,
   RefreshCw,
   Clock,
@@ -26,8 +26,10 @@ import {
   MapPin,
   Percent,
   ArrowLeft,
-  X
+  X,
+  Lock
 } from 'lucide-react';
+import { getInvestorTier } from '../../lib/journey/roleProgress';
 import { supabase } from '../../lib/db/supabase';
 import { FunderTier, FunderProfile, FunderApplication, funderTierPricing } from '../../lib/funders/FunderTypes';
 import FundingPipeline from '../dashboard/FundingPipeline';
@@ -100,6 +102,16 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
 
   // Interactive tabs inside Funder Dashboard
   const [dashboardTab, setDashboardTab] = useState<'pipeline' | 'portfolio' | 'transacting'>('pipeline');
+
+  // Progressive disclosure: Portfolio unlocks once this funder has actually
+  // had an application underwritten; Transacting unlocks once real money
+  // has moved. See src/lib/journey/roleProgress.ts.
+  const investorTier = getInvestorTier({
+    applications_approved: activeFunder?.applicationsApproved,
+    total_disbursed: activeFunder?.totalDisbursed
+  });
+  const portfolioLocked = investorTier === 'new';
+  const transactingLocked = investorTier !== 'disbursing';
 
   // DB Data
   const [businesses, setBusinesses] = useState<any[]>([]);
@@ -1005,24 +1017,34 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                 </button>
 
                 <button
-                  onClick={() => setDashboardTab('portfolio')}
-                  className={`text-xxs font-black px-4.5 py-2 rounded-xl uppercase tracking-wider border cursor-pointer transition-all ${
-                    dashboardTab === 'portfolio'
-                      ? 'bg-emerald-600/10 border-emerald-600 text-emerald-400 shadow-sm'
-                      : 'border-slate-800 hover:border-slate-700 hover:bg-slate-900 text-slate-400'
+                  onClick={() => !portfolioLocked && setDashboardTab('portfolio')}
+                  disabled={portfolioLocked}
+                  title={portfolioLocked ? 'Unlocks once you have approved your first application' : undefined}
+                  className={`text-xxs font-black px-4.5 py-2 rounded-xl uppercase tracking-wider border transition-all flex items-center gap-1.5 ${
+                    portfolioLocked
+                      ? 'border-slate-800 text-slate-600 cursor-not-allowed opacity-60'
+                      : dashboardTab === 'portfolio'
+                      ? 'bg-emerald-600/10 border-emerald-600 text-emerald-400 shadow-sm cursor-pointer'
+                      : 'border-slate-800 hover:border-slate-700 hover:bg-slate-900 text-slate-400 cursor-pointer'
                   }`}
                 >
+                  {portfolioLocked && <Lock className="w-3 h-3" />}
                   Active SMME Portfolio ({activeLoans.length})
                 </button>
 
                 <button
-                  onClick={() => setDashboardTab('transacting')}
-                  className={`text-xxs font-black px-4.5 py-2 rounded-xl uppercase tracking-wider border cursor-pointer transition-all ${
-                    dashboardTab === 'transacting'
-                      ? 'bg-indigo-600/10 border-indigo-600 text-indigo-400 shadow-sm'
-                      : 'border-slate-800 hover:border-slate-700 hover:bg-slate-900 text-slate-400'
+                  onClick={() => !transactingLocked && setDashboardTab('transacting')}
+                  disabled={transactingLocked}
+                  title={transactingLocked ? 'Unlocks once a real disbursement has been confirmed' : undefined}
+                  className={`text-xxs font-black px-4.5 py-2 rounded-xl uppercase tracking-wider border transition-all flex items-center gap-1.5 ${
+                    transactingLocked
+                      ? 'border-slate-800 text-slate-600 cursor-not-allowed opacity-60'
+                      : dashboardTab === 'transacting'
+                      ? 'bg-indigo-600/10 border-indigo-600 text-indigo-400 shadow-sm cursor-pointer'
+                      : 'border-slate-800 hover:border-slate-700 hover:bg-slate-900 text-slate-400 cursor-pointer'
                   }`}
                 >
+                  {transactingLocked && <Lock className="w-3 h-3" />}
                   Fee Transactions ({transactions.length})
                 </button>
               </div>
@@ -1522,7 +1544,16 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
               )}
 
               {/* TAB 2: ACTIVE PORTFOLIO */}
-              {dashboardTab === 'portfolio' && (
+              {dashboardTab === 'portfolio' && portfolioLocked && (
+                <div className="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center space-y-3 max-w-md mx-auto">
+                  <div className="w-12 h-12 bg-slate-950 border border-slate-800 rounded-full flex items-center justify-center mx-auto">
+                    <Lock className="w-5 h-5 text-slate-500" />
+                  </div>
+                  <h3 className="text-sm font-bold text-slate-100">Portfolio isn't unlocked yet</h3>
+                  <p className="text-xs text-slate-400">Approve your first application to see it appear here as an active SMME portfolio account.</p>
+                </div>
+              )}
+              {dashboardTab === 'portfolio' && !portfolioLocked && (
                 <div className="space-y-6 animate-fade-in">
 
                   <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -1666,7 +1697,16 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
               )}
 
               {/* TAB 3: FEE TRANSACTIONS */}
-              {dashboardTab === 'transacting' && (
+              {dashboardTab === 'transacting' && transactingLocked && (
+                <div className="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center space-y-3 max-w-md mx-auto">
+                  <div className="w-12 h-12 bg-slate-950 border border-slate-800 rounded-full flex items-center justify-center mx-auto">
+                    <Lock className="w-5 h-5 text-slate-500" />
+                  </div>
+                  <h3 className="text-sm font-bold text-slate-100">Fee Transactions isn't unlocked yet</h3>
+                  <p className="text-xs text-slate-400">Unlocks once a real disbursement has been confirmed against one of your approved applications.</p>
+                </div>
+              )}
+              {dashboardTab === 'transacting' && !transactingLocked && (
                 <div className="space-y-4 animate-fade-in">
                   <div className="border-b border-slate-800 pb-2">
                     <h4 className="text-xs font-black text-slate-100 uppercase tracking-wide">Ecosystem Capital Movements log</h4>

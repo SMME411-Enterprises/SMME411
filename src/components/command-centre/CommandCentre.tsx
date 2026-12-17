@@ -16,6 +16,7 @@ import { BusinessAdvisorTab } from './tabs/BusinessAdvisorTab';
 import { IntegrationsTab } from './tabs/IntegrationsTab';
 import { SyncDiagnosticsTab } from './tabs/SyncDiagnosticsTab';
 import { OwnerGovernanceHub } from '../admin/OwnerGovernanceHub';
+import { PartnershipsTab } from './tabs/PartnershipsTab';
 import { VerificationReviewQueue } from '../admin/VerificationReviewQueue';
 import { AICopilotDrawer } from './AICopilotDrawer';
 import { Sparkles } from 'lucide-react';
@@ -112,6 +113,7 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
             <Tab value="integrations" icon="🔗">Integrations</Tab>
             <Tab value="verification_queue" icon="📄">Verification Queue</Tab>
             <Tab value="governance" icon="👑">Owner Governance</Tab>
+            <Tab value="partnerships" icon="🤝">Partnerships</Tab>
           </Tabs>
         </div>
       </nav>
@@ -130,6 +132,7 @@ export function CommandCentre({ userId = 'admin1', triggerNotification: propTrig
         {activeTab === 'daily' && <DailyOperationsTab project={currentProject} />}
         {activeTab === 'integrations' && <IntegrationsTab project={currentProject} />}
         {activeTab === 'verification_queue' && <VerificationReviewQueue />}
+        {activeTab === 'partnerships' && <PartnershipsTab />}
       </main>
 
       {/* AI Executive Copilot Drawer */}

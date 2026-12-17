@@ -48,6 +48,8 @@ export default function EnvironmentConfig() {
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [visibleSecrets, setVisibleSecrets] = useState<Record<string, boolean>>({});
   const [searchQuery, setSearchQuery] = useState('');
+  const [writesDisabled, setWritesDisabled] = useState(false);
+  const [writesDisabledReason, setWritesDisabledReason] = useState<string | null>(null);
 
   // Fetch variables from server
   const fetchVariables = async () => {
@@ -57,6 +59,8 @@ export default function EnvironmentConfig() {
       const data = await res.json();
       if (data.success) {
         setVariables(data.variables);
+        setWritesDisabled(!!data.writesDisabled);
+        setWritesDisabledReason(data.writesDisabledReason || null);
       } else {
         setFeedback({ type: 'error', message: data.error || 'Failed to fetch environment variables' });
       }
@@ -245,14 +249,30 @@ export default function EnvironmentConfig() {
           
           <button
             onClick={saveConfiguration}
-            disabled={loading || saving}
+            disabled={loading || saving || writesDisabled}
+            title={writesDisabled ? writesDisabledReason || 'Writes are disabled in this environment' : undefined}
             className="flex-1 sm:flex-initial bg-emerald-600 hover:bg-emerald-500 active:scale-95 disabled:opacity-50 text-white font-black text-xs px-5 py-3 rounded-xl transition-all shadow-md flex items-center justify-center gap-2"
           >
             {saving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-            Save Configurations
+            {writesDisabled ? 'Saving Disabled' : 'Save Configurations'}
           </button>
         </div>
       </div>
+
+      {/* Read-only lock banner -- shown proactively on load, not only
+          after a failed save attempt, so an admin knows up front this is
+          a status page in this environment rather than discovering it on
+          click. Every write attempt is still refused and audit-logged
+          server-side regardless of this banner. */}
+      {writesDisabled && (
+        <div className="p-4 rounded-2xl border bg-amber-50 border-amber-200 text-amber-900 flex items-start gap-3">
+          <Lock className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+          <div className="space-y-1">
+            <span className="text-xs font-bold block">Read-only in this environment</span>
+            <p className="text-xs leading-relaxed">{writesDisabledReason}</p>
+          </div>
+        </div>
+      )}
 
       {/* Alert Feedbacks */}
       {feedback.message && (

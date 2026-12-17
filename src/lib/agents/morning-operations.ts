@@ -15,6 +15,8 @@
 // honestly reports zero/empty instead of inventing a number.
 import { createServerSupabaseClient } from '../supabase/serverClient';
 import { AgencyInABox } from '../agency';
+import { PartnershipPipeline } from '../sales/partnership-pipeline';
+import { queueContentForApproval } from '../comms/content-approval-queue';
 
 export interface CEODashboard {
   newUsers: number;
@@ -90,6 +92,7 @@ function startOfToday(): string {
 export class MorningOperations {
   private supabase = createServerSupabaseClient();
   private agencyInABox = new AgencyInABox();
+  private partnershipPipeline = new PartnershipPipeline();
 
   // 8 AM: CEO Dashboard
   async ceoDashboard(): Promise<CEODashboard> {
@@ -156,11 +159,13 @@ export class MorningOperations {
     return { emails: 0, whatsapp: 0, support: 0, verification: await this.getVerificationRequests() };
   }
 
-  // 11 AM: Sales - Outreach -- no real outreach/calling system exists
-  // (see src/lib/sales/partnership-pipeline.ts), so every channel
-  // honestly reports zero rather than a fabricated call count.
+  // 11 AM: Sales - Outreach -- real counts of partnership_activities
+  // logged today, grouped by category (see
+  // src/lib/sales/partnership-pipeline.ts's outreachCountsByGroup() and
+  // supabase/migrations/503_partnership_pipeline.sql). Reports an actual
+  // logged activity, never a claim that SMME411 "called" anyone.
   async salesOutreach(): Promise<OutreachSummary> {
-    return { municipalities: 0, corporates: 0, banks: 0, funders: 0, partners: 0 };
+    return this.partnershipPipeline.outreachCountsByGroup(startOfToday());
   }
 
   // 12 PM: AI Analytics
@@ -233,7 +238,14 @@ export class MorningOperations {
   }
 
   private async generateFundingUpdate(): Promise<string> { return 'Reminder: SEFA and NYDA both run recurring funding windows -- check their official sites for current application dates.'; }
-  private async scheduleContent(_content: ContentBatch): Promise<void> { /* no real content-scheduling integration exists yet */ }
+
+  // Queues today's WhatsApp-channel content for admin approval
+  // (content_approval_queue, migration 504) instead of discarding it --
+  // nothing sends until an admin reviews and approves it via
+  // POST /api/agents/content/send-whatsapp (backend/routes/agents.js).
+  private async scheduleContent(content: ContentBatch): Promise<void> {
+    await queueContentForApproval('whatsapp', 'Daily Business Tip', content.whatsapp, []);
+  }
 
   // businesses has no province column (only free-text location, e.g.
   // "Soweto, Gauteng") -- this used to select('province'), a column that

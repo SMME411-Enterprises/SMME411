@@ -7,6 +7,8 @@ import { useTimerManager } from '../../hooks/useTimerManager';
 import { usePersistentInterval, useGlobalSyncHeartbeat } from '../../hooks/usePersistentInterval';
 import { useNfcScanner } from '../../hooks/useNfcScanner';
 import { useNavigate } from 'react-router-dom';
+import { getFieldAgentTier } from '../../lib/journey/roleProgress';
+import { Card } from '../ui/Card';
 import BackButton from '../ui/BackButton';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
@@ -126,7 +128,21 @@ export function FieldAgentApp({
 }) {
   const navigate = useNavigate();
   const [activeSegment, setActiveSegment] = useState<'visits' | 'onboard' | 'nfc-audit' | 'performance' | 'training' | 'sync'>('visits');
-  
+
+  // Progressive disclosure: NFC Audit, an advanced capability, unlocks at
+  // silver tier (10+ real businesses onboarded by this agent). Everything
+  // else stays open -- these are the core day-one operational tools, and
+  // Performance in particular must stay visible unconditionally since it's
+  // where the agent sees this count. See src/lib/journey/roleProgress.ts.
+  const [onboardedCount, setOnboardedCount] = useState(0);
+  useEffect(() => {
+    api.get<any>('/business/agent/performance-summary')
+      .then((res) => { if (res?.success) setOnboardedCount(res.onboardedCount || 0); })
+      .catch(() => {});
+  }, []);
+  const fieldAgentTier = getFieldAgentTier(onboardedCount);
+  const nfcAuditLocked = fieldAgentTier === 'bronze';
+
   // Dynamic offline synchronization state
   const [syncState, setSyncState] = useState<'synced' | 'pending' | 'error'>('synced');
   const [pendingCount, setPendingCount] = useState(0);
@@ -1590,12 +1606,16 @@ export function FieldAgentApp({
           <span>Onboard Spaza</span>
         </button>
         <button
-          onClick={() => setActiveSegment('nfc-audit')}
+          onClick={() => !nfcAuditLocked && setActiveSegment('nfc-audit')}
+          disabled={nfcAuditLocked}
+          title={nfcAuditLocked ? 'Unlocks at Silver tier (10+ businesses onboarded)' : undefined}
           className={`py-4 text-center border-b-2 flex items-center justify-center gap-2 ${
-            activeSegment === 'nfc-audit' ? 'border-emerald-500 text-emerald-400 font-bold bg-slate-950/20' : 'border-transparent text-slate-400 hover:text-slate-300'
+            nfcAuditLocked
+              ? 'border-transparent text-slate-600 cursor-not-allowed opacity-60'
+              : activeSegment === 'nfc-audit' ? 'border-emerald-500 text-emerald-400 font-bold bg-slate-950/20' : 'border-transparent text-slate-400 hover:text-slate-300'
           }`}
         >
-          <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+          {nfcAuditLocked ? <Lock className="w-3.5 h-3.5" /> : <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />}
           <span>NFC Audit ({nfcAuditTrail.length})</span>
         </button>
         <button
@@ -1679,7 +1699,16 @@ export function FieldAgentApp({
         )}
 
         {/* NFC Compliance Audit History Visual Timeline View */}
-        {activeSegment === 'nfc-audit' && (
+        {activeSegment === 'nfc-audit' && nfcAuditLocked && (
+          <Card radius="2xl" padding="lg" className="text-center space-y-3 max-w-md mx-auto">
+            <div className="w-12 h-12 bg-slate-950 border border-slate-800 rounded-full flex items-center justify-center mx-auto">
+              <Lock className="w-5 h-5 text-slate-500" />
+            </div>
+            <h3 className="text-sm font-bold text-slate-100">NFC Audit isn't unlocked yet</h3>
+            <p className="text-xs text-slate-400">Unlocks at Silver tier -- onboard 10 real businesses to access it. You've onboarded {onboardedCount} so far.</p>
+          </Card>
+        )}
+        {activeSegment === 'nfc-audit' && !nfcAuditLocked && (
           <div className="space-y-6">
             <NfcComplianceAuditTrail
               auditTrail={nfcAuditTrail}

@@ -510,7 +510,7 @@ export function BusinessIntelligenceDashboard() {
           <div className="space-y-1">
             <div className="flex items-center gap-2">
               <span className="text-[10px] font-black uppercase tracking-widest font-mono text-indigo-400 bg-indigo-500/10 px-2.5 py-1 rounded-xl border border-indigo-500/20 flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5" /> STRATEGIC ANNALYTICAL ASSET
+                <Sparkles className="w-3.5 h-3.5" /> STRATEGIC ANALYTICAL ASSET
               </span>
               {isDemoMode && (
                 <span className="text-[10px] font-bold uppercase tracking-widest font-mono text-amber-400 bg-amber-500/10 px-2.5 py-1 rounded-xl border border-amber-500/20">
@@ -1313,12 +1313,14 @@ export function BusinessIntelligenceDashboard() {
                     </div>
                   </div>
                   <div className="mt-6 pt-4 border-t border-slate-800/60 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                    <div className="flex items-center gap-2">
-                      <span className="w-2 h-2 bg-emerald-400 rounded-full animate-ping" />
-                      <span className="text-[11px] font-mono text-slate-500">Live Supplier Performance ledger generated across 240+ matching spazas</span>
-                    </div>
-                    <span className="text-xxs font-mono font-extrabold text-indigo-400 hover:underline cursor-pointer flex items-center">
-                      Explore Wholesale buying pools <ArrowRight className="w-3.5 h-3.5 ml-1" />
+                    {!isNetworkDemoMode && (
+                      <div className="flex items-center gap-2">
+                        <span className="w-2 h-2 bg-emerald-400 rounded-full animate-ping" />
+                        <span className="text-[11px] font-mono text-slate-500">Live Supplier Performance ledger</span>
+                      </div>
+                    )}
+                    <span className="text-xxs font-mono font-extrabold text-slate-500 flex items-center">
+                      Wholesale buying pools: see the Suppliers tab <ArrowRight className="w-3.5 h-3.5 ml-1" />
                     </span>
                   </div>
                 </Card>

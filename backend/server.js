@@ -75,6 +75,39 @@ export function checkFailFastWebhookSecrets() {
 
 checkFailFastWebhookSecrets();
 
+// Separate from the webhook/CSRF secrets above: these are not security
+// secrets whose absence creates a forgeable-signature hole, so missing
+// one never blocks boot or installs an insecure fallback -- each
+// feature already degrades honestly on its own at the point of use
+// (e.g. backend/lib/business-advisor.js throws a clear error if
+// GEMINI_API_KEY is missing; backend/routes/trust/verification.js
+// returns "not configured for production" if SMILE_ID_API_KEY is
+// missing). Documented in .env.example but previously checked nowhere
+// at startup, so a misconfigured deploy only discovered a dead
+// AI-advisor or ID-verification feature when a real user hit it live,
+// with nothing in the boot logs to say so. Listed here purely so an
+// admin sees it immediately in the startup logs instead.
+export function getMissingOptionalIntegrationKeys() {
+  const optionalIntegrationKeys = {
+    GEMINI_API_KEY: 'AI-generated content (blog posts, Agency-in-a-Box, business advisor briefings)',
+    SMILE_ID_API_KEY: 'Smile ID biometric identity verification'
+  };
+  return Object.entries(optionalIntegrationKeys)
+    .filter(([key]) => !process.env[key])
+    .map(([key, feature]) => ({ key, feature }));
+}
+
+export function checkOptionalIntegrationKeys() {
+  const missing = getMissingOptionalIntegrationKeys();
+  if (missing.length > 0) {
+    for (const { key, feature } of missing) {
+      console.warn(`⚠️ [STARTUP NOTICE] ${key} is not configured -- ${feature} will be unavailable until it's set.`);
+    }
+  }
+}
+
+checkOptionalIntegrationKeys();
+
 // Express Rate Limit middleware setup
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
@@ -155,6 +188,7 @@ import { adminSystemAlertsRoutes } from './routes/admin/system-alerts.js';
 import { crmRoutes } from './routes/crm.js';
 import coreLegacyRoutes from './routes/core-legacy.js';
 import { agentRoutes } from './routes/agents.js';
+import { partnershipsRoutes } from './routes/partnerships.js';
 import { municipalRoutes } from './routes/municipal.js';
 import { impactRoutes } from './routes/impact.js';
 import { analyticsRoutes } from './routes/analytics.js';
@@ -224,11 +258,13 @@ app.use(helmet({
 // falsely looked healthy. Hardcoded here the same way localhost is for
 // dev, rather than depending on an easy-to-forget env var for the one
 // domain this app is actually deployed at.
+// localhost/127.0.0.1 are intentionally NOT listed here -- they used to
+// be hardcoded into this unconditional array, which meant they stayed
+// CORS-trusted even in production. The regex fallback below already
+// covers both (any port) but only when NODE_ENV !== 'production', which
+// is the real dev-only gate; this array should only ever hold origins
+// that must be trusted in production too.
 const defaultAllowedOrigins = [
-  'http://localhost:3000',
-  'http://127.0.0.1:3000',
-  'http://localhost:5173',
-  'http://127.0.0.1:5173',
   'https://smme411.biz',
   'https://www.smme411.biz',
   'https://smme411.fly.dev'
@@ -378,6 +414,7 @@ app.use('/api/awards', awardsRoutes);
 app.use('/api/trust', trustRoutes);
 app.use('/api/verification', verificationRoutes);
 app.use('/api/business', businessRoutes);
+app.use('/api/partnerships', partnershipsRoutes);
 app.use('/api/mentorship', mentorshipRoutes);
 app.use('/api/stokvels', stokvelRoutes);
 app.use('/api/peer-referrals', peerReferralRoutes);

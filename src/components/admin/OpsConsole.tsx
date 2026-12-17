@@ -46,7 +46,12 @@ import { EmailUsageWidget } from './EmailUsageWidget';
 import { NfcAuditTable } from './NfcAuditTable';
 import { MunicipalPermitReviewPanel } from './MunicipalPermitReviewPanel';
 import { SponsorListingReviewPanel } from './SponsorListingReviewPanel';
-import { AuditLog } from './AuditLog';
+// Was its own near-duplicate of verification/AuditLog.tsx (same
+// /api/verification/logs fetch+poll+filter logic, a second independent
+// implementation) -- consolidated onto the richer one (it already has a
+// chart, signed-JSON export, and raw-payload inspection) instead of
+// maintaining two copies of the same audit-log viewer.
+import { AuditLog } from '../verification/AuditLog';
 import { ActiveAgentsDashboard } from './ActiveAgentsDashboard';
 import { ObsidianAdminHub } from './ObsidianAdminHub';
 import { ReconciliationDashboard } from './ReconciliationDashboard';

@@ -20,7 +20,7 @@
     "badge": 0
   },
   "src/components/HomePortal.tsx": {
-    "card": 33,
+    "card": 32,
     "modal": 1,
     "badge": 2
   },
@@ -41,11 +41,6 @@
   },
   "src/components/admin/ActiveAgentsDashboard.tsx": {
     "card": 2,
-    "modal": 0,
-    "badge": 0
-  },
-  "src/components/admin/AuditLog.tsx": {
-    "card": 7,
     "modal": 0,
     "badge": 0
   },
@@ -90,14 +85,14 @@
     "badge": 0
   },
   "src/components/admin/OpsConsole.tsx": {
-    "card": 82,
+    "card": 81,
     "modal": 0,
     "badge": 0
   },
   "src/components/admin/OwnerGovernanceHub.tsx": {
-    "card": 15,
-    "modal": 2,
-    "badge": 3
+    "card": 4,
+    "modal": 0,
+    "badge": 2
   },
   "src/components/admin/ReconciliationDashboard.tsx": {
     "card": 18,
@@ -116,6 +111,31 @@
   },
   "src/components/admin/WhatChimpIntegrationDashboard.tsx": {
     "card": 39,
+    "modal": 0,
+    "badge": 0
+  },
+  "src/components/admin/governance/AuditLogsTab.tsx": {
+    "card": 1,
+    "modal": 0,
+    "badge": 0
+  },
+  "src/components/admin/governance/FeatureFlagsTab.tsx": {
+    "card": 2,
+    "modal": 0,
+    "badge": 0
+  },
+  "src/components/admin/governance/RemoveStakeholderModal.tsx": {
+    "card": 0,
+    "modal": 1,
+    "badge": 0
+  },
+  "src/components/admin/governance/StakeholdersTab.tsx": {
+    "card": 5,
+    "modal": 0,
+    "badge": 1
+  },
+  "src/components/admin/governance/SystemConfigTab.tsx": {
+    "card": 2,
     "modal": 0,
     "badge": 0
   },
@@ -275,7 +295,7 @@
     "badge": 3
   },
   "src/components/ai/AIBusinessManager.tsx": {
-    "card": 22,
+    "card": 21,
     "modal": 0,
     "badge": 2
   },
@@ -325,7 +345,7 @@
     "badge": 6
   },
   "src/components/certificates/ComplianceCoveragePanel.tsx": {
-    "card": 6,
+    "card": 5,
     "modal": 0,
     "badge": 2
   },
@@ -495,7 +515,7 @@
     "badge": 0
   },
   "src/components/command-centre/tabs/IndustryAnalyticsTab.tsx": {
-    "card": 11,
+    "card": 10,
     "modal": 0,
     "badge": 0
   },
@@ -510,7 +530,7 @@
     "badge": 0
   },
   "src/components/command-centre/tabs/SyncDiagnosticsTab.tsx": {
-    "card": 4,
+    "card": 2,
     "modal": 0,
     "badge": 0
   },
@@ -839,11 +859,6 @@
     "modal": 0,
     "badge": 3
   },
-  "src/components/funding/FundingPassport.tsx": {
-    "card": 0,
-    "modal": 0,
-    "badge": 2
-  },
   "src/components/funding/FundingReadinessDashboard.tsx": {
     "card": 11,
     "modal": 0,
@@ -873,11 +888,6 @@
     "card": 3,
     "modal": 0,
     "badge": 0
-  },
-  "src/components/home/RegionalCoverage.tsx": {
-    "card": 0,
-    "modal": 0,
-    "badge": 6
   },
   "src/components/intelligence/BusinessIntelligenceDashboard.tsx": {
     "card": 12,
@@ -985,7 +995,7 @@
     "badge": 2
   },
   "src/components/municipality/EnhancedMunicipalityOS.tsx": {
-    "card": 7,
+    "card": 5,
     "modal": 0,
     "badge": 0
   },
@@ -1014,48 +1024,13 @@
     "modal": 0,
     "badge": 2
   },
-  "src/components/offline/SyncPendingToast.tsx": {
-    "card": 0,
-    "modal": 0,
-    "badge": 2
-  },
   "src/components/onboarding/BusinessHealthCheck.tsx": {
     "card": 4,
     "modal": 0,
     "badge": 0
   },
-  "src/components/onboarding/BusinessTypeSelector.tsx": {
-    "card": 1,
-    "modal": 0,
-    "badge": 0
-  },
-  "src/components/onboarding/ContextualOnboarding.tsx": {
-    "card": 0,
-    "modal": 0,
-    "badge": 2
-  },
-  "src/components/onboarding/FeatureReveal.tsx": {
-    "card": 1,
-    "modal": 0,
-    "badge": 0
-  },
   "src/components/onboarding/First15Minutes.tsx": {
     "card": 1,
-    "modal": 0,
-    "badge": 0
-  },
-  "src/components/onboarding/First30Days.tsx": {
-    "card": 3,
-    "modal": 0,
-    "badge": 0
-  },
-  "src/components/onboarding/GoalSelector.tsx": {
-    "card": 2,
-    "modal": 0,
-    "badge": 0
-  },
-  "src/components/onboarding/JourneyBasedOnboarding.tsx": {
-    "card": 2,
     "modal": 0,
     "badge": 0
   },
@@ -1290,7 +1265,7 @@
     "badge": 2
   },
   "src/components/wallet/WalletDashboard.tsx": {
-    "card": 7,
+    "card": 6,
     "modal": 0,
     "badge": 0
   }

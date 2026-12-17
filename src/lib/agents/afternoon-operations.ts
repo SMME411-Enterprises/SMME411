@@ -11,6 +11,8 @@
 // exists, and honest zero/false where no real publishing integration
 // backs the claim.
 import { createServerSupabaseClient } from '../supabase/serverClient';
+import { ContentPipeline } from '../marketing/content-pipeline';
+import { queueContentForApproval } from '../comms/content-approval-queue';
 
 export interface PublishSummary {
   blog: boolean;
@@ -32,12 +34,30 @@ export interface ExecutiveReport {
 
 export class AfternoonOperations {
   private supabase = createServerSupabaseClient();
+  private contentPipeline = new ContentPipeline();
 
-  // 4 PM: Content Publishing -- no real CMS, video hosting, or newsletter
-  // integration exists yet, so every channel honestly reports false
-  // rather than a fabricated "published" claim.
+  // 4 PM: Content Publishing -- blog/video/guide still honestly report
+  // false: BlogPage.tsx is a static hardcoded page, not a real CMS, and no
+  // video-hosting or guide-publishing integration exists anywhere in this
+  // codebase. `newsletter` is now real: this queues the week's real
+  // content (ContentPipeline.generateWeeklyContent()) for admin approval
+  // in content_approval_queue (migration 504) -- nothing actually emails
+  // newsletter_subscribers until an admin approves it via
+  // POST /api/agents/content/send-newsletter (backend/routes/agents.js,
+  // backend/lib/newsletter-dispatch.js). `funding` stays false: there is
+  // no separate "funding opportunities" distribution channel distinct
+  // from the newsletter content itself.
   async publishContent(): Promise<PublishSummary> {
-    return { blog: false, video: false, guide: false, newsletter: false, funding: false };
+    const weekly = await this.contentPipeline.generateWeeklyContent();
+    const body = [
+      weekly.founderArticle,
+      weekly.fundingUpdate,
+      weekly.grantUpdate,
+      weekly.businessSpotlight,
+    ].join('\n');
+    const queued = await queueContentForApproval('newsletter', 'Your Weekly SMME411 Update', body, []);
+
+    return { blog: false, video: false, guide: false, newsletter: !!queued, funding: false };
   }
 
   // 5 PM: Executive Report

@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { Card } from '../ui/Card';
 import { EventTracker } from '../../lib/intelligence/event-tracker';
+import { getViteImportMetaEnv } from '../../lib/env/viteImportMetaEnv';
 
 // Vite only reliably inlines VITE_-prefixed vars via import.meta.env (see
 // src/lib/supabase/client.ts's getEnvVar) -- safeEnv.ts's getSafeEnv() keys
@@ -13,12 +14,8 @@ import { EventTracker } from '../../lib/intelligence/event-tracker';
 // name added there without also extending that switch, so a small local
 // copy of the proven pattern is used here instead of either.
 const getViteEnvVar = (key: string): string => {
-  try {
-    const metaEnv = new Function('return typeof import.meta !== "undefined" ? import.meta.env : null')();
-    if (metaEnv && metaEnv[key]) return metaEnv[key] as string;
-  } catch (err) {
-    // Ignore error in environments without import.meta
-  }
+  const metaEnv = getViteImportMetaEnv();
+  if (metaEnv && metaEnv[key]) return metaEnv[key] as string;
   return '';
 };
 

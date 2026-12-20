@@ -25,6 +25,14 @@ module.exports = {
   moduleNameMapper: {
     '\\.(css|less|sass|scss)$': 'identity-obj-proxy',
     '^@/(.*)$': '<rootDir>/src/$1',
+    // ts-jest's CommonJS module target can't parse literal `import.meta`
+    // syntax -- these two modules exist solely to hold that syntax so the
+    // rest of the codebase no longer needs `new Function(...)` tricks (a
+    // CSP 'unsafe-eval' cost) to read it. Redirect every import of them to
+    // a plain Jest stand-in instead, so ts-jest never has to transform the
+    // real files at all, including during coverage collection.
+    '.*/env/isProd$': '<rootDir>/src/lib/env/isProd.jest.ts',
+    '.*/env/viteImportMetaEnv$': '<rootDir>/src/lib/env/viteImportMetaEnv.jest.ts',
     '^(\\.\\.?/.*)\\.js$': '$1',
   },
   setupFilesAfterEnv: ['<rootDir>/src/setupTests.ts'],
@@ -46,6 +54,8 @@ module.exports = {
     '!src/setupTests.ts',
     '!src/main.tsx',
     '!src/vite-env.d.ts',
+    '!src/lib/env/isProd.ts',
+    '!src/lib/env/viteImportMetaEnv.ts',
     '!backend/**/*.test.js',
   ],
   coverageDirectory: '<rootDir>/coverage',

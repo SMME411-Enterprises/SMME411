@@ -224,19 +224,59 @@ app.use((req, res, next) => {
 });
 
 // Security Headers with active Content Security Policy
+//
+// scriptSrc/styleSrc used to carry 'unsafe-inline'/'unsafe-eval'
+// unconditionally in both dev and production -- a real OWASP ZAP scan
+// flagged this as a Medium-severity finding (it significantly weakens
+// CSP's XSS mitigation). 'unsafe-eval' was never actually needed by any
+// real browser code: every src/ call site that appeared to need it was
+// hiding a plain `import.meta.env.PROD`/`import.meta.env` read inside
+// `new Function(...)` solely to dodge a ts-jest parse error (see
+// src/lib/env/isProd.ts and viteImportMetaEnv.ts, which replace that
+// trick without eval). 'unsafe-inline' on script-src was likewise unused
+// in the shipped bundle (index.html's one inline <script> is
+// type="application/ld+json", which browsers never execute, so it isn't
+// subject to script-src at all). The only two real inline <style> tags
+// in the app (InteractiveVisitsMap.tsx, src/app/verify/certificate/[id]/
+// page.tsx) are both fully static, so they're allowlisted by SHA-256
+// hash instead of needing 'unsafe-inline' for style-src either. In dev,
+// Vite's own HMR/Fast Refresh client needs both, so they stay there --
+// dev is never internet-exposed, unlike this same config applying to
+// production unconditionally before.
+const isProductionNodeEnv = process.env.NODE_ENV === 'production';
 app.use(helmet({
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"],
-      scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", "https://cdn.jsdelivr.net"],
-      styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+      scriptSrc: isProductionNodeEnv
+        ? ["'self'", "https://www.googletagmanager.com"]
+        : ["'self'", "'unsafe-inline'", "'unsafe-eval'", "https://www.googletagmanager.com"],
+      styleSrc: [
+        "'self'",
+        "https://fonts.googleapis.com",
+        // InteractiveVisitsMap.tsx's route-glow-anim keyframes
+        "'sha256-8rNbAlVVB/P+RTNMF8z1eZK73ujtBcdLeE0TVSeilxY='",
+        // src/app/verify/certificate/[id]/page.tsx's print stylesheet
+        "'sha256-QBQn5PGTSAWhsnVxcSag2e24jlzTJbNqZbio1BYX6FI='",
+        ...(isProductionNodeEnv ? [] : ["'unsafe-inline'"])
+      ],
       fontSrc: ["'self'", "https://fonts.gstatic.com", "data:"],
       imgSrc: ["'self'", "data:", "blob:", "https:", "http:"],
       connectSrc: ["'self'", "https:", "wss:", "ws:"],
-      frameSrc: ["'self'", "https:"],
-      frameAncestors: ["'self'", "https:", "http:"],
+      // Both real <iframe> usages in the app (EmailDashboard.tsx's
+      // template preview, the certificate verify page's QR scan) point
+      // at same-origin paths -- no external host is actually framed.
+      frameSrc: ["'self'"],
+      // EmbeddableBadge.tsx's generated <iframe> embed code points at a
+      // different domain entirely and is meant to be pasted into a
+      // THIRD PARTY's own site, where it renders under that site's own
+      // CSP -- it has no bearing on frameAncestors here, which instead
+      // governs who may frame *this* app. Nothing in this app needs to
+      // be iframed by another site, so this closes what was otherwise a
+      // clickjacking gap wide enough to let any http(s) site frame it.
+      frameAncestors: ["'self'"],
       objectSrc: ["'none'"],
-      upgradeInsecureRequests: process.env.NODE_ENV === 'production' ? [] : null
+      upgradeInsecureRequests: isProductionNodeEnv ? [] : null
     }
   },
   crossOriginEmbedderPolicy: false,

@@ -57,6 +57,7 @@ import { ObsidianAdminHub } from './ObsidianAdminHub';
 import { ReconciliationDashboard } from './ReconciliationDashboard';
 import { FieldAgentTelemetryPanel } from './FieldAgentTelemetryPanel';
 import { DeadLetterQueuePanel } from './DeadLetterQueuePanel';
+import { isProd as isProductionEnv } from '../../lib/env/isProd';
 import { OverviewTab } from './ops-console/OverviewTab';
 import { AgentsTab } from './ops-console/AgentsTab';
 import { DeployTab } from './ops-console/DeployTab';
@@ -87,13 +88,6 @@ interface OpsConsoleProps {
 // lines and then claimed a real production release, even to internal admins
 // who might act on that false confidence. Refusing in production and
 // clearly labeling every log/toast as simulated in dev/demo closes that gap.
-const isProductionEnv = (() => {
-  try {
-    return (new Function('return import.meta.env.PROD'))();
-  } catch (e) {
-    return false;
-  }
-})();
 
 export function OpsConsole({ userId = 'admin1', triggerNotification: propTriggerNotification }: OpsConsoleProps) {
   const triggerNotification = propTriggerNotification || ((title: string, msg: string, type?: 'success' | 'alert' | 'info') => {

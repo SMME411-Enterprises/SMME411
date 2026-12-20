@@ -3,6 +3,7 @@ import { Observability } from '../monitoring/observability';
 import { ProductionMonitor } from '../monitoring/production-monitor';
 import { analytics } from '../analytics';
 import { supabase } from '../db/supabase';
+import { getViteImportMetaEnv } from '../env/viteImportMetaEnv';
 
 /**
  * Unified Monitoring Metrics registry for standardizing event and telemetry keys.
@@ -59,12 +60,7 @@ export class MetricTracker {
     if (typeof process !== 'undefined' && process.env?.NODE_ENV) {
       return process.env.NODE_ENV === 'development';
     }
-    try {
-      const metaEnv = new Function('return typeof import.meta !== "undefined" ? import.meta.env : null')();
-      return metaEnv?.DEV || false;
-    } catch (e) {
-      return false;
-    }
+    return getViteImportMetaEnv()?.DEV || false;
   })();
 
   private constructor() {

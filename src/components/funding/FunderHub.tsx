@@ -13,6 +13,7 @@ import {
   RefreshCw
 } from 'lucide-react';
 import { getInvestorTier } from '../../lib/journey/roleProgress';
+import { isProd as isProductionEnv } from '../../lib/env/isProd';
 import { supabase } from '../../lib/db/supabase';
 import { FunderTier, FunderProfile, FunderApplication, funderTierPricing } from '../../lib/funders/FunderTypes';
 import { automatedApplicationProcessor, fromFunderProfileRow, fromApplicationRow } from '../../lib/funders/ApplicationProcessor';
@@ -38,18 +39,7 @@ interface FunderHubProps {
 // into the same shared pipeline every funder on the platform sees. Unlike
 // the rest of this Hub it had no environment guard at all, unlike the
 // equivalent CIPC/SARS simulation gating in
-// backend/routes/trust/verification.js. import.meta.env.PROD isn't
-// statically analyzable the normal way here without risking a parse error
-// under ts-jest for any file that ends up importing this one, so this
-// mirrors the same guarded indirection already used for the same purpose
-// in src/lib/revenue/PaymentGateways.ts.
-const isProductionEnv = (() => {
-  try {
-    return (new Function('return import.meta.env.PROD'))();
-  } catch (e) {
-    return false;
-  }
-})();
+// backend/routes/trust/verification.js.
 
 // FunderHub.tsx was 1754 lines with the onboarding wizard, dashboard
 // stat bar, three dashboard tabs, and two review/disbursement panels

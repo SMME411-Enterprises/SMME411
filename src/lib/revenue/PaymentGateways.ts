@@ -1,6 +1,8 @@
 /**
  * Payfast and Ozow Official South African Payment Gateway Modules
  */
+import { getViteImportMetaEnv } from '../env/viteImportMetaEnv';
+import { isProd } from '../env/isProd';
 
 // Pure-JS MD5 implementation for universal client/server runtime compatibility
 function md5(str: string): string {
@@ -132,14 +134,10 @@ function md5(str: string): string {
 
 const getEnv = (key: string, fallback: string): string => {
   const viteKey = `VITE_${key}`;
-  try {
-    const metaEnv = (new Function('return import.meta.env'))();
-    if (metaEnv) {
-      if (metaEnv[viteKey]) return metaEnv[viteKey] as string;
-      if (metaEnv[key]) return metaEnv[key] as string;
-    }
-  } catch (e) {
-    // ignore
+  const metaEnv = getViteImportMetaEnv();
+  if (metaEnv) {
+    if (metaEnv[viteKey]) return metaEnv[viteKey] as string;
+    if (metaEnv[key]) return metaEnv[key] as string;
   }
   if (typeof process !== 'undefined' && process.env) {
     if (process.env[viteKey]) return process.env[viteKey] as string;
@@ -165,8 +163,7 @@ const getSecret = (key: string, fallback: string): string => {
 };
 
 const isProductionEnv = (): boolean => {
-  return (typeof process !== 'undefined' && process.env?.NODE_ENV === 'production') ||
-    (() => { try { return (new Function('return import.meta.env.PROD'))(); } catch (e) { return false; } })();
+  return (typeof process !== 'undefined' && process.env?.NODE_ENV === 'production') || isProd;
 };
 
 export interface PayfastConfig {

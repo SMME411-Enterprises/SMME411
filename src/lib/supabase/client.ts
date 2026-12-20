@@ -1,17 +1,14 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createSupabaseClient } from './safeCreateClient';
+import { getViteImportMetaEnv } from '../env/viteImportMetaEnv';
 
 const getEnvVar = (key: string, fallback: string = ''): string => {
   if (typeof process !== 'undefined' && process.env && process.env[key]) {
     return process.env[key] as string;
   }
-  try {
-    const metaEnv = new Function('return typeof import.meta !== "undefined" ? import.meta.env : null')();
-    if (metaEnv && metaEnv[key]) {
-      return metaEnv[key] as string;
-    }
-  } catch (err) {
-    // Ignore error in environments without import.meta
+  const metaEnv = getViteImportMetaEnv();
+  if (metaEnv && metaEnv[key]) {
+    return metaEnv[key] as string;
   }
   return fallback;
 };

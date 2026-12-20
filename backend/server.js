@@ -261,8 +261,37 @@ app.use(helmet({
         ...(isProductionNodeEnv ? [] : ["'unsafe-inline'"])
       ],
       fontSrc: ["'self'", "https://fonts.gstatic.com", "data:"],
-      imgSrc: ["'self'", "data:", "blob:", "https:", "http:"],
-      connectSrc: ["'self'", "https:", "wss:", "ws:"],
+      // imgSrc/connectSrc used to wildcard https:/http:/wss:/ws: entirely
+      // (another Medium-severity ZAP finding) -- that's wide enough to let
+      // an XSS payload exfiltrate data to literally any host over TLS. The
+      // frontend's own API calls never need a cross-origin entry here:
+      // APIClient.ts always targets the relative '/api' path (same-origin)
+      // even in production, never an absolute host. What's actually
+      // reached cross-origin from the browser is: Supabase (REST/Storage
+      // over https, Realtime over wss -- src/lib/supabase/client.ts),
+      // BetterStack's log ingest endpoint (src/lib/monitoring.ts, only
+      // when BETTERSTACK_TOKEN is configured), and Google Analytics' gtag
+      // beacons (src/lib/analytics.ts, only once a real measurement ID is
+      // configured and debugMode is off -- its script tag is already
+      // allowlisted on scriptSrc). PayFast/Ozow URLs built in
+      // PaymentGateways.ts/WhatsAppFirstDashboard.tsx are navigation
+      // targets (an <a href>/redirect to their hosted checkout pages), not
+      // fetch()/XHR calls, so they're outside connectSrc's scope entirely.
+      // Supabase's project host is only known at deploy time (it's
+      // "<project-ref>.supabase.co", not a fixed literal), so it's
+      // allowlisted by wildcard subdomain rather than hardcoding one
+      // project's ref -- still a fixed, narrow pattern, not an open
+      // wildcard across all of https.
+      imgSrc: ["'self'", "data:", "blob:", "https://*.supabase.co"],
+      connectSrc: [
+        "'self'",
+        "https://*.supabase.co",
+        "wss://*.supabase.co",
+        "https://in.logs.betterstack.com",
+        "https://www.google-analytics.com",
+        "https://*.google-analytics.com",
+        "https://*.analytics.google.com"
+      ],
       // Both real <iframe> usages in the app (EmailDashboard.tsx's
       // template preview, the certificate verify page's QR scan) point
       // at same-origin paths -- no external host is actually framed.

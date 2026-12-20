@@ -25,6 +25,12 @@ import { Card } from '../ui/Card';
 import { Header } from '../layout/Header';
 import { Footer } from '../layout/Footer';
 import { TRUST_TIERS } from '../../lib/score/trustScale';
+import { SearchPanel } from './verify-page/SearchPanel';
+import { DocumentPreviewModal } from './verify-page/DocumentPreviewModal';
+import { MilestoneHistoryLog } from './verify-page/MilestoneHistoryLog';
+import { SecurityLevelTooltip } from './verify-page/SecurityLevelTooltip';
+import { ShareAndDownloadBar } from './verify-page/ShareAndDownloadBar';
+import { WhatsAppSharePanel } from './verify-page/WhatsAppSharePanel';
 
 const SILVER_MIN = TRUST_TIERS.find(t => t.id === 'silver')!.min;
 const GOLD_MIN = TRUST_TIERS.find(t => t.id === 'gold')!.min;
@@ -881,226 +887,31 @@ export default function VerifyPage() {
         <p className="text-xs md:text-sm text-slate-400 font-sans max-w-lg">Enter a verification ID, business name, or scan digital components to test legitimacy instantly against the SMME411 Trust Network.</p>
       </div>
       
-      <div className="verify-search bg-slate-900 border border-slate-800 p-5 rounded-3xl space-y-6" id="verify-search-panel">
-        <div className="search-tabs flex border-b border-slate-800 font-mono text-xxs uppercase tracking-wider overflow-x-auto" id="search-tabs-triggers">
-          <button
-            id="tab-btn-cert-id"
-            className={`pb-3 px-4 font-bold transition-all border-b-2 cursor-pointer whitespace-nowrap ${searchType === 'id' ? 'border-indigo-500 text-slate-100' : 'border-transparent text-slate-500 hover:text-slate-300'}`}
-            onClick={() => { setSearchType('id'); setError(''); }}
-          >
-            Certificate ID
-          </button>
-          <button
-            id="tab-btn-biz-name"
-            className={`pb-3 px-4 font-bold transition-all border-b-2 cursor-pointer whitespace-nowrap ${searchType === 'name' ? 'border-indigo-500 text-slate-100' : 'border-transparent text-slate-500 hover:text-slate-300'}`}
-            onClick={() => { setSearchType('name'); setError(''); }}
-          >
-            Business Name
-          </button>
-          <button
-            id="tab-btn-qr-scan"
-            className={`pb-3 px-4 font-bold transition-all border-b-2 cursor-pointer whitespace-nowrap ${searchType === 'qr' ? 'border-indigo-500 text-slate-100' : 'border-transparent text-slate-500 hover:text-slate-300'}`}
-            onClick={() => { setSearchType('qr'); setError(''); }}
-          >
-            Scan QR Code
-          </button>
-          <button
-            id="tab-btn-cipc-live"
-            className={`pb-3 px-4 font-bold transition-all border-b-2 cursor-pointer whitespace-nowrap ${searchType === 'cipc' ? 'border-indigo-500 text-slate-100' : 'border-transparent text-slate-500 hover:text-slate-300'}`}
-            onClick={() => { setSearchType('cipc'); setError(''); setApiResponse(null); setApiError(null); }}
-          >
-            CIPC Live API
-          </button>
-          <button
-            id="tab-btn-sars-live"
-            className={`pb-3 px-4 font-bold transition-all border-b-2 cursor-pointer whitespace-nowrap ${searchType === 'sars' ? 'border-indigo-500 text-slate-100' : 'border-transparent text-slate-500 hover:text-slate-300'}`}
-            onClick={() => { setSearchType('sars'); setError(''); setApiResponse(null); setApiError(null); }}
-          >
-            SARS Live API
-          </button>
-        </div>
-
-        {/* Real-time Camera Compatibility & Permissions Indicator */}
-        <div className="flex flex-wrap items-center justify-between text-[10px] font-mono bg-slate-950/65 rounded-2xl px-4 py-2.5 border border-slate-800 gap-2" id="scanner-compat-indicator">
-          <span className="text-slate-400 flex items-center gap-1.5">
-            <span className="inline-block w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
-            Scan Integration Status:
-          </span>
-          {cameraPermissionState === 'incompatible' ? (
-            <span className="flex items-center gap-1.5 text-rose-400 font-black" id="compat-incompatible-msg">
-              ⚠️ Incompatible browser (lacks camera capability)
-            </span>
-          ) : cameraPermissionState === 'denied' ? (
-            <span className="flex items-center gap-1.5 text-amber-500 font-bold animate-pulse" id="compat-denied-msg">
-              ⚠️ Camera permissions blocked
-            </span>
-          ) : cameraPermissionState === 'granted' ? (
-            <span className="flex items-center gap-1.5 text-emerald-400 font-bold" id="compat-granted-msg">
-              ✨ Camera approved &amp; ready
-            </span>
-          ) : (
-            <span className="flex items-center gap-1.5 text-indigo-400" id="compat-await-msg">
-              ℹ️ Camera access required for scanner
-            </span>
-          )}
-        </div>
-        
-        <div className="search-input space-y-4" id="search-content-area">
-          {searchType === 'cipc' ? (
-            <div className="cipc-live-portal bg-slate-950 p-6 rounded-2xl border border-slate-800 space-y-4 font-sans animate-fade-in" id="cipc-live-portal">
-              <div className="flex items-center gap-2 mb-2">
-                <Shield className="text-indigo-400 w-5 h-5 shrink-0" />
-                <h3 className="font-extrabold uppercase text-xs text-slate-100 tracking-wider font-mono">CIPC Live Registry Provider</h3>
-              </div>
-              <p className="text-xxs text-slate-400 font-mono leading-relaxed max-w-xl">
-                Validate your business's registration status against the format CIPC uses. This verifies your own business -- not a lookup on another enterprise.
-              </p>
-
-              <div className="grid grid-cols-1 gap-4">
-                <div className="space-y-1">
-                  <label className="text-[10px] font-mono font-bold text-slate-400 uppercase">CIPC Registration Number</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. K2026/194828/07"
-                    value={cipcReg}
-                    onChange={(e) => setCipcReg(e.target.value)}
-                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-slate-100 focus:outline-none focus:border-indigo-500 font-mono"
-                  />
-                </div>
-              </div>
-
-              <div className="flex justify-end pt-2">
-                <button
-                  disabled={apiLoading || !cipcReg}
-                  onClick={handleCipcLookup}
-                  className="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-mono font-bold text-xxs uppercase tracking-wider py-2.5 px-6 rounded-xl transition-all cursor-pointer flex items-center gap-1.5"
-                >
-                  {apiLoading ? <Loader2 size={12} className="animate-spin" /> : null}
-                  <span>Execute CIPC API Lookup</span>
-                </button>
-              </div>
-
-              {renderApiResponse()}
-            </div>
-          ) : searchType === 'sars' ? (
-            <div className="sars-live-portal bg-slate-950 p-6 rounded-2xl border border-slate-800 space-y-4 font-sans animate-fade-in" id="sars-live-portal">
-              <div className="flex items-center gap-2 mb-2">
-                <Shield className="text-emerald-400 w-5 h-5 shrink-0" />
-                <h3 className="font-extrabold uppercase text-xs text-slate-100 tracking-wider font-mono">SARS Tax Pin live Provider</h3>
-              </div>
-              <p className="text-xxs text-slate-400 font-mono leading-relaxed max-w-xl">
-                Audit your tax compliance status format against SARS requirements. This verifies your own business -- not a lookup on another enterprise.
-              </p>
-
-              <div className="grid grid-cols-1 gap-4">
-                <div className="space-y-1">
-                  <label className="text-[10px] font-mono font-bold text-slate-400 uppercase">SARS 10-Digit Tax Reference / Pin</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. 9084223115"
-                    value={sarsTax}
-                    onChange={(e) => setSarsTax(e.target.value)}
-                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-slate-100 focus:outline-none focus:border-indigo-500 font-mono"
-                  />
-                </div>
-              </div>
-
-              <div className="flex justify-end pt-2">
-                <button
-                  disabled={apiLoading || !sarsTax}
-                  onClick={handleSarsLookup}
-                  className="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-mono font-bold text-xxs uppercase tracking-wider py-2.5 px-6 rounded-xl transition-all cursor-pointer flex items-center gap-1.5"
-                >
-                  {apiLoading ? <Loader2 size={12} className="animate-spin" /> : null}
-                  <span>Execute SARS API Lookup</span>
-                </button>
-              </div>
-
-              {renderApiResponse()}
-            </div>
-          ) : searchType === 'qr' ? (
-            <Suspense fallback={
-              <div className="p-8 text-center space-y-3 bg-slate-900 border border-slate-800 rounded-2xl">
-                <Loader2 size={24} className="animate-spin text-indigo-400 mx-auto" />
-                <p className="text-xs font-mono text-slate-400 uppercase tracking-wider">Initializing Camera & QR Decoder...</p>
-              </div>
-            }>
-              <QRScanner
-                onScanSuccess={handleScanSuccess}
-                onError={setError}
-                setCameraPermissionState={setCameraPermissionState}
-              />
-            </Suspense>
-          ) : (
-            <div className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xxs font-mono" id="id-and-name-input-group">
-                <div className="md:col-span-3">
-                  <input
-                     id="certificate-search-text-input"
-                     type="text"
-                     placeholder={searchType === 'id' ? 'e.g., SMME-VER-2026-001' : 'Enter registered business name'}
-                     value={searchValue}
-                     onChange={(e) => setSearchValue(e.target.value)}
-                     className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-slate-100 focus:outline-none focus:border-indigo-500 text-xs font-mono"
-                  />
-                </div>
-                <button 
-                  id="btn-trigger-manual-verify"
-                  onClick={handleVerify} 
-                  disabled={loading || !searchValue}
-                  className="w-full bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-mono font-bold py-3 px-6 rounded-xl text-xxs tracking-wider uppercase transition-all cursor-pointer"
-                >
-                  {loading ? 'Verifying...' : 'Verify'}
-                </button>
-              </div>
-
-              {/* Dynamic visual progress bar beneath Certificate ID field displaying verification workflow stages */}
-              <div className="p-4 bg-slate-950 rounded-2xl border border-slate-800 space-y-3" id="verification-progress-workflow-stages">
-                <div className="flex items-center justify-between text-xxs font-mono text-slate-400">
-                  <span className="text-[10px] tracking-wider font-extrabold text-indigo-400">VERIFICATION MATRIX COMPLETE: {percent}%</span>
-                  <span className="text-[10px] font-bold text-slate-300 uppercase">{stageLabel}</span>
-                </div>
-                
-                {/* Visual Progress bar container */}
-                <div className="relative w-full h-2.5 bg-slate-900 rounded-full overflow-hidden border border-slate-800">
-                  <div 
-                    className="h-full bg-gradient-to-r from-amber-600 via-emerald-500 to-indigo-500 rounded-full transition-all duration-700 ease-out"
-                    style={{ width: `${percent}%` }}
-                  />
-                </div>
-                
-                {/* Interactive Stage Markers */}
-                <div className="grid grid-cols-4 gap-1 text-[9px] font-mono text-center text-slate-500 pt-1">
-                  <div className={`space-y-1 transition-all ${percent >= 25 ? 'text-amber-500 font-bold' : ''}`}>
-                    <div className="mx-auto w-2.5 h-2.5 rounded-full border border-slate-800 flex items-center justify-center bg-slate-950">
-                      {percent >= 25 && <div className="w-1.5 h-1.5 bg-amber-500 rounded-full" />}
-                    </div>
-                    <span>BRONZE (25%)</span>
-                  </div>
-                  <div className={`space-y-1 transition-all ${percent >= 50 ? 'text-emerald-400 font-bold' : ''}`}>
-                    <div className="mx-auto w-2.5 h-2.5 rounded-full border border-slate-800 flex items-center justify-center bg-slate-950">
-                      {percent >= 50 && <div className="w-1.5 h-1.5 bg-emerald-400 rounded-full" />}
-                    </div>
-                    <span>SILVER (50%)</span>
-                  </div>
-                  <div className={`space-y-1 transition-all ${percent >= 75 ? 'text-amber-400 font-bold' : ''}`}>
-                    <div className="mx-auto w-2.5 h-2.5 rounded-full border border-slate-800 flex items-center justify-center bg-slate-950">
-                      {percent >= 75 && <div className="w-1.5 h-1.5 bg-amber-400 rounded-full" />}
-                    </div>
-                    <span>GOLD (75%)</span>
-                  </div>
-                  <div className={`space-y-1 transition-all ${percent >= 100 ? 'text-purple-400 font-bold' : ''}`}>
-                    <div className="mx-auto w-2.5 h-2.5 rounded-full border border-slate-800 flex items-center justify-center bg-slate-950">
-                      {percent >= 100 && <div className="w-1.5 h-1.5 bg-purple-400 rounded-full" />}
-                    </div>
-                    <span>PLATINUM (100%)</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
+      <SearchPanel
+        searchType={searchType}
+        setSearchType={setSearchType}
+        setError={setError}
+        cameraPermissionState={cameraPermissionState}
+        setCameraPermissionState={setCameraPermissionState}
+        cipcReg={cipcReg}
+        setCipcReg={setCipcReg}
+        sarsTax={sarsTax}
+        setSarsTax={setSarsTax}
+        apiLoading={apiLoading}
+        apiError={apiError}
+        apiResponse={apiResponse}
+        setApiResponse={setApiResponse}
+        setApiError={setApiError}
+        handleCipcLookup={handleCipcLookup}
+        handleSarsLookup={handleSarsLookup}
+        handleScanSuccess={handleScanSuccess}
+        searchValue={searchValue}
+        setSearchValue={setSearchValue}
+        handleVerify={handleVerify}
+        loading={loading}
+        percent={percent}
+        stageLabel={stageLabel}
+      />
       
       {error && (
         <div className="verify-error flex items-center gap-3 bg-red-950/20 border border-red-500/20 p-4 rounded-2xl text-red-400 font-mono text-xxs">
@@ -1147,88 +958,19 @@ export default function VerifyPage() {
           </div>
 
           {/* WhatsApp Interactive Modal/Panel */}
+          {/* WhatsApp Interactive Modal/Panel */}
           {showWhatsAppDialog && (
-            <div className="whatsapp-panel bg-slate-950/80 border border-[#25D366]/20 p-4 rounded-2xl animate-fade-in space-y-3.5 relative" id="whatsapp-verification-share-panel">
-              <div className="flex items-center justify-between border-b border-slate-800/85 pb-2">
-                <div className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-[#25D366] animate-ping" />
-                  <h4 className="text-[11px] font-bold font-mono uppercase tracking-wider text-slate-200">WhatsApp Business API Gateway</h4>
-                </div>
-                <button 
-                  type="button"
-                  onClick={() => setShowWhatsAppDialog(false)}
-                  className="text-slate-500 hover:text-slate-300 cursor-pointer p-0.5"
-                >
-                  <X size={14} />
-                </button>
-              </div>
-
-              <p className="text-[10px] text-slate-400 font-sans leading-relaxed">
-                Directly transmit a secure, pre-filled compliance confirmation message containing this official certificate link and Trust Score index to any WhatsApp recipient.
-              </p>
-
-              <div className="flex flex-col sm:flex-row gap-2">
-                <div className="relative flex-grow">
-                  <input
-                    type="tel"
-                    id="whatsapp-phone-input"
-                    value={whatsappPhone}
-                    onChange={(e) => setWhatsappPhone(e.target.value)}
-                    placeholder="e.g. +27821234567"
-                    className="w-full bg-slate-900 border border-slate-800 focus:border-[#25D366] text-slate-100 font-mono text-xs py-2 px-3.5 rounded-xl outline-none transition-all"
-                  />
-                  {whatsappPhone && (
-                    <span className="absolute right-3 top-2 text-[8px] font-mono text-[#25D366] font-bold uppercase">Ready</span>
-                  )}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handleSendWhatsApp}
-                  disabled={whatsappSending}
-                  className="bg-[#25D366] hover:bg-[#20ba59] text-slate-950 font-mono font-bold py-2 px-5 rounded-xl text-[10px] tracking-wider uppercase transition-all duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5 shrink-0 shadow-md shadow-[#25D366]/10"
-                >
-                  {whatsappSending ? (
-                    <>
-                      <Loader2 size={12} className="animate-spin" />
-                      <span>Sending...</span>
-                    </>
-                  ) : (
-                    <span>Send Message</span>
-                  )}
-                </button>
-              </div>
-
-              {whatsappError && (
-                <div className="text-[9px] font-mono text-red-400 bg-red-950/15 border border-red-500/10 py-2 px-3 rounded-lg flex items-center gap-2">
-                  <AlertCircle size={12} className="text-red-500 shrink-0" />
-                  <span>{whatsappError}</span>
-                </div>
-              )}
-
-              {whatsappSuccess && (
-                <div className="text-[9px] font-mono text-emerald-400 bg-emerald-950/15 border border-emerald-500/10 py-2 px-3 rounded-lg flex flex-col gap-1.5">
-                  <div className="flex items-center gap-2">
-                    <CheckCircle size={12} className="text-emerald-400 shrink-0" />
-                    <span className="font-bold">{whatsappSuccess}</span>
-                  </div>
-                  <div className="text-[8px] text-slate-400 bg-slate-900/60 p-2 rounded border border-slate-800/40">
-                    <div className="font-bold text-slate-300 mb-0.5 uppercase tracking-wider text-[7px] font-mono">Transmitted Copy:</div>
-                    <pre className="whitespace-pre-wrap font-mono text-[8px] text-slate-300 leading-tight">
-                      *SMME411 Compliance & Trust Network*
-                      {"\n\n"}Official Compliance Confirmation:
-                      {"\n"}Enterprise: *{result.businessName}*
-                      {"\n"}Verification ID: `{result.verificationId}`
-                      {"\n"}Trust Score Index: *{result.trustScore} PTS*
-                      {"\n"}Status: *ACTIVE / {stageLabel.toUpperCase()}*
-                      {"\n\n"}Verification level: {stageLabel}.
-                      {"\n\n"}Verify official certificate online at:
-                      {"\n"}{window.location.origin}/verify/{result.verificationId}
-                    </pre>
-                  </div>
-                </div>
-              )}
-            </div>
+            <WhatsAppSharePanel
+              result={result}
+              stageLabel={stageLabel}
+              whatsappPhone={whatsappPhone}
+              setWhatsappPhone={setWhatsappPhone}
+              whatsappSending={whatsappSending}
+              whatsappSuccess={whatsappSuccess}
+              whatsappError={whatsappError}
+              onSend={handleSendWhatsApp}
+              onClose={() => setShowWhatsAppDialog(false)}
+            />
           )}
           
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xxs font-mono text-slate-300">
@@ -1267,98 +1009,13 @@ export default function VerifyPage() {
               </motion.span>
 
               {/* Float Tooltip Box */}
+              {/* Float Tooltip Box */}
               {showLevelTooltip && (
-                <div 
-                  className="absolute bottom-full left-0 mb-2 w-[290px] sm:w-[350px] bg-slate-950 border border-slate-800 p-4 rounded-2xl shadow-xl z-50 animate-fade-in text-slate-300 font-sans space-y-3"
-                  id="security-level-tooltip-box"
+                <SecurityLevelTooltip
+                  result={result}
                   onMouseEnter={() => setShowLevelTooltip(true)}
                   onMouseLeave={() => setShowLevelTooltip(false)}
-                >
-                  <div className="flex items-center gap-2 border-b border-slate-800 pb-2">
-                    <Shield size={14} className="text-indigo-400" />
-                    <span className="text-[10px] font-mono font-extrabold uppercase text-slate-100 tracking-widest">SMME411 Security Levels</span>
-                  </div>
-                  <div className="space-y-2.5 text-[10px]">
-                    <div className="space-y-0.5">
-                      <div className="flex items-center justify-between">
-                        <span className="font-extrabold text-amber-500 uppercase font-mono tracking-tight text-[9px]">MEMBER (BRONZE)</span>
-                        <span className="text-[8px] text-slate-500 font-mono">0-{SILVER_MIN - 1} PTS</span>
-                      </div>
-                      <p className="text-slate-400 leading-relaxed font-sans">
-                        Self-declared informal trader. Standard access to dashboard, starter kits, and basic business tutorials.
-                      </p>
-                    </div>
-                    <div className="space-y-0.5 border-t border-slate-900 pt-2">
-                      <div className="flex items-center justify-between">
-                        <span className="font-extrabold text-emerald-400 uppercase font-mono tracking-tight text-[9px]">VERIFIED (SILVER)</span>
-                        <span className="text-[8px] text-slate-500 font-mono">{SILVER_MIN}-{GOLD_MIN - 1} PTS</span>
-                      </div>
-                      <p className="text-slate-400 leading-relaxed font-sans">
-                        ID & CIPC documents validated securely. Eligible for retail supplier discounts and micro-finance up to R5,000.
-                      </p>
-                    </div>
-                    <div className="space-y-0.5 border-t border-slate-900 pt-2">
-                      <div className="flex items-center justify-between">
-                        <span className="font-extrabold text-amber-400 uppercase font-mono tracking-tight text-[9px]">TRUSTED (GOLD)</span>
-                        <span className="text-[8px] text-slate-500 font-mono">{GOLD_MIN}-{PLATINUM_MIN - 1} PTS</span>
-                      </div>
-                      <p className="text-slate-400 leading-relaxed font-sans">
-                        Physically audited by local Zone Captain. Books cleared, eligible for bulk wholesaler deals and finance up to R15,000.
-                      </p>
-                    </div>
-                    <div className="space-y-0.5 border-t border-slate-900 pt-2">
-                      <div className="flex items-center justify-between">
-                        <span className="font-extrabold text-purple-400 uppercase font-mono tracking-tight text-[9px]">ELITE (PLATINUM)</span>
-                        <span className="text-[8px] text-slate-500 font-mono">{PLATINUM_MIN}+ PTS</span>
-                      </div>
-                      <p className="text-slate-400 leading-relaxed font-sans">
-                        Track record of 95%+ repayment, active POS logs, full tax & regulatory compliance. Unlocks R5M fund access up to R50,000.
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="pt-2 border-t border-slate-900">
-                    <button
-                      type="button"
-                      id="download-audit-trail-btn"
-                      onClick={() => {
-                        // result.trustScore is the real score the backend's
-                        // /verify route computed (business_trust_scores via
-                        // trustScale.ts) -- this used to substitute a fake
-                        // 750 for a genuinely 0/unscored business. There is
-                        // no real verification hash on this response at all
-                        // (result.securityHash was never a field the
-                        // backend actually sends -- always undefined, so
-                        // this always printed a fabricated placeholder
-                        // "0x411...99f" into the PDF as if it were real);
-                        // omitted so the generator's own honest
-                        // "Not on record" text is used instead.
-                        complianceAuditReportGenerator.generateReportPDF({
-                          businessId: result.verificationId || 'BUS-411',
-                          businessName: result.businessName || 'Verified Enterprise',
-                          certificateNumber: result.verificationId || 'CERT-411',
-                          level: result.level?.toLowerCase() || 'verified',
-                          trustScore: result.trustScore,
-                          category: result.category || 'Local Trade',
-                          issueDate: result.issueDate,
-                          expiryDate: result.expiryDate
-                        });
-                      }}
-                      className="w-full flex items-center justify-between p-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 transition-all text-[10px] font-bold cursor-pointer group shadow-sm"
-                      title="Triggers a comprehensive audit trail report generation for the selected security level"
-                    >
-                      <div className="flex items-center gap-2">
-                        <FileText size={14} className="text-emerald-400 shrink-0 group-hover:scale-110 transition-transform" />
-                        <span className="text-left font-mono">Download Full Audit Trail ({result.level?.toUpperCase()})</span>
-                      </div>
-                      <Download size={12} className="text-emerald-400" />
-                    </button>
-                  </div>
-
-                  <div className="text-[8px] text-center text-slate-500 border-t border-slate-900 pt-1.5 font-mono">
-                    Tap outside or X to dismiss
-                  </div>
-                </div>
+                />
               )}
             </div>
             <div className="flex justify-between border-b border-slate-800/50 py-2">
@@ -1760,189 +1417,25 @@ export default function VerifyPage() {
           />
 
           {/* Trust Milestone History Log */}
-          <div className="pt-6 border-t border-slate-800/80 space-y-4" id="trust-milestones-log-container">
-            <h3 className="text-xs uppercase font-mono tracking-wider font-extrabold text-indigo-400 flex items-center gap-1.5">
-              <Shield size={14} className="text-indigo-400" />
-              Trust Milestone History Log
-            </h3>
-            <p className="text-[10px] text-slate-400 font-sans leading-relaxed">
-              Official timeline documenting when this enterprise achieved verified milestones, unlocking higher Trust and facilitation caps.
-            </p>
+          {/* Trust Milestone History Log */}
+          <MilestoneHistoryLog milestones={result.milestones} />
 
-            {!result.milestones || result.milestones.length === 0 ? (
-              <p className="text-[10px] text-slate-500 font-mono italic">
-                Milestone history unavailable for this certificate.
-              </p>
-            ) : null}
-            <div className="relative border-l border-slate-800 pl-4 ml-2.5 space-y-4 py-1" id="milestones-timeline">
-              {(result.milestones || []).map((milestone, idx) => {
-                const isCompleted = milestone.status === 'COMPLETED';
-                return (
-                  <div key={idx} className="relative group/milestone" id={`milestone-step-${milestone.stage.toLowerCase()}`}>
-                    {/* Circle Bullet */}
-                    <div className={`absolute -left-[21px] top-1 w-2.5 h-2.5 rounded-full border transition-all duration-300 ${
-                      isCompleted 
-                        ? 'bg-emerald-400 border-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.4)]' 
-                        : 'bg-slate-950 border-slate-800'
-                    }`} />
-                    
-                    <div className="space-y-1">
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-                        <span className={`text-[11px] font-bold tracking-tight uppercase font-mono ${isCompleted ? 'text-slate-100' : 'text-slate-500'}`}>
-                          {milestone.label}
-                        </span>
-                        {isCompleted && (
-                          <div className="flex items-center gap-2 font-mono text-[9px] text-slate-400">
-                            {milestone.date && (
-                              <span className="bg-slate-950 px-2 py-0.5 rounded border border-slate-800">
-                                Achieved: {new Date(milestone.date).toLocaleDateString()}
-                              </span>
-                            )}
-                            {milestone.score && (
-                              <span className="bg-indigo-950/40 text-indigo-400 px-2 py-0.5 rounded border border-indigo-900/40 font-bold">
-                                {milestone.score} PTS
-                              </span>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                      <p className="text-[10px] text-slate-400 font-sans leading-relaxed max-w-2xl">
-                        {milestone.description}
-                      </p>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Social Showcase Trust Level Buttons */}
-          <div className="flex flex-col md:flex-row items-center justify-between gap-4 p-4 rounded-2xl bg-slate-950/60 border border-slate-800">
-            <div className="space-y-1 text-left">
-              <span className="text-[10px] font-mono text-indigo-400 font-extrabold uppercase tracking-widest block">Showcase Trust Level</span>
-              <p className="text-[11px] text-slate-400 leading-relaxed font-sans">
-                Instantly broadcast your verified trust score and certification badge to partners, customers, and investors.
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2 w-full md:w-auto justify-end">
-              <a
-                href={`https://api.whatsapp.com/send?text=${encodeURIComponent(`Trust compliance verified: ${result.businessName} has been vetted by SMME411 Trust Network with a Trust Score of ${result.trustScore} pts. View official certificate: ${window.location.origin}/verify/${result.verificationId}`)}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-1.5 bg-[#25D366]/15 hover:bg-[#25D366]/25 border border-[#25D366]/30 hover:border-[#25D366] text-[#25D366] font-mono font-bold py-2 px-3 rounded-xl text-[10px] tracking-wider uppercase transition-all duration-300 cursor-pointer shadow-md active:scale-95"
-                title="Share Certificate on WhatsApp"
-              >
-                <span>💬 WhatsApp</span>
-              </a>
-              <a
-                href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(`${window.location.origin}/verify/${result.verificationId}`)}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-1.5 bg-[#0A66C2]/15 hover:bg-[#0A66C2]/25 border border-[#0A66C2]/30 hover:border-[#0A66C2] text-[#0A66C2] font-mono font-bold py-2 px-3 rounded-xl text-[10px] tracking-wider uppercase transition-all duration-300 cursor-pointer shadow-md active:scale-95"
-                title="Share Certificate on LinkedIn"
-              >
-                <span>🔗 LinkedIn</span>
-              </a>
-              <a
-                href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(`Trust compliance verified: ${result.businessName} has been vetted by SMME411 Trust Network with a Trust Score of ${result.trustScore} pts. View official certificate:`)}&url=${encodeURIComponent(`${window.location.origin}/verify/${result.verificationId}`)}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-1.5 bg-[#1DA1F2]/15 hover:bg-[#1DA1F2]/25 border border-[#1DA1F2]/30 hover:border-[#1DA1F2] text-[#1DA1F2] font-mono font-bold py-2 px-3 rounded-xl text-[10px] tracking-wider uppercase transition-all duration-300 cursor-pointer shadow-md active:scale-95"
-                title="Share Certificate on X / Twitter"
-              >
-                <span>𝕏 Twitter</span>
-              </a>
-              <a
-                href={`mailto:?subject=${encodeURIComponent(`Verified Compliance Certificate: ${result.businessName}`)}&body=${encodeURIComponent(`Please find the verified business compliance certificate and Trust Score details for ${result.businessName} on the SMME411 Trust Network.\n\nBusiness Name: ${result.businessName}\nTrust Score: ${result.trustScore} PTS\nVerification Link: ${window.location.origin}/verify/${result.verificationId}\n\nThis verification is secured and updated in real-time via the SMME411 public ledger.`)}`}
-                className="flex items-center gap-1.5 bg-[#ea4335]/15 hover:bg-[#ea4335]/25 border border-[#ea4335]/30 hover:border-[#ea4335] text-[#ea4335] font-mono font-bold py-2 px-3 rounded-xl text-[10px] tracking-wider uppercase transition-all duration-300 cursor-pointer shadow-md active:scale-95"
-                title="Share Certificate via Email"
-              >
-                <span>📧 Email</span>
-              </a>
-            </div>
-          </div>
-
-          {/* Certificate Download & Share Action Bar */}
-          <div className="flex flex-col sm:flex-row justify-end items-center gap-3 pt-3 border-t border-slate-800/80">
-            <button
-              type="button"
-              id="btn-copy-verification-link"
-              onClick={() => handleCopyLink(`${window.location.origin}/verify/${result.verificationId}`)}
-              className="w-full sm:w-auto flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 text-slate-100 font-mono font-bold py-2.5 px-5 rounded-2xl text-[10px] tracking-wider uppercase transition-all cursor-pointer shadow-lg active:scale-95 border border-slate-800"
-              title="Copy certificate verification link to clipboard"
-            >
-              {shareCopied ? (
-                <>
-                  <Check size={14} className="text-emerald-300" /> Copied Link
-                </>
-              ) : (
-                <>
-                  <Copy size={14} className="text-indigo-300" /> Copy Link
-                </>
-              )}
-            </button>
-
-            <a
-              id="btn-share-via-email"
-              href={`mailto:?subject=${encodeURIComponent(`Verified Compliance Certificate: ${result.businessName}`)}&body=${encodeURIComponent(`Please find the verified business compliance certificate and Trust Score details for ${result.businessName} on the SMME411 Trust Network.\n\nBusiness Name: ${result.businessName}\nTrust Score: ${result.trustScore} PTS\nVerification Link: ${window.location.origin}/verify/${result.verificationId}\n\nThis verification is secured and updated in real-time via the SMME411 public ledger.`)}`}
-              className="w-full sm:w-auto flex items-center justify-center gap-2 bg-[#ea4335]/15 hover:bg-[#ea4335]/25 border border-[#ea4335]/30 hover:border-[#ea4335] text-[#ea4335] font-mono font-bold py-2.5 px-5 rounded-2xl text-[10px] tracking-wider uppercase transition-all cursor-pointer shadow-lg active:scale-95 text-center"
-              title="Share certificate verification link via Email"
-            >
-              <Mail size={14} className="text-[#ea4335]" /> Share via Email
-            </a>
-
-            {shareSupported && (
-              <button
-                type="button"
-                id="btn-share-certificate"
-                onClick={handleShareCertificate}
-                className="w-full sm:w-auto flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 hover:text-white text-white font-mono font-bold py-2.5 px-5 rounded-2xl text-[10px] tracking-wider uppercase transition-all cursor-pointer shadow-lg shadow-indigo-600/10 active:scale-95 border border-indigo-500/20"
-                title="Share this certificate with native device share dialog"
-              >
-                <Share2 size={14} className="text-indigo-200" /> Share Certificate
-              </button>
-            )}
-            <button
-              type="button"
-              id="btn-download-storefront-qr-poster"
-              onClick={() => {
-                generateAndDownloadStorefrontQrPoster({
-                  businessName: result.businessName || 'Registered SMME',
-                  certificateNumber: result.certificateNumber || result.verificationId,
-                  trustLevel: result.level,
-                  verifyUrl: `${window.location.origin}/verify/${result.verificationId}`,
-                  issueDate: result.issueDate
-                });
-              }}
-              className="w-full sm:w-auto flex items-center justify-center gap-2 bg-amber-600 hover:bg-amber-500 hover:text-white text-white font-mono font-bold py-2.5 px-5 rounded-2xl text-[10px] tracking-wider uppercase transition-all cursor-pointer shadow-lg shadow-amber-600/10 active:scale-95 border border-amber-500/30"
-              title="Generate and download printable Storefront Window QR Poster (PNG)"
-            >
-              <QrCode size={14} className="text-amber-200" /> Storefront QR (PNG)
-            </button>
-            <button
-              type="button"
-              id="btn-download-certificate"
-              onClick={downloadCertificateSVG}
-              className="w-full sm:w-auto flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 hover:text-slate-100 text-slate-100 font-mono font-bold py-2.5 px-5 rounded-2xl text-[10px] tracking-wider uppercase transition-all cursor-pointer shadow-lg shadow-slate-600/10 active:scale-95 border border-slate-700/50"
-              title="Download official compliance certificate as SVG document"
-            >
-              <Download size={14} className="text-slate-300" /> SVG Certificate
-            </button>
-            <button
-              type="button"
-              id="btn-download-milestone-report"
-              onClick={handleDownloadMilestoneReport}
-              className="w-full sm:w-auto flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 hover:text-white text-white font-mono font-bold py-2.5 px-5 rounded-2xl text-[10px] tracking-wider uppercase transition-all cursor-pointer shadow-lg shadow-emerald-600/10 active:scale-95 border border-emerald-500/20"
-              title="Download verified enterprise growth timeline and milestone pathway as PDF"
-            >
-              <Download size={14} className="text-emerald-200" /> Milestone Report (PDF)
-            </button>
-          </div>
-          
-          <div className="result-footer border-t border-slate-800/55 pt-4 text-center font-mono text-[10px] text-slate-500 flex flex-col sm:flex-row justify-between items-center gap-2">
-            <p>Verified securely by SMME411 Trust Infrastructure</p>
-            <p className="timestamp">{new Date().toLocaleString()}</p>
-          </div>
+          <ShareAndDownloadBar
+            result={result}
+            shareCopied={shareCopied}
+            shareSupported={shareSupported}
+            onCopyLink={handleCopyLink}
+            onShareCertificate={handleShareCertificate}
+            onDownloadStorefrontQr={() => generateAndDownloadStorefrontQrPoster({
+              businessName: result.businessName || 'Registered SMME',
+              certificateNumber: result.certificateNumber || result.verificationId,
+              trustLevel: result.level,
+              verifyUrl: `${window.location.origin}/verify/${result.verificationId}`,
+              issueDate: result.issueDate
+            })}
+            onDownloadCertificateSvg={downloadCertificateSVG}
+            onDownloadMilestoneReport={handleDownloadMilestoneReport}
+          />
         </div>
       )}
       
@@ -2050,103 +1543,10 @@ export default function VerifyPage() {
 
       {/* digital document viewer modal */}
       {selectedDocForPreview && (
-        <ModalShell
-          isOpen={!!selectedDocForPreview}
+        <DocumentPreviewModal
+          selectedDocForPreview={selectedDocForPreview}
           onClose={() => setSelectedDocForPreview(null)}
-          closeOnBackdropClick={false}
-          maxWidth="xl"
-          zIndex={150}
-          panelClassName="p-6 space-y-6 animate-fade-in text-left"
-        >
-            <button
-              type="button"
-              onClick={() => setSelectedDocForPreview(null)}
-              className="absolute top-4 right-4 text-slate-500 hover:text-slate-100 transition-colors cursor-pointer p-1"
-            >
-              <X size={18} />
-            </button>
-
-            <div className="space-y-1.5 border-b border-slate-800 pb-4">
-              <div className="flex items-center gap-2">
-                <div className="bg-indigo-600/15 p-1.5 rounded-lg text-indigo-400 border border-indigo-500/20">
-                  <FileText size={18} />
-                </div>
-                <div>
-                  <span className="text-[8px] bg-slate-950 text-indigo-400 border border-indigo-500/20 px-2 py-0.5 rounded font-mono font-bold uppercase tracking-wider">
-                    ATTACHED TO THIS SESSION
-                  </span>
-                  <h3 className="text-sm font-black text-slate-100 uppercase tracking-wider font-mono mt-0.5">
-                    {selectedDocForPreview.name}
-                  </h3>
-                </div>
-              </div>
-            </div>
-
-            {/* Real file preview -- previously rendered a fabricated SARS/
-                B-BBEE/CIPC mockup here (fake tax reference numbers, fake
-                ownership percentages, fake "COMPLIANT"/"ACTIVE GOOD
-                STANDING" seals) regardless of what was actually uploaded.
-                Shows only the real attached file now; nothing here has
-                been submitted, parsed, or verified. */}
-            <div className="bg-slate-950 rounded-2xl p-5 border border-slate-800 space-y-4 overflow-hidden relative">
-              <div className="bg-amber-500/5 border border-amber-500/20 rounded-xl p-3 text-[10px] text-amber-200/90 font-sans leading-relaxed">
-                This is a local preview only. Nothing was submitted for review, and no government registry was checked.
-              </div>
-
-              {selectedDocForPreview.fileData ? (
-                <div className="flex items-center justify-center border border-slate-800 rounded-xl overflow-hidden bg-slate-900 h-44">
-                  {selectedDocForPreview.fileName.match(/\.(jpg|jpeg|png)$/i) ? (
-                    <img
-                      src={selectedDocForPreview.fileData}
-                      alt="Attached document"
-                      className="h-full w-full object-contain"
-                      referrerPolicy="no-referrer"
-                    />
-                  ) : (
-                    <div className="text-center p-4 space-y-2">
-                      <FileText size={40} className="mx-auto text-indigo-400" />
-                      <div>
-                        <span className="text-[10px] font-bold text-slate-300 block">{selectedDocForPreview.fileName}</span>
-                        <span className="text-[8px] text-slate-500 block uppercase">File kept in this browser only</span>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <Card className="text-center space-y-3 h-44 flex flex-col justify-center items-center">
-                  <FileText size={40} className="text-indigo-400" />
-                  <div>
-                    <span className="text-[10px] font-bold text-slate-300 block">{selectedDocForPreview.fileName}</span>
-                    <span className="text-[8px] text-slate-500 block uppercase">{selectedDocForPreview.fileSize} • Attached {selectedDocForPreview.uploadDate}</span>
-                  </div>
-                </Card>
-              )}
-            </div>
-
-            {/* Document Metadata Table */}
-            <div className="bg-slate-950/50 rounded-xl p-3 border border-slate-800 space-y-1 text-xxs font-mono text-slate-400">
-              <div className="flex justify-between border-b border-slate-900/60 py-1">
-                <span className="text-slate-500">Review Status:</span>
-                <span className="text-slate-100">{selectedDocForPreview.issuer}</span>
-              </div>
-              <div className="flex justify-between py-1">
-                <span className="text-slate-500">Attached:</span>
-                <span className="text-slate-100">{selectedDocForPreview.uploadDate}</span>
-              </div>
-            </div>
-
-            {/* Actions */}
-            <div className="flex justify-end gap-3 pt-2">
-
-              <button
-                type="button"
-                onClick={() => setSelectedDocForPreview(null)}
-                className="px-5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-mono text-xxs font-bold uppercase rounded-xl transition-all cursor-pointer active:scale-95"
-              >
-                Close View
-              </button>
-            </div>
-        </ModalShell>
+        />
       )}
     </div>
       <Footer />

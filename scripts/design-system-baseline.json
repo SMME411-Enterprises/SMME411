@@ -1410,9 +1410,29 @@
     "badge": 3
   },
   "src/components/verification/VerifyPage.tsx": {
-    "card": 16,
+    "card": 6,
     "modal": 0,
     "badge": 2
+  },
+  "src/components/verification/verify-page/DocumentPreviewModal.tsx": {
+    "card": 1,
+    "modal": 0,
+    "badge": 0
+  },
+  "src/components/verification/verify-page/SearchPanel.tsx": {
+    "card": 9,
+    "modal": 0,
+    "badge": 0
+  },
+  "src/components/verification/verify-page/ShareAndDownloadBar.tsx": {
+    "card": 1,
+    "modal": 0,
+    "badge": 0
+  },
+  "src/components/verification/verify-page/WhatsAppSharePanel.tsx": {
+    "card": 2,
+    "modal": 0,
+    "badge": 0
   },
   "src/components/wallet/WalletDashboard.tsx": {
     "card": 6,

@@ -84,6 +84,13 @@ import { AgentHardwareNfcModal } from './field/AgentHardwareNfcModal';
 import { AgentSyncSummaryModal } from './field/AgentSyncSummaryModal';
 import { AgentDispatchCommsHeader } from './field/AgentDispatchCommsHeader';
 import { AgentQueueModalsAndToasts } from './field/AgentQueueModalsAndToasts';
+import { useFieldAgentGps } from './hooks/useFieldAgentGps';
+import { useFieldAgentShiftAndNfc } from './hooks/useFieldAgentShiftAndNfc';
+import { useFieldAgentDispatchComms } from './hooks/useFieldAgentDispatchComms';
+import { useFieldAgentVisits } from './hooks/useFieldAgentVisits';
+import { useFieldAgentShiftReport } from './hooks/useFieldAgentShiftReport';
+import { useFieldAgentRegistration } from './hooks/useFieldAgentRegistration';
+import { useFieldAgentOfflineSync } from './hooks/useFieldAgentOfflineSync';
 
 // Lazy-loaded feature sub-components for optimized initial mount time
 const PerformanceDashboard = React.lazy(() => import('./PerformanceDashboard').then(m => ({ default: m.PerformanceDashboard })));
@@ -143,378 +150,12 @@ export function FieldAgentApp({
   const fieldAgentTier = getFieldAgentTier(onboardedCount);
   const nfcAuditLocked = fieldAgentTier === 'bronze';
 
-  // Dynamic offline synchronization state
-  const [syncState, setSyncState] = useState<'synced' | 'pending' | 'error'>('synced');
-  const [pendingCount, setPendingCount] = useState(0);
-  const [isSyncJustCompleted, setIsSyncJustCompleted] = useState(false);
-  const prevSyncStateRef = React.useRef<'synced' | 'pending' | 'error'>('synced');
+  const [area, setArea] = useState('Soweto');
 
-  React.useEffect(() => {
-    if ((prevSyncStateRef.current === 'pending' || prevSyncStateRef.current === 'error') && syncState === 'synced') {
-      setIsSyncJustCompleted(true);
-      const timer = setTimeout(() => setIsSyncJustCompleted(false), 3000);
-      return () => clearTimeout(timer);
-    }
-    prevSyncStateRef.current = syncState;
-  }, [syncState]);
-
-  // Successful Force Sync summary dialog state
-  const [showSyncSummary, setShowSyncSummary] = useState(false);
-  const [syncedRegistrations, setSyncedRegistrations] = useState<any[]>([]);
-  const [failedRegistrations, setFailedRegistrations] = useState<any[]>([]);
-
-  // QR Code Compliance Scanner & Background Sync Fail Toast states
+  // QR Code Compliance Scanner & Offline Cert Scanner modal states
   const [isQrScannerOpen, setIsQrScannerOpen] = useState(false);
   const [isOfflineCertScannerOpen, setIsOfflineCertScannerOpen] = useState(false);
-  const [showSyncFailToast, setShowSyncFailToast] = useState(true);
   const [lastScannedComplianceRecord, setLastScannedComplianceRecord] = useState<any | null>(null);
-
-  // Queue Increase Toast & Network Reminder state
-  const prevQueueLengthRef = React.useRef<number | null>(null);
-  const [showQueueIncreaseToast, setShowQueueIncreaseToast] = useState(false);
-  const [addedQueueItemsCount, setAddedQueueItemsCount] = useState(0);
-
-  // Diagnostics and correction states
-  const [localQueue, setLocalQueue] = useState<any[]>([]);
-  const [selectedFailedRecord, setSelectedFailedRecord] = useState<any | null>(null);
-  const [itemToRemove, setItemToRemove] = useState<any | null>(null);
-  const [showAuditModal, setShowAuditModal] = useState(false);
-  const [editOwnerName, setEditOwnerName] = useState('');
-  const [editBusinessName, setEditBusinessName] = useState('');
-  const [editPhone, setEditPhone] = useState('');
-  const [editBusinessDescription, setEditBusinessDescription] = useState('');
-  const [editContactNotes, setEditContactNotes] = useState('');
-  const [editArea, setEditArea] = useState('Soweto');
-  const [queueFilter, setQueueFilterState] = useState<'all' | 'pending' | 'synced' | 'failed'>(() => {
-    try {
-      const saved = localStorage.getItem('trader_os_queue_filter');
-      if (saved && ['all', 'pending', 'synced', 'failed'].includes(saved)) {
-        return saved as 'all' | 'pending' | 'synced' | 'failed';
-      }
-    } catch (e) {
-      // ignore
-    }
-    return 'all';
-  });
-
-  const setQueueFilter = (f: 'all' | 'pending' | 'synced' | 'failed') => {
-    setQueueFilterState(f);
-    try {
-      localStorage.setItem('trader_os_queue_filter', f);
-    } catch (e) {
-      // ignore
-    }
-  };
-  const [searchQuery, setSearchQuery] = useState('');
-
-  const exportQueueToCSV = () => {
-    const filtered = localQueue.filter(qi => {
-      if (queueFilter === 'pending') return !qi.synced && !qi.failed;
-      if (queueFilter === 'synced') return qi.synced;
-      if (queueFilter === 'failed') return qi.failed;
-      return true;
-    });
-
-    const headers = ['Queue ID', 'Action', 'Timestamp', 'Synced', 'Failed', 'Error Message', 'Business Name', 'Owner Name', 'Phone', 'Area', 'Description'];
-    const rows = filtered.map(item => {
-      const data = item.data || {};
-      return [
-        item.id || '',
-        item.action || '',
-        item.timestamp || '',
-        item.synced ? 'TRUE' : 'FALSE',
-        item.failed ? 'TRUE' : 'FALSE',
-        item.errorMessage || '',
-        data.businessName || '',
-        data.ownerName || '',
-        data.phone || '',
-        data.area || '',
-        data.businessDescription || ''
-      ].map(val => `"${String(val).replace(/"/g, '""')}"`);
-    });
-
-    const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.setAttribute('href', url);
-    link.setAttribute('download', `offline_queue_export_${queueFilter}_${new Date().toISOString().split('T')[0]}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  };
-
-  // Timer tick state to force visual countdown update in Sync Summary Modal
-  const [syncTimerTick, setSyncTimerTick] = useState(0);
-  usePersistentInterval(
-    () => setSyncTimerTick(tick => tick + 1),
-    showSyncSummary ? 1000 : null
-  );
-
-  // Daily Pre-Shift Checklist state
-  const [checklist, setChecklist] = useState({
-    brandedGear: false,
-    tabletCharge: false,
-    printedManuals: false,
-  });
-  const [shiftStarted, setShiftStarted] = useState(false);
-
-  // Hardware NFC Uniform ID Badge Scan Simulation State
-  const [isNfcModalOpen, setIsNfcModalOpen] = useState(false);
-  const [selectedNfcBadge, setSelectedNfcBadge] = useState<string>('cred-gugulethu');
-  const [nfcState, setNfcState] = useState<'idle' | 'scanning' | 'processing' | 'success' | 'error'>('idle');
-  const [nfcProgress, setNfcProgress] = useState(0);
-  const [nfcLog, setNfcLog] = useState<string[]>([]);
-  const [scannedBadge, setScannedBadge] = useState<{ id: string; role: string; officer: string; timestamp: string } | null>(null);
-  const [nfcMode, setNfcMode] = useState<'single' | 'batch'>('single');
-  const [batchScanResults, setBatchScanResults] = useState<Array<{
-    id: string;
-    badgeId: string;
-    officer: string;
-    role: string;
-    agency: string;
-    status: 'ACTIVE' | 'EXPIRED' | 'REVOKED';
-    verified: boolean;
-  }>>([]);
-  const [batchFilter, setBatchFilter] = useState<'ALL' | 'ACTIVE' | 'EXPIRED' | 'REVOKED'>('ALL');
-
-  // Credential Vault State
-  const [vaultCredentials, setVaultCredentials] = useState<Array<{
-    id: string;
-    badgeId: string;
-    officer: string;
-    role: string;
-    agency: string;
-    status: 'ACTIVE' | 'EXPIRED' | 'REVOKED';
-    keySignature: string;
-    color: string;
-  }>>(() => {
-    // This vault is a local, self-declared badge list -- nothing in it is
-    // verified against CIPC, SARS, SEFA, or any other government database,
-    // and "keySignature" is just a locally-generated reference string, not
-    // a real cryptographic signature. It used to seed five fabricated
-    // credentials on first load, naming other real government agencies
-    // (SARS, SEFA, CoCT, DoL) and inventing specific officers who hold
-    // "verified" badges with fake crypto signatures for them -- implying a
-    // real multi-agency credential-verification system that doesn't exist.
-    try {
-      const saved = window.localStorage.getItem('trader_os_credential_vault');
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
-
-  const [showAddCredForm, setShowAddCredForm] = useState(false);
-  
-  // Custom credential input state
-  const [newOfficer, setNewOfficer] = useState('');
-  const [newRole, setNewRole] = useState('');
-  const [newAgency, setNewAgency] = useState('CIPC');
-  const [newBadgeId, setNewBadgeId] = useState('');
-  const [newStatus, setNewStatus] = useState<'ACTIVE' | 'EXPIRED' | 'REVOKED'>('ACTIVE');
-  const [newColor, setNewColor] = useState('emerald');
-
-  // NFC Badge local compliance audit trail
-  const [nfcAuditTrail, setNfcAuditTrail] = useState<Array<{
-    id: string;
-    badgeId: string;
-    officer: string;
-    role: string;
-    agency?: string;
-    timestamp: string;
-    status: 'VERIFIED' | 'FAILED';
-    errorCode?: string;
-    errorMessage?: string;
-    location?: string;
-    gpsCoordinates?: string;
-    accuracyMeters?: number;
-    patrolSector?: string;
-    checkpointNumber?: number;
-    distanceFromBaseKm?: number;
-  }>>(() => {
-    // Same local-only caveat as vaultCredentials above -- this used to
-    // seed five fabricated "verified"/"failed" scan events on first load,
-    // complete with invented GPS coordinates, patrol sectors, and
-    // cryptographic-sounding error messages for officers and agencies that
-    // never actually scanned anything here.
-    try {
-      const saved = window.localStorage.getItem('trader_os_nfc_audit_trail');
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
-
-  // HQ Communications & Live Dispatch Hub State
-  const [isCommsOpen, setIsCommsOpen] = useState(false);
-  const [isPttRecording, setIsPttRecording] = useState(false);
-  const [pttTimer, setPttTimer] = useState(0);
-  const [pttVisualizer, setPttVisualizer] = useState<number[]>([]);
-  // No real agent commission/bounty payout system exists (see task #153's
-  // removal of the Zone Captain payout system) -- this dropped a seeded
-  // "Double Bounty... double reward (R700) today only" dispatch alert that
-  // promised real money with nothing behind it.
-  const [dispatchAlerts, setDispatchAlerts] = useState<Array<{ id: number; msg: string; time: string; type: 'info' | 'bounty' | 'emergency'; acknowledged?: boolean }>>([
-    { id: 1, msg: "Soweto Central: Regional wholesale maize co-op pools updated with 15% discount.", time: "08:14", type: 'info', acknowledged: false },
-    { id: 2, msg: "Rain Warning: Ambient dampness alert for outdoor container traders. Ensure canvas covers are active.", time: "07:32", type: 'emergency', acknowledged: false }
-  ]);
-  // No real dispatch backend exists for this -- this used to start seeded
-  // with a fake "ACKNOWLEDGED BY DISPATCH" entry implying a transmission
-  // had already been received by a real dispatch center.
-  const [transmissionLogs, setTransmissionLogs] = useState<Array<{ id: number; audioLength: string; time: string; status: string }>>([]);
-  const [sosCountdown, setSosCountdown] = useState<number | null>(null);
-  const [isSosActive, setIsSosActive] = useState(false);
-
-
-  // Registration state
-  const [ownerName, setOwnerName] = useState('');
-  const [businessName, setBusinessName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [area, setArea] = useState('Soweto');
-  const [businessDescription, setBusinessDescription] = useState('');
-  const [contactNotes, setContactNotes] = useState('');
-  const [onboardSuccess, setOnboardSuccess] = useState(false);
-
-  // Automatic GPS Tagging State
-  const [currentGps, setCurrentGps] = useState<{
-    latitude: number;
-    longitude: number;
-    accuracy: number;
-    timestamp: string;
-    locationName: string;
-    status: 'acquiring' | 'locked' | 'fallback';
-  }>({
-    latitude: -26.248501,
-    longitude: 27.854012,
-    accuracy: 3.8,
-    timestamp: new Date().toISOString(),
-    locationName: 'Soweto Patrol Zone 4',
-    status: 'locked'
-  });
-
-  const [isAcquiringGps, setIsAcquiringGps] = useState(false);
-
-  // GPS Acquisition function with automatic fallback for offline/sandbox
-  const refreshAgentGps = (selectedArea: string = area) => {
-    setIsAcquiringGps(true);
-    if (typeof window !== 'undefined' && 'geolocation' in navigator) {
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          setCurrentGps({
-            latitude: Number(pos.coords.latitude.toFixed(6)),
-            longitude: Number(pos.coords.longitude.toFixed(6)),
-            accuracy: Number((pos.coords.accuracy || 3.8).toFixed(1)),
-            timestamp: new Date().toISOString(),
-            locationName: `${selectedArea} Patrol Sector Grid`,
-            status: 'locked'
-          });
-          setIsAcquiringGps(false);
-          if (onTriggerNotification) {
-            onTriggerNotification(`GPS Location locked: ${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)} (±${pos.coords.accuracy?.toFixed(1) || 4}m)`, "success");
-          }
-        },
-        (err) => {
-          console.warn("Browser geolocation restricted in iframe, initiating regional fallback coordinates", err);
-          const areaCoords: Record<string, { lat: number; lng: number; name: string }> = {
-            'Soweto': { lat: -26.2485, lng: 27.8540, name: 'Soweto Zone 4 Sector' },
-            'Gugulethu': { lat: -33.9782, lng: 18.5714, name: 'Gugulethu NY 115 Sector' },
-            'Khayelitsha': { lat: -34.0378, lng: 18.6753, name: 'Khayelitsha Lookout' },
-            'Tembisa': { lat: -25.9964, lng: 28.2268, name: 'Tembisa Retail Hub' },
-          };
-          const base = areaCoords[selectedArea] || areaCoords['Soweto'];
-          const jitterLat = (Math.random() - 0.5) * 0.008;
-          const jitterLng = (Math.random() - 0.5) * 0.008;
-
-          setCurrentGps({
-            latitude: Number((base.lat + jitterLat).toFixed(6)),
-            longitude: Number((base.lng + jitterLng).toFixed(6)),
-            accuracy: 3.5,
-            timestamp: new Date().toISOString(),
-            locationName: base.name,
-            status: 'fallback'
-          });
-          setIsAcquiringGps(false);
-        },
-        { enableHighAccuracy: true, timeout: 5000, maximumAge: 10000 }
-      );
-    } else {
-      setIsAcquiringGps(false);
-    }
-  };
-
-  React.useEffect(() => {
-    refreshAgentGps(area);
-  }, [area]);
-
-  // ==================== INDEXEDDB PERSISTENCE LAYER ====================
-  // 1. Initial Load from IndexedDB on Mount
-  React.useEffect(() => {
-    let isMounted = true;
-
-    // Load Checklist & Badge Verification State
-    loadChecklistState().then(saved => {
-      if (isMounted && saved) {
-        if (saved.checklist) setChecklist(saved.checklist);
-        if (saved.scannedBadge) setScannedBadge(saved.scannedBadge);
-        if (typeof saved.shiftStarted === 'boolean') setShiftStarted(saved.shiftStarted);
-      }
-    }).catch(() => {});
-
-    // Load Dispatch Comms & Transmission Logs
-    loadDispatchCommsState().then(saved => {
-      if (isMounted && saved) {
-        if (typeof saved.isCommsOpen === 'boolean') setIsCommsOpen(saved.isCommsOpen);
-        if (Array.isArray(saved.dispatchAlerts) && saved.dispatchAlerts.length > 0) {
-          setDispatchAlerts(saved.dispatchAlerts);
-        }
-        if (Array.isArray(saved.transmissionLogs) && saved.transmissionLogs.length > 0) {
-          setTransmissionLogs(saved.transmissionLogs);
-        }
-      }
-    }).catch(() => {});
-
-    // Load Active Registration Draft Form
-    loadDraftRegistrationForm().then(saved => {
-      if (isMounted && saved) {
-        if (saved.ownerName) setOwnerName(saved.ownerName);
-        if (saved.businessName) setBusinessName(saved.businessName);
-        if (saved.phone) setPhone(saved.phone);
-        if (saved.area) setArea(saved.area);
-        if (saved.businessDescription) setBusinessDescription(saved.businessDescription);
-        if (saved.contactNotes) setContactNotes(saved.contactNotes);
-      }
-    }).catch(() => {});
-
-    return () => {
-      isMounted = false;
-    };
-  }, []);
-
-  // 2. Persist Checklist State to IndexedDB on state changes
-  React.useEffect(() => {
-    saveChecklistState({ checklist, scannedBadge, shiftStarted }).catch(() => {});
-  }, [checklist, scannedBadge, shiftStarted]);
-
-  // 3. Persist Dispatch Comms State to IndexedDB on state changes
-  React.useEffect(() => {
-    saveDispatchCommsState({ isCommsOpen, dispatchAlerts, transmissionLogs }).catch(() => {});
-  }, [isCommsOpen, dispatchAlerts, transmissionLogs]);
-
-  // 4. Persist Active Registration Draft Form to IndexedDB on input changes
-  React.useEffect(() => {
-    if (ownerName || businessName || phone || businessDescription || contactNotes) {
-      saveDraftRegistrationForm({
-        ownerName,
-        businessName,
-        phone,
-        selectedSector: 'Spaza & Grocery',
-        area,
-        businessDescription,
-        contactNotes
-      }).catch(() => {});
-    }
-  }, [ownerName, businessName, phone, area, businessDescription, contactNotes]);
 
   // CSV Batch Import mode toggle (single vs batch_csv). The actual batch
   // parsing/offline-queueing/sync logic lives entirely inside
@@ -528,833 +169,112 @@ export function FieldAgentApp({
   // this file still needs (feeding the shift report's onboardedSpazas list).
   const [onboardMode, setOnboardMode] = useState<'single' | 'batch_csv'>('single');
 
-  // Voice dictation states
-  const [recordingField, setRecordingField] = useState<'description' | 'notes' | null>(null);
-
-  const startDictation = (field: 'description' | 'notes') => {
-    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    
-    if (!SpeechRecognition) {
-      setRecordingField(field);
-      if (onTriggerNotification) {
-        onTriggerNotification("Speech API not supported in this environment. Launching offline voice-typing simulator...", "info");
-      }
-      
-      const phrases = field === 'description'
-        ? [
-            "A fast-growing container spaza shop in Gugulethu NY 115 selling bulk maize, sunflower oil, and daily essentials.",
-            "Family-run retail spaza with high turnover. Ready to join collective bargaining pools for cheaper rice and flour.",
-            "Co-op styled trader specializing in bakery goods, bread distribution, and neighborhood logistics splits."
-          ]
-        : [
-            "Owner prefers stock deliveries on Wednesday mornings and is highly responsive to collective buying SMS tips.",
-            "Requires modern Speedpoint card payment terminal training. Relies heavily on WhatsApp orders.",
-            "Interested in low-interest SEFA spaza scheme loans. Best contacted before 9 AM daily."
-          ];
-          
-      let index = 0;
-      let typedText = "";
-      const selectedPhrase = phrases[Math.floor(Math.random() * phrases.length)];
-      const words = selectedPhrase.split(" ");
-      
-      const typeNextWord = () => {
-        if (index < words.length) {
-          typedText += (index === 0 ? "" : " ") + words[index];
-          if (field === 'description') {
-            setBusinessDescription(typedText);
-          } else {
-            setContactNotes(typedText);
-          }
-          index++;
-          dictationIntervalRef.current = window.setTimeout(typeNextWord, 350);
-        } else {
-          setRecordingField(null);
-          if (onTriggerNotification) {
-            onTriggerNotification("Dictation transcribed successfully!", "success");
-          }
-        }
-      };
-      typeNextWord();
-      return;
-    }
-
-    try {
-      const recognition = new SpeechRecognition();
-      recognition.continuous = false;
-      recognition.interimResults = false;
-      recognition.lang = 'en-ZA';
-
-      recognition.onstart = () => {
-        setRecordingField(field);
-        if (onTriggerNotification) {
-          onTriggerNotification("Microphone active. Please dictate business details...", "info");
-        }
-      };
-
-      recognition.onerror = (event: any) => {
-        console.warn("Speech API restriction in iframe. Initiating typewriter fallback...", event);
-        setRecordingField(null);
-        
-        // Iframe / permission error fallback
-        let index = 0;
-        let typedText = "";
-        const fallbackText = field === 'description'
-          ? "A container spaza shop specializing in daily staples, bread, and local procurement pools."
-          : "Owner prefers stock drops on Tuesday afternoons. Highly interested in joining direct bulk supply channels.";
-        const words = fallbackText.split(" ");
-        
-        setRecordingField(field);
-        const typeFallbackWord = () => {
-          if (index < words.length) {
-            typedText += (index === 0 ? "" : " ") + words[index];
-            if (field === 'description') {
-              setBusinessDescription(typedText);
-            } else {
-              setContactNotes(typedText);
-            }
-            index++;
-            dictationIntervalRef.current = window.setTimeout(typeFallbackWord, 300);
-          } else {
-            setRecordingField(null);
-            if (onTriggerNotification) {
-              onTriggerNotification("Transcribed successfully (Sandbox Iframe Fallback)!", "success");
-            }
-          }
-        };
-        typeFallbackWord();
-      };
-
-      recognition.onend = () => {
-        setRecordingField(null);
-      };
-
-      recognition.onresult = (event: any) => {
-        const transcript = event.results[0][0].transcript;
-        if (field === 'description') {
-          setBusinessDescription(prev => prev ? prev + " " + transcript : transcript);
-        } else {
-          setContactNotes(prev => prev ? prev + " " + transcript : transcript);
-        }
-        if (onTriggerNotification) {
-          onTriggerNotification("Dictation captured and transcribed!", "success");
-        }
-      };
-
-      recognition.start();
-    } catch (e) {
-      console.error("Dictation system initialization failed", e);
-      setRecordingField(null);
-    }
-  };
-
-  // Report generation state
-  const [isGenerating, setIsGenerating] = useState(false);
-  const [syncStep, setSyncStep] = useState<'idle' | 'extracting' | 'compiling' | 'signing'>('idle');
-  
-  // Track onboarding spazas in a local state list so we can compile a summary
-  const [onboardedSpazas, setOnboardedSpazas] = useState<any[]>([
-    { ownerName: "Lindiwe Dube", businessName: "Dube Grocery Mart", phone: "+27 82 234 5678", area: "Soweto", date: new Date(Date.now() - 3 * 3600000).toLocaleDateString(), status: "queued_sync" }
-  ]);
-
-  // Real, persisted visit log -- previously a hardcoded 4-item array of
-  // invented businesses/addresses with a toggle that only flipped local
-  // state. Now loads real unverified businesses as today's visit
-  // candidates and persists each check-in via offlineFirstEngine's
-  // 'field_visit' action (backend/routes/business.js POST /field-visits,
-  // see 431_field_visit_logs.sql).
-  const [visits, setVisits] = useState<Array<{ id: string; name: string; location: string; distance: string; status: 'pending' | 'visited'; recommendedStock: string }>>([]);
-  const [isLoadingVisits, setIsLoadingVisits] = useState(true);
-
-  // Weekly visit metrics for the logged-in agent. Target is a disclosed,
-  // fixed assumption (5/day) -- there is no real per-agent target-setting
-  // backend yet -- but "completed" is a real daily count of this agent's
-  // own field_visit_logs rows, not a fabricated series.
-  const daysOfWeek = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  const todayIndex = new Date().getDay();
-  const DAILY_VISIT_TARGET = 5;
-  const [weeklyProgressData, setWeeklyProgressData] = useState(
-    Array.from({ length: 7 }, (_, i) => ({ day: daysOfWeek[(todayIndex - 6 + i + 7) % 7], target: DAILY_VISIT_TARGET, completed: 0 }))
-  );
-
-  useEffect(() => {
-    let cancelled = false;
-
-    async function loadVisitsAndHistory() {
-      setIsLoadingVisits(true);
-      try {
-        const bizRes = await api.get<{ success: boolean; businesses: any[] }>('/business');
-        const candidates = (bizRes.businesses || [])
-          .filter((b: any) => b.is_verified === false)
-          .slice(0, 8);
-
-        const historyRes = await api.get<{ success: boolean; logs: any[] }>('/business/field-visits?days=7');
-        const logs = historyRes.logs || [];
-
-        // Most recent log per business today decides its current status.
-        const todayStr = new Date().toISOString().slice(0, 10);
-        const latestStatusByBusiness: Record<string, boolean> = {};
-        for (const log of logs) {
-          if (log.created_at?.slice(0, 10) !== todayStr) continue;
-          if (!(log.business_id in latestStatusByBusiness)) {
-            latestStatusByBusiness[log.business_id] = log.visited;
-          }
-        }
-
-        if (!cancelled) {
-          setVisits(candidates.map((b: any) => ({
-            id: b.id,
-            name: b.name || b.business_name || 'Unregistered Business',
-            location: b.location || `${b.province || 'Unknown province'}, South Africa`,
-            // No real agent/business GPS coordinates are tracked, so there is
-            // no basis for a distance figure, and no demand-prediction model
-            // backs a "recommended stock" claim -- shown honestly instead of
-            // the invented distances/product lists this used to hardcode.
-            distance: 'Distance unavailable',
-            recommendedStock: b.sector || b.industry || 'No sector data available',
-            status: (latestStatusByBusiness[b.id] ? 'visited' : 'pending') as 'pending' | 'visited'
-          })));
-
-          const countsByDay: Record<string, number> = {};
-          for (const log of logs) {
-            if (!log.visited) continue;
-            const day = daysOfWeek[new Date(log.created_at).getDay()];
-            countsByDay[day] = (countsByDay[day] || 0) + 1;
-          }
-          setWeeklyProgressData(prev => prev.map(d => ({ ...d, completed: countsByDay[d.day] || 0 })));
-        }
-      } catch (err) {
-        console.warn('[FieldAgentApp] Could not load real visit data:', err);
-        if (!cancelled) setVisits([]);
-      } finally {
-        if (!cancelled) setIsLoadingVisits(false);
-      }
-    }
-
-    loadVisitsAndHistory();
-    return () => { cancelled = true; };
-  }, []);
-
-  const totalWeeklyTarget = weeklyProgressData.reduce((acc, curr) => acc + curr.target, 0);
-  const totalWeeklyCompleted = weeklyProgressData.reduce((acc, curr) => acc + curr.completed, 0);
-
-  const checkSyncState = React.useCallback(() => {
-    const queue = offlineFirstEngine.getQueue();
-    setLocalQueue(queue);
-
-    if (prevQueueLengthRef.current !== null && queue.length > prevQueueLengthRef.current) {
-      const added = queue.length - prevQueueLengthRef.current;
-      setAddedQueueItemsCount(added);
-      setShowQueueIncreaseToast(true);
-      if (onTriggerNotification) {
-        onTriggerNotification(
-          `Offline queue increased by ${added} item(s)! Please connect to a cellular (4G/5G) or Wi-Fi network to sync queued records with HQ.`,
-          "alert"
-        );
-      }
-    }
-    prevQueueLengthRef.current = queue.length;
-
-    const hasFailed = queue.some(item => item.failed);
-    const hasPending = queue.some(item => !item.synced && !item.failed);
-    
-    if (hasFailed) {
-      setSyncState('error');
-    } else if (hasPending) {
-      setSyncState('pending');
-    } else {
-      setSyncState('synced');
-    }
-    setPendingCount(queue.filter(item => !item.synced).length);
-  }, [onTriggerNotification]);
-
-  React.useEffect(() => {
-    checkSyncState();
-  }, [checkSyncState]);
-
-  useEventListener('offline_queue_updated' as any, checkSyncState);
-  useEventListener('db_updated' as any, checkSyncState);
-  useEventListener('online', checkSyncState);
-  useEventListener('offline', checkSyncState);
-
-  const runSync = async (opts?: { force?: boolean; isBackground?: boolean; criticalOnly?: boolean } | React.SyntheticEvent) => {
-    const isEvent = opts && ('nativeEvent' in opts || 'preventDefault' in opts);
-    const options = isEvent || !opts ? {} : (opts as { force?: boolean; isBackground?: boolean; criticalOnly?: boolean });
-
-    const isBackground = options.isBackground ?? false;
-    const criticalOnly = options.criticalOnly ?? false;
-
-    if (!isBackground && onTriggerNotification) {
-      onTriggerNotification("Manually triggering high-priority offline sync...", "info");
-    }
-
-    const res = await offlineFirstEngine.syncNow({ 
-      force: options.force ?? true,
-      criticalOnly
-    });
-    checkSyncState();
-    
-    const allRegs = offlineFirstEngine.getQueue().filter((item: any) => item.action === 'score');
-    setSyncedRegistrations(allRegs.filter((i: any) => i.synced));
-    setFailedRegistrations(allRegs.filter((i: any) => !i.synced));
-    
-    if (!isBackground && allRegs.length > 0) {
-      setShowSyncSummary(true);
-    }
-
-    if (res.failedCount && res.failedCount > 0) {
-      if (!isBackground && onTriggerNotification) {
-        onTriggerNotification(`Batch Sync Complete with ${res.failedCount} failures! Redirecting to Sync Diagnostics for audit.`, "alert");
-      }
-      if (!isBackground) setActiveSegment('sync');
-    } else {
-      if (!isBackground && onTriggerNotification) {
-        if (res.syncedCount > 0) {
-          onTriggerNotification(`Sync complete! Successfully synchronized ${res.syncedCount} records with the ledger.`, "success");
-        } else {
-          onTriggerNotification("Offline queue remains unchanged or already synced.", "info");
-        }
-      } else if (isBackground && res.syncedCount > 0) {
-        if (onTriggerNotification) {
-          onTriggerNotification(`[Auto 5-Min Sync] Successfully synchronized ${res.syncedCount} critical registration records.`, "success");
-        }
-      }
-    }
-  };
-
-  // Global Singleton Sync Heartbeat subscription
-  const { heartbeatState, triggerSync } = useGlobalSyncHeartbeat();
-
-  React.useEffect(() => {
-    setSyncState(heartbeatState.status);
-    setPendingCount(heartbeatState.pendingCount);
-  }, [heartbeatState]);
-
-
-  // Hardware NFC badge scanning handler
-  const handleStartNfcScan = () => {
-    setNfcState('scanning');
-    setNfcProgress(5);
-    setNfcLog(prev => [...prev, `[NFC Receiver] Active. Awaiting uniform tag or smart ID badge proximity...`]);
-
-    // Retrieve selected credential details from our dynamic Vault
-    const activeCred = vaultCredentials.find(c => c.id === selectedNfcBadge) || vaultCredentials[0];
-    const isFailure = activeCred ? (activeCred.status === 'EXPIRED' || activeCred.status === 'REVOKED') : false;
-
-    const steps = isFailure ? [
-      { progress: 20, log: "📡 Magnetic induction loop established. Awaiting hardware-bound handshake..." },
-      { progress: 45, log: `📶 High-frequency tag detected (ISO/IEC 14443-A). Coupling: Good. Agency: ${activeCred?.agency || 'UNKNOWN'}` },
-      { progress: 65, log: "🔒 Initiating sector-level handshake (Mifare RFID security sector #4)..." },
-      { progress: 85, log: `❌ SECURITY HANDSHAKE REJECTED: Cryptographic key signature expired / revoked (${activeCred?.keySignature || 'REVOKED'}).` }
-    ] : [
-      { progress: 20, log: "📡 Magnetic induction loop established. Awaiting hardware-bound handshake..." },
-      { progress: 45, log: `📶 High-frequency tag detected (ISO/IEC 14443-A). Coupling: Excellent. Agency: ${activeCred?.agency || 'UNKNOWN'}` },
-      { progress: 65, log: "🔒 Initiating sector-level handshake (Mifare RFID security sector #4)..." },
-      { progress: 85, log: `🔑 Cryptographic key decrypted. Re-routing payload to ${activeCred?.agency || 'SEFA'} national server registry...` },
-      { progress: 100, log: `✓ DECODED PAYLOAD: ID-${activeCred?.badgeId || 'UNKNOWN'} (Officer: ${activeCred?.officer || 'Unknown'}; Status: Active ${activeCred?.agency || 'SEFA'} Credentials).` }
-    ];
-
-    let currentStepIdx = 0;
-    
-    const runStep = () => {
-      if (currentStepIdx < steps.length) {
-        const step = steps[currentStepIdx];
-        const timerId = window.setTimeout(() => {
-          setNfcProgress(step.progress);
-          setNfcLog(prev => [...prev, `[NFC System] ${step.log}`]);
-          
-          if (step.progress === 100 && activeCred) {
-            setNfcState('success');
-            const newBadge = {
-              id: activeCred.badgeId,
-              role: `${activeCred.agency} ${activeCred.role}`,
-              officer: activeCred.officer,
-              timestamp: new Date().toLocaleTimeString()
-            };
-            setScannedBadge(newBadge);
-            setChecklist(prev => ({ ...prev, brandedGear: true }));
-            
-            // Record to persistent audit trail
-            const auditRecord: any = {
-              id: `NFC-EV-${Math.floor(10000 + Math.random() * 90000)}`,
-              badgeId: newBadge.id,
-              officer: newBadge.officer,
-              role: newBadge.role,
-              timestamp: new Date().toISOString(),
-              status: 'VERIFIED',
-              location: `${area} Patrol Sector Grid`,
-              gpsCoordinates: `${currentGps.latitude.toFixed(4)}, ${currentGps.longitude.toFixed(4)}`
-            };
-            setNfcAuditTrail(prev => {
-              const updated = [auditRecord, ...prev];
-              window.localStorage.setItem('trader_os_nfc_audit_trail', JSON.stringify(updated));
-              return updated;
-            });
-
-            if (onTriggerNotification) {
-              onTriggerNotification(`NFC Verification Complete! ${newBadge.officer} ID badge confirmed.`, "success");
-            }
-            
-            // Auto-close modal after success celebration
-            const autoCloseId = window.setTimeout(() => {
-              setIsNfcModalOpen(false);
-            }, 1800);
-            nfcTimeoutsRef.current.push(autoCloseId);
-          } else if (isFailure && step.progress === 85 && activeCred) {
-            setNfcState('error');
-            const auditRecord: any = {
-              id: `NFC-EV-${Math.floor(10000 + Math.random() * 90000)}`,
-              badgeId: activeCred.badgeId,
-              officer: activeCred.officer,
-              role: activeCred.role,
-              timestamp: new Date().toISOString(),
-              status: 'FAILED',
-              errorCode: 'ERR_CRYPTO_EXPIRED',
-              errorMessage: `Cryptographic handshake signature is expired or revoked. Contact ${activeCred.agency} IT Division.`,
-              location: `${area} Patrol Sector Grid`,
-              gpsCoordinates: `${currentGps.latitude.toFixed(4)}, ${currentGps.longitude.toFixed(4)}`
-            };
-            setNfcAuditTrail(prev => {
-              const updated = [auditRecord, ...prev];
-              window.localStorage.setItem('trader_os_nfc_audit_trail', JSON.stringify(updated));
-              return updated;
-            });
-
-            if (onTriggerNotification) {
-              onTriggerNotification("NFC Decryption Failed! Security certificate mismatch detected.", "alert");
-            }
-          } else {
-            currentStepIdx++;
-            runStep();
-          }
-        }, 600);
-        nfcTimeoutsRef.current.push(timerId);
-      }
-    };
-    
-    runStep();
-  };
-
-  // Hardware Batch NFC badge scanning handler
-  const handleStartBatchNfcScan = () => {
-    setNfcState('scanning');
-    setNfcProgress(5);
-    setNfcLog(prev => [...prev, `[NFC Multi-Receiver] Coupling array active. Awaiting multiple tag signatures...`]);
-    setBatchScanResults([]);
-
-    const activeCredentials = vaultCredentials;
-
-    const steps = [
-      { progress: 15, log: "📡 Magnetic induction grid matching. 13.56 MHz loop calibration complete." },
-      { progress: 35, log: `📶 Broad-spectrum sweep detected ${activeCredentials.length} distinct ISO/IEC 14443-A tags in receiver field.` },
-      { progress: 60, log: "🔒 Parallel sector handshake initiated (Mifare RFID security arrays #4)..." },
-      { progress: 85, log: "🔑 Handshake decryption results processing. Re-routing payload array to SMME411 National Trust Hub..." },
-      { progress: 100, log: `✓ BATCH COMPLETE: Decoded ${activeCredentials.filter(c => c.status === 'ACTIVE').length} verified, ${activeCredentials.filter(c => c.status !== 'ACTIVE').length} blocked. Displaying summary...` }
-    ];
-
-    let currentStepIdx = 0;
-    
-    const runStep = () => {
-      if (currentStepIdx < steps.length) {
-        const step = steps[currentStepIdx];
-        const timerId = window.setTimeout(() => {
-          setNfcProgress(step.progress);
-          setNfcLog(prev => [...prev, `[NFC System] ${step.log}`]);
-          
-          if (step.progress === 100) {
-            setNfcState('success');
-            
-            // Build the results summary
-            const results = activeCredentials.map(cred => ({
-              id: cred.id,
-              badgeId: cred.badgeId,
-              officer: cred.officer,
-              role: cred.role,
-              agency: cred.agency,
-              status: cred.status,
-              verified: cred.status === 'ACTIVE'
-            }));
-            setBatchScanResults(results);
-
-            // Record ALL of them to the persistent audit trail!
-            const newAuditRecords = activeCredentials.map(cred => ({
-              id: `NFC-EV-${Math.floor(10000 + Math.random() * 90000)}`,
-              badgeId: cred.badgeId,
-              officer: cred.officer,
-              role: cred.role,
-              timestamp: new Date().toISOString(),
-              status: (cred.status === 'ACTIVE' ? 'VERIFIED' : 'FAILED') as 'VERIFIED' | 'FAILED',
-              location: `${area} Patrol Sector Grid`,
-              gpsCoordinates: `${currentGps.latitude.toFixed(4)}, ${currentGps.longitude.toFixed(4)}`,
-              ...(cred.status !== 'ACTIVE' ? {
-                errorCode: 'ERR_CRYPTO_EXPIRED',
-                errorMessage: `Cryptographic handshake signature is expired or revoked. Contact ${cred.agency} IT Division.`
-              } : {})
-            }));
-
-            setNfcAuditTrail(prev => {
-              const updated = [...newAuditRecords, ...prev];
-              window.localStorage.setItem('trader_os_nfc_audit_trail', JSON.stringify(updated));
-              return updated;
-            });
-
-            // Set the first active one as the scanned badge to fulfill the morning gear checklist!
-            const firstActive = activeCredentials.find(c => c.status === 'ACTIVE');
-            if (firstActive) {
-              setScannedBadge({
-                id: firstActive.badgeId,
-                role: `${firstActive.agency} ${firstActive.role}`,
-                officer: firstActive.officer,
-                timestamp: new Date().toLocaleTimeString()
-              });
-              setChecklist(prev => ({ ...prev, brandedGear: true }));
-            }
-
-            if (onTriggerNotification) {
-              onTriggerNotification(`Batch scan secured. ${activeCredentials.filter(c => c.status === 'ACTIVE').length} uniform badges verified in vault.`, "success");
-            }
-          } else {
-            currentStepIdx++;
-            runStep();
-          }
-        }, 600);
-        nfcTimeoutsRef.current.push(timerId);
-      }
-    };
-    
-    runStep();
-  };
-
-  // Global Timer Refs for robust unmount cleanup
-  const pttTimerRef = React.useRef<any>(null);
-  const pttVisualizerRef = React.useRef<any>(null);
-  const sosIntervalRef = React.useRef<any>(null);
-  const dictationIntervalRef = React.useRef<any>(null);
-  const nfcTimeoutsRef = React.useRef<any[]>([]);
-
-  // Cleanup all active timers on unmount
-  React.useEffect(() => {
-    return () => {
-      if (pttTimerRef.current) clearInterval(pttTimerRef.current);
-      if (pttVisualizerRef.current) clearInterval(pttVisualizerRef.current);
-      if (sosIntervalRef.current) clearInterval(sosIntervalRef.current);
-      if (dictationIntervalRef.current) clearInterval(dictationIntervalRef.current);
-      nfcTimeoutsRef.current.forEach(id => clearTimeout(id));
-    };
-  }, []);
-
-  // Centralized declarative intervals for PTT Recording and Audio Waves
-  usePersistentInterval(
-    () => {
-      setPttTimer(prev => parseFloat((prev + 0.1).toFixed(1)));
-    },
-    isPttRecording ? 100 : null
-  );
-
-  usePersistentInterval(
-    () => {
-      const wave = Array.from({ length: 8 }, () => Math.floor(Math.random() * 80) + 20);
-      setPttVisualizer(wave);
-    },
-    isPttRecording ? 150 : null
-  );
-
-  // Centralized declarative interval for Emergency SOS Countdown -- this
-  // only locks the local terminal UI. No location, alert, or message is
-  // sent to anyone: there is no dispatch backend to send it to. The
-  // notification used to claim "Local dispatch dispatched", which could
-  // make a field agent in a real emergency believe help had been notified
-  // when nothing left the device. If a real alerting pipeline is wanted,
-  // call a backend endpoint here instead.
-  usePersistentInterval(
-    () => {
-      setSosCountdown(prev => {
-        if (prev !== null && prev > 1) {
-          return prev - 1;
-        } else {
-          setIsSosActive(true);
-          setShiftStarted(false);
-          setChecklist({ brandedGear: false, tabletCharge: false, printedManuals: false });
-          if (onTriggerNotification) {
-            onTriggerNotification("🔴 Terminal locked (local safety lock only -- no alert was sent to dispatch, a supervisor, or anyone else). Use your phone to call for real help.", "alert");
-          }
-          return null;
-        }
-      });
-    },
-    sosCountdown !== null ? 1000 : null
-  );
-
-  // Neither of these sends anything anywhere -- no microphone is captured
-  // (no MediaRecorder/getUserMedia call exists here) and no network request
-  // is made. This only times how long the PTT button was held and logs that
-  // duration locally; it used to claim the result was "ACKNOWLEDGED BY
-  // DISPATCH" and "broadcasted", which no real dispatch system ever saw.
-  const startPttTransmission = () => {
-    setIsPttRecording(true);
-    setPttTimer(0);
-    setNfcLog(prev => [...prev, `[Comms Hub] PTT timer started (local only, no audio recorded or sent)...`]);
-  };
-
-  const stopPttTransmission = () => {
-    setIsPttRecording(false);
-    const finalLength = pttTimer;
-    if (finalLength > 0.5) {
-      const newTx = {
-        id: Date.now(),
-        audioLength: `${finalLength}s`,
-        time: new Date().toLocaleTimeString().slice(0, 5),
-        status: "SAVED LOCALLY (not sent)"
-      };
-      setTransmissionLogs(prev => [newTx, ...prev]);
-      if (onTriggerNotification) {
-        onTriggerNotification(`PTT timer logged (${finalLength}s) -- saved on this device only, not sent to any dispatch system.`, "info");
-      }
-    }
-    setPttTimer(0);
-    setPttVisualizer([]);
-  };
-
-  // SOS Distress Trigger
-  const triggerSosActive = () => {
-    if (isSosActive) {
-      setIsSosActive(false);
-      if (onTriggerNotification) {
-        onTriggerNotification("Distress beacon cancelled. Returning to standard standby.", "info");
-      }
-      return;
-    }
-
-    setSosCountdown(3);
-  };
-
-  const cancelSosCountdown = () => {
-    setSosCountdown(null);
-    if (onTriggerNotification) {
-      onTriggerNotification("SOS trigger aborted.", "info");
-    }
-  };
-
-  const handleRegister = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    // Real-time validation check before enqueuing offline
-    const validation = validateRegistrationForm({ ownerName, businessName, phone });
-    if (!validation.isValid) {
-      const firstErrorMsg = Object.values(validation.errors)[0] || 'Please complete all required fields with valid details';
-      if (onTriggerNotification) {
-        onTriggerNotification(`Validation Error: ${firstErrorMsg}`, "alert");
-      }
-      return;
-    }
-
-    // Save offline using core engine with automatic GPS coordinates tag
-    await offlineFirstEngine.queueAction('score', {
-      ownerName,
-      businessName,
-      phone,
-      area,
-      businessDescription,
-      contactNotes,
-      gps: currentGps,
-      status: 'new_registration'
-    });
-
-    // Add to session list for report extraction
-    const newOnboard = {
-      ownerName,
-      businessName,
-      phone,
-      area,
-      businessDescription: businessDescription || "No description provided",
-      contactNotes: contactNotes || "No additional notes",
-      gps: currentGps,
-      date: new Date().toLocaleDateString(),
-      status: "queued_sync"
-    };
-    setOnboardedSpazas(prev => [newOnboard, ...prev]);
-
-    setOnboardSuccess(true);
-    setOwnerName('');
-    setBusinessName('');
-    setPhone('');
-    setBusinessDescription('');
-    setContactNotes('');
-
-    // Clear saved draft registration form from IndexedDB
-    await clearDraftRegistrationForm();
-    
-    if (onTriggerNotification) {
-      onTriggerNotification(`Offline record saved! ${businessName} tagged at GPS (${currentGps.latitude}, ${currentGps.longitude}). Queue auto-syncing.`, "success");
-    }
-
-    setTimeout(() => {
-      setOnboardSuccess(false);
-    }, 4000);
-  };
-
-  // CsvBatchImporter owns its own real offline queue and sync flow
-  // (localStorage + a manual "Sync Queued Spazas" button posting to
-  // POST /business/register) -- this just mirrors what it actually queued
-  // into onboardedSpazas, which the Daily Shift Report reads from. Before
-  // this, FieldOnboardTab rendered <CsvBatchImporter onBatchImported={() =>
-  // {}} />, a no-op, so every CSV-batch-imported business was invisible to
-  // the shift report's "New Onboardings" count and detail list -- a batch
-  // of 20 spazas would import and sync correctly but the report would
-  // still say 0.
-  const handleCsvBatchImported = (queued: Array<{ ownerName: string; businessName: string; phone: string; sector: string; area: string; createdAt: string }>) => {
-    const newEntries = queued.map(item => ({
-      ownerName: item.ownerName,
-      businessName: item.businessName,
-      phone: item.phone,
-      area: item.area,
-      businessDescription: item.sector,
-      contactNotes: 'CSV batch import',
-      date: new Date(item.createdAt).toLocaleDateString(),
-      status: 'queued_sync'
-    }));
-    setOnboardedSpazas(prev => [...newEntries, ...prev]);
-  };
-
-  const handleSelfCorrectionSave = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedFailedRecord) return;
-    
-    // Update local queue with corrected values
-    offlineFirstEngine.updateQueueItem(selectedFailedRecord.id, {
-      ownerName: editOwnerName,
-      businessName: editBusinessName,
-      phone: editPhone,
-      businessDescription: editBusinessDescription,
-      contactNotes: editContactNotes,
-      area: editArea
-    });
-
-    if (onTriggerNotification) {
-      onTriggerNotification("Record updated in local queue. Attempting re-synchronization...", "info");
-    }
-
-    // Immediately trigger sync
-    const res = await offlineFirstEngine.syncNow({ force: true });
-    checkSyncState();
-
-    // Check if it succeeded now
-    const updatedQueue = offlineFirstEngine.getQueue();
-    const updatedRecord = updatedQueue.find(qi => qi.id === selectedFailedRecord.id);
-
-    if (updatedRecord && updatedRecord.synced) {
-      setShowAuditModal(false);
-      setSelectedFailedRecord(null);
-      if (onTriggerNotification) {
-        onTriggerNotification("Success! Re-queued record synchronized with ledger.", "success");
-      }
-    } else {
-      // It failed again! Update the selected failed record with the new errors
-      setSelectedFailedRecord(updatedRecord || null);
-      if (onTriggerNotification) {
-        onTriggerNotification(`Sync rejected: ${updatedRecord?.errorMessage || 'Validation check failed.'}`, "alert");
-      }
-    }
-  };
-
-  const handleToggleVisit = (id: string) => {
-    const current = visits.find(v => v.id === id);
-    if (!current) return;
-    const nextVisited = current.status !== 'visited';
-
-    setVisits(prev => prev.map(v => v.id === id ? { ...v, status: nextVisited ? 'visited' : 'pending' } : v));
-    setWeeklyProgressData(prev => prev.map((d, i) => i === prev.length - 1 ? { ...d, completed: d.completed + (nextVisited ? 1 : -1) } : d));
-
-    offlineFirstEngine.queueAction('field_visit', { businessId: id, visited: nextVisited }, 'low').catch(err => {
-      console.warn('[FieldAgentApp] Failed to queue field visit:', err);
-    });
-
-    if (onTriggerNotification) {
-      onTriggerNotification("Visit status updated", "info");
-    }
-  };
-
-  const handleDownloadReport = () => {
-    setIsGenerating(true);
-    setSyncStep('extracting');
-    
-    // Simulate staggered offline sync compilation step progression with synchronization animation
-    setTimeout(() => {
-      setSyncStep('compiling');
-      setTimeout(() => {
-        setSyncStep('signing');
-        setTimeout(() => {
-          // compile final report content
-          const dateStr = new Date().toLocaleDateString();
-          const timeStr = new Date().toLocaleTimeString();
-          const reportContent = `========================================================================\n` +
-                                `                       TOWNSHIP TRADER OS REPORT                        \n` +
-                                `                    SMME411 FIELD AMBASSADOR MANUAL RUN                  \n` +
-                                `========================================================================\n` +
-                                `Generated At  : ${dateStr} - ${timeStr}\n` +
-                                `Operator Catch: Gugulethu & Soweto South Central Catchment (Zone 4)\n` +
-                                `Database Sync : OFFLINE ENCRYPTED QUEUE STATUS\n` +
-                                `------------------------------------------------------------------------\n\n` +
-                                `[1] DAILY VISITOR FIELD CHECK-INS\n` +
-                                `------------------------------------------------------------------------\n` +
-                                `Total Assigned Leads: ${visits.length}\n` +
-                                `Completed/Visited   : ${visits.filter(v => v.status === 'visited').length}\n` +
-                                `Pending/Remaining   : ${visits.filter(v => v.status === 'pending').length}\n\n` +
-                                `VISIT STATUS DETAIL LOG:\n` +
-                                visits.map((v, i) => {
-                                  return `  Lead #${i+1}: ${v.name}\n` +
-                                         `  Location: ${v.location}\n` +
-                                         `  Distance: ${v.distance}\n` +
-                                         `  Status  : ${v.status.toUpperCase() === 'VISITED' ? '✅ CHECKED OUT' : '⏳ PENDING VISIT'}\n` +
-                                         `  Sector  : ${v.recommendedStock}\n`;
-                                }).join('\n------------------------------------------------------------------------\n') + '\n' +
-                                `========================================================================\n\n` +
-                                `[2] SPARK PROTOCOL RETAIL ONBOARDINGS\n` +
-                                `------------------------------------------------------------------------\n` +
-                                `Session Registered Retailers: ${onboardedSpazas.length}\n\n` +
-                                `LIST OF NEWLY ONBOARDED HIGH-TRUST RETAIL SHOPS:\n` +
-                                (onboardedSpazas.length > 0 
-                                  ? onboardedSpazas.map((spaza, idx) => {
-                                      return `  Registered Shop #${idx + 1}:\n` +
-                                             `  Name      : ${spaza.businessName}\n` +
-                                             `  Owner     : ${spaza.ownerName}\n` +
-                                             `  Phone     : ${spaza.phone}\n` +
-                                             `  Territory : ${spaza.area}\n` +
-                                             `  Timestamp : ${spaza.date}\n` +
-                                             `  Sync Queue: ${spaza.status === 'queued_sync' ? '🔒 SECURE OFFLINE QUEUE (AWAITING SATELLITE CELLULAR REROUTING)' : '✓ SYNCHRONIZED'}\n`;
-                                    }).join('\n------------------------------------------------------------------------\n')
-                                  : "  [No newly onboarded shops listed for this shift]") + '\n' +
-                                `========================================================================\n\n` +
-                                `[3] RECOMMENDED PROCUREMENT POOLS\n` +
-                                `------------------------------------------------------------------------\n` +
-                                `Maize Meal Co-op Staples, Fine Salt, Sugars\n` +
-                                `------------------------------------------------------------------------\n` +
-                                `No ambassador compensation/bounty system is wired up yet -- this report\n` +
-                                `does not reflect any real or pending payout.\n` +
-                                `------------------------------------------------------------------------\n` +
-                                `                      * SECURITY MANDATE WARNING *\n` +
-                                `This report is confidential and intended solely for verification of SEFA / SEDA\n` +
-                                `funding disbursement parameters. Do not disperse unredacted phone numbers publically.\n` +
-                                `========================================================================\n`;
-
-          const blob = new Blob([reportContent], { type: 'text/plain;charset=utf-8' });
-          const url = URL.createObjectURL(blob);
-          const link = document.createElement('a');
-          link.href = url;
-          link.download = `TS_Trader_Daily_Ambassador_Report_${new Date().toISOString().slice(0, 10)}.txt`;
-          document.body.appendChild(link);
-          link.click();
-          document.body.removeChild(link);
-          URL.revokeObjectURL(url);
-          
-          setIsGenerating(false);
-          setSyncStep('idle');
-          if (onTriggerNotification) {
-            onTriggerNotification("Territory report successfully generated & downloaded!", "success");
-          }
-        }, 1000);
-      }, 1000);
-    }, 1000);
-  };
+  const { currentGps, isAcquiringGps, refreshAgentGps } = useFieldAgentGps({ area, onTriggerNotification });
+
+  const {
+    checklist, setChecklist,
+    shiftStarted, setShiftStarted,
+    scannedBadge, setScannedBadge,
+    isNfcModalOpen, setIsNfcModalOpen,
+    selectedNfcBadge, setSelectedNfcBadge,
+    nfcState, setNfcState,
+    nfcProgress, setNfcProgress,
+    nfcLog, setNfcLog,
+    nfcMode, setNfcMode,
+    batchScanResults, setBatchScanResults,
+    batchFilter, setBatchFilter,
+    vaultCredentials, setVaultCredentials,
+    showAddCredForm, setShowAddCredForm,
+    newOfficer, setNewOfficer,
+    newRole, setNewRole,
+    newAgency, setNewAgency,
+    newBadgeId, setNewBadgeId,
+    newStatus, setNewStatus,
+    newColor, setNewColor,
+    nfcAuditTrail, setNfcAuditTrail,
+    handleStartNfcScan,
+    handleStartBatchNfcScan,
+    resetShift,
+  } = useFieldAgentShiftAndNfc({ area, currentGps, onTriggerNotification, loadChecklistState, saveChecklistState });
+
+  const {
+    isCommsOpen, setIsCommsOpen,
+    isPttRecording,
+    pttTimer,
+    pttVisualizer,
+    dispatchAlerts, setDispatchAlerts,
+    transmissionLogs,
+    sosCountdown,
+    isSosActive,
+    startPttTransmission,
+    stopPttTransmission,
+    triggerSosActive,
+    cancelSosCountdown,
+  } = useFieldAgentDispatchComms({
+    onTriggerNotification,
+    onSosTriggered: resetShift,
+    appendToNfcLog: (msg: string) => setNfcLog(prev => [...prev, msg]),
+  });
+
+  const {
+    visits,
+    isLoadingVisits,
+    weeklyProgressData,
+    totalWeeklyTarget,
+    totalWeeklyCompleted,
+    handleToggleVisit,
+  } = useFieldAgentVisits({ onTriggerNotification });
+
+  const {
+    onboardedSpazas,
+    addOnboarded,
+    handleCsvBatchImported,
+    isGenerating,
+    syncStep,
+    handleDownloadReport,
+  } = useFieldAgentShiftReport({ visits, onTriggerNotification });
+
+  const {
+    ownerName, setOwnerName,
+    businessName, setBusinessName,
+    phone, setPhone,
+    businessDescription, setBusinessDescription,
+    contactNotes, setContactNotes,
+    onboardSuccess,
+    recordingField,
+    startDictation,
+    handleRegister,
+  } = useFieldAgentRegistration({ area, setArea, currentGps, onTriggerNotification, onRegistered: addOnboarded });
+
+  const {
+    syncState,
+    pendingCount,
+    isSyncJustCompleted,
+    showSyncSummary, setShowSyncSummary,
+    syncedRegistrations,
+    failedRegistrations,
+    showSyncFailToast, setShowSyncFailToast,
+    showQueueIncreaseToast, setShowQueueIncreaseToast,
+    addedQueueItemsCount,
+    localQueue,
+    selectedFailedRecord, setSelectedFailedRecord,
+    itemToRemove, setItemToRemove,
+    showAuditModal, setShowAuditModal,
+    editOwnerName, setEditOwnerName,
+    editBusinessName, setEditBusinessName,
+    editPhone, setEditPhone,
+    editBusinessDescription, setEditBusinessDescription,
+    editContactNotes, setEditContactNotes,
+    editArea, setEditArea,
+    queueFilter, setQueueFilter,
+    searchQuery, setSearchQuery,
+    exportQueueToCSV,
+    checkSyncState,
+    runSync,
+    handleSelfCorrectionSave,
+    heartbeatState,
+    triggerSync,
+  } = useFieldAgentOfflineSync({ onTriggerNotification, onSwitchToSyncTab: () => setActiveSegment('sync') });
 
   // Real identity gate now happens one level up, in
   // FieldAgentAccessGuard.tsx (real Supabase Auth + profiles.role check)

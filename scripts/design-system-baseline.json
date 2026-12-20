@@ -699,25 +699,15 @@
     "modal": 0,
     "badge": 5
   },
-  "src/components/dashboard/IdeaValidatorTool.tsx": {
-    "card": 27,
-    "modal": 0,
-    "badge": 0
-  },
   "src/components/dashboard/SMMECommandNode.tsx": {
     "card": 17,
     "modal": 0,
     "badge": 2
   },
   "src/components/dashboard/StakeholderOutreach.tsx": {
-    "card": 35,
+    "card": 0,
     "modal": 0,
     "badge": 3
-  },
-  "src/components/dashboard/SupplierNetwork.tsx": {
-    "card": 45,
-    "modal": 0,
-    "badge": 2
   },
   "src/components/dashboard/TransformationDashboard.tsx": {
     "card": 11,
@@ -741,6 +731,91 @@
   },
   "src/components/dashboard/WidgetGrid.tsx": {
     "card": 3,
+    "modal": 0,
+    "badge": 0
+  },
+  "src/components/dashboard/idea-validator/BlueprintTab.tsx": {
+    "card": 3,
+    "modal": 0,
+    "badge": 0
+  },
+  "src/components/dashboard/idea-validator/BusinessPlanModal.tsx": {
+    "card": 13,
+    "modal": 0,
+    "badge": 0
+  },
+  "src/components/dashboard/idea-validator/FinancialsTab.tsx": {
+    "card": 11,
+    "modal": 0,
+    "badge": 0
+  },
+  "src/components/dashboard/idea-validator/IdeaInputForm.tsx": {
+    "card": 3,
+    "modal": 0,
+    "badge": 0
+  },
+  "src/components/dashboard/idea-validator/SwotTab.tsx": {
+    "card": 2,
+    "modal": 0,
+    "badge": 0
+  },
+  "src/components/dashboard/idea-validator/ValidationResultsPanel.tsx": {
+    "card": 2,
+    "modal": 0,
+    "badge": 0
+  },
+  "src/components/dashboard/stakeholder-outreach/AgentsTab.tsx": {
+    "card": 4,
+    "modal": 0,
+    "badge": 0
+  },
+  "src/components/dashboard/stakeholder-outreach/CrmTab.tsx": {
+    "card": 2,
+    "modal": 0,
+    "badge": 0
+  },
+  "src/components/dashboard/stakeholder-outreach/ManualsTab.tsx": {
+    "card": 6,
+    "modal": 0,
+    "badge": 0
+  },
+  "src/components/dashboard/stakeholder-outreach/MatrixTab.tsx": {
+    "card": 8,
+    "modal": 0,
+    "badge": 0
+  },
+  "src/components/dashboard/stakeholder-outreach/ScenariosTab.tsx": {
+    "card": 11,
+    "modal": 0,
+    "badge": 0
+  },
+  "src/components/dashboard/stakeholder-outreach/SchemaTab.tsx": {
+    "card": 2,
+    "modal": 0,
+    "badge": 0
+  },
+  "src/components/dashboard/stakeholder-outreach/TerminalTab.tsx": {
+    "card": 3,
+    "modal": 0,
+    "badge": 0
+  },
+  "src/components/dashboard/supplier-network/ImpactTab.tsx": {
+    "card": 2,
+    "modal": 0,
+    "badge": 0
+  },
+  "src/components/dashboard/supplier-network/LogisticsTab.tsx": {
+    "card": 4,
+    "modal": 0,
+    "badge": 0
+  },
+  "src/components/dashboard/supplier-network/PoolsTab.tsx": {
+    "card": 25,
+    "modal": 0,
+    "badge": 2
+  },
+  "src/components/dashboard/supplier-network/SupplierTab.tsx": {
+    "card": 16,
     "modal": 0,
     "badge": 0
   },
@@ -855,14 +930,44 @@
     "badge": 3
   },
   "src/components/funding/FunderHub.tsx": {
-    "card": 30,
+    "card": 1,
     "modal": 0,
-    "badge": 3
+    "badge": 0
   },
   "src/components/funding/FundingReadinessDashboard.tsx": {
     "card": 11,
     "modal": 0,
     "badge": 3
+  },
+  "src/components/funding/funder-hub/ApplicationReviewPanel.tsx": {
+    "card": 6,
+    "modal": 0,
+    "badge": 0
+  },
+  "src/components/funding/funder-hub/DashboardTabsBar.tsx": {
+    "card": 1,
+    "modal": 0,
+    "badge": 0
+  },
+  "src/components/funding/funder-hub/OnboardingWizard.tsx": {
+    "card": 23,
+    "modal": 0,
+    "badge": 0
+  },
+  "src/components/funding/funder-hub/PipelineTab.tsx": {
+    "card": 4,
+    "modal": 0,
+    "badge": 5
+  },
+  "src/components/funding/funder-hub/PortfolioTab.tsx": {
+    "card": 2,
+    "modal": 0,
+    "badge": 0
+  },
+  "src/components/funding/funder-hub/TransactingTab.tsx": {
+    "card": 1,
+    "modal": 0,
+    "badge": 0
   },
   "src/components/growth/OperationalGrowthJourney.tsx": {
     "card": 13,

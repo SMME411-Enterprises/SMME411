@@ -619,11 +619,6 @@
     "modal": 0,
     "badge": 0
   },
-  "src/components/compliance/ComplianceTracker.tsx": {
-    "card": 32,
-    "modal": 0,
-    "badge": 0
-  },
   "src/components/compliance/EffortlessCompliance.tsx": {
     "card": 10,
     "modal": 0,
@@ -633,6 +628,26 @@
     "card": 6,
     "modal": 0,
     "badge": 0
+  },
+  "src/components/compliance/tracker/BankingTab.tsx": {
+    "card": 3,
+    "modal": 0,
+    "badge": 0
+  },
+  "src/components/compliance/tracker/CertificationTab.tsx": {
+    "card": 1,
+    "modal": 0,
+    "badge": 0
+  },
+  "src/components/compliance/tracker/CipcTab.tsx": {
+    "card": 5,
+    "modal": 0,
+    "badge": 0
+  },
+  "src/components/compliance/tracker/MunicipalPermitTab.tsx": {
+    "card": 24,
+    "modal": 0,
+    "badge": 1
   },
   "src/components/crm/AddEditContactModal.tsx": {
     "card": 1,

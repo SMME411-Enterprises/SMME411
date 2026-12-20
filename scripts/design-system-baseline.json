@@ -20,9 +20,9 @@
     "badge": 0
   },
   "src/components/HomePortal.tsx": {
-    "card": 32,
+    "card": 7,
     "modal": 1,
-    "badge": 2
+    "badge": 0
   },
   "src/components/about/AboutPage.tsx": {
     "card": 19,
@@ -1035,6 +1035,16 @@
     "badge": 2
   },
   "src/components/home/QuickActionGrid.tsx": {
+    "card": 3,
+    "modal": 0,
+    "badge": 0
+  },
+  "src/components/home-portal/HomeTab.tsx": {
+    "card": 22,
+    "modal": 0,
+    "badge": 2
+  },
+  "src/components/home-portal/OtherTabsDispatcher.tsx": {
     "card": 3,
     "modal": 0,
     "badge": 0

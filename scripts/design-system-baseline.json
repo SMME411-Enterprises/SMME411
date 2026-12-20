@@ -85,7 +85,7 @@
     "badge": 0
   },
   "src/components/admin/OpsConsole.tsx": {
-    "card": 81,
+    "card": 3,
     "modal": 0,
     "badge": 0
   },
@@ -135,6 +135,36 @@
     "badge": 1
   },
   "src/components/admin/governance/SystemConfigTab.tsx": {
+    "card": 2,
+    "modal": 0,
+    "badge": 0
+  },
+  "src/components/admin/ops-console/DeployTab.tsx": {
+    "card": 7,
+    "modal": 0,
+    "badge": 0
+  },
+  "src/components/admin/ops-console/MonitorTab.tsx": {
+    "card": 22,
+    "modal": 0,
+    "badge": 0
+  },
+  "src/components/admin/ops-console/OverviewTab.tsx": {
+    "card": 43,
+    "modal": 0,
+    "badge": 0
+  },
+  "src/components/admin/ops-console/SchedulerTab.tsx": {
+    "card": 4,
+    "modal": 0,
+    "badge": 0
+  },
+  "src/components/admin/ops-console/SettingsTab.tsx": {
+    "card": 2,
+    "modal": 0,
+    "badge": 0
+  },
+  "src/components/admin/ops-console/TerminalTab.tsx": {
     "card": 2,
     "modal": 0,
     "badge": 0

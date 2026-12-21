@@ -11,9 +11,20 @@ describe('Supabase Schema Migration & Tenant Isolation Integrity Tests', () => {
     const files = fs.readdirSync(migrationsDir).filter(f => f.endsWith('.sql'));
     expect(files.length).toBeGreaterThan(10);
 
-    // Verify files start with digits
+    // Verify files start with digits -- either this repo's own original
+    // 3-digit sequential convention (e.g. 402_fix_business_ownership.sql),
+    // or the Supabase-CLI-standard 14-digit timestamp prefix (e.g.
+    // 20261221064015_...). The latter is real and necessary: a handful of
+    // migrations were applied directly via the Supabase MCP tool (ad-hoc
+    // batches during the eu-west-1 -> eu-west-2 region migration, and a
+    // few one-off fixes with no corresponding original file) and backfilled
+    // here with the exact timestamp Supabase's own remote
+    // supabase_migrations.schema_migrations history recorded for them --
+    // the Supabase GitHub integration's remote-vs-local reconciliation
+    // check matches purely on that literal prefix, so these can't be
+    // renamed to the 3-digit convention without breaking that check again.
     files.forEach(file => {
-      expect(/^\d{3}_/.test(file)).toBe(true);
+      expect(/^(\d{3}|\d{14})_/.test(file)).toBe(true);
     });
   });
 

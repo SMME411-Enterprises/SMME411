@@ -1,0 +1,31 @@
+-- supabase/migrations/20261220215042_batch_013_to_023.sql
+--
+-- Backfill marker, not a new migration. The Supabase GitHub integration
+-- (https://supabase.com/docs/guides/platform/branching) reconciles this
+-- project's remote supabase_migrations.schema_migrations history against
+-- files in this directory by version prefix, and flagged this version as
+-- "Remote migration versions not found in local migrations directory."
+--
+-- This version (name: "batch_013_to_023") was applied directly via the
+-- Supabase MCP tool during the eu-west-1 -> eu-west-2 region migration
+-- (2026-12-20/21) -- real schema-replay work tracked in this session's
+-- conversation, not a fabricated entry. It batched already-real migration
+-- content for efficiency rather than applying one file per call. The real,
+-- authoritative SQL for what this version actually changed already lives
+-- in these checked-in files, under their own original names:
+--   - 013_add_missing_indexes.sql
+--   - 014_trust_score_algorithm.sql
+--   - 015_beneficial_ownership.sql
+--   - 016_popia_compliance.sql
+--   - 017_multi_tenant.sql
+--   - 018_whatsapp_sessions.sql
+--   - 019_certificate_security.sql
+--   - 020_migration_traceability.sql
+--   - 021_daily_action_feeds.sql
+--   - 023_tenants_table.sql
+--
+-- This file exists only so the remote-vs-local reconciliation check
+-- passes; it intentionally applies nothing new (IF NOT EXISTS/IF EXISTS
+-- guards throughout the real files above already make every statement
+-- safe to run again if this file is ever actually executed).
+SELECT 1;

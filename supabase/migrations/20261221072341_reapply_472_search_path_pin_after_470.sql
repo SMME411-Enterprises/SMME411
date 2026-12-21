@@ -1,0 +1,16 @@
+-- supabase/migrations/20261221072341_reapply_472_search_path_pin_after_470.sql
+--
+-- Applied directly via the Supabase MCP tool during the eu-west-1 ->
+-- eu-west-2 region migration (2026-12-20/21). Migration
+-- 470_fix_business_conversations_and_fact_tables_rls.sql's own
+-- CREATE OR REPLACE FUNCTION for is_own_business_or_funder_municipality
+-- replaces the function's entire definition, including any search_path
+-- pin -- which wiped out the pin 472_drop_dead_security_definer_view_and_
+-- pin_search_paths.sql had already applied to the same function, since
+-- 470 was re-applied by hand after 472 had already run. Caught by a
+-- security-advisor re-check (function_search_path_mutable) immediately
+-- after, and fixed by re-applying the exact same ALTER FUNCTION 472 uses.
+-- Backfilled here purely so the Supabase GitHub integration's
+-- remote-vs-local migration reconciliation check has a local file for
+-- this real, already-applied remote version.
+ALTER FUNCTION public.is_own_business_or_funder_municipality(uuid) SET search_path = public, pg_temp;

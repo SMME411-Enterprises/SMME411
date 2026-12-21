@@ -1,0 +1,29 @@
+-- supabase/migrations/20261220214937_batch_001_to_010.sql
+--
+-- Backfill marker, not a new migration. The Supabase GitHub integration
+-- (https://supabase.com/docs/guides/platform/branching) reconciles this
+-- project's remote supabase_migrations.schema_migrations history against
+-- files in this directory by version prefix, and flagged this version as
+-- "Remote migration versions not found in local migrations directory."
+--
+-- This version (name: "batch_001_to_010") was applied directly via the
+-- Supabase MCP tool during the eu-west-1 -> eu-west-2 region migration
+-- (2026-12-20/21) -- real schema-replay work tracked in this session's
+-- conversation, not a fabricated entry. It batched already-real migration
+-- content for efficiency rather than applying one file per call. The real,
+-- authoritative SQL for what this version actually changed already lives
+-- in these checked-in files, under their own original names:
+--   - 001_initial_schema.sql
+--   - 002_auth.sql
+--   - 003_business_dna.sql
+--   - 004_tenant_isolation.sql
+--   - 005_impact_warehouse.sql
+--   - 006_certifications.sql
+--   - 007_auth_profiles.sql
+--   - 010_enforce_rls.sql
+--
+-- This file exists only so the remote-vs-local reconciliation check
+-- passes; it intentionally applies nothing new (IF NOT EXISTS/IF EXISTS
+-- guards throughout the real files above already make every statement
+-- safe to run again if this file is ever actually executed).
+SELECT 1;

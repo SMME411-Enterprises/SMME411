@@ -36,15 +36,21 @@ import { HeroSection } from '../home/HeroSection';
 import { BusinessTypes } from '../home/BusinessTypes';
 import { RegionalCoverage } from '../home/RegionalCoverage';
 import { FAQSection } from '../home/FAQSection';
-import { AIBusinessManager } from '../ai/AIBusinessManager';
 import { WelcomeMoment } from '../onboarding/WelcomeMoment';
 import { UpgradePrompt } from '../tiers/UpgradePrompt';
 import { StatusBadge } from '../ui/StatusBadge';
 import { Card } from '../ui/Card';
 import { ContextualMessage } from '../ui/ContextualMessage';
+import { DeferUntilVisible } from '../ui/DeferUntilVisible';
 import { isFundingReady, TRUST_SCORE_BASELINE } from '../../lib/score/trustScale';
 import { EVOLUTION_STAGES } from '../HomePortal';
 
+// Lazy (matching OtherTabsDispatcher.tsx's treatment of the same
+// component): AIBusinessManager pulls in GrowthTrendsWidget, which
+// imports recharts (~148KB) -- a static import here forced that whole
+// chunk into HomeTab's eager bundle on every "/" load, well before this
+// welcome-banner content is the page's actual largest contentful paint.
+const AIBusinessManager = React.lazy(() => import('../ai/AIBusinessManager').then(m => ({ default: m.AIBusinessManager })));
 const MasterDashboard = React.lazy(() => import('../dashboard/MasterDashboard'));
 const SMMECommandNode = React.lazy(() => import('../dashboard/SMMECommandNode'));
 const GrowthMetrics = React.lazy(() => import('../dashboard/GrowthMetrics').then(m => ({ default: m.GrowthMetrics })));
@@ -245,24 +251,26 @@ export function HomeTab({
 
       {/* 1. WELCOME BANNER & ACTIVE STAGE */}
       <div className="space-y-4 mb-6">
-        <AIBusinessManager
-          user={{
-            name: businessInfo.owner.split(' ')[0] || 'Thokozani',
-            businessName: businessInfo.name,
-            sector: businessInfo.industry || businessInfo.businessType || 'FMCG Retail',
-            location: businessInfo.location,
-            yesterdayRevenue: 1450,
-            trustScore: businessInfo.trustScore,
-            trustScoreChange: 15,
-            hasSARSVerified: businessInfo.registered,
-            hasCIPCVerified: businessInfo.registered,
-            hasBankSynced: businessInfo.bankAccountOpened,
-            qualifiesForSupplier: 'SAPS Regional Uniform & Provisions Procurement'
-          }}
-          onPrepareFunding={() => setActiveTab('funding')}
-          onNavigateToTab={setActiveTab}
-          triggerNotification={(title, desc, type) => triggerNotification(title, desc || '', type || 'info')}
-        />
+        <React.Suspense fallback={<div className="p-8 text-center text-slate-400 font-mono text-xs animate-pulse">Loading AI business manager...</div>}>
+          <AIBusinessManager
+            user={{
+              name: businessInfo.owner.split(' ')[0] || 'Thokozani',
+              businessName: businessInfo.name,
+              sector: businessInfo.industry || businessInfo.businessType || 'FMCG Retail',
+              location: businessInfo.location,
+              yesterdayRevenue: 1450,
+              trustScore: businessInfo.trustScore,
+              trustScoreChange: 15,
+              hasSARSVerified: businessInfo.registered,
+              hasCIPCVerified: businessInfo.registered,
+              hasBankSynced: businessInfo.bankAccountOpened,
+              qualifiesForSupplier: 'SAPS Regional Uniform & Provisions Procurement'
+            }}
+            onPrepareFunding={() => setActiveTab('funding')}
+            onNavigateToTab={setActiveTab}
+            triggerNotification={(title, desc, type) => triggerNotification(title, desc || '', type || 'info')}
+          />
+        </React.Suspense>
 
         <WelcomeMoment
           user={{
@@ -506,18 +514,20 @@ export function HomeTab({
           <h2 className="text-sm font-mono font-black uppercase text-indigo-400 tracking-wide mb-4 flex items-center gap-2">
             <span>📊</span> Unified Performance & Health Console
           </h2>
-          <React.Suspense fallback={<div className="p-8 text-center text-slate-400 font-mono text-xs animate-pulse">Loading performance console...</div>}>
-            <MasterDashboard
-              mode="value"
-              businessInfo={businessInfo}
-              salesList={salesList}
-              inventoryList={inventoryList}
-              onLogSale={onLogSale}
-              onDeleteSale={onDeleteSale}
-              onNavigateToTab={setActiveTab}
-              triggerNotification={triggerNotification as any}
-            />
-          </React.Suspense>
+          <DeferUntilVisible placeholder={<div className="p-8 text-center text-slate-400 font-mono text-xs animate-pulse">Loading performance console...</div>}>
+            <React.Suspense fallback={<div className="p-8 text-center text-slate-400 font-mono text-xs animate-pulse">Loading performance console...</div>}>
+              <MasterDashboard
+                mode="value"
+                businessInfo={businessInfo}
+                salesList={salesList}
+                inventoryList={inventoryList}
+                onLogSale={onLogSale}
+                onDeleteSale={onDeleteSale}
+                onNavigateToTab={setActiveTab}
+                triggerNotification={triggerNotification as any}
+              />
+            </React.Suspense>
+          </DeferUntilVisible>
         </div>
 
         {/* METRICS STAGE EVOLUTION STATUS BAR */}
@@ -618,26 +628,30 @@ export function HomeTab({
       {/* SMME DEDICATED OPERATIONS DESK */}
       {businessPath === 'small_business' && (
         <div className="animate-fade-in" id="smme-growth-nodes-dashboard">
-          <React.Suspense fallback={<div className="p-8 text-center text-slate-400 font-mono text-xs animate-pulse">Loading operations desk...</div>}>
-            <SMMECommandNode
-              businessInfo={businessInfo}
-              triggerNotification={triggerNotification}
-              onNavigateToTab={setActiveTab}
-            />
-          </React.Suspense>
+          <DeferUntilVisible placeholder={<div className="p-8 text-center text-slate-400 font-mono text-xs animate-pulse">Loading operations desk...</div>}>
+            <React.Suspense fallback={<div className="p-8 text-center text-slate-400 font-mono text-xs animate-pulse">Loading operations desk...</div>}>
+              <SMMECommandNode
+                businessInfo={businessInfo}
+                triggerNotification={triggerNotification}
+                onNavigateToTab={setActiveTab}
+              />
+            </React.Suspense>
+          </DeferUntilVisible>
         </div>
       )}
 
       {/* GROWTH METRICS & RECHARTS TREND VISUALIZER */}
       <div className="animate-fade-in" id="homeportal-growth-metrics-section">
-        <React.Suspense fallback={<div className="p-8 text-center text-slate-400 font-mono text-xs animate-pulse">Loading growth metrics...</div>}>
-          <GrowthMetrics
-            businessName={businessInfo.name}
-            currentTrustScore={businessInfo.trustScore || TRUST_SCORE_BASELINE}
-            onNavigateToTab={setActiveTab}
-            onTriggerNotification={triggerNotification}
-          />
-        </React.Suspense>
+        <DeferUntilVisible placeholder={<div className="p-8 text-center text-slate-400 font-mono text-xs animate-pulse">Loading growth metrics...</div>}>
+          <React.Suspense fallback={<div className="p-8 text-center text-slate-400 font-mono text-xs animate-pulse">Loading growth metrics...</div>}>
+            <GrowthMetrics
+              businessName={businessInfo.name}
+              currentTrustScore={businessInfo.trustScore || TRUST_SCORE_BASELINE}
+              onNavigateToTab={setActiveTab}
+              onTriggerNotification={triggerNotification}
+            />
+          </React.Suspense>
+        </DeferUntilVisible>
       </div>
 
       {/* 2. THE FOUR PILLARS */}
@@ -1072,16 +1086,18 @@ export function HomeTab({
           <h2 className="text-sm font-mono font-black uppercase text-indigo-400 tracking-wide mb-4 flex items-center gap-2">
             <span>🧩</span> Custom Widget Grid
           </h2>
-          <React.Suspense fallback={<div className="p-8 text-center text-slate-400 font-mono text-xs animate-pulse">Loading dashboard...</div>}>
-            <MasterDashboard
-              businessInfo={businessInfo}
-              salesList={salesList}
-              inventoryList={inventoryList}
-              onLogSale={onLogSale}
-              onDeleteSale={onDeleteSale}
-              onAction={setActiveTab}
-            />
-          </React.Suspense>
+          <DeferUntilVisible placeholder={<div className="p-8 text-center text-slate-400 font-mono text-xs animate-pulse">Loading dashboard...</div>}>
+            <React.Suspense fallback={<div className="p-8 text-center text-slate-400 font-mono text-xs animate-pulse">Loading dashboard...</div>}>
+              <MasterDashboard
+                businessInfo={businessInfo}
+                salesList={salesList}
+                inventoryList={inventoryList}
+                onLogSale={onLogSale}
+                onDeleteSale={onDeleteSale}
+                onAction={setActiveTab}
+              />
+            </React.Suspense>
+          </DeferUntilVisible>
         </div>
       </div>
 

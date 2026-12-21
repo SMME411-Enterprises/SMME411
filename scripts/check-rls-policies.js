@@ -58,6 +58,17 @@ const KNOWN_RLS_RISK = new Set([
   // integrity is touched by this table at all), and reading the feed back
   // is still service_role/admin-only.
   'system_alerts',
+
+  // monitoring_metrics_log / unified_analytics_events (502_analytics_
+  // metric_event_tables.sql): src/lib/analytics/metricTracker.ts writes to
+  // both through the isomorphic src/lib/db/supabase client -- a real
+  // anon-key browser client, or the same module reused server-side from
+  // backend/routes/analytics.js -- so INSERT must work for anon/
+  // authenticated, not just service_role. Payload is always plain
+  // action/category/label/value/metadata telemetry, no PII; only
+  // service_role can read either table back.
+  'monitoring_metrics_log',
+  'unified_analytics_events',
 ]);
 
 // The first real run of this script (2026, against this repo's existing

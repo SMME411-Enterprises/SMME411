@@ -205,6 +205,57 @@ const ENV_SCHEMA = {
         validate: (value) => value.startsWith('SG.')
     },
 
+    // Critical-alert routing (src/lib/alerts.ts's AlertSystem.sendAlert).
+    // None of these halt startup -- without them, a critical alert still
+    // persists to system_alerts (467_system_alerts.sql, visible in
+    // OpsConsole's System Alerts Feed), it just never reaches Slack/SMS/
+    // email in real time. ALERT_ESCALATION_EMAIL is the one that matters
+    // most if the others aren't set: without it, backend/lib/
+    // alert-escalation.js's scheduled check has no real recipient and
+    // skips honestly rather than emailing nobody.
+    SLACK_WEBHOOK_URL: {
+        required: false,
+        type: 'string',
+        description: 'Slack incoming webhook URL -- critical alerts post to this channel in real time',
+        example: 'https://hooks.slack.com/services/...',
+        validate: (value) => value.startsWith('https://hooks.slack.com/')
+    },
+    ON_CALL_PHONE: {
+        required: false,
+        type: 'string',
+        description: 'On-call phone number (E.164) that receives SMS for critical/high alerts via Twilio',
+        example: '+27821234567',
+        validate: (value) => /^\+[1-9]\d{6,14}$/.test(value)
+    },
+    TWILIO_PHONE: {
+        required: false,
+        type: 'string',
+        description: 'Twilio sending phone number (E.164) for on-call SMS alerts',
+        example: '+15005550006',
+        validate: (value) => /^\+[1-9]\d{6,14}$/.test(value)
+    },
+    TWILIO_ACCOUNT_SID: {
+        required: false,
+        type: 'string',
+        description: 'Twilio Account SID -- needed alongside TWILIO_AUTH_TOKEN/TWILIO_PHONE/ON_CALL_PHONE for SMS alert dispatch',
+        example: 'AC...',
+        validate: (value) => value.startsWith('AC')
+    },
+    TWILIO_AUTH_TOKEN: {
+        required: false,
+        type: 'string',
+        description: 'Twilio Auth Token -- needed alongside TWILIO_ACCOUNT_SID for SMS alert dispatch',
+        example: 'your-twilio-auth-token',
+        validate: (value) => value.length > 0
+    },
+    ALERT_ESCALATION_EMAIL: {
+        required: false,
+        type: 'string',
+        description: 'Real recipient for backend/lib/alert-escalation.js\'s scheduled check -- emails this address when a critical alert has gone unacknowledged for 15+ minutes',
+        example: 'ops@smme411.biz',
+        validate: (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
+    },
+
     // Document Signing -- real DocuSign JWT Grant integration
     // (backend/lib/docusign.js), used by the investor NDA gate. All four
     // are needed together; without them backend/routes/investors.js's

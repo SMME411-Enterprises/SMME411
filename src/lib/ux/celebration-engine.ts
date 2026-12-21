@@ -1,4 +1,5 @@
 // src/lib/ux/celebration-engine.ts
+import { isFundingReady } from '../score/trustScale';
 
 export interface MilestoneCelebration {
   id: string;
@@ -6,6 +7,42 @@ export interface MilestoneCelebration {
   icon: string;
   trigger: string;
   message: string;
+}
+
+// The real signals every one of the 9 CELEBRATIONS below is actually
+// checked against. Shared by every real caller (HomePortal.tsx,
+// useProactiveInsights.ts) so the definition of "has this business
+// actually reached milestone X" lives in exactly one place -- this used
+// to be duplicated inline in HomePortal.tsx with no second caller to keep
+// in sync.
+export interface MilestoneInputs {
+  onboardingComplete: boolean;
+  trustScore: number;
+  cipcActive: boolean;
+  sarsActive: boolean;
+  hasActiveCertificate: boolean;
+  hasSupplierContract: boolean;
+  employeeCount: number;
+  establishedAt: string | null;
+}
+
+export function computeCompletedMilestoneIds(input: MilestoneInputs): string[] {
+  const ids: string[] = [];
+  if (input.onboardingComplete) ids.push('onboarding_complete');
+  if (input.trustScore >= 500) ids.push('trust_500');
+  if (input.trustScore >= 700) ids.push('trust_700');
+  if (input.cipcActive && input.sarsActive) ids.push('verified');
+  if (isFundingReady(input.trustScore)) ids.push('funding_ready');
+  if (input.hasActiveCertificate) ids.push('certificate_earned');
+  if (input.hasSupplierContract) ids.push('first_supplier');
+  if (input.employeeCount >= 2) ids.push('first_employee');
+  if (input.establishedAt) {
+    const establishedMs = new Date(input.establishedAt).getTime();
+    if (!Number.isNaN(establishedMs) && (Date.now() - establishedMs) >= 100 * 24 * 60 * 60 * 1000) {
+      ids.push('100_days');
+    }
+  }
+  return ids;
 }
 
 export const CELEBRATIONS: { milestones: MilestoneCelebration[] } = {

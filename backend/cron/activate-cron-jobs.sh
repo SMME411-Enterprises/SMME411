@@ -9,7 +9,7 @@
 # own cron schedule, so e.g. the daily win summary doesn't fire every 4
 # hours just because the follow-up engine needs to.
 #
-# Usage: activate-cron-jobs.sh [all|daily|followup|advisor-daily|advisor-weekly|certificate-expiry|monthly-performance|funder-portfolio-report|investor-weekly-report|benchmark-snapshots|agent-operations]
+# Usage: activate-cron-jobs.sh [all|daily|followup|advisor-daily|advisor-weekly|certificate-expiry|monthly-performance|funder-portfolio-report|investor-weekly-report|benchmark-snapshots|agent-operations|alert-escalation]
 
 set -uo pipefail
 
@@ -332,6 +332,31 @@ if [ "$TASK" = "all" ] || [ "$TASK" = "agent-operations" ]; then
       -H "Content-Type: application/json"
   else
     echo "ℹ️  Skipping AI Agent Workforce Operations -- APP_BASE_URL and/or CRON_SECRET is not set."
+    # See the advisor-daily task above -- a skipped single-task run must
+    # not report green.
+    if [ "$TASK" != "all" ]; then ANY_TASK_FAILED=1; fi
+  fi
+fi
+
+# ====================================================================
+# TASK: ALERT ESCALATION (intended cadence: every 15 minutes)
+#
+# Finds every 'critical' system_alerts row (467_system_alerts.sql)
+# unacknowledged for more than 15 minutes and emails
+# ALERT_ESCALATION_EMAIL (backend/lib/alert-escalation.js) -- the real
+# fallback path for when SLACK_WEBHOOK_URL/Twilio aren't configured, so
+# a critical alert doesn't just sit as a DB row nobody is watching. Same
+# APP_BASE_URL/CRON_SECRET gate as the tasks above; skips honestly inside
+# the handler itself if ALERT_ESCALATION_EMAIL also isn't set.
+# ====================================================================
+if [ "$TASK" = "all" ] || [ "$TASK" = "alert-escalation" ]; then
+  if [ -n "${APP_BASE_URL:-}" ] && [ -n "${CRON_SECRET:-}" ]; then
+    echo "🚨 Triggering Alert Escalation check..."
+    run_task "Alert Escalation" -X POST "${APP_BASE_URL}/api/scheduled-emails/alert-escalation" \
+      -H "x-cron-secret: ${CRON_SECRET}" \
+      -H "Content-Type: application/json"
+  else
+    echo "ℹ️  Skipping Alert Escalation -- APP_BASE_URL and/or CRON_SECRET is not set."
     # See the advisor-daily task above -- a skipped single-task run must
     # not report green.
     if [ "$TASK" != "all" ]; then ANY_TASK_FAILED=1; fi

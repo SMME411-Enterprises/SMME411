@@ -16,6 +16,7 @@ function makeChain() {
     select: () => chain,
     eq: () => chain,
     gte: () => chain,
+    in: () => chain,
     order: () => chain,
     limit: () => Promise.resolve({ data: [], error: null }),
     insert: () => Promise.resolve({ data: null, error: null }),

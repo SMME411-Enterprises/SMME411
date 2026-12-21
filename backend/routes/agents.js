@@ -16,6 +16,9 @@ import { requireAuthenticatedUser, requireAdminRole } from '../middleware/adminA
 import { getOrCreateOwnBusiness } from '../lib/business-ownership.js';
 import { supabase } from '../shared.js';
 import { rateLimitMiddleware } from '../../src/lib/rate-limit/RateLimiter.ts';
+import { getPendingContent, markReviewed } from '../../src/lib/comms/content-approval-queue';
+import { sendBroadcastCampaign } from '../../src/lib/whatsapp/whatchimp-client';
+import { sendNewsletterToSubscribers } from '../lib/newsletter-dispatch.js';
 
 const router = Router();
 const orchestrator = new AgentOrchestrator();
@@ -121,6 +124,112 @@ router.get('/agents/operations-log', requireAdminRole, async (req, res) => {
     res.json({ success: true, log: data || [] });
   } catch (err) {
     console.error('[Agents Route] operations-log fetch failed:', err);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// Admin-approved content dispatch (see content_approval_queue, migration
+// 504, and src/lib/comms/content-approval-queue.ts). The agent workforce
+// (morning-operations.ts, afternoon-operations.ts) only ever queues real
+// drafted content here -- nothing reaches a real phone number or inbox
+// until an admin reviews it here and explicitly sends or rejects it.
+router.get('/agents/content/pending', requireAdminRole, async (req, res) => {
+  try {
+    const channel = req.query.channel === 'whatsapp' || req.query.channel === 'newsletter' ? req.query.channel : undefined;
+    const content = await getPendingContent(channel);
+    res.json({ success: true, content });
+  } catch (err) {
+    console.error('[Agents Route] getPendingContent failed:', err);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+async function getQueuedContentOrFail(res, id, expectedChannel) {
+  const { data, error } = await supabase.from('content_approval_queue').select('*').eq('id', id).maybeSingle();
+  if (error) {
+    res.status(500).json({ success: false, error: error.message });
+    return null;
+  }
+  if (!data) {
+    res.status(404).json({ success: false, error: 'Queued content not found' });
+    return null;
+  }
+  if (data.channel !== expectedChannel) {
+    res.status(400).json({ success: false, error: `Queued content is for channel '${data.channel}', not '${expectedChannel}'` });
+    return null;
+  }
+  if (data.status !== 'pending') {
+    res.status(400).json({ success: false, error: `Queued content already '${data.status}'` });
+    return null;
+  }
+  return data;
+}
+
+// Sends a real WhatsApp broadcast via WhatChimp's business_tip template
+// ({{1}} = the queued tip text, {{2}} = the blog link) to every profile
+// with a real phone number -- sendBroadcastCampaign itself still skips
+// anyone in whatsapp_opt_outs. This is the only place a queued WhatsApp
+// item actually goes out.
+router.post('/agents/content/send-whatsapp/:id', requireAdminRole, async (req, res) => {
+  try {
+    const queued = await getQueuedContentOrFail(res, req.params.id, 'whatsapp');
+    if (!queued) return;
+
+    const { data: profiles, error: profilesError } = await supabase
+      .from('profiles')
+      .select('phone')
+      .not('phone', 'is', null);
+    if (profilesError) throw profilesError;
+
+    const recipients = (profiles || [])
+      .filter((p) => !!p.phone)
+      .map((p) => ({ phone: p.phone, variables: [queued.body, 'https://smme411.biz/blog'] }));
+
+    const result = await sendBroadcastCampaign(queued.title, 'business_tip', recipients);
+    await markReviewed(queued.id, req.adminUser.id, 'sent', {
+      sentCount: result.successful,
+      failedCount: result.failed,
+      optedOutCount: result.optedOutCount,
+    });
+    res.json({ success: true, result });
+  } catch (err) {
+    console.error('[Agents Route] send-whatsapp failed:', err);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// Sends the real queued newsletter body to every active
+// newsletter_subscribers row via backend/lib/newsletter-dispatch.js.
+router.post('/agents/content/send-newsletter/:id', requireAdminRole, async (req, res) => {
+  try {
+    const queued = await getQueuedContentOrFail(res, req.params.id, 'newsletter');
+    if (!queued) return;
+
+    const result = await sendNewsletterToSubscribers(queued.title, queued.body);
+    await markReviewed(queued.id, req.adminUser.id, 'sent', {
+      sentCount: result.sent,
+      failedCount: Math.max(0, result.checked - result.sent),
+      optedOutCount: 0,
+    });
+    res.json({ success: true, result });
+  } catch (err) {
+    console.error('[Agents Route] send-newsletter failed:', err);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/agents/content/reject/:id', requireAdminRole, async (req, res) => {
+  try {
+    const { data, error } = await supabase.from('content_approval_queue').select('status').eq('id', req.params.id).maybeSingle();
+    if (error) throw error;
+    if (!data) return res.status(404).json({ success: false, error: 'Queued content not found' });
+    if (data.status !== 'pending') {
+      return res.status(400).json({ success: false, error: `Queued content already '${data.status}'` });
+    }
+    await markReviewed(req.params.id, req.adminUser.id, 'rejected');
+    res.json({ success: true });
+  } catch (err) {
+    console.error('[Agents Route] content reject failed:', err);
     res.status(500).json({ success: false, error: err.message });
   }
 });

@@ -15,6 +15,7 @@
 // afternoon-operations.ts.
 import { createServerSupabaseClient } from '../supabase/serverClient';
 import { TRUST_SCORE_BASELINE } from '../score/trustScale';
+import { PartnershipPipeline } from '../sales/partnership-pipeline';
 
 export interface LeadershipReport {
   kpis: any;
@@ -40,6 +41,7 @@ export interface ContentReport {
 
 export interface SalesReport {
   municipalities: number;
+  corporates: number;
   banks: number;
   funders: number;
   partners: number;
@@ -71,6 +73,7 @@ function startOfWeek(): string {
 
 export class WeeklyOperations {
   private supabase = createServerSupabaseClient();
+  private partnershipPipeline = new PartnershipPipeline();
 
   // Monday: Leadership
   async mondayLeadership(): Promise<LeadershipReport> {
@@ -102,11 +105,12 @@ export class WeeklyOperations {
     return { videos: 0, blogs: 0, courses: 0, aiContent: 0 };
   }
 
-  // Thursday: Sales -- no real corporate/municipal/bank/funder outreach
-  // tracking exists (see partnership-pipeline.ts, morning-operations.ts's
-  // salesOutreach()).
+  // Thursday: Sales -- real counts of logged outreach activity against
+  // partnership_prospects in the trailing 7 days (migration 503), grouped
+  // the same way MorningOperations.salesOutreach() groups its daily count
+  // so the weekly report is always consistent with the daily one.
   async thursdaySales(): Promise<SalesReport> {
-    return { municipalities: 0, banks: 0, funders: 0, partners: 0 };
+    return this.partnershipPipeline.outreachCountsByGroup(startOfWeek());
   }
 
   // Friday: Community -- no webinar/coaching/networking/success-story

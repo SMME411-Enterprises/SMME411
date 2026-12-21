@@ -10,7 +10,7 @@ import {
   migrateLegacyTrustScore,
   pointsToNextTier,
 } from '../lib/score/trustScale';
-import { calculateTrustScore, getTrustLevelLabel, VerificationCheck } from '../lib/TrustScoreEngine';
+import { calculateTrustScore, getTrustLevelLabel, VerificationCheck } from '../lib/funding/passportScoreEstimate';
 
 const check = (weight: number, isVerified: boolean): VerificationCheck => ({
   id: `c-${weight}-${isVerified}`,

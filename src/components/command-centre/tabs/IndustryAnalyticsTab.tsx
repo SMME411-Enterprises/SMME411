@@ -1,4 +1,5 @@
 import React from 'react';
+import { AlertTriangle } from 'lucide-react';
 import { MarketRadar } from '@/components/command-centre/MarketRadar';
 import { CompetitorAnalysis } from '@/components/command-centre/CompetitorAnalysis';
 import { SWOTAnalysis } from '@/components/command-centre/SWOTAnalysis';
@@ -36,6 +37,18 @@ export function IndustryAnalyticsTab({ project }: { project: string }) {
       <div>
         <h2 className="text-xl font-bold text-slate-100">Township & SME Industry Analytics</h2>
         <p className="text-xs text-slate-500">Market intelligence and competitive positioning for the South African SMME & township sector</p>
+      </div>
+
+      {/* Disclosure: market size/share, fintech adoption rate, and the
+          competitor table below are illustrative placeholders -- there is
+          no real market-research or competitive-intelligence pipeline
+          wired up yet. Matches the "Illustrative example" labeling
+          IndustryInsights already uses on its own cards below. */}
+      <div className="bg-amber-500/10 border border-amber-500/30 text-amber-200 p-3 rounded-2xl flex items-start gap-2.5 text-xs">
+        <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+        <p className="leading-relaxed">
+          <strong>Illustrative Preview:</strong> No real market-research or competitive-intelligence pipeline is wired up yet, so the market size, market share, fintech adoption rate, and competitor figures below are an illustrative example of the shape that data will take, not measured results.
+        </p>
       </div>
 
       {/* Market Overview */}

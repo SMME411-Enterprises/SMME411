@@ -6,7 +6,7 @@ import { BusinessInfo, SaleItem } from '../../types';
 // it can legitimately differ from a business's real trust score, since it
 // weighs different raw signals. It shares the same 0-1000 scale and tier
 // boundaries (both read from lib/score/trustScale.ts).
-import { getVerificationList, calculateTrustScore, getTrustLevelLabel } from '../../lib/TrustScoreEngine';
+import { getVerificationList, calculateTrustScore, getTrustLevelLabel } from '../../lib/funding/passportScoreEstimate';
 import { QrCode, Shield, Download, MapPin, Printer, HelpCircle } from 'lucide-react';
 import { Card } from '../ui/Card';
 

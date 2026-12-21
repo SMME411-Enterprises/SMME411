@@ -12,6 +12,7 @@ import { sendCertificateExpiryReminders } from '../lib/certificate-expiry-remind
 import { sendMonthlyPerformanceReports } from '../lib/monthly-performance-reports.js';
 import { sendInvestorWeeklyReports } from '../lib/investor-weekly-report.js';
 import { sendFunderPortfolioReports } from '../lib/funder-portfolio-report.js';
+import { escalateUnacknowledgedAlerts } from '../lib/alert-escalation.js';
 import { logError } from '../../src/lib/logger.js';
 
 const router = Router();
@@ -52,5 +53,11 @@ router.post('/investor-weekly-report', requireCronSecret, cronRoute('investor-we
 // active, emailable row in funder_profiles, covering the month that just
 // ended, computed from that funder's own funding_applications rows.
 router.post('/funder-portfolio-report', requireCronSecret, cronRoute('funder-portfolio-report', sendFunderPortfolioReports));
+
+// POST /api/scheduled-emails/alert-escalation -- intended cadence: every
+// 15 minutes. Finds every 'critical' system_alerts row unacknowledged for
+// more than 15 minutes and emails ALERT_ESCALATION_EMAIL (skips honestly
+// if that env var isn't set -- no real recipient to email yet).
+router.post('/alert-escalation', requireCronSecret, cronRoute('alert-escalation', escalateUnacknowledgedAlerts));
 
 export { router as scheduledEmailsRoutes };

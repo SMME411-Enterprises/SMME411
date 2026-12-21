@@ -41,8 +41,10 @@ import {
   Loader2,
   KeyRound,
   RefreshCw,
+  Lock,
 } from 'lucide-react';
 import { agencyDistributionNetwork, AgencyPartner, PartnerReferral, CommissionSummary } from '../../lib/partners/AgencyDistribution';
+import { getAgencyTier } from '../../lib/journey/roleProgress';
 
 interface AgencyPortalProps {
   agencyId?: string;
@@ -106,6 +108,15 @@ export function AgencyPortal({ agencyId: agencyIdProp, onTriggerNotification }: 
     ? Math.max(0, commissionSummary.lifetimeCommission - commissionSummary.unpaidCommission)
     : 0;
   const totalCommissionPending = commissionSummary?.unpaidCommission ?? 0;
+
+  // Progressive disclosure: the referral link / billing / API sections stay
+  // hidden while the partner is pending (the backend already 403s the
+  // referral-link endpoint itself until status === 'active', so hiding
+  // these is just being honest about that); the API & Integration section
+  // additionally waits for at least one verified (onboarded/funded)
+  // referral, a real admin-confirmed action. See src/lib/journey/roleProgress.ts.
+  const verifiedReferralCount = referrals.filter((r) => r.status === 'onboarded' || r.status === 'funded').length;
+  const agencyTier = partner ? getAgencyTier({ status: partner.status }, verifiedReferralCount) : 'pending';
 
   const handleCopyLink = () => {
     const linkText = `https://smme411.biz/ref/${referralCode}`;
@@ -312,42 +323,54 @@ export function AgencyPortal({ agencyId: agencyIdProp, onTriggerNotification }: 
         </div>
 
         <div className="lg:col-span-5 bg-slate-950/60 border border-slate-800 rounded-2xl p-5 space-y-4 agency-referrals">
-          <div className="space-y-0.5">
-            <h2 className="text-sm font-bold text-slate-200 flex items-center gap-2">
-              <LinkIcon className="w-4 h-4 text-teal-400" /> Referral Link Key
-            </h2>
-            <p className="text-xs text-slate-400">Share this link -- new signups through it are tracked as your referrals.</p>
-          </div>
-
-          <div className="flex bg-slate-950 border border-slate-800 rounded-xl overflow-hidden p-2 justify-between items-center referral-link-box">
-            <code className="text-[10px] text-teal-300 font-mono tracking-tight font-semibold overflow-x-auto scrollbar-none whitespace-nowrap pl-1 pr-2">
-              https://smme411.biz/ref/{referralCode}
-            </code>
-            <button
-              onClick={handleCopyLink}
-              className="py-1.5 px-3 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[10px] font-mono rounded-lg transition-colors cursor-pointer flex items-center gap-1 min-w-[70px] justify-center"
-            >
-              {copied ? (
-                <><Check className="w-3 h-3 text-emerald-400" /><span className="text-emerald-400 font-bold">Copied</span></>
-              ) : (
-                <><Copy className="w-3 h-3 text-slate-400" /><span>Copy</span></>
-              )}
-            </button>
-          </div>
-
-          <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-3.5 space-y-2 text-xxs font-mono text-slate-400 commission-structure">
-            <h3 className="text-[11px] font-extrabold text-slate-200 uppercase tracking-widest flex items-center gap-1.5">
-              <Award className="w-3.5 h-3.5 text-indigo-400" /> Commission Rate
-            </h3>
-            <div className="flex justify-between">
-              <span>Your negotiated rate:</span>
-              <span className="text-slate-200">R {Number(partner.commission).toLocaleString()} per confirmed referral</span>
+          {agencyTier === 'pending' ? (
+            <div className="text-center py-4 space-y-2">
+              <div className="w-10 h-10 bg-slate-950 border border-slate-800 rounded-full flex items-center justify-center mx-auto">
+                <Lock className="w-4 h-4 text-slate-500" />
+              </div>
+              <h3 className="text-xs font-bold text-slate-200">Referral link not unlocked yet</h3>
+              <p className="text-[11px] text-slate-500">Your partner application is still pending approval -- the referral link and commission rate activate once an admin approves it.</p>
             </div>
-          </div>
+          ) : (
+            <>
+              <div className="space-y-0.5">
+                <h2 className="text-sm font-bold text-slate-200 flex items-center gap-2">
+                  <LinkIcon className="w-4 h-4 text-teal-400" /> Referral Link Key
+                </h2>
+                <p className="text-xs text-slate-400">Share this link -- new signups through it are tracked as your referrals.</p>
+              </div>
+
+              <div className="flex bg-slate-950 border border-slate-800 rounded-xl overflow-hidden p-2 justify-between items-center referral-link-box">
+                <code className="text-[10px] text-teal-300 font-mono tracking-tight font-semibold overflow-x-auto scrollbar-none whitespace-nowrap pl-1 pr-2">
+                  https://smme411.biz/ref/{referralCode}
+                </code>
+                <button
+                  onClick={handleCopyLink}
+                  className="py-1.5 px-3 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[10px] font-mono rounded-lg transition-colors cursor-pointer flex items-center gap-1 min-w-[70px] justify-center"
+                >
+                  {copied ? (
+                    <><Check className="w-3 h-3 text-emerald-400" /><span className="text-emerald-400 font-bold">Copied</span></>
+                  ) : (
+                    <><Copy className="w-3 h-3 text-slate-400" /><span>Copy</span></>
+                  )}
+                </button>
+              </div>
+
+              <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-3.5 space-y-2 text-xxs font-mono text-slate-400 commission-structure">
+                <h3 className="text-[11px] font-extrabold text-slate-200 uppercase tracking-widest flex items-center gap-1.5">
+                  <Award className="w-3.5 h-3.5 text-indigo-400" /> Commission Rate
+                </h3>
+                <div className="flex justify-between">
+                  <span>Your negotiated rate:</span>
+                  <span className="text-slate-200">R {Number(partner.commission).toLocaleString()} per confirmed referral</span>
+                </div>
+              </div>
+            </>
+          )}
         </div>
       </div>
 
-      {!agencyId && (
+      {!agencyId && agencyTier === 'verified' && (
         <div className="bg-slate-950/60 border border-slate-800 rounded-2xl p-5 space-y-4 agency-api-key">
           <div className="space-y-0.5">
             <h2 className="text-sm font-bold text-slate-200 flex items-center gap-2">
@@ -427,6 +450,25 @@ export function AgencyPortal({ agencyId: agencyIdProp, onTriggerNotification }: 
         </div>
       )}
 
+      {!agencyId && agencyTier !== 'verified' && agencyTier !== 'pending' && (
+        <div className="bg-slate-950/60 border border-slate-800 rounded-2xl p-5 flex items-center gap-3 agency-api-key">
+          <div className="w-8 h-8 bg-slate-950 border border-slate-800 rounded-full flex items-center justify-center shrink-0">
+            <Lock className="w-3.5 h-3.5 text-slate-500" />
+          </div>
+          <p className="text-xs text-slate-400">
+            <span className="font-bold text-slate-200">API & Integration</span> unlocks once you have at least one verified (onboarded or funded) referral.
+          </p>
+        </div>
+      )}
+
+      {agencyTier === 'pending' ? (
+        <div className="bg-slate-950/60 border border-slate-800 rounded-2xl p-4 flex items-center gap-3 agency-billing">
+          <div className="w-8 h-8 bg-slate-950 border border-slate-800 rounded-full flex items-center justify-center shrink-0">
+            <Lock className="w-3.5 h-3.5 text-slate-500" />
+          </div>
+          <p className="text-xs text-slate-400">Payouts activate once your partner application is approved.</p>
+        </div>
+      ) : (
       <div className="bg-slate-950 border border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 agency-billing">
         <div className="space-y-1">
           <span className="text-[10px] bg-slate-900 border border-slate-800 text-slate-400 px-2 py-0.5 rounded font-mono font-medium">
@@ -443,6 +485,7 @@ export function AgencyPortal({ agencyId: agencyIdProp, onTriggerNotification }: 
           <div>Pending Commission (unpaid): <span className="text-slate-200 font-bold">R {totalCommissionPending.toLocaleString()}</span></div>
         </div>
       </div>
+      )}
 
     </div>
   );

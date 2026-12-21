@@ -574,6 +574,27 @@ router.get('/field-visits', requireFieldAgentRole, async (req, res) => {
   }
 });
 
+// GET /business/agent/performance-summary -- a real count of businesses
+// THIS agent has onboarded (businesses.onboarded_by_agent_id, migration
+// 414), for FieldAgentApp.tsx's progressive-disclosure tier (see
+// src/lib/journey/roleProgress.ts). RLS on `businesses` is owner-scoped, so
+// the agent's own client session can't read this directly -- needs the
+// service-role query here, same honest real-count pattern as
+// backend/routes/investors.js's /platform-stats.
+router.get('/agent/performance-summary', requireFieldAgentRole, async (req, res) => {
+  try {
+    const { count, error } = await supabase
+      .from('businesses')
+      .select('*', { count: 'exact', head: true })
+      .eq('onboarded_by_agent_id', req.agentUser.id);
+    if (error) throw error;
+    res.json({ success: true, onboardedCount: count || 0 });
+  } catch (err) {
+    logWarn('Agent performance summary fetch failed:', err.message);
+    res.json({ success: true, onboardedCount: 0 });
+  }
+});
+
 // POST /success-stories -- lets an authenticated business owner publish a
 // real success story for their own business (see
 // supabase/migrations/418_success_stories.sql). src/components/stories/

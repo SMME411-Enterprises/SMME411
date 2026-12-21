@@ -448,7 +448,7 @@ export function AIAdvisorDashboard({ businessInfo, triggerNotification, onNaviga
                 </p>
                 <button
                   type="button"
-                  onClick={() => advice && handleSendMessage(`Can you expand on this recommendation with a personalized plan for my business? Context: "${advice.recommendation}"`)}
+                  onClick={() => advice && handleSendMessage(`Can you expand on this recommendation with a personalized plan for my business? Here is the full reasoning behind it:\n\n${advice.thinkingModeText}`)}
                   className="mt-2 inline-flex items-center gap-1.5 text-[10px] font-mono font-bold text-indigo-400 hover:text-indigo-300 cursor-pointer"
                 >
                   <Send className="w-3 h-3" /> Ask AI Coach To Elaborate (real AI, below)

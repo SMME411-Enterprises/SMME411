@@ -35,6 +35,7 @@ import {
 import { BusinessInfo, BusinessStage, BookkeepingEntry } from '../types';
 import { useAuth } from '../lib/AuthContext';
 import { CelebrationEngine } from './ui/CelebrationEngine';
+import { computeCompletedMilestoneIds } from '../lib/ux/celebration-engine';
 import { api } from '../lib/api/APIClient';
 
 import { SEOHead } from './seo/SEOHead';
@@ -152,7 +153,7 @@ const OwnerGovernanceHub = React.lazy(() => import('./admin/OwnerGovernanceHub')
 import { SaleItem, InventoryItem, SLAContract, Supplier, WholesaleItem } from '../types';
 import { getMissionsForStage, STAGES } from '../lib/onboarding/OnboardingEngine';
 import { getCurrentBusinessLevel } from '../lib/journey/business-levels';
-import { TRUST_SCORE_BASELINE, isFundingReady, getTrustTier } from '../lib/score/trustScale';
+import { TRUST_SCORE_BASELINE, getTrustTier } from '../lib/score/trustScale';
 import { isFeatureVisible, tierRequiredFor } from '../lib/journey/featureVisibility';
 import { referralNetwork } from '../lib/network/referrals';
 import { getZoneCaptainApplication, submitZoneCaptainApplication } from '../lib/network/zoneCaptains';
@@ -369,23 +370,21 @@ export default function HomePortal({
   // real celebrations; all 9 are now checked, including 'certificate_earned'
   // via businessInfo.hasActiveCertificate, a real certificates-table read
   // added to GET /api/onboarding/business for exactly this purpose.
-  const completedMilestoneIds: string[] = [];
-  if (businessInfo.id) {
-    if (businessInfo.stage !== 'idea') completedMilestoneIds.push('onboarding_complete');
-    if (businessInfo.trustScore >= 500) completedMilestoneIds.push('trust_500');
-    if (businessInfo.trustScore >= 700) completedMilestoneIds.push('trust_700');
-    if (businessInfo.cipc_verified && businessInfo.sars_active) completedMilestoneIds.push('verified');
-    if (isFundingReady(businessInfo.trustScore)) completedMilestoneIds.push('funding_ready');
-    if (businessInfo.hasActiveCertificate) completedMilestoneIds.push('certificate_earned');
-    if (contracts.length > 0) completedMilestoneIds.push('first_supplier');
-    if (businessInfo.employees >= 2) completedMilestoneIds.push('first_employee');
-    if (businessInfo.established) {
-      const establishedMs = new Date(businessInfo.established).getTime();
-      if (!Number.isNaN(establishedMs) && (Date.now() - establishedMs) >= 100 * 24 * 60 * 60 * 1000) {
-        completedMilestoneIds.push('100_days');
-      }
-    }
-  }
+  // computeCompletedMilestoneIds is the one shared definition of each
+  // check (also used by useProactiveInsights.ts) -- kept here rather than
+  // duplicated so the two never drift on what "reached" means per milestone.
+  const completedMilestoneIds: string[] = businessInfo.id
+    ? computeCompletedMilestoneIds({
+        onboardingComplete: businessInfo.stage !== 'idea',
+        trustScore: businessInfo.trustScore,
+        cipcActive: !!businessInfo.cipc_verified,
+        sarsActive: !!businessInfo.sars_active,
+        hasActiveCertificate: !!businessInfo.hasActiveCertificate,
+        hasSupplierContract: contracts.length > 0,
+        employeeCount: businessInfo.employees,
+        establishedAt: businessInfo.established || null,
+      })
+    : [];
 
   // localBusinessInfo/salesList/inventoryList/contracts above are demo
   // content for an anonymous marketing visitor -- HomePortal is rendered

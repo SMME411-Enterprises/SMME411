@@ -9,7 +9,7 @@
 // only ever rendered once that gate has already passed, so it does not
 // re-check isFeatureVisible itself; moving or duplicating that check was
 // explicitly out of scope for this split.
-import React from 'react';
+import React, { useState } from 'react';
 import { Award } from 'lucide-react';
 import { useAuth } from '../../lib/AuthContext';
 import { BusinessInfo, BookkeepingEntry, SaleItem, InventoryItem, SLAContract, Supplier, WholesaleItem } from '../../types';
@@ -27,6 +27,7 @@ const SMMECommandNode = React.lazy(() => import('../dashboard/SMMECommandNode'))
 const FranchiseePortal = React.lazy(() => import('../dashboard/FranchiseePortal'));
 const AcademyDashboard = React.lazy(() => import('../academy/AcademyDashboard').then(m => ({ default: m.AcademyDashboard })));
 const WhatsAppOS = React.lazy(() => import('../dashboard/WhatsAppOS'));
+const WhatsAppFirstDashboard = React.lazy(() => import('../dashboard/WhatsAppFirstDashboard').then(m => ({ default: m.WhatsAppFirstDashboard })));
 const InvestorPitchHub = React.lazy(() => import('../investor/InvestorPitchHub').then(m => ({ default: m.InvestorPitchHub })));
 const InvestorHub = React.lazy(() => import('../investor/InvestorHub').then(m => ({ default: m.InvestorHub })));
 const StakeholderOutreach = React.lazy(() => import('../dashboard/StakeholderOutreach'));
@@ -114,6 +115,13 @@ export function OtherTabsDispatcher({
   setIsOnboardingOpen
 }: OtherTabsDispatcherProps) {
   const { user } = useAuth();
+  // Two genuinely distinct WhatsApp-related features share this one
+  // 'whatsapp' tab slot (labeled "WhatsApp Ledger Bot" in the nav): the
+  // AI advisor chat (WhatsAppOS) and the ledger-command simulator +
+  // broadcast/reporting tools (WhatsAppFirstDashboard). Default to the
+  // AI advisor since that's what the tab already rendered before this
+  // toggle was added.
+  const [whatsappMode, setWhatsappMode] = useState<'advisor' | 'ledger_bot'>('advisor');
   // MasterDashboard is already loaded eagerly by HomePortal.tsx's own
   // lazy() declaration (shared across its 'home'/'ledger' usages too) --
   // reusing the same dynamic import key here still only fetches the chunk
@@ -201,10 +209,33 @@ export function OtherTabsDispatcher({
 
       {localActiveTab === 'whatsapp' && (
         <div className="animate-slide-up w-full">
-          <WhatsAppOS
-            businessInfo={businessInfo}
-            onAddMessageAction={(msg) => triggerNotification("WhatsApp Message Received", msg, "success")}
-          />
+          <div className="flex gap-2 mb-4">
+            <button
+              type="button"
+              onClick={() => setWhatsappMode('advisor')}
+              className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors ${whatsappMode === 'advisor' ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-400 hover:text-slate-200'}`}
+            >
+              🤖 AI Business Coach
+            </button>
+            <button
+              type="button"
+              onClick={() => setWhatsappMode('ledger_bot')}
+              className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors ${whatsappMode === 'ledger_bot' ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-400 hover:text-slate-200'}`}
+            >
+              📒 Ledger Bot & Broadcast Tools
+            </button>
+          </div>
+          {whatsappMode === 'advisor' ? (
+            <WhatsAppOS
+              businessInfo={businessInfo}
+              onAddMessageAction={(msg) => triggerNotification("WhatsApp Message Received", msg, "success")}
+            />
+          ) : (
+            <WhatsAppFirstDashboard
+              businessInfo={businessInfo}
+              triggerNotification={triggerNotification}
+            />
+          )}
         </div>
       )}
 

@@ -5,8 +5,13 @@ import { logInfo, logWarn, logError } from '../../src/lib/logger.js';
 import { supabase } from '../shared.js';
 
 // See the matching note in backend/server.js -- `.env.local`, not `.env`,
-// is where local/dev credentials actually live in this repo.
-dotenv.config({ path: '.env.local' });
+// is where local/dev credentials actually live in this repo, and loading
+// it is skipped under Jest so a developer's real local secrets (e.g. real
+// Titan SMTP credentials) can't leak into test runs and silently turn a
+// "not configured, simulates" test into a real SMTP connection attempt.
+if (!process.env.JEST_WORKER_ID) {
+  dotenv.config({ path: '.env.local' });
+}
 dotenv.config();
 
 // Titan Mail SMTP configuration. Titan (titan.email) is a standalone email

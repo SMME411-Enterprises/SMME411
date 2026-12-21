@@ -16,7 +16,16 @@ import { pool } from './shared.js';
 // means its values win; the bare call after still loads `.env` for any
 // deployment that uses that name instead, without overriding what
 // `.env.local` already set.
-dotenv.config({ path: '.env.local' });
+//
+// Skipped under Jest: `.env.local` is untracked and developer-specific --
+// whatever real secrets a developer has saved there (API keys, SMTP
+// credentials, etc.) would otherwise leak into every test run via this
+// import, silently changing "not configured" tests into "really try to
+// call the real service" tests depending on who/where they run. Tests
+// that need a value set it explicitly on process.env themselves.
+if (!process.env.JEST_WORKER_ID) {
+  dotenv.config({ path: '.env.local' });
+}
 dotenv.config();
 
 // Fail-fast startup check for required webhook and security secrets

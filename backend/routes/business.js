@@ -409,6 +409,46 @@ router.delete('/ledger/:id', requireAuthenticatedUser, async (req, res) => {
   res.json({ success: true, message: 'Ledger entry voided', id: removed.id, newTrustScore });
 });
 
+// GET /notifications -- the caller's own real in-app notifications
+// (004_tenant_isolation.sql's `notifications` table; QuietAIEngine,
+// src/lib/ai/quiet-ai-engine.ts, is the real writer for the critical-
+// urgency tier). The table's own RLS policy only ever matches a dead
+// `app.current_tenant` session setting nothing in this app actually sets,
+// so a browser client can never read a single row from it directly --
+// this route goes through the service-role client instead, scoped to the
+// caller's own business the same way GET /ledger above is.
+router.get('/notifications', requireAuthenticatedUser, async (req, res) => {
+  const own = await getOrCreateOwnBusiness(req.user.id);
+  const { data, error } = await supabase
+    .from('notifications')
+    .select('id, type, message, read, created_at')
+    .eq('business_id', own.id)
+    .order('created_at', { ascending: false })
+    .limit(20);
+  if (error) {
+    return res.status(500).json({ success: false, error: error.message });
+  }
+  res.json({ success: true, notifications: data || [] });
+});
+
+// PUT /notifications/:id/read -- marks one of the caller's own
+// notifications read. Scoped to business_id as well as id, same reasoning
+// as DELETE /ledger/:id above: a caller can only ever touch a notification
+// that is actually theirs. PUT rather than PATCH -- the shared frontend
+// api client (src/lib/api/APIClient.ts) only has get/post/put/delete.
+router.put('/notifications/:id/read', requireAuthenticatedUser, async (req, res) => {
+  const own = await getOrCreateOwnBusiness(req.user.id);
+  const { error } = await supabase
+    .from('notifications')
+    .update({ read: true })
+    .eq('id', req.params.id)
+    .eq('business_id', own.id);
+  if (error) {
+    return res.status(500).json({ success: false, error: error.message });
+  }
+  res.json({ success: true });
+});
+
 // POST /register -- creates a business record on behalf of SOMEONE ELSE
 // (the new trader has no account of their own yet), so this is gated to
 // field agents/admins rather than any signed-in user -- otherwise any

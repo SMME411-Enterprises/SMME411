@@ -75,6 +75,26 @@ jest.mock('../../../backend/shared.js', () => ({
   }
 }));
 
+// The 7-day checkpoint also calls quietAIEngine.notifyIfAppropriate(),
+// which uses its own separate Supabase client (src/lib/supabase/
+// serverClient.ts), not backend/shared.js's -- without this mock it falls
+// through to a real network call against the placeholder URL
+// (src/lib/supabase/serverClient.ts's getServerSupabaseUrl() fallback) and
+// times out. Mirrors tests/unit/ai/quiet-ai-engine.test.ts's own mock.
+jest.mock('../../../src/lib/supabase/serverClient', () => ({
+  createServerSupabaseClient: () => ({
+    from: () => ({
+      select: () => ({
+        eq: () => ({
+          gte: async () => ({ count: 0, error: null }),
+          order: () => ({ limit: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) })
+        })
+      }),
+      insert: async () => ({ error: null })
+    })
+  })
+}));
+
 import { sendCertificateExpiryReminders } from '../../../backend/lib/certificate-expiry-reminders.js';
 
 describe('sendCertificateExpiryReminders (backend/lib/certificate-expiry-reminders.js)', () => {

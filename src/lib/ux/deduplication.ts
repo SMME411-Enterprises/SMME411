@@ -9,12 +9,17 @@
 //   and DistributionChannelsDashboard are already reachable as modes inside
 //   MasterDashboard's own mode switcher -- not literally merged into one
 //   unified view, but not fully separate either.
-// - NOT done: TrustCentre, FinancialTrustCentre, FundingReadinessDashboard,
-//   ValueDashboard, and RevenueDashboard remain genuinely separate pages.
-//   Force-merging them is a real redesign (shared layout, resolving
-//   overlapping widgets, re-testing each) that needs its own dedicated pass,
-//   not something to do unreviewed as a drive-by fix -- left here as the
-//   actual backlog item it is, not wired into any component.
+// - DECIDED (2026-12-21): TrustCentre, FinancialTrustCentre,
+//   FundingReadinessDashboard, ValueDashboard, and RevenueDashboard stay
+//   genuinely separate pages. They serve different audiences/contexts
+//   (trust/compliance, financial, funding readiness, revenue ops), several
+//   have real cross-cutting consumers of their own (TrustCentre alone is
+//   used by 8+ files spanning certificates, education, financial, and
+//   banking code), and force-merging them into MasterDashboard would be a
+//   real redesign (shared layout, resolving overlapping widgets, re-testing
+//   each), not a safe cleanup -- the product owner chose to leave them as
+//   is rather than take on that redesign risk. `merges` below is kept as a
+//   record of the option considered, not a to-do list.
 export const DEDUPLICATION = {
   // Merge these dashboards
   merges: [

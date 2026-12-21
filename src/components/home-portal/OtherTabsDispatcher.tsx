@@ -460,7 +460,7 @@ export function OtherTabsDispatcher({
           <div className="bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-xl flex items-center justify-between">
             <div>
               <span className="text-[10px] font-mono text-indigo-400 uppercase tracking-widest font-bold">Cryptographic Credentials</span>
-              <h3 className="text-lg font-black text-white mt-1">SMME Verified Certificates Locker</h3>
+              <h1 className="text-2xl font-black text-white mt-1">SMME Verified Certificates Locker</h1>
               <p className="text-xs text-slate-400 mt-1">Audited, timestamped & SARS/CIPC cryptographically verified business documents.</p>
             </div>
             <Award className="w-8 h-8 text-amber-400" />

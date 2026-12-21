@@ -347,6 +347,9 @@ export default function ComplianceTracker({
 
   return (
     <Card radius="2xl" padding="none" className="shadow-xl" id="compliance-workspace-root">
+      <div className="px-5 pt-5 pb-2">
+        <h1 className="text-2xl font-black text-slate-100">Compliance</h1>
+      </div>
 
       {/* SIDEBAR TABS */}
       <div className="bg-slate-950/80 border-b border-sidebar-border border-slate-800 px-5 py-3 flex gap-1.5 overflow-x-auto scrollbar-none">

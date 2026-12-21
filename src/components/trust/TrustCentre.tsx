@@ -258,9 +258,12 @@ export function TrustCentre({ businessId = 'b-gugulethu-trader' }: TrustCentrePr
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-[500px]">
-        <Loader2 className="w-8 h-8 animate-spin text-blue-500" />
-        <span className="ml-2 text-gray-600">Loading Trust System...</span>
+      <div className="flex flex-col items-center justify-center min-h-[500px]">
+        <h1 className="text-3xl font-black text-slate-100 mb-4">Business Trust System</h1>
+        <div className="flex items-center">
+          <Loader2 className="w-8 h-8 animate-spin text-blue-500" />
+          <span className="ml-2 text-gray-600">Loading Trust System...</span>
+        </div>
       </div>
     );
   }
@@ -268,6 +271,7 @@ export function TrustCentre({ businessId = 'b-gugulethu-trader' }: TrustCentrePr
   if (!data) {
     return (
       <div className="text-center py-16">
+        <h1 className="text-3xl font-black text-slate-100 mb-4">Business Trust System</h1>
         <Shield className="w-16 h-16 text-gray-400 mx-auto mb-4" />
         <h3 className="text-xl font-semibold text-gray-900">Trust System Unavailable</h3>
         <p className="text-gray-600 mt-2">Please try again later</p>

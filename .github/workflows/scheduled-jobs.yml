@@ -64,6 +64,8 @@ on:
     - cron: "0 7 * * *"
     # 07:30 UTC on the 1st of each month -- monthly performance reports.
     - cron: "30 7 1 * *"
+    # 07:45 UTC on the 1st of each month -- funder portfolio report.
+    - cron: "45 7 1 * *"
     # 08:00 UTC every Monday -- investor weekly report.
     - cron: "0 8 * * 1"
     # 08:00 UTC on the 1st of each month -- real benchmark percentile
@@ -82,13 +84,19 @@ jobs:
   # they pass). The script's own per-task gating already no-ops a task
   # cleanly when a secret it needs isn't set, so every job can safely be
   # handed the same full set of secrets rather than hand-picking a subset
-  # per task. `if` can reference `matrix.cron` here because each matrix
-  # entry is instantiated as its own job run before `if` is evaluated, so
-  # a schedule trigger still runs only the one task whose cron matches
-  # (and workflow_dispatch still runs every task once, for manual testing,
-  # exactly as before).
+  # per task.
+  #
+  # The `if` guarding which task actually runs used to live here, at job
+  # level -- but `jobs.<job_id>.if` can only see the github/needs/vars/
+  # inputs contexts, not `strategy`/`matrix`, so `matrix.cron` there was
+  # always an "Unrecognized named-value: 'matrix'" workflow-file error.
+  # That made this entire file fail to parse (0 jobs, a push-triggered
+  # "failure" run with no check-runs at all) on every single push to any
+  # branch, regardless of what the push actually changed -- the matrix
+  # context only becomes available once a job has actually been
+  # instantiated, i.e. inside its steps, so the same condition is moved to
+  # the one step it needs to gate below.
   scheduled-task:
-    if: github.event_name == 'workflow_dispatch' || github.event.schedule == matrix.cron
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -121,6 +129,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Run ${{ matrix.task }}
+        if: github.event_name == 'workflow_dispatch' || github.event.schedule == matrix.cron
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}

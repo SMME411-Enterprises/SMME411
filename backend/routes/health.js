@@ -123,16 +123,17 @@ router.get('/email', async (req, res) => {
     const isSendGridProvider = stats.activeProvider === 'sendgrid';
     const isLive = isSendGridProvider ? stats.isSendGridConfigured : stats.isSMTPConfigured;
 
-    // GoDaddy's 500/day Pro Plus cap (and its hourly counterpart) doesn't
-    // apply to SendGrid deliveries.
-    const dailyLimit = isSendGridProvider ? null : (stats.maxPerDay || 500);
+    // This Titan mailbox's own configured daily/hourly buffer (see
+    // emailConfig.rateLimit in backend/config/email.js) doesn't apply to
+    // SendGrid deliveries -- that's a separate account-level throughput.
+    const dailyLimit = isSendGridProvider ? null : (stats.maxPerDay || 300);
     const dailyUsed = isSendGridProvider ? null : (stats.dailyCount || 0);
-    const hourlyLimit = isSendGridProvider ? null : (stats.maxPerHour || 100);
+    const hourlyLimit = isSendGridProvider ? null : (stats.maxPerHour || 50);
     const hourlyUsed = isSendGridProvider ? null : (stats.hourlyCount || 0);
 
     res.json({
       status: 'healthy',
-      provider: isSendGridProvider ? 'SendGrid' : 'GoDaddy Pro Plus',
+      provider: isSendGridProvider ? 'SendGrid' : 'Titan Mail',
       // Flat fields kept for existing callers.
       dailyLimit,
       dailyUsed,

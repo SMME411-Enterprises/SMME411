@@ -73,7 +73,7 @@ describe('EmailService provider routing (backend/config/email.js)', () => {
     ).rejects.toThrow(/invalid/i);
   });
 
-  test('ACTIVE_EMAIL_PROVIDER=sendgrid with no key honestly simulates instead of falling back to GoDaddy', async () => {
+  test('ACTIVE_EMAIL_PROVIDER=sendgrid with no key honestly simulates instead of falling back to Titan', async () => {
     process.env.ACTIVE_EMAIL_PROVIDER = 'sendgrid';
     // No SENDGRID_API_KEY set.
     const fetchMock = jest.fn();
@@ -100,8 +100,8 @@ describe('EmailService provider routing (backend/config/email.js)', () => {
     expect(result.simulated).toBe(true);
   });
 
-  test('default ACTIVE_EMAIL_PROVIDER (godaddy) with no SMTP creds simulates, never calls SendGrid', async () => {
-    // ACTIVE_EMAIL_PROVIDER unset -> defaults to godaddy.
+  test('default ACTIVE_EMAIL_PROVIDER (titan) with no SMTP creds simulates, never calls SendGrid', async () => {
+    // ACTIVE_EMAIL_PROVIDER unset -> defaults to titan.
     const fetchMock = jest.fn();
     (global as any).fetch = fetchMock;
 
@@ -110,7 +110,7 @@ describe('EmailService provider routing (backend/config/email.js)', () => {
 
     expect(fetchMock).not.toHaveBeenCalled();
     expect(result.simulated).toBe(true);
-    expect(result.service).toContain('GoDaddy');
+    expect(result.service).toContain('Titan');
   });
 
   test('getStats() reports the real configured state of both providers', () => {

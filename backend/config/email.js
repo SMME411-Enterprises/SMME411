@@ -9,31 +9,36 @@ import { supabase } from '../shared.js';
 dotenv.config({ path: '.env.local' });
 dotenv.config();
 
-// GoDaddy SMTP configuration from user's technical spec
+// Titan Mail SMTP configuration. Titan (titan.email) is a standalone email
+// hosting product with its own native SMTP endpoint -- smtp.titan.email,
+// port 587 (STARTTLS) or 465 (SSL) -- separate from the GoDaddy-resold
+// variant this app used to point at (smtpout.secureserver.net). Generic
+// SMTP_* vars stay the primary names (no code outside this file needed to
+// change); TITAN_SMTP_* is accepted as an alias for operators who prefer
+// provider-named vars, mirroring the GODADDY_SMTP_* alias this replaces.
 export const emailConfig = {
-  host: process.env.SMTP_HOST || process.env.GODADDY_SMTP_HOST || 'smtpout.secureserver.net',
-  port: parseInt(process.env.SMTP_PORT || process.env.GODADDY_SMTP_PORT || '587', 10),
-  secure: process.env.GODADDY_SMTP_SECURE === 'true', // true for 465, false for 587
+  host: process.env.SMTP_HOST || process.env.TITAN_SMTP_HOST || 'smtp.titan.email',
+  port: parseInt(process.env.SMTP_PORT || process.env.TITAN_SMTP_PORT || '587', 10),
+  secure: process.env.TITAN_SMTP_SECURE === 'true', // true for 465, false for 587
   auth: {
-    user: process.env.SMTP_USERNAME || process.env.GODADDY_SMTP_USER || '',
-    pass: process.env.SMTP_PASSWORD || process.env.GODADDY_SMTP_PASS || '',
+    user: process.env.SMTP_USERNAME || process.env.TITAN_SMTP_USER || '',
+    pass: process.env.SMTP_PASSWORD || process.env.TITAN_SMTP_PASS || '',
   },
-  // GoDaddy's SMTP host carries a standard, publicly-trusted certificate --
-  // disabling certificate validation here had no real reason to exist and
-  // left every real SMTP send vulnerable to a MITM swap of the TLS
-  // connection (an attacker in a position to intercept this traffic could
-  // present any certificate and have it silently accepted, exposing SMTP
-  // credentials and real customer email content). Removed; nodemailer's
-  // secure default (rejectUnauthorized: true) applies.
-  // GoDaddy Pro Plus's real hard ceiling is 500/day, 100/hour -- this
-  // enforces a safety buffer below that (480/90, per docs/email_plan.md),
-  // not the raw limit itself. The comments here used to say "safety
-  // buffer" while the numbers were the unbuffered hard limit; checkRateLimits()
-  // would only ever reject a send after GoDaddy itself had already started
-  // throttling/flagging the account.
+  // Titan's SMTP host carries a standard, publicly-trusted certificate --
+  // disabling certificate validation here would have no real reason to
+  // exist and would leave every real SMTP send vulnerable to a MITM swap
+  // of the TLS connection. nodemailer's secure default
+  // (rejectUnauthorized: true) applies; this is not overridden.
+  // Titan's real per-plan sending ceiling varies by plan/reseller (its
+  // published ranges run roughly 250-1000/day depending on tier) -- unlike
+  // the old GoDaddy Pro Plus numbers this replaces, there is no single
+  // verified hard limit to buffer below for an arbitrary Titan account.
+  // These defaults are a conservative placeholder, not a confirmed cap for
+  // this specific mailbox: set EMAIL_MAX_PER_DAY/EMAIL_MAX_PER_HOUR to a
+  // safe margin below whatever your actual Titan plan documentation states.
   rateLimit: {
-    maxPerDay: Number(process.env.EMAIL_MAX_PER_DAY || 480),
-    maxPerHour: Number(process.env.EMAIL_MAX_PER_HOUR || 90),
+    maxPerDay: Number(process.env.EMAIL_MAX_PER_DAY || 300),
+    maxPerHour: Number(process.env.EMAIL_MAX_PER_HOUR || 50),
   },
   defaultFrom: process.env.EMAIL_FROM || 'SMME411 <noreply@smme411.biz>',
 };
@@ -41,12 +46,13 @@ export const emailConfig = {
 export const transporter = nodemailer.createTransport(emailConfig);
 
 // Named senders for the forwarding aliases documented in
-// docs/email_plan.md (Phase 2, Step 4) -- an alias only needs real GoDaddy
-// "send mail as" permission on its mailbox for this From: header to
-// actually authenticate (SPF/DKIM cover the whole smme411.biz domain
-// either way); forwarding alone does not grant that. Callers pick one of
-// these instead of hardcoding a "Name <address>" string; defaultFrom
-// (noreply) stays the fallback everywhere a caller passes no `from` at all.
+// docs/email_plan.md (Phase 2, Step 4) -- an alias only needs real "send
+// mail as" permission on its mailbox in the Titan control panel for this
+// From: header to actually authenticate (SPF/DKIM cover the whole
+// smme411.biz domain either way); forwarding alone does not grant that.
+// Callers pick one of these instead of hardcoding a "Name <address>"
+// string; defaultFrom (noreply) stays the fallback everywhere a caller
+// passes no `from` at all.
 export const defaultFrom = emailConfig.defaultFrom;
 export const supportFrom = 'SMME411 Support <support@smme411.biz>';
 export const marketingFrom = 'SMME411 Updates <newsletter@smme411.biz>';
@@ -162,7 +168,7 @@ export class EmailService {
   get transporter() {
     if (!this._transporter) {
       if (!this.config.auth.user || !this.config.auth.pass) {
-        logWarn('⚠️ GoDaddy SMTP Credentials missing. Email service will run in simulated/sandboxed mode.');
+        logWarn('⚠️ Titan SMTP Credentials missing. Email service will run in simulated/sandboxed mode.');
         this._transporter = null;
       } else {
         try {
@@ -198,16 +204,16 @@ export class EmailService {
   }
 
   async sendEmail(to, subject, html, from = 'SMME411 <noreply@smme411.biz>', isMarketing = false) {
-    const provider = (process.env.ACTIVE_EMAIL_PROVIDER || 'godaddy').toLowerCase();
+    const provider = (process.env.ACTIVE_EMAIL_PROVIDER || 'titan').toLowerCase();
     const mailFrom = from || `SMME411 <${this.config.auth.user || 'noreply@smme411.biz'}>`;
 
     // 1. ACTIVE_EMAIL_PROVIDER=sendgrid routes BOTH transactional and
     // marketing sends through SendGrid's real v3 API -- marketing used to
     // be hardcoded to always simulate via a "Hybrid Route" that never
     // actually called anything, regardless of this setting. SendGrid's own
-    // account-level throughput, not the GoDaddy Pro Plus 500/day limit,
-    // applies here, so checkRateLimits() is intentionally not called on
-    // this path.
+    // account-level throughput, not this Titan mailbox's own daily/hourly
+    // buffer, applies here, so checkRateLimits() is intentionally not
+    // called on this path.
     if (provider === 'sendgrid') {
       if (!hasRealSendGridKey()) {
         // Explicitly selected but not configured -- simulate honestly
@@ -254,9 +260,10 @@ export class EmailService {
       }
     }
 
-    // 2. ACTIVE_EMAIL_PROVIDER=godaddy (the default) -- GoDaddy SMTP via
-    // nodemailer, for both transactional and marketing sends. This is the
-    // real 500/day Pro Plus limit, so it's rate-limited.
+    // 2. ACTIVE_EMAIL_PROVIDER=titan (the default) -- Titan SMTP via
+    // nodemailer, for both transactional and marketing sends. Rate-limited
+    // against this Titan mailbox's own plan ceiling (see emailConfig.rateLimit
+    // above); any value other than 'sendgrid' falls through to this branch.
     this.checkRateLimits();
 
     const mailOptions = {
@@ -271,7 +278,7 @@ export class EmailService {
 
     // If transporter is not fully configured, perform a highly robust sandbox simulation
     if (!this.transporter) {
-      logInfo(`🧪 [GoDaddy SMTP Simulation] Sending email to ${to} | Subject: "${subject}"`);
+      logInfo(`🧪 [Titan SMTP Simulation] Sending email to ${to} | Subject: "${subject}"`);
       emailState.dailyCount++;
       emailState.hourlyCount++;
 
@@ -280,7 +287,7 @@ export class EmailService {
         from: mailOptions.from,
         subject,
         status: 'simulated',
-        service: 'GoDaddy SMTP (Simulated)',
+        service: 'Titan SMTP (Simulated)',
         isMarketing,
         messageId: `simulated_${Date.now()}`
       });
@@ -288,7 +295,7 @@ export class EmailService {
       return {
         success: true,
         simulated: true,
-        service: 'GoDaddy SMTP (Simulated)',
+        service: 'Titan SMTP (Simulated)',
         messageId: `simulated_${Date.now()}`
       };
     }
@@ -298,21 +305,21 @@ export class EmailService {
       emailState.dailyCount++;
       emailState.hourlyCount++;
 
-      logInfo(`✅ GoDaddy SMTP email sent to ${to}: ${info.messageId}`);
+      logInfo(`✅ Titan SMTP email sent to ${to}: ${info.messageId}`);
 
       addLog({
         to,
         from: mailOptions.from,
         subject,
         status: 'delivered',
-        service: 'GoDaddy SMTP (Live)',
+        service: 'Titan SMTP (Live)',
         isMarketing,
         messageId: info.messageId
       });
 
-      return { success: true, simulated: false, service: 'GoDaddy SMTP (Live)', ...info };
+      return { success: true, simulated: false, service: 'Titan SMTP (Live)', ...info };
     } catch (error) {
-      logError('❌ GoDaddy SMTP email send failed:', error);
+      logError('❌ Titan SMTP email send failed:', error);
 
       addLog({
         to,
@@ -320,7 +327,7 @@ export class EmailService {
         subject,
         status: 'failed',
         error: error.message,
-        service: 'GoDaddy SMTP (Live)',
+        service: 'Titan SMTP (Live)',
         isMarketing
       });
 
@@ -348,7 +355,7 @@ export class EmailService {
       maxPerHour: this.config.rateLimit.maxPerHour,
       lastReset: new Date(emailState.lastReset).toISOString(),
       lastHourlyReset: new Date(emailState.lastHourlyReset).toISOString(),
-      activeProvider: (process.env.ACTIVE_EMAIL_PROVIDER || 'godaddy').toLowerCase(),
+      activeProvider: (process.env.ACTIVE_EMAIL_PROVIDER || 'titan').toLowerCase(),
       isSMTPConfigured: !!(this.config.auth.user && this.config.auth.pass),
       isSendGridConfigured: hasRealSendGridKey(),
       logs: emailState.logs,

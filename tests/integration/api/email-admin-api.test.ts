@@ -134,7 +134,7 @@ describe('Email admin endpoints (backend/routes/email.js)', () => {
   test('GET /api/email (health check) is public and reports both flat and nested usage', async () => {
     const res = await request(app).get('/api/email').expect(200);
     expect(res.body.status).toBe('healthy');
-    expect(res.body.provider).toBe('GoDaddy Pro Plus');
+    expect(res.body.provider).toBe('Titan Mail');
     expect(typeof res.body.dailyUsed).toBe('number');
     expect(res.body.daily).toEqual({ used: res.body.dailyUsed, limit: res.body.dailyLimit, remaining: res.body.remaining });
     expect(res.body.hourly).toEqual({ used: res.body.hourlyUsed, limit: res.body.hourlyLimit, remaining: res.body.hourlyLimit - res.body.hourlyUsed });

@@ -2,7 +2,7 @@
 import { transporter, emailConfig } from '../backend/config/email.js';
 
 async function testEmail() {
-  console.log('📧 Testing GoDaddy Pro Plus Email...');
+  console.log('📧 Testing Titan Mail SMTP...');
   
   try {
     // Test 1: Verify connection
@@ -24,7 +24,7 @@ async function testEmail() {
         subject: 'SMME411 Email Test',
         html: `
           <h1>✅ Email Test Successful</h1>
-          <p>This email confirms your GoDaddy Pro Plus email is configured correctly.</p>
+          <p>This email confirms your Titan Mail SMTP is configured correctly.</p>
           <p>Sent at: ${new Date().toISOString()}</p>
         `
       });

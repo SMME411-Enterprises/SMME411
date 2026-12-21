@@ -26,11 +26,13 @@ const KNOWN_ORPHANS = new Set([
   // still don't match CertificationLevels.ts's displayed per-tier requirements, and
   // nothing currently calls checkAndOfferUpgrade at all.
   'src/lib/certificates/CertificationPricing.ts',
-  // Independent naming/terminology tables (different from the certification pricing
-  // above) -- mutually inconsistent with each other. Needs a human to pick the
-  // canonical one before any of them get wired.
-  'src/lib/design-system/naming-hierarchy.ts',
-  'src/lib/design-system/terminology-guide.ts',
+  // Naming/terminology reference table (different from the certification pricing
+  // above). Used to be three separate, overlapping files (naming-hierarchy.ts,
+  // terminology-guide.ts, unified-naming.ts) -- merged into this one, since none
+  // of the three was ever imported or enforced anywhere in the real app. Still
+  // needs a human product/branding decision before it's wired in, and doesn't
+  // resolve the live app's own "Investor Intelligence" vs "Funding Insights"
+  // naming split -- see this file's header comment.
   'src/lib/design-system/unified-naming.ts',
   // A dashboard-consolidation backlog item (which dashboards/widgets should
   // eventually merge into MasterDashboard) -- MasterDashboard.tsx used to

@@ -78,6 +78,18 @@ the full list, which includes `OZOW_API_KEY`/`OZOW_SECRET`,
 `DOCUSIGN_ACCOUNT_ID`/`DOCUSIGN_PRIVATE_KEY`, `AFRICASTALKING_API_KEY`,
 `MAKE_WEBHOOK_SECRET`, and `WHATCHIMP_API_KEY`/`WHATCHIMP_PHONE_NUMBER_ID`.
 
+**Critical-alert routing** (`src/lib/alerts.ts`'s `AlertSystem.sendAlert`)
+is in this same degrade-gracefully category, but worth calling out
+explicitly: without `SLACK_WEBHOOK_URL` and/or
+`ON_CALL_PHONE`/`TWILIO_PHONE`/`TWILIO_ACCOUNT_SID`/`TWILIO_AUTH_TOKEN`, a
+`critical`-level alert only ever becomes a row in `system_alerts`
+(visible in OpsConsole's System Alerts Feed, but only if an admin thinks
+to check). Set `ALERT_ESCALATION_EMAIL` too -- `backend/lib/
+alert-escalation.js`'s scheduled check (every 15 minutes, see
+`.github/workflows/scheduled-jobs.yml`) emails that address for any
+critical alert still unacknowledged after 15 minutes, so a real person
+gets paged even if Slack/Twilio aren't configured.
+
 ## Database Migrations
 
 Schema lives in `supabase/migrations/*.sql`. Apply them with the Supabase

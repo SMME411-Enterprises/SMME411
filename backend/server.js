@@ -8,6 +8,7 @@ import cookieParser from 'cookie-parser';
 import rateLimit from 'express-rate-limit';
 import { csrfMiddleware, csrfTokenEndpoint } from './middleware/csrf.js';
 import { publicRateLimit } from '../src/middleware/rate-limit.ts';
+import { pool } from './shared.js';
 
 // dotenv.config() with no path loads a file literally named `.env`, which
 // this repo doesn't have -- local/dev credentials live in `.env.local`
@@ -631,16 +632,56 @@ async function startServer() {
   }
 
   if (process.env.NODE_ENV !== 'test' && !process.env.JEST_WORKER_ID) {
-    app.listen(PORT, '0.0.0.0', () => {
+    const server = app.listen(PORT, '0.0.0.0', () => {
       console.log(`SMME Hub consolidated full-stack server running on http://0.0.0.0:${PORT}`);
     });
 
     // Scheduled SMS campaigns (POST /api/sms/scheduled) used to just sit in
     // scheduled-sms.json forever -- nothing ever sent them. Check once a
     // minute for anything due.
-    setInterval(() => {
+    const smsInterval = setInterval(() => {
       processScheduledSms().catch((err) => console.error('[Scheduled SMS] processing failed:', err.message));
     }, 60 * 1000);
+
+    // Previously there was no SIGTERM/SIGINT handler at all -- every
+    // Fly.io deploy or restart sends SIGTERM first, which with no handler
+    // just hard-kills the process: in-flight requests get dropped with no
+    // response, and the pg Pool's open connections leak rather than being
+    // released cleanly. Drain instead: stop accepting new connections,
+    // let in-flight ones finish, stop the SMS poll, close the pool, then
+    // exit -- with a hard timeout so a connection that never completes
+    // can't block the deploy forever.
+    let shuttingDown = false;
+    async function gracefulShutdown(signal) {
+      if (shuttingDown) return;
+      shuttingDown = true;
+      console.log(`[Shutdown] ${signal} received, draining connections...`);
+
+      const forceExitTimer = setTimeout(() => {
+        console.error('[Shutdown] Graceful drain timed out after 10s, forcing exit.');
+        process.exit(1);
+      }, 10_000);
+      forceExitTimer.unref();
+
+      clearInterval(smsInterval);
+
+      server.close(async (err) => {
+        if (err) {
+          console.error('[Shutdown] Error closing HTTP server:', err.message);
+        }
+        try {
+          await pool.end();
+          console.log('[Shutdown] Database pool closed. Exiting cleanly.');
+        } catch (poolErr) {
+          console.error('[Shutdown] Error closing database pool:', poolErr.message);
+        } finally {
+          clearTimeout(forceExitTimer);
+          process.exit(0);
+        }
+      });
+    }
+    process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+    process.on('SIGINT', () => gracefulShutdown('SIGINT'));
 
     // The AI agent workforce (src/lib/agents/*) previously only ever ran
     // when an admin clicked "Daily Operations" in Command Centre (POST

@@ -71,6 +71,8 @@ on:
     - cron: "0 8 1 * *"
     # 09:00 UTC daily -- AI agent workforce daily + weekly operations.
     - cron: "0 9 * * *"
+    # Every 15 minutes -- unacknowledged critical alert escalation.
+    - cron: "*/15 * * * *"
   workflow_dispatch: {}
 
 jobs:
@@ -112,6 +114,8 @@ jobs:
             cron: "0 8 1 * *"
           - task: agent-operations        # 09:00 UTC daily -- AI agent workforce daily + weekly ops
             cron: "0 9 * * *"
+          - task: alert-escalation        # every 15 min -- unacknowledged critical alert escalation
+            cron: "*/15 * * * *"
     steps:
       - name: Checkout code
         uses: actions/checkout@v4

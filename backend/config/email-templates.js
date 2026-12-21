@@ -187,6 +187,30 @@ export const emailTemplates = {
     'Action Required: Outstanding compliance status'
   ),
 
+  // System Alert Escalation -- for a 'critical'-level system_alerts row
+  // that's sat unacknowledged past the escalation threshold (see
+  // backend/lib/alert-escalation.js). This is the real fallback path when
+  // SLACK_WEBHOOK_URL/Twilio aren't configured: a real person gets a real
+  // email instead of the alert only ever existing as a DB row nobody is
+  // actively watching.
+  systemAlertEscalation: (level, title, ageMinutes) => baseLayout(
+    `Unacknowledged ${escapeHtml(level)} alert`,
+    `
+    <h2 class="title" style="color: #ef4444;">Unacknowledged System Alert</h2>
+    <p class="text">A <strong>${escapeHtml(level)}</strong>-level alert has been sitting unacknowledged for over ${escapeHtml(String(ageMinutes))} minutes.</p>
+
+    <div class="highlight-box" style="border-color: rgba(239, 68, 68, 0.3); background-color: rgba(239, 68, 68, 0.05);">
+      <div style="color: #f87171; font-weight: 700; font-size: 13px;">⚠️ ${escapeHtml(level.toUpperCase())}</div>
+      <div style="color: #ffffff; font-weight: 800; font-size: 15px; margin-top: 8px;">${escapeHtml(title)}</div>
+    </div>
+
+    <div class="button-container">
+      <a href="https://smme411.biz/admin" class="btn" style="background-color: #ef4444; box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);">Open Admin Centre</a>
+    </div>
+    `,
+    `Unacknowledged ${level} alert: ${title}`
+  ),
+
   // Monthly Performance Summary (External service hybrid model)
   monthlyPerformance: (businessName, stats) => baseLayout(
     'Your Monthly Performance Report',

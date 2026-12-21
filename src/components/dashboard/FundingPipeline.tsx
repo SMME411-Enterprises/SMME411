@@ -110,7 +110,7 @@ export default function FundingPipeline() {
   }
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-5" id="funding-pipeline-panel">
+    <Card radius="2xl" padding="lg" className="space-y-5" id="funding-pipeline-panel">
 
       <div className="border-b border-slate-800 pb-4">
         <h1 className="font-extrabold text-slate-100 text-2xl">South Africa SMME Funding Pipeline</h1>
@@ -202,6 +202,6 @@ export default function FundingPipeline() {
         ))}
       </div>
 
-    </div>
+    </Card>
   );
 }

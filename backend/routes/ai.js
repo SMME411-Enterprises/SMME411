@@ -36,12 +36,15 @@ async function assertOwnsBusiness(req, res, businessId) {
   return true;
 }
 
-// Main chat health endpoint
+// Main chat health endpoint -- reports the real GEMINI_API_KEY state rather
+// than always claiming "ready", since every AI route below falls back to
+// configured:false without it.
 router.get('/chat/health', (req, res) => {
-  res.json({ 
-    status: 'healthy', 
-    ai: 'ready', 
-    models: ['gemini-3.1-flash-lite', 'gemini-3.1-pro-preview', 'gemini-3.6-flash'] 
+  const configured = Boolean(process.env.GEMINI_API_KEY);
+  res.json({
+    status: 'healthy',
+    ai: configured ? 'ready' : 'not_configured',
+    models: configured ? ['gemini-3.1-flash-lite', 'gemini-3.1-pro-preview', 'gemini-3.6-flash'] : []
   });
 });
 

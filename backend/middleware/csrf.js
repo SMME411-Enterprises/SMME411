@@ -91,6 +91,20 @@ export function csrfMiddleware(req, res, next) {
     return next();
   }
 
+  // 3b. Server-to-server cron calls using the custom x-cron-secret header
+  // (backend/middleware/cronAuth.js's requireCronSecret, used by every
+  // /api/scheduled-emails/* and /api/advisor/business/* route activate-
+  // cron-jobs.sh triggers). Same reasoning as the Bearer-token exemption
+  // above: a browser never attaches a custom header like this with ambient
+  // credentials, so it can't be forged cross-site. The secret's actual
+  // validity is still checked downstream by requireCronSecret -- this only
+  // establishes the request isn't a CSRF'd browser request, exactly like
+  // the Bearer check above doesn't itself validate the token either.
+  const cronSecretHeader = req.headers['x-cron-secret'];
+  if (cronSecretHeader) {
+    return next();
+  }
+
   // 4. Server-to-server Webhooks & callbacks that have dedicated incoming receiver routes
   // ONLY explicitly designated incoming webhook receiver endpoints with internal signature verification are exempt.
   // Action/dispatch routes (e.g. /api/whatsapp/send-compliance, /whatchimp/send, /whatchimp/broadcast) MUST enforce CSRF or valid Bearer/HMAC auth.

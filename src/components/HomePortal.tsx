@@ -1243,9 +1243,9 @@ export default function HomePortal({
                   </div>
                   <div>
                     <span className="text-[9px] font-mono bg-indigo-500/15 text-indigo-400 border border-indigo-500/25 px-2 py-0.5 rounded uppercase tracking-wider">Active Workspace View</span>
-                    <h3 className="text-sm font-bold text-slate-100 font-sans tracking-tight uppercase mt-0.5">
+                    <h1 className="text-sm font-bold text-slate-100 font-sans tracking-tight uppercase mt-0.5">
                       {subpageTitle}
-                    </h3>
+                    </h1>
                   </div>
                 </div>
                 <button

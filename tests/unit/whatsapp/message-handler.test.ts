@@ -6,7 +6,7 @@
 // src/lib/whatsapp/message-processor.ts, so a passing suite here gave no
 // real coverage of the message-parsing logic that actually ships.
 // Rewritten to test the real exports.
-import { classifyIntent, parseLedgerCommand } from '../../../src/lib/whatsapp/message-processor';
+import { classifyIntent, parseLedgerCommand, parseFundingAmount } from '../../../src/lib/whatsapp/message-processor';
 
 describe('WhatsApp message classification (message-processor.ts)', () => {
   test('classifies navigation/menu commands', () => {
@@ -55,5 +55,20 @@ describe('WhatsApp message classification (message-processor.ts)', () => {
     expect(parseLedgerCommand('sale')).toBeNull();
     expect(parseLedgerCommand('sale 0')).toBeNull();
     expect(parseLedgerCommand('just chatting about sales')).toBeNull();
+  });
+
+  test('parses funding-application amounts typed in chat', () => {
+    expect(parseFundingAmount('5000')).toBe(5000);
+    expect(parseFundingAmount('R5000')).toBe(5000);
+    expect(parseFundingAmount('r 5,000')).toBe(5000);
+    expect(parseFundingAmount('  2500.00 ')).toBe(2500);
+  });
+
+  test('rejects non-numeric or non-positive funding amounts', () => {
+    expect(parseFundingAmount('cancel')).toBeNull();
+    expect(parseFundingAmount('0')).toBeNull();
+    expect(parseFundingAmount('-500')).toBeNull();
+    expect(parseFundingAmount('about 5000')).toBeNull();
+    expect(parseFundingAmount('')).toBeNull();
   });
 });

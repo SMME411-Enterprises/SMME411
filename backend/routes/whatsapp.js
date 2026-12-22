@@ -11,6 +11,20 @@ import { WHATCHIMP_TEMPLATES } from '../../src/lib/whatsapp/templates.js';
 import { safeCompareHmac, getRawBody } from '../lib/webhookAuth.js';
 import { publicRateLimit } from '../../src/middleware/rate-limit.ts';
 import { maybeSendTrustScoreUpdateEmail } from '../lib/trust-score-notifications.js';
+import { dispatchToMake } from '../lib/make-dispatcher.js';
+
+// message-processor.ts's funding_confirm step can submit and auto-decide a
+// real funding application, but that module lives under src/lib/ (bundled
+// into the Vite browser build too) and can't import this Node-only
+// make-dispatcher code itself -- same reasoning as notifyTrustScoreUpdateIfAny
+// below. backend/routes/funding.js's web-based /apply + /review flow already
+// fires this same 'funding_decision' event; this keeps that automation
+// consistent regardless of which channel the application came in on.
+function notifyFundingDecisionIfAny(result) {
+  if (!result?.fundingDecision) return;
+  const { businessId, ...payload } = result.fundingDecision;
+  dispatchToMake(supabase, 'funding_decision', payload, businessId).catch((err) => logWarn('Funding decision Make.com dispatch:', err.message));
+}
 
 // processWhatsAppMessage's log_sale/log_expense branch can cross a real
 // trust-score tier boundary, but that module lives under src/lib/
@@ -266,6 +280,7 @@ router.post('/webhook', verifyWhatsAppSignature, async (req, res) => {
 
     const result = await processWhatsAppMessage(from, text);
     notifyTrustScoreUpdateIfAny(result);
+    notifyFundingDecisionIfAny(result);
     const finalReply = voiceNoteHeardLine + result.response;
 
     let outgoingDispatch = null;
@@ -547,6 +562,7 @@ router.post('/webhook/whatchimp/incoming', verifyWhatChimpSignature, async (req,
     // Process message through SMME411 business logic
     const responseResult = await processWhatsAppMessage(sender, messageContent);
     notifyTrustScoreUpdateIfAny(responseResult);
+    notifyFundingDecisionIfAny(responseResult);
 
     // If N8N or custom webhook configured, optionally forward
     const n8nWebhookUrl = process.env.N8N_WEBHOOK_URL;
@@ -741,6 +757,7 @@ router.post('/whatchimp/simulate-incoming', requireWhatsAppAdminOrAuth, async (r
 
     const result = await processWhatsAppMessage(phoneNumber, message);
     notifyTrustScoreUpdateIfAny(result);
+    notifyFundingDecisionIfAny(result);
     res.json({ success: true, ...result });
   } catch (error) {
     logError('❌ [WhatChimp Simulate Incoming Error]:', error);

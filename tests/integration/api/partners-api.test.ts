@@ -11,6 +11,9 @@ const partnerStore = new Map<string, any>();
 const referralStore = new Map<string, any>();
 const payoutStore = new Map<string, any>();
 const applicationStore = new Map<string, any>();
+const trustScoreHistoryStore = new Map<string, any>([
+  ['ths-biz-real-owned-1', { id: 'ths-biz-real-owned-1', business_id: 'biz-real-owned-1', overall_score: 820, calculated_at: '2026-01-01T00:00:00Z' }]
+]);
 
 function applyFilters(row: any, filters: Record<string, any>) {
   for (const [field, cond] of Object.entries(filters)) {
@@ -52,6 +55,7 @@ function makeChain(tableName: string, store: Map<string, any>) {
       chain.__updatePayload = payload;
       return chain;
     }),
+    limit: jest.fn(() => chain),
     maybeSingle: jest.fn(async () => {
       const matchedIds = applyPendingUpdate();
       const rows = matchedIds
@@ -136,9 +140,33 @@ jest.mock('../../../backend/shared.js', () => ({
       if (tableName === 'partner_referrals') return makeChain(tableName, referralStore);
       if (tableName === 'agency_commission_payouts') return makeChain(tableName, payoutStore);
       if (tableName === 'businesses') return makeChain(tableName, businessStore);
+      if (tableName === 'trust_score_history') return makeChain(tableName, trustScoreHistoryStore);
       return makeChain(tableName, new Map());
     })
   }
+}));
+
+// Partner business-lookup pulls in buildAlternativeCreditFile (src/lib/
+// funding/AlternativeCreditFile.ts), which constructs its own
+// createServerSupabaseClient() rather than using backend/shared.js's
+// supabase export above -- mocking it here the same way funding-api.test.ts
+// mocks ApplicationSnapshot.js, so this file's real-HTTP-request tests
+// never try to hit a real (placeholder) Supabase URL over the network.
+// Its own math is already covered by tests/unit/funding/
+// AlternativeCreditFile.test.ts.
+jest.mock('../../../src/lib/funding/AlternativeCreditFile.js', () => ({
+  buildAlternativeCreditFile: jest.fn().mockResolvedValue({
+    totalRevenue90d: 0,
+    transactionCount90d: 0,
+    activeDaysCount90d: 0,
+    activeChannels: [],
+    channelDiversityScore: 0,
+    revenueTrendPct: null,
+    revenueVolatility: null,
+    dataCoverageDays: 0,
+    insufficientData: true,
+    generatedAt: '2026-01-01T00:00:00.000Z'
+  })
 }));
 
 describe('Real Agency Partner Referral & Commission Rail (backend/routes/partners.js)', () => {
@@ -521,6 +549,96 @@ describe('Real Agency Partner Referral & Commission Rail (backend/routes/partner
         .get('/api/partners/me-by-key/referrals')
         .set('Authorization', `Bearer ${newKey}`)
         .expect(200);
+    });
+  });
+
+  describe('Partner API: business lookup & referral submission via API key', () => {
+    let apiKey: string;
+
+    beforeEach(async () => {
+      const partnerRes = await request(app)
+        .post('/api/partners')
+        .set('Authorization', 'Bearer valid_admin_token')
+        .send({ name: 'Township Fintech Co', type: 'fintech', contactPerson: 'Test Contact', commission: 200 });
+      partnerId = partnerRes.body.partner.id;
+      apiKey = partnerRes.body.partner.apiKey;
+    });
+
+    test('rejects a missing or garbage API key on the lookup route', async () => {
+      await request(app).get('/api/partners/me-by-key/business-lookup/biz-real-owned-1').expect(401);
+      await request(app)
+        .get('/api/partners/me-by-key/business-lookup/biz-real-owned-1')
+        .set('Authorization', 'Bearer sk_partner_not_a_real_key')
+        .expect(401);
+    });
+
+    test('a valid key reads the real trust score (trust_score_history), not the stale businesses column', async () => {
+      const res = await request(app)
+        .get('/api/partners/me-by-key/business-lookup/biz-real-owned-1')
+        .set('Authorization', `Bearer ${apiKey}`)
+        .expect(200);
+
+      expect(res.body.business.id).toBe('biz-real-owned-1');
+      expect(res.body.business.name).toBe('Gugulethu Spaza Traders');
+      expect(res.body.verifiedDNA.trustScore).toBe(820);
+      expect(Array.isArray(res.body.verifiedDNA.verificationSources)).toBe(true);
+      expect(Array.isArray(res.body.certificates)).toBe(true);
+      expect(res.body.alternativeCreditFile).toBeTruthy();
+      expect(res.body.alternativeCreditFile.insufficientData).toBe(true);
+    });
+
+    test('404s honestly for a business that does not exist, fabricating nothing', async () => {
+      await request(app)
+        .get('/api/partners/me-by-key/business-lookup/does-not-exist')
+        .set('Authorization', `Bearer ${apiKey}`)
+        .expect(404);
+    });
+
+    test('can submit a referral with just the API key, attributed only to itself', async () => {
+      const res = await request(app)
+        .post('/api/partners/me-by-key/referrals')
+        .set('Authorization', `Bearer ${apiKey}`)
+        .send({ name: 'Mzansi Hardware', ownerName: 'Sipho', location: 'Khayelitsha', employees: 3, revenue: 22000 })
+        .expect(200);
+
+      expect(res.body.referral.partnerId).toBe(partnerId);
+      expect(res.body.referral.status).toBe('pending');
+      expect(res.body.referral.businessId).toBeNull();
+      expect(res.body.referral.submittedBusinessName).toBe('Mzansi Hardware');
+
+      // Visible back through the same partner's own referral list.
+      const listRes = await request(app)
+        .get('/api/partners/me-by-key/referrals')
+        .set('Authorization', `Bearer ${apiKey}`)
+        .expect(200);
+      expect(listRes.body.referrals.some((r: any) => r.id === res.body.referral.id)).toBe(true);
+    });
+
+    test('rejects a referral submission with no business name', async () => {
+      await request(app)
+        .post('/api/partners/me-by-key/referrals')
+        .set('Authorization', `Bearer ${apiKey}`)
+        .send({ ownerName: 'No Name Given' })
+        .expect(400);
+    });
+
+    test('one partner\'s key cannot submit a referral attributed to another partner', async () => {
+      const otherPartnerRes = await request(app)
+        .post('/api/partners')
+        .set('Authorization', 'Bearer valid_admin_token')
+        .send({ name: 'Second Fintech Co', type: 'fintech', contactPerson: 'Other Contact', commission: 100 });
+      const otherApiKey = otherPartnerRes.body.partner.apiKey;
+
+      const res = await request(app)
+        .post('/api/partners/me-by-key/referrals')
+        .set('Authorization', `Bearer ${otherApiKey}`)
+        .send({ name: 'Cross-Partner Attempt', partnerId })
+        .expect(200);
+
+      // The route never reads a client-supplied partnerId from the body --
+      // the referral is always attributed to the key's own partner.
+      expect(res.body.referral.partnerId).toBe(otherPartnerRes.body.partner.id);
+      expect(res.body.referral.partnerId).not.toBe(partnerId);
     });
   });
 

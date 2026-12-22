@@ -340,4 +340,4 @@ router.get('/success-stories', publicRateLimit('/api/public/success-stories'), a
   }
 });
 
-export { router as publicRoutes };
+export { router as publicRoutes, computeVerificationSources };

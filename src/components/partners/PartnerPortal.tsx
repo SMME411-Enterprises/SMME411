@@ -57,7 +57,7 @@ export function PartnerPortal() {
   // SEDA/NYDA onboarding state
   const [isAddingPartner, setIsAddingPartner] = useState(false);
   const [newPartnerName, setNewPartnerName] = useState('');
-  const [newPartnerType, setNewPartnerType] = useState<'sefa' | 'nyda' | 'seda' | 'dti' | 'municipality'>('seda');
+  const [newPartnerType, setNewPartnerType] = useState<'sefa' | 'nyda' | 'seda' | 'dti' | 'municipality' | 'fintech' | 'ngo'>('seda');
   const [newPartnerRegion, setNewPartnerRegion] = useState('Khayelitsha, Western Cape');
   const [newPartnerContact, setNewPartnerContact] = useState('');
   const [newPartnerEmail, setNewPartnerEmail] = useState('');
@@ -406,6 +406,8 @@ export function PartnerPortal() {
                 <option value="nyda">NYDA (Youth Outreach)</option>
                 <option value="municipality">Local Municipality Area</option>
                 <option value="dti">Department of Trade (dti)</option>
+                <option value="fintech">Fintech / Lender</option>
+                <option value="ngo">NGO</option>
               </select>
             </div>
 

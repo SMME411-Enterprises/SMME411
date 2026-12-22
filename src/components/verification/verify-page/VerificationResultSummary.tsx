@@ -180,7 +180,7 @@ export function VerificationResultSummary({
               <HelpCircle size={13} className="animate-pulse" />
             </button>
           </div>
-          <motion.span
+          <motion.div
             initial={{ opacity: 0, scale: 0.8, y: 10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             transition={{
@@ -189,15 +189,22 @@ export function VerificationResultSummary({
               damping: 20,
               delay: 0.2
             }}
-            className={`value px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wider border ${
-              result.level?.toLowerCase() === 'elite' || result.level?.toLowerCase() === 'platinum' ? 'bg-purple-500/10 border-purple-500/20 text-purple-400' :
-              result.level?.toLowerCase() === 'trusted' || result.level?.toLowerCase() === 'gold' ? 'bg-amber-500/10 border-amber-500/20 text-amber-400' :
-              result.level?.toLowerCase() === 'verified' || result.level?.toLowerCase() === 'silver' ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' :
-              'bg-amber-600/10 border-amber-600/20 text-amber-500'
-            }`}
+            className="value"
           >
-            {result.level} LEVEL
-          </motion.span>
+            <StatusBadge
+              size="xs"
+              label={`${result.level} LEVEL`}
+              tone={
+                result.level?.toLowerCase() === 'elite' || result.level?.toLowerCase() === 'platinum'
+                  ? 'info'
+                  : result.level?.toLowerCase() === 'trusted' || result.level?.toLowerCase() === 'gold'
+                    ? 'warning'
+                    : result.level?.toLowerCase() === 'verified' || result.level?.toLowerCase() === 'silver'
+                      ? 'success'
+                      : 'warning'
+              }
+            />
+          </motion.div>
 
           {/* Float Tooltip Box */}
           {showLevelTooltip && (

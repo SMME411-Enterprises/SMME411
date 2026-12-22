@@ -6,6 +6,7 @@
 // session-local upload form.
 import { ChevronDown, ChevronUp, Eye, FileText, Loader2, Paperclip, Trash2, UploadCloud } from 'lucide-react';
 import { ComplianceDocumentsSection } from '../ComplianceDocumentsSection';
+import { Card } from '../../ui/Card';
 
 interface ComplianceDocumentsLedgerProps {
   complianceDocs: any[];
@@ -43,7 +44,12 @@ export function ComplianceDocumentsLedger({
   return (
     <div className="pt-6 border-t border-slate-800/80 space-y-4" id="compliance-documents-ledger-container">
       {/* Visual Progress Bar for Compliance Documents */}
-      <div className="bg-slate-950/60 border border-slate-900 rounded-2xl p-4 space-y-3" id="compliance-documents-progress-bar">
+      <Card
+        radius="2xl"
+        padding="md"
+        className="bg-slate-950/60 border-slate-900 space-y-3"
+        id="compliance-documents-progress-bar"
+      >
         <div className="flex justify-between items-center">
           <div className="space-y-0.5">
             <span className="text-[9px] font-mono text-indigo-400 uppercase tracking-wider font-extrabold block">Certification Completeness Gauge</span>
@@ -74,7 +80,7 @@ export function ComplianceDocumentsLedger({
             );
           })}
         </div>
-      </div>
+      </Card>
 
       {/* Ledger Toggle Button */}
       <button
@@ -102,7 +108,11 @@ export function ComplianceDocumentsLedger({
       </button>
 
       {isDocumentsExpanded && (
-        <div className="documents-ledger-content bg-slate-950/20 border border-slate-900 rounded-2xl p-4 md:p-5 space-y-5 animate-fade-in">
+        <Card
+          radius="2xl"
+          padding="none"
+          className="documents-ledger-content bg-slate-950/20 border-slate-900 p-4 md:p-5 space-y-5 animate-fade-in"
+        >
           <p className="text-[10px] text-slate-400 font-sans leading-relaxed">
             Documents you attach here stay in this browser session for your own reference only -- nothing is uploaded, parsed, or submitted for review from this screen. To have a document formally vetted, use the Manual Document Vetting flow instead.
           </p>
@@ -116,9 +126,11 @@ export function ComplianceDocumentsLedger({
           {/* Document List */}
           <div className="space-y-3">
             {complianceDocs.map((doc) => (
-              <div
+              <Card
                 key={doc.id}
-                className="flex flex-col sm:flex-row sm:items-center justify-between p-3 rounded-xl bg-slate-900/60 border border-slate-800 hover:border-slate-800 transition-all gap-3"
+                radius="xl"
+                padding="sm"
+                className="flex flex-col sm:flex-row sm:items-center justify-between bg-slate-900/60 hover:border-slate-800 transition-all gap-3"
               >
                 <div className="flex items-start gap-2.5">
                   <div className="w-9 h-9 rounded-lg bg-indigo-500/5 border border-indigo-500/10 flex items-center justify-center text-indigo-400 shrink-0 mt-0.5">
@@ -160,12 +172,16 @@ export function ComplianceDocumentsLedger({
                     <Trash2 size={12} />
                   </button>
                 </div>
-              </div>
+              </Card>
             ))}
           </div>
 
           {/* Upload Section */}
-          <div className="border border-dashed border-slate-800 rounded-2xl p-4 bg-slate-900/20 space-y-4">
+          <Card
+            radius="2xl"
+            padding="md"
+            className="border-dashed space-y-4"
+          >
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
               <div>
                 <h4 className="text-xxs font-bold font-mono text-slate-100 uppercase tracking-wider">Upload Compliance Document</h4>
@@ -186,7 +202,11 @@ export function ComplianceDocumentsLedger({
               </select>
             </div>
 
-            <div className="relative border border-dashed border-slate-800 hover:border-indigo-500/30 rounded-xl bg-slate-950/40 transition-colors duration-200">
+            <Card
+              radius="xl"
+              padding="none"
+              className="relative border-dashed border-slate-800 hover:border-indigo-500/30 bg-slate-950/40 transition-colors duration-200"
+            >
               <input
                 type="file"
                 id="compliance-doc-file-input"
@@ -211,9 +231,9 @@ export function ComplianceDocumentsLedger({
                   </>
                 )}
               </div>
-            </div>
-          </div>
-        </div>
+            </Card>
+          </Card>
+        </Card>
       )}
     </div>
   );

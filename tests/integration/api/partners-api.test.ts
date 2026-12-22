@@ -562,6 +562,18 @@ describe('Real Agency Partner Referral & Commission Rail (backend/routes/partner
         .send({ name: 'Township Fintech Co', type: 'fintech', contactPerson: 'Test Contact', commission: 200 });
       partnerId = partnerRes.body.partner.id;
       apiKey = partnerRes.body.partner.apiKey;
+
+      // business-lookup only works for a business the partner has a
+      // verified referral to (see partnerHasVerifiedReferralTo in
+      // backend/routes/partners.js) -- plant that relationship so the
+      // "valid key" tests below reflect a real onboarded referral, not an
+      // arbitrary id a partner happens to send.
+      referralStore.set('referral-onboarded-1', {
+        id: 'referral-onboarded-1',
+        partner_id: partnerId,
+        business_id: 'biz-real-owned-1',
+        status: 'onboarded'
+      });
     });
 
     test('rejects a missing or garbage API key on the lookup route', async () => {
@@ -592,6 +604,31 @@ describe('Real Agency Partner Referral & Commission Rail (backend/routes/partner
         .get('/api/partners/me-by-key/business-lookup/does-not-exist')
         .set('Authorization', `Bearer ${apiKey}`)
         .expect(404);
+    });
+
+    test('rejects a lookup for a real business the partner has no verified referral to (IDOR guard)', async () => {
+      businessStore.set('biz-unrelated-1', { id: 'biz-unrelated-1', business_name: 'Unrelated Business', user_id: 'trader-user-2', funding_received: 0 });
+
+      const res = await request(app)
+        .get('/api/partners/me-by-key/business-lookup/biz-unrelated-1')
+        .set('Authorization', `Bearer ${apiKey}`)
+        .expect(403);
+      expect(res.body.success).toBe(false);
+    });
+
+    test('rejects a lookup for a business whose referral to this partner is still pending, not yet admin-verified', async () => {
+      businessStore.set('biz-pending-ref-1', { id: 'biz-pending-ref-1', business_name: 'Pending Referral Business', user_id: 'trader-user-3', funding_received: 0 });
+      referralStore.set('referral-pending-1', {
+        id: 'referral-pending-1',
+        partner_id: partnerId,
+        business_id: 'biz-pending-ref-1',
+        status: 'pending'
+      });
+
+      await request(app)
+        .get('/api/partners/me-by-key/business-lookup/biz-pending-ref-1')
+        .set('Authorization', `Bearer ${apiKey}`)
+        .expect(403);
     });
 
     test('can submit a referral with just the API key, attributed only to itself', async () => {

@@ -323,6 +323,31 @@ async function logPartnerApiAccess(partnerId, businessId, action) {
   }
 }
 
+// requirePartnerApiKey only proves the caller holds a valid, active
+// partner key -- it says nothing about which businesses that partner is
+// actually entitled to see. A partner_referrals row only ever gets a
+// business_id once an admin has verified a real referral against that
+// business (POST /referrals/:id/verify, see this file's header comment),
+// so "a verified referral exists between this partner and this business"
+// is the one real, admin-vetted relationship available to check against.
+// Without this, any active partner (including the fintech/NGO types
+// 507_partner_api_fintech_ngo_types.sql just opened this API up to) could
+// pull any business's data by id with no relationship to it at all --
+// business ids aren't a secret (backend/routes/public.js's public
+// directory returns them for every published listing).
+async function partnerHasVerifiedReferralTo(partnerId, businessId) {
+  const { data, error } = await supabase
+    .from('partner_referrals')
+    .select('id')
+    .eq('partner_id', partnerId)
+    .eq('business_id', businessId)
+    .in('status', ['onboarded', 'funded'])
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+  return !!data;
+}
+
 // The actual "look up a business's verification status" read this whole
 // Partner API exists for -- the same real data backend/routes/public.js's
 // GET /business/:id already serves (identity, verifiedDNA, certificates),
@@ -333,7 +358,10 @@ async function logPartnerApiAccess(partnerId, businessId, action) {
 // route to read it either) and the real multi-channel cash-flow profile
 // from AlternativeCreditFile.ts. Unlike the fully-public /business/:id
 // route, every call here is tied to a specific, active, admin-vetted
-// partner and audit-logged against the business it looked up.
+// partner and audit-logged against the business it looked up -- and,
+// unlike that public route, it also returns alternativeCreditFile, which
+// has no other public exposure anywhere, so it's gated on a verified
+// referral relationship rather than being open to any partner for any id.
 router.get(
   '/me-by-key/business-lookup/:id',
   requirePartnerApiKey,
@@ -347,6 +375,11 @@ router.get(
         .maybeSingle();
       if (error) throw error;
       if (!business) return res.status(404).json({ success: false, error: 'Business not found' });
+
+      const hasRelationship = await partnerHasVerifiedReferralTo(req.apiKeyPartner.id, business.id);
+      if (!hasRelationship) {
+        return res.status(403).json({ success: false, error: 'No verified referral relationship with this business.' });
+      }
 
       const [{ data: bankRow }, certRowsResult, { data: trustRow }, creditFile] = await Promise.all([
         supabase.from('bank_accounts').select('id').eq('business_id', business.id).eq('verification_status', 'verified').limit(1).maybeSingle(),

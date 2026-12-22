@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { BusinessInfo, SaleItem } from '../../types';
 import {
   HelpCircle, Calculator, TrendingUp, Sparkles, DollarSign,
@@ -7,6 +7,8 @@ import {
 import { Card } from '../ui/Card';
 import { EventTracker } from '../../lib/intelligence/event-tracker';
 import { getViteImportMetaEnv } from '../../lib/env/viteImportMetaEnv';
+import { api } from '../../lib/api/APIClient';
+import type { AlternativeCreditFile } from '../../lib/funding/AlternativeCreditFile';
 
 // Vite only reliably inlines VITE_-prefixed vars via import.meta.env (see
 // src/lib/supabase/client.ts's getEnvVar) -- safeEnv.ts's getSafeEnv() keys
@@ -242,6 +244,27 @@ export default function FundingReadinessDashboard({ businessInfo, salesList }: F
     }))
   );
   const [notif, setNotif] = useState<{ message: string; type: 'success' | 'info' } | null>(null);
+  const [creditFile, setCreditFile] = useState<AlternativeCreditFile | null>(null);
+  const [creditFileLoading, setCreditFileLoading] = useState(true);
+
+  // The "Operational Data Density" check below only ever looked at the
+  // local salesList array (this device's own in-memory sales), never real
+  // cross-channel transaction history -- this fetches the same real,
+  // multi-channel cash-flow profile (ledger/POS/Kazang/bank) a funder sees
+  // on this business's application, so the entrepreneur isn't guessing why
+  // their application got referred instead of approved.
+  useEffect(() => {
+    let cancelled = false;
+    api.get('/funding/credit-file')
+      .then((res: any) => {
+        if (!cancelled && res?.creditFile) setCreditFile(res.creditFile);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setCreditFileLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, []);
 
   // Calculate stats from sales list
   const totalSalesVal = salesList.reduce((sum, s) => sum + (s.price * s.quantity), 0);
@@ -308,6 +331,45 @@ export default function FundingReadinessDashboard({ businessInfo, salesList }: F
             <p className="text-xxs text-slate-400 leading-relaxed max-w-2xl font-sans pt-1">
               *We calculate profit by looking at how much you paid wholesalers of maize and groceries versus how much you sold them for. Keep a complete list of what you sell weekly to get a high rating score!
             </p>
+          </div>
+
+          {/* ALTERNATIVE CREDIT FILE -- real cross-channel cash flow */}
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
+            <div className="border-b border-slate-800 pb-2">
+              <h3 className="font-extrabold text-slate-100 text-base">Your Alternative Credit File</h3>
+              <p className="text-xxs text-slate-400">Built from your real WhatsApp ledger, POS, Kazang and bank activity -- this is what funders see alongside your trust score.</p>
+            </div>
+
+            {creditFileLoading ? (
+              <p className="text-xs text-slate-500">Loading your real transaction history...</p>
+            ) : !creditFile || creditFile.insufficientData ? (
+              <p className="text-xs text-slate-400">
+                Not enough real transaction history yet{creditFile ? ` (${creditFile.transactionCount90d} transaction(s) over ${creditFile.dataCoverageDays} day(s))` : ''} to build your cash-flow profile.
+                Log sales via WhatsApp, Kazang or POS to start building one -- funders weigh this alongside your trust score.
+              </p>
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div className="p-3 bg-slate-950 border border-slate-800 rounded-xl space-y-1">
+                  <span className="text-[9px] text-slate-500 uppercase tracking-widest block font-extrabold">90-Day Revenue</span>
+                  <strong className="text-base text-emerald-400 block font-black font-mono">R {creditFile.totalRevenue90d.toLocaleString()}</strong>
+                </div>
+                <div className="p-3 bg-slate-950 border border-slate-800 rounded-xl space-y-1">
+                  <span className="text-[9px] text-slate-500 uppercase tracking-widest block font-extrabold">Payment Channels</span>
+                  <strong className="text-base text-slate-100 block font-black font-mono">{creditFile.channelDiversityScore}</strong>
+                  <span className="text-slate-500 text-[9px] block font-sans">{creditFile.activeChannels.join(', ')}</span>
+                </div>
+                <div className="p-3 bg-slate-950 border border-slate-800 rounded-xl space-y-1">
+                  <span className="text-[9px] text-slate-500 uppercase tracking-widest block font-extrabold">30-Day Trend</span>
+                  <strong className={`text-base block font-black font-mono ${creditFile.revenueTrendPct === null ? 'text-slate-100' : creditFile.revenueTrendPct >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                    {creditFile.revenueTrendPct === null ? 'N/A' : `${creditFile.revenueTrendPct >= 0 ? '+' : ''}${creditFile.revenueTrendPct.toFixed(0)}%`}
+                  </strong>
+                </div>
+                <div className="p-3 bg-slate-950 border border-slate-800 rounded-xl space-y-1">
+                  <span className="text-[9px] text-slate-500 uppercase tracking-widest block font-extrabold">Active Days</span>
+                  <strong className="text-base text-slate-100 block font-black font-mono">{creditFile.activeDaysCount90d} / 90</strong>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* CREDIT READINESS COMPLIANCE BENCHMARKS */}

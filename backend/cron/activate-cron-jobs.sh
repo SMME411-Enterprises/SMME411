@@ -9,7 +9,7 @@
 # own cron schedule, so e.g. the daily win summary doesn't fire every 4
 # hours just because the follow-up engine needs to.
 #
-# Usage: activate-cron-jobs.sh [all|daily|followup|advisor-daily|advisor-weekly|certificate-expiry|monthly-performance|funder-portfolio-report|investor-weekly-report|benchmark-snapshots|agent-operations|alert-escalation]
+# Usage: activate-cron-jobs.sh [all|daily|followup|advisor-daily|advisor-weekly|certificate-expiry|monthly-performance|funder-portfolio-report|investor-weekly-report|benchmark-snapshots|agent-operations|alert-escalation|whatsapp-delivery-retry]
 
 set -uo pipefail
 
@@ -359,6 +359,29 @@ if [ "$TASK" = "all" ] || [ "$TASK" = "alert-escalation" ]; then
     echo "ℹ️  Skipping Alert Escalation -- APP_BASE_URL and/or CRON_SECRET is not set."
     # See the advisor-daily task above -- a skipped single-task run must
     # not report green.
+    if [ "$TASK" != "all" ]; then ANY_TASK_FAILED=1; fi
+  fi
+fi
+
+
+# ====================================================================
+# TASK: WHATSAPP DELIVERY RETRY (intended cadence: every 5 minutes)
+#
+# Drains whatsapp_delivery_queue (supabase/migrations/
+# 508_whatsapp_delivery_retry_queue.sql): replies that were already
+# computed by a real inbound webhook call but failed to send because
+# Meta/WhatChimp was down, rate-limited, or briefly erroring. This only
+# resends that already-decided text -- it never reruns business logic.
+# Same APP_BASE_URL/CRON_SECRET gate as the tasks above.
+# ====================================================================
+if [ "$TASK" = "all" ] || [ "$TASK" = "whatsapp-delivery-retry" ]; then
+  if [ -n "${APP_BASE_URL:-}" ] && [ -n "${CRON_SECRET:-}" ]; then
+    echo "📨 Draining WhatsApp delivery retry queue..."
+    run_task "WhatsApp Delivery Retry" -X POST "${APP_BASE_URL}/api/whatsapp/delivery-retry/run" \
+      -H "x-cron-secret: ${CRON_SECRET}" \
+      -H "Content-Type: application/json"
+  else
+    echo "ℹ️  Skipping WhatsApp Delivery Retry -- APP_BASE_URL and/or CRON_SECRET is not set."
     if [ "$TASK" != "all" ]; then ANY_TASK_FAILED=1; fi
   fi
 fi

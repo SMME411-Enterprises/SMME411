@@ -48,6 +48,13 @@
 # timer silently stops firing on any restart-heavy host, with no failure
 # signal, unlike a run in this workflow (which goes red and is visible in
 # the Actions tab). Same APP_BASE_URL/CRON_SECRET gate.
+#
+# WhatsApp delivery retry (every 5 minutes) -- drains whatsapp_delivery_
+# queue (supabase/migrations/508_whatsapp_delivery_retry_queue.sql):
+# resends a reply that was already computed by a real inbound webhook call
+# but failed to reach the trader because Meta/WhatChimp was briefly down.
+# Only resends already-decided text, never reruns business logic. Same
+# APP_BASE_URL/CRON_SECRET gate.
 name: Scheduled Backend Jobs
 
 on:
@@ -75,6 +82,9 @@ on:
     - cron: "0 9 * * *"
     # Every 15 minutes -- unacknowledged critical alert escalation.
     - cron: "*/15 * * * *"
+    # Every 5 minutes -- WhatsApp delivery retry queue drain
+    # (supabase/migrations/508_whatsapp_delivery_retry_queue.sql).
+    - cron: "*/5 * * * *"
   workflow_dispatch: {}
 
 jobs:
@@ -124,6 +134,8 @@ jobs:
             cron: "0 9 * * *"
           - task: alert-escalation        # every 15 min -- unacknowledged critical alert escalation
             cron: "*/15 * * * *"
+          - task: whatsapp-delivery-retry  # every 5 min -- resend WhatsApp replies that failed to send
+            cron: "*/5 * * * *"
     steps:
       - name: Checkout code
         uses: actions/checkout@v4

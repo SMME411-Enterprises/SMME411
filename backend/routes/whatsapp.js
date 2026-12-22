@@ -12,6 +12,8 @@ import { safeCompareHmac, getRawBody } from '../lib/webhookAuth.js';
 import { publicRateLimit } from '../../src/middleware/rate-limit.ts';
 import { maybeSendTrustScoreUpdateEmail } from '../lib/trust-score-notifications.js';
 import { dispatchToMake } from '../lib/make-dispatcher.js';
+import { withRetry, isTransientInfraError } from '../../src/lib/resilience/withRetry.ts';
+import { requireCronSecret } from '../middleware/cronAuth.js';
 
 // message-processor.ts's funding_confirm step can submit and auto-decide a
 // real funding application, but that module lives under src/lib/ (bundled
@@ -102,6 +104,131 @@ async function sendMetaWhatsAppMessage(to, body) {
   }
   return { sent: true, simulated: false, data };
 }
+
+// Persists an already-computed reply that failed to send, so it isn't just
+// logged and lost (supabase/migrations/508_whatsapp_delivery_retry_queue.sql).
+// A Supabase outage at this exact moment would also fail this insert --
+// nothing can make a write durable without a working datastore -- but that
+// scenario (both Supabase AND the WhatsApp provider down at once) is a
+// genuinely rare double failure; the common case this protects against is
+// Meta/WhatChimp alone being unreachable, rate-limited, or briefly erroring
+// while Supabase is fine. Fire-and-forget: never let a logging failure
+// here affect the webhook's own response to the provider.
+async function queueWhatsAppRedelivery(provider, phone, messageText) {
+  try {
+    const { error } = await supabase.from('whatsapp_delivery_queue').insert({
+      provider,
+      phone,
+      message_text: messageText
+    });
+    if (error) {
+      logWarn('[WhatsApp] Could not queue failed send for retry (reply will not be redelivered):', error.message);
+    }
+  } catch (e) {
+    logWarn('[WhatsApp] Could not queue failed send for retry (reply will not be redelivered):', e.message);
+  }
+}
+
+// Best-effort honest acknowledgement sent when processWhatsAppMessage
+// itself could not complete (e.g. a sustained Supabase outage) -- so the
+// trader gets *something* rather than total silence. This never recomputes
+// or retries business logic, and never touches Supabase: it's a plain
+// outbound send, so it can still go out even while the database is down.
+async function sendHoldingReply(provider, phone) {
+  const holdingText = "Sorry, we're having a temporary technical issue and couldn't process your message. Please try again in a few minutes.";
+  try {
+    if (provider === 'meta') {
+      await sendMetaWhatsAppMessage(phone, holdingText);
+    } else {
+      await sendWhatsAppMessage(phone, holdingText);
+    }
+  } catch (e) {
+    logWarn(`[WhatsApp] Holding reply to ${provider}:${phone} also failed:`, e.message);
+  }
+}
+
+// Exponential backoff for whatsapp_delivery_queue retries, in minutes --
+// 1m, 5m, 15m, then every 30m up to max_attempts. Deliberately much longer
+// than the in-request retry above (300ms/900ms): those handle a few-second
+// blip; this handles a provider outage that can run for minutes, without
+// hammering it every time the cron job below fires.
+const DELIVERY_RETRY_BACKOFF_MINUTES = [1, 5, 15, 30, 30];
+
+// Cron-facing drain for whatsapp_delivery_queue (supabase/migrations/
+// 508_whatsapp_delivery_retry_queue.sql), called by backend/cron/
+// activate-cron-jobs.sh via .github/workflows/scheduled-jobs.yml, same
+// requireCronSecret pattern as scheduled-agent-operations.js. Only ever
+// resends a message text that was already computed by the original
+// webhook call -- never reprocesses business logic, so it can't produce a
+// different trust-score/funding outcome than what was already recorded.
+router.post('/delivery-retry/run', requireCronSecret, async (req, res) => {
+  const results = { attempted: 0, completed: 0, failed: 0, stillPending: 0 };
+  try {
+    const { data: due, error } = await supabase
+      .from('whatsapp_delivery_queue')
+      .select('*')
+      .eq('status', 'pending')
+      .lte('next_attempt_at', new Date().toISOString())
+      .order('created_at', { ascending: true })
+      .limit(50);
+
+    if (error) {
+      logError('[WhatsApp delivery-retry] Could not read queue:', error);
+      return res.status(500).json({ success: false, error: error.message });
+    }
+
+    for (const row of due || []) {
+      results.attempted++;
+      let sendOk = false;
+      let lastError = null;
+      try {
+        if (row.provider === 'meta') {
+          await sendMetaWhatsAppMessage(row.phone, row.message_text);
+          sendOk = true;
+        } else {
+          const outcome = await sendWhatsAppMessage(row.phone, row.message_text);
+          sendOk = !!outcome.success;
+          if (!sendOk) lastError = outcome.error || 'WhatChimp send failed';
+        }
+      } catch (sendErr) {
+        lastError = sendErr.message;
+      }
+
+      const attempts = row.attempts + 1;
+      if (sendOk) {
+        results.completed++;
+        await supabase.from('whatsapp_delivery_queue').update({
+          status: 'completed',
+          attempts,
+          updated_at: new Date().toISOString()
+        }).eq('id', row.id);
+      } else if (attempts >= row.max_attempts) {
+        results.failed++;
+        logWarn(`[WhatsApp delivery-retry] Giving up on queued message ${row.id} after ${attempts} attempts:`, lastError);
+        await supabase.from('whatsapp_delivery_queue').update({
+          status: 'failed',
+          attempts,
+          last_error: lastError,
+          updated_at: new Date().toISOString()
+        }).eq('id', row.id);
+      } else {
+        results.stillPending++;
+        const backoffMin = DELIVERY_RETRY_BACKOFF_MINUTES[Math.min(attempts - 1, DELIVERY_RETRY_BACKOFF_MINUTES.length - 1)];
+        await supabase.from('whatsapp_delivery_queue').update({
+          attempts,
+          last_error: lastError,
+          next_attempt_at: new Date(Date.now() + backoffMin * 60 * 1000).toISOString(),
+          updated_at: new Date().toISOString()
+        }).eq('id', row.id);
+      }
+    }
+
+    res.json({ success: true, ...results });
+  } catch (err) {
+    logError('[WhatsApp delivery-retry] run failed:', err);
+    res.status(500).json({ success: false, error: err.message, ...results });
+  }
+});
 
 /**
  * Middleware to verify WhatsApp HMAC signature (x-hub-signature-256)
@@ -225,9 +352,9 @@ router.get('/webhook', (req, res) => {
 // instead, which runs the same real processWhatsAppMessage pipeline
 // without requiring a signature.
 router.post('/webhook', verifyWhatsAppSignature, async (req, res) => {
+  let from = '';
   try {
     const payload = req.body;
-    let from = '';
 
     const standardMsg = payload.entry?.[0]?.changes?.[0]?.value?.messages?.[0];
     if (standardMsg) {
@@ -278,7 +405,17 @@ router.post('/webhook', verifyWhatsAppSignature, async (req, res) => {
       text = standardMsg?.text?.body || payload.text || payload.message || '';
     }
 
-    const result = await processWhatsAppMessage(from, text);
+    // A brief Supabase blip mid-processing (the common failure mode found
+    // in this app's external-dependency audit: message-processor.ts uses
+    // its own Supabase client, so a transient connection error there used
+    // to throw straight out to this route's outer catch, and the trader
+    // got nothing back). Retrying here, inside the request, self-heals a
+    // few-second outage without ever reaching that silent-drop path. A
+    // genuine application error (not a connection problem) is NOT retried
+    // -- it throws on the first attempt, same as before.
+    const result = await withRetry(() => processWhatsAppMessage(from, text), {
+      delaysMs: [300, 900]
+    });
     notifyTrustScoreUpdateIfAny(result);
     notifyFundingDecisionIfAny(result);
     const finalReply = voiceNoteHeardLine + result.response;
@@ -289,6 +426,7 @@ router.post('/webhook', verifyWhatsAppSignature, async (req, res) => {
     } catch (sendErr) {
       logWarn('⚠️ [Meta Webhook Outgoing Dispatch Warning]:', sendErr.message);
       outgoingDispatch = { sent: false, reason: 'send_failed' };
+      await queueWhatsAppRedelivery('meta', from, finalReply);
     }
 
     res.json({
@@ -300,6 +438,14 @@ router.post('/webhook', verifyWhatsAppSignature, async (req, res) => {
     });
   } catch (error) {
     logError('Webhook error:', error);
+    // processWhatsAppMessage never got a usable result -- no reply was
+    // computed, so there's nothing to queue for later delivery. The best
+    // remaining option is an honest, immediate acknowledgement: this send
+    // doesn't touch Supabase, so it can still go out during the exact
+    // outage that caused `error` in the first place.
+    if (isTransientInfraError(error) && from) {
+      await sendHoldingReply('meta', from);
+    }
     res.status(500).json({ success: false, error: error.message });
   }
 });
@@ -423,7 +569,13 @@ export const requireWhatsAppAdminOrAuth = async (req, res, next) => {
 
   if (rawToken && typeof rawToken === 'string' && rawToken.trim().length > 0) {
     try {
-      const { data, error } = await supabase.auth.getUser(rawToken.trim());
+      // supabase.auth.* isn't wrapped by backend/shared.js's
+      // createSafeSupabaseClient proxy (only .from() chains are), so a
+      // transient connection error here throws immediately -- retrying
+      // means a brief Supabase blip doesn't spuriously log an admin out.
+      const { data, error } = await withRetry(() => supabase.auth.getUser(rawToken.trim()), {
+        delaysMs: [300, 900]
+      });
       if (!error && data?.user) {
         req.user = data.user;
         return next();
@@ -544,9 +696,10 @@ router.post('/send-compliance', requireWhatsAppAdminOrAuth, async (req, res) => 
  * Handles incoming payloads from WhatChimp embedded signup webhook triggers or N8N forwards
  */
 router.post('/webhook/whatchimp/incoming', verifyWhatChimpSignature, async (req, res) => {
+  let sender = null;
   try {
     const { phone_number_id, from, message, text, type } = req.body;
-    const sender = from || req.body.sender || req.body.wa_id;
+    sender = from || req.body.sender || req.body.wa_id;
     if (!sender) {
       return res.status(400).json({ success: false, error: 'Missing sender (from/sender/wa_id)' });
     }
@@ -559,8 +712,11 @@ router.post('/webhook/whatchimp/incoming', verifyWhatChimpSignature, async (req,
 
     logInfo(`📩 [WhatChimp Webhook] Incoming message from ${sender}: "${messageContent}" (Type: ${type || 'text'})`);
 
-    // Process message through SMME411 business logic
-    const responseResult = await processWhatsAppMessage(sender, messageContent);
+    // Process message through SMME411 business logic. See the matching
+    // comment on the Meta /webhook route above for why this is retried.
+    const responseResult = await withRetry(() => processWhatsAppMessage(sender, messageContent), {
+      delaysMs: [300, 900]
+    });
     notifyTrustScoreUpdateIfAny(responseResult);
     notifyFundingDecisionIfAny(responseResult);
 
@@ -594,8 +750,18 @@ router.post('/webhook/whatchimp/incoming', verifyWhatChimpSignature, async (req,
     if (process.env.WHATCHIMP_API_KEY && process.env.WHATCHIMP_API_KEY !== 'your_whatchimp_api_key') {
       try {
         outgoingDispatch = await sendWhatsAppMessage(sender, responseResult.response);
+        // sendWhatsAppMessage never throws on a real delivery failure -- it
+        // resolves with success:false instead (see whatchimp-client.ts) --
+        // so this needs its own check, not just the catch below. A
+        // deliberate opt-out ('opted_out') is a policy decision, not a
+        // failure, and must never be queued for retry.
+        if (!outgoingDispatch.success && outgoingDispatch.status !== 'opted_out') {
+          logWarn('⚠️ [WhatChimp Outgoing Dispatch Warning]:', outgoingDispatch.error);
+          await queueWhatsAppRedelivery('whatchimp', sender, responseResult.response);
+        }
       } catch (sendErr) {
         logWarn('⚠️ [WhatChimp Outgoing Dispatch Warning]:', sendErr.message);
+        await queueWhatsAppRedelivery('whatchimp', sender, responseResult.response);
       }
     }
 
@@ -610,6 +776,10 @@ router.post('/webhook/whatchimp/incoming', verifyWhatChimpSignature, async (req,
     });
   } catch (error) {
     logError('❌ [WhatChimp Webhook Error]:', error);
+    // See the matching comment on the Meta /webhook route's catch block.
+    if (isTransientInfraError(error) && sender) {
+      await sendHoldingReply('whatchimp', sender);
+    }
     res.status(500).json({ success: false, error: error.message });
   }
 });

@@ -5,6 +5,7 @@ import { GoogleGenAI } from '@google/genai';
 import fs from 'fs';
 import { logInfo, logWarn } from '../src/lib/logger.js';
 import { captureException } from './lib/sentry.js';
+import { integrationHealth } from '../src/lib/resilience/integrationHealth.ts';
 
 const { Pool } = pg;
 
@@ -457,11 +458,20 @@ function createSafeSupabaseClient(realSupabase) {
                   // propagate the real error so callers actually see it.
                   if (res.error) {
                     recordMockFallback(tableName, res.error.message || 'query error', new Error(res.error.message || 'Supabase query error'));
+                    // A fulfilled promise carrying res.error (RLS denial,
+                    // constraint violation, schema drift) means Supabase
+                    // itself answered -- that's a bad query, not an outage,
+                    // so it's deliberately NOT recorded as an integration
+                    // failure below (only the CONNECTION_ERROR rejection
+                    // branch is).
+                  } else {
+                    integrationHealth.recordSuccess('supabase');
                   }
                   return onfulfilled(res);
                 },
                 async (err) => {
                   recordMockFallback(tableName, `connection offline: ${err.message}`, err);
+                  integrationHealth.recordFailure('supabase', err);
                   return onfulfilled({ data: null, error: { message: err.message, code: err.code || 'CONNECTION_ERROR' } });
                 }
               );

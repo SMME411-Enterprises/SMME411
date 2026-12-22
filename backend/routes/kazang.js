@@ -9,6 +9,7 @@ import { safeCompareHmac, getRawBody } from '../lib/webhookAuth.js';
 import { maybeSendTrustScoreUpdateEmail } from '../lib/trust-score-notifications.js';
 import { getFinancialTrustCentre } from '../../src/lib/financial/financial-trust-centre.js';
 import { withRetry } from '../../src/lib/resilience/withRetry.ts';
+import { integrationHealth } from '../../src/lib/resilience/integrationHealth.ts';
 
 const router = Router();
 const trustScoreEngine = new TrustScoreEngine();
@@ -979,6 +980,7 @@ router.post('/vas/sell', requireAuthenticatedUser, async (req, res) => {
           throw new Error(`Kazang API error: ${response.statusText} (${response.status})`);
         }
         const gatewayResp = await response.json();
+        integrationHealth.recordSuccess('kazang');
 
         await supabase.from('kazang_transactions').update({
           kazang_ref: gatewayResp.ID || null,
@@ -1006,6 +1008,7 @@ router.post('/vas/sell', requireAuthenticatedUser, async (req, res) => {
           p_allow_negative: true
         });
         if (rollbackErr) console.error('[Kazang] Failed to roll back debit after gateway failure:', rollbackErr.message);
+        integrationHealth.recordFailure('kazang', gatewayErr);
         await supabase.from('kazang_transactions').update({
           status: 'failed',
           updated_at: new Date().toISOString()

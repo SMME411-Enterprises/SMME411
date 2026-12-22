@@ -6,14 +6,16 @@ import { supabase } from '../shared.js';
 import { logInfo, logWarn, logError } from '../../src/lib/logger.js';
 import { processWhatsAppMessage, getHandoffQueue, triggerAgentHandoff } from '../../src/lib/whatsapp/message-processor.js';
 import { downloadWhatsAppMedia, parseVoiceNoteToSale } from '../../src/lib/whatsapp/voice-bookkeeping.js';
-import { sendWhatsAppMessage, sendBroadcastCampaign, getOptOutList } from '../../src/lib/whatsapp/whatchimp-client.js';
+import { sendWhatsAppMessage as sendWhatChimpMessageRaw, sendBroadcastCampaign, getOptOutList } from '../../src/lib/whatsapp/whatchimp-client.js';
 import { WHATCHIMP_TEMPLATES } from '../../src/lib/whatsapp/templates.js';
 import { safeCompareHmac, getRawBody } from '../lib/webhookAuth.js';
 import { publicRateLimit } from '../../src/middleware/rate-limit.ts';
 import { maybeSendTrustScoreUpdateEmail } from '../lib/trust-score-notifications.js';
 import { dispatchToMake } from '../lib/make-dispatcher.js';
 import { withRetry, isTransientInfraError } from '../../src/lib/resilience/withRetry.ts';
+import { integrationHealth, withHealthTracking } from '../../src/lib/resilience/integrationHealth.ts';
 import { requireCronSecret } from '../middleware/cronAuth.js';
+import { internalEventBus } from '../../src/lib/events/internalEventBus.ts';
 
 // message-processor.ts's funding_confirm step can submit and auto-decide a
 // real funding application, but that module lives under src/lib/ (bundled
@@ -26,6 +28,16 @@ function notifyFundingDecisionIfAny(result) {
   if (!result?.fundingDecision) return;
   const { businessId, ...payload } = result.fundingDecision;
   dispatchToMake(supabase, 'funding_decision', payload, businessId).catch((err) => logWarn('Funding decision Make.com dispatch:', err.message));
+  // Also broadcast on the internal event bus (src/lib/events/
+  // internalEventBus.ts) so any other feature in this process -- not just
+  // the Make.com webhook above -- can react to a funding decision made
+  // over WhatsApp without this route needing to know who's listening.
+  internalEventBus.publish('funding_decision', {
+    businessId,
+    applicationId: result.fundingDecision.applicationId,
+    decision: result.fundingDecision.decision,
+    source: 'whatsapp'
+  });
 }
 
 // processWhatsAppMessage's log_sale/log_expense branch can cross a real
@@ -37,7 +49,10 @@ function notifyFundingDecisionIfAny(result) {
 // verifyElement() call sites.
 function notifyTrustScoreUpdateIfAny(result) {
   if (!result?.trustScoreUpdate?.businessId) return;
-  maybeSendTrustScoreUpdateEmail(result.trustScoreUpdate.businessId, result.trustScoreUpdate)
+  // maybeSendTrustScoreUpdateEmail itself publishes 'trust_score_updated'
+  // on the internal event bus (backend/lib/trust-score-notifications.js)
+  // -- passing 'whatsapp' here is just the channel label for that event.
+  maybeSendTrustScoreUpdateEmail(result.trustScoreUpdate.businessId, result.trustScoreUpdate, 'whatsapp')
     .catch((err) => logWarn('Trust score email notice:', err.message));
 }
 
@@ -81,28 +96,55 @@ async function sendMetaWhatsAppMessage(to, body) {
     return { sent: false, simulated: true, reason: 'WhatsApp Business API is not configured for this deployment' };
   }
 
-  const response = await fetch(`https://graph.facebook.com/v17.0/${phoneNumberId}/messages`, {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${apiToken}`,
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({
-      messaging_product: 'whatsapp',
-      to,
-      type: 'text',
-      text: { body }
-    }),
-    signal: AbortSignal.timeout(15000)
-  });
+  return withHealthTracking('whatsapp_meta', async () => {
+    const response = await fetch(`https://graph.facebook.com/v17.0/${phoneNumberId}/messages`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${apiToken}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        messaging_product: 'whatsapp',
+        to,
+        type: 'text',
+        text: { body }
+      }),
+      signal: AbortSignal.timeout(15000)
+    });
 
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const err = new Error('WhatsApp Business API rejected the message; it was not delivered.');
-    err.apiError = data;
-    throw err;
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const err = new Error('WhatsApp Business API rejected the message; it was not delivered.');
+      err.apiError = data;
+      throw err;
+    }
+    return { sent: true, simulated: false, data };
+  });
+}
+
+// Wraps whatchimp-client.ts's sendWhatsAppMessage with real integration-
+// health tracking (src/lib/resilience/integrationHealth.ts) -- every call
+// site in this file goes through this wrapper instead of the raw import,
+// so none of the 4 existing call sites needed individual changes. Health
+// tracking lives here (a Node-only file) rather than inside whatchimp-
+// client.ts itself because that module is also bundled for the browser
+// (the admin WhatChimp dashboard calls it directly over an authenticated
+// session), and this project's Node-only resilience utilities aren't
+// meant to ship in that browser bundle.
+async function sendWhatsAppMessage(...args) {
+  const result = await sendWhatChimpMessageRaw(...args);
+  // 'simulated' (no credentials configured) and 'opted_out' (POPIA/Meta
+  // STOP compliance) are both intentional non-attempts, not failures --
+  // neither should move the circuit toward 'down'.
+  if (result.status === 'simulated' || result.status === 'opted_out') {
+    return result;
   }
-  return { sent: true, simulated: false, data };
+  if (result.success) {
+    integrationHealth.recordSuccess('whatsapp_whatchimp');
+  } else {
+    integrationHealth.recordFailure('whatsapp_whatchimp', new Error(result.error || 'WhatChimp send failed'));
+  }
+  return result;
 }
 
 // Persists an already-computed reply that failed to send, so it isn't just
@@ -154,13 +196,62 @@ async function sendHoldingReply(provider, phone) {
 // hammering it every time the cron job below fires.
 const DELIVERY_RETRY_BACKOFF_MINUTES = [1, 5, 15, 30, 30];
 
-// Cron-facing drain for whatsapp_delivery_queue (supabase/migrations/
-// 508_whatsapp_delivery_retry_queue.sql), called by backend/cron/
-// activate-cron-jobs.sh via .github/workflows/scheduled-jobs.yml, same
-// requireCronSecret pattern as scheduled-agent-operations.js. Only ever
+// One row's resend attempt, extracted so both the cron drain loop below
+// AND the admin "replay now" endpoint (backend/routes/admin/
+// integration-health.js's POST /dlq/:id/replay) share the exact same
+// logic instead of a second copy that could drift from it. Only ever
 // resends a message text that was already computed by the original
 // webhook call -- never reprocesses business logic, so it can't produce a
 // different trust-score/funding outcome than what was already recorded.
+async function replayOneDeliveryQueueRow(row) {
+  let sendOk = false;
+  let lastError = null;
+  try {
+    if (row.provider === 'meta') {
+      await sendMetaWhatsAppMessage(row.phone, row.message_text);
+      sendOk = true;
+    } else {
+      const outcome = await sendWhatsAppMessage(row.phone, row.message_text);
+      sendOk = !!outcome.success;
+      if (!sendOk) lastError = outcome.error || 'WhatChimp send failed';
+    }
+  } catch (sendErr) {
+    lastError = sendErr.message;
+  }
+
+  const attempts = row.attempts + 1;
+  if (sendOk) {
+    await supabase.from('whatsapp_delivery_queue').update({
+      status: 'completed',
+      attempts,
+      updated_at: new Date().toISOString()
+    }).eq('id', row.id);
+    return { status: 'completed', attempts };
+  }
+  if (attempts >= row.max_attempts) {
+    logWarn(`[WhatsApp delivery-retry] Giving up on queued message ${row.id} after ${attempts} attempts:`, lastError);
+    await supabase.from('whatsapp_delivery_queue').update({
+      status: 'failed',
+      attempts,
+      last_error: lastError,
+      updated_at: new Date().toISOString()
+    }).eq('id', row.id);
+    return { status: 'failed', attempts, error: lastError };
+  }
+  const backoffMin = DELIVERY_RETRY_BACKOFF_MINUTES[Math.min(attempts - 1, DELIVERY_RETRY_BACKOFF_MINUTES.length - 1)];
+  await supabase.from('whatsapp_delivery_queue').update({
+    attempts,
+    last_error: lastError,
+    next_attempt_at: new Date(Date.now() + backoffMin * 60 * 1000).toISOString(),
+    updated_at: new Date().toISOString()
+  }).eq('id', row.id);
+  return { status: 'pending', attempts, error: lastError };
+}
+
+// Cron-facing drain for whatsapp_delivery_queue (supabase/migrations/
+// 508_whatsapp_delivery_retry_queue.sql), called by backend/cron/
+// activate-cron-jobs.sh via .github/workflows/scheduled-jobs.yml, same
+// requireCronSecret pattern as scheduled-agent-operations.js.
 router.post('/delivery-retry/run', requireCronSecret, async (req, res) => {
   const results = { attempted: 0, completed: 0, failed: 0, stillPending: 0 };
   try {
@@ -179,48 +270,10 @@ router.post('/delivery-retry/run', requireCronSecret, async (req, res) => {
 
     for (const row of due || []) {
       results.attempted++;
-      let sendOk = false;
-      let lastError = null;
-      try {
-        if (row.provider === 'meta') {
-          await sendMetaWhatsAppMessage(row.phone, row.message_text);
-          sendOk = true;
-        } else {
-          const outcome = await sendWhatsAppMessage(row.phone, row.message_text);
-          sendOk = !!outcome.success;
-          if (!sendOk) lastError = outcome.error || 'WhatChimp send failed';
-        }
-      } catch (sendErr) {
-        lastError = sendErr.message;
-      }
-
-      const attempts = row.attempts + 1;
-      if (sendOk) {
-        results.completed++;
-        await supabase.from('whatsapp_delivery_queue').update({
-          status: 'completed',
-          attempts,
-          updated_at: new Date().toISOString()
-        }).eq('id', row.id);
-      } else if (attempts >= row.max_attempts) {
-        results.failed++;
-        logWarn(`[WhatsApp delivery-retry] Giving up on queued message ${row.id} after ${attempts} attempts:`, lastError);
-        await supabase.from('whatsapp_delivery_queue').update({
-          status: 'failed',
-          attempts,
-          last_error: lastError,
-          updated_at: new Date().toISOString()
-        }).eq('id', row.id);
-      } else {
-        results.stillPending++;
-        const backoffMin = DELIVERY_RETRY_BACKOFF_MINUTES[Math.min(attempts - 1, DELIVERY_RETRY_BACKOFF_MINUTES.length - 1)];
-        await supabase.from('whatsapp_delivery_queue').update({
-          attempts,
-          last_error: lastError,
-          next_attempt_at: new Date(Date.now() + backoffMin * 60 * 1000).toISOString(),
-          updated_at: new Date().toISOString()
-        }).eq('id', row.id);
-      }
+      const outcome = await replayOneDeliveryQueueRow(row);
+      if (outcome.status === 'completed') results.completed++;
+      else if (outcome.status === 'failed') results.failed++;
+      else results.stillPending++;
     }
 
     res.json({ success: true, ...results });
@@ -973,5 +1026,5 @@ router.get('/whatchimp/status', async (req, res) => {
   });
 });
 
-export { router as whatsappRoutes };
+export { router as whatsappRoutes, replayOneDeliveryQueueRow };
 

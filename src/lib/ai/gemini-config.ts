@@ -1,5 +1,6 @@
 // src/lib/ai/gemini-config.ts
 import { GoogleGenAI } from '@google/genai';
+import { integrationHealth } from '../resilience/integrationHealth';
 
 let aiClient: GoogleGenAI | null = null;
 
@@ -74,6 +75,7 @@ export async function generateFastGeminiResponse(
       }
     });
 
+    integrationHealth.recordSuccess('gemini_ai', Date.now() - startTime);
     return {
       text: response.text || '',
       model: 'gemini-3.1-flash-lite',
@@ -81,18 +83,26 @@ export async function generateFastGeminiResponse(
     };
   } catch (error: any) {
     console.error('❌ Fast Gemini API Error (gemini-3.1-flash-lite):', error);
+    integrationHealth.recordFailure('gemini_ai', error);
     // Fallback to gemini-3.5-flash if needed; if this also fails, let it
-    // throw so the caller sees a real error instead of a fake response.
-    const fallback = await ai.models.generateContent({
-      model: 'gemini-3.5-flash',
-      contents: message,
-      config: { systemInstruction: systemPrompt, temperature, httpOptions: { timeout: GEMINI_TIMEOUT_MS } }
-    });
-    return {
-      text: fallback.text || '',
-      model: 'gemini-3.5-flash',
-      latencyMs: Date.now() - startTime
-    };
+    // throw so the caller sees a real error instead of a fake response --
+    // but record that final failure first so the circuit reflects reality.
+    try {
+      const fallback = await ai.models.generateContent({
+        model: 'gemini-3.5-flash',
+        contents: message,
+        config: { systemInstruction: systemPrompt, temperature, httpOptions: { timeout: GEMINI_TIMEOUT_MS } }
+      });
+      integrationHealth.recordSuccess('gemini_ai', Date.now() - startTime);
+      return {
+        text: fallback.text || '',
+        model: 'gemini-3.5-flash',
+        latencyMs: Date.now() - startTime
+      };
+    } catch (fallbackError: any) {
+      integrationHealth.recordFailure('gemini_ai', fallbackError);
+      throw fallbackError;
+    }
   }
 }
 

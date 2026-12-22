@@ -14,6 +14,7 @@ import { emailTemplates } from '../config/email-templates.js';
 import { logWarn } from '../../src/lib/logger.js';
 import { supabase } from '../shared.js';
 import { dispatchToMake } from '../lib/make-dispatcher.js';
+import { internalEventBus } from '../../src/lib/events/internalEventBus.ts';
 
 const router = Router();
 
@@ -93,6 +94,17 @@ router.post('/:applicationId/review', async (req, res) => {
       reason: result.reason,
       underwritten_rate: result.underwrittenRate
     }, own.id).catch(() => {});
+
+    // Same event backend/routes/whatsapp.js's notifyFundingDecisionIfAny
+    // publishes for a WhatsApp-originated decision -- any other feature
+    // reacting to "a funding decision just happened" sees both channels
+    // through one subscription instead of two separate integrations.
+    internalEventBus.publish('funding_decision', {
+      businessId: own.id,
+      applicationId: req.params.applicationId,
+      decision: result.decision,
+      source: 'web'
+    });
 
     res.json({ success: true, ...result });
   } catch (err) {

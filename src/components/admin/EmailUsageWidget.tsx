@@ -4,7 +4,7 @@ import { Mail, RefreshCw, ShieldCheck, Send } from 'lucide-react';
 import { api, parseApiErrorMessage } from '../../lib/api/APIClient';
 
 export function EmailUsageWidget() {
-  const [stats, setStats] = useState({ daily: 0, remaining: 500, limit: 500, hourly: 0, mode: 'simulated' });
+  const [stats, setStats] = useState({ daily: 0, remaining: 300, limit: 300, hourly: 0, mode: 'simulated' });
   const [loading, setLoading] = useState(false);
   const [testStatus, setTestStatus] = useState<string | null>(null);
 
@@ -19,8 +19,8 @@ export function EmailUsageWidget() {
       const data = await api.get<{ dailyUsed?: number; remaining?: number; dailyLimit?: number; hourlyUsed?: number; hourlyLimit?: number; mode?: string }>('/email');
       setStats({
         daily: data.dailyUsed ?? 0,
-        remaining: data.remaining ?? 500,
-        limit: data.dailyLimit ?? 500,
+        remaining: data.remaining ?? 300,
+        limit: data.dailyLimit ?? 300,
         hourly: data.hourlyUsed ?? 0,
         mode: data.mode ?? 'simulated'
       });
@@ -36,11 +36,11 @@ export function EmailUsageWidget() {
   }, []);
 
   const handleSendTest = async () => {
-    setTestStatus('Sending test email via GoDaddy Pro Plus SMTP...');
+    setTestStatus('Sending test email via Titan SMTP...');
     try {
       const data = await api.post<{ success: boolean; simulated?: boolean; message: string }>('/email/send-test', {
         to: 'admin@smme411.biz',
-        subject: 'GoDaddy Pro Plus Email Test',
+        subject: 'Titan Mail Test',
         templateName: 'otpVerification'
       });
       if (data.success && !data.simulated) {
@@ -69,10 +69,10 @@ export function EmailUsageWidget() {
           </div>
           <div>
             <h3 className="font-mono text-sm font-bold text-slate-100 flex items-center gap-2">
-              📧 Email Usage (GoDaddy Pro Plus)
+              📧 Email Usage (Titan Mail)
             </h3>
             <p className="text-xxs text-slate-400 font-mono">
-              smtpout.secureserver.net:587 • {stats.mode === 'live' ? 'Live SMTP' : 'Sandbox Mode'}
+              smtp.titan.email:587 • {stats.mode === 'live' ? 'Live SMTP' : 'Sandbox Mode'}
             </p>
           </div>
         </div>

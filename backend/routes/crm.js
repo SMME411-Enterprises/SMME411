@@ -700,7 +700,7 @@ router.get('/campaigns', async (req, res) => {
 // Actually dispatches the campaign through the same real send paths used
 // elsewhere in this app (WhatsApp: src/lib/whatsapp/whatchimp-client.ts,
 // SMS: backend/routes/sms.js's Africa's Talking integration, Email:
-// backend/config/email.js's GoDaddy SMTP service) instead of fabricating
+// backend/config/email.js's Titan SMTP service) instead of fabricating
 // delivered/response counts. Every send path already honestly flags
 // `simulated: true` when no live provider credentials are configured, so
 // the counts recorded here are always a true reflection of what happened.

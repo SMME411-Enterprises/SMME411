@@ -172,28 +172,28 @@ const ENV_SCHEMA = {
     // Email
     // backend/config/email.js's sendEmail() routes every send (both
     // transactional and marketing/bulk) through whichever of these two
-    // real providers ACTIVE_EMAIL_PROVIDER names -- GoDaddy SMTP via
+    // real providers ACTIVE_EMAIL_PROVIDER names -- Titan SMTP via
     // nodemailer, or SendGrid's real v3 Mail Send API. Without a matching
     // real credential for whichever provider is selected, sends are
     // honestly simulated rather than silently dropped or faked as sent.
     ACTIVE_EMAIL_PROVIDER: {
         required: false,
         type: 'string',
-        description: "Which real email provider backend/config/email.js sends through: 'godaddy' (default) or 'sendgrid'",
-        example: 'godaddy',
-        validate: (value) => ['godaddy', 'sendgrid'].includes(value.toLowerCase())
+        description: "Which real email provider backend/config/email.js sends through: 'titan' (default) or 'sendgrid'",
+        example: 'titan',
+        validate: (value) => ['titan', 'sendgrid'].includes(value.toLowerCase())
     },
     SMTP_USERNAME: {
         required: false,
         type: 'string',
-        description: 'GoDaddy SMTP username (e.g. admin@smme411.biz) -- required when ACTIVE_EMAIL_PROVIDER=godaddy, otherwise email runs in simulated mode',
+        description: 'Titan Mail username (e.g. admin@smme411.biz) -- required when ACTIVE_EMAIL_PROVIDER=titan, otherwise email runs in simulated mode',
         example: 'admin@smme411.biz',
         validate: (value) => value.includes('@')
     },
     SMTP_PASSWORD: {
         required: false,
         type: 'string',
-        description: 'GoDaddy SMTP password',
+        description: 'Titan Mail SMTP password',
         example: 'your-strong-password',
         validate: (value) => value.length > 0
     },
@@ -609,7 +609,7 @@ function validateEnvironment() {
             console.log(`  💳 Set OZOW_API_KEY for payment processing`);
         }
         if (!mergedEnv.SMTP_USERNAME) {
-            console.log(`  📧 Set SMTP_USERNAME + SMTP_PASSWORD for real GoDaddy transactional email (currently simulated)`);
+            console.log(`  📧 Set SMTP_USERNAME + SMTP_PASSWORD for real Titan transactional email (currently simulated)`);
         }
         if (!mergedEnv.SENDGRID_API_KEY) {
             console.log(`  📧 Set SENDGRID_API_KEY for email delivery`);

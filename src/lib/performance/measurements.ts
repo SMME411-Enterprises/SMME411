@@ -1,9 +1,8 @@
 // src/lib/performance/measurements.ts
 //
 // Not imported or enforced anywhere in the real app (zero real callers --
-// same unwired-backlog-note category as terminology-guide.ts/naming-
-// hierarchy.ts/unified-naming.ts/deduplication.ts, tracked in
-// scripts/check-orphaned-files.js's KNOWN_ORPHANS). The `current` fields
+// same unwired-backlog-note category as unified-naming.ts/deduplication.ts,
+// tracked in scripts/check-orphaned-files.js's KNOWN_ORPHANS). The `current` fields
 // below used to hold specific-looking "measured baseline" numbers
 // (pageLoad 1.2s, apiResponse 140ms, dashboardRender 0.65s, lighthouse 98)
 // that were never actually measured by anything -- and directly

@@ -2,12 +2,24 @@
 import { registerOptOut, removeOptOut, isOptedOut } from './whatchimp-client';
 import { createServerSupabaseClient } from '../supabase/serverClient';
 import { TrustScoreEngine } from '../trust/TrustScoreEngine';
+import { getWhatsAppSessionService, type WhatsAppSession } from './session-service';
+import { fundingApplicationService } from '../funding/ApplicationSnapshot';
 
 // This module only ever runs server-side (backend/routes/whatsapp.js's
 // WhatChimp webhook), so a privileged service-role client is safe here --
 // same pattern as ApplicationSnapshot.ts / onboarding-service.ts.
 const supabase = createServerSupabaseClient();
 const trustScoreEngine = new TrustScoreEngine();
+const sessionService = getWhatsAppSessionService();
+
+// Basic chat-input sanity bounds for a WhatsApp-typed amount -- not a
+// business/credit policy (FundingApplicationService.evaluateApplication
+// has no amount cap; the decision is purely trust-score-driven). These
+// just stop a fat-fingered or nonsensical number from reaching the real
+// application table.
+const MIN_FUNDING_AMOUNT = 500;
+const MAX_FUNDING_AMOUNT = 250000;
+const FUNDING_SESSION_TTL_MS = 30 * 60 * 1000;
 
 export interface BusinessRecord {
   id: string;
@@ -146,33 +158,201 @@ export async function getTrustScore(businessId: string): Promise<number> {
   }
 }
 
-export async function checkFundingEligibility(businessId: string): Promise<{ eligible: boolean; maxAmount: number; requirements: string[] }> {
-  try {
-    const { data: biz, error } = await supabase
-      .from('businesses')
-      .select('trust_score, monthly_turnover, cipc_active, sars_active')
-      .eq('id', businessId)
-      .maybeSingle();
+// Parses a WhatsApp-typed funding amount: "5000", "R5000", "R 5,000", "5000.00".
+// Returns null (not 0) for anything that isn't a positive number, so callers
+// can tell "didn't understand" apart from a genuinely entered zero.
+export function parseFundingAmount(message: string): number | null {
+  const cleaned = message.trim().replace(/^r\s*/i, '').replace(/,/g, '');
+  if (!cleaned || !/^\d+(\.\d+)?$/.test(cleaned)) return null;
+  const amount = Number(cleaned);
+  if (!Number.isFinite(amount) || amount <= 0) return null;
+  return Math.round(amount);
+}
 
-    if (error || !biz) {
-      return { eligible: false, maxAmount: 0, requirements: ['Business registration', 'Bank statement verification'] };
+const FUNDING_CANCEL_WORDS = ['cancel', 'stop', 'menu', 'exit', 'quit'];
+const FUNDING_CONFIRM_WORDS = ['yes', 'y', 'ja', 'confirm', 'confirmed', '1'];
+const FUNDING_DECLINE_WORDS = ['no', 'n', '2', ...FUNDING_CANCEL_WORDS];
+
+function formatRand(amount: number): string {
+  return `R${amount.toLocaleString('en-ZA')}`;
+}
+
+// Best-effort, matching every other session/count write in this file
+// (e.g. setUnknownCount above) -- WhatsAppSessionService throws when
+// Supabase isn't configured (local/test environments included) or on a
+// real persistence hiccup, and a user asking about funding should still
+// get the "how much do you need?" prompt either way. The worst case of a
+// failed save here is that the next message can't resume the wizard
+// (no session was ever stored), not a 500 for the whole webhook.
+async function startFundingSession(phone: string): Promise<void> {
+  const now = new Date();
+  try {
+    await sessionService.saveSession({
+      phone_number: phone,
+      session_data: { flow: 'funding_application' },
+      step: 'funding_amount',
+      auth_verified: false,
+      last_active: now,
+      created_at: now,
+      updated_at: now
+    });
+  } catch (e) {
+    console.warn('[WhatsApp] failed to start funding session:', (e as Error).message);
+  }
+}
+
+// Reads back the funding-application session for this phone, if one is both
+// present and still fresh -- ignores (and does not clear) any session a
+// different, future flow might leave behind, by checking session_data.flow
+// rather than just "a row exists". A session older than
+// FUNDING_SESSION_TTL_MS is treated as abandoned: cleared so the user isn't
+// stuck resuming a days-old half-finished application, and the incoming
+// message falls through to normal intent classification instead.
+async function getActiveFundingSession(phone: string): Promise<WhatsAppSession | null> {
+  let session: WhatsAppSession | null;
+  try {
+    session = await sessionService.getSession(phone);
+  } catch (e) {
+    console.warn('[WhatsApp] funding session lookup failed (failing open):', (e as Error).message);
+    return null;
+  }
+  if (!session || session.session_data?.flow !== 'funding_application') return null;
+
+  if (Date.now() - session.last_active.getTime() > FUNDING_SESSION_TTL_MS) {
+    await sessionService.deleteSession(phone).catch((e) => {
+      console.warn('[WhatsApp] failed to clear stale funding session:', (e as Error).message);
+    });
+    return null;
+  }
+  return session;
+}
+
+function buildFundingDecisionReply(business: BusinessRecord, amount: number, result: { decision: 'approved' | 'referred' | 'declined'; reason: string; underwrittenRate: string }): string {
+  const amountStr = formatRand(amount);
+  if (result.decision === 'approved') {
+    return `🎉 *Application Approved!*\n\n` +
+      `Enterprise: *${business.name}*\n` +
+      `Amount: *${amountStr}*\n` +
+      `Rate: *${result.underwrittenRate}*\n\n` +
+      `${result.reason}\n\n` +
+      `Your funds will be processed for disbursement. Track status anytime: https://smme411.biz/funding`;
+  }
+  if (result.decision === 'referred') {
+    return `📋 *Application Received — Under Review*\n\n` +
+      `Enterprise: *${business.name}*\n` +
+      `Amount: *${amountStr}*\n` +
+      `Indicative rate if approved: *${result.underwrittenRate}*\n\n` +
+      `${result.reason}\n\n` +
+      `We'll follow up with a decision. Track status anytime: https://smme411.biz/funding`;
+  }
+  return `📋 *Application Not Approved at This Time*\n\n` +
+    `Enterprise: *${business.name}*\n` +
+    `Amount requested: *${amountStr}*\n\n` +
+    `${result.reason}\n\n` +
+    `Build your Trust Score to qualify — reply *TRUST* to see how, or *VERIFY* to check your compliance status.`;
+}
+
+// Drives one turn of the in-chat funding-application wizard
+// (funding_amount -> funding_confirm -> submitted). Called instead of
+// classifyIntent's normal dispatch whenever a fresh, unexpired session from
+// startFundingSession() above is found for this phone -- see the short
+// circuit near the top of processWhatsAppMessage.
+async function handleFundingApplicationStep(phone: string, message: string, session: WhatsAppSession): Promise<{ response: string; intent: string; fundingDecision?: { applicationId: string; businessId: string; decision: string; reason: string; underwrittenRate: string } }> {
+  const business = await getBusinessByPhone(phone);
+  if (!business) {
+    await sessionService.deleteSession(phone).catch(() => {});
+    return {
+      response: `We couldn't find your business account to continue this application. Register at https://smme411.biz/onboarding and reply *FUNDING* to start again.`,
+      intent: 'funding_application_error'
+    };
+  }
+
+  const text = message.trim().toLowerCase();
+
+  if (session.step === 'funding_amount') {
+    if (FUNDING_CANCEL_WORDS.includes(text)) {
+      await sessionService.deleteSession(phone).catch(() => {});
+      return { response: `👍 No problem — your funding application has been cancelled. Reply *FUNDING* anytime to start again.`, intent: 'funding_application_cancelled' };
     }
 
-    const trustScore = Number(biz.trust_score) || 0;
-    const monthlyRevenue = Number(biz.monthly_turnover) || 0;
-    const eligible = trustScore >= 700 && monthlyRevenue >= 15000;
-    const maxAmount = eligible ? Math.min(100000, Math.round(monthlyRevenue * 2.5)) : 0;
-    const requirements: string[] = [];
+    const amount = parseFundingAmount(message);
+    if (amount === null) {
+      return {
+        response: `I didn't catch a valid amount. Please reply with just a number, e.g. *5000* for R5,000.\n\nReply *CANCEL* to stop.`,
+        intent: 'funding_application_amount_invalid'
+      };
+    }
+    if (amount < MIN_FUNDING_AMOUNT || amount > MAX_FUNDING_AMOUNT) {
+      return {
+        response: `Please request an amount between ${formatRand(MIN_FUNDING_AMOUNT)} and ${formatRand(MAX_FUNDING_AMOUNT)}.\n\nReply *CANCEL* to stop.`,
+        intent: 'funding_application_amount_out_of_range'
+      };
+    }
 
-    if (!biz.cipc_active) requirements.push('Complete CIPC Registration (+100 Trust Score)');
-    if (!biz.sars_active) requirements.push('Obtain SARS Tax Compliance PIN (+80 Trust Score)');
-    if (trustScore < 700) requirements.push(`Increase Trust Score by ${700 - trustScore} points`);
+    const now = new Date();
+    await sessionService.saveSession({
+      ...session,
+      session_data: { ...session.session_data, amount },
+      step: 'funding_confirm',
+      last_active: now,
+      updated_at: now
+    }).catch((e) => console.warn('[WhatsApp] failed to save funding session:', (e as Error).message));
 
-    return { eligible, maxAmount, requirements };
-  } catch (e) {
-    console.warn('[WhatsApp] checkFundingEligibility lookup failed:', (e as Error).message);
-    return { eligible: false, maxAmount: 0, requirements: ['Business registration', 'Bank statement verification'] };
+    return {
+      response: `📝 *Confirm Your Funding Application*\n\n` +
+        `Enterprise: *${business.name}*\n` +
+        `Amount requested: *${formatRand(amount)}*\n\n` +
+        `Reply *YES* to submit this application for review, or *NO* to cancel.`,
+      intent: 'funding_application_confirm_prompt'
+    };
   }
+
+  if (session.step === 'funding_confirm') {
+    const amount = Number(session.session_data?.amount) || 0;
+
+    if (FUNDING_DECLINE_WORDS.includes(text)) {
+      await sessionService.deleteSession(phone).catch(() => {});
+      return { response: `👍 No problem — your funding application has been cancelled. Reply *FUNDING* anytime to start again.`, intent: 'funding_application_cancelled' };
+    }
+
+    if (FUNDING_CONFIRM_WORDS.includes(text)) {
+      await sessionService.deleteSession(phone).catch(() => {});
+      if (!amount) {
+        return { response: `Something went wrong with your application. Please reply *FUNDING* to start again.`, intent: 'funding_application_error' };
+      }
+      try {
+        const application = await fundingApplicationService.submitApplication(business.id, amount);
+        const result = await fundingApplicationService.reviewApplication(application.id, business.id);
+        return {
+          response: buildFundingDecisionReply(business, amount, result),
+          intent: 'funding_application_submitted',
+          fundingDecision: {
+            applicationId: application.id,
+            businessId: business.id,
+            decision: result.decision,
+            reason: result.reason,
+            underwrittenRate: result.underwrittenRate
+          }
+        };
+      } catch (e) {
+        console.warn('[WhatsApp] funding application submission failed:', (e as Error).message);
+        return {
+          response: `⚠️ We couldn't submit your application right now. Please try again shortly, or apply on the website: https://smme411.biz/funding`,
+          intent: 'funding_application_error'
+        };
+      }
+    }
+
+    // Unrecognized reply mid-confirmation -- re-prompt rather than guess.
+    return {
+      response: `Please reply *YES* to confirm your application for *${formatRand(amount)}*, or *NO* to cancel.`,
+      intent: 'funding_application_confirm_reprompt'
+    };
+  }
+
+  // Unknown/corrupt step somehow -- clear and let the user restart cleanly.
+  await sessionService.deleteSession(phone).catch(() => {});
+  return { response: `Let's start over — reply *FUNDING* to apply for funding.`, intent: 'funding_application_error' };
 }
 
 export async function getLatestCertificate(businessId: string): Promise<{ id: string; level: string; date: string } | null> {
@@ -411,8 +591,27 @@ export async function processWhatsAppMessage(from: string, message: string): Pro
   // verification.js's verifyElement() call sites do, since this module
   // itself can't import that Node-only backend/lib code.
   trustScoreUpdate?: { businessId: string; levelChanged?: boolean; previousScore?: number; overall?: number; level?: string };
+  // Set only when this turn just submitted and auto-decided a real funding
+  // application (the funding_confirm step's YES branch below) -- lets
+  // backend/routes/whatsapp.js dispatch the same Make.com automation event
+  // backend/routes/funding.js's web-based /apply + /review flow already
+  // fires, regardless of which channel the application came in on.
+  fundingDecision?: { applicationId: string; businessId: string; decision: string; reason: string; underwrittenRate: string };
 }> {
   const normalizedPhone = from.replace(/[^0-9+]/g, '');
+
+  // A funding application in progress for this phone takes every message
+  // until it's answered or cancelled -- checked before classifyIntent so a
+  // bare amount like "5000", or "cancel" meaning "cancel this application"
+  // (not the global opt-out classifyIntent maps the literal word "cancel"
+  // to below), is handled as the flow's own next step rather than being
+  // misread as an unrelated command or, worse, unsubscribing the user
+  // entirely from WhatsApp communications over a mid-application "cancel".
+  const activeFundingSession = await getActiveFundingSession(normalizedPhone);
+  if (activeFundingSession) {
+    return await handleFundingApplicationStep(normalizedPhone, message, activeFundingSession);
+  }
+
   const intent = classifyIntent(message);
 
   // 1. Opt-out check / action
@@ -478,26 +677,15 @@ Already registered on the web or app? Add this WhatsApp number to your profile t
 
     case 'funding': {
       await setUnknownCount(normalizedPhone, 0);
-      const funding = await checkFundingEligibility(business.id);
-      if (funding.eligible) {
-        return {
-          response: `🎉 *You Qualify for SMME411 Fast-Track Funding!*\n\n` +
-            `Pre-Approved Limit: *R${funding.maxAmount.toLocaleString()}*\n` +
-            `Facility: *SEFA Micro-Credit & Working Capital*\n\n` +
-            `Apply now with one-click verification:\n` +
-            `🔗 https://smme411.biz/funding?ref=whatsapp`,
-          intent
-        };
-      } else {
-        const reqList = funding.requirements.map(r => `• ${r}`).join('\n');
-        return {
-          response: `📋 *Funding Readiness Audit*\n\n` +
-            `Your business *${business.name}* is currently at *${business.trustScore}/1000 Trust Score*.\n\n` +
-            `To unlock pre-approved micro-loans (up to R50,000):\n${reqList}\n\n` +
-            `Complete steps at: https://smme411.biz/verify`,
-          intent
-        };
-      }
+      await startFundingSession(normalizedPhone);
+      return {
+        response: `💰 *Apply for Funding — SMME411*\n\n` +
+          `Enterprise: *${business.name}*\n` +
+          `Current Trust Score: *${business.trustScore}/1000*\n\n` +
+          `How much funding do you need? Reply with just a number, e.g. *5000* for R5,000 (between ${formatRand(MIN_FUNDING_AMOUNT)} and ${formatRand(MAX_FUNDING_AMOUNT)}).\n\n` +
+          `Reply *CANCEL* at any time to stop.`,
+        intent
+      };
     }
 
     case 'passport': {
@@ -598,7 +786,7 @@ Hello ${business.owner} (${business.name})!
 
 Reply with a number or keyword:
 1️⃣ "trust" — View your Trust Score & audit
-2️⃣ "funding" — Check funding & loan readiness
+2️⃣ "funding" — Apply for funding, right here in WhatsApp
 3️⃣ "verify" — Check compliance & CIPC/SARS status
 4️⃣ "passport" — View your digital Business Passport
 5️⃣ "certificate" — Download signed certificates

@@ -176,12 +176,12 @@ export function EmailDashboard() {
   // if they were already live, automated sends, which was never true for
   // any of them at the time.
   const templatesList = [
-    { id: 'otpVerification', name: 'OTP Verification', priority: 'Not yet automated', route: 'GoDaddy SMTP' },
-    { id: 'welcomeBusiness', name: 'Welcome Registration', priority: 'Live -- fires on registration (field-agent or self-service)', route: 'GoDaddy SMTP' },
-    { id: 'trustScoreUpdate', name: 'Trust Score Update', priority: 'Live -- fires on a real trust-level upgrade', route: 'GoDaddy SMTP' },
-    { id: 'certificateIssued', name: 'Certificate Issued', priority: 'Live -- fires on real certificate issuance', route: 'GoDaddy SMTP' },
-    { id: 'fundingReceived', name: 'Funding Received', priority: 'Live -- fires on funding application submission', route: 'GoDaddy SMTP' },
-    { id: 'complianceAlert', name: 'Compliance Alert', priority: 'Live -- daily cron, certificate expiry', route: 'GoDaddy SMTP' },
+    { id: 'otpVerification', name: 'OTP Verification', priority: 'Not yet automated', route: 'Titan SMTP' },
+    { id: 'welcomeBusiness', name: 'Welcome Registration', priority: 'Live -- fires on registration (field-agent or self-service)', route: 'Titan SMTP' },
+    { id: 'trustScoreUpdate', name: 'Trust Score Update', priority: 'Live -- fires on a real trust-level upgrade', route: 'Titan SMTP' },
+    { id: 'certificateIssued', name: 'Certificate Issued', priority: 'Live -- fires on real certificate issuance', route: 'Titan SMTP' },
+    { id: 'fundingReceived', name: 'Funding Received', priority: 'Live -- fires on funding application submission', route: 'Titan SMTP' },
+    { id: 'complianceAlert', name: 'Compliance Alert', priority: 'Live -- daily cron, certificate expiry', route: 'Titan SMTP' },
     { id: 'monthlyPerformance', name: 'Monthly Performance', priority: 'Live -- monthly cron', route: 'Hybrid External (SendGrid/SES)' }
   ];
 
@@ -204,7 +204,7 @@ export function EmailDashboard() {
             📧 Hybrid Email & SMTP Command
           </h1>
           <p className="text-slate-400 text-xs md:text-sm mt-1 max-w-2xl">
-            Operational dashboard balancing reliable low-volume GoDaddy SMTP transactional emails with high-volume external relays for township SMME intelligence reports.
+            Operational dashboard balancing reliable low-volume Titan SMTP transactional emails with high-volume external relays for township SMME intelligence reports.
           </p>
         </div>
 
@@ -226,14 +226,14 @@ export function EmailDashboard() {
         </div>
       ) : (
         <>
-          {/* TOP CARDS: GoDaddy Counters + Active Provider Configuration */}
+          {/* TOP CARDS: Titan Counters + Active Provider Configuration */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             
-            {/* GoDaddy Hourly Status Card */}
+            {/* Titan Hourly Status Card */}
             <div className="bg-slate-950 border border-slate-800 p-6 rounded-2xl relative overflow-hidden group shadow-xl">
               <div className="absolute top-0 right-0 w-24 h-24 bg-indigo-600/5 rounded-full filter blur-xl transform translate-x-4 -translate-y-4"></div>
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-mono text-slate-400 uppercase tracking-widest font-black">GoDaddy Hourly Relay</span>
+                <span className="text-[10px] font-mono text-slate-400 uppercase tracking-widest font-black">Titan Hourly Relay</span>
                 <Clock className="w-4 h-4 text-slate-500" />
               </div>
               <div className="mt-4 flex items-baseline gap-2">
@@ -244,20 +244,20 @@ export function EmailDashboard() {
               <div className="mt-4 h-1.5 w-full bg-slate-900 rounded-full overflow-hidden">
                 <div 
                   className="h-full bg-indigo-500 transition-all duration-500 rounded-full" 
-                  style={{ width: `${Math.min(100, ((stats?.hourlyCount || 0) / (stats?.maxPerHour || 100)) * 100)}%` }}
+                  style={{ width: `${Math.min(100, ((stats?.hourlyCount || 0) / (stats?.maxPerHour || 50)) * 100)}%` }}
                 ></div>
               </div>
               <div className="mt-3 flex items-center justify-between text-[10px] font-mono text-slate-500">
                 <span>Reset every hour</span>
-                <span>Max 100 SMTP / hr</span>
+                <span>Max {stats?.maxPerHour ?? 50} SMTP / hr (EMAIL_MAX_PER_HOUR)</span>
               </div>
             </div>
 
-            {/* GoDaddy Daily Limit Card */}
+            {/* Titan Daily Limit Card */}
             <div className="bg-slate-950 border border-slate-800 p-6 rounded-2xl relative overflow-hidden group shadow-xl">
               <div className="absolute top-0 right-0 w-24 h-24 bg-emerald-600/5 rounded-full filter blur-xl transform translate-x-4 -translate-y-4"></div>
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-mono text-emerald-400 uppercase tracking-widest font-black">GoDaddy Daily Limit</span>
+                <span className="text-[10px] font-mono text-emerald-400 uppercase tracking-widest font-black">Titan Daily Limit</span>
                 <Activity className="w-4 h-4 text-emerald-400" />
               </div>
               <div className="mt-4 flex items-baseline gap-2">
@@ -268,16 +268,16 @@ export function EmailDashboard() {
               <div className="mt-4 h-1.5 w-full bg-slate-900 rounded-full overflow-hidden">
                 <div 
                   className="h-full bg-emerald-500 transition-all duration-500 rounded-full" 
-                  style={{ width: `${Math.min(100, ((stats?.dailyCount || 0) / (stats?.maxPerDay || 480)) * 100)}%` }}
+                  style={{ width: `${Math.min(100, ((stats?.dailyCount || 0) / (stats?.maxPerDay || 300)) * 100)}%` }}
                 ></div>
               </div>
               <div className="mt-3 flex items-center justify-between text-[10px] font-mono text-slate-500">
-                <span>GoDaddy Plan Ceiling: 500</span>
-                <span>Buffer Zone: -20</span>
+                <span>Set via EMAIL_MAX_PER_DAY</span>
+                <span>Not a verified Titan plan limit</span>
               </div>
               {stats?.activeProvider === 'sendgrid' && (
                 <div className="mt-2 text-[10px] font-mono text-amber-500">
-                  ACTIVE_EMAIL_PROVIDER is SendGrid -- this counter only tracks GoDaddy SMTP sends and won't move while SendGrid is active.
+                  ACTIVE_EMAIL_PROVIDER is SendGrid -- this counter only tracks Titan SMTP sends and won't move while SendGrid is active.
                 </div>
               )}
             </div>
@@ -285,7 +285,7 @@ export function EmailDashboard() {
             {/* Provider Routing Status -- ACTIVE_EMAIL_PROVIDER picks ONE
                 real provider for both transactional and marketing/bulk
                 sends (backend/config/email.js); this used to show a fixed
-                "Transactional: GoDaddy / Marketing: SendGrid" split that
+                "Transactional: Titan / Marketing: SendGrid" split that
                 never matched reality, since no SendGrid call existed at
                 all and marketing always silently simulated regardless of
                 this panel's claim. */}
@@ -299,11 +299,11 @@ export function EmailDashboard() {
                 <div className="flex items-center justify-between">
                   <span className="text-xs text-slate-400">Active Provider (ACTIVE_EMAIL_PROVIDER):</span>
                   <span className="text-xs font-mono text-slate-100 bg-indigo-500/10 border border-indigo-500/20 px-2 py-0.5 rounded uppercase">
-                    {stats?.activeProvider || 'godaddy'}
+                    {stats?.activeProvider || 'titan'}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-xs text-slate-400">GoDaddy SMTP:</span>
+                  <span className="text-xs text-slate-400">Titan SMTP:</span>
                   <span className={`text-xs font-mono font-bold ${stats?.isSMTPConfigured ? 'text-emerald-400' : 'text-amber-500'}`}>
                     {stats?.isSMTPConfigured ? '🔑 CONFIGURED' : '🧪 NOT CONFIGURED'}
                   </span>
@@ -326,8 +326,8 @@ export function EmailDashboard() {
                 <ShieldCheck className="w-5 h-5" />
               </div>
               <div>
-                <h2 className="text-lg font-bold text-slate-100 tracking-tight">DNS & Sender Authentication Wizard (GoDaddy Domain Portfolio)</h2>
-                <p className="text-xs text-slate-400 mt-0.5">Configure these mandatory DNS TXT records inside your GoDaddy cPanel Domain Portfolio settings to prevent email spoofing and quarantine triggers.</p>
+                <h2 className="text-lg font-bold text-slate-100 tracking-tight">DNS & Sender Authentication Wizard (Titan Mail)</h2>
+                <p className="text-xs text-slate-400 mt-0.5">Configure these mandatory DNS records wherever your domain's DNS is managed (your registrar's or hosting provider's DNS panel) to prevent email spoofing and quarantine triggers.</p>
               </div>
             </div>
 
@@ -341,7 +341,7 @@ export function EmailDashboard() {
                     <span className="text-[10px] font-mono text-slate-500 uppercase">Type: TXT</span>
                   </div>
                   <h3 className="text-sm font-bold text-slate-100 mt-3">Sender Policy Framework</h3>
-                  <p className="text-xs text-slate-400 mt-1">Authorizes GoDaddy servers to send transactional messages on behalf of your domain.</p>
+                  <p className="text-xs text-slate-400 mt-1">Authorizes Titan's servers to send transactional messages on behalf of your domain.</p>
                   
                   <div className="mt-4 bg-slate-900 border border-slate-800 p-3 rounded-xl space-y-2">
                     <div>
@@ -350,13 +350,13 @@ export function EmailDashboard() {
                     </div>
                     <div>
                       <span className="text-[9px] font-mono text-slate-500 block uppercase">Value</span>
-                      <span className="text-xs font-mono text-emerald-400 break-all select-all">v=spf1 include:secureserver.net -all</span>
+                      <span className="text-xs font-mono text-emerald-400 break-all select-all">v=spf1 include:spf.titan.email ~all</span>
                     </div>
                   </div>
                 </div>
                 
                 <button
-                  onClick={() => copyToClipboard('v=spf1 include:secureserver.net -all', 'spf')}
+                  onClick={() => copyToClipboard('v=spf1 include:spf.titan.email ~all', 'spf')}
                   className="w-full flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 text-xs font-mono text-slate-300 py-2 rounded-xl border border-slate-800 transition-all cursor-pointer"
                 >
                   <Copy className="w-3.5 h-3.5" />
@@ -372,7 +372,7 @@ export function EmailDashboard() {
                     <span className="text-[10px] font-mono text-slate-500 uppercase">Type: TXT</span>
                   </div>
                   <h3 className="text-sm font-bold text-slate-100 mt-3">DomainKeys Identified Mail</h3>
-                  <p className="text-xs text-slate-400 mt-1">Found in cPanel under "Email Deliverability". Signs outgoing headers to prevent spam flaggings.</p>
+                  <p className="text-xs text-slate-400 mt-1">Generated per-domain in the Titan control panel's DKIM/Email Authentication settings. Signs outgoing headers to prevent spam flaggings.</p>
                   
                   <div className="mt-4 bg-slate-900 border border-slate-800 p-3 rounded-xl space-y-2">
                     <div>
@@ -507,7 +507,7 @@ export function EmailDashboard() {
                     />
                     <label htmlFor="isMarketingCheckbox" className="text-xs text-slate-300 font-sans cursor-pointer">
                       <strong>Hybrid Marketing Relay</strong>
-                      <span className="block text-[10px] text-slate-500">Route via SendGrid instead of GoDaddy SMTP limits</span>
+                      <span className="block text-[10px] text-slate-500">Route via SendGrid instead of Titan SMTP limits</span>
                     </label>
                   </div>
 

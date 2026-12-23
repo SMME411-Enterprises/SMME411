@@ -1,4 +1,8 @@
 // src/lib/investment/tracks/index.ts
+//
+// NOTE: src/lib/investor/ is a distinct module -- investor-portal
+// utilities (NDA gate, unit economics, portfolio commitments). This
+// file holds the investment "tracks" (use-of-funds breakdowns, etc.).
 
 export interface UseOfFundsItem {
   category: string;

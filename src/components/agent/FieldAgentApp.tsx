@@ -1,4 +1,8 @@
 // src/components/agent/FieldAgentApp.tsx
+//
+// NOTE: src/components/agents/ (plural) is a distinct module -- the AI
+// Agent Workforce orchestrator UI. This directory (singular) is the
+// human field-agent role's app.
 import React, { useState, useEffect, Suspense } from 'react';
 import { api } from '../../lib/api/APIClient';
 import { PosCalculator, TaxCalculator } from '../../lib/modules';

@@ -54,10 +54,20 @@ FROM node:22-slim AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
 
-COPY --from=build /app/node_modules ./node_modules
-COPY --from=build /app/dist ./dist
-COPY --from=build /app/scripts/node-ws-polyfill.mjs ./scripts/node-ws-polyfill.mjs
-COPY package.json package-lock.json ./
+# --chown so the unprivileged `node` user (built into node:22-slim, uid
+# 1000) owns everything it needs to read, and /app itself so
+# backend/routes/core-legacy.js's runtime `fs.writeFileSync(.env.local)`
+# can still create that file -- without this, switching off root below
+# would break that write with EACCES.
+COPY --from=build --chown=node:node /app/node_modules ./node_modules
+COPY --from=build --chown=node:node /app/dist ./dist
+COPY --from=build --chown=node:node /app/scripts/node-ws-polyfill.mjs ./scripts/node-ws-polyfill.mjs
+COPY --chown=node:node package.json package-lock.json ./
+
+# Run as the unprivileged `node` user rather than root -- the base image
+# ships this user already, so no addgroup/adduser needed. Narrows the
+# blast radius of any RCE in the Node process to what `node` can reach.
+USER node
 
 EXPOSE 3000
 CMD ["node", "--import", "./scripts/node-ws-polyfill.mjs", "dist/server.cjs"]

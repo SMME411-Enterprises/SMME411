@@ -1,4 +1,8 @@
 // src/components/agents/AgentOrchestratorPanel.tsx
+//
+// NOTE: src/components/agent/ (singular) is a distinct module -- the
+// human field-agent role's app. This directory (plural) holds the AI
+// Agent Workforce orchestrator UI.
 import React, { useState, useEffect } from 'react';
 import { 
   Bot, 

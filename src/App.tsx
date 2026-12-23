@@ -60,7 +60,7 @@ const WhatsAppOS = lazyWithRetry(() => import('./components/dashboard/WhatsAppOS
 const AboutPage = lazyWithRetry(() => import('./components/about/AboutPage'));
 const DeveloperDocsPage = lazyWithRetry(() => import('./components/docs/DeveloperDocsPage'));
 const VerifyPage = lazyWithRetry(() => import('./components/verification/VerifyPage'));
-const VerifyCertificatePage = lazyWithRetry(() => import('./app/verify/certificate/[id]/page'));
+const VerifyCertificatePage = lazyWithRetry(() => import('./components/verification/CertificateVerificationPage'));
 const ResetPasswordPage = lazyWithRetry(() => import('./components/auth/ResetPasswordPage').then(m => ({ default: m.ResetPasswordPage })));
 const PublicBusinessProfile = lazyWithRetry(() => import('./components/public/PublicBusinessProfile'));
 const EnvironmentConfig = lazyWithRetry(() => import('./components/admin/EnvironmentConfig'));

@@ -1,4 +1,8 @@
 // src/lib/financial/financial-trust-centre.ts
+//
+// NOTE: src/lib/finance/ReconciliationEngine.ts is a distinct,
+// explicitly demo/simulation-only module. This one is the real,
+// DB-backed financial health scoring.
 import { createServerSupabaseClient } from '../supabase/serverClient';
 
 export interface FinancialHealthScore {

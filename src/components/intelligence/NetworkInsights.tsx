@@ -1016,7 +1016,7 @@ export function NetworkInsights() {
         <div className="space-y-6">
           
           {/* Section 1: Procurement Health Metrics Panel */}
-          <Card className="p-5 bg-slate-900 border border-slate-800 rounded-2xl shadow-xl space-y-4">
+          <Card radius="2xl" className="p-5 shadow-xl space-y-4">
             <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
               <HeartPulse className="w-5 h-5 text-emerald-400 shrink-0" />
               <div>
@@ -1083,7 +1083,7 @@ export function NetworkInsights() {
           </Card>
 
           {/* Section 2: Trending Supplier Categories D3 Chart */}
-          <Card className="p-5 bg-slate-900 border border-slate-800 rounded-2xl shadow-xl space-y-3">
+          <Card radius="2xl" className="p-5 shadow-xl space-y-3">
             <div className="flex items-center justify-between border-b border-slate-800 pb-2">
               <div className="flex items-center gap-2">
                 <TrendingUp className="w-4.5 h-4.5 text-indigo-400" />
@@ -1106,7 +1106,7 @@ export function NetworkInsights() {
           </Card>
 
           {/* Section 3: Manual Suggestion Form for Local Supplier Categories */}
-          <Card className="p-5 bg-slate-900 border border-slate-800 rounded-2xl shadow-xl space-y-3">
+          <Card radius="2xl" className="p-5 shadow-xl space-y-3">
             <div className="flex items-center gap-2 border-b border-slate-800 pb-2">
               <PlusCircle className="w-4.5 h-4.5 text-emerald-400 shrink-0" />
               <h4 className="text-xs font-extrabold text-slate-100 uppercase tracking-wider">Suggest Local Category</h4>
@@ -1163,7 +1163,7 @@ export function NetworkInsights() {
           </Card>
 
           {/* Node Inspector Card (shows selected item parameters dynamically) */}
-          <Card className="p-5 bg-slate-900 border border-slate-800 rounded-2xl shadow-xl min-h-[160px] flex flex-col justify-between">
+          <Card radius="2xl" className="p-5 shadow-xl min-h-[160px] flex flex-col justify-between">
             {selectedNode ? (
               <div className="space-y-3.5">
                 <div className="flex items-start justify-between">
@@ -1257,7 +1257,7 @@ export function NetworkInsights() {
       {/* Bottom Segment: Combined Co-op Syndicates & Community Bulletin Board */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* Left Side: Trending Pools (7 cols) */}
-        <Card className="p-6 bg-slate-900 border border-slate-800 rounded-2xl lg:col-span-7 flex flex-col justify-between space-y-6">
+        <Card radius="2xl" className="p-6 lg:col-span-7 flex flex-col justify-between space-y-6">
           <div className="space-y-1">
             <h3 className="text-base font-bold text-white tracking-tight flex items-center">
               <Flame className="w-5 h-5 text-indigo-400 mr-2" />
@@ -1325,7 +1325,7 @@ export function NetworkInsights() {
         </Card>
 
         {/* Right Side: Community Bulletin Board (5 cols) */}
-        <Card className="p-6 bg-slate-900 border border-slate-800 rounded-2xl lg:col-span-5 flex flex-col justify-between space-y-4">
+        <Card radius="2xl" className="p-6 lg:col-span-5 flex flex-col justify-between space-y-4">
           <div className="flex justify-between items-center">
             <div className="space-y-0.5">
               <h3 className="text-base font-bold text-white tracking-tight flex items-center">

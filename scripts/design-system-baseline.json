@@ -1,9 +1,4 @@
 {
-  "src/components/verification/CertificateVerificationPage.tsx": {
-    "card": 10,
-    "modal": 3,
-    "badge": 7
-  },
   "src/components/AuthModal.tsx": {
     "card": 2,
     "modal": 1,
@@ -20,7 +15,7 @@
     "badge": 0
   },
   "src/components/HomePortal.tsx": {
-    "card": 7,
+    "card": 6,
     "modal": 1,
     "badge": 0
   },
@@ -45,7 +40,7 @@
     "badge": 0
   },
   "src/components/admin/AutomationDashboard.tsx": {
-    "card": 14,
+    "card": 4,
     "modal": 0,
     "badge": 0
   },
@@ -565,7 +560,7 @@
     "badge": 0
   },
   "src/components/commerce/CoreCommerceDashboard.tsx": {
-    "card": 20,
+    "card": 3,
     "modal": 0,
     "badge": 6
   },
@@ -735,7 +730,7 @@
     "badge": 8
   },
   "src/components/dashboard/FundingPipeline.tsx": {
-    "card": 5,
+    "card": 2,
     "modal": 0,
     "badge": 0
   },
@@ -1055,7 +1050,7 @@
     "badge": 4
   },
   "src/components/intelligence/NetworkInsights.tsx": {
-    "card": 18,
+    "card": 7,
     "modal": 0,
     "badge": 4
   },
@@ -1389,6 +1384,11 @@
     "modal": 0,
     "badge": 3
   },
+  "src/components/verification/CertificateVerificationPage.tsx": {
+    "card": 10,
+    "modal": 3,
+    "badge": 7
+  },
   "src/components/verification/ComplianceDocumentsSection.tsx": {
     "card": 2,
     "modal": 0,
@@ -1420,9 +1420,9 @@
     "badge": 3
   },
   "src/components/verification/VerifyPage.tsx": {
-    "card": 6,
+    "card": 2,
     "modal": 0,
-    "badge": 2
+    "badge": 1
   },
   "src/components/verification/verify-page/DocumentPreviewModal.tsx": {
     "card": 1,

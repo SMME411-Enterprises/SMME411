@@ -1324,7 +1324,7 @@ export default function HomePortal({
           hasn't earned. Every sub-tab block below only ever renders once
           this same isFeatureVisible check already passed. */}
       {localActiveTab !== 'home' && !isFeatureVisible(localActiveTab, businessInfo.trustScore ?? 685) && (
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center space-y-3 max-w-lg mx-auto">
+        <Card radius="2xl" padding="lg" className="text-center space-y-3 max-w-lg mx-auto">
           <div className="w-12 h-12 bg-slate-950 border border-slate-800 rounded-full flex items-center justify-center mx-auto text-2xl">🔒</div>
           <h3 className="text-sm font-bold text-slate-100">This feature isn't unlocked yet</h3>
           <p className="text-xs text-slate-400">
@@ -1336,7 +1336,7 @@ export default function HomePortal({
           >
             View Trust Centre →
           </button>
-        </div>
+        </Card>
       )}
 
       <React.Suspense fallback={<div className="p-12 text-center text-slate-400 font-mono text-sm animate-pulse">Loading component...</div>}>

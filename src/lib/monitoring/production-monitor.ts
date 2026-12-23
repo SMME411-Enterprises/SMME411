@@ -133,9 +133,10 @@ export class ProductionMonitor {
     try {
       const baseUrl = process.env.PUBLIC_URL || `http://localhost:${process.env.PORT || 3000}`;
       const response = await fetch(`${baseUrl}/api/chat/health`);
-      return { 
-        status: response.ok ? 'healthy' : 'degraded', 
-        latency: Date.now() - start 
+      const body = response.ok ? await response.json().catch(() => null) : null;
+      return {
+        status: response.ok && body?.ai === 'ready' ? 'healthy' : 'degraded',
+        latency: Date.now() - start
       };
     } catch (error) {
       return { status: 'down', latency: Date.now() - start };

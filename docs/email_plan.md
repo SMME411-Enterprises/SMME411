@@ -1,18 +1,35 @@
-# SMME411 Email Setup & GoDaddy Pro Plus SMTP Architecture
+# SMME411 Email Setup & Titan Mail SMTP Architecture
 
 This is the operational runbook for the `smme411.biz` mailbox/DNS setup on
-GoDaddy, plus how that setup connects to this codebase's real email
+Titan Mail, plus how that setup connects to this codebase's real email
 sending (`backend/config/email.js`, `backend/config/email-templates.js`,
 `backend/routes/email.js`). `info@smme411.biz` is already live.
 
-Steps that happen inside the GoDaddy/Titan web portal are **manual** --
-nothing in this repo can create a mailbox, add a DNS record, or configure
-DKIM for you. Each such step below is marked **[Manual — GoDaddy portal]**.
-Everything else refers to real code already in this repo, with its file
-path, and is marked **[Code — done]** or **[Code — not yet built]**.
+**This replaces the previous GoDaddy Pro Plus SMTP setup.** Titan here
+means a standalone Titan Mail account (titan.email or a reseller offering
+it, e.g. Hostinger) with its own native SMTP endpoint
+(`smtp.titan.email`) -- not the GoDaddy-resold variant this plan used to
+describe (`smtpout.secureserver.net`). If your domain's DNS/nameservers
+are still managed elsewhere (e.g. still at a GoDaddy registrar even though
+mail hosting has moved), the DNS steps below still happen in whichever
+panel actually controls `smme411.biz`'s DNS records -- this plan no longer
+assumes that's GoDaddy.
+
+Steps that happen inside the Titan web portal (or your domain's DNS panel)
+are **manual** -- nothing in this repo can create a mailbox, add a DNS
+record, or configure DKIM for you. Each such step below is marked
+**[Manual — Titan/DNS portal]**. Everything else refers to real code
+already in this repo, with its file path, and is marked **[Code — done]**
+or **[Code — not yet built]**.
 
 See `docs/real-vs-demo.md` for the house rule this plan follows: never
-imply something is live/automated when it isn't.
+imply something is live/automated when it isn't. In that spirit: Titan's
+real per-plan sending ceiling varies by plan/reseller -- there is no
+single verified number to assert as "the real limit" the way the old
+GoDaddy Pro Plus plan had a documented 500/day, 100/hour cap. Wherever
+this plan used to state a specific GoDaddy limit as fact, it now says so
+explicitly and points at the configurable `EMAIL_MAX_PER_DAY`/
+`EMAIL_MAX_PER_HOUR` env vars instead.
 
 ---
 
@@ -21,11 +38,11 @@ imply something is live/automated when it isn't.
 | Area | Status |
 |---|---|
 | `info@smme411.biz` mailbox | **Live** (already set up) |
-| `admin@`, `support@`, `partners@`, `team@`, `newsletter@` mailboxes | **[Manual — GoDaddy portal]** not yet created |
-| SPF / DMARC DNS records | **[Manual — GoDaddy portal]** verify they exist (Phase 1) |
-| DKIM | **[Manual — GoDaddy portal]** not yet configured |
-| 15 forwarding aliases (Phase 2, Step 4) | **[Manual — GoDaddy portal]** not yet created |
-| SMTP send via GoDaddy / SendGrid | **[Code — done]** `backend/config/email.js` (`EmailService`) |
+| `admin@`, `support@`, `partners@`, `team@`, `newsletter@` mailboxes | **[Manual — Titan portal]** not yet created |
+| SPF / DMARC DNS records | **[Manual — DNS portal]** verify they exist (Phase 1) |
+| DKIM | **[Manual — Titan portal]** not yet configured |
+| 15 forwarding aliases (Phase 2, Step 4) | **[Manual — Titan portal]** not yet created |
+| SMTP send via Titan / SendGrid | **[Code — done]** `backend/config/email.js` (`EmailService`) |
 | Daily/hourly rate limiting + retry queue | **[Code — done]** `EmailService.checkRateLimits()` / `EmailQueue` in `backend/config/email.js` |
 | Admin test-send / preview / stats dashboard | **[Code — done]** `backend/routes/email.js`, `src/components/email/EmailDashboard.tsx` (admin-only, see Phase 5 note) |
 | 7 backend HTML templates (OTP, welcome, trust score, certificate, funding, compliance, monthly performance) | **[Code — done]** -- 6 of 7 are wired to a real trigger (`welcomeBusiness`, `trustScoreUpdate`, `certificateIssued`, `fundingReceived`, `complianceAlert`, `monthlyPerformance`); only `otpVerification` remains deliberately unwired -- see Phase 5 |
@@ -38,31 +55,37 @@ imply something is live/automated when it isn't.
 
 ## Phase 1: DNS & Authentication Setup
 
-### Step 1: Verify DNS Records **[Manual — GoDaddy portal]**
+### Step 1: Verify DNS Records **[Manual — DNS portal]**
 
-1. Log in to the GoDaddy Domain Portfolio.
-2. Click on `smme411.biz` → **DNS** → **Records**.
-3. Confirm these exist:
+1. Log in to whichever panel manages `smme411.biz`'s DNS (your domain
+   registrar's or hosting provider's DNS panel -- not necessarily Titan
+   itself, since Titan is an email host, not a DNS host).
+2. Find `smme411.biz` → DNS records.
+3. Confirm these exist (Titan's standard standalone values -- if you
+   signed up through a reseller, double-check its dashboard for the
+   exact hostnames it expects, as some resellers front Titan with their
+   own MX/SPF values):
 
 | Record Type | Name | Value | TTL |
 |---|---|---|---|
-| MX | `@` | `smtp.secureserver.net` | 1 Hour |
-| TXT | `@` | `v=spf1 include:secureserver.net -all` | 1 Hour |
+| MX | `@` | `mx1.titan.email` (priority 10) | 1 Hour |
+| MX | `@` | `mx2.titan.email` (priority 20) | 1 Hour |
+| TXT | `@` | `v=spf1 include:spf.titan.email ~all` | 1 Hour |
 | TXT | `_dmarc` | `v=DMARC1; p=quarantine; pct=100; rua=mailto:admin@smme411.biz` | 1 Hour |
 
 If any are missing, add them with the same type/name/value above.
 
-### Step 2: Set Up DKIM **[Manual — GoDaddy portal]**
+### Step 2: Set Up DKIM **[Manual — Titan portal]**
 
-1. Go to GoDaddy Email Admin Panel → **Email Deliverability**.
-2. Find `smme411.biz` in the list → click **Manage**.
-3. Copy the DKIM record(s) GoDaddy generates (they are unique to this
+1. Go to the Titan control panel → **Email Authentication** (or
+   equivalent **DKIM** setting for your domain).
+2. Copy the DKIM record(s) Titan generates (they are unique to this
    account -- do not reuse an example value from anywhere, including this
    doc).
-4. Go to **DNS → Records** and add each DKIM record as a TXT record
-   exactly as shown (typically `Name: default._domainkey`, sometimes a
-   second selector).
-5. Allow 24-48 hours for propagation before relying on it.
+3. Go to your DNS panel and add each DKIM record as a TXT record exactly
+   as shown (typically `Name: titan1._domainkey` or similar -- Titan's
+   dashboard shows the exact selector for your domain).
+4. Allow 24-48 hours for propagation before relying on it.
 
 There is no DKIM-verification code anywhere in this repo
 (`src/lib/email/email-verification.ts` deliberately reports
@@ -75,9 +98,9 @@ doesn't exist yet). Verify DKIM manually at
 
 ## Phase 2: Create Email Accounts
 
-### Step 3: Create Mailboxes **[Manual — GoDaddy portal]**
+### Step 3: Create Mailboxes **[Manual — Titan portal]**
 
-In GoDaddy Email Admin → **Create** → **Email Account**, create:
+In the Titan control panel → **Create Email Account**, create:
 
 | Email Address | Purpose | Password Policy |
 |---|---|---|
@@ -89,14 +112,13 @@ In GoDaddy Email Admin → **Create** → **Email Account**, create:
 
 `info@smme411.biz` already exists and needs no action.
 
-### Step 4: Create Email Aliases **[Manual — GoDaddy portal]**
+### Step 4: Create Email Aliases **[Manual — Titan portal]**
 
-Under Email Admin → **Settings → Aliases → Create Alias**. For an alias
-to also work as a **From:** address for outbound mail (not just inbound
-forwarding), grant it "send mail as" permission on the mailbox it points
-to, not just a forwarding rule -- `backend/config/email.js`'s `fromMap`
-(Phase 3, Step 6) assumes every alias listed there can actually send, not
-only receive.
+Under Titan's mailbox settings → **Aliases**. For an alias to also work
+as a **From:** address for outbound mail (not just inbound forwarding),
+grant it "send as" permission on the mailbox it points to, not just a
+forwarding rule -- `backend/config/email.js`'s `fromMap` (Phase 3, Step
+6) assumes every alias listed there can actually send, not only receive.
 
 | Alias | Forwards To | Purpose | Used as a `from` in code today? |
 |---|---|---|---|
@@ -125,15 +147,15 @@ once something real actually needs to send from that identity.
 
 ## Phase 3: SMTP Configuration
 
-### Step 5: Configure SMTP Credentials **[Manual — GoDaddy portal, then code reads it]**
+### Step 5: Configure SMTP Credentials **[Manual — Titan portal, then code reads it]**
 
-1. Email Admin → **Settings → Email Authentication** → copy the SMTP
-   credentials for `admin@smme411.biz`.
+1. Titan control panel → **Email Authentication** / **SMTP Settings** →
+   copy the SMTP credentials for `admin@smme411.biz`.
 2. Store them as environment variables (never commit these):
 
 ```
 # .env.local
-SMTP_HOST=smtpout.secureserver.net
+SMTP_HOST=smtp.titan.email
 SMTP_PORT=587
 SMTP_USERNAME=admin@smme411.biz
 SMTP_PASSWORD=your-admin-password
@@ -141,9 +163,9 @@ SMTP_PASSWORD=your-admin-password
 
 `backend/config/email.js` already reads exactly these variable names
 (`SMTP_HOST`/`SMTP_PORT`/`SMTP_USERNAME`/`SMTP_PASSWORD`, with
-`GODADDY_SMTP_*` accepted as aliases) -- no code change is needed once
+`TITAN_SMTP_*` accepted as aliases) -- no code change is needed once
 these are set. `TLS`/`STARTTLS` on port 587 is already the default
-(`secure: false` unless `GODADDY_SMTP_SECURE=true` for port 465).
+(`secure: false` unless `TITAN_SMTP_SECURE=true` for port 465).
 
 Test the connection with the existing script:
 
@@ -154,22 +176,28 @@ node scripts/test-email.js
 ### Step 6: Email Service Configuration **[Code — done]**
 
 `backend/config/email.js` already implements the real `EmailService`
-class: GoDaddy SMTP via `nodemailer` and a real SendGrid v3 API path
+class: Titan SMTP via `nodemailer` and a real SendGrid v3 API path
 (picked by `ACTIVE_EMAIL_PROVIDER`), honest simulation when no provider
 is configured (never a fabricated "sent" result), and real rate
 limiting:
 
 ```js
 rateLimit: {
-  maxPerDay: Number(process.env.EMAIL_MAX_PER_DAY || 480),   // GoDaddy's real cap is 500
-  maxPerHour: Number(process.env.EMAIL_MAX_PER_HOUR || 90),  // GoDaddy's real cap is 100
+  maxPerDay: Number(process.env.EMAIL_MAX_PER_DAY || 300),
+  maxPerHour: Number(process.env.EMAIL_MAX_PER_HOUR || 50),
 }
 ```
 
-`EmailService.checkRateLimits()` enforces these buffered numbers (480/90),
-not GoDaddy's raw 500/100 ceiling -- so a burst of sends gets rejected by
-this app's own queue before it ever reaches GoDaddy's real limit, instead
-of risking the account getting flagged/throttled by GoDaddy itself.
+These 300/50 defaults are a **conservative placeholder, not a verified
+Titan limit** -- unlike GoDaddy Pro Plus's documented, fixed 500/day,
+100/hour cap, Titan's real ceiling depends on your specific plan/reseller
+(published ranges run roughly 250-1000/day). Check your Titan plan's own
+documentation for the real number and set `EMAIL_MAX_PER_DAY`/
+`EMAIL_MAX_PER_HOUR` to a safe margin below it.
+`EmailService.checkRateLimits()` enforces whatever these two vars resolve
+to, so a burst of sends gets rejected by this app's own queue before it
+ever reaches Titan's real limit, instead of risking the account getting
+flagged/throttled by Titan itself.
 
 Named senders are available via `fromMap` (added alongside this plan
 refresh):
@@ -188,17 +216,16 @@ export const fromMap;          // { noreply, support, marketing, team, billing, 
 
 A caller picks one of these instead of hardcoding a `"Name <address>"`
 string: `emailService.sendEmail(to, subject, html, fromMap.billing)`.
-These aliases must actually have "send mail as" permission (Step 4) or
-the real send will be rejected by GoDaddy regardless of what the code
-passes.
+These aliases must actually have "send as" permission (Step 4) or the
+real send will be rejected by Titan regardless of what the code passes.
 
 **Do not** reintroduce a second, parallel rate-limiter or retry-queue
-class (e.g. a standalone `GoDaddyEmailLimits`/`EmailQueue`) alongside
-the one in `backend/config/email.js`. That class and its singleton
-`emailQueue` are already the single source of truth for how many emails
-have gone out today/this hour, and a second counter would silently drift
-from it. If a change is needed, change `EmailService.checkRateLimits()`
-and `EmailQueue` in place.
+class (e.g. a standalone `EmailLimits`/`EmailQueue`) alongside the one in
+`backend/config/email.js`. That class and its singleton `emailQueue` are
+already the single source of truth for how many emails have gone out
+today/this hour, and a second counter would silently drift from it. If a
+change is needed, change `EmailService.checkRateLimits()` and
+`EmailQueue` in place.
 
 ---
 
@@ -211,8 +238,12 @@ through SMTP only -- see Phase 3).
 ### Step 7: Webmail Access **[Manual]**
 
 ```
-https://email.secureserver.net
+https://mail.titan.email
 ```
+
+(If you signed up through a reseller, e.g. Hostinger, check whether it
+fronts Titan webmail at its own branded URL instead -- the underlying
+mailbox and SMTP credentials are the same either way.)
 
 Titan webmail features: Smart Write (AI drafting), AI Summary, Email
 Templates (see Phase 5's caveat on these), Read Receipts, Contact Groups.
@@ -223,9 +254,9 @@ Templates (see Phase 5's caveat on these), Read Receipts, Contact Groups.
 
 | Field | Value |
 |---|---|
-| Incoming Server | `imap.secureserver.net` |
+| Incoming Server | `imap.titan.email` |
 | Incoming Port | 993 (SSL/TLS) |
-| Outgoing Server | `smtpout.secureserver.net` |
+| Outgoing Server | `smtp.titan.email` |
 | Outgoing Port | 587 (STARTTLS) |
 | Username | full email address |
 
@@ -235,7 +266,7 @@ Email Account):
 | Field | Value |
 |---|---|
 | Email Address | e.g. `admin@smme411.biz` |
-| SMTP | `smtpout.secureserver.net` |
+| SMTP | `smtp.titan.email` |
 | Port | 587 |
 | Username | same email address |
 
@@ -246,16 +277,16 @@ Account):
 
 | Field | Value |
 |---|---|
-| Incoming Host | `imap.secureserver.net` |
-| Outgoing Host | `smtpout.secureserver.net` |
+| Incoming Host | `imap.titan.email` |
+| Outgoing Host | `smtp.titan.email` |
 | Advanced | SSL, port 993 (IMAP) / 587 (SMTP) |
 
 **Android / Gmail App** (Add Account → Other → Personal (IMAP)):
 
 | Field | Value |
 |---|---|
-| Incoming Server | `imap.secureserver.net`, port 993 |
-| Outgoing Server | `smtpout.secureserver.net`, port 587 |
+| Incoming Server | `imap.titan.email`, port 993 |
+| Outgoing Server | `smtp.titan.email`, port 587 |
 | Security Type | SSL/TLS |
 
 ---
@@ -334,10 +365,11 @@ documentation or UI until a real trigger exists, per `docs/real-vs-demo.md`.
 Rate limiting and the retry queue are **already real and tested** in
 `backend/config/email.js`:
 
-- `EmailService.checkRateLimits()` enforces a 480/day, 90/hour buffer
-  below GoDaddy Pro Plus's real 500/100 ceiling before every GoDaddy-
-  routed send (SendGrid sends are exempt -- that's a separate account-
-  level throughput, not this cap).
+- `EmailService.checkRateLimits()` enforces whatever `EMAIL_MAX_PER_DAY`/
+  `EMAIL_MAX_PER_HOUR` resolve to (default 300/50, a conservative
+  placeholder -- see Phase 3, Step 6) before every Titan-routed send
+  (SendGrid sends are exempt -- that's a separate account-level
+  throughput, not this cap).
 - The `EmailQueue` singleton (`emailQueue`) retries a failed send up to
   3 times (5s / 15s / 30s backoff) before logging a permanent failure.
 - `tests/unit/email/email-service.test.ts` covers the provider-routing
@@ -375,12 +407,12 @@ instead.
 
 | Proposed (guide 1 / guide 2 file paths) | Why not |
 |---|---|
-| `backend/lib/email-limits.js`, `backend/lib/email-queue.js`, `src/lib/email/email-queue.ts` -- standalone `GoDaddyEmailLimits`/`EmailQueue` classes | Duplicates `EmailService.checkRateLimits()`/`emailQueue` above -- a second counter that would silently drift from the real one. The `src/lib/email/email-queue.ts` variant is also actually broken as written: `enqueue()` pushes unsent/retrying emails onto `this.queue` but nothing ever reads from that array again (no `process()`/drain loop), so a queued email would just sit there forever; it also calls `transporter.sendMail()` directly, bypassing `EmailService` entirely (no provider routing, no rate-limit check, no log entry). |
+| `backend/lib/email-limits.js`, `backend/lib/email-queue.js`, `src/lib/email/email-queue.ts` -- standalone `EmailLimits`/`EmailQueue` classes | Duplicates `EmailService.checkRateLimits()`/`emailQueue` above -- a second counter that would silently drift from the real one. The `src/lib/email/email-queue.ts` variant is also actually broken as written: `enqueue()` pushes unsent/retrying emails onto `this.queue` but nothing ever reads from that array again (no `process()`/drain loop), so a queued email would just sit there forever; it also calls `transporter.sendMail()` directly, bypassing `EmailService` entirely (no provider routing, no rate-limit check, no log entry). |
 | `src/lib/email/titan-ai.ts` -- a `TitanAI` class with `draftEmail()`/`summarizeThread()` | These would be exported, awaitable methods that do nothing (the guide's own body is just comments: "use manual drafting", "access via webmail interface"). That is exactly the "looks implemented, isn't" pattern `docs/real-vs-demo.md` exists to stop. Smart Write and AI Summary are Titan webmail UI features with no API surface in either guide -- there is nothing for this repo's code to call. If Titan ever exposes a real API, wire it directly where it's used; don't pre-build an empty stub class for it. |
 | `backend/templates/{verification,welcome,notifications,compliance,marketing}/*.html` (14 static files) | A second, incompatible template system (file-based HTML with `{{mustache}}` placeholders) next to the real one (`backend/config/email-templates.js`'s JS template-literal functions, escaped, already wired to `EmailService`). Phase 5 above already covers which of these 14 names have a real backend equivalent and which are Titan-manual-only -- update that table, not a new directory. |
-| A `backend/routes/health.js` `/email` handler that hardcodes `dailyLimit: 500` / `remaining: 500 - dailyCount` with no `mode` field | Regresses the real handler, which reports the actual buffered 480/90 and honestly distinguishes `"live"` from `"simulated"`. The guide's own snippet also references a bare `dailyCount` variable that isn't defined anywhere in that scope -- it would throw if used as written. |
+| A `backend/routes/health.js` `/email` handler that hardcodes `dailyLimit: 500` / `remaining: 500 - dailyCount` with no `mode` field | Regresses the real handler, which reports the actual configured `maxPerDay`/`maxPerHour` and honestly distinguishes `"live"` from `"simulated"`. The guide's own snippet also references a bare `dailyCount` variable that isn't defined anywhere in that scope -- it would throw if used as written. Don't hardcode a specific "real" Titan limit here either -- it isn't one, see Phase 3, Step 6. |
 | A `scripts/test-email.js` that calls `transporter.verify()` unconditionally, or reads `emailConfig.dailyCount` | The real script already guards on whether credentials are configured before calling `verify()`/`sendMail()`, reporting "simulated mode" otherwise instead of throwing. `dailyCount` was never a property of `emailConfig` -- it lives inside `EmailService`'s private state, read via `getStats()`. |
-| An `EmailUsageWidget.tsx` rewritten with light-theme classes (`bg-white`, `text-gray-900`, `bg-primary-500`) and a hardcoded `/500` | Every other surface in this app (including this same component today) uses the dark theme (`bg-slate-900`/`border-slate-800`) and the real, buffered limit from `GET /api/email`, not a hardcoded 500. |
+| An `EmailUsageWidget.tsx` rewritten with light-theme classes (`bg-white`, `text-gray-900`, `bg-primary-500`) and a hardcoded `/500` | Every other surface in this app (including this same component today) uses the dark theme (`bg-slate-900`/`border-slate-800`) and the real, configured limit from `GET /api/email`, not a hardcoded number. |
 
 ### Weekly review checklist
 
@@ -390,7 +422,7 @@ things that don't need checking every day.
 | Day | Task | Owner |
 |---|---|---|
 | Monday | Check daily usage statistics (`GET /api/email`) | DevOps |
-| Wednesday | Review bounce rates (GoDaddy Email Admin) | DevOps |
+| Wednesday | Review bounce rates (Titan control panel) | DevOps |
 | Friday | Test deliverability (`node scripts/test-email.js`) | QA |
 | Monthly | Review overall email performance (open/bounce trends, any alias that should be promoted from forwarding-only to a real `fromMap` entry) | Team |
 
@@ -418,24 +450,26 @@ Response shape (flat fields kept for existing callers, nested
 ```json
 {
   "status": "healthy",
-  "provider": "GoDaddy Pro Plus",
-  "dailyLimit": 480,
+  "provider": "Titan Mail",
+  "dailyLimit": 300,
   "dailyUsed": 42,
-  "hourlyLimit": 90,
+  "hourlyLimit": 50,
   "hourlyUsed": 12,
-  "remaining": 438,
+  "remaining": 258,
   "mode": "live",
-  "daily": { "used": 42, "limit": 480, "remaining": 438 },
-  "hourly": { "used": 12, "limit": 90, "remaining": 78 },
-  "timestamp": "2026-11-04T08:00:00Z"
+  "daily": { "used": 42, "limit": 300, "remaining": 258 },
+  "hourly": { "used": 12, "limit": 50, "remaining": 38 },
+  "timestamp": "2026-12-21T08:00:00Z"
 }
 ```
 
-`mode` is `"live"` only once real GoDaddy SMTP or SendGrid credentials
-are configured; otherwise it honestly reports `"simulated"` -- nothing
-was actually sent. The full per-email log (`to`/`subject`/status, for
-the last 100 sends) is a *separate*, admin-only endpoint,
-`GET /api/email/stats`, not exposed here.
+`dailyLimit`/`hourlyLimit` reflect whatever `EMAIL_MAX_PER_DAY`/
+`EMAIL_MAX_PER_HOUR` are set to (default 300/50) -- not a verified Titan
+plan ceiling, see Phase 3, Step 6. `mode` is `"live"` only once real
+Titan SMTP or SendGrid credentials are configured; otherwise it honestly
+reports `"simulated"` -- nothing was actually sent. The full per-email
+log (`to`/`subject`/status, for the last 100 sends) is a *separate*,
+admin-only endpoint, `GET /api/email/stats`, not exposed here.
 
 ### Step 15: Daily Monitoring Checklist
 
@@ -444,7 +478,7 @@ the last 100 sends) is a *separate*, admin-only endpoint,
 | 08:00 | Check `GET /api/email` | DevOps |
 | 09:00 | Review daily usage stats (admin dashboard, Comms Hub tab) | DevOps |
 | 10:00 | Test deliverability (`node scripts/test-email.js`) | QA |
-| 16:00 | Review bounce rates (GoDaddy Email Admin) | DevOps |
+| 16:00 | Review bounce rates (Titan control panel) | DevOps |
 | 17:00 | Check queue status (admin dashboard) | DevOps |
 
 The admin dashboard referenced above is `src/components/email/

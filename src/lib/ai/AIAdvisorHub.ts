@@ -34,6 +34,16 @@ export interface AdvisorResponse {
   reasoning: string[];
   actionItems: ActionItem[];
   resources: Resource[];
+  // Same recommendation/reasoning/actionItems above, reformatted as a
+  // "thinking mode" style walkthrough (step-by-step reasoning, then the
+  // conclusion, then next steps). This is NOT a separate model call --
+  // every advisor method here is deterministic/rule-based (no Gemini
+  // call exists in this file; GEMINI_API_KEY isn't available client-side
+  // anyway), so there's no real "system prompt" to attach. This just
+  // presents the already-real reasoning this class already computed in
+  // the step-by-step format, instead of inventing a parallel LLM path
+  // for text that's already correct and already real.
+  thinkingModeText: string;
 }
 
 // Converts a trust-score distance from a threshold into a 0-100 "how
@@ -70,28 +80,53 @@ export class AIAdvisorHub {
     cashInHand: number = 0
   ): Promise<AdvisorResponse> {
     const score = trustScore;
+    let response: Omit<AdvisorResponse, 'thinkingModeText'>;
 
     switch (advisorType) {
       case 'funding':
-        return this.fundingAdvisor(score, walletBalance);
+        response = this.fundingAdvisor(score, walletBalance);
+        break;
       case 'compliance':
-        return this.complianceAdvisor(score);
+        response = this.complianceAdvisor(score);
+        break;
       case 'procurement':
-        return this.procurementAdvisor();
+        response = this.procurementAdvisor();
+        break;
       case 'growth':
-        return this.growthAdvisor(score);
+        response = this.growthAdvisor(score);
+        break;
       case 'health':
-        return this.healthAdvisor(cashInHand);
+        response = this.healthAdvisor(cashInHand);
+        break;
       case 'grant':
-        return this.grantAdvisor();
+        response = this.grantAdvisor();
+        break;
       case 'research':
-        return this.researchAdvisor();
+        response = this.researchAdvisor();
+        break;
       default:
         throw new Error(`Unknown advisor type: ${advisorType}`);
     }
+
+    return { ...response, thinkingModeText: this.formatThinkingMode(response) };
   }
 
-  private fundingAdvisor(score: number, walletBalance: number): AdvisorResponse {
+  // Formats this method's own already-real reasoning/recommendation/
+  // actionItems as a step-by-step walkthrough (reasoning -> conclusion ->
+  // recommendation), the same three-part shape a "thinking mode" system
+  // prompt would ask a model to produce -- built here from real computed
+  // data instead, since no model call is involved in this class.
+  private formatThinkingMode(response: Omit<AdvisorResponse, 'thinkingModeText'>): string {
+    const steps = response.reasoning.map(r => `  \u2192 ${r}`).join('\n');
+    const nextSteps = response.actionItems.map(a => `  \u2022 ${a.text}`).join('\n');
+    return [
+      `\uD83D\uDCAD Reasoning:\n${steps}`,
+      `\u2705 Conclusion: ${response.recommendation}`,
+      nextSteps ? `\uD83D\uDCCB Recommendation:\n${nextSteps}` : null
+    ].filter(Boolean).join('\n\n');
+  }
+
+  private fundingAdvisor(score: number, walletBalance: number): Omit<AdvisorResponse, 'thinkingModeText'> {
     if (!isFundingReady(score)) {
       return {
         recommendation: `Gain ${FUNDING_READY_SCORE - score} more Trust Score points to become funding-ready and unlock micro-capital options.`,
@@ -133,7 +168,7 @@ export class AIAdvisorHub {
     };
   }
 
-  private complianceAdvisor(score: number): AdvisorResponse {
+  private complianceAdvisor(score: number): Omit<AdvisorResponse, 'thinkingModeText'> {
     const threshold = 550;
     if (score < threshold) {
       return {
@@ -173,7 +208,7 @@ export class AIAdvisorHub {
     };
   }
 
-  private procurementAdvisor(): AdvisorResponse {
+  private procurementAdvisor(): Omit<AdvisorResponse, 'thinkingModeText'> {
     return {
       recommendation: 'Consolidate stock orders using collective pools to access better wholesale pricing.',
       reasoning: [
@@ -191,7 +226,7 @@ export class AIAdvisorHub {
     };
   }
 
-  private growthAdvisor(_score: number): AdvisorResponse {
+  private growthAdvisor(_score: number): Omit<AdvisorResponse, 'thinkingModeText'> {
     return {
       recommendation: 'Enable WhatsApp customer receipts and bulk broadcasts to drive a subscription loop.',
       reasoning: [
@@ -209,7 +244,7 @@ export class AIAdvisorHub {
     };
   }
 
-  private healthAdvisor(cashIn: number): AdvisorResponse {
+  private healthAdvisor(cashIn: number): Omit<AdvisorResponse, 'thinkingModeText'> {
     return {
       recommendation: 'Perform daily cash register reconciliations to isolate slippages and coordinate sales audits.',
       reasoning: [
@@ -227,7 +262,7 @@ export class AIAdvisorHub {
     };
   }
 
-  private grantAdvisor(): AdvisorResponse {
+  private grantAdvisor(): Omit<AdvisorResponse, 'thinkingModeText'> {
     return {
       recommendation: 'Explore the National Youth Development Agency (NYDA) or similar Township Revitalisation Grants.',
       reasoning: [
@@ -246,7 +281,7 @@ export class AIAdvisorHub {
     };
   }
 
-  private researchAdvisor(): AdvisorResponse {
+  private researchAdvisor(): Omit<AdvisorResponse, 'thinkingModeText'> {
     return {
       recommendation: 'Use the AI Coach chat below to query real-time market data, fact-check policies, and cite recent economic news.',
       reasoning: [

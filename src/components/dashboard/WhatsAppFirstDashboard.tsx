@@ -29,8 +29,6 @@ import { api, parseApiErrorMessage } from '../../lib/api/APIClient';
 import { Card } from '../ui/Card';
 import { ModalShell } from '../ui/ModalShell';
 
-const StakeholderOutreach = React.lazy(() => import('./StakeholderOutreach'));
-
 interface Transaction {
   id: string;
   date: string;
@@ -940,16 +938,6 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
 
         </div>
 
-      </div>
-
-      {/* AUTONOMOUS STAKEHOLDER OUTREACH ENGINE */}
-      <div className="pt-6 border-t border-slate-800">
-        <React.Suspense fallback={<div className="p-6 text-center text-xs text-slate-400">Loading Outreach Assistant...</div>}>
-          <StakeholderOutreach 
-            businessInfo={businessInfo}
-            triggerNotification={triggerNotification}
-          />
-        </React.Suspense>
       </div>
 
     </div>

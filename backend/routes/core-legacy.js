@@ -5,6 +5,8 @@ import fs from 'fs';
 import crypto from 'crypto';
 import { createSupabaseClient } from '../../src/lib/supabase/safeCreateClient';
 import { requireAdminRole, requireAuthenticatedUser } from '../middleware/adminAuth.js';
+import { supabase as serviceSupabase } from '../shared.js';
+import { logWarn } from '../../src/lib/logger.js';
 
 const router = Router();
 
@@ -165,9 +167,46 @@ router.get('/business/:id', requireAuthenticatedUser, async (req, res) => {
 
 const MASKED_ENV_VALUE = '••••••••';
 
+// Writing live secrets through an admin HTTP endpoint is inherently
+// risky (a compromised/phished admin session becomes full secret
+// read/write), so the write path is locked down everywhere except a
+// deliberately non-production environment. FLY_APP_NAME covers Fly's
+// specific ephemeral-filesystem case with its own actionable message;
+// any other NODE_ENV=production deployment (the documented VPS target
+// included) is now refused too, rather than only Fly -- the VPS case
+// used to be the one path where this dangerous write actually succeeded
+// in production. Set ALLOW_ADMIN_ENV_WRITES=true (never in production)
+// to use this endpoint on a real server for one-off local/staging setup.
+function getEnvWriteBlockReason() {
+  if (process.env.FLY_APP_NAME) {
+    return "This deployment runs on Fly.io, where the filesystem is ephemeral and not shared across Machines. Saving here would appear to succeed but silently revert on the next deploy/restart and never reach other running Machines. Use `fly secrets set KEY=value` from a machine with the Fly CLI instead.";
+  }
+  if (process.env.NODE_ENV === 'production' && process.env.ALLOW_ADMIN_ENV_WRITES !== 'true') {
+    return 'Writing secrets through this admin panel is disabled in production. A compromised admin session would otherwise be able to read and overwrite live secrets with no additional control. Edit the server\'s real .env.local file directly (with your own infrastructure access) and restart the process instead.';
+  }
+  return null;
+}
+
+async function logEnvAudit({ action, details, executedBy, severity }) {
+  try {
+    await serviceSupabase.from('governance_audit_logs').insert({
+      action,
+      target_type: 'ENV_VAR',
+      target_id: 'admin-env-config',
+      target_name: 'Environment Configuration',
+      details,
+      executed_by: executedBy || 'unknown',
+      severity
+    });
+  } catch (err) {
+    logWarn('[Admin Env] Failed to write audit log entry:', err.message);
+  }
+}
+
 // GET /api/admin/env - Fetch admin environment configuration
 router.get('/admin/env', requireAdminRole, async (req, res) => {
   try {
+    const writeBlockedReason = getEnvWriteBlockReason();
     const variables = Object.keys(envSchema).map((key) => {
       const schema = envSchema[key];
       const value = process.env[key] || '';
@@ -183,7 +222,7 @@ router.get('/admin/env', requireAdminRole, async (req, res) => {
       };
     });
 
-    res.json({ success: true, variables });
+    res.json({ success: true, variables, writesDisabled: !!writeBlockedReason, writesDisabledReason: writeBlockedReason });
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
   }
@@ -196,22 +235,16 @@ router.get('/admin/env', requireAdminRole, async (req, res) => {
 // admin saved (even a save with zero edits), permanently destroying every
 // already-configured secret. Now any field still carrying the mask is
 // left alone; only fields with a real, changed value are written.
-//
-// Writing to .env.local only makes sense on the documented VPS target,
-// where it's the real file `dotenv.config({path:'.env.local'})` reloads on
-// every `systemctl restart`. On Fly (FLY_APP_NAME is set on every Machine
-// by the platform itself) the root filesystem is ephemeral and each
-// Machine is a separate process -- this route used to report "saved
-// successfully" while actually writing to a file that's gone on the next
-// deploy and was never shared with any other running Machine in the
-// meantime. Fail loudly there instead of lying about what happened; an
-// admin on Fly needs `fly secrets set` instead.
 router.post('/admin/env', requireAdminRole, async (req, res) => {
-  if (process.env.FLY_APP_NAME) {
-    return res.status(501).json({
-      success: false,
-      error: "This deployment runs on Fly.io, where the filesystem is ephemeral and not shared across Machines. Saving here would appear to succeed but silently revert on the next deploy/restart and never reach other running Machines. Use `fly secrets set KEY=value` from a machine with the Fly CLI instead."
+  const writeBlockedReason = getEnvWriteBlockReason();
+  if (writeBlockedReason) {
+    await logEnvAudit({
+      action: 'ADMIN_ENV_WRITE_BLOCKED',
+      details: `Write attempt refused: ${writeBlockedReason}`,
+      executedBy: req.adminUser?.email,
+      severity: 'warning'
     });
+    return res.status(501).json({ success: false, error: writeBlockedReason });
   }
 
   try {
@@ -220,8 +253,26 @@ router.post('/admin/env', requireAdminRole, async (req, res) => {
       return res.status(400).json({ success: false, error: 'Invalid body format: expected variables array' });
     }
 
+    // Only the documented, known configuration keys may ever be written
+    // here -- this used to accept and persist ANY key name the client
+    // sent, with no whitelist at all. A compromised/malicious admin
+    // session (or a CSRF against this route) could inject an arbitrary
+    // env var into the live process and onto disk -- not just edit one
+    // of the 6 known integration keys, but set something like
+    // NODE_TLS_REJECT_UNAUTHORIZED or a redirected DATABASE_URL. Any
+    // unrecognized key is now rejected outright rather than silently
+    // written.
+    const unknownKeys = variables.filter((v) => v && v.key && !Object.prototype.hasOwnProperty.call(envSchema, v.key)).map((v) => v.key);
+    if (unknownKeys.length > 0) {
+      return res.status(400).json({
+        success: false,
+        error: `Unknown environment variable key(s): ${unknownKeys.join(', ')}. Only documented keys (${Object.keys(envSchema).join(', ')}) may be set here.`
+      });
+    }
+
     let envContent = '# SMME411 Environment Variables\n';
     envContent += `# Generated: ${new Date().toISOString()}\n\n`;
+    const changedKeys = [];
 
     variables.forEach((v) => {
       if (!v.key) return;
@@ -230,12 +281,27 @@ router.post('/admin/env', requireAdminRole, async (req, res) => {
       const finalValue = incoming === MASKED_ENV_VALUE ? existing : incoming;
       if (finalValue) {
         envContent += `${v.key}=${finalValue}\n`;
+        if (finalValue !== existing) changedKeys.push(v.key);
         process.env[v.key] = finalValue;
       }
     });
 
     const envPath = path.resolve(process.cwd(), '.env.local');
     fs.writeFileSync(envPath, envContent, 'utf8');
+
+    // Logs which KEYS changed, never the values themselves -- this audit
+    // trail (governance_audit_logs, already real and admin-RLS-protected)
+    // is what makes "heavily guarded" mean something beyond the
+    // requireAdminRole check alone: every secret write is now traceable
+    // to a specific admin account and timestamp after the fact.
+    await logEnvAudit({
+      action: 'ADMIN_ENV_WRITE',
+      details: changedKeys.length > 0
+        ? `Updated environment variable(s): ${changedKeys.join(', ')}.`
+        : 'Save triggered with no actual value changes.',
+      executedBy: req.adminUser?.email,
+      severity: 'critical'
+    });
 
     res.json({ success: true, message: 'Environment variables saved successfully' });
   } catch (error) {

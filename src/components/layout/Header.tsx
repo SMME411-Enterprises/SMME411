@@ -15,6 +15,7 @@ import { PLATFORM_IDENTITY } from './PlatformIdentity';
 import NotificationCenter from '../notifications/NotificationCenter';
 import { ThemeToggle } from '../theme/DarkMode';
 import { getDirectoryService, DirectoryListing } from '../../lib/directory/directory-service';
+import { api } from '../../lib/api/APIClient';
 import { useAuth } from '../../lib/AuthContext';
 import AuthModal from '../AuthModal';
 import { GoogleOAuthButton } from '../auth/GoogleOAuthButton';
@@ -428,16 +429,43 @@ export function Header({
   // Notification center state. This used to seed 3 hardcoded mock items
   // ("CIPC Verification Complete", "SEDA Grant Match Available", "SARS Tax
   // Compliance Pin Active") shown to every signed-in user as if real
-  // compliance events had just occurred -- there is no backend
-  // notifications table/API anywhere in this app yet, so NotificationCenter
-  // now starts honestly empty (it already renders a clean "No active
-  // notification updates" state for zero items) instead of showing
-  // fabricated activity.
+  // compliance events had just occurred, and later started honestly empty
+  // once that was removed -- but GET /api/business/notifications (backend/
+  // routes/business.js) is now a real backend route over the real
+  // `notifications` table (004_tenant_isolation.sql), with QuietAIEngine
+  // (src/lib/ai/quiet-ai-engine.ts) as a real writer for the critical-
+  // urgency tier, so this fetches the caller's own real rows instead.
   const [showNotificationCenter, setShowNotificationCenter] = useState(false);
   const [headerNotifications, setHeaderNotifications] = useState<Array<{ id: string; title: string; description: string; type: 'success' | 'alert' | 'info'; time: string }>>([]);
 
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setHeaderNotifications([]);
+      return;
+    }
+    let cancelled = false;
+    api.get<{ success: boolean; notifications: Array<{ id: string; type: string; message: string; read: boolean; created_at: string }> }>('/business/notifications')
+      .then((res) => {
+        if (cancelled || !res.success) return;
+        setHeaderNotifications(
+          (res.notifications || [])
+            .filter((n) => !n.read)
+            .map((n) => ({
+              id: n.id,
+              title: n.type === 'certificate_expiry' ? 'Certificate Expiring Soon' : 'Account Notice',
+              description: n.message,
+              type: 'alert' as const,
+              time: new Date(n.created_at).toLocaleString()
+            }))
+        );
+      })
+      .catch((err) => console.warn('Failed to load notifications:', err));
+    return () => { cancelled = true; };
+  }, [isAuthenticated]);
+
   const handleClearHeaderNotification = (id: string) => {
     setHeaderNotifications(prev => prev.filter(n => n.id !== id));
+    api.put(`/business/notifications/${id}/read`, {}).catch((err) => console.warn('Failed to mark notification read:', err));
   };
 
   // Recent Searches stored in localStorage

@@ -1,18 +1,7 @@
 // src/components/ErrorBoundary.tsx
 import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { sentry } from '../lib/sentry';
-
-// import.meta.env.PROD isn't statically analyzable the normal way here
-// without risking a parse error under ts-jest for any file that ends up
-// importing this one -- same guarded indirection used for the same reason
-// in src/lib/revenue/PaymentGateways.ts and FunderHub.tsx.
-const isProductionEnv = (() => {
-  try {
-    return (new Function('return import.meta.env.PROD'))();
-  } catch (e) {
-    return false;
-  }
-})();
+import { isProd as isProductionEnv } from '../lib/env/isProd';
 
 interface Props {
   children: ReactNode;

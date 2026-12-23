@@ -1,5 +1,19 @@
-import { BusinessInfo, SaleItem, SLAContract } from '../types';
-import { TRUST_SCORE_FLOOR, TRUST_SCORE_MAX, clampTrustScore, getTrustTier } from './score/trustScale';
+// src/lib/funding/passportScoreEstimate.ts
+//
+// Formerly src/lib/TrustScoreEngine.ts -- renamed because it shared its
+// filename (though none of its exports) with the real, Supabase-backed
+// src/lib/trust/TrustScoreEngine.ts class, which made the two easy to
+// confuse when grepping/navigating ("which TrustScoreEngine is this?").
+// This module is NOT that engine: it's a separate, lighter, synchronous
+// client-side estimate computed from local BusinessInfo/SaleItem/
+// SLAContract state (used only by FundingPassport.tsx), not the real
+// persisted business_trust_scores. It can legitimately differ from a
+// business's real trust score, since it weighs different raw signals --
+// FundingPassport.tsx already discloses this to the user ("Estimate from
+// self-reported data, not your official Trust Score"). It shares the same
+// 0-1000 scale and tier boundaries (both read from lib/score/trustScale.ts).
+import { BusinessInfo, SaleItem, SLAContract } from '../../types';
+import { TRUST_SCORE_FLOOR, TRUST_SCORE_MAX, clampTrustScore, getTrustTier } from '../score/trustScale';
 
 export interface VerificationCheck {
   id: string;

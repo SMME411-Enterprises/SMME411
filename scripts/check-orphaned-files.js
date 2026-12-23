@@ -26,11 +26,13 @@ const KNOWN_ORPHANS = new Set([
   // still don't match CertificationLevels.ts's displayed per-tier requirements, and
   // nothing currently calls checkAndOfferUpgrade at all.
   'src/lib/certificates/CertificationPricing.ts',
-  // Independent naming/terminology tables (different from the certification pricing
-  // above) -- mutually inconsistent with each other. Needs a human to pick the
-  // canonical one before any of them get wired.
-  'src/lib/design-system/naming-hierarchy.ts',
-  'src/lib/design-system/terminology-guide.ts',
+  // Naming/terminology reference table (different from the certification pricing
+  // above). Used to be three separate, overlapping files (naming-hierarchy.ts,
+  // terminology-guide.ts, unified-naming.ts) -- merged into this one, since none
+  // of the three was ever imported or enforced anywhere in the real app. Still
+  // needs a human product/branding decision before it's wired in, and doesn't
+  // resolve the live app's own "Investor Intelligence" vs "Funding Insights"
+  // naming split -- see this file's header comment.
   'src/lib/design-system/unified-naming.ts',
   // A dashboard-consolidation backlog item (which dashboards/widgets should
   // eventually merge into MasterDashboard) -- MasterDashboard.tsx used to
@@ -39,6 +41,11 @@ const KNOWN_ORPHANS = new Set([
   // (so it no longer pretends to be wired in) and this file kept as the
   // documented backlog note it actually is.
   'src/lib/ux/deduplication.ts',
+  // A performance/security targets reference table -- its `current` fields used to hold
+  // specific-looking "measured baseline" numbers nothing ever actually measured (and that
+  // contradicted this app's own real Lighthouse CI run); fixed to honestly report null
+  // instead, but it's still not wired to any real metrics source anywhere.
+  'src/lib/performance/measurements.ts',
   // A clean, unused error-response-envelope helper (withErrorHandler) paired with its own
   // unused GlobalErrorHandler.ts -- needs a decision on whether to adopt it across existing
   // route/service try/catch blocks, or drop the pair.

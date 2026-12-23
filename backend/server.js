@@ -8,6 +8,7 @@ import cookieParser from 'cookie-parser';
 import rateLimit from 'express-rate-limit';
 import { csrfMiddleware, csrfTokenEndpoint } from './middleware/csrf.js';
 import { publicRateLimit } from '../src/middleware/rate-limit.ts';
+import { pool } from './shared.js';
 
 // dotenv.config() with no path loads a file literally named `.env`, which
 // this repo doesn't have -- local/dev credentials live in `.env.local`
@@ -15,7 +16,16 @@ import { publicRateLimit } from '../src/middleware/rate-limit.ts';
 // means its values win; the bare call after still loads `.env` for any
 // deployment that uses that name instead, without overriding what
 // `.env.local` already set.
-dotenv.config({ path: '.env.local' });
+//
+// Skipped under Jest: `.env.local` is untracked and developer-specific --
+// whatever real secrets a developer has saved there (API keys, SMTP
+// credentials, etc.) would otherwise leak into every test run via this
+// import, silently changing "not configured" tests into "really try to
+// call the real service" tests depending on who/where they run. Tests
+// that need a value set it explicitly on process.env themselves.
+if (!process.env.JEST_WORKER_ID) {
+  dotenv.config({ path: '.env.local' });
+}
 dotenv.config();
 
 // Fail-fast startup check for required webhook and security secrets
@@ -74,6 +84,39 @@ export function checkFailFastWebhookSecrets() {
 }
 
 checkFailFastWebhookSecrets();
+
+// Separate from the webhook/CSRF secrets above: these are not security
+// secrets whose absence creates a forgeable-signature hole, so missing
+// one never blocks boot or installs an insecure fallback -- each
+// feature already degrades honestly on its own at the point of use
+// (e.g. backend/lib/business-advisor.js throws a clear error if
+// GEMINI_API_KEY is missing; backend/routes/trust/verification.js
+// returns "not configured for production" if SMILE_ID_API_KEY is
+// missing). Documented in .env.example but previously checked nowhere
+// at startup, so a misconfigured deploy only discovered a dead
+// AI-advisor or ID-verification feature when a real user hit it live,
+// with nothing in the boot logs to say so. Listed here purely so an
+// admin sees it immediately in the startup logs instead.
+export function getMissingOptionalIntegrationKeys() {
+  const optionalIntegrationKeys = {
+    GEMINI_API_KEY: 'AI-generated content (blog posts, Agency-in-a-Box, business advisor briefings)',
+    SMILE_ID_API_KEY: 'Smile ID biometric identity verification'
+  };
+  return Object.entries(optionalIntegrationKeys)
+    .filter(([key]) => !process.env[key])
+    .map(([key, feature]) => ({ key, feature }));
+}
+
+export function checkOptionalIntegrationKeys() {
+  const missing = getMissingOptionalIntegrationKeys();
+  if (missing.length > 0) {
+    for (const { key, feature } of missing) {
+      console.warn(`⚠️ [STARTUP NOTICE] ${key} is not configured -- ${feature} will be unavailable until it's set.`);
+    }
+  }
+}
+
+checkOptionalIntegrationKeys();
 
 // Express Rate Limit middleware setup
 const apiLimiter = rateLimit({
@@ -191,19 +234,88 @@ app.use((req, res, next) => {
 });
 
 // Security Headers with active Content Security Policy
+//
+// scriptSrc/styleSrc used to carry 'unsafe-inline'/'unsafe-eval'
+// unconditionally in both dev and production -- a real OWASP ZAP scan
+// flagged this as a Medium-severity finding (it significantly weakens
+// CSP's XSS mitigation). 'unsafe-eval' was never actually needed by any
+// real browser code: every src/ call site that appeared to need it was
+// hiding a plain `import.meta.env.PROD`/`import.meta.env` read inside
+// `new Function(...)` solely to dodge a ts-jest parse error (see
+// src/lib/env/isProd.ts and viteImportMetaEnv.ts, which replace that
+// trick without eval). 'unsafe-inline' on script-src was likewise unused
+// in the shipped bundle (index.html's one inline <script> is
+// type="application/ld+json", which browsers never execute, so it isn't
+// subject to script-src at all). The only two real inline <style> tags
+// in the app (InteractiveVisitsMap.tsx, src/app/verify/certificate/[id]/
+// page.tsx) are both fully static, so they're allowlisted by SHA-256
+// hash instead of needing 'unsafe-inline' for style-src either. In dev,
+// Vite's own HMR/Fast Refresh client needs both, so they stay there --
+// dev is never internet-exposed, unlike this same config applying to
+// production unconditionally before.
+const isProductionNodeEnv = process.env.NODE_ENV === 'production';
 app.use(helmet({
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"],
-      scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", "https://cdn.jsdelivr.net"],
-      styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+      scriptSrc: isProductionNodeEnv
+        ? ["'self'", "https://www.googletagmanager.com"]
+        : ["'self'", "'unsafe-inline'", "'unsafe-eval'", "https://www.googletagmanager.com"],
+      styleSrc: [
+        "'self'",
+        "https://fonts.googleapis.com",
+        // InteractiveVisitsMap.tsx's route-glow-anim keyframes
+        "'sha256-8rNbAlVVB/P+RTNMF8z1eZK73ujtBcdLeE0TVSeilxY='",
+        // src/app/verify/certificate/[id]/page.tsx's print stylesheet
+        "'sha256-QBQn5PGTSAWhsnVxcSag2e24jlzTJbNqZbio1BYX6FI='",
+        ...(isProductionNodeEnv ? [] : ["'unsafe-inline'"])
+      ],
       fontSrc: ["'self'", "https://fonts.gstatic.com", "data:"],
-      imgSrc: ["'self'", "data:", "blob:", "https:", "http:"],
-      connectSrc: ["'self'", "https:", "wss:", "ws:"],
-      frameSrc: ["'self'", "https:"],
-      frameAncestors: ["'self'", "https:", "http:"],
+      // imgSrc/connectSrc used to wildcard https:/http:/wss:/ws: entirely
+      // (another Medium-severity ZAP finding) -- that's wide enough to let
+      // an XSS payload exfiltrate data to literally any host over TLS. The
+      // frontend's own API calls never need a cross-origin entry here:
+      // APIClient.ts always targets the relative '/api' path (same-origin)
+      // even in production, never an absolute host. What's actually
+      // reached cross-origin from the browser is: Supabase (REST/Storage
+      // over https, Realtime over wss -- src/lib/supabase/client.ts),
+      // BetterStack's log ingest endpoint (src/lib/monitoring.ts, only
+      // when BETTERSTACK_TOKEN is configured), and Google Analytics' gtag
+      // beacons (src/lib/analytics.ts, only once a real measurement ID is
+      // configured and debugMode is off -- its script tag is already
+      // allowlisted on scriptSrc). PayFast/Ozow URLs built in
+      // PaymentGateways.ts/WhatsAppFirstDashboard.tsx are navigation
+      // targets (an <a href>/redirect to their hosted checkout pages), not
+      // fetch()/XHR calls, so they're outside connectSrc's scope entirely.
+      // Supabase's project host is only known at deploy time (it's
+      // "<project-ref>.supabase.co", not a fixed literal), so it's
+      // allowlisted by wildcard subdomain rather than hardcoding one
+      // project's ref -- still a fixed, narrow pattern, not an open
+      // wildcard across all of https.
+      imgSrc: ["'self'", "data:", "blob:", "https://*.supabase.co"],
+      connectSrc: [
+        "'self'",
+        "https://*.supabase.co",
+        "wss://*.supabase.co",
+        "https://in.logs.betterstack.com",
+        "https://www.google-analytics.com",
+        "https://*.google-analytics.com",
+        "https://*.analytics.google.com"
+      ],
+      // Both real <iframe> usages in the app (EmailDashboard.tsx's
+      // template preview, the certificate verify page's QR scan) point
+      // at same-origin paths -- no external host is actually framed.
+      frameSrc: ["'self'"],
+      // EmbeddableBadge.tsx's generated <iframe> embed code points at a
+      // different domain entirely and is meant to be pasted into a
+      // THIRD PARTY's own site, where it renders under that site's own
+      // CSP -- it has no bearing on frameAncestors here, which instead
+      // governs who may frame *this* app. Nothing in this app needs to
+      // be iframed by another site, so this closes what was otherwise a
+      // clickjacking gap wide enough to let any http(s) site frame it.
+      frameAncestors: ["'self'"],
       objectSrc: ["'none'"],
-      upgradeInsecureRequests: process.env.NODE_ENV === 'production' ? [] : null
+      upgradeInsecureRequests: isProductionNodeEnv ? [] : null
     }
   },
   crossOriginEmbedderPolicy: false,
@@ -225,11 +337,13 @@ app.use(helmet({
 // falsely looked healthy. Hardcoded here the same way localhost is for
 // dev, rather than depending on an easy-to-forget env var for the one
 // domain this app is actually deployed at.
+// localhost/127.0.0.1 are intentionally NOT listed here -- they used to
+// be hardcoded into this unconditional array, which meant they stayed
+// CORS-trusted even in production. The regex fallback below already
+// covers both (any port) but only when NODE_ENV !== 'production', which
+// is the real dev-only gate; this array should only ever hold origins
+// that must be trusted in production too.
 const defaultAllowedOrigins = [
-  'http://localhost:3000',
-  'http://127.0.0.1:3000',
-  'http://localhost:5173',
-  'http://127.0.0.1:5173',
   'https://smme411.biz',
   'https://www.smme411.biz',
   'https://smme411.fly.dev'
@@ -527,16 +641,56 @@ async function startServer() {
   }
 
   if (process.env.NODE_ENV !== 'test' && !process.env.JEST_WORKER_ID) {
-    app.listen(PORT, '0.0.0.0', () => {
+    const server = app.listen(PORT, '0.0.0.0', () => {
       console.log(`SMME Hub consolidated full-stack server running on http://0.0.0.0:${PORT}`);
     });
 
     // Scheduled SMS campaigns (POST /api/sms/scheduled) used to just sit in
     // scheduled-sms.json forever -- nothing ever sent them. Check once a
     // minute for anything due.
-    setInterval(() => {
+    const smsInterval = setInterval(() => {
       processScheduledSms().catch((err) => console.error('[Scheduled SMS] processing failed:', err.message));
     }, 60 * 1000);
+
+    // Previously there was no SIGTERM/SIGINT handler at all -- every
+    // Fly.io deploy or restart sends SIGTERM first, which with no handler
+    // just hard-kills the process: in-flight requests get dropped with no
+    // response, and the pg Pool's open connections leak rather than being
+    // released cleanly. Drain instead: stop accepting new connections,
+    // let in-flight ones finish, stop the SMS poll, close the pool, then
+    // exit -- with a hard timeout so a connection that never completes
+    // can't block the deploy forever.
+    let shuttingDown = false;
+    async function gracefulShutdown(signal) {
+      if (shuttingDown) return;
+      shuttingDown = true;
+      console.log(`[Shutdown] ${signal} received, draining connections...`);
+
+      const forceExitTimer = setTimeout(() => {
+        console.error('[Shutdown] Graceful drain timed out after 10s, forcing exit.');
+        process.exit(1);
+      }, 10_000);
+      forceExitTimer.unref();
+
+      clearInterval(smsInterval);
+
+      server.close(async (err) => {
+        if (err) {
+          console.error('[Shutdown] Error closing HTTP server:', err.message);
+        }
+        try {
+          await pool.end();
+          console.log('[Shutdown] Database pool closed. Exiting cleanly.');
+        } catch (poolErr) {
+          console.error('[Shutdown] Error closing database pool:', poolErr.message);
+        } finally {
+          clearTimeout(forceExitTimer);
+          process.exit(0);
+        }
+      });
+    }
+    process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+    process.on('SIGINT', () => gracefulShutdown('SIGINT'));
 
     // The AI agent workforce (src/lib/agents/*) previously only ever ran
     // when an admin clicked "Daily Operations" in Command Centre (POST

@@ -126,6 +126,29 @@ describe('Real App Server Integration Smoke Test', () => {
       expect([200, 204]).toContain(res.status);
       expect(res.headers['access-control-allow-origin']).toBe('http://localhost:3000');
     });
+
+    // localhost/127.0.0.1 used to be hardcoded into the unconditional
+    // defaultAllowedOrigins array, so they stayed CORS-trusted even in
+    // production -- only the regex fallback (used above, in dev) was
+    // actually gated by NODE_ENV. Locks in that a production request
+    // from localhost is now rejected like any other untrusted origin.
+    test('rejects localhost/127.0.0.1 origins in production', async () => {
+      const originalNodeEnv = process.env.NODE_ENV;
+      process.env.NODE_ENV = 'production';
+      try {
+        const localhostRes = await request(app).get('/api/health').set('Origin', 'http://localhost:3000');
+        expect(localhostRes.headers['access-control-allow-origin']).toBeUndefined();
+
+        const loopbackRes = await request(app).get('/api/health').set('Origin', 'http://127.0.0.1:5173');
+        expect(loopbackRes.headers['access-control-allow-origin']).toBeUndefined();
+
+        // The real production domain must still be trusted.
+        const prodRes = await request(app).get('/api/health').set('Origin', 'https://smme411.biz');
+        expect(prodRes.headers['access-control-allow-origin']).toBe('https://smme411.biz');
+      } finally {
+        process.env.NODE_ENV = originalNodeEnv;
+      }
+    });
   });
 
   describe('3. Webhook Integration & Security Verification', () => {

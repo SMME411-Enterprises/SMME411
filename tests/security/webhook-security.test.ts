@@ -23,7 +23,7 @@ jest.mock('../../backend/shared.js', () => ({
 
 import request from 'supertest';
 import crypto from 'crypto';
-import { app, checkFailFastWebhookSecrets, getMissingSecrets } from '../../backend/server.js';
+import { app, checkFailFastWebhookSecrets, getMissingSecrets, getMissingOptionalIntegrationKeys } from '../../backend/server.js';
 import { verifyMakeSignature } from '../../backend/routes/make.js';
 import { verifyWhatsAppSignature, requireWhatsAppAdminOrAuth } from '../../backend/routes/whatsapp.js';
 
@@ -102,6 +102,28 @@ describe('Webhook & CORS Security Regressions Test Suite', () => {
       expect(process.env.WHATSAPP_WEBHOOK_SECRET).toBe('dev_whatsapp_secret_fallback_smme411');
       expect(process.env.MAKE_WEBHOOK_SECRET).toBe('dev_make_secret_fallback_smme411');
       expect(process.env.ADMIN_API_KEY).toBe('dev_admin_api_key_fallback_smme411');
+    });
+  });
+
+  // GEMINI_API_KEY/SMILE_ID_API_KEY are documented in .env.example but,
+  // unlike the webhook/CSRF secrets above, were never checked anywhere
+  // at startup -- a misconfigured deploy only discovered a dead
+  // AI-advisor or ID-verification feature when a real user hit it live.
+  describe('Optional Integration Key Startup Visibility', () => {
+    test('getMissingOptionalIntegrationKeys reports GEMINI_API_KEY and SMILE_ID_API_KEY when unset', () => {
+      delete process.env.GEMINI_API_KEY;
+      delete process.env.SMILE_ID_API_KEY;
+
+      const missing = getMissingOptionalIntegrationKeys();
+      expect(missing.map((m) => m.key)).toEqual(expect.arrayContaining(['GEMINI_API_KEY', 'SMILE_ID_API_KEY']));
+    });
+
+    test('getMissingOptionalIntegrationKeys reports nothing once both are configured', () => {
+      process.env.GEMINI_API_KEY = 'real-gemini-key';
+      process.env.SMILE_ID_API_KEY = 'real-smile-id-key';
+
+      const missing = getMissingOptionalIntegrationKeys();
+      expect(missing.map((m) => m.key)).not.toEqual(expect.arrayContaining(['GEMINI_API_KEY', 'SMILE_ID_API_KEY']));
     });
   });
 

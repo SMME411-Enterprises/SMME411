@@ -22,7 +22,7 @@ function escapeHtml(value) {
     .replace(/'/g, '&#39;');
 }
 
-// GET /api/email/stats: Retrieve GoDaddy SMTP counts, hourly limits, and logs.
+// GET /api/email/stats: Retrieve Titan SMTP counts, hourly limits, and logs.
 // The logs array carries real recipient addresses and subject lines for
 // every email this server process has sent -- this used to be reachable
 // with no authentication at all, letting anyone see who the platform has
@@ -165,7 +165,7 @@ router.post('/send-test', requireAdminRole, async (req, res) => {
     // This used to hardcode "marketing campaigns always simulate" and
     // "transactional always means real" regardless of what actually
     // happened -- now that ACTIVE_EMAIL_PROVIDER routes both kinds of
-    // send through whichever real provider (SendGrid or GoDaddy SMTP) is
+    // send through whichever real provider (SendGrid or Titan SMTP) is
     // configured, the real signal is result.simulated/result.service.
     let message;
     if (!result.simulated) {

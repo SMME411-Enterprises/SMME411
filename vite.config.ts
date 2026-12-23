@@ -1,12 +1,23 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import { visualizer } from 'rollup-plugin-visualizer';
 import path from 'path';
 
 // https://vitejs.dev/config/
-export default defineConfig({
+// Switched to the function form so `npm run build:analyze` (vite build
+// --mode analyze) can conditionally add the bundle visualizer below --
+// no equivalent `--report` flag exists in Vite itself (it isn't a real
+// CLI option), which previously made that suggestion a no-op.
+export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
+    // Only active for `npm run build:analyze` -- writes a treemap of
+    // real post-minification/gzip/brotli chunk sizes to
+    // dist/bundle-report.html instead of running on every normal build.
+    ...(mode === 'analyze'
+      ? [visualizer({ filename: 'dist/bundle-report.html', gzipSize: true, brotliSize: true, template: 'treemap' })]
+      : []),
     // injectManifest (not generateSW): src/sw.ts is a real, hand-written
     // service worker with its own Background Sync handler for the
     // offline-first action queue -- this just injects the real built
@@ -120,4 +131,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));

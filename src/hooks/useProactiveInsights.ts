@@ -2,6 +2,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../lib/supabase/client';
 import { fetchBusinessProactiveInsights, ProactiveInsight } from '../lib/intelligence/insightsService';
+import { computeCompletedMilestoneIds } from '../lib/ux/celebration-engine';
 
 // The fallback EMP201/VAT201 due dates below used to be computed as
 // "<day> <this month> <this year>" unconditionally -- run on the 20th of
@@ -53,6 +54,12 @@ export function useProactiveInsights(businessId: string = 'default-biz') {
   const [taxDeadlines, setTaxDeadlines] = useState<TaxDeadline[]>([]);
   const [expiringCertificates, setExpiringCertificates] = useState<ExpiringCertificate[]>([]);
   const [fundingAlerts, setFundingAlerts] = useState<FundingAlert[]>([]);
+  // Real milestones this business has actually reached -- same real
+  // signals and the same shared computeCompletedMilestoneIds() definition
+  // HomePortal.tsx uses, never a fabricated/decorative list. A caller
+  // that wants celebration popups passes this straight to
+  // CelebrationEngine's completedMilestoneIds prop.
+  const [completedMilestoneIds, setCompletedMilestoneIds] = useState<string[]>([]);
 
   const loadProactiveData = useCallback(async () => {
     setIsLoading(true);
@@ -203,6 +210,51 @@ export function useProactiveInsights(businessId: string = 'default-biz') {
       } catch (subErr) {
         console.warn('Sub-query error in useProactiveInsights, using fallback standards:', subErr);
       }
+
+      // 3. Real milestone detection -- reads this business's actual
+      // businesses row and certificates, then runs the exact same checks
+      // HomePortal.tsx uses (via the shared computeCompletedMilestoneIds).
+      // No real supplier-contract data source exists yet anywhere in this
+      // app (confirmed: HomePortal.tsx resets `contracts` to [] for every
+      // real signed-in business too), so hasSupplierContract honestly
+      // stays false here rather than guessing.
+      try {
+        const { data: business } = await supabase
+          .from('businesses')
+          .select('trust_score, cipc_active, sars_active, employee_count, created_at, onboarding_completed')
+          .eq('id', businessId)
+          .maybeSingle();
+
+        if (business) {
+          const today = new Date().toISOString().slice(0, 10);
+          const { data: activeCert } = await supabase
+            .from('certificates')
+            .select('id')
+            .eq('business_id', businessId)
+            .eq('status', 'active')
+            .gte('expiry_date', today)
+            .limit(1)
+            .maybeSingle();
+
+          setCompletedMilestoneIds(
+            computeCompletedMilestoneIds({
+              onboardingComplete: !!business.onboarding_completed,
+              trustScore: Number(business.trust_score) || 0,
+              cipcActive: !!business.cipc_active,
+              sarsActive: !!business.sars_active,
+              hasActiveCertificate: !!activeCert,
+              hasSupplierContract: false,
+              employeeCount: Number(business.employee_count) || 0,
+              establishedAt: business.created_at || null,
+            })
+          );
+        } else {
+          setCompletedMilestoneIds([]);
+        }
+      } catch (milestoneErr) {
+        console.warn('Milestone detection query failed in useProactiveInsights:', milestoneErr);
+        setCompletedMilestoneIds([]);
+      }
     } catch (err: any) {
       console.error('Error loading proactive insights:', err);
       setError(err?.message || 'Failed to fetch insights');
@@ -220,6 +272,7 @@ export function useProactiveInsights(businessId: string = 'default-biz') {
     taxDeadlines,
     expiringCertificates,
     fundingAlerts,
+    completedMilestoneIds,
     isLoading,
     error,
     refreshInsights: loadProactiveData

@@ -20,6 +20,7 @@ import { emailQueue, defaultFrom } from '../config/email.js';
 import { emailTemplates } from '../config/email-templates.js';
 import { certificationLevels } from '../../src/lib/certificates/CertificationLevels.js';
 import { logInfo, logWarn } from '../../src/lib/logger.js';
+import { quietAIEngine } from '../../src/lib/ai/quiet-ai-engine.js';
 
 const REMINDER_DAYS = [30, 14, 7];
 const PAGE_SIZE = 1000;
@@ -129,6 +130,25 @@ export async function sendCertificateExpiryReminders() {
         from: defaultFrom
       });
       sent++;
+
+      // At 7 days out this is genuinely urgent (the certificate lapses
+      // within a week) -- also raise it as a real in-app notification via
+      // QuietAIEngine, which decides whether to actually deliver it
+      // against this business's own quiet hours/daily cap/cooldown rather
+      // than just unconditionally inserting a row. The email above already
+      // goes out regardless; this is an additional, rate-limited in-app
+      // channel for the most urgent tier only.
+      if (daysRemaining === 7) {
+        try {
+          await quietAIEngine.notifyIfAppropriate(cert.business_id, {
+            type: 'certificate_expiry',
+            message: `Your ${levelName} Certificate expires in ${daysRemaining} days. Renew now to keep your verified status active.`,
+            urgency: 'critical'
+          });
+        } catch (err) {
+          logWarn(`[CertExpiry] QuietAIEngine notification failed for certification ${cert.id}:`, err.message);
+        }
+      }
     } catch (err) {
       logWarn(`[CertExpiry] Failed to send reminder for certification ${cert.id}:`, err.message);
     }

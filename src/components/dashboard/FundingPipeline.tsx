@@ -100,17 +100,20 @@ export default function FundingPipeline() {
 
   if (loading) {
     return (
-      <Card radius="2xl" padding="lg" className="flex items-center justify-center text-slate-400 text-xs">
-        <Loader2 className="w-4 h-4 animate-spin mr-2" /> Loading your funding pipeline...
+      <Card radius="2xl" padding="lg" className="text-slate-400 text-xs">
+        <h1 className="text-2xl font-black text-slate-100 mb-3">South Africa SMME Funding Pipeline</h1>
+        <div className="flex items-center justify-center">
+          <Loader2 className="w-4 h-4 animate-spin mr-2" /> Loading your funding pipeline...
+        </div>
       </Card>
     );
   }
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-5" id="funding-pipeline-panel">
+    <Card radius="2xl" padding="lg" className="space-y-5" id="funding-pipeline-panel">
 
       <div className="border-b border-slate-800 pb-4">
-        <h3 className="font-extrabold text-slate-100 text-base">South Africa SMME Funding Pipeline</h3>
+        <h1 className="font-extrabold text-slate-100 text-2xl">South Africa SMME Funding Pipeline</h1>
         <p className="text-xxs text-slate-400 font-sans mt-0.5">
           {business?.business_name || 'Your business'} -- real eligibility, based on your actual verification status.
         </p>
@@ -199,6 +202,6 @@ export default function FundingPipeline() {
         ))}
       </div>
 
-    </div>
+    </Card>
   );
 }

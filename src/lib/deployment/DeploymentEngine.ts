@@ -1,6 +1,7 @@
 /**
  * Command Centre One-Click Deployment System
  */
+import { isProd as isProductionEnv } from '../env/isProd';
 
 // No real deploy pipeline (CI test runner, build system, hosting platform
 // API, DB migration runner, or agent orchestration API) is wired up here --
@@ -10,13 +11,6 @@
 // real deployment/rollback/migration occurred when nothing did. Refusing in
 // production and clearly labeling every result as simulated in dev/demo
 // closes that gap without needing an actual CI/CD integration built here.
-const isProductionEnv = (() => {
-  try {
-    return (new Function('return import.meta.env.PROD'))();
-  } catch (e) {
-    return false;
-  }
-})();
 
 export interface DeploymentStepResult {
   step: string;

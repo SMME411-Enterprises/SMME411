@@ -1,4 +1,12 @@
 // src/lib/funding/ApplicationSnapshot.ts
+//
+// NOTE: src/lib/funders/ApplicationProcessor.ts is a second, separate
+// "funding application" model (snake_case DB rows mapped via
+// fromFunderProfileRow, against funder_profiles/funding_applications).
+// That one is the DB-schema-correct path -- it already fixed the
+// camelCase/snake_case PostgREST mismatch this file's shape still has.
+// Treat ApplicationProcessor.ts as canonical for new work until these
+// two are reconciled into one model.
 import { createServerSupabaseClient } from '../supabase/serverClient';
 import { TRUST_SCORE_BASELINE, isFundingReady } from '../score/trustScale';
 

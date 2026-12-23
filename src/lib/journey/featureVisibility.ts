@@ -1,5 +1,10 @@
 // src/lib/journey/featureVisibility.ts
 //
+// NOTE: src/lib/journeys/journey-map.ts is a distinct module -- that one
+// is a static step/screen map per onboarding stage ("I'm Registering",
+// "I'm Starting"...), not the Trust-Score-driven progressive-disclosure
+// engine this directory (src/lib/journey/) holds.
+//
 // The single, coordinated source of truth for which nav categories and
 // sub-tabs a trader can currently see, replacing three previously
 // uncoordinated systems:

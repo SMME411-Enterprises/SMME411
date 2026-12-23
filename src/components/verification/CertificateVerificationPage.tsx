@@ -1,4 +1,4 @@
-// src/app/verify/certificate/[id]/page.tsx
+// src/components/verification/CertificateVerificationPage.tsx
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Shield, AlertTriangle, CheckCircle, Clock, HelpCircle, Download, Share2, Camera, X, RefreshCw, AlertCircle, Maximize, Minimize, Mail, Copy, Check, Zap, ZapOff, Activity, Loader2, QrCode, History, Trash2, Barcode, FileText, Award, Filter, Settings, Bell, BellOff, Building2, CheckCircle2, Sparkles, Calendar, Printer } from 'lucide-react';
@@ -6,29 +6,29 @@ import { motion } from 'motion/react';
 import { useNavigate, useParams } from 'react-router-dom';
 import jsQR from 'jsqr';
 import QRCodeLib from 'qrcode';
-import { supabase } from '../../../../lib/db/supabase';
-import { milestoneReportGenerator } from '../../../../lib/reports/MilestoneReportGenerator';
-import { scanHistoryDB } from '../../../../lib/storage/scan-history-db';
-import { useTimerManager } from '../../../../hooks/useTimerManager';
-import { usePersistentInterval } from '../../../../hooks/usePersistentInterval';
-import { useCertificateExpiry } from '../../../../hooks/useCertificateExpiry';
-import { useVerifySuccessAudio } from '../../../../hooks/useVerifySuccessAudio';
-import { SlidingSponsorStrip } from '../../../../components/sponsors/SlidingSponsorStrip';
-import { generateAndDownloadStorefrontQrPoster } from '../../../../lib/certificates/StorefrontQrPosterGenerator';
-import { downloadVerificationQrPng } from '../../../../lib/certificates/VerificationQrGenerator';
-import { SocialMediaShareWidget } from '../../../../components/verification/SocialMediaShareWidget';
-import { complianceAuditReportGenerator } from '../../../../lib/reports/ComplianceAuditReportGenerator';
-import { ComplianceCoveragePanel } from '../../../../components/certificates/ComplianceCoveragePanel';
-import { ShareCertificateModal } from '../../../../components/certificates/ShareCertificateModal';
-import { Header } from '../../../../components/layout/Header';
-import { Footer } from '../../../../components/layout/Footer';
-import BackButton from '../../../../components/ui/BackButton';
-import { StatusBadge } from '../../../../components/ui/StatusBadge';
-import { RenewalWorkflow } from '../../../../components/verification/RenewalWorkflow';
-import { TrustScoreQuickActions } from '../../../../components/trust/TrustScoreQuickActions';
-import { verificationEngine, VerifiedBusinessDNA } from '../../../../lib/verification/VerifiedDNA';
-import { TRUST_SCORE_BASELINE } from '../../../../lib/score/trustScale';
-import { parseScannedPayload } from '../../../../lib/qr/parseScannedPayload';
+import { supabase } from '../../lib/db/supabase';
+import { milestoneReportGenerator } from '../../lib/reports/MilestoneReportGenerator';
+import { scanHistoryDB } from '../../lib/storage/scan-history-db';
+import { useTimerManager } from '../../hooks/useTimerManager';
+import { usePersistentInterval } from '../../hooks/usePersistentInterval';
+import { useCertificateExpiry } from '../../hooks/useCertificateExpiry';
+import { useVerifySuccessAudio } from '../../hooks/useVerifySuccessAudio';
+import { SlidingSponsorStrip } from '../../components/sponsors/SlidingSponsorStrip';
+import { generateAndDownloadStorefrontQrPoster } from '../../lib/certificates/StorefrontQrPosterGenerator';
+import { downloadVerificationQrPng } from '../../lib/certificates/VerificationQrGenerator';
+import { SocialMediaShareWidget } from '../../components/verification/SocialMediaShareWidget';
+import { complianceAuditReportGenerator } from '../../lib/reports/ComplianceAuditReportGenerator';
+import { ComplianceCoveragePanel } from '../../components/certificates/ComplianceCoveragePanel';
+import { ShareCertificateModal } from '../../components/certificates/ShareCertificateModal';
+import { Header } from '../../components/layout/Header';
+import { Footer } from '../../components/layout/Footer';
+import BackButton from '../../components/ui/BackButton';
+import { StatusBadge } from '../../components/ui/StatusBadge';
+import { RenewalWorkflow } from '../../components/verification/RenewalWorkflow';
+import { TrustScoreQuickActions } from '../../components/trust/TrustScoreQuickActions';
+import { verificationEngine, VerifiedBusinessDNA } from '../../lib/verification/VerifiedDNA';
+import { TRUST_SCORE_BASELINE } from '../../lib/score/trustScale';
+import { parseScannedPayload } from '../../lib/qr/parseScannedPayload';
 
 const AnimatedTrustScore = ({ value }: { value: number }) => {
   const [count, setCount] = useState(0);

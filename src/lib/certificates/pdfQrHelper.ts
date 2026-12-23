@@ -2,7 +2,7 @@
 //
 // Shared helper for embedding a real, scannable QR code (via the `qrcode`
 // library, same as StorefrontQrPosterGenerator.ts/BusinessQRCardGenerator.ts
-// and src/app/verify/certificate/[id]/page.tsx's print view) into a jsPDF
+// and src/components/verification/CertificateVerificationPage.tsx's print view) into a jsPDF
 // document -- the three plain jsPDF report generators
 // (ComplianceAuditReportGenerator.ts's two reports and
 // MilestoneReportGenerator.ts, plus IntegratedCertificate.tsx's

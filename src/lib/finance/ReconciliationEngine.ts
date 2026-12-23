@@ -1,4 +1,8 @@
 // src/lib/finance/ReconciliationEngine.ts
+//
+// NOTE: src/lib/financial/financial-trust-centre.ts is a distinct,
+// real DB-backed module (financial health scoring). This one is the
+// demo/simulation engine -- see below.
 /**
  * SMME411 Reconciliation & Escrow Engine -- DEMO / SIMULATION ONLY.
  * This class holds in-memory mock data only: it has no connection to any

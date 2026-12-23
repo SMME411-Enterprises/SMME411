@@ -1,5 +1,5 @@
 {
-  "src/app/verify/certificate/[id]/page.tsx": {
+  "src/components/verification/CertificateVerificationPage.tsx": {
     "card": 10,
     "modal": 3,
     "badge": 7

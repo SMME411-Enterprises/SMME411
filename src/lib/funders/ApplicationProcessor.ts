@@ -1,4 +1,9 @@
 // src/lib/funders/ApplicationProcessor.ts
+//
+// NOTE: src/lib/funding/ApplicationSnapshot.ts is a second, separate
+// "funding application" model (camelCase FundingApplication.snapshot
+// shape). This file is the canonical one for new work -- see the note
+// at the top of ApplicationSnapshot.ts.
 import { supabase } from '../db/supabase';
 import { api } from '../api/APIClient';
 import { TRUST_SCORE_BASELINE } from '../score/trustScale';

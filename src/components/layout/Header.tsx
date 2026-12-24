@@ -10,6 +10,7 @@ import {
   Store, Calculator, Briefcase, ShieldAlert, PieChart, Globe,
   ShoppingBag, Cpu, FileText, Grid, Server, Layers, Settings, Crown
 } from 'lucide-react';
+import { Card } from '../ui/Card';
 import { LogoSMME411 } from './LogoSMME411';
 import { PLATFORM_IDENTITY } from './PlatformIdentity';
 import NotificationCenter from '../notifications/NotificationCenter';
@@ -937,7 +938,7 @@ export function Header({
 
               {/* Business / Trust info */}
               {isAuthenticated && (businessName || trustScore !== undefined) && (
-                <div className="flex items-center gap-3 p-3 mb-4 bg-slate-900 rounded-xl border border-slate-800">
+                <Card radius="xl" padding="none" className="flex items-center gap-3 p-3 mb-4">
                   {businessName && (
                     <span className="flex items-center gap-2 text-xs text-slate-300 font-medium">
                       <Building2 className="w-3.5 h-3.5 text-slate-500" />
@@ -950,7 +951,7 @@ export function Header({
                       {trustScore}/1000
                     </span>
                   )}
-                </div>
+                </Card>
               )}
 
               {/* Nav groups */}

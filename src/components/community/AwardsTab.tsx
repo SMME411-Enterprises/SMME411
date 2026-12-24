@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { ModalShell } from '../ui/ModalShell';
+import { Card } from '../ui/Card';
 import {
   Award,
   Star,
@@ -369,13 +370,13 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 {Object.entries(NON_CASH_INCENTIVES).map(([key, item]) => (
-                  <div key={key} className="p-3 bg-slate-900 rounded-xl border border-slate-800 space-y-1">
+                  <Card key={key} radius="xl" padding="none" className="p-3 space-y-1">
                     <div className="flex items-center justify-between text-[10px] font-mono font-bold text-slate-300">
                       <span className="capitalize">{key.replace('-', ' ')}</span>
                       <span className="text-emerald-400">R{item.value.toLocaleString()}</span>
                     </div>
                     <p className="text-[10px] text-slate-400">{item.description}</p>
-                  </div>
+                  </Card>
                 ))}
               </div>
             </div>
@@ -400,7 +401,7 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
 
                 <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
                   {/* Province Filter Dropdown */}
-                  <div className="flex items-center gap-1.5 bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-slate-100">
+                  <Card radius="xl" padding="none" className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-slate-100">
                     <MapPin size={14} className="text-amber-400 shrink-0" />
                     <select
                       value={selectedProvince}
@@ -413,10 +414,10 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
                         </option>
                       ))}
                     </select>
-                  </div>
+                  </Card>
 
                   {/* Industry Sector Filter Dropdown */}
-                  <div className="flex items-center gap-1.5 bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-slate-100">
+                  <Card radius="xl" padding="none" className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-slate-100">
                     <Building2 size={14} className="text-amber-400 shrink-0" />
                     <select
                       value={selectedSector}
@@ -429,7 +430,7 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
                         </option>
                       ))}
                     </select>
-                  </div>
+                  </Card>
 
                   {isAdmin && (
                     <button
@@ -710,9 +711,9 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
 
                         return (
                           <div className="space-y-3">
-                            <div className="p-4 bg-slate-900 rounded-xl border border-slate-800 text-xs text-slate-200 font-sans whitespace-pre-wrap leading-relaxed">
+                            <Card radius="xl" padding="sm" className="text-xs text-slate-200 font-sans whitespace-pre-wrap leading-relaxed">
                               {currentText || `No ${socialPlatform} draft was generated for this platform.`}
-                            </div>
+                            </Card>
 
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <button
@@ -755,9 +756,9 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
                                 </button>
                                 {showGeneratedArticle && (
                                   <div className="space-y-2">
-                                    <div className="p-4 bg-slate-900 rounded-xl border border-slate-800 text-xs text-slate-200 font-sans whitespace-pre-wrap leading-relaxed max-h-80 overflow-y-auto">
+                                    <Card radius="xl" padding="sm" className="text-xs text-slate-200 font-sans whitespace-pre-wrap leading-relaxed max-h-80 overflow-y-auto">
                                       {generatedAiArticle}
-                                    </div>
+                                    </Card>
                                     <button
                                       type="button"
                                       onClick={() => {
@@ -780,9 +781,9 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
                       })()
                     ) : (
                       <div className="space-y-3">
-                        <div className="p-4 bg-slate-900 rounded-xl border border-slate-800 text-xs text-slate-500 italic">
+                        <Card radius="xl" padding="sm" className="text-xs text-slate-500 italic">
                           No campaign generated yet for this winner. Click "Auto-Generate Campaign" above to run AgencyInABox.
-                        </div>
+                        </Card>
                         <button
                           type="button"
                           onClick={() => handleRunAiAgencyMarketing(selectedSocialWinner)}
@@ -799,14 +800,14 @@ export function AwardsTab({ triggerNotification }: AwardsTabProps) {
               )}
 
               {/* AI Agent Execution Log */}
-              <div className="p-4 bg-slate-900 rounded-xl border border-slate-800 space-y-2">
+              <Card radius="xl" padding="sm" className="space-y-2">
                 <span className="text-[10px] font-mono text-amber-400 font-bold uppercase tracking-wider block">Agency in a Box System Console Logs:</span>
                 <div className="font-mono text-[11px] text-slate-300 space-y-1 max-h-36 overflow-y-auto">
                   {aiAgencyLog.map((log, lIdx) => (
                     <div key={lIdx} className="leading-snug">{log}</div>
                   ))}
                 </div>
-              </div>
+              </Card>
             </div>
           </div>
         )}

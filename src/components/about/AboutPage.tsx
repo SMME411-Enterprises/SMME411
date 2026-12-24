@@ -481,22 +481,22 @@ export default function AboutPage({ onNavigate, triggerNotification, showChrome 
           </div>
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
-            <div className="p-5 bg-slate-900 border border-slate-800 rounded-2xl space-y-1">
+            <Card radius="2xl" padding="none" className="p-5 space-y-1">
               <div className="text-2xl font-black text-emerald-400 font-mono">{impactStats ? impactStats.total_businesses.toLocaleString() : '—'}</div>
               <div className="text-[10px] text-slate-400">Businesses Registered</div>
-            </div>
-            <div className="p-5 bg-slate-900 border border-slate-800 rounded-2xl space-y-1">
+            </Card>
+            <Card radius="2xl" padding="none" className="p-5 space-y-1">
               <div className="text-2xl font-black text-emerald-400 font-mono">{impactStats ? `R ${impactStats.total_funding_unlocked.toLocaleString()}` : '—'}</div>
               <div className="text-[10px] text-slate-400">Funding Unlocked</div>
-            </div>
-            <div className="p-5 bg-slate-900 border border-slate-800 rounded-2xl space-y-1">
+            </Card>
+            <Card radius="2xl" padding="none" className="p-5 space-y-1">
               <div className="text-2xl font-black text-emerald-400 font-mono">{impactStats ? impactStats.jobs_created.toLocaleString() : '—'}</div>
               <div className="text-[10px] text-slate-400">Jobs Created</div>
-            </div>
-            <div className="p-5 bg-slate-900 border border-slate-800 rounded-2xl space-y-1">
+            </Card>
+            <Card radius="2xl" padding="none" className="p-5 space-y-1">
               <div className="text-2xl font-black text-emerald-400 font-mono">{impactStats ? impactStats.businesses_funded.toLocaleString() : '—'}</div>
               <div className="text-[10px] text-slate-400">Businesses Funded</div>
-            </div>
+            </Card>
           </div>
         </section>
 
@@ -958,7 +958,7 @@ export default function AboutPage({ onNavigate, triggerNotification, showChrome 
       {/* Ecosystem Hub Playgrounds Modal */}
       {activeEcosystemTab && (
         <div className="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-[100] flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-2xl w-full p-6 shadow-2xl relative animate-fade-in text-left flex flex-col max-h-[90vh]">
+          <Card radius="3xl" padding="md" className="max-w-2xl w-full shadow-2xl relative animate-fade-in text-left flex flex-col max-h-[90vh]">
             
             {/* Close Button */}
             <button
@@ -1442,7 +1442,7 @@ export default function AboutPage({ onNavigate, triggerNotification, showChrome 
               </button>
             </div>
 
-          </div>
+          </Card>
         </div>
       )}
 

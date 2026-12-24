@@ -1099,7 +1099,7 @@ export function FreeBenefitsHub({
             <div className="p-4 space-y-4 font-mono text-xxs text-left text-slate-400 leading-normal">
               
               {/* TRIGGER COMPONENT */}
-              <div className="bg-slate-900 p-3.5 rounded-xl border border-slate-800 space-y-3">
+              <Card radius="xl" padding="none" className="p-3.5 space-y-3">
                 <div className="space-y-1">
                   <span className="text-[9px] uppercase font-black text-slate-500 tracking-wider block">TRIGGER ECOSYSTEM CRONS</span>
                   <p className="text-[11px] text-slate-300">Simulate incoming signup webhook trigger which invokes the continuous benefit crons instantly without dev delay.</p>
@@ -1140,10 +1140,10 @@ export function FreeBenefitsHub({
                     Reset Sandbox
                   </button>
                 </div>
-              </div>
+              </Card>
 
               {/* LOGS DISPLAY SCREEN */}
-              <div className="space-y-1.5 bg-slate-900 border border-slate-800 p-3 rounded-xl max-h-[180px] overflow-y-auto scrollbar-none">
+              <Card radius="xl" padding="none" className="space-y-1.5 p-3 max-h-[180px] overflow-y-auto scrollbar-none">
                 <div className="flex items-center justify-between border-b border-slate-800 pb-1.5 mb-1.5">
                   <span className="text-[9px] text-slate-500 font-bold uppercase">Broker Telemetry Feed Logs</span>
                   <span className="text-[9px] text-slate-400">Step: {simulationStep}/4</span>
@@ -1159,7 +1159,7 @@ export function FreeBenefitsHub({
                     <span>Executing strategic pipeline logic...</span>
                   </div>
                 )}
-              </div>
+              </Card>
 
               {/* AUTOMATION WARNING NOTE */}
               <div className="bg-slate-900/60 p-3.5 rounded-xl border border-slate-800/50 flex gap-3 text-slate-400 leading-relaxed text-xxs">
@@ -1183,7 +1183,7 @@ export function FreeBenefitsHub({
       {/* MODAL 1: VIEW BENEFIT REPORT GENERATION DETAILS */}
       {activePreviewBenefit && (
         <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl animate-scale-in">
+          <Card radius="2xl" padding="none" className="w-full max-w-lg shadow-2xl animate-scale-in">
             
             <div className="bg-gradient-to-r from-slate-950 to-indigo-950/50 p-5 border-b border-slate-800 flex justify-between items-center text-left">
               <div className="space-y-1">
@@ -1273,14 +1273,14 @@ export function FreeBenefitsHub({
 
             </div>
 
-          </div>
+          </Card>
         </div>
       )}
 
       {/* MODAL 2: UPGRADE PREMIUM OPTION */}
       {showUpgradeModal && upgradeTarget && (
         <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl animate-scale-in">
+          <Card radius="2xl" padding="none" className="w-full max-w-md shadow-2xl animate-scale-in">
             
             <div className="bg-gradient-to-r from-slate-950 to-emerald-950/40 p-5 border-b border-slate-800 flex justify-between items-center text-left">
               <div className="space-y-1">
@@ -1363,7 +1363,7 @@ export function FreeBenefitsHub({
 
             </div>
 
-          </div>
+          </Card>
         </div>
       )}
 

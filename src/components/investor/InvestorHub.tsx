@@ -1,6 +1,7 @@
 // src/components/investor/InvestorHub.tsx
 import React, { useState, useEffect } from 'react';
 import { StatusBadge } from '../ui/StatusBadge';
+import { Card } from '../ui/Card';
 import { 
   AreaChart, 
   Area, 
@@ -368,7 +369,7 @@ export function InvestorHub({ onTriggerNotification, onNavigateToTab }: Investor
                 </div>
 
                 {/* Region Selector */}
-                <div className="flex items-center gap-2 bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-800">
+                <Card radius="xl" padding="none" className="flex items-center gap-2 px-3 py-1.5">
                   <MapPin className="w-3.5 h-3.5 text-indigo-400" />
                   <select
                     value={selectedRegion}
@@ -381,7 +382,7 @@ export function InvestorHub({ onTriggerNotification, onNavigateToTab }: Investor
                     <option value="umlazi" className="bg-slate-900 text-slate-100">Umlazi & KwaMashu (KZN)</option>
                     <option value="mdantsane" className="bg-slate-900 text-slate-100">Mdantsane & Ibhayi (EC)</option>
                   </select>
-                </div>
+                </Card>
               </div>
 
               {/* Recharts Area Chart */}
@@ -526,7 +527,7 @@ export function InvestorHub({ onTriggerNotification, onNavigateToTab }: Investor
               </div>
 
               {/* Geographic Dropdown */}
-              <div className="flex items-center gap-2 bg-slate-900 p-2 rounded-xl border border-slate-800">
+              <Card radius="xl" padding="none" className="flex items-center gap-2 p-2">
                 <Filter className="w-4 h-4 text-indigo-400" />
                 <span className="text-xs text-slate-400 font-mono font-bold">Select Region:</span>
                 <select
@@ -540,7 +541,7 @@ export function InvestorHub({ onTriggerNotification, onNavigateToTab }: Investor
                   <option value="umlazi">Umlazi & KwaMashu (KwaZulu-Natal)</option>
                   <option value="mdantsane">Mdantsane & Ibhayi (Eastern Cape)</option>
                 </select>
-              </div>
+              </Card>
             </div>
 
             {/* Regional Chart */}

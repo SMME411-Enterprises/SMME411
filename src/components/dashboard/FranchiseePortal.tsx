@@ -749,22 +749,22 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
 
                 <div>
                   <h5 className="font-black text-slate-500 uppercase font-mono text-[9px] tracking-wider block mb-1">Expected Outputs Generated on Success:</h5>
-                  <div className="bg-slate-900 border border-slate-800 p-3 rounded-xl space-y-1.5 font-mono text-[9px] text-slate-300">
+                  <Card radius="xl" padding="none" className="p-3 space-y-1.5 font-mono text-[9px] text-slate-300">
                     {selectedWorkflow.outputList.map((out, oIdx) => (
                       <div key={oIdx} className="flex items-start gap-1">
                         <span className="text-indigo-400 select-none">&bull;</span>
                         <span>{out}</span>
                       </div>
                     ))}
-                  </div>
+                  </Card>
                 </div>
 
                 <div className="space-y-1.5">
                   <h5 className="font-black text-slate-500 uppercase font-mono text-[9px] tracking-wider block">Manual CLI Execute Hook (Agency-in-a-BOX)</h5>
-                  <div className="bg-slate-900 border border-slate-800 px-3 py-2 rounded-xl flex items-center justify-between font-mono text-[10px] text-pink-300">
+                  <Card radius="xl" padding="none" className="px-3 py-2 flex items-center justify-between font-mono text-[10px] text-pink-300">
                     <span>{selectedWorkflow.actionCommand}</span>
                     <span className="text-[8px] bg-slate-950 px-1.5 py-0.5 rounded text-slate-500 border border-slate-800 uppercase">CLI SHELL ONLY</span>
-                  </div>
+                  </Card>
                 </div>
 
                 {/* INTERACTIVE WORKFLOW INPUT CUSTOMIZATION */}
@@ -1059,13 +1059,13 @@ export default function FranchiseePortal({ businessInfo, triggerNotification, on
         </div>
 
         {/* LOG SCREEN CONTROLLER */}
-        <div className="bg-slate-900 p-4 rounded-xl border border-slate-800 font-mono text-[10px] text-slate-300 space-y-1.5 max-h-[180px] overflow-y-auto scrollbar-none">
+        <Card radius="xl" padding="sm" className="font-mono text-[10px] text-slate-300 space-y-1.5 max-h-[180px] overflow-y-auto scrollbar-none">
           {consoleLogs.map((log, lIdx) => (
             <div key={lIdx} className="leading-normal whitespace-pre-wrap">
               {log}
             </div>
           ))}
-        </div>
+        </Card>
         <p className="text-[9px] text-slate-500 text-right">
           Listening on PayFast Callback route: <code className="text-indigo-400">/api/webhooks/payfast?scenario=WORKFLOW_PURCHASE</code>
         </p>

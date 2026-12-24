@@ -437,9 +437,9 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
 
               {isTyping && (
                 <div className="flex justify-start">
-                  <div className="bg-slate-900 border border-slate-800 rounded-2xl p-3 rounded-tl-none animate-pulse">
+                  <Card radius="2xl" padding="none" className="p-3 rounded-tl-none animate-pulse">
                     <span className="text-[9px] text-slate-500 font-bold font-mono">Assistant typing...</span>
-                  </div>
+                  </Card>
                 </div>
               )}
 
@@ -495,7 +495,7 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
           </div>
 
           {/* INTEGRATED COMMUNICATION & ZAR PAYMENT GATEWAY ACTION HUB */}
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 space-y-4 relative overflow-hidden" id="wa-campaign-billing-hub">
+          <Card radius="3xl" padding="sm" className="space-y-4 relative overflow-hidden" id="wa-campaign-billing-hub">
             <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-500/5 rounded-full blur-2xl pointer-events-none"></div>
             
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
@@ -700,7 +700,7 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
                 )}
               </div>
             </div>
-          </div>
+          </Card>
 
           {/* SIMULATED GATEWAY CHECKOUT MODAL OVERLAY (SOUTH AFRICAN POPUP PREVIEW) */}
           {activeGatewayRequest && (
@@ -846,7 +846,7 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
           )}
 
           {/* AUDITED DATA & HISTORICAL REPORTS DOWNLOADER */}
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 space-y-4">
+          <Card radius="3xl" padding="sm" className="space-y-4">
             <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
               <FileSpreadsheet className="w-4.5 h-4.5 text-pink-400" />
               <h3 className="font-extrabold text-sm text-slate-100">Download Shop Progress Reports</h3>
@@ -880,10 +880,10 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
                 <span>{downloadSuccess}</span>
               </div>
             )}
-          </div>
+          </Card>
 
           {/* VIEW-ONLY TRANSACTION RECORD */}
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 space-y-4">
+          <Card radius="3xl" padding="sm" className="space-y-4">
             <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
               <History className="w-4.5 h-4.5 text-purple-400" />
               <h3 className="font-extrabold text-sm text-slate-100">Historical Sync Log</h3>
@@ -934,7 +934,7 @@ export function WhatsAppFirstDashboard({ businessInfo, triggerNotification }: Wh
                 To change these shop records or add a new cash sale, please type the command on your smartphone inside the WhatsApp simulator. You can only record new sales by messaging on WhatsApp, which helps you build a great daily habit!
               </span>
             </div>
-          </div>
+          </Card>
 
         </div>
 

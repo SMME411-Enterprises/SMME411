@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { Header } from '../layout/Header';
 import { Footer } from '../layout/Footer';
+import { Card } from '../ui/Card';
 import {
   BookOpen, Calendar, User, Clock, ArrowRight, ArrowLeft, 
   Search, SlidersHorizontal, ThumbsUp, Sparkles, MessageSquare, 
@@ -1152,7 +1153,7 @@ export function BlogPage() {
                     ) : generatedBlogPreview ? (
                       <div className="space-y-4 animate-fade-in text-left max-h-[400px] overflow-y-auto pr-1">
                         {/* Title and metadata */}
-                        <div className="p-3 bg-slate-900 border border-slate-800 rounded-xl space-y-1">
+                        <Card radius="xl" padding="none" className="p-3 space-y-1">
                           <span className="text-[8px] font-mono font-bold text-indigo-400 uppercase tracking-wider bg-indigo-950/40 px-1.5 py-0.5 rounded border border-indigo-900/30">
                             {generatedBlogPreview.category}
                           </span>
@@ -1164,7 +1165,7 @@ export function BlogPage() {
                             <span>•</span>
                             <span>{generatedBlogPreview.readTime}</span>
                           </div>
-                        </div>
+                        </Card>
 
                         {/* Snippet / Content Preview */}
                         <div className="space-y-2 text-xxs leading-relaxed text-slate-300">

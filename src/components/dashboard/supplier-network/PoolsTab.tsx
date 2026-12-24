@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { Supplier, WholesaleItem } from '../../../types';
 import { StatusBadge } from '../../ui/StatusBadge';
+import { Card } from '../../ui/Card';
 
 export interface Campaign {
   id: string;
@@ -561,7 +562,7 @@ export function PoolsTab({
       </div>
 
       {/* 6. FINANCIAL FLEXIBILITY LAYER */}
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-4" id="financial-flex-layer">
+      <Card radius="3xl" padding="sm" className="shadow-xl space-y-4" id="financial-flex-layer">
         <div className="flex items-center gap-2 border-b border-slate-800 pb-2 mt-1">
           <CreditCard className="w-5 h-5 text-indigo-400" />
           <div>
@@ -679,10 +680,10 @@ export function PoolsTab({
           </div>
 
         </div>
-      </div>
+      </Card>
 
       {/* ACTIVE MERCHANTS AND MARKETPLACE SEARCH DIRECTORIES */}
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-4 font-sans" id="supplier-directory-card">
+      <Card radius="3xl" padding="sm" className="shadow-xl space-y-4 font-sans" id="supplier-directory-card">
         <div className="flex items-center justify-between border-b border-slate-800 pb-3 mt-1">
           <div className="flex items-center gap-2">
             <Truck className="w-5 h-5 text-sky-400 animate-pulse" />
@@ -737,10 +738,10 @@ export function PoolsTab({
             </div>
           ))}
         </div>
-      </div>
+      </Card>
 
       {/* WHOLESALE STOCK CATALOGUE */}
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-4 font-sans" id="wholesale-marketplace-items">
+      <Card radius="3xl" padding="sm" className="shadow-xl space-y-4 font-sans" id="wholesale-marketplace-items">
         <div className="flex items-center justify-between border-b border-slate-800 pb-3">
           <h3 className="text-sm font-extrabold text-slate-100 uppercase tracking-wide">Stock Purchasing Catalogue</h3>
           <span className="text-[10px] text-slate-400 uppercase font-mono bg-slate-950 px-2 py-0.5 border border-slate-800 rounded">
@@ -778,10 +779,10 @@ export function PoolsTab({
             </div>
           ))}
         </div>
-      </div>
+      </Card>
 
       {/* COOPERATIVE BULLETIN & SHARED BOARD */}
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-4 font-sans animate-fade-in" id="cooperative-bulletin-board">
+      <Card radius="3xl" padding="sm" className="shadow-xl space-y-4 font-sans animate-fade-in" id="cooperative-bulletin-board">
         <div className="flex items-center justify-between border-b border-slate-800 pb-3">
           <div className="flex items-center gap-2">
             <Users className="w-5 h-5 text-indigo-400" />
@@ -834,7 +835,7 @@ export function PoolsTab({
             </div>
           ))}
         </div>
-      </div>
+      </Card>
 
     </div>
   );

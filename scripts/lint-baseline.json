@@ -1,0 +1,1130 @@
+{
+  "src/App.tsx": {
+    "any": 2,
+    "consoleLog": 0
+  },
+  "src/__tests__/app.test.ts": {
+    "any": 5,
+    "consoleLog": 0
+  },
+  "src/__tests__/engines.test.ts": {
+    "any": 2,
+    "consoleLog": 0
+  },
+  "src/components/GlobalAssistant.tsx": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/components/HomePortal.tsx": {
+    "any": 10,
+    "consoleLog": 1
+  },
+  "src/components/about/AboutPage.tsx": {
+    "any": 2,
+    "consoleLog": 0
+  },
+  "src/components/admin/AutomationDashboard.tsx": {
+    "any": 7,
+    "consoleLog": 0
+  },
+  "src/components/admin/BackendAccessGuard.tsx": {
+    "any": 2,
+    "consoleLog": 0
+  },
+  "src/components/admin/EmailUsageWidget.tsx": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/components/admin/EnvironmentConfig.tsx": {
+    "any": 4,
+    "consoleLog": 0
+  },
+  "src/components/admin/MunicipalPermitReviewPanel.tsx": {
+    "any": 3,
+    "consoleLog": 0
+  },
+  "src/components/admin/NfcAuditTable.tsx": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/components/admin/ObsidianAdminHub.tsx": {
+    "any": 2,
+    "consoleLog": 0
+  },
+  "src/components/admin/OpsConsole.tsx": {
+    "any": 15,
+    "consoleLog": 0
+  },
+  "src/components/admin/OwnerGovernanceHub.tsx": {
+    "any": 3,
+    "consoleLog": 0
+  },
+  "src/components/admin/SponsorListingReviewPanel.tsx": {
+    "any": 2,
+    "consoleLog": 0
+  },
+  "src/components/admin/TrustStackDashboard.tsx": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/components/admin/VerificationReviewQueue.tsx": {
+    "any": 2,
+    "consoleLog": 0
+  },
+  "src/components/admin/WhatChimpIntegrationDashboard.tsx": {
+    "any": 5,
+    "consoleLog": 0
+  },
+  "src/components/admin/governance/EditStakeholderModal.tsx": {
+    "any": 2,
+    "consoleLog": 0
+  },
+  "src/components/admin/governance/OnboardStakeholderModal.tsx": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/components/admin/governance/StakeholdersTab.tsx": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/components/admin/ops-console/OverviewTab.tsx": {
+    "any": 4,
+    "consoleLog": 0
+  },
+  "src/components/agency/AgencyPortal.tsx": {
+    "any": 2,
+    "consoleLog": 0
+  },
+  "src/components/agency/ReferralLanding.tsx": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/components/agent/AgentSelfCorrectionModal.tsx": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/components/agent/CsvBatchImporter.tsx": {
+    "any": 2,
+    "consoleLog": 0
+  },
+  "src/components/agent/FieldAgentAccessGuard.tsx": {
+    "any": 2,
+    "consoleLog": 0
+  },
+  "src/components/agent/FieldAgentApp.tsx": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/components/agent/InteractiveVisitsMap.tsx": {
+    "any": 3,
+    "consoleLog": 0
+  },
+  "src/components/agent/NfcComplianceAuditTrail.tsx": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/components/agent/OfflineCertScannerModal.tsx": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/components/agent/PerformanceDashboard.tsx": {
+    "any": 2,
+    "consoleLog": 0
+  },
+  "src/components/agent/PreShiftChecklist.tsx": {
+    "any": 2,
+    "consoleLog": 0
+  },
+  "src/components/agent/QrComplianceScannerModal.tsx": {
+    "any": 5,
+    "consoleLog": 0
+  },
+  "src/components/agent/ShiftSummaryDashboard.tsx": {
+    "any": 7,
+    "consoleLog": 0
+  },
+  "src/components/agent/SyncFailureBreakdownChart.tsx": {
+    "any": 5,
+    "consoleLog": 0
+  },
+  "src/components/agent/field/AgentDispatchCommsHeader.tsx": {
+    "any": 5,
+    "consoleLog": 0
+  },
+  "src/components/agent/field/AgentHardwareNfcModal.tsx": {
+    "any": 5,
+    "consoleLog": 0
+  },
+  "src/components/agent/field/AgentQueueModalsAndToasts.tsx": {
+    "any": 3,
+    "consoleLog": 0
+  },
+  "src/components/agent/field/AgentSyncSummaryModal.tsx": {
+    "any": 3,
+    "consoleLog": 0
+  },
+  "src/components/agent/field/BulkCertificateScannerModal.tsx": {
+    "any": 5,
+    "consoleLog": 0
+  },
+  "src/components/agent/field/FieldOnboardTab.tsx": {
+    "any": 3,
+    "consoleLog": 0
+  },
+  "src/components/agent/field/FieldSyncTab.tsx": {
+    "any": 2,
+    "consoleLog": 0
+  },
+  "src/components/agent/field/FieldVisitsTab.tsx": {
+    "any": 10,
+    "consoleLog": 0
+  },
+  "src/components/agent/field/ItemizedSyncQueueTracker.tsx": {
+    "any": 4,
+    "consoleLog": 0
+  },
+  "src/components/agent/hooks/useFieldAgentDispatchComms.ts": {
+    "any": 4,
+    "consoleLog": 0
+  },
+  "src/components/agent/hooks/useFieldAgentOfflineSync.ts": {
+    "any": 8,
+    "consoleLog": 0
+  },
+  "src/components/agent/hooks/useFieldAgentRegistration.ts": {
+    "any": 5,
+    "consoleLog": 0
+  },
+  "src/components/agent/hooks/useFieldAgentShiftAndNfc.ts": {
+    "any": 6,
+    "consoleLog": 0
+  },
+  "src/components/agent/hooks/useFieldAgentShiftReport.ts": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/components/agent/hooks/useFieldAgentVisits.ts": {
+    "any": 5,
+    "consoleLog": 0
+  },
+  "src/components/agents/AgentOrchestratorPanel.tsx": {
+    "any": 4,
+    "consoleLog": 0
+  },
+  "src/components/ai/AIAdvisorDashboard.tsx": {
+    "any": 5,
+    "consoleLog": 0
+  },
+  "src/components/ai/AIBusinessManager.tsx": {
+    "any": 2,
+    "consoleLog": 0
+  },
+  "src/components/ai/GrowthTrendsWidget.tsx": {
+    "any": 5,
+    "consoleLog": 0
+  },
+  "src/components/ai/HighStakesConfirmationDialog.tsx": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/components/auth/GoogleOAuthButton.tsx": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/components/auth/ResetPasswordPage.tsx": {
+    "any": 2,
+    "consoleLog": 0
+  },
+  "src/components/banking/BankConnectWorkspace.tsx": {
+    "any": 8,
+    "consoleLog": 0
+  },
+  "src/components/command-centre/FinancialChart.tsx": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/components/command-centre/MarketRadar.tsx": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/components/command-centre/PredictionChart.tsx": {
+    "any": 2,
+    "consoleLog": 0
+  },
+  "src/components/command-centre/tabs/BusinessAdvisorTab.tsx": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/components/command-centre/tabs/DailyOperationsTab.tsx": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/components/command-centre/tabs/IntegrationsTab.tsx": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/components/commerce/CoreCommerceDashboard.tsx": {
+    "any": 15,
+    "consoleLog": 0
+  },
+  "src/components/common/WebShareButton.tsx": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/components/community/AwardsTab.tsx": {
+    "any": 4,
+    "consoleLog": 0
+  },
+  "src/components/community/ForumTab.tsx": {
+    "any": 4,
+    "consoleLog": 0
+  },
+  "src/components/community/MentorshipTab.tsx": {
+    "any": 2,
+    "consoleLog": 0
+  },
+  "src/components/community/StokvelsTab.tsx": {
+    "any": 2,
+    "consoleLog": 0
+  },
+  "src/components/compliance/BeneficialOwnership.tsx": {
+    "any": 5,
+    "consoleLog": 0
+  },
+  "src/components/compliance/ComplianceTracker.tsx": {
+    "any": 8,
+    "consoleLog": 0
+  },
+  "src/components/compliance/RealMunicipalLicenceApplication.tsx": {
+    "any": 2,
+    "consoleLog": 0
+  },
+  "src/components/compliance/tracker/CertificationTab.tsx": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/components/compliance/tracker/MunicipalPermitTab.tsx": {
+    "any": 2,
+    "consoleLog": 0
+  },
+  "src/components/compliance/tracker/SlaTab.tsx": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/components/crm/CRMOutreachModal.tsx": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/components/crm/CRMPage.tsx": {
+    "any": 17,
+    "consoleLog": 0
+  },
+  "src/components/dashboard/BookkeepingModule.tsx": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/components/dashboard/FranchiseePortal.tsx": {
+    "any": 4,
+    "consoleLog": 0
+  },
+  "src/components/dashboard/FreeBenefitsHub.tsx": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/components/dashboard/FundingPipeline.tsx": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/components/dashboard/GrowthMetrics.tsx": {
+    "any": 2,
+    "consoleLog": 0
+  },
+  "src/components/dashboard/IdeaValidatorTool.tsx": {
+    "any": 2,
+    "consoleLog": 0
+  },
+  "src/components/dashboard/MasterDashboard.tsx": {
+    "any": 6,
+    "consoleLog": 0
+  },
+  "src/components/dashboard/StakeholderOutreach.tsx": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/components/dashboard/SupplierNetwork.tsx": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/components/dashboard/TransformationDashboard.tsx": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/components/dashboard/ValueDashboard.tsx": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/components/dashboard/WhatsAppFirstDashboard.tsx": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/components/dashboard/WhatsAppOS.tsx": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/components/dashboard/WidgetGrid.tsx": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/components/dashboard/WidgetSelector.tsx": {
+    "any": 2,
+    "consoleLog": 0
+  },
+  "src/components/dashboard/idea-validator/BlueprintTab.tsx": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/components/dashboard/idea-validator/BusinessPlanModal.tsx": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/components/dashboard/idea-validator/FinancialsTab.tsx": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/components/dashboard/idea-validator/SwotTab.tsx": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/components/dashboard/idea-validator/ValidationResultsPanel.tsx": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/components/dashboard/stakeholder-outreach/CrmTab.tsx": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/components/dashboard/stakeholder-outreach/ManualsTab.tsx": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/components/directory/DirectorySearch.tsx": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/components/docs/DeveloperDocsPage.tsx": {
+    "any": 4,
+    "consoleLog": 0
+  },
+  "src/components/ecosystem/EcosystemPortsHub.tsx": {
+    "any": 3,
+    "consoleLog": 0
+  },
+  "src/components/education/certifications/CertificationCentre.tsx": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/components/email/EmailDashboard.tsx": {
+    "any": 3,
+    "consoleLog": 0
+  },
+  "src/components/financial/FinancialTrustCentre.tsx": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/components/funding/FunderHub.tsx": {
+    "any": 9,
+    "consoleLog": 0
+  },
+  "src/components/funding/funder-hub/OnboardingWizard.tsx": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/components/home/FAQSection.tsx": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/components/home/HeroSection.tsx": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/components/home/QuickActionGrid.tsx": {
+    "any": 2,
+    "consoleLog": 0
+  },
+  "src/components/home-portal/HomeTab.tsx": {
+    "any": 2,
+    "consoleLog": 0
+  },
+  "src/components/home-portal/OtherTabsDispatcher.tsx": {
+    "any": 2,
+    "consoleLog": 0
+  },
+  "src/components/intelligence/BusinessIntelligenceDashboard.tsx": {
+    "any": 4,
+    "consoleLog": 0
+  },
+  "src/components/intelligence/MarketplaceInsightsCard.tsx": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/components/intelligence/NetworkInsights.tsx": {
+    "any": 9,
+    "consoleLog": 0
+  },
+  "src/components/investor/InvestorDashboard.tsx": {
+    "any": 5,
+    "consoleLog": 0
+  },
+  "src/components/investor/InvestorHub.tsx": {
+    "any": 6,
+    "consoleLog": 0
+  },
+  "src/components/layout/Header.tsx": {
+    "any": 0,
+    "consoleLog": 1
+  },
+  "src/components/legal/LegalHub.tsx": {
+    "any": 2,
+    "consoleLog": 1
+  },
+  "src/components/legal/POPIADashboard.tsx": {
+    "any": 2,
+    "consoleLog": 0
+  },
+  "src/components/modules/PlatformModulesHub.tsx": {
+    "any": 7,
+    "consoleLog": 0
+  },
+  "src/components/municipality/EnhancedMunicipalityOS.tsx": {
+    "any": 4,
+    "consoleLog": 0
+  },
+  "src/components/municipality/MunicipalityOS.tsx": {
+    "any": 12,
+    "consoleLog": 0
+  },
+  "src/components/obsidian/ObsidianHub.tsx": {
+    "any": 3,
+    "consoleLog": 0
+  },
+  "src/components/onboarding/BusinessHealthCheck.tsx": {
+    "any": 3,
+    "consoleLog": 0
+  },
+  "src/components/onboarding/First15Minutes.tsx": {
+    "any": 2,
+    "consoleLog": 0
+  },
+  "src/components/onboarding/JourneyPipelineTester.tsx": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/components/onboarding/OnboardingWizard.tsx": {
+    "any": 15,
+    "consoleLog": 1
+  },
+  "src/components/onboarding/PathSelection.tsx": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/components/partners/PartnerApplicationForm.tsx": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/components/partners/PartnerPortal.tsx": {
+    "any": 10,
+    "consoleLog": 0
+  },
+  "src/components/partners/PendingApplicationsPanel.tsx": {
+    "any": 4,
+    "consoleLog": 0
+  },
+  "src/components/public/BusinessDirectory.tsx": {
+    "any": 0,
+    "consoleLog": 1
+  },
+  "src/components/public/BusinessQRCardModal.tsx": {
+    "any": 2,
+    "consoleLog": 0
+  },
+  "src/components/public/PublicBusinessProfile.tsx": {
+    "any": 5,
+    "consoleLog": 0
+  },
+  "src/components/revenue/RevenueDashboard.tsx": {
+    "any": 4,
+    "consoleLog": 0
+  },
+  "src/components/spaza/KazangServices.tsx": {
+    "any": 2,
+    "consoleLog": 0
+  },
+  "src/components/spaza/TransactionHistory.tsx": {
+    "any": 2,
+    "consoleLog": 0
+  },
+  "src/components/spaza/WalletBalance.tsx": {
+    "any": 2,
+    "consoleLog": 0
+  },
+  "src/components/stories/PublicSuccessStories.tsx": {
+    "any": 3,
+    "consoleLog": 0
+  },
+  "src/components/trust/IdentityVerification.tsx": {
+    "any": 2,
+    "consoleLog": 0
+  },
+  "src/components/trust/SARSVerification.tsx": {
+    "any": 2,
+    "consoleLog": 0
+  },
+  "src/components/trust/TrustCentre.tsx": {
+    "any": 5,
+    "consoleLog": 0
+  },
+  "src/components/trust/TrustGrowthD3Dashboard.tsx": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/components/ui/EmptyState.tsx": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/components/verification/AuditDisplay.tsx": {
+    "any": 2,
+    "consoleLog": 0
+  },
+  "src/components/verification/AuditLog.tsx": {
+    "any": 2,
+    "consoleLog": 0
+  },
+  "src/components/verification/BankStatementUpload.tsx": {
+    "any": 3,
+    "consoleLog": 0
+  },
+  "src/components/verification/BankVerification.tsx": {
+    "any": 4,
+    "consoleLog": 0
+  },
+  "src/components/verification/CertificateVerificationPage.tsx": {
+    "any": 12,
+    "consoleLog": 1
+  },
+  "src/components/verification/QRScanner.tsx": {
+    "any": 6,
+    "consoleLog": 0
+  },
+  "src/components/verification/QrScannerModal.tsx": {
+    "any": 6,
+    "consoleLog": 0
+  },
+  "src/components/verification/SocialMediaShareWidget.tsx": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/components/verification/VerificationPipeline.tsx": {
+    "any": 5,
+    "consoleLog": 0
+  },
+  "src/components/verification/VerifyPage.tsx": {
+    "any": 15,
+    "consoleLog": 0
+  },
+  "src/components/verification/verify-page/ComplianceDocumentsLedger.tsx": {
+    "any": 5,
+    "consoleLog": 0
+  },
+  "src/components/verification/verify-page/SearchPanel.tsx": {
+    "any": 2,
+    "consoleLog": 0
+  },
+  "src/components/verification/verify-page/types.ts": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/components/wallet/WalletDashboard.tsx": {
+    "any": 4,
+    "consoleLog": 0
+  },
+  "src/hooks/usePersistentInterval.ts": {
+    "any": 1,
+    "consoleLog": 1
+  },
+  "src/hooks/useProactiveInsights.ts": {
+    "any": 4,
+    "consoleLog": 0
+  },
+  "src/hooks/useVerifySuccessAudio.ts": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/lib/AuthContext.tsx": {
+    "any": 4,
+    "consoleLog": 0
+  },
+  "src/lib/agency.ts": {
+    "any": 0,
+    "consoleLog": 2
+  },
+  "src/lib/agents/afternoon-operations.ts": {
+    "any": 3,
+    "consoleLog": 0
+  },
+  "src/lib/agents/agent-context.ts": {
+    "any": 13,
+    "consoleLog": 0
+  },
+  "src/lib/agents/agent-orchestrator.ts": {
+    "any": 12,
+    "consoleLog": 2
+  },
+  "src/lib/agents/compliance-agent.ts": {
+    "any": 2,
+    "consoleLog": 0
+  },
+  "src/lib/agents/executive-briefing.ts": {
+    "any": 25,
+    "consoleLog": 0
+  },
+  "src/lib/agents/growth-agent.ts": {
+    "any": 3,
+    "consoleLog": 1
+  },
+  "src/lib/agents/knowledge-loader.ts": {
+    "any": 7,
+    "consoleLog": 1
+  },
+  "src/lib/agents/morning-operations.ts": {
+    "any": 2,
+    "consoleLog": 0
+  },
+  "src/lib/agents/sales-agent.ts": {
+    "any": 23,
+    "consoleLog": 0
+  },
+  "src/lib/agents/success-agent.ts": {
+    "any": 5,
+    "consoleLog": 1
+  },
+  "src/lib/agents/weekly-operations.ts": {
+    "any": 8,
+    "consoleLog": 0
+  },
+  "src/lib/ai/AgentWithMemory.ts": {
+    "any": 2,
+    "consoleLog": 0
+  },
+  "src/lib/ai/ai-copilot.ts": {
+    "any": 2,
+    "consoleLog": 0
+  },
+  "src/lib/ai/forecasting.ts": {
+    "any": 3,
+    "consoleLog": 0
+  },
+  "src/lib/ai/gemini-config.ts": {
+    "any": 9,
+    "consoleLog": 0
+  },
+  "src/lib/alerts.ts": {
+    "any": 3,
+    "consoleLog": 1
+  },
+  "src/lib/analytics/metricTracker.ts": {
+    "any": 8,
+    "consoleLog": 3
+  },
+  "src/lib/analytics/predictive-analytics.ts": {
+    "any": 11,
+    "consoleLog": 0
+  },
+  "src/lib/analytics.ts": {
+    "any": 9,
+    "consoleLog": 3
+  },
+  "src/lib/api/APIClient.ts": {
+    "any": 3,
+    "consoleLog": 4
+  },
+  "src/lib/auth/RBAC.ts": {
+    "any": 2,
+    "consoleLog": 0
+  },
+  "src/lib/awards/nomination-system.ts": {
+    "any": 3,
+    "consoleLog": 0
+  },
+  "src/lib/awards/prize-delivery.ts": {
+    "any": 2,
+    "consoleLog": 0
+  },
+  "src/lib/awards/selection-process.ts": {
+    "any": 2,
+    "consoleLog": 0
+  },
+  "src/lib/banking/BankVerificationService.ts": {
+    "any": 14,
+    "consoleLog": 0
+  },
+  "src/lib/banking/bank-operating-layer.ts": {
+    "any": 10,
+    "consoleLog": 0
+  },
+  "src/lib/benchmarking/IndustryBenchmarks.ts": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/lib/cache/redis-cache.ts": {
+    "any": 5,
+    "consoleLog": 5
+  },
+  "src/lib/certificates/CertificateEngine.ts": {
+    "any": 8,
+    "consoleLog": 0
+  },
+  "src/lib/certificates/CertificationPricing.ts": {
+    "any": 0,
+    "consoleLog": 1
+  },
+  "src/lib/certificates/EliteHeartbeatService.ts": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/lib/certificates/verifyScannedCertificate.ts": {
+    "any": 11,
+    "consoleLog": 0
+  },
+  "src/lib/coach/automatic-business-coach.ts": {
+    "any": 4,
+    "consoleLog": 4
+  },
+  "src/lib/compliance/gdpr-popia.ts": {
+    "any": 5,
+    "consoleLog": 0
+  },
+  "src/lib/db/offlineMockClient.ts": {
+    "any": 62,
+    "consoleLog": 2
+  },
+  "src/lib/db/supabase.ts": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/lib/deployment/DeploymentEngine.ts": {
+    "any": 1,
+    "consoleLog": 1
+  },
+  "src/lib/directory/directory-service.ts": {
+    "any": 5,
+    "consoleLog": 0
+  },
+  "src/lib/dna/BusinessDNA.ts": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/lib/env/isProd.ts": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/lib/env/safeEnv.ts": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/lib/env/validate.ts": {
+    "any": 0,
+    "consoleLog": 1
+  },
+  "src/lib/env/viteImportMetaEnv.ts": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/lib/errors/GlobalErrorHandler.ts": {
+    "any": 3,
+    "consoleLog": 0
+  },
+  "src/lib/events/EventBus.ts": {
+    "any": 0,
+    "consoleLog": 1
+  },
+  "src/lib/events/EventStore.ts": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/lib/financial/financial-trust-centre.ts": {
+    "any": 6,
+    "consoleLog": 0
+  },
+  "src/lib/funders/ApplicationProcessor.ts": {
+    "any": 3,
+    "consoleLog": 0
+  },
+  "src/lib/funding/ApplicationSnapshot.ts": {
+    "any": 3,
+    "consoleLog": 0
+  },
+  "src/lib/gemini/business-integration.ts": {
+    "any": 2,
+    "consoleLog": 0
+  },
+  "src/lib/gemini/file-search-service.ts": {
+    "any": 7,
+    "consoleLog": 0
+  },
+  "src/lib/integrations/municipal/municipal-integration.ts": {
+    "any": 5,
+    "consoleLog": 0
+  },
+  "src/lib/intelligence/business-intelligence-engine.ts": {
+    "any": 24,
+    "consoleLog": 1
+  },
+  "src/lib/intelligence/event-tracker.ts": {
+    "any": 22,
+    "consoleLog": 0
+  },
+  "src/lib/intelligence/insightsService.ts": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/lib/intelligence/marketplace-intelligence.ts": {
+    "any": 24,
+    "consoleLog": 1
+  },
+  "src/lib/investor/InvestorCommitments.ts": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/lib/investor/useNdaGate.ts": {
+    "any": 3,
+    "consoleLog": 0
+  },
+  "src/lib/kazang/kazang.service.ts": {
+    "any": 3,
+    "consoleLog": 0
+  },
+  "src/lib/launch-readiness.ts": {
+    "any": 2,
+    "consoleLog": 0
+  },
+  "src/lib/logger.ts": {
+    "any": 5,
+    "consoleLog": 0
+  },
+  "src/lib/monitoring/observability.ts": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/lib/monitoring/production-monitor.ts": {
+    "any": 19,
+    "consoleLog": 3
+  },
+  "src/lib/monitoring.ts": {
+    "any": 1,
+    "consoleLog": 1
+  },
+  "src/lib/network/discovery-engine.ts": {
+    "any": 2,
+    "consoleLog": 0
+  },
+  "src/lib/network/mentorship.ts": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/lib/network/referrals.ts": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/lib/network/zoneCaptains.ts": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/lib/obsidian/note-manager.ts": {
+    "any": 2,
+    "consoleLog": 0
+  },
+  "src/lib/offline-first.ts": {
+    "any": 19,
+    "consoleLog": 7
+  },
+  "src/lib/onboarding/onboarding-service.ts": {
+    "any": 2,
+    "consoleLog": 0
+  },
+  "src/lib/partners/AgencyDistribution.ts": {
+    "any": 20,
+    "consoleLog": 0
+  },
+  "src/lib/passport/BusinessPassport.ts": {
+    "any": 3,
+    "consoleLog": 0
+  },
+  "src/lib/payments/payment-verification.ts": {
+    "any": 4,
+    "consoleLog": 0
+  },
+  "src/lib/performance/monitor.ts": {
+    "any": 0,
+    "consoleLog": 1
+  },
+  "src/lib/rate-limit/RateLimiter.ts": {
+    "any": 6,
+    "consoleLog": 1
+  },
+  "src/lib/reports/ImpactReportGenerator.ts": {
+    "any": 6,
+    "consoleLog": 0
+  },
+  "src/lib/reports/MilestoneReportGenerator.ts": {
+    "any": 9,
+    "consoleLog": 0
+  },
+  "src/lib/reports/SyncDiagnosticsCsvExporter.ts": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/lib/reports/beautiful-reports.ts": {
+    "any": 3,
+    "consoleLog": 0
+  },
+  "src/lib/revenue/BillingEngine.ts": {
+    "any": 1,
+    "consoleLog": 2
+  },
+  "src/lib/revenue/CertificationRevenue.ts": {
+    "any": 10,
+    "consoleLog": 0
+  },
+  "src/lib/rules/rules-engine.ts": {
+    "any": 6,
+    "consoleLog": 0
+  },
+  "src/lib/sanitize.ts": {
+    "any": 2,
+    "consoleLog": 0
+  },
+  "src/lib/scalability/ZoneCaptainNetwork.ts": {
+    "any": 4,
+    "consoleLog": 1
+  },
+  "src/lib/search/BusinessDiscoveryEngine.ts": {
+    "any": 4,
+    "consoleLog": 0
+  },
+  "src/lib/security/OfflineQRVerifier.ts": {
+    "any": 3,
+    "consoleLog": 0
+  },
+  "src/lib/sentry.ts": {
+    "any": 0,
+    "consoleLog": 3
+  },
+  "src/lib/stakeholder-management.ts": {
+    "any": 2,
+    "consoleLog": 0
+  },
+  "src/lib/stories/SuccessStoryEngine.ts": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/lib/supabase/safeCreateClient.ts": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/lib/supabase/serverClient.ts": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/lib/system-governance.ts": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/lib/timeline/BusinessTimeline.ts": {
+    "any": 3,
+    "consoleLog": 1
+  },
+  "src/lib/trust/TrustScoreEngine.ts": {
+    "any": 3,
+    "consoleLog": 0
+  },
+  "src/lib/trust/trust-centre-service.ts": {
+    "any": 9,
+    "consoleLog": 0
+  },
+  "src/lib/trust/trust-stack-service.ts": {
+    "any": 4,
+    "consoleLog": 0
+  },
+  "src/lib/trust/trust-stack.ts": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/lib/verification/VerifiedDNA.ts": {
+    "any": 6,
+    "consoleLog": 0
+  },
+  "src/lib/whatsapp/message-processor.ts": {
+    "any": 3,
+    "consoleLog": 1
+  },
+  "src/lib/whatsapp/session-service.ts": {
+    "any": 1,
+    "consoleLog": 1
+  },
+  "src/lib/whatsapp/whatchimp-client.ts": {
+    "any": 2,
+    "consoleLog": 4
+  },
+  "src/lib/whatsapp/whatsapp-verification.ts": {
+    "any": 2,
+    "consoleLog": 0
+  },
+  "src/lib/white-label/white-label-platform.ts": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/lib/workflow/workflow-engine.ts": {
+    "any": 4,
+    "consoleLog": 0
+  },
+  "src/middleware/rate-limit.ts": {
+    "any": 4,
+    "consoleLog": 0
+  },
+  "src/routes/index.tsx": {
+    "any": 5,
+    "consoleLog": 0
+  },
+  "src/setupTests.ts": {
+    "any": 4,
+    "consoleLog": 0
+  },
+  "src/sw.ts": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "src/types/next.d.ts": {
+    "any": 4,
+    "consoleLog": 0
+  },
+  "backend/config/email.js": {
+    "any": 0,
+    "consoleLog": 3
+  },
+  "backend/middleware/adminAuth.js": {
+    "any": 1,
+    "consoleLog": 0
+  },
+  "backend/routes/ai.js": {
+    "any": 0,
+    "consoleLog": 2
+  },
+  "backend/routes/kazang.js": {
+    "any": 0,
+    "consoleLog": 1
+  },
+  "backend/server.js": {
+    "any": 0,
+    "consoleLog": 7
+  }
+}

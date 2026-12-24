@@ -240,7 +240,7 @@ export function InteractiveVisitsMap({ visits, onToggleVisit, agentName = 'Field
             <span>Map Offline Mode {offlineCached ? 'ON' : 'OFF'}</span>
           </button>
 
-          <div className="bg-slate-900 border border-slate-800 p-1 rounded-xl flex gap-1 flex-grow sm:flex-grow-0">
+          <Card radius="xl" padding="none" className="p-1 flex gap-1 flex-grow sm:flex-grow-0">
             <button
               onClick={() => setStatusFilter('all')}
               className={`px-3 py-1 rounded-lg text-[10px] font-mono tracking-tight font-bold transition-all flex-grow sm:flex-grow-0 cursor-pointer ${
@@ -271,7 +271,7 @@ export function InteractiveVisitsMap({ visits, onToggleVisit, agentName = 'Field
             >
               Visited ({visits.filter(v => v.status === 'visited').length})
             </button>
-          </div>
+          </Card>
         </div>
       </div>
 

@@ -23,6 +23,7 @@ import { ShareCertificateModal } from '../../components/certificates/ShareCertif
 import { Header } from '../../components/layout/Header';
 import { Footer } from '../../components/layout/Footer';
 import BackButton from '../../components/ui/BackButton';
+import { Card } from '../../components/ui/Card';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { RenewalWorkflow } from '../../components/verification/RenewalWorkflow';
 import { TrustScoreQuickActions } from '../../components/trust/TrustScoreQuickActions';
@@ -1174,7 +1175,7 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
     <>
       <Header />
       <div className="verify-certificate min-h-[70vh] bg-slate-950 flex items-center justify-center p-6 text-neutral-100 font-sans">
-      <div className="max-w-xl w-full bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden shadow-2xl relative">
+      <Card radius="3xl" padding="none" className="max-w-xl w-full shadow-2xl relative">
         <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-indigo-500 via-emerald-400 to-amber-500" />
 
         <div className="p-8 space-y-6">
@@ -2342,7 +2343,7 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
             Verified On-Grid: {new Date().toLocaleString()}
           </div>
         </div>
-      </div>
+      </Card>
 
       {/* Renew Now Workflow Modal */}
       <RenewalWorkflow
@@ -2565,7 +2566,7 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
       {/* Settings Modal */}
       {showSettingsModal && (
         <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-[100] flex items-center justify-center p-4 animate-fade-in" id="cert-settings-modal">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 max-w-md w-full space-y-5 shadow-2xl relative text-slate-200">
+          <Card radius="3xl" padding="md" className="max-w-md w-full space-y-5 shadow-2xl relative text-slate-200">
             <button
               type="button"
               onClick={() => setShowSettingsModal(false)}
@@ -2674,7 +2675,7 @@ export default function VerifyCertificatePage({ params }: { params?: { id: strin
                 Close Settings
               </button>
             </div>
-          </div>
+          </Card>
         </div>
       )}
 

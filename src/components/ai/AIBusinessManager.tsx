@@ -30,6 +30,7 @@ import {
   Clock,
   Sparkle
 } from 'lucide-react';
+import { Card } from '../ui/Card';
 import { KnowledgeBase } from '../knowledge/KnowledgeBase';
 import { HighStakesConfirmationDialog, HighStakesActionType } from './HighStakesConfirmationDialog';
 import { GrowthTrendsWidget } from './GrowthTrendsWidget';
@@ -893,7 +894,7 @@ export function AIBusinessManager({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-            <div className="p-4 bg-slate-900 border border-slate-800 rounded-xl space-y-3">
+            <Card radius="xl" padding="sm" className="space-y-3">
               <div className="flex items-center justify-between border-b border-slate-800 pb-2">
                 <span className="font-bold text-slate-200 flex items-center gap-1.5">
                   <Building2 className="w-4 h-4 text-indigo-400" /> CIPC Company Status
@@ -912,9 +913,9 @@ export function AIBusinessManager({
               >
                 File Beneficial Ownership Disclosure <ArrowRight className="w-3 h-3" />
               </button>
-            </div>
+            </Card>
 
-            <div className="p-4 bg-slate-900 border border-slate-800 rounded-xl space-y-3">
+            <Card radius="xl" padding="sm" className="space-y-3">
               <div className="flex items-center justify-between border-b border-slate-800 pb-2">
                 <span className="font-bold text-slate-200 flex items-center gap-1.5">
                   <FileText className="w-4 h-4 text-amber-400" /> SARS Tax Compliance
@@ -933,7 +934,7 @@ export function AIBusinessManager({
               >
                 Submit SARS Tax Pin Now <ArrowRight className="w-3 h-3" />
               </button>
-            </div>
+            </Card>
           </div>
         </div>
       )}
@@ -1119,7 +1120,7 @@ export function AIBusinessManager({
             </div>
           </div>
 
-          <div className="bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-xl space-y-4">
+          <Card radius="2xl" padding="md" className="shadow-xl space-y-4">
             <div className="flex items-center justify-between border-b border-slate-800 pb-4">
               <div>
                 <h3 className="text-lg font-bold text-slate-100 flex items-center gap-2">
@@ -1159,7 +1160,7 @@ export function AIBusinessManager({
                 </div>
               ))}
             </div>
-          </div>
+          </Card>
         </div>
       )}
 

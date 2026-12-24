@@ -680,7 +680,7 @@ export function RevenueDashboard({ ownerSession, triggerNotification, onNavigate
                     2. Core Sandbox Terminal Feed
                   </span>
                   
-                  <div className="bg-slate-900 border border-slate-800 p-4 rounded-xl text-xxs space-y-2 h-48 overflow-y-auto max-h-48 text-emerald-400 scrollbar-none font-mono">
+                  <Card radius="xl" padding="sm" className="text-xxs space-y-2 h-48 overflow-y-auto max-h-48 text-emerald-400 scrollbar-none font-mono">
                     {paymentLogs.length === 0 ? (
                       <span className="text-slate-500">No events logged. Choose products and click checkout to begin security hash flow.</span>
                     ) : (
@@ -688,7 +688,7 @@ export function RevenueDashboard({ ownerSession, triggerNotification, onNavigate
                         <pre key={idx} className="whitespace-pre-wrap leading-relaxed border-b border-slate-800 pb-1">{log}</pre>
                       ))
                     )}
-                  </div>
+                  </Card>
                 </div>
 
                 <div className="flex gap-2 p-3 bg-slate-900/40 rounded-xl border border-slate-800 text-[10px] text-slate-400 items-start">
@@ -797,7 +797,7 @@ export function RevenueDashboard({ ownerSession, triggerNotification, onNavigate
               
               <div className="space-y-3">
                 {billingSubs.map((sub) => (
-                  <div key={sub.id} className="bg-slate-900 border border-slate-800 p-4 rounded-2xl flex flex-col justify-between gap-3 text-xxs font-mono">
+                  <Card key={sub.id} radius="2xl" padding="sm" className="flex flex-col justify-between gap-3 text-xxs font-mono">
                     <div className="flex justify-between items-start">
                       <div>
                         <h4 className="font-bold text-slate-100 text-xs">{sub.businessName}</h4>
@@ -826,7 +826,7 @@ export function RevenueDashboard({ ownerSession, triggerNotification, onNavigate
                         <strong className="text-rose-400">{sub.retryAttempts}/4 Runs</strong>
                       </div>
                     </div>
-                  </div>
+                  </Card>
                 ))}
               </div>
             </div>
@@ -838,7 +838,7 @@ export function RevenueDashboard({ ownerSession, triggerNotification, onNavigate
                 Dunning Simulation Logs
               </h3>
 
-              <div className="bg-slate-900 border border-slate-800 p-4 rounded-3xl h-72 overflow-y-auto font-mono text-[10px] text-emerald-400 space-y-3 block">
+              <Card radius="3xl" padding="sm" className="h-72 overflow-y-auto font-mono text-[10px] text-emerald-400 space-y-3 block">
                 {billingLogs.length === 0 ? (
                   <p className="text-slate-500 italic p-3">Click 'FORCE BILLING CYCLE RUN' above to mock real-time dunning logic checkups and message triggers.</p>
                 ) : (
@@ -848,7 +848,7 @@ export function RevenueDashboard({ ownerSession, triggerNotification, onNavigate
                     </div>
                   ))
                 )}
-              </div>
+              </Card>
             </div>
 
           </div>

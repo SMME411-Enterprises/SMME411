@@ -899,7 +899,7 @@ export function HomeTab({
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
 
           {/* CTA 1: BUSINESS APPS STORE */}
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl flex flex-col justify-between gap-4" id="cta-card-appstore">
+          <Card radius="2xl" padding="sm" className="shadow-xl flex flex-col justify-between gap-4" id="cta-card-appstore">
             <div className="space-y-3">
               <div className="flex items-center gap-2">
                 <div className="p-2 bg-blue-500/10 border border-blue-500/20 text-blue-400 rounded-xl">
@@ -956,10 +956,10 @@ export function HomeTab({
             </div>
 
             <p className="text-[9px] text-slate-500 font-mono italic">Powered by SMME411 Local Commerce Core</p>
-          </div>
+          </Card>
 
           {/* CTA 2: REFERRAL PROGRAM */}
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl flex flex-col justify-between gap-4" id="cta-card-referrals">
+          <Card radius="2xl" padding="sm" className="shadow-xl flex flex-col justify-between gap-4" id="cta-card-referrals">
             <div className="space-y-4">
               <div className="flex items-center gap-2">
                 <div className="p-2 bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 rounded-xl">
@@ -1005,10 +1005,10 @@ export function HomeTab({
               <span className="text-slate-500">Your Active Referrals:</span>
               <span className="text-indigo-400 font-extrabold block">{referralsSentCount} Referrals Sent</span>
             </div>
-          </div>
+          </Card>
 
           {/* CTA 3: ZONE CAPTAINS RECRUITMENT */}
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl flex flex-col justify-between gap-4" id="cta-card-captains">
+          <Card radius="2xl" padding="sm" className="shadow-xl flex flex-col justify-between gap-4" id="cta-card-captains">
             <div className="space-y-4">
               <div className="flex items-center gap-2">
                 <div className="p-2 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 rounded-xl">
@@ -1072,7 +1072,7 @@ export function HomeTab({
                 {zoneCaptainStatus === 'none' ? 'Ineligible guest' : 'Candidate'}
               </span>
             </div>
-          </div>
+          </Card>
 
         </div>
       </div>

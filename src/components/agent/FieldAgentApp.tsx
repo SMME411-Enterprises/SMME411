@@ -289,7 +289,7 @@ export function FieldAgentApp({
   // regardless of who clicked it, with no real check of any kind.
 
   return (
-    <div className="field-agent-app bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden shadow-2xl max-w-7xl mx-auto">
+    <Card radius="3xl" padding="none" className="field-agent-app shadow-2xl max-w-7xl mx-auto">
       {/* Back and Close buttons */}
       <div className="flex justify-between items-center w-full p-4 border-b border-slate-950 bg-slate-950/65">
         <BackButton showClose showHome id="agent-back-btn" />
@@ -792,6 +792,6 @@ export function FieldAgentApp({
           onTriggerNotification={onTriggerNotification}
         />
       </Suspense>
-    </div>
+    </Card>
   );
 }

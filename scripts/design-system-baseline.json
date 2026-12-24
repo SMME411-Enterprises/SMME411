@@ -189,11 +189,6 @@
     "modal": 0,
     "badge": 0
   },
-  "src/components/agent/FieldAgentApp.tsx": {
-    "card": 1,
-    "modal": 0,
-    "badge": 0
-  },
   "src/components/agent/GeographicComplianceHeatmap.tsx": {
     "card": 8,
     "modal": 0,

@@ -1015,7 +1015,7 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
       </div>
 
       {/* ADMINISTRATIVE SESSION STATUS */}
-      <div className="bg-slate-900 border border-slate-800 p-4 rounded-3xl flex flex-col md:flex-row items-center justify-between gap-4">
+      <Card radius="3xl" padding="sm" className="flex flex-col md:flex-row items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-2 font-mono text-xxs">
           <Shield className="w-4 h-4 text-emerald-400" />
           <span className="text-slate-400 uppercase tracking-widest font-extrabold">ADMINISTRATIVE CONSOLE SESSION:</span>
@@ -1033,7 +1033,7 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
             🔒 TERMINATE SESSION (LOGOUT)
           </button>
         </div>
-      </div>
+      </Card>
 
       {/* CORE HEADER PANEL */}
       <div className="bg-slate-950 border border-slate-800 rounded-3xl p-6 relative overflow-hidden" id="cmd-centre-header">
@@ -1054,7 +1054,7 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
           </div>
 
           {/* Tab nav selectors */}
-          <div className="flex flex-wrap gap-1 bg-slate-900 border border-slate-800 p-1 rounded-xl shrink-0 font-mono text-[10px]">
+          <Card radius="xl" padding="none" className="flex flex-wrap gap-1 p-1 shrink-0 font-mono text-[10px]">
             <button 
               onClick={() => setActiveTab('overview')} 
               className={`px-3 py-1.5 rounded-lg font-bold uppercase transition-all ${activeTab === 'overview' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-100'}`}
@@ -1163,7 +1163,7 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
             >
               Settings
             </button>
-          </div>
+          </Card>
         </div>
       </div>
 

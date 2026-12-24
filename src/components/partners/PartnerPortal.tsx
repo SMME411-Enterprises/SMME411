@@ -742,9 +742,9 @@ export function PartnerPortal() {
                 ))}
               </div>
 
-              <div className="p-4 bg-slate-900 rounded-xl border border-slate-800 text-xs text-slate-200 font-sans whitespace-pre-wrap leading-relaxed">
+              <Card radius="xl" padding="sm" className="text-xs text-slate-200 font-sans whitespace-pre-wrap leading-relaxed">
                 {milestoneAnnouncement[milestonePlatform] || milestoneAnnouncement.linkedin}
-              </div>
+              </Card>
 
               <button
                 type="button"
@@ -1064,7 +1064,7 @@ export function PartnerPortal() {
             {/* Left: Credentials configuration */}
             <div className="space-y-4">
               {/* API Key */}
-              <div className="bg-slate-900 p-4 rounded-xl border border-slate-800 space-y-3">
+              <Card radius="xl" padding="sm" className="space-y-3">
                 <div className="flex justify-between items-center">
                   <span className="text-[10px] font-bold text-slate-300 uppercase tracking-wider font-mono">SLA Access Token (API Key)</span>
                   <span className="text-[9px] font-bold text-slate-500 font-mono bg-slate-950 px-2 py-0.5 rounded-full border border-slate-800">SECRET</span>
@@ -1100,10 +1100,10 @@ export function PartnerPortal() {
                 <p className="text-[10px] text-slate-400 font-mono leading-relaxed">
                   Real Bearer auth for your own read-only data: <code className="text-indigo-300">GET /api/partners/me-by-key/referrals</code> and <code className="text-indigo-300">GET /api/partners/me-by-key/commission</code>. No other endpoint accepts this key -- there is no "bulk SMME list matching" API.
                 </p>
-              </div>
+              </Card>
 
               {/* Webhook Configuration */}
-              <div className="bg-slate-900 p-4 rounded-xl border border-slate-800 space-y-3">
+              <Card radius="xl" padding="sm" className="space-y-3">
                 <div>
                   <span className="text-[10px] font-bold text-slate-300 uppercase tracking-wider font-mono block">Webhook Delivery URI</span>
                   <p className="text-xxs text-slate-500 mt-0.5">Where our core engine dispatches on_onboarded and on_funded JSON payloads</p>
@@ -1135,10 +1135,10 @@ export function PartnerPortal() {
                     Save URL
                   </button>
                 </div>
-              </div>
+              </Card>
 
               {/* Linked agency user account */}
-              <div className="bg-slate-900 p-4 rounded-xl border border-slate-800 space-y-3">
+              <Card radius="xl" padding="sm" className="space-y-3">
                 <div>
                   <span className="text-[10px] font-bold text-slate-300 uppercase tracking-wider font-mono block">Linked SMME411 User Account</span>
                   <p className="text-xxs text-slate-500 mt-0.5">The agency contact's own account, so they can sign in and see this dashboard at /agency.</p>
@@ -1168,11 +1168,11 @@ export function PartnerPortal() {
                     Save Link
                   </button>
                 </div>
-              </div>
+              </Card>
             </div>
 
             {/* Right: Webhook simulator terminal log */}
-            <div className="bg-slate-900 rounded-xl border border-slate-800 overflow-hidden flex flex-col justify-between">
+            <Card radius="xl" padding="none" className="flex flex-col justify-between">
               <div className="bg-slate-800 px-4 py-2.5 border-b border-slate-800 flex justify-between items-center">
                 <span className="text-[9px] font-mono text-slate-300 font-extrabold uppercase tracking-widest">SLA Dispatch Simulator Terminal</span>
                 <button
@@ -1214,7 +1214,7 @@ export function PartnerPortal() {
                   </pre>
                 ))}
               </div>
-            </div>
+            </Card>
 
           </div>
         </div>

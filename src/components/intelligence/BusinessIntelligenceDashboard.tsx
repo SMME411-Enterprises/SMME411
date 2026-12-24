@@ -847,7 +847,7 @@ export function BusinessIntelligenceDashboard() {
                     <div className="grid grid-cols-1 md:grid-cols-5 gap-3.5">
                       
                       {/* Year 1 */}
-                      <div className="bg-slate-900 border border-slate-800 p-4 rounded-xl space-y-2">
+                      <Card radius="xl" padding="sm" className="space-y-2">
                         <div className="flex items-center justify-between">
                           <span className="text-xxs font-mono text-indigo-400 font-bold">Year 1</span>
                           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
@@ -856,10 +856,10 @@ export function BusinessIntelligenceDashboard() {
                         <p className="text-[10px] text-slate-500 leading-normal">
                           Register CIPC, establish POPIA compliance structure, and activate TraderOS passport.
                         </p>
-                      </div>
+                      </Card>
 
                       {/* Year 2 */}
-                      <div className="bg-slate-900 border border-slate-800 p-4 rounded-xl space-y-2">
+                      <Card radius="xl" padding="sm" className="space-y-2">
                         <div className="flex items-center justify-between">
                           <span className="text-xxs font-mono text-indigo-400 font-bold">Year 2</span>
                           {levers.banking ? (
@@ -872,10 +872,10 @@ export function BusinessIntelligenceDashboard() {
                         <p className="text-[10px] text-slate-500 leading-normal">
                           Secure digital bank sync, unlock formal transaction tracking & commercial rating.
                         </p>
-                      </div>
+                      </Card>
 
                       {/* Year 3 */}
-                      <div className="bg-slate-900 border border-slate-800 p-4 rounded-xl space-y-2">
+                      <Card radius="xl" padding="sm" className="space-y-2">
                         <div className="flex items-center justify-between">
                           <span className="text-xxs font-mono text-indigo-400 font-bold">Year 3</span>
                           {levers.digitalPOS ? (
@@ -888,10 +888,10 @@ export function BusinessIntelligenceDashboard() {
                         <p className="text-[10px] text-slate-500 leading-normal">
                           Scale digital sales through automated WhatsApp order checking & mobile catalog lines.
                         </p>
-                      </div>
+                      </Card>
 
                       {/* Year 4 */}
-                      <div className="bg-slate-900 border border-slate-800 p-4 rounded-xl space-y-2">
+                      <Card radius="xl" padding="sm" className="space-y-2">
                         <div className="flex items-center justify-between">
                           <span className="text-xxs font-mono text-indigo-400 font-bold">Year 4</span>
                           {levers.staffing > 1 ? (
@@ -904,10 +904,10 @@ export function BusinessIntelligenceDashboard() {
                         <p className="text-[10px] text-slate-500 leading-normal">
                           Integrate youth staffing, multiply community impact index score to earn tax rebates.
                         </p>
-                      </div>
+                      </Card>
 
                       {/* Year 5 */}
-                      <div className="bg-slate-900 border border-slate-800 p-4 rounded-xl space-y-2">
+                      <Card radius="xl" padding="sm" className="space-y-2">
                         <div className="flex items-center justify-between">
                           <span className="text-xxs font-mono text-indigo-400 font-bold">Year 5</span>
                           {levers.procurement ? (
@@ -920,7 +920,7 @@ export function BusinessIntelligenceDashboard() {
                         <p className="text-[10px] text-slate-500 leading-normal">
                           Unlock institutional procurement pipelines and credit lines over R100,000.
                         </p>
-                      </div>
+                      </Card>
 
                     </div>
                   </div>

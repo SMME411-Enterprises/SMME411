@@ -254,10 +254,10 @@ export default function SMMECommandNode({
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="bg-slate-900 border border-slate-800 px-3.5 py-1.5 rounded-xl text-right font-mono text-xs">
+          <Card radius="xl" padding="none" className="px-3.5 py-1.5 text-right font-mono text-xs">
             <span className="text-[9.5px] text-slate-500 uppercase block font-sans tracking-wider font-extrabold">Active Sector Model</span>
             <span className="text-slate-200 font-bold">{businessInfo.businessType || "Small Business SMME"} ({businessInfo.industry || "General Retail"})</span>
-          </div>
+          </Card>
         </div>
       </div>
 
@@ -267,7 +267,7 @@ export default function SMMECommandNode({
         <div className="space-y-6 lg:col-span-2">
           
           {/* DAILY COMPLIANCE CHECKLIST */}
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4" id="smme-daily-protocols">
+          <Card radius="2xl" padding="sm" className="shadow-xl space-y-4" id="smme-daily-protocols">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div className="flex items-center gap-2">
                 <CheckSquare className="w-5 h-5 text-blue-400" />
@@ -329,10 +329,10 @@ export default function SMMECommandNode({
                 Access File Room →
               </button>
             </div>
-          </div>
+          </Card>
 
           {/* TOWNSHIP INCIDENTS & ROTATIONAL RISK MITIGATION */}
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4" id="smme-incident-mitigator">
+          <Card radius="2xl" padding="sm" className="shadow-xl space-y-4" id="smme-incident-mitigator">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div className="flex items-center gap-2">
                 <Zap className="w-5 h-5 text-amber-400 animate-pulse" />
@@ -525,7 +525,7 @@ export default function SMMECommandNode({
 
             </div>
 
-          </div>
+          </Card>
 
         </div>
 
@@ -533,7 +533,7 @@ export default function SMMECommandNode({
         <div className="space-y-6">
           
           {/* STAFF MANAGEMENTS & SHIFTS DESK */}
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4" id="smme-employees-panel">
+          <Card radius="2xl" padding="sm" className="shadow-xl space-y-4" id="smme-employees-panel">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div className="flex items-center gap-1.5">
                 <Users className="w-5 h-5 text-indigo-400" />
@@ -678,10 +678,10 @@ export default function SMMECommandNode({
                 <CircleDollarSign className="w-3.5 h-3.5" /> Direct Pay Daily Shift Wages
               </button>
             </div>
-          </div>
+          </Card>
 
           {/* DYNAMIC WORKING CAPITAL & CASH RUNWAY HEALTH PLANNER */}
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4" id="smme-runway-desk">
+          <Card radius="2xl" padding="sm" className="shadow-xl space-y-4" id="smme-runway-desk">
             <div className="flex items-center gap-1.5 border-b border-slate-800 pb-3">
               <PiggyBank className="w-5 h-5 text-emerald-400" />
               <div>
@@ -786,7 +786,7 @@ export default function SMMECommandNode({
 
             </div>
 
-          </div>
+          </Card>
 
         </div>
 

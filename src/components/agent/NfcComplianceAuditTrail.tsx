@@ -1,7 +1,8 @@
 // src/components/agent/NfcComplianceAuditTrail.tsx
 import React, { useState } from 'react';
 import { jsPDF } from 'jspdf';
-import { 
+import { Card } from '../ui/Card';
+import {
   ShieldCheck, 
   ShieldAlert, 
   Download, 
@@ -388,7 +389,7 @@ export function NfcComplianceAuditTrail({
       {/* Geolocation Detail Modal */}
       {selectedEventModal && (
         <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full p-6 space-y-5 font-mono text-slate-100 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
+          <Card radius="2xl" padding="md" className="max-w-lg w-full space-y-5 font-mono text-slate-100 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
             <div className="flex items-start justify-between border-b border-slate-800 pb-3">
               <div className="flex items-center gap-2.5">
                 <div className={`p-2 rounded-xl border ${
@@ -487,14 +488,14 @@ export function NfcComplianceAuditTrail({
                 Close Telemetry
               </button>
             </div>
-          </div>
+          </Card>
         </div>
       )}
 
       {/* Date Range Selection Modal for PDF Export */}
       {isPdfModalOpen && (
         <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full p-6 space-y-5 font-mono text-slate-100 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
+          <Card radius="2xl" padding="md" className="max-w-lg w-full space-y-5 font-mono text-slate-100 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
             <div className="flex items-start justify-between border-b border-slate-800 pb-4">
               <div className="flex items-center gap-2.5">
                 <div className="p-2 bg-indigo-950 border border-indigo-800/60 rounded-xl text-indigo-400">
@@ -620,7 +621,7 @@ export function NfcComplianceAuditTrail({
               </button>
             </div>
 
-          </div>
+          </Card>
         </div>
       )}
 
@@ -647,7 +648,7 @@ export function NfcComplianceAuditTrail({
 
         <div className="flex items-center gap-2.5 shrink-0 flex-wrap">
           {/* Timeline / Cards view switch */}
-          <div className="bg-slate-900 border border-slate-800 rounded-xl p-1 text-xs flex items-center">
+          <Card radius="xl" padding="none" className="p-1 text-xs flex items-center">
             <button
               onClick={() => setDisplayMode('timeline')}
               className={`px-3 py-1.5 rounded-lg font-bold transition-all flex items-center gap-1.5 ${
@@ -670,7 +671,7 @@ export function NfcComplianceAuditTrail({
               <Layers className="w-3.5 h-3.5" />
               <span>Card Grid</span>
             </button>
-          </div>
+          </Card>
 
           {onOpenScannerModal && (
             <button
